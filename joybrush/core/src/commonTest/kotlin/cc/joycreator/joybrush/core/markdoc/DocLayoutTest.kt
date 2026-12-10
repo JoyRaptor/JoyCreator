@@ -103,6 +103,16 @@ object DocLayoutTest {
         check("a rule is a shape", lay("a\n\n---\n\nb").shapes.any { it.kind == DocShape.Kind.RULE })
         check("empty document lays out", lay("").height > 0f)
 
+        // the strip cache's arithmetic (A1)
+        val strips = DocStrips(512, 2000f)
+        check("strips: 4 cover 2000 px", strips.count == 4)
+        check("strips: a window inside one strip", strips.visible(10f, 300f) == 0..0, strips.visible(10f, 300f))
+        check("strips: a window across a seam", strips.visible(400f, 300f) == 0..1, strips.visible(400f, 300f))
+        check("strips: the window at the bottom", strips.visible(1700f, 300f) == 3..3 && strips.visible(1900f, 900f) == 3..3)
+        check("strips: an exact seam does not pull the next strip", strips.visible(0f, 512f) == 0..0, strips.visible(0f, 512f))
+        check("strips: keep one either side", strips.keep(600f, 300f) == 0..2 && strips.keep(0f, 100f) == 0..1)
+        check("strips: an empty doc is one strip", DocStrips(512, 0f).count == 1 && DocStrips(512, 0f).visible(0f, 800f) == 0..0)
+
         // the speed scrubber
         val sp = { o: Float -> DocScroll.speedFromScrubber(o, 100f, 400f) }
         check("scrubber: still in the middle", sp(0f) == 0f && sp(5f) == 0f && sp(-5f) == 0f)

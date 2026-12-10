@@ -67,6 +67,7 @@ data class DocStyle(
     )
 
     companion object {
+        @kotlin.jvm.JvmField
         val DEFAULT = DocStyle()
     }
 }

@@ -57,6 +57,7 @@ class DocScroll(private val lay: DocLayout, val viewportPx: Float) {
          * px a second: a still zone in the middle, the sign is the direction, and it grows with the square of the
          * distance so small moves are fine control.
          */
+        @kotlin.jvm.JvmStatic
         fun speedFromScrubber(offset: Float, halfRange: Float, maxPxPerSec: Float, deadZone: Float = 0.08f): Float {
             if (halfRange <= 0f) return 0f
             val t = (offset / halfRange).coerceIn(-1f, 1f)

@@ -23,4 +23,5 @@ android {
 dependencies {
     implementation(libs.material)
     implementation(libs.gson)   // D.05: fx / keyframe / composting JSON
+    api("cc.joycreator.joybrush:core")   // DOC-1 A1: the Markdown engine (markdoc) the shared document drawer draws
 }

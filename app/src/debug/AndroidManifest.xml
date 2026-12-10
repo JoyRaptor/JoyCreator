@@ -17,6 +17,11 @@
         <receiver
             android:name="com.fadcam.ui.faditor.ai.joybot.JoybotWriteProbe"
             android:exported="true" />
+        <!-- DOC-1 A1: the shared document drawer proven on a phone (pixels twice, strips, frame time):
+             adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe -->
+        <receiver
+            android:name="com.fadcam.doc.DocDrawProbe"
+            android:exported="true" />
         <!-- Agents start an export over adb without tapping through the editor:
              adb shell am start -n com.fadcam.beta/com.fadcam.ui.faditor.export.ExportDebugActivity
                  -e project_id <uuid> [-\-el range_start_ms N -\-el range_end_ms M] [-\-ez audio_only true]

@@ -47,6 +47,7 @@ class DocLayout private constructor(
     fun shapesIn(top: Float, bottom: Float): List<DocShape> = shapes.filter { it.bottom > top && it.top < bottom }
 
     companion object {
+        @kotlin.jvm.JvmStatic
         fun build(doc: MdDoc, style: DocStyle, widthPx: Float, measurer: TextMeasurer): DocLayout =
             Builder(style, maxOf(widthPx, style.marginX * 2 + style.em * 4), measurer).run(doc)
     }

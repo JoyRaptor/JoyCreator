@@ -9,6 +9,7 @@ package cc.joycreator.joybrush.core.markdoc
  */
 object MarkDoc {
 
+    @kotlin.jvm.JvmStatic
     fun parse(text: String): MdDoc {
         val lines = text.replace("\r\n", "\n").replace('\r', '\n').split('\n').map { expandTabs(it) }
         return MdDoc(Blocks(lines).parseAll())

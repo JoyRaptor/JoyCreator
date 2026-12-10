@@ -2969,6 +2969,10 @@ public class ProjectStorage {
                 }
                 timelineJson.add("audioCrossfades", xfArr);
             }
+            // W1-P020 sound groups: omitted when empty, so a project without groups is unchanged.
+            if (!src.getTimeline().getAudioGroups().isEmpty()) {
+                timelineJson.add("audioGroups", src.getTimeline().getAudioGroups().toJson());
+            }
 
             // Serialize text overlays
             JsonArray overlaysArray = new JsonArray();
@@ -3786,6 +3790,12 @@ public class ProjectStorage {
             if (hasValue(obj, "timeline")) {
                 JsonObject tl = obj.getAsJsonObject("timeline");
                 // B2: tolerant absence — every project written before this predates the field.
+                // W1-P020 sound groups: tolerant absence (older projects have none).
+                if (hasValue(tl, "audioGroups") && tl.get("audioGroups").isJsonObject()) {
+                    project.getTimeline().getAudioGroups().copyFrom(
+                            com.fadcam.ui.faditor.audio.bus.AudioGroups.fromJson(
+                                    tl.getAsJsonObject("audioGroups")));
+                }
                 if (hasValue(tl, "audioCrossfades")) {
                     JsonArray xfArr = tl.getAsJsonArray("audioCrossfades");
                     for (int i = 0; i < xfArr.size(); i++) {

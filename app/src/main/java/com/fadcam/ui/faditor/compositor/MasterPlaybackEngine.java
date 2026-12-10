@@ -602,19 +602,21 @@ public class MasterPlaybackEngine {
             @Nullable
             protected AudioSink buildAudioSink(android.content.Context context,
                     boolean enableFloatOutput, boolean enableAudioTrackPlaybackParams) {
-                // Effect cards first, then the voice chain: the order export uses (cards before
-                // volume, voice after). Mounted always, copying sound through untouched while the
-                // playing clip has no card, so adding the first card is heard without a rebuild.
+                // Voice clean-up, then the effect cards, then (the player's) volume: the order
+                // every export path uses (AudioFxChainFactory.addPreVolumeTo, 12-10 ruling). The
+                // card chain is mounted always, copying sound through untouched while the playing
+                // clip has no card, so adding the first card is heard without a rebuild.
                 com.fadcam.ui.faditor.audio.fx.AudioFxCardChain cards =
                         new com.fadcam.ui.faditor.audio.fx.AudioFxCardChain(null);
                 spineCards = cards;
                 syncSpineCards();
-                androidx.media3.common.audio.AudioProcessor[] processors = mountVoiceChain
-                        ? new androidx.media3.common.audio.AudioProcessor[] {
-                                cards,
-                                new UiSyncAudioProcessor(
-                                        com.fadcam.ui.faditor.audio.fx.FxChain.createVoiceChain(48000))}
-                        : new androidx.media3.common.audio.AudioProcessor[] {cards};
+                androidx.media3.common.audio.AudioProcessor[] processors =
+                        com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory.previewSinkChain(
+                                mountVoiceChain
+                                        ? new UiSyncAudioProcessor(
+                                                com.fadcam.ui.faditor.audio.fx.FxChain.createVoiceChain(48000))
+                                        : null,
+                                cards);
                 return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)

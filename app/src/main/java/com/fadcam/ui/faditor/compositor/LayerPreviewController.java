@@ -752,7 +752,9 @@ public final class LayerPreviewController {
     public static float effectiveMasterVolume(@NonNull Timeline timeline,
             @NonNull com.fadcam.ui.faditor.model.Clip clip, float level) {
         if (clip.isAudioMuted() || isVideoClipTrackMuted(timeline, clip)) return 0f;
-        return level;
+        // W1-P020: the film's sound group volume and mute (its effects are export-only).
+        return level * timeline.getAudioGroups().gainFor(
+                com.fadcam.ui.faditor.audio.bus.AudioGroups.FILM);
     }
 
     /** {@link #effectiveMasterVolume} at the clip's own authored level. */
@@ -763,6 +765,9 @@ public final class LayerPreviewController {
 
     public static float effectivePreviewVolume(@NonNull Timeline timeline, @NonNull AudioClip clip) {
         if (clip.isMuted() || isAudioClipTrackMuted(timeline, clip)) return 0f;
-        return clip.getVolumeLevel();
+        // W1-P020: the lane's sound group volume and mute. A gain is linear, so per lane it is
+        // exactly the group's; group EFFECT cards are heard in the export only.
+        return clip.getVolumeLevel() * timeline.getAudioGroups().gainFor(
+                com.fadcam.ui.faditor.audio.bus.AudioGroups.laneSource(clip.getLayerId()));
     }
 }

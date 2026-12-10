@@ -182,6 +182,22 @@ public class ExportManager {
     private boolean fxBypassedSnapshot = false;
 
     /**
+     * W1-P020: how the composition being built treats sound groups. Set at the top of every
+     * composition build ({@link #buildComposition}, {@link #buildAudioOnlyComposition}); with no
+     * groups every answer is "as before".
+     */
+    @NonNull
+    private com.fadcam.ui.faditor.audio.bus.AudioBusPlan busPlan =
+            com.fadcam.ui.faditor.audio.bus.AudioBusPlan.of(null, null);
+
+    /**
+     * W1-P020: group id to its rendered sub-mix file, set by {@link #renderGroupSubmixes} only
+     * while the export that needed them builds its composition, then cleared.
+     */
+    @Nullable
+    private Map<String, Uri> groupSubmixUris;
+
+    /**
      * Whether the user asked for audio PROCESSING on this export ("Clean Audio").
      *
      * <p>Snapshotted beside {@link #fxBypassedSnapshot} at export start for the same reason:
@@ -800,6 +816,11 @@ public class ExportManager {
         // unchanged (byte-identical output).
         if (project.getTimeline().getTotalDurationMs() >= CHUNKED_THRESHOLD_MS) {
             exportChunked(project, generateOutputPath(project));
+            return;
+        }
+        // W1-P020: a sound group with effects is mixed on its own first (renderGroupSubmixes).
+        if (needsGroupSubmixes(project, null)) {
+            renderGroupSubmixes(project, () -> export(project), listener);
             return;
         }
 
@@ -1473,6 +1494,15 @@ public class ExportManager {
         // Match export(): re-derive attached-visualizer + link-group rider times first.
         project.getTimeline().resyncAttachedVisualizers();
         project.getTimeline().resyncLinkGroups();
+        // W1-P020: the normal mix of a project whose sound group has effects mixes that group
+        // on its own first (a stem never needs this: a group's stem IS its sub-mix pass).
+        if (needsGroupSubmixes(project, project.getExportSettings() != null
+                ? project.getExportSettings().getStemKey() : null)) {
+            audioTerminalOverride = null;
+            renderGroupSubmixes(project, () -> exportAudioOnly(project, outputPath, terminalOverride),
+                    terminalOverride != null ? terminalOverride : listener);
+            return;
+        }
 
         // FIX-4: same staging discipline as the video path (see export()).
         final String audioStagingPath = stagingPathFor(outputPath);
@@ -3352,7 +3382,8 @@ public class ExportManager {
      * on the clip's own clock: after a transition's head, or past a jump, STU-5 D6 / STU-B3).
      */
     @NonNull
-    private EditedMediaItem masterAudioItem(@NonNull Clip clip, long clipInMs, long endMs) {
+    private EditedMediaItem masterAudioItem(@NonNull Clip clip, long clipInMs, long endMs,
+                                            int projectSampleRate) {
         float speed = clip.getSpeedMultiplier();
         long srcDurMs = Math.max(1L, endMs - clipInMs);
         long timelineDurMs = Math.max(1L, (long) (srcDurMs / Math.max(0.1f, speed)));
@@ -3370,8 +3401,11 @@ public class ExportManager {
         SonicAudioProcessor sap = speedAndFit(speed,
                 audioClockFit(resolveSeekableSourceUri(clip), clipInMs, endMs));
         if (sap != null) aps.add(sap);
-        // Audio effect cards, before volume (AudioFxChainFactory.addCardsTo says why).
-        AudioFxChainFactory.addCardsTo(aps, clip);
+        // Voice clean-up, then the effect cards, before volume (AudioFxChainFactory.addPreVolumeTo
+        // says why). This item had no voice chain at all, so an opted-in clip was cleaned in the
+        // film but not in the audio-only file or its stems.
+        AudioFxChainFactory.addPreVolumeTo(aps, clip, fxBypassedSnapshot,
+                clip.isVoiceFxEnabled(), projectSampleRate);
         if (clip.hasVolumeKeyframes()) {
             @SuppressWarnings("unchecked")
             List<Clip.VolumeKeyframe> kfs = (List<Clip.VolumeKeyframe>) clip.getVolumeKeyframes();
@@ -3397,6 +3431,7 @@ public class ExportManager {
             vp.setVolume(clip.getVolumeLevel());
             aps.add(vp);
         }
+        addBusGain(aps, filmBusGain());   // W1-P020: the film's group volume
         if (!aps.isEmpty()) {
             eb.setEffects(new Effects(aps, Collections.emptyList()));
         }
@@ -3411,7 +3446,22 @@ public class ExportManager {
      */
     @NonNull
     private Composition buildAudioOnlyComposition(@NonNull FaditorProject project) {
+        ExportSettings es = project.getExportSettings();
+        return buildAudioOnlyComposition(project, es != null ? es.getStemKey() : null,
+                es != null ? es.getStemLengthMs() : 0L);
+    }
+
+    /**
+     * As above for an explicit stem: null = the normal mix, a lane id / {@code StemPlan.FILM} =
+     * that stem, {@code StemPlan.groupKey(id)} = a sound group's stem, which is also the group's
+     * sub-mix pass ({@link #renderGroupSubmixes}): its members only, mixed, then the group's
+     * cards and volume on the sum as the composition's effects.
+     */
+    @NonNull
+    private Composition buildAudioOnlyComposition(@NonNull FaditorProject project,
+                                                  @Nullable final String stem, long stemLengthMsIn) {
         Timeline timeline = project.getTimeline();
+        busPlan = com.fadcam.ui.faditor.audio.bus.AudioBusPlan.of(timeline.getAudioGroups(), stem);
         File silenceFile = getOrCreateSilenceFile();
         Uri silenceUri = silenceFile != null ? Uri.fromFile(silenceFile) : null;
 
@@ -3481,7 +3531,7 @@ public class ExportManager {
                     long pOut = Math.min(Math.min(clipOutMs, clip.getSourceDurationMs()),
                             clip.getInPointMs() + Math.round((kr[1] - passEditorStart) * rate));
                     if ((long) ((pOut - pIn) / rate) < MIN_EXPORT_SEGMENT_MS) continue;
-                    master.add(masterAudioItem(clip, pIn, pOut));
+                    master.add(masterAudioItem(clip, pIn, pOut, projectSampleRate));
                 }
             } else if (clip.isImageClip()) {
                 addSilence(master, silenceUri, Math.max(1L, clipOutMs - clipInMs));
@@ -3498,7 +3548,7 @@ public class ExportManager {
                 if (silent) {
                     addSilence(master, silenceUri, timelineDurMs);
                 } else {
-                    master.add(masterAudioItem(clip, clipInMs, endMs));
+                    master.add(masterAudioItem(clip, clipInMs, endMs, projectSampleRate));
                 }
             }
 
@@ -3511,11 +3561,12 @@ public class ExportManager {
         // W1-P020 stems: null = the normal mix. A stem keeps only its part of the mix (the film's
         // own sound, or one sound lane, each with its own volume/fades/effects) and is padded to the
         // whole timeline with silence so every stem lines up and they add back up to the mix.
-        final String stem = project.getExportSettings() != null
-                ? project.getExportSettings().getStemKey() : null;
-        final boolean takesFilm = StemPlan.takesFilm(stem);
+        // W1-P020 groups: a grouped film belongs to its group's stem; in the normal mix it is left
+        // out when its group is muted or is heard as the group's pre-rendered sub-mix.
+        final boolean takesFilm = StemPlan.takesFilm(stem, busGroupIdOf(StemPlan.FILM))
+                && busPlan.includes(StemPlan.FILM);
         if (stem != null) {
-            long stemLengthMs = project.getExportSettings().getStemLengthMs();
+            long stemLengthMs = stemLengthMsIn;
             if (stemLengthMs <= 0L) stemLengthMs = timeline.getTotalDurationMs();
             List<EditedMediaItem> stemSpan = new ArrayList<>();
             addSilence(stemSpan, silenceUri, stemLengthMs);
@@ -3565,6 +3616,8 @@ public class ExportManager {
         }
         // SPEC_PIP_AUDIO: an opted-in PiP contributes audio to the audio-only export too.
         if (takesFilm) sequences.addAll(buildOverlayAudioSequences(timeline, projectSampleRate));
+        // W1-P020: in the normal mix, each pre-rendered group sub-mix plays as one more lane.
+        if (stem == null) sequences.addAll(buildGroupSubmixSequences());
         if (sequences.isEmpty()) {
             // Nothing audible at all — emit a short silence so the Transformer has valid input.
             List<EditedMediaItem> tiny = new ArrayList<>();
@@ -3575,7 +3628,16 @@ public class ExportManager {
             }
             sequences.add(new EditedMediaItemSequence.Builder(tiny).build());
         }
-        return new Composition.Builder(withStereoOutput(sequences, surroundOut(project))).build();
+        Composition.Builder cb = new Composition.Builder(withStereoOutput(sequences, surroundOut(project)));
+        // W1-P020: a group's own pass runs the group's cards and volume ONCE, on the mixed sum of
+        // its members (Composition-level effects run after Media3's mixer, on 16-bit PCM:
+        // AudioGraphInput insists on it). Nothing is set for any other export.
+        com.fadcam.ui.faditor.audio.bus.AudioGroup sumGroup = busPlan.sumGroup();
+        if (sumGroup != null) {
+            List<AudioProcessor> sum = com.fadcam.ui.faditor.audio.bus.AudioGroupChain.build(sumGroup);
+            if (!sum.isEmpty()) cb.setEffects(new Effects(sum, Collections.emptyList()));
+        }
+        return cb.build();
     }
 
     /** Append chunked silence totalling {@code durationMs} to {@code items} (no-op if there
@@ -4368,6 +4430,7 @@ public class ExportManager {
     private Composition buildComposition(@NonNull FaditorProject project,
                                          @Nullable FrameExportDirective frameDirective) {
         Timeline timeline = project.getTimeline();
+        busPlan = com.fadcam.ui.faditor.audio.bus.AudioBusPlan.of(timeline.getAudioGroups(), null);
         // STU-7 step 3: the blur each object takes from an effect layer above it, worked out on the
         // very project being exported (a loaded copy already has it; a live one may have changed).
         com.fadcam.ui.faditor.motion.MotionLayers.resolve(timeline);
@@ -4977,6 +5040,8 @@ public class ExportManager {
         // the overlay pass above). Null unless a PiP opted in → composition unchanged.
         if (frameDirective == null && !chunkVideoOnly) {
             sequences.addAll(buildOverlayAudioSequences(timeline, projectSampleRate));
+            // W1-P020: each pre-rendered sound-group sub-mix plays as one more lane.
+            sequences.addAll(buildGroupSubmixSequences());
         }
 
         return new Composition.Builder(withStereoOutput(sequences, surroundOut(project))).build();
@@ -5535,7 +5600,10 @@ public class ExportManager {
         // 0 for every clip that starts at its in-point, so those exports are unchanged.
         final long clipLocalStartMs = com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, clipInMs);
         // Chunked export: video chunks drop all master audio (single audio pass later).
-        boolean dropAudio = clip.isAudioMuted() || clip.isImageClip() || chunkVideoOnly;
+        // W1-P020: the film's sound is left out here when its group is muted or is heard as a
+        // pre-rendered group sub-mix (filmBusGain 0).
+        boolean dropAudio = clip.isAudioMuted() || clip.isImageClip() || chunkVideoOnly
+                || filmBusGain() <= 0f;
         // A clipped window that starts past the end of the source's AUDIO track yields
         // zero audio samples → AudioGraph stall → watchdog "no output sample" abort.
         // Make such items video-only instead (arises at transition-trimmed tails and
@@ -5592,19 +5660,18 @@ public class ExportManager {
             // which has not happened at composition-build time. isActive() is therefore
             // always false here, so the old gate silently dropped EVERY clip's volume
             // (static and keyframed) from the export. Add based on whether we set work.
-            // Audio effect cards go in first, so volume and fades shape the effected sound
-            // (AudioFxChainFactory.addCardsTo). No switched-on card adds nothing.
-            AudioFxChainFactory.addCardsTo(audioProcessors, clip);
+            // C1.E: voice clean-up, then the effect cards, then volume and fades (design ruling
+            // 12-10, AudioFxChainFactory.addPreVolumeTo) — the same factory the preview uses. The
+            // C7 bypass flag is SNAPSHOT here (once per composition build): export runs in a
+            // service, so it must never read a UI static mid-flight. The voice chain is PER-CLIP:
+            // only a clip whose own toggle asks for it is processed. No switched-on card adds
+            // nothing.
+            AudioFxChainFactory.addPreVolumeTo(audioProcessors, clip, fxBypassedSnapshot,
+                    clip.isVoiceFxEnabled(), projectSampleRate);
             if (volumeAdjusted) {
                 audioProcessors.add(volumeProcessor);
             }
-            // C1.E: real-time FX chain — same factory the preview uses, so what the
-            // user hears while editing is what lands in the file. The C7 bypass flag is
-            // SNAPSHOT here (once per composition build): export runs in a service, so
-            // it must never read a UI static mid-flight. The voice chain itself is
-            // PER-CLIP now: only a clip whose own toggle asks for it is processed.
-            AudioFxChainFactory.addTo(audioProcessors, clip, fxBypassedSnapshot,
-                    clip.isVoiceFxEnabled(), projectSampleRate);
+            addBusGain(audioProcessors, filmBusGain());   // W1-P020: the film's group volume
         }
 
         List<Effect> videoEffects = assembleClipVideoEffects(
@@ -5711,6 +5778,7 @@ public class ExportManager {
         // the ~600ms transition overlap. Match buildClipItem's behaviour.
         List<AudioProcessor> aps = new ArrayList<>();
         if (clip.isImageClip() || clip.isAudioMuted()
+                || filmBusGain() <= 0f   // W1-P020: see buildClipItem
                 // Past-audio-end window (same stall class as buildClipItem): a transition
                 // riding the very tail of a source whose audio track ends early would
                 // emit zero audio samples and wedge the AudioGraph.
@@ -5722,12 +5790,18 @@ public class ExportManager {
                     audioClockFit(resolveSeekableSourceUri(clip), transInMs,
                             Math.min(transOutMs, clip.getSourceDurationMs())));
             if (sap != null) aps.add(sap);
+            // The clip's voice clean-up and effect cards, before volume, as on the rest of the
+            // clip (12-10 order ruling): this tail under the blend had neither, so a clip's echo
+            // or clean-up dropped out for the length of every transition.
+            AudioFxChainFactory.addPreVolumeTo(aps, clip, fxBypassedSnapshot,
+                    clip.isVoiceFxEnabled(), 0);
             // STU-E3: the clip's volume curve and fades too, read from where this piece starts
             // on the clip's own clock; the flat level alone let a fading clip return to full
             // level under the blend.
             VolumeAudioProcessor vp = VolumeAudioProcessor.forPiece(clip,
                     com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, transInMs));
             if (vp != null) aps.add(vp);
+            addBusGain(aps, filmBusGain());
         }
 
         if (!aps.isEmpty() || !videoEffects.isEmpty()) {
@@ -5809,14 +5883,19 @@ public class ExportManager {
 
         EditedMediaItem.Builder eb = new EditedMediaItem.Builder(mediaItem);
         eb.setDurationUs(Math.max(1L, playedMs) * 1000);
-        if (clip.isAudioMuted() || clip.isImageClip()) eb.setRemoveAudio(true);
+        boolean filmOut = filmBusGain() <= 0f;   // W1-P020: see buildClipItem
+        if (clip.isAudioMuted() || clip.isImageClip() || filmOut) eb.setRemoveAudio(true);
 
         List<AudioProcessor> audioProcessors = new ArrayList<>();
-        if (!clip.isAudioMuted()) {
+        if (!clip.isAudioMuted() && !filmOut) {
             SonicAudioProcessor sap = speedAndFit(speed, audioClockFit(itemUri, startMs, endMs));
             if (sap != null) audioProcessors.add(sap);
-            // The clip's effect cards ride every repeat, as its volume does.
-            AudioFxChainFactory.addCardsTo(audioProcessors, clip);
+            // The clip's voice clean-up and effect cards ride every repeat, as its volume does
+            // (the repeat had no voice chain before the 12-10 order ruling).
+            AudioFxChainFactory.addPreVolumeTo(audioProcessors, clip, fxBypassedSnapshot,
+                    // 0 = the default rate: the chain's filters configure from the sound's own
+                    // format (FxChain.onConfigure), so no source probe per repeat is needed.
+                    clip.isVoiceFxEnabled(), 0);
             // The clip's own volume, as the transition item gets it. A repeat had none: a clip
             // turned down to 30% played quietly and then looped at full volume in the file
             // (code review 2026-11-11). A volume curve belongs to the clip's first pass and is
@@ -5827,6 +5906,7 @@ public class ExportManager {
                 vp.setVolume(vol);
                 audioProcessors.add(vp);
             }
+            addBusGain(audioProcessors, filmBusGain());
         }
 
         // No reverse-mirror effect: a true reverse leg comes pre-reversed (video AND areverse'd
@@ -6665,7 +6745,10 @@ public class ExportManager {
         com.fadcam.ui.faditor.model.TimeMap timeMap = com.fadcam.ui.faditor.model.TimeMap.of(timeline);
         List<EditedMediaItemSequence> sequences = new ArrayList<>();
         for (Map.Entry<String, List<AudioClip>> e : byLane.entrySet()) {
-            if (!StemPlan.takesLane(stem, e.getKey())) continue;   // W1-P020: another stem's lane
+            // W1-P020: another stem's lane, or a lane its group leaves out of this mix (a muted
+            // group, or a group heard as its pre-rendered sub-mix, added by buildGroupSubmixSequences).
+            if (!StemPlan.takesLane(stem, e.getKey(), busGroupIdOf(e.getKey()))
+                    || !busPlan.includes(e.getKey())) continue;
             EditedMediaItemSequence seq = buildLaneAudioSequence(timeline, timeMap, e.getKey(), e.getValue(), silenceUri, projectSampleRate);
             if (seq != null) sequences.add(seq);
         }
@@ -6799,11 +6882,158 @@ public class ExportManager {
             if (clipSampleRate > 0 && clipSampleRate != projectSampleRate) {
                 FLog.d(TAG, "A6: audio clip " + ac.getId() + " resampled " + clipSampleRate + " → " + projectSampleRate + " Hz");
             }
+            // W1-P020: the lane's group volume, last, like a fader on the group (1 = no group).
+            addBusGain(processors, busPlan.sourceGain(
+                    com.fadcam.ui.faditor.audio.bus.AudioGroups.laneSource(ac.getLayerId())));
             if (!processors.isEmpty()) {
                 editBuilder.setEffects(new Effects(processors, Collections.emptyList()));
             }
             return editBuilder.build();
         }
+    }
+
+    // ── W1-P020 sound groups ───────────────────────────────────────────────────────
+
+    /** The film's group gain in the composition being built (0 = its sound is left out here). */
+    private float filmBusGain() {
+        return busPlan.sourceGain(StemPlan.FILM);
+    }
+
+    /** The group {@code source} is routed to in the composition being built, or null. */
+    @Nullable
+    private String busGroupIdOf(@NonNull String source) {
+        return busPlan.groupIdOf(source);
+    }
+
+    /** A group's volume as one more step at the end of a sound's chain; nothing at 1. */
+    private static void addBusGain(@NonNull List<AudioProcessor> aps, float gain) {
+        if (gain == 1f) return;
+        VolumeAudioProcessor vp = new VolumeAudioProcessor();
+        vp.setVolume(gain);
+        aps.add(vp);
+    }
+
+    /** Whether this export's mix needs a sound group rendered first ({@link #renderGroupSubmixes}). */
+    private boolean needsGroupSubmixes(@NonNull FaditorProject project, @Nullable String stem) {
+        return groupSubmixUris == null && !com.fadcam.ui.faditor.audio.bus.AudioBusPlan
+                .of(project.getTimeline().getAudioGroups(), stem).submixGroups().isEmpty();
+    }
+
+    /**
+     * W1-P020 sub-mix pre-pass. Media3 mixes all of a Composition's sequences in one step and has
+     * no effect slot on a subset of them, so a group whose effects must hear the SUM of its
+     * members is rendered first, as its own audio-only pass: exactly the group's stem (members
+     * only, mixed, then {@code AudioGroupChain} as the composition's effects), on the file clock,
+     * one group after another. Then {@code then} builds the real export with the files in place,
+     * where each plays as one lane and its members are left out ({@code AudioBusPlan}). Groups
+     * with only a volume or a mute never come here. The cost is one extra AAC generation for the
+     * group's sound, and one audio-only pass per such group.
+     *
+     * <p>{@link #cancel()} stops a pass like any export (same {@code transformer} and staging
+     * file), and {@code then} never runs. A failed pass fails the export: leaving the group out
+     * would silently drop its members' sound.</p>
+     */
+    private void renderGroupSubmixes(@NonNull FaditorProject project, @NonNull Runnable then,
+                                     @Nullable ExportListener errorTo) {
+        fxBypassedSnapshot = com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed;
+        List<com.fadcam.ui.faditor.audio.bus.AudioGroup> todo = new ArrayList<>(
+                com.fadcam.ui.faditor.audio.bus.AudioBusPlan
+                        .of(project.getTimeline().getAudioGroups(), null).submixGroups());
+        renderNextSubmix(project, todo, new LinkedHashMap<>(), then, errorTo);
+    }
+
+    private void renderNextSubmix(@NonNull FaditorProject project,
+                                  @NonNull List<com.fadcam.ui.faditor.audio.bus.AudioGroup> todo,
+                                  @NonNull Map<String, Uri> done, @NonNull Runnable then,
+                                  @Nullable ExportListener errorTo) {
+        if (todo.isEmpty()) {
+            isExporting = false;
+            groupSubmixUris = done;
+            try {
+                then.run();   // builds its composition before it returns
+            } finally {
+                groupSubmixUris = null;
+            }
+            return;
+        }
+        final com.fadcam.ui.faditor.audio.bus.AudioGroup group = todo.remove(0);
+        File dir = new File(context.getCacheDir(), "faditor_export");
+        if (!dir.isDirectory() && !dir.mkdirs()) FLog.w(TAG, "group sub-mix: no cache folder");
+        final File out = new File(dir,
+                "group-submix-" + group.id.replaceAll("[^A-Za-z0-9_-]", "_") + ".m4a");
+        deleteQuietly(out);
+        isExporting = true;
+        currentStagingPath = out.getAbsolutePath();   // cancel() removes a half-written pass
+        try {
+            Transformer t = new Transformer.Builder(context)
+                    .setAssetLoaderFactory(hardwareFirstAssetLoaderFactory())
+                    .setMaxDelayBetweenMuxerSamplesMs(300_000L)
+                    .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                    .setEncoderFactory(exportEncoderFactory(project, null))
+                    .addListener(new Transformer.Listener() {
+                        @Override
+                        public void onCompleted(@NonNull Composition composition,
+                                                @NonNull ExportResult result) {
+                            if (!isExporting) return;   // cancelled
+                            currentStagingPath = null;
+                            done.put(group.id, Uri.fromFile(out));
+                            FLog.d(TAG, "group sub-mix done: " + group.id);
+                            renderNextSubmix(project, todo, done, then, errorTo);
+                        }
+
+                        @Override
+                        public void onError(@NonNull Composition composition,
+                                            @NonNull ExportResult result,
+                                            @NonNull ExportException exception) {
+                            if (!isExporting) return;
+                            isExporting = false;
+                            discardStaging(currentStagingPath);
+                            FLog.e(TAG, "group sub-mix failed: " + group.id, exception);
+                            if (errorTo != null) errorTo.onExportError(exception);
+                        }
+                    })
+                    .build();
+            transformer = t;
+            Timeline tl = project.getTimeline();
+            long fileLenMs = com.fadcam.ui.faditor.model.TimeMap.of(tl)
+                    .editorToFileMs(tl.getTotalDurationMs());
+            Composition c;
+            try {
+                c = buildAudioOnlyComposition(project, StemPlan.groupKey(group.id), fileLenMs);
+            } finally {
+                releasePerThreadRetriever();
+            }
+            t.start(c, out.getAbsolutePath());
+            FLog.d(TAG, "group sub-mix started: " + group.id + " (" + fileLenMs + " ms)");
+        } catch (Exception e) {
+            isExporting = false;
+            discardStaging(currentStagingPath);
+            FLog.e(TAG, "group sub-mix could not start: " + group.id, e);
+            if (errorTo != null) errorTo.onExportError(e);
+        }
+    }
+
+    /**
+     * The normal mix's pre-rendered group sub-mixes, one sequence each (they start at the file's
+     * zero, as every lane sequence does). Throws when one is missing: the group's members are
+     * already left out of this mix, so going on would drop their sound without a word.
+     */
+    @NonNull
+    private List<EditedMediaItemSequence> buildGroupSubmixSequences() {
+        List<EditedMediaItemSequence> out = new ArrayList<>();
+        Map<String, Uri> uris = groupSubmixUris;
+        for (com.fadcam.ui.faditor.audio.bus.AudioGroup g : busPlan.submixGroups()) {
+            Uri u = uris == null ? null : uris.get(g.id);
+            if (u == null) {
+                throw new IllegalStateException("Sound group \"" + g.getName()
+                        + "\" was not mixed before this export");
+            }
+            EditedMediaItem item = new EditedMediaItem.Builder(MediaItem.fromUri(u))
+                    .setRemoveVideo(true)
+                    .build();
+            out.add(new EditedMediaItemSequence.Builder(Collections.singletonList(item)).build());
+        }
+        return out;
     }
 
     /**
@@ -6838,9 +7068,13 @@ public class ExportManager {
         // renderable, not merely visible: a clip serving as another's luma matte is hidden
         // from the exported PIXELS by the video path, and an object excluded from the export
         // must not keep contributing audio — the same rule that rules out getOverlayClips().
+        // W1-P020: picture-in-picture sound is part of the film's sound, so it takes the film's
+        // group gain (0 = left out: muted group, or heard in the group's sub-mix instead).
+        final float filmGain = filmBusGain();
+        if (filmGain <= 0f) return Collections.emptyList();
         for (Clip c : LayerPreviewController.renderableOverlayVideoClips(timeline)) {
             if (c == null || c.isImageClip()) continue; // a still has no audio
-            float vol = LayerPreviewController.effectiveOverlayVolume(c, lanes);
+            float vol = LayerPreviewController.effectiveOverlayVolume(c, lanes) * filmGain;
             if (vol <= 0f) continue;
             overlays.add(c);
             volumes.put(c.getId(), vol);
@@ -6947,8 +7181,11 @@ public class ExportManager {
                 processors.add(new ResamplingAudioProcessor(clipSampleRate, projectSampleRate));
                 FLog.d(TAG, "A6: PiP clip " + c.getId() + " resampled " + clipSampleRate + " → " + projectSampleRate + " Hz");
             }
-            // PiP audio effect cards, before volume (AudioFxChainFactory.addCardsTo).
-            AudioFxChainFactory.addCardsTo(processors, c);
+            // C1.E: PiP voice clean-up, then its effect cards, before volume — one factory
+            // everywhere, one bypass snapshot (AudioFxChainFactory.addPreVolumeTo). The voice chain
+            // is PER-CLIP, same as the master and lane paths.
+            AudioFxChainFactory.addPreVolumeTo(processors, c, fxBypassedSnapshot,
+                    c.isVoiceFxEnabled(), projectSampleRate);
             // W1-P015: the fade handles ramp the sound too (they already faded the picture),
             // multiplied with the curve and offset for a cut piece the same way.
             if (c.hasVolumeKeyframes() || c.hasMasterFade()
@@ -6974,10 +7211,6 @@ public class ExportManager {
                 if (kr[0] > pipEditorStart) vp.setEnvelopeStartMs(kr[0] - pipEditorStart);
                 processors.add(vp);
             }
-            // C1.E: FX chain on PiP audio too — one factory everywhere, one snapshot.
-            // Voice chain is PER-CLIP, same as the master and lane paths.
-            AudioFxChainFactory.addTo(processors, c, fxBypassedSnapshot,
-                    c.isVoiceFxEnabled(), projectSampleRate);
             if (!processors.isEmpty()) {
                 eb.setEffects(new Effects(processors, Collections.emptyList()));
             }

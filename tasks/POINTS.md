@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 693 points**
+**Total open: 701 points**
 
 | Wing | Points |
 |---|---|
@@ -29,15 +29,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 50 |
 | Joybot | 57 |
 | Lobby/first-run | 21 |
-| FadCam freedom | 71 |
+| FadCam freedom | 79 |
 | Library/files/safety | 32 |
 | App-wide UI | 66 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 100 |
-| **Total** | **693** |
+| **Total** | **701** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 613.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 621.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -257,7 +257,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (71)
+## FadCam freedom (79)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -274,6 +274,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-e | Multi-camera (a remote phone as a second camera): design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | REM-fleet | Remote fleet view (owner 12-10, REB-REMOTE): several phones beside the one ring on the Remote screen (extra units pop up beside it, 2, 3, 4), each with its own battery/storage/memory arcs and camera row. NEW work, not built; shares the design with FLD-e (a remote phone as a second camera) | 5 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FLD-e](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | REM-overlay | Screen-recorder floating helper overlay (fadrec `FloatingControlsService` and its bubble) in the new style: camera-icons row for its webcam bubble and the shared record button (owner 12-10, REB-REMOTE) | 3 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
+| REM-pass | Remote: password stays available (owner 12-10): pairing code is the default, a small "Use password instead" link on the sign-in page; setting/changing the password lives in Joybot's panel (salted hash, constant-time compare, never logged); lock-out counts code AND password tries. Decision logic built + JVM-proven; browser/phone check owed | 3 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
+| REM-trust | Remote: "Trust this Wi-Fi" opt-in in Joybot's panel (owner 12-10): OFF by default, tied to the network name (+ gateway when readable), plain-words warning that anyone on that Wi-Fi can watch, turns itself off on any other network; decision on the phone (opt-in AND network matches AND request from the local network), never a browser header. Decision logic built + JVM-proven; phone + browser check owed, SSID needs location permission on Android 8+ | 5 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
 | FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -598,3 +600,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 BOT4-d drawing as picture reference + starting-revision guard built (PictureRefsTest 34; joybot_jb_hands emulator 86 pass): -2; live-model check owed
 - 2026-12-10 BOT4-f built (Joybot's Avatar room tools: avatar_characters, avatar_open, avatar_pose, avatar_mic; AvatarJoybotReachTest 18/0, fault reach caught; JoybotReachTest 33): 5 -> 1 (owner's real voice). P053: the ease picker never closed after a pick (dismiss posted on a rebuilt row), fixed; no point change.
 - 2026-12-10 FR1-r owner answered the REB-REMOTE keep/cut questions (picks on the card: mixed, A1 B1 C2 D2 E1 F2 G2 H2 I1 J2 K1): -1; REM-fleet (fleet view, links FLD-e): +5; REM-overlay (floating helper overlay in the new style): +3
+- 2026-12-10 REB-REMOTE owner additions: REM-pass (password stays, link on the sign-in page, set in Joybot's panel): +3; REM-trust (Trust this Wi-Fi opt-in): +5

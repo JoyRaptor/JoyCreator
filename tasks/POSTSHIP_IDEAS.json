@@ -781,9 +781,7 @@
   "title": "Free up space",
   "detail": "See each project's size and reclaim space from the list.",
   "size": 3,
-  "source": "tasks/ROADMAP.md After launch, Restored 10-28 (project sizes); tasks/INBOX.md 09-09",
-  "wave": 1,
-  "status": "underway"
+  "source": "tasks/ROADMAP.md After launch, Restored 10-28 (project sizes); tasks/INBOX.md 09-09"
  },
  {
   "id": "P084",

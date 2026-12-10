@@ -718,6 +718,7 @@ public class GLWatermarkRenderer {
 
                 drawWatermark();
                 drawVisualizerLayer();
+                drawGadgetLayer();
 
                 // Swap buffers to complete the frame
                 if (!EGL14.eglSwapBuffers(eglDisplay, eglSurface)) {
@@ -919,6 +920,7 @@ public class GLWatermarkRenderer {
             drawWatermark();
             drawForensicsOverlayLayer();
             drawVisualizerLayer();
+            drawGadgetLayer();
 
             // Draw PiP overlay on preview too (if dual camera mode is active)
             // Use identity MVP for PiP so aspect-ratio correction doesn't distort it.
@@ -1076,6 +1078,7 @@ public class GLWatermarkRenderer {
                 .asFloatBuffer();
         visualizerTexCoordBuffer.put(visualizerTexCoords).position(0);
         visualizerTextureId = createTexture();
+        gadgetLayer.init();
         updateWatermarkTexture();
         updateForensicsOverlayTexture();
     }
@@ -1089,6 +1092,17 @@ public class GLWatermarkRenderer {
                                     boolean enabled) {
         this.visualizerSource = source;
         this.visualizerEnabled = enabled && source != null;
+    }
+
+    /** Capture gadgets (P090): drawn in the encoder and preview passes alike; null = none. Any thread. */
+    private final GadgetLayerGl gadgetLayer = new GadgetLayerGl();
+
+    public void setGadgetSource(@androidx.annotation.Nullable OverlayFrameSource source) {
+        gadgetLayer.setSource(source);
+    }
+
+    private void drawGadgetLayer() {
+        gadgetLayer.draw(watermarkProgram, watermarkPositionHandle, watermarkTexCoordHandle, watermarkSamplerHandle);
     }
 
     private int createTexture() {
@@ -2206,6 +2220,7 @@ public class GLWatermarkRenderer {
             visualizerTextureId = 0;
             visualizerTexW = -1;
             visualizerTexH = -1;
+            gadgetLayer.reset();
             mFullFrameBlit = null;
             initialized = false;
         }

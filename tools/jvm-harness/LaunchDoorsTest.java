@@ -18,7 +18,14 @@ public class LaunchDoorsTest {
         // empty hide list; real gadgets (torch, QR scanner) are never touched.
         LaunchList.set(null);
         for (String g : LaunchList.GADGET_STUBS) check("stub hidden on empty list: " + g, LaunchList.hiddenGadget(g));
-        check("nine stubs", LaunchList.GADGET_STUBS.length == 9);
+        // P090 built four of the nine as camera-picture gadgets; five stay stubs.
+        check("five stubs", LaunchList.GADGET_STUBS.length == 5);
+        for (String g : new String[] {"compass", "sound_meter", "clinometer", "metal_detector"}) {
+            check("built gadget shows: " + g, !LaunchList.hiddenGadget(g) && !LaunchList.isStub(g));
+        }
+        LaunchList.set(Collections.singleton("gadget_compass"));
+        check("a built gadget can still be listed by name", LaunchList.hiddenGadget("compass"));
+        LaunchList.set(null);
         check("torch is a real gadget", !LaunchList.hiddenGadget("torch"));
         check("qr scanner is a real gadget", !LaunchList.hiddenGadget("qr_scanner"));
         System.exit(fails == 0 ? 0 : 1);

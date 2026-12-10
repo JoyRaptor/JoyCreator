@@ -189,6 +189,19 @@ Picked from `tasks/design/UI-Brush-editor-options.html`, told in words to the or
   holds 10; 4 x 4 (about 145 MB) was refused by the atlas session, and its water park shows tile squares, not the brush.
   So Oil round's stage shows its stroke and hairs, not its wet spread. Two gaps seen in its cyan line with water on were
   not explained (they went with the water). Wet oil's true stage look is a later job.
+- **BUI-c probe, 12-10 (queue 83, Z Fold 4, APK f685d6149; `jb_underpaint_wetoil` on the underpaint bench, debug flag
+  `JbCanvasView.previewKeepsThinner`):** laid WITH its thinner on a 1008 x 354 stage, Oil round thinner 1-3 shows only the
+  stroke's first turn when the bench shoots (4 s cap; the water keeps the stage busy, no refusal, no tile squares); thinner 0
+  draws the whole curve. The 4 x 3 preview atlas grows from 86 MB to **170 MB** once water is on (the atlas session signed for
+  about 110 MB). So keeping the thinner on the stage is not a flag flip: it needs the water's memory cut (coarse water or a
+  smaller park for previews) and a stage that lays the stroke before the water runs. Sheets: queue result
+  `83-jbpaint-drge-buic/underpaint`. BUI-c stays open.
+- **BUI-c fix, 12-10 (landed fb9e03dcb).** The "first turn" was the 4 short marks: the long curve was refused at its start
+  (the marks' water held 9 of the stage's 10 slots and the start's 3 x 3 preload asked for 12; the bench set no onRefused,
+  so it was silent). A preview's start now loads what fits (`MediaAtlasPlacement.startLoad`); its water is coarse with an
+  8-tile park (`MediaPreviewAtlas`, ~117 MB, at most ~146 MB: still over the ~110 MB signed; lower needs fewer slots or
+  cheaper paint stores). The 12-10 probe had moved `smallMediaPreview`'s setter onto its own flag, so the real stage had
+  lost its 4 x 3 atlas; restored, probe removed. `MediaPreviewAtlasTest` failed first (3). Note 9 queue 87 owed.
 - **Seen on the Note 9** (cloud builds c2f0959f7, 95a2e104e, 3167dd93e): HB whole curve (same picture as the old 6 x 4),
   Palette knife 3 whole (frames split in time, none refused), Oil round whole; moving its Hairs dial re-laid the stroke.
   Cloud tests on 3167dd93e: jb-core 3012, jb-androidkit 1353 pass.

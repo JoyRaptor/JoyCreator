@@ -143,6 +143,7 @@
     <string name="avatar_lane_body">Body and feet</string>
     <string name="avatar_lane_other">Buttons, wind, pins</string>
     <string name="avatar_step_record">Record a pass</string>
+    <string name="avatar_scene_record_wait">A character is still coming in: Record when it is in your hand</string>
     <string name="avatar_step_take_back">Take back the last pass</string>
     <string name="avatar_step_clear_take">Throw the take away</string>
     <string name="avatar_clear_ask">Throw this take away?</string>

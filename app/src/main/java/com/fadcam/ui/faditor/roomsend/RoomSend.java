@@ -1,0 +1,169 @@
+package com.fadcam.ui.faditor.roomsend;
+
+import android.app.Activity;
+import androidx.appcompat.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+import android.view.View;
+import android.widget.Toast;
+
+import androidx.annotation.MainThread;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.fadcam.R;
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.project.ProjectStorage;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.List;
+
+import cc.joycreator.handoff.HandoffHost;
+
+/**
+ * FX1-c (owner's picks 12-10): VisLab's and TextLab's Send to Studio. Joybot is already out and asks which project (C2 /
+ * C4 "ask"); he then carries the work in his move (a beat ball made of the look's light from VisLab, a banner of the
+ * title's letters from TextLab), and Studio opens with it landed ({@link RoomLanding}): a look as a visualiser on that
+ * project's music, a title at the project's last playhead on its own lane on top. The work is saved before the show
+ * ends; with the show off (Settings) or on an old phone the same question is asked plainly.
+ *
+ * <p>A look needs sound to move with: a project with none (and a new project) gets the song VisLab was playing, copied in.</p>
+ */
+@MainThread
+public final class RoomSend {
+    private RoomSend() { }
+
+    /** What a VisLab look moves with when the project has no sound: the room's song (null uri = the demo song asset). */
+    public static final class Song {
+        @Nullable final Uri uri;
+        @NonNull final String asset, label;
+
+        public Song(@Nullable Uri uri, @NonNull String asset, @NonNull String label) {
+            this.uri = uri;
+            this.asset = asset;
+            this.label = label;
+        }
+    }
+
+    /** The work being sent: lands it in a loaded project and returns the new item's id. */
+    private interface Land {
+        @NonNull String into(@NonNull Context app, @NonNull ProjectStorage storage, @NonNull FaditorProject p) throws Exception;
+    }
+
+    // VisLab's gradient (Ui.VIZ_A / VIZ_B) and TextLab's (RoomColours), for the leaving half of the show.
+    private static final int VIS_A = 0xFFFAA03D, VIS_B = 0xFFFC6818, TEXT_A = 0xFF38A3FF, TEXT_B = 0xFF3B4BFF;
+
+    /** VisLab: the look {@code lookId} as a visualiser on the chosen project's music. */
+    public static void vislab(@NonNull Activity a, @NonNull View joybot, @NonNull String lookId, @NonNull String lookName,
+                              @NonNull Song song) {
+        send(a, joybot, HandoffHost.MOVE_BALL, VIS_A, VIS_B, null, lookName, (app, storage, p) -> {
+            if (!RoomLanding.hasSound(p)) addSong(app, storage, p, song);
+            RoomLanding.Sound s = RoomLanding.soundAt(p.getTimeline(), 0L);
+            if (s == null) throw new IllegalStateException("no sound");
+            return RoomLanding.addLook(p, lookId, s, null).getId();
+        });
+    }
+
+    /** TextLab: a title saying {@code words} in {@code look}, at the chosen project's last playhead. */
+    public static void textlab(@NonNull Activity a, @NonNull View joybot, @NonNull cc.joycreator.textlab.TitleLook look,
+                               @NonNull String words) {
+        String w = words.trim().isEmpty() ? look.name : words.trim();
+        send(a, joybot, HandoffHost.MOVE_BANNER, TEXT_A, TEXT_B, w, w, (app, storage, p) ->
+                RoomLanding.addTitle(p, look, w, LastPlayhead.get(app, p.getId()), RoomLanding.TITLE_MS).getId());
+    }
+
+    private static void send(@NonNull Activity a, @NonNull View joybot, int move, int c1, int c2, @Nullable String word,
+                             @NonNull String newName, @NonNull Land land) {
+        final Context app = a.getApplicationContext();
+        new Thread(() -> {
+            List<ProjectStorage.ProjectSummary> found;
+            try { found = new ProjectStorage(app).listProjects(); } catch (Exception e) { found = null; }
+            final List<ProjectStorage.ProjectSummary> list = found;
+            a.runOnUiThread(() -> {
+                if (a.isFinishing() || a.isDestroyed()) return;
+                HandoffHost.openRoom(a, joybot, move, c1, c2, word, host -> ask(a, host, list, newName, land));
+            });
+        }, "room-send-list").start();
+    }
+
+    private static void ask(@NonNull Activity a, @Nullable HandoffHost host, @Nullable List<ProjectStorage.ProjectSummary> list,
+                            @NonNull String newName, @NonNull Land land) {
+        if (a.isFinishing() || a.isDestroyed()) { if (host != null) host.fail(); return; }
+        int n = list == null ? 0 : list.size();
+        String[] labels = new String[n + 1];
+        labels[0] = a.getString(R.string.room_send_new_project);
+        for (int i = 0; i < n; i++) labels[i + 1] = list.get(i).name.isEmpty() ? a.getString(R.string.room_send_untitled) : list.get(i).name;
+        AlertDialog d = com.fadcam.ui.faditor.StudioDialog.builder(a)
+                .setTitle(host != null ? R.string.room_send_ask_joybot : R.string.room_send_ask_plain)
+                .setItems(labels, (dlg, which) -> {
+                    final String target = which == 0 ? null : list.get(which - 1).id;
+                    if (host != null) host.go();
+                    new Thread(() -> deliver(a, host, target, newName, land), "room-send").start();
+                })
+                .setOnCancelListener(dlg -> { if (host != null) host.cancel(() -> { }); })
+                .create();
+        if (host != null) host.present(d); else d.show();
+    }
+
+    private static void deliver(@NonNull Activity a, @Nullable HandoffHost host, @Nullable String target, @NonNull String newName,
+                                @NonNull Land land) {
+        Context app = a.getApplicationContext();
+        try {
+            ProjectStorage storage = new ProjectStorage(app);
+            FaditorProject p = target == null ? null : storage.load(target);
+            if (target != null && p == null) throw new IllegalStateException("project gone");
+            if (p == null) {
+                p = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.newProject(app, storage.uniqueName(newName));
+                if (!storage.save(p)) throw new IllegalStateException("project not saved");
+            }
+            String item = land.into(app, storage, p);
+            if (!storage.save(p)) throw new IllegalStateException("project not saved");
+            final String id = p.getId();
+            a.runOnUiThread(() -> {
+                Intent room = new Intent(a, FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, id);
+                if (host != null) { host.into(room, item); host.start(room); }
+                else a.startActivity(room);
+            });
+        } catch (Exception e) {
+            a.runOnUiThread(() -> {
+                if (host != null) host.fail();
+                com.fadcam.ui.dialogkit.JoyToast.error(a, a.getString(R.string.room_send_failed), Toast.LENGTH_LONG).show();
+            });
+        }
+    }
+
+    /** The room's song, copied into the project's own assets as Studio's own imports are, as the project's music. */
+    private static void addSong(@NonNull Context app, @NonNull ProjectStorage storage, @NonNull FaditorProject p, @NonNull Song song)
+            throws Exception {
+        File assets = new File(storage.projectDir(p.getId()), "assets");
+        if (!assets.exists() && !assets.mkdirs()) throw new IllegalStateException("no assets folder");
+        File dest = new File(assets, "vislab_song_" + System.currentTimeMillis() + ".m4a");
+        try (InputStream in = song.uri != null ? app.getContentResolver().openInputStream(song.uri) : app.getAssets().open(song.asset);
+             OutputStream out = new FileOutputStream(dest)) {
+            if (in == null) throw new IllegalStateException("song unreadable");
+            byte[] buf = new byte[64 * 1024];
+            int k;
+            while ((k = in.read(buf)) > 0) out.write(buf, 0, k);
+        }
+        long ms;
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            r.setDataSource(dest.getPath());
+            String v = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            ms = v == null ? 0L : Long.parseLong(v);
+        } finally {
+            try { r.release(); } catch (Exception ignored) { }
+        }
+        if (ms <= 0) throw new IllegalStateException("song unreadable");
+        AudioClip music = new AudioClip(Uri.fromFile(dest), ms);
+        music.setLabel(song.label);
+        p.getTimeline().addAudioClip(music);
+    }
+}

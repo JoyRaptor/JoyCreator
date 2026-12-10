@@ -131,6 +131,16 @@
     <string name="library_action_save_gallery">Save to gallery</string>
     <string name="library_action_open_studio">Open in Studio</string>
     <string name="library_action_details">Details</string>
+    <!-- FLD-d: pin a Library file to a Story Board -->
+    <string name="library_action_pin_board">Pin to Story Board</string>
+    <string name="library_action_unpin_board">Unpin from %1$s</string>
+    <string name="library_pinned_board">Pinned to %1$s, number %2$d in the story</string>
+    <string name="library_unpinned_board">Taken off %1$s. The file is still here.</string>
+    <string name="library_board_default_name">Story Board</string>
+    <string name="library_pin_not_file">Only a file can go on a Story Board</string>
+    <string name="library_pin_no_folder">Choose your Joy Creator folder first</string>
+    <string name="library_pin_failed">Could not pin this one</string>
+    <string name="library_pinned_mark">On a Story Board</string>
     <string name="library_save_gallery_queued">Saving a copy to your gallery. Progress shows in Records and the notification.</string>
     <string name="library_save_gallery_failed">Could not save this one to the gallery</string>
     <string name="library_action_trash">Move to Trash</string>

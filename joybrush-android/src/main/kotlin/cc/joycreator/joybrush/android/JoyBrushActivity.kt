@@ -613,12 +613,32 @@ class JoyBrushActivity : Activity() {
     /** The autosave the last change asked for, and the one the screen leaving asks for. */
     private val idleSave = Runnable { if (changes > 0) saves.request(SaveReason.IDLE, SaveDest.Working) }
 
+    /** JBR-d: the chat is made on Joybot's first open; the screen's life reaches it only after that. */
+    private var chatMade = false
+
+    /** JBR-d: any tap ends Joybot's hands-free listening (RoomChat). */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (chatMade) roomChat?.onTouch(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (chatMade) roomChat?.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (chatMade) roomChat?.onConfigurationChanged(newConfig)
+    }
+
     /** Pausing the GL thread, once a snapshot has answered or the wait for one is up. */
     private val pauseView = Runnable { pauseViewNow() }
 
     /** Back closes an open menu first (the smoke test, 2026-10-18: it left the drawing with a layer menu still open). */
     @Deprecated("Back on a plain Activity")
     override fun onBackPressed() {
+        if (roomChat?.back() == true) return                        // JBR-d: Joybot's chat beside the drawing closes first
         if (popovers.isOpen) { popovers.close(); return }
         @Suppress("DEPRECATION") super.onBackPressed()
     }
@@ -921,6 +941,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (chatMade) roomChat?.onResume()
         loadPalettes()
         // Back in front after a newer screen had this drawing: what this one shows is older than the file. Start again
         // from the file, which claims it for this screen.
@@ -941,6 +962,7 @@ class JoyBrushActivity : Activity() {
     }
 
     override fun onPause() {
+        if (chatMade) roomChat?.onPause()
         activeBench?.abortSelect()
         paperTilt.onPause()
         boardController?.stop()
@@ -986,6 +1008,7 @@ class JoyBrushActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (chatMade) roomChat?.onDestroy()
         WorkingFileOwners.release(this)
         penTrickAdapter.stop()
         activeBench?.abortSelect(); activeBench = null
@@ -1585,11 +1608,27 @@ class JoyBrushActivity : Activity() {
     /** UI-JBRAND: the group open in Joybot's panel, kept between openings. */
     private var menuGroup = cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.BRUSH
 
-    /** Opens the Joybot chat screen, with [starter] words in its message box (nothing is sent). */
+    /**
+     * JBR-d: Joybot's chat inside JoyBrush where the window has a panel's place (the app's RoomChat, as in the other
+     * rooms), else his own screen; null when the app installed no host (then the chat screen, as before).
+     */
+    private val roomChat: cc.joycreator.joybrush.android.chrome.JbRoomChat.Chat? by lazy {
+        cc.joycreator.joybrush.android.chrome.JbRoomChat.host()?.attach(this) { joybotStepped() }
+    }
+
+    /** Joybot finished a step while JoyBrush stayed in front: show what he changed (layers, brush, frames). */
+    private fun joybotStepped() {
+        if (destroyed) return
+        applyTool()
+        canvas.requestRender()
+    }
+
+    /** Opens Joybot's chat, with [starter] words in its message box (nothing is sent). */
     private fun openJoybotChat(starter: String? = null) {
         val i = Intent().setClassName(packageName, "com.fadcam.ui.faditor.ai.ChatAssistantActivity").putExtra("chat_room", "JOYBRUSH")
         if (!starter.isNullOrBlank()) i.putExtra("chat_starter_text", starter)
-        startActivity(i)
+        val chat = roomChat
+        if (chat != null) { chatMade = true; chat.open(joybotBtn, i) } else startActivity(i)
     }
 
     /**
@@ -4150,7 +4189,8 @@ class JoyBrushActivity : Activity() {
         val page = if (back) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
         if (back || (whole && !layered)) box.addView(menuRow(if (back) "Back to Studio  ›" else "Send to Studio  ›",
             if (back && studioItem != null) "Put this drawing back in place of the Studio picture you painted on"
-            else if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture") {
+            else if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture",
+            icon = com.fadcam.studiokit.R.drawable.ic_send_to_studio) {   // owner 12-10: Studio's icon with an arrow into it, wherever Send to Studio is
             popovers.close()
             startSendToStudio(doc, page, paper)?.let { toast(it) }
         })
@@ -4328,6 +4368,7 @@ class JoyBrushActivity : Activity() {
      */
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (chatMade) roomChat?.onActivityResult(requestCode, resultCode, data)
         if (unibrush?.onActivityResult(requestCode, resultCode, data) == true) return
         if (brushImports.onActivityResult(requestCode, resultCode, data)) return
         val pngTarget = if (requestCode == REQUEST_EXPORT_PNG) pendingPng.also { pendingPng = null } else null

@@ -1,4 +1,4 @@
-﻿# phone.ps1 — PowerShell twin of tools/phone.sh, for driving the test phones over adb.
+# phone.ps1 — PowerShell twin of tools/phone.sh, for driving the test phones over adb.
 #
 # WHY BOTH EXIST: phone.sh needs bash. JoyRaptor's terminal is PowerShell, and at least one
 # agent reported "bash tools/phone.sh needs WSL" and fell back to raw adb paths. A tool
@@ -89,28 +89,77 @@ function Find-ByModel([string]$model) {
     @(& $adb devices -l | Select-String $rx | ForEach-Object { ($_.ToString() -split "\s+")[0] })
 }
 
+# HARD REFUSAL (owner, 12-10): the owner's own phone turned on wireless debugging and auto-connected over mdns.
+# Any device whose model is SM_N986U is never selected, never talked to by this tool, even when it is the only device.
+# Checked by MODEL (from `adb devices -l`), so no serial is written anywhere.
+$modelForbidden = "SM_N986U"
+function Test-Forbidden([string]$serial) {
+    if (-not $serial) { return $false }
+    $lines = @(& $adb devices -l | Select-String -SimpleMatch $serial)
+    $global:LASTEXITCODE = 0
+    return ($lines.Count -ge 1 -and ($lines[0].ToString() -match "\bmodel:$modelForbidden\b"))
+}
+
 # Never "the first device": with both phones on USB the first one may be the Note 20.
 function Get-Serial {
-    if ($env:PHONE) { return $env:PHONE }
+    if ($env:PHONE) { if (Test-Forbidden $env:PHONE) { return $null }; return $env:PHONE }
     # @(...) at every call: PowerShell hands back ONE match as a bare string, and [0] of a string
     # is its first character, not the serial.
     $n9 = @(Find-ByModel $modelNote9)
     if ($n9.Count -ge 1) { return $n9[0] }
     # No Note 9: use a lone unknown device, but never fall through to the Note 20 or the tablet.
     $named = @(Find-ByModel $modelNote20) + @(Find-ByModel $modelTablet) + @(Find-ByModel $modelFold)
-    $others = @(Find-ByModel "" | Where-Object { $named -notcontains $_ })
+    $others = @(Find-ByModel "" | Where-Object { $named -notcontains $_ -and -not (Test-Forbidden $_) })
     if ($others.Count -eq 1) { return $others[0] }
     return $null
+}
+
+# Focus guard (12-10): a queued entry once tapped a tablet's home screen and YouTube because the room never opened.
+# The queue runner sets JB_FOCUS_GUARD=<package> (com.fadcam.beta) for every entry. Every touch/text input that goes
+# through this tool (tap, swipe, text, adb ..., shell-write ...) first checks the foreground window; when it is not the
+# app (or a system screen the app itself opens: file picker, permission dialog, share sheet, system UI) NOTHING is sent,
+# "FAIL focus lost: <package>" is printed, and the runner is told through JB_FOCUS_LOG. Raw `adb` calls that an entry
+# makes itself are covered by the runner's watchdog, not here.
+function Test-FocusOk {
+    param([string] $Serial)
+    $pkgWant = $env:JB_FOCUS_GUARD
+    if (-not $pkgWant) { return $true }
+    $allow = @($pkgWant, "com.android.documentsui", "com.google.android.documentsui", "com.google.android.permissioncontroller",
+               "com.android.permissioncontroller", "com.android.systemui", "com.android.intentresolver", "android")
+    $last = "unknown"
+    for ($i = 0; $i -lt 4; $i++) {
+        $f = @(& $adb -s $Serial shell dumpsys window 2>$null | Select-String "mCurrentFocus")
+        $global:LASTEXITCODE = 0
+        $line = if ($f.Count -ge 1) { $f[0].Line } else { "" }
+        if ($line -match '([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+') { $last = $Matches[1] }
+        elseif ($line -match 'mCurrentFocus=null') { $last = "none" }
+        if ($allow -contains $last) { return $true }
+        if ($last -ne "none") { break }      # a real other app: no point waiting. "none" is a window switch: look again.
+        Start-Sleep -Milliseconds 500
+    }
+    $msg = "FAIL focus lost: $last"
+    Write-Host "$msg (wanted $pkgWant). Nothing was pressed."
+    if ($env:JB_FOCUS_LOG) { try { "$msg" | Out-File -FilePath $env:JB_FOCUS_LOG -Append -Encoding utf8 } catch {} }
+    return $false
 }
 
 function Adb {
     $s = Get-Serial
     if ($null -eq $s) { Write-Output "no device attached"; exit 1 }
+    $argList = @($args)
+    for ($i = 0; $i -lt $argList.Count - 1; $i++) { if ($argList[$i] -eq "-s" -and (Test-Forbidden $argList[$i + 1])) { Write-Output "REFUSED: that device is the owner's own phone and is never touched."; exit 5 } }
+    if ($env:JB_FOCUS_GUARD -and ((@($args) -join " ") -match '\binput\s+(tap|swipe|text|draganddrop|motionevent|touchscreen|roll|press)\b')) {
+        if (-not (Test-FocusOk $s)) { exit 4 }
+    }
     & $adb -s $s @args
 }
 
 $phoneLock = Join-Path $env:TEMP "jb-phone.lock"
 if ($env:PHONE_SLOT -eq "note20") {
+    Write-Output "REFUSED: the owner's own phone (the Note 20) is never used by this tool or by any agent (owner, 12-10)."
+    exit 5
+}
+if ($false -and $env:PHONE_SLOT -eq "note20") {
     if (-not $env:PHONE) {
         # ONE adb server only (the default). A second server, as this tool briefly started on
         # 11-13, grabs every USB device and hides the Note 9 and the tablet from everyone.

@@ -95,6 +95,8 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     private final List<TextLookShelf.Item> shelf = new ArrayList<>();
     @Nullable private TextLookShelf.Item editing;
+    /** FX1-c's Send to Studio in the top bar (gone in title mode). */
+    @Nullable private ImageView sendBtn;
     private JSONObject look;
     private String words = "TEXT";
     private boolean dirty, titleMode;
@@ -147,6 +149,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
         Intent in = getIntent();
         titleMode = in.hasExtra(EXTRA_TITLE_LOOK);
+        if (sendBtn != null) sendBtn.setVisibility(titleMode ? View.GONE : View.VISIBLE);
         if (in.getStringExtra(EXTRA_WORDS) != null) words = in.getStringExtra(EXTRA_WORDS);
         shelf.addAll(TextLookShelf.builtIn(this));
         showChips();
@@ -264,6 +267,16 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         top.addView(undoBtn);
         top.addView(redoBtn);
         top.addView(iconButton("save", getString(R.string.textlab_save_this_look), v -> save(null)));
+        // FX1-c (owner's pick C3 "top", 12-10): Send to Studio, Studio's icon with an arrow into it. Hidden when Studio
+        // opened the room (title mode): its way back there is "Use on the title", as today.
+        sendBtn = new ImageView(this);
+        sendBtn.setImageResource(com.fadcam.studiokit.R.drawable.ic_send_to_studio);
+        sendBtn.setImageTintList(android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(this, R.color.s_room_studio)));
+        sendBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        label(sendBtn, getString(R.string.room_send_textlab_tip));
+        sendBtn.setContentDescription(getString(R.string.room_send_button));
+        sendBtn.setOnClickListener(v -> sendToStudio());
+        top.addView(sendBtn, new LinearLayout.LayoutParams(dp(40), dp(40)));
         ImageView export = new ImageView(this);
         export.setImageResource(R.drawable.ic_export_studio);
         export.setPadding(dp(8), dp(8), dp(8), dp(8));
@@ -1537,6 +1550,13 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     @NonNull
     String lookName() {
         return nameOf();
+    }
+
+    /** FX1-c: these words in this look as a title in a Studio project, at its playhead; Joybot asks which project. */
+    private void sendToStudio() {
+        if (look == null || joy == null) return;
+        String key = editing != null ? editing.key : "textlab:" + nameOf();
+        com.fadcam.ui.faditor.roomsend.RoomSend.textlab(this, joy, TitleLook.of(key, nameOf(), look.toString()), words);
     }
 
     @NonNull

@@ -10,10 +10,9 @@ import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.ImageView;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -24,23 +23,37 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.TooltipCompat;
 
+import com.fadcam.R;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.faditor.ai.joybot.IdeaEngine;
 
 /**
  * "Connect your computer" (BOT-6): opens the bridge and shows how to point Claude Code, Codex or any
- * MCP client at it. The person's own words are the main path: "say this to Claude Code", which can add
- * the server itself; the exact commands sit under "Do it yourself". Nothing goes through us.
+ * MCP client at it. Nothing goes through us.
+ *
+ * <p>Open, it is drawn in the owner's picks (BOT6-e, 12-10; tasks/design/UI-Joybot-pairing-flight-sends-options.html,
+ * phone A): a row of AI tabs (A3), the code and one copy line leading (A1), the command and the sentence to say
+ * (A4), the round-dot gradient QR with Joybot's face in it (A2, A6), and the tablet note (A7). Once a computer is
+ * connected Joybot's orb wears a plug ({@link BridgePlugBadge}, A5) whose tap offers Stop. Stop and New code stay
+ * at the foot of this screen and on the notification.</p>
  */
 public class BridgeActivity extends AppCompatActivity implements BridgeService.Watcher {
 
     public static final String EXTRA_PROJECT = "project_id";
     public static final String EXTRA_ROOM = "room";
 
+    /** The QR's size as drawn (A1: the code leads, the QR sits under it), and its size after a tap. */
+    private static final int QR_DP = 150;
+    private static final int QR_BIG_DP = 260;
+
     private LinearLayout col;
+    private BridgePairViews views;
     @Nullable private String projectId;
     @NonNull private IdeaEngine.Room room = IdeaEngine.Room.LOBBY;
-    private boolean showCommands;
+    private boolean showMore;
+    private boolean bigQr;
+    @Nullable private String qrKey;
+    @Nullable private Bitmap qrBitmap;
 
     public static Intent intent(@NonNull Context c, @Nullable String projectId, @NonNull IdeaEngine.Room room) {
         return new Intent(c, BridgeActivity.class).putExtra(EXTRA_PROJECT, projectId).putExtra(EXTRA_ROOM, room.name());
@@ -49,18 +62,19 @@ public class BridgeActivity extends AppCompatActivity implements BridgeService.W
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(Studio.GROUND);
+        getWindow().setStatusBarColor(BridgePairViews.GROUND);
         projectId = getIntent().getStringExtra(EXTRA_PROJECT);
         try {
             String r = getIntent().getStringExtra(EXTRA_ROOM);
             if (r != null) room = IdeaEngine.Room.valueOf(r);
         } catch (IllegalArgumentException ignored) { }
+        views = new BridgePairViews(this);
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Studio.GROUND);
+        scroll.setBackgroundColor(BridgePairViews.GROUND);
         scroll.setFillViewport(true);
         col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(20), dp(20), dp(20), dp(32));
+        col.setPadding(dp(18), dp(20), dp(18), dp(18));
         scroll.addView(col);
         setContentView(scroll);
     }
@@ -90,15 +104,14 @@ public class BridgeActivity extends AppCompatActivity implements BridgeService.W
     }
 
     private void header() {
-        TextView back = text("‹  Back", 15, Studio.INK_DIM, false);
-        back.setPadding(0, 0, 0, dp(12));
+        TextView back = text("‹  Back", 14, Studio.INK_DIM, false);
+        back.setPadding(0, 0, 0, dp(10));
         back.setOnClickListener(v -> finish());
         TooltipCompat.setTooltipText(back, "Back to Joybot");
         col.addView(back);
-        col.addView(text("Connect your computer", 24, Studio.INK, true));
-        TextView sub = text("Claude Code, Codex or any AI app on your computer gets Joybot's tools: your video, VisLab, "
-                + "JoyBrush. Your phone and computer talk over your own Wi-Fi; nothing goes through us.", 14, Studio.INK_DIM, false);
-        sub.setPadding(0, dp(6), 0, dp(18));
+        col.addView(text("Connect your computer", 22, BridgePairViews.INK, true));
+        TextView sub = text(getString(R.string.bridge_pair_sub), 13, Studio.INK_DIM, false);
+        sub.setPadding(0, dp(2), 0, dp(12));
         col.addView(sub);
     }
 
@@ -111,14 +124,16 @@ public class BridgeActivity extends AppCompatActivity implements BridgeService.W
         String addr = BridgeAddress.wifi(this);
         if (addr == null) {
             TextView w = text("Your phone isn't on Wi-Fi right now. Join the same Wi-Fi as your computer, or plug in a USB "
-                    + "cable (see “Do it yourself” once it's open).", 14, Studio.CAREFUL, false);
+                    + "cable (see “More ways” once it's open).", 14, Studio.CAREFUL, false);
             w.setPadding(0, 0, 0, dp(12));
             col.addView(w);
         }
+        // The emulator scripts tap this button by its words: keep "Open the door".
         col.addView(goButton("Open the door", "Let your computer's AI use Joybot's tools until you tap Stop",
                 v -> BridgeService.start(this, projectId, room)));
-        TextView note = text("While it's open, a notification shows it, with Stop on it. Locked things stay locked, "
-                + "deletes wait for your tap here, and every burst of changes is one Undo.", 13, Studio.INK_FAINT, false);
+        TextView note = text("While it's open, a notification shows it, with Stop on it, and Joybot wears a plug once "
+                + "your computer is in. Locked things stay locked, deletes wait for your tap here, and every burst of "
+                + "changes is one Undo.", 13, Studio.INK_FAINT, false);
         note.setPadding(0, dp(14), 0, 0);
         col.addView(note);
     }
@@ -129,115 +144,113 @@ public class BridgeActivity extends AppCompatActivity implements BridgeService.W
         String url = "http://" + host + ":" + s.port + "/mcp";
         String say = BridgeWords.sayThis(url, s.code);
 
-        // The QR and the code
-        int size = Math.min(getResources().getDisplayMetrics().widthPixels - dp(80), dp(260));
-        Bitmap qr = BridgeQr.draw(this, say, size, Studio.GROUND);
-        if (qr != null) {
-            ImageView iv = new ImageView(this);
-            iv.setImageBitmap(qr);
-            iv.setContentDescription(getString(com.fadcam.R.string.bridge_qr_description));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
-            lp.gravity = Gravity.CENTER_HORIZONTAL;
-            iv.setLayoutParams(lp);
-            col.addView(iv);
-        }
-        TextView code = text(BridgeAuth.spaced(s.code), 34, Studio.GO, true);
-        code.setGravity(Gravity.CENTER_HORIZONTAL);
-        code.setLetterSpacing(0.08f);
-        code.setPadding(0, dp(10), 0, 0);
-        col.addView(code);
-        TextView where = text(addr == null ? "Not on Wi-Fi: use a USB cable (below)" : "On your Wi-Fi at " + host + ":" + s.port,
-                13, Studio.INK_FAINT, false);
-        where.setGravity(Gravity.CENTER_HORIZONTAL);
-        where.setPadding(0, 0, 0, dp(16));
-        col.addView(where);
+        // A3: which AI (remembered; most people use one and never switch).
+        ComputerAi.Kind ai = chosenAi();
+        col.addView(views.tabs(ai, k -> { keepAi(k); changed(BridgeService.state()); }));
 
-        // Status
-        String status = s.connectedTo != null ? "✓ Connected: " + s.connectedTo + ". Ask it for anything, like “make the title red”."
-                : "Waiting for your computer…";
-        TextView st = text(status, 15, s.connectedTo != null ? Studio.GO : Studio.INK, true);
-        st.setPadding(0, 0, 0, dp(12));
+        // A1: the code leads, then where things stand.
+        col.addView(views.code(s.code));
+        boolean in = s.connectedTo != null;
+        String status = in ? getString(R.string.bridge_pair_connected, s.connectedTo)
+                : getString(R.string.bridge_pair_waiting) + "  ·  "
+                + (addr == null ? getString(R.string.bridge_pair_no_wifi) : host + ":" + s.port);
+        TextView st = text(status, 12.5f, in ? Studio.GO : Studio.INK_FAINT, in);
+        st.setGravity(Gravity.CENTER_HORIZONTAL);
+        st.setPadding(0, 0, 0, dp(6));
         col.addView(st);
 
-        // The words to say
-        col.addView(text("1. On your computer, open Claude Code (or Codex).", 14, Studio.INK, false));
-        col.addView(text("2. Say this to it:", 14, Studio.INK, false));
-        TextView box = text(say, 14, Studio.DRAWER_INK, false);
-        box.setTextIsSelectable(true);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Studio.SUNK);
-        bg.setCornerRadius(dp(12));
-        box.setBackground(bg);
-        box.setPadding(dp(12), dp(10), dp(12), dp(10));
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        blp.setMargins(0, dp(6), 0, dp(6));
-        box.setLayoutParams(blp);
-        col.addView(box);
-        LinearLayout row = new LinearLayout(this);
-        row.addView(pill("Copy", "Copy these words", v -> copy(say)));
-        row.addView(pill("Send to my computer", "Share these words (email, chat, Quick Share…)", v -> share(say)));
-        col.addView(row);
-        TextView three = text("3. When it says it's added, type /mcp in Claude Code (or restart Codex). Then ask it for anything.",
-                14, Studio.INK, false);
-        three.setPadding(0, dp(10), 0, dp(16));
-        col.addView(three);
+        // A4: the line to paste for the chosen AI, and the sentence any AI can act on.
+        String[] paste = BridgeWords.pasteFor(ai, url, s.port, s.code);
+        col.addView(views.line(paste[1], v -> copy(paste[1])));
+        col.addView(views.where(paste[0]));
+        col.addView(views.tell(BridgeWords.tellShort(url, s.code), v -> copy(say)));
 
-        // Do it yourself
-        TextView more = text(showCommands ? "▾ Do it yourself" : "▸ Do it yourself", 14, Studio.INK_DIM, true);
-        more.setOnClickListener(v -> { showCommands = !showCommands; changed(BridgeService.state()); });
-        TooltipCompat.setTooltipText(more, "The exact commands, and the USB cable way");
+        // A2 + A6: the QR (it holds the sentence), Joybot in its middle.
+        int size = bigQr ? Math.min(QR_BIG_DP, Math.round(getResources().getDisplayMetrics().widthPixels
+                / getResources().getDisplayMetrics().density) - 36) : QR_DP;
+        col.addView(views.qr(qr(say, size), size, bigQr, v -> { bigQr = !bigQr; changed(BridgeService.state()); }));
+
+        // A7: the phone shows the QR, a tablet would scan it; the tablet's scanner isn't built, and the note says so.
+        col.addView(views.card(getString(R.string.bridge_pair_tablet)));
+
+        // More ways: the USB cable, and what the computer did.
+        TextView more = text((showMore ? "▾  " : "▸  ") + getString(R.string.bridge_pair_more), 13, Studio.INK_DIM, true);
+        more.setPadding(0, dp(14), 0, dp(4));
+        more.setOnClickListener(v -> { showMore = !showMore; changed(BridgeService.state()); });
+        BridgePairViews.label(more, getString(R.string.bridge_pair_more_hover));
         col.addView(more);
-        if (showCommands) {
-            for (String[] c : BridgeWords.commands(url, s.port, s.code)) {
-                TextView h = text(c[0], 13, Studio.LABEL, true);
-                h.setPadding(0, dp(12), 0, dp(4));
-                col.addView(h);
-                TextView cmd = text(c[1], 12, Studio.DRAWER_INK, false);
-                cmd.setTypeface(Typeface.MONOSPACE);
-                cmd.setTextIsSelectable(true);
-                GradientDrawable cb = new GradientDrawable();
-                cb.setColor(Studio.SUNK);
-                cb.setCornerRadius(dp(8));
-                cmd.setBackground(cb);
-                cmd.setPadding(dp(10), dp(8), dp(10), dp(8));
-                cmd.setOnLongClickListener(v -> { copy(c[1]); return true; });
-                col.addView(cmd);
-            }
-        }
+        if (showMore) more(s);
 
-        // What happened
-        if (!s.lines.isEmpty()) {
-            TextView h = text("What happened", 13, Studio.LABEL, true);
-            h.setPadding(0, dp(18), 0, dp(4));
-            col.addView(h);
-            for (int i = s.lines.size() - 1; i >= Math.max(0, s.lines.size() - 12); i--) {
-                col.addView(text(s.lines.get(i), 13, Studio.INK_DIM, false));
-            }
-        }
+        // Pushes Stop and the foot to the bottom of a tall screen (the page's foot sits at the bottom).
+        col.addView(new View(this), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout bottom = new LinearLayout(this);
-        bottom.setPadding(0, dp(22), 0, 0);
+        bottom.setPadding(0, dp(16), 0, dp(10));
         bottom.addView(pill("Stop", "Close the door: your computer can't use Joybot's tools any more", v -> BridgeService.stop(this)));
         bottom.addView(pill("New code", "A new code; your computer will need the new words", v -> {
             BridgeService.forgetCode(this);
             BridgeService.stop(this);
             JoyToast.makeText(this, com.fadcam.R.string.bridge_new_code, Toast.LENGTH_SHORT).show();
         }));
-        col.addView(bottom);
+        bottom.addView(pill(getString(R.string.bridge_pair_send), getString(R.string.bridge_pair_send_hover), v -> share(say)));
+        HorizontalScrollView bs = new HorizontalScrollView(this);
+        bs.setHorizontalScrollBarEnabled(false);
+        bs.addView(bottom);
+        col.addView(bs);
+        col.addView(text(getString(R.string.bridge_pair_foot), 11.5f, Studio.INK_FAINT, false));
+    }
+
+    private void more(@NonNull BridgeService.State s) {
+        String[] usb = BridgeWords.usb(s.port);
+        TextView h = text(usb[0], 13, Studio.LABEL, true);
+        h.setPadding(0, dp(8), 0, dp(4));
+        col.addView(h);
+        TextView cmd = text(usb[1], 12, Studio.DRAWER_INK, false);
+        cmd.setTypeface(Typeface.MONOSPACE);
+        cmd.setTextIsSelectable(true);
+        GradientDrawable cb = new GradientDrawable();
+        cb.setColor(BridgePairViews.S2);
+        cb.setCornerRadius(dp(8));
+        cmd.setBackground(cb);
+        cmd.setPadding(dp(10), dp(8), dp(10), dp(8));
+        cmd.setOnLongClickListener(v -> { copy(usb[1]); return true; });
+        col.addView(cmd);
+        if (!s.lines.isEmpty()) {
+            TextView w = text("What happened", 13, Studio.LABEL, true);
+            w.setPadding(0, dp(14), 0, dp(4));
+            col.addView(w);
+            for (int i = s.lines.size() - 1; i >= Math.max(0, s.lines.size() - 12); i--) {
+                col.addView(text(s.lines.get(i), 13, Studio.INK_DIM, false));
+            }
+        }
+    }
+
+    /** The QR, drawn once per sentence and size (the screen redraws on every bridge event). */
+    @Nullable
+    private Bitmap qr(@NonNull String say, int sizeDp) {
+        String key = sizeDp + "|" + say;
+        if (!key.equals(qrKey) || qrBitmap == null) {
+            qrBitmap = BridgeQr.draw(this, say, dp(sizeDp), BridgePairViews.GROUND);
+            qrKey = key;
+        }
+        return qrBitmap;
+    }
+
+    @NonNull
+    private ComputerAi.Kind chosenAi() {
+        ComputerAi.Kind k = ComputerAi.Kind.named(getSharedPreferences("joy_bridge_pair", MODE_PRIVATE).getString("ai", null));
+        return k == null ? BridgeWords.TABS[0] : k;
+    }
+
+    private void keepAi(@NonNull ComputerAi.Kind k) {
+        getSharedPreferences("joy_bridge_pair", MODE_PRIVATE).edit().putString("ai", k.name()).apply();
     }
 
     // ── small views ──
 
     @NonNull
-    private TextView text(@NonNull String s, int sp, int color, boolean bold) {
-        TextView t = new TextView(this);
-        t.setText(s);
-        t.setTextColor(color);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setLineSpacing(0, 1.15f);
-        return t;
+    private TextView text(@NonNull String s, float sp, int color, boolean bold) {
+        return views.text(s, sp, color, bold);
     }
 
     @NonNull

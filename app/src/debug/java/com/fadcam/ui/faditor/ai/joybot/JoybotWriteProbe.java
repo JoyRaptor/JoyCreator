@@ -30,6 +30,8 @@ import java.util.UUID;
  *     (JoybotStorage: the sheet renamed as one of his writes; R groups writes into one undo step)
  * ... -e do tool -e tool vislab_pick_look -e args '{"name":"..."}' -e request R
  *     (an app-wide Joybot tool, AppActions.execute)
+ * ... -e do studiotool -e tool make_voiceover -e args '{"text":"..."}' [-e project_id P]
+ *     (a Studio tool on a project, a new empty one when no id; logs the result and every audio clip with its file)
  * ... -e do watch    (from now on, remember the screen in front; send before opening a room)
  * ... -e do joybot   (press Joybot's button on the screen in front, as a finger would)
  * ... -e do state    (the screen in front, whether the chat stands inside it, the panel's and his button's place)
@@ -60,6 +62,7 @@ public final class JoybotWriteProbe extends BroadcastReceiver {
                 else if ("seed".equals(what)) seed(app);
                 else if ("sheetname".equals(what)) sheetName(app, intent);
                 else if ("tool".equals(what)) tool(app, intent);
+                else if ("studiotool".equals(what)) studioTool(app, intent);
                 else FLog.w(TAG, "PROBE unknown do=" + what);
             } catch (Throwable t) {
                 FLog.e(TAG, "PROBE failed: " + what, t);
@@ -226,6 +229,36 @@ public final class JoybotWriteProbe extends BroadcastReceiver {
         p.getSpriteSheets().get(0).setName(name);
         boolean ok = st.save(p);
         FLog.i(TAG, "PROBE sheetname ok=" + ok + " live=" + live + " name=" + name + " request=" + AIChatState.liveWriteRequest);
+    }
+
+    /** P073 device check: a Studio tool through AIToolExecutor, then the project's audio clips and their files. */
+    private static void studioTool(Context app, Intent in) throws Exception {
+        String tool = in.getStringExtra("tool");
+        if (tool == null) { FLog.w(TAG, "PROBE studiotool needs a tool name"); return; }
+        String pid = in.getStringExtra("project_id");
+        ProjectStorage storage = new ProjectStorage(app);
+        if (pid == null) {
+            FaditorProject fresh = new FaditorProject("Probe studio tool");
+            storage.save(fresh);
+            pid = fresh.getId();
+        }
+        String args = in.getStringExtra("args");
+        org.json.JSONObject json = new org.json.JSONObject(args != null ? args : "{}");
+        // plain extras too, so a script needs no JSON quoting through adb: -e text '...' --ef speed 1.5
+        if (in.hasExtra("text")) json.put("text", in.getStringExtra("text"));
+        if (in.hasExtra("speed")) json.put("speed", (double) in.getFloatExtra("speed", 1f));
+        long t0 = System.currentTimeMillis();
+        String out = new com.fadcam.ui.faditor.ai.AIToolExecutor(app, pid).executeTool(tool, json);
+        FLog.i(TAG, "PROBE studiotool " + tool + " project=" + pid + " ms=" + (System.currentTimeMillis() - t0)
+                + " -> " + String.valueOf(out).replace('\n', ' '));
+        FaditorProject p = storage.load(pid);
+        if (p == null) { FLog.w(TAG, "PROBE studiotool: project gone"); return; }
+        for (com.fadcam.ui.faditor.model.AudioClip ac : p.getTimeline().getAudioClips()) {
+            Uri u = ac.getSourceUri();
+            File f = u != null && "file".equals(u.getScheme()) && u.getPath() != null ? new File(u.getPath()) : null;
+            FLog.i(TAG, "PROBE audio label=" + ac.getLabel() + " offsetMs=" + ac.getOffsetMs() + " durMs="
+                    + ac.getSourceDurationMs() + " file=" + (f == null ? "-" : f.getName()) + " bytes=" + (f == null ? -1 : f.length()));
+        }
     }
 
     private static void tool(Context app, Intent in) throws Exception {

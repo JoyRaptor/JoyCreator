@@ -121,6 +121,8 @@ public class LibraryFragment extends BaseFragment {
     private LinearLayout empty;
     private TextView count, notice;
     private List<LibraryItem> items = new ArrayList<>();
+    /** Debug builds: what the RoomDoor asked for (LibraryDoor), until the first full load after it is logged. */
+    @Nullable private LibraryDoor.Request door;
     private boolean complete;
     /** Narrowest a grid card may be: a 360dp phone's two cards (TAB-1). */
     private static final int CARD_MIN_DP = 168;
@@ -259,6 +261,10 @@ public class LibraryFragment extends BaseFragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (com.fadcam.BuildConfig.DEBUG) {
+            LibraryDoor.Request r = LibraryDoor.take();
+            if (r != null) applyDoor(r);
+        }
         // The search field sits at the bottom; with the host window's default mode (pan or
         // nothing) the keyboard covered it, so you typed blind. Resize the window while this
         // screen is up and put the host's own mode back when it leaves.
@@ -293,7 +299,38 @@ public class LibraryFragment extends BaseFragment {
             showNotice(folder);
             render();
             if (choosing) paintChoosing();
+            if (door != null && done) finishDoor();
         });
+    }
+
+    /** Debug: the RoomDoor's request. Everything shown, the search filled in, then a fresh read (the test file is new). */
+    private void applyDoor(@NonNull LibraryDoor.Request r) {
+        if (adapter == null || dock == null) return;
+        door = r;
+        if (r.all) {
+            filter.setShared(LibraryFilter.Shared.ANY);
+            chooseKind(null);
+        }
+        if (r.query != null) {
+            filter.setQuery(r.query);
+            dock.setQuery(r.query);
+        }
+        render();
+        reload();
+    }
+
+    /** Debug: log what shows and, when asked, open the first one's sheet (its rows log where they are). */
+    private void finishDoor() {
+        LibraryDoor.Request r = door;
+        if (r == null || r.done) return;
+        r.done = true;
+        door = null;
+        List<LibraryItem> shown = filter.apply(items);
+        LibraryDoor.logShown(shown);
+        if (r.sheet && !shown.isEmpty()) {
+            LibraryDoor.logRows = true;
+            menu(shown.get(0));
+        }
     }
 
     @Override

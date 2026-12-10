@@ -55,7 +55,9 @@ const serve = () => new Promise(resolve => {
     await page.close();
     return r;
   };
-  const off = await measure(extra + '&pb=heap:0', null);
+  // The lab reads only the first pb, so a pb in [extra] takes the heap switch into itself for the heap-off sheet.
+  const offQuery = /(^|&)pb=/.test(extra) ? extra.replace(/(^|&)pb=([^&]*)/, (m, a, v) => `${a}pb=${v},heap:0`) : extra + '&pb=heap:0';
+  const off = await measure(offQuery, null);
   const on = await measure(extra, off.at);
   await browser.close(); server.close();
   const flankRatio = on.flank / off.flank, aheadRatio = on.ahead / off.ahead;

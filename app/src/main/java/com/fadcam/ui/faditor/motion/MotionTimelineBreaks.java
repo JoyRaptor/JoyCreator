@@ -99,11 +99,21 @@ public final class MotionTimelineBreaks {
 
     public record CellWindow(int cell, long startUs, long endUs) {}
 
-    /** Exact holding interval for authored cells. Preset sequences use their regular route. */
+    /** Longest stretch either side of the playhead a preset cell's window is searched over. */
+    private static final long PRESET_WINDOW_REACH_MS = 4000L;
+
+    /**
+     * Exact holding interval for the cell shown at {@code timeMs}. Authored cells change only at
+     * their frame-track keys; a frame preset (STU-7g, 12-10) changes cell inside a key, so its
+     * window is found by stepping out from the playhead with the same resolver the export uses.
+     */
     @Nullable
     public static CellWindow directCellWindow(SpriteSheet sheet, SpriteOverlayItem item, long timeMs) {
         int cell = supportedCell(sheet, item, timeMs);
         if (cell == SpriteFrameResolver.NO_CELL) return null;
+        if (item.getFrameTrack().keys().stream().anyMatch(key -> key.presetId != null)) {
+            return presetCellWindow(sheet, item, timeMs, cell);
+        }
         long itemStart = item.getStartMs();
         long start = itemStart;
         long end = item.getEndMs();
@@ -123,5 +133,18 @@ public final class MotionTimelineBreaks {
         }
         return new CellWindow(cell, start * 1000L,
                 end == Long.MAX_VALUE ? end : end * 1000L);
+    }
+
+    /** The run of milliseconds around {@code timeMs} that resolve to {@code cell}, within the item. */
+    private static CellWindow presetCellWindow(SpriteSheet sheet, SpriteOverlayItem item, long timeMs, int cell) {
+        long itemStart = item.getStartMs();
+        long itemEnd = item.getEndMs();
+        long start = timeMs;
+        while (start > itemStart && timeMs - start < PRESET_WINDOW_REACH_MS
+                && SpriteFrameResolver.resolveCellAt(sheet, item, start - 1) == cell) start--;
+        long end = timeMs + 1;
+        while (end < itemEnd && end - timeMs < PRESET_WINDOW_REACH_MS
+                && SpriteFrameResolver.resolveCellAt(sheet, item, end) == cell) end++;
+        return new CellWindow(cell, start * 1000L, end * 1000L);
     }
 }

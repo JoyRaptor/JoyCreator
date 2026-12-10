@@ -94,3 +94,26 @@ JVM tests (card asks for login throttling and stream start/stop).
 2. Keep camera switch, or only watch/start-stop/torch? (I say keep, it is one route.)
 3. Drop alarms, zoom, exposure and mirror from the web page? (I say yes; any wanted later is a new row.)
 4. Web `avatar/` folder: the Avatar lead should confirm the page does not use it before it goes.
+## Owner's picks (12-10)
+Remote picks: mixed · A1 B1 C2 D2 E1 F2 G2 H2 I1 J2 K1
+
+What that builds (owner's words condensed; the build follows this list, not the older keep/cut table where they differ):
+- **Browser page (J2: picture fills the page, controls on a frosted strip).** A1 pairing code only; the code stays the same
+  until "New code" is pressed and the browser remembers it; the lock-out stays. Record button = the new Capture's shared
+  `RecordButton` (Joybot punched out of a circle; recording: happy, colours inverted, red pulsing glow); C2 pause/resume are
+  part of it (a tap while recording opens Pause and Stop). D2 zoom by pinch or drag on the video. B1 camera picker = a row of
+  small camera icons, one per lens, greyed except the active one, each marked front / wide / telephoto / ultra-wide where known.
+  F2 alarm stays but lives with Joybot. E1 focus, exposure, mirror cut. G2 quality picker (Auto default, Low / High) in
+  Joybot's panel, live view only. H2 status is read-only information (small mono text or thin band, no button shapes);
+  full details (uptime, data sent, watchers, network) in Joybot's panel. Joybot's icon in the top corner right of the
+  address and port; his panel holds quality, alarm, full status, camera setup as straight buttons plus the chat line
+  ("Can I help you with any of this?"); he warns when storage fills fast or the battery trend looks bad. Background
+  behind a picture that does not fill the screen: the trademark canvas wallpaper, not black.
+- **Phone Remote screen (K1 one card; I1 debug panels cut).** The power ring turns Remote on, then becomes the readout:
+  battery, storage and memory as arcs of that one ring. The same camera-icons row. Fleet view (extra phones popping up
+  beside the ring) is NEW work: POINTS row REM-fleet, linked to FLD-e. Not built.
+- **Floating helper overlay** (fadrec `FloatingControlsService` and its bubble): camera icons for its webcam bubble and the
+  same record button: POINTS row REM-overlay.
+- Honour: strings in `res/values` (browser page text in one place), hover label on every control, ON = solid cyan with
+  cut-out icon, tick box for on/off, greys fade and colour guides, drawers never opaque, phone-first.
+- FR1-r (the owner's four questions) is answered and off POINTS.

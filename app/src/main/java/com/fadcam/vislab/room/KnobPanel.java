@@ -88,6 +88,9 @@ final class KnobPanel extends LinearLayout {
         /** A built-in look changed from its factory version (Revert to default has work to do). */
         boolean lookIsCustomised();
 
+        /** FX1-c: this look into a Studio project (Joybot asks which). */
+        void useInStudio();
+
         void duplicateLook();
 
         void renameLook();
@@ -287,6 +290,7 @@ final class KnobPanel extends LinearLayout {
         body.removeAllViews();
         body.addView(section(c, c.getString(R.string.vl_knob_this_look)));
         WrapLayout w = new WrapLayout(c, Ui.dp(c, 6), Ui.dp(c, 6));
+        w.addView(footerPill(c, c.getString(R.string.room_send_use_in_studio), c.getString(R.string.room_send_use_in_studio_tip), host::useInStudio));
         w.addView(footerPill(c, c.getString(R.string.vl_knob_duplicate), c.getString(R.string.vl_knob_duplicate_tip), host::duplicateLook));
         w.addView(footerPill(c, c.getString(R.string.vl_knob_rename), c.getString(R.string.vl_knob_rename_tip), host::renameLook));
         if (!host.lookIsBuiltIn()) {

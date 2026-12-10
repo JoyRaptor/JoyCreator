@@ -1,4 +1,5 @@
 import com.fadcam.ui.faditor.ai.joybot.Greeting;
+import com.fadcam.ui.faditor.ai.joybot.HelpBook;
 import com.fadcam.ui.faditor.ai.joybot.JoybotLanguageWords;
 import com.fadcam.ui.faditor.ai.joybot.JoybotWords;
 import com.fadcam.ui.faditor.ai.joybot.LobbyGuide;
@@ -62,7 +63,46 @@ public class JoybotWordsTest {
             check(g.contains("Mine (y:free)") && !g.contains("%s"), tag + ": name lands in the greeting");
             check(!Greeting.offline(w.said(undo), true, w).contains("Right here on the phone"), tag + ": greeting translated");
             check(w.said(undo).contains("Undo"), tag + ": button name Undo kept in English");
+
+            // Offline help (assets/joybot/help/<tag>.json): every topic answered and findable in the language's words.
+            File hf = new File("app/src/main/assets/joybot/help/" + tag + ".json");
+            check(hf.isFile(), tag + ": help file exists");
+            if (!hf.isFile()) continue;
+            JoybotWords h = JoybotWords.parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8),
+                    new String(Files.readAllBytes(hf.toPath()), StandardCharsets.UTF_8));
+            check(h.helpCount() == HelpBook.TOPICS.size(), tag + ": every help answer (" + h.helpCount() + "/" + HelpBook.TOPICS.size() + ")");
+            check(h.helpKeyCount() == HelpBook.TOPICS.size(), tag + ": every topic has words (" + h.helpKeyCount() + ")");
+            for (HelpBook.Topic t : HelpBook.TOPICS) check(!h.help(t).equals(t.answer), tag + ": help " + t.id + " translated");
+            // English questions still find their topic with a language loaded.
+            // Each topic's own words, asked as a question, should mostly find that topic (some words are shared).
+            int found = 0, asked = 0;
+            org.json.JSONObject keys = new org.json.JSONObject(new String(Files.readAllBytes(hf.toPath()), StandardCharsets.UTF_8))
+                    .optJSONObject("keys");
+            for (HelpBook.Topic t : HelpBook.TOPICS) {
+                if (!HelpBook.shown(t) || keys == null) continue;
+                String first = keys.optString(t.id, "").split("\\|")[0].trim();
+                if (first.length() < 2) continue;
+                asked++;
+                HelpBook.Topic got = HelpBook.find(first, h);
+                if (got != null && got.id.equals(t.id)) found++;
+            }
+            System.out.println(tag + ": a topic's first word finds it " + found + "/" + asked);
+            check(asked > 0 && found * 100 >= asked * 60, tag + ": first words find their topic at least 60% (" + found + "/" + asked + ")");
+            HelpBook.Topic tr = HelpBook.find("how do I transcribe this?", h);
+            check(tr != null && tr.id.equals("transcribe"), tag + ": English question still finds transcribe");
         }
+        // A German question finds its topic by the German words, and is answered in German.
+        File de = new File(dir, "de.json"), deh = new File("app/src/main/assets/joybot/help/de.json");
+        if (de.isFile() && deh.isFile()) {
+            JoybotWords g = JoybotWords.parse(new String(Files.readAllBytes(de.toPath()), StandardCharsets.UTF_8),
+                    new String(Files.readAllBytes(deh.toPath()), StandardCharsets.UTF_8));
+            HelpBook.Topic t = HelpBook.find("Wie kann ich mein Video transkribieren?", g);
+            check(t != null && t.id.equals("transcribe"), "German question finds transcribe (" + (t == null ? "none" : t.id) + ")");
+            if (t != null) check(!g.help(t).equals(t.answer), "German answer for transcribe");
+        }
+        // A broken help file costs only the help.
+        JoybotWords broken = JoybotWords.parse("{\"did\":\"X\",\"tips\":{},\"lines\":{\"hi\":\"Hallo\"}}", "not json");
+        check(!broken.isEnglish() && broken.helpCount() == 0 && broken.line(JoybotWords.HI, "Hi").equals("Hallo"), "broken help file keeps the rest");
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

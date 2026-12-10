@@ -29,6 +29,9 @@ final class HandoffScript {
         float sheet, off = 1f;         // the bed sheet, and where the old room was left
         float sweep = -1.2f, coll;     // Vacuum Sweep
         float pre;                     // Box Kick: wind-up squash, landing bounce
+        float row = -1f, lift;         // Banner Tow: the title's row (a share of the screen down; -1 none), how much has peeled
+        /** What he carries in the Beat Ball and the Banner Tow. */
+        final HandoffLoads.Load load = new HandoffLoads.Load();
         /** Where the pull's seam, the sheet's twist and the wipe's suction centre on: his fists, as a share of the screen. */
         float gx = .5f, gy = .5f;
         /** The show's own seconds, for anything that only needs to keep moving. */
@@ -55,16 +58,26 @@ final class HandoffScript {
     private float slapClock, kickClock = -1f;
     private boolean retreated;
     private final float[] t3 = new float[3];
+    /** The Banner Tow's train of letters (null in every other move). */
+    private final HandoffLoads.Banner banner;
 
     /** {@code ask}: he flies out and waits for an answer first ({@link #pick}); else straight into the move. */
     HandoffScript(int mode, HandoffMoves.Stage stage, boolean ask) {
         this.mode = mode;
         this.stage = stage;
+        banner = mode == HandoffMoves.BANNER ? new HandoffLoads.Banner() : null;
         if (ask) phase = Phase.ASK;
         else { phase = Phase.LAUNCH; fromX = stage.btnX; fromY = stage.btnY; fromSc = .3f; }
     }
 
     Phase phase() { return phase; }
+
+    /** The title the Banner Tow flies (null or empty: {@link HandoffLoads#FALLBACK}). Other moves ignore it. */
+    void word(String w) { if (banner != null) banner.setWord(w); }
+
+    /** The letters the Banner Tow flies (none in other moves). */
+    String[] letters() { return banner != null ? banner.text : new String[0]; }
+
     boolean waiting() { return holding; }
     boolean slapped() { return slapped; }
 
@@ -154,6 +167,8 @@ final class HandoffScript {
         f.phase = phase;
         f.t = clock;
         f.p = 0f; f.amp = 0f; f.sig = .1f; f.sheet = 0f; f.off = 1f; f.sweep = -1.2f; f.coll = 0f; f.pre = 0f;
+        f.row = -1f; f.lift = 0f;
+        float mu = 0f, landA = 0f;     // through the move, through the landing (1 at the slap): for the loads
         f.hold = false; f.kick = f.slap = f.done = f.launched = false;
         f.rooms = true;
         switch (phase) {
@@ -171,8 +186,9 @@ final class HandoffScript {
             case MAIN: {
                 float u = cl(mainT / HandoffMoves.mainS(m));
                 f.hold = holding;
+                mu = u;
                 HandoffMoves.mainPose(s, m, u, holding, ht, o);
-                if (o.carry) HandoffMoves.strain(o, clock);
+                if (o.carry && m != HandoffMoves.BALL) HandoffMoves.strain(o, clock);   // a ball of light is no weight
                 if (m == HandoffMoves.PULL) {
                     HandoffMoves.pullShape(u, holding, ht, t3);
                     f.amp = t3[0]; f.sig = t3[1]; f.p = t3[2];
@@ -184,6 +200,14 @@ final class HandoffScript {
                     else f.p = io((u - .4f) / .6f);
                     if (!holding && u >= .4f && !kicked) { kicked = true; f.kick = true; kickClock = 0f; }
                     HandoffMoves.impact(o, kickClock, true);
+                } else if (m == HandoffMoves.BALL) {
+                    f.coll = ss(0f, HandoffLoads.GATHER, u);          // the room's light drains into the ball
+                    f.p = ss(.45f, 1f, u);                            // and the next room comes up behind it as he carries it off
+                } else if (m == HandoffMoves.BANNER) {
+                    f.lift = HandoffLoads.lifted(phase, u);
+                    f.row = HandoffLoads.ROW_Y;
+                    f.coll = .45f * f.lift;
+                    f.p = ss(.5f, 1f, u);
                 } else {
                     HandoffMoves.vacShape(u, holding, ht, t3);
                     f.sweep = t3[1]; f.coll = t3[2];
@@ -192,8 +216,9 @@ final class HandoffScript {
             }
             case LAND: {
                 float u = t / HandoffMoves.landS(m), slapU = HandoffMoves.slapAt(m);
+                landA = u / slapU;
                 HandoffMoves.landPose(s, m, u, o);
-                if (o.carry) HandoffMoves.strain(o, clock);
+                if (o.carry && m != HandoffMoves.BALL) HandoffMoves.strain(o, clock);
                 after(f);
                 if (u < slapU && (m == HandoffMoves.PULL || m == HandoffMoves.KICK)) {
                     float e = HandoffMoves.sheetAt(u, m);
@@ -231,6 +256,14 @@ final class HandoffScript {
         }
         if (o.hand) { f.gx = o.hx / s.w; f.gy = o.hy / s.h; }
         else if (phase == Phase.MAIN || phase == Phase.LAUNCH) { f.gx = o.x / s.w; f.gy = o.y / s.h; }
+        if (m == HandoffMoves.BALL) {
+            HandoffLoads.ball(s, phase, mu, holding, landA, clock, o, f.load);
+            if (phase == Phase.MAIN && f.load.ball) { f.gx = f.load.bx / s.w; f.gy = f.load.by / s.h; }   // the room drains toward the ball
+        } else if (banner != null) {
+            banner.step(s, phase, mu, landA, slapClock, clock, o, f.load);
+        } else {
+            f.load.clear();
+        }
     }
 
     /** The move is over: the new room fills the screen. */

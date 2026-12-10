@@ -23,7 +23,14 @@ final class HandoffMoves {
 
     private HandoffMoves() {}
 
-    static final int PULL = 0, PEEL = 1, KICK = 2, VACUUM = 3, MODES = 4;
+    static final int PULL = 0, PEEL = 1, KICK = 2, VACUUM = 3, MODES = 6;
+    /**
+     * FX1-c, the owner's picks of 10 Dec: the Beat Ball (VisLab to Studio) and the Banner Tow (TextLab to
+     * Studio). Each belongs to its own route and is never one of the turns {@link Handoff#nextMove} takes.
+     */
+    static final int BALL = 4, BANNER = 5;
+    /** The moves {@link Handoff#nextMove} takes in turn (JoyBrush's): the first four. */
+    static final int ROTATION = 4;
     static final float PI = (float) Math.PI, TAU = PI * 2f;
 
     /** Seconds: launch, the move itself, where it can wait (a fraction of the move), landing, the slap (a fraction of the landing). */
@@ -31,7 +38,9 @@ final class HandoffMoves {
             {.50f, 1.05f, .50f, .65f, .85f},
             {.50f, 1.40f, .55f, .45f, .70f},
             {.50f, .80f, 0f, .65f, .85f},
-            {.45f, 1.25f, .50f, .45f, .70f}};
+            {.45f, 1.25f, .50f, .45f, .70f},
+            {.45f, 1.55f, HandoffLoads.GATHER, .65f, .80f},
+            {.45f, 1.65f, HandoffLoads.PEEL_END, .75f, .85f}};
     /** He salutes, then flies home to his button. */
     static final float HOME_S = 1.0f;
     /** Shares of the way home: when the salute starts, and when he leaves for his button. */
@@ -50,7 +59,8 @@ final class HandoffMoves {
      * the waiting pose and the move it rejoins are the same pose, so there is never a jump. Zero: any moment.
      */
     static float holdBeatS(int m) {
-        return m == PULL ? TAU / 8f : m == KICK ? TAU / 7f : m == VACUUM ? PI / 8f : 0f;
+        return m == PULL ? TAU / 8f : m == KICK ? TAU / 7f : m == VACUUM ? PI / 8f
+                : m == BALL ? HandoffLoads.BALL_BEAT_S : m == BANNER ? HandoffLoads.BANNER_BEAT_S : 0f;
     }
 
     // What he is doing, for the picture.
@@ -63,7 +73,7 @@ final class HandoffMoves {
     /** His fists in the pulling picture, from the middle of its cell, as a share of the cell: per frame. */
     static final float[][] FISTS = {{.394f, .060f}, {.393f, .066f}, {.401f, .063f}, {.399f, .065f}, {.385f, .070f},
             {.399f, .070f}, {.396f, .063f}, {.401f, .056f}, {.395f, .056f}};
-    private static final float FIST_X = .395f, FIST_Y = .063f;
+    static final float FIST_X = .395f, FIST_Y = .063f;
     /** Where his fists are while he clutches a load to his chest (the oops picture), from his body centre, as a share of his cell. */
     static final float CHEST_X = -.025f, CHEST_Y = -.005f;
 
@@ -272,6 +282,8 @@ final class HandoffMoves {
                 pt(2, s.x(160f), s.y(230f), 1.8f); pt(3, s.x(200f), s.y(330f), 1.7f);
                 curve(PTS, 4, io((u - .4f) / .6f), o);
             }
+        } else if (m == BALL || m == BANNER) {
+            HandoffLoads.mainPose(s, m, u, hold, ht, o);
         } else {
             vacShape(u, hold, ht, T3);
             float e = T3[0], th = -PI / 2f + T3[1] + .08f;
@@ -296,7 +308,9 @@ final class HandoffMoves {
             {{250, 230, 1.7f}, {290, 520, 2.6f}, {150, 640, 2.5f}, {84, 470, 2.3f}},
             {{200, 250, 1.6f}, {90, 420, 2.4f}, {220, 640, 2.2f}},
             {{240, 200, 1.6f}, {110, 160, 1.9f}, {40, 290, 2.2f}},
-            {{230, 420, 2.0f}, {250, 200, 2.4f}, {120, 90, 2.3f}}};
+            {{230, 420, 2.0f}, {250, 200, 2.4f}, {120, 90, 2.3f}},
+            {{250, 470, 2.0f}, {110, 420, 2.3f}},
+            {{180, 470, 2.0f}, {330, 420, 2.2f}}};
 
     private static final Pose END = new Pose();
 
@@ -342,6 +356,11 @@ final class HandoffMoves {
                 curve(PTS, 4, io(a), o);
                 grab(o, s, o.x, o.y, .5f * sin(a * PI), false, o.sc);
             }
+        } else if (m == BANNER) {               // towing the banner down to the item, then letting it go to lie down
+            arc(ex, ey, esc, sx, sy, 1f, .14f, 1.9f);
+            float a = u / slap;
+            curve(PTS, 4, io(a), o);
+            if (a < HandoffLoads.LET_GO) HandoffLoads.tow(o, s, o.x, o.y, 0f, o.sc);
         } else {
             arc(ex, ey, esc, sx, sy, 1f, .14f, 1.7f);
             curve(PTS, 4, io(u / slap), o);

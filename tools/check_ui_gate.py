@@ -28,6 +28,7 @@ CHECKS = [
     ("plain error words", "check_plain_errors.py"),
     ("undo steps", "check_undo_steps.py"),
     ("part previews", "check_part_previews.py"),
+    ("removed FadCam leftovers stay removed", "check_dead_fadcam.py"),
 ]
 
 

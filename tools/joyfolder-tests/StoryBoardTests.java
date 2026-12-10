@@ -21,6 +21,7 @@ public class StoryBoardTests {
         tagsAndNotes();
         roundTrip();
         store();
+        links();
         System.out.println("StoryBoardTests: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
     }
@@ -174,6 +175,25 @@ public class StoryBoardTests {
         write(jf.fs, StoryBoards.DIR + "/bad.board.json", "{");
         write(jf.fs, StoryBoards.DIR + "/zz.board.json", new String(b.toBytes(), StandardCharsets.UTF_8));  // name doesn't match its id
         eq(2, StoryBoards.load(jf).size());
+    }
+
+    static void links() {
+        String t = "primary:Joy Creator";
+        eq("Recordings/a.mp4", StoryBoards.relFromLink("Recordings/a.mp4", t));                       // already a folder path
+        eq("Recordings/a b.mp4", StoryBoards.relFromLink("/storage/emulated/0/Joy Creator/Recordings/a b.mp4", t));
+        eq("Recordings/a b.mp4", StoryBoards.relFromLink("file:///storage/emulated/0/Joy%20Creator/Recordings/a%20b.mp4", t));
+        eq("x+y.mp4", StoryBoards.relFromLink("file:///sdcard/Joy%20Creator/x+y.mp4", t));               // a plus stays a plus
+        eq("a..b.mp4", StoryBoards.relFromLink("/sdcard/Joy Creator/a..b.mp4", t));                       // dots inside a name are fine
+        check(StoryBoards.relFromLink("/storage/emulated/0/Joy Creator Old/a.mp4", t) == null, "a sibling folder with a longer name is outside");
+        check(StoryBoards.relFromLink("/storage/emulated/0/Movies/a.mp4", t) == null, "outside the folder");
+        check(StoryBoards.relFromLink("/storage/emulated/0/Joy Creator/.joycreator/boards/x.board.json", t) == null, "app files never");
+        check(StoryBoards.relFromLink("/sdcard/Joy Creator/../Movies/a.mp4", t) == null, "no climbing out");
+        check(StoryBoards.relFromLink("../a.mp4", t) == null, "no climbing out of a relative path");
+        check(StoryBoards.relFromLink("content://media/external/video/1", t) == null, "content links are the Android side's job");
+        check(StoryBoards.relFromLink("/data/user/0/com.fadcam.beta/files/rec.mp4", t) == null, "app-private recordings can't be pinned");
+        eq("Art/clip.mp4", StoryBoards.relFromLink("/storage/1A2B-3C4D/Pics/Joy Creator/Art/clip.mp4", "1A2B-3C4D:Pics/Joy Creator"));   // SD card
+        eq("clip.mp4", StoryBoards.relFromLink("/storage/emulated/0/clip.mp4", "primary:"));             // folder at the storage top
+        check(StoryBoards.relFromLink("/sdcard/Joy Creator/a.mp4", null) == null, "no folder chosen");
     }
 
     static void write(JoyFs fs, String rel, String s) throws IOException {

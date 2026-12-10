@@ -7,7 +7,130 @@ package cc.joycreator.handoff;
 public final class HandoffTestDoor {
 
     private static int fails, checks;
-    private static final String[] NAMES = {"pull", "peel", "kick", "vacuum"};
+    /**
+     * The Beat Ball and the Banner Tow, frame by frame: he stays at least twice his size through the move,
+     * what he carries is pinned to his fists, nothing it carries jumps, and it all ends up on the item.
+     */
+    private static final class Loads {
+        final String tag;
+        final float far;
+        float pbx = Float.NaN, pby, worstBall, minSc = 9f;
+        final float[] plx = new float[HandoffLoads.MAX_LETTERS], ply = new float[HandoffLoads.MAX_LETTERS];
+        final boolean[] seen = new boolean[HandoffLoads.MAX_LETTERS];
+        float worstLetter, worstRope;
+        String ropeAt = "", ballAt = "";
+        boolean ballSeen, ballAtSlap, landedLine, sawStream, ballOff;
+        int lettersAtSlap = -1;
+
+        Loads(String tag, float w, float h) { this.tag = tag; far = Math.max(w, h) / 6f; }
+
+        void see(HandoffScript sc, HandoffMoves.Stage s, HandoffScript.Frame f, boolean skip) {
+            HandoffMoves.Pose o = f.him;
+            HandoffLoads.Load l = f.load;
+            HandoffScript.Phase ph = sc.phase();
+            if (ph == HandoffScript.Phase.MAIN) minSc = Math.min(minSc, o.sc);
+            // he gets there: the slap is right on the item, where the room said it is
+            if (f.slap && ph == HandoffScript.Phase.LAND) {
+                check(Math.abs(o.x - s.standX()) < .5f && Math.abs(o.y - s.standY()) < .5f, tag + ": slapped down away from the item");
+            }
+            if (STATS) System.out.println("    " + tag + " " + ph + " sc " + o.sc + " ball " + worstBall + " letter " + worstLetter + " rope " + worstRope);
+            if (sc.mode == HandoffMoves.BALL) {
+                if (l.ball) {
+                    ballSeen = true;
+                    check(finite(l.bx) && finite(l.by) && l.br >= 0f && finite(l.bhx) && finite(l.bhy), tag + ": a ball that is not a number");
+                    // in his fists at his chest, whatever his pose, until it pours into the item
+                    boolean held = ph == HandoffScript.Phase.MAIN || Math.abs(l.bhx - l.br) < 1e-4f;
+                    if (held && (Math.abs(l.bx - HandoffLoads.chestX(o, s)) > .01f || Math.abs(l.by - HandoffLoads.chestY(o, s)) > .01f)) {
+                        if (!ballOff) ballAt = ph + " at " + f.t;
+                        ballOff = true;
+                    }
+                    if (ph == HandoffScript.Phase.MAIN) check(l.br <= .17f * s.cell * o.sc * 1.19f, tag + ": the ball is bigger than his fists hold");
+                    if (!Float.isNaN(pbx) && !skip) worstBall = Math.max(worstBall, (float) Math.hypot(l.bx - pbx, l.by - pby));
+                    pbx = l.bx; pby = l.by;
+                } else pbx = Float.NaN;
+                if (l.stream > 0f) sawStream = true;
+                if (f.slap) ballAtSlap = l.ball;
+            } else {
+                String[] text = sc.letters();
+                check(l.n == text.length && l.n >= 1 && l.n <= HandoffLoads.MAX_LETTERS, tag + ": " + l.n + " letters");
+                for (int j = 0; j < l.n; j++) {
+                    check(finite(l.lx[j]) && finite(l.ly[j]) && finite(l.ls[j]) && finite(l.lr[j]) && l.la[j] >= 0f && l.la[j] <= 1f,
+                            tag + ": letter " + j + " is not a number");
+                    if (l.la[j] > 0f) {
+                        if (seen[j] && !skip && ph != HandoffScript.Phase.DONE) {
+                            worstLetter = Math.max(worstLetter, (float) Math.hypot(l.lx[j] - plx[j], l.ly[j] - ply[j]));
+                        }
+                        seen[j] = true; plx[j] = l.lx[j]; ply[j] = l.ly[j];
+                    } else seen[j] = false;
+                }
+                // the train hangs from his fists: the lead letter, once it has flown up to its place, no more than a rope away
+                if (l.lead >= 0) {
+                    check(Math.abs(l.ropeX - o.hx) < .01f && Math.abs(l.ropeY - o.hy) < .01f, tag + ": the rope is not in his fists");
+                    if (ph == HandoffScript.Phase.MAIN && f.p > 0f && l.lay[l.lead] == 0f) {
+                        float d = (float) Math.hypot(l.lx[l.lead] - o.hx, l.ly[l.lead] - o.hy) - HandoffLoads.Banner.gap(s);
+                        if (d > worstRope) { worstRope = d; ropeAt = "at " + f.t; }
+                    }
+                }
+                if (f.slap) {
+                    lettersAtSlap = l.n;
+                    boolean line = true;
+                    float prev = -1e9f;
+                    for (int j = 0; j < l.n; j++) {
+                        line &= Math.abs(l.ly[j] - s.itemCy()) < .01f && l.lx[j] >= s.itemL - .01f && l.lx[j] <= s.itemR + .01f;
+                        float real = s.mirror ? s.w - l.lx[j] : l.lx[j];      // read left to right on the real screen
+                        line &= real > prev;
+                        prev = real;
+                    }
+                    landedLine = line;
+                }
+            }
+        }
+
+        void end(int m, boolean skip) {
+            if (!skip) check(minSc >= 2f, tag + ": he shrinks to " + minSc + " times his size during the move (at least 2)");
+            if (m == HandoffMoves.BALL) {
+                if (!skip) {
+                    check(ballSeen, tag + ": never carried a ball");
+                    check(sawStream, tag + ": the light never streamed in");
+                    check(worstBall < far, tag + ": the ball jumps " + worstBall + " dp in one frame");
+                }
+                check(!ballOff, tag + ": the ball left his fists, " + ballAt);
+                check(!ballAtSlap, tag + ": the ball is still there at the slap (it pours into the item)");
+            } else {
+                if (!skip) {
+                    check(worstLetter < far, tag + ": a letter jumps " + worstLetter + " dp in one frame");
+                    // a rope's length, plus its sway
+                    check(worstRope < 12f, tag + ": the lead letter strays " + worstRope + " dp past a rope's length from his fists " + ropeAt);
+                }
+                check(lettersAtSlap > 0 && landedLine, tag + ": the letters do not lie in a line on the item at the slap");
+            }
+        }
+    }
+
+    /** The title is cut to twelve, kept as written, and an empty one flies as the fallback. */
+    private static void letters() {
+        check(String.join("", HandoffLoads.letters("SUMMER")).equals("SUMMER"), "letters: SUMMER");
+        check(String.join("", HandoffLoads.letters("  ")).equals(HandoffLoads.FALLBACK), "letters: blank is the fallback");
+        check(String.join("", HandoffLoads.letters(null)).equals(HandoffLoads.FALLBACK), "letters: null is the fallback");
+        check(HandoffLoads.letters("ABCDEFGHIJKLMNOP").length == 12, "letters: cut to twelve");
+        check(String.join("", HandoffLoads.letters(" a   b ")).equals("a b"), "letters: spaces kept as single gaps");
+        float prev = HandoffLoads.beat(0f), worst = 0f;
+        for (int i = 1; i < 6000; i++) { float b = HandoffLoads.beat(i / 1000f); worst = Math.max(worst, Math.abs(b - prev)); prev = b; }
+        check(worst < .03f, "beat: the ball's pulse jumps " + worst + " in a millisecond");
+    }
+
+    /** The turns JoyBrush's sends take stay the original four; the ball and the banner are never one of them. */
+    private static void rotation() {
+        check(HandoffMoves.ROTATION == 4 && HandoffMoves.BALL == 4 && HandoffMoves.BANNER == 5 && HandoffMoves.MODES == 6,
+                "the move numbers changed: callers depend on BALL 4, BANNER 5, four in the rotation");
+    }
+
+    private static final String[] NAMES = {"pull", "peel", "kick", "vacuum", "ball", "banner"};
+    /** Titles the Banner Tow is run with: a plain one, none (the fallback), a long one (cut to twelve), spaces and accents, null. */
+    private static final String[] WORDS = {"SUMMER", "", "A VERY LONG TITLE INDEED", "\u00c9t\u00e9 2026", null};
+    private static int word;
+    /** -Dhandoff.stats=true: print the margins frame by frame. */
+    private static final boolean STATS = Boolean.getBoolean("handoff.stats");
 
     private static void check(boolean ok, String what) {
         checks++;
@@ -29,6 +152,8 @@ public final class HandoffTestDoor {
         }
         neverReady();
         retreat();
+        letters();
+        rotation();
         System.out.println(checks + " checks, " + fails + " failed");
         return fails;
     }
@@ -45,8 +170,15 @@ public final class HandoffTestDoor {
         String tag = NAMES[m] + " " + (int) w + "x" + (int) h + (ask ? " ask" : "") + " ready+" + readyAfter + (skip ? " skip" : "");
         HandoffMoves.Stage s = stage(w, h);
         if (ask) { s.hasSeat = true; s.seatX = 60f; s.seatY = h * .7f; }
+        // the ball and the banner run mirrored half the time, the banner with each of the titles in turn
+        if (m >= HandoffMoves.BALL) s.mirror = (word & 1) == 0;
         HandoffScript sc = new HandoffScript(m, s, ask);
+        String wd = WORDS[word++ % WORDS.length];
+        sc.word(wd);
+        if (m == HandoffMoves.BANNER) tag += " '" + wd + "'";
+        if (m >= HandoffMoves.BALL && s.mirror) tag += " mirrored";
         HandoffScript.Frame f = new HandoffScript.Frame();
+        Loads lc = new Loads(tag, w, h);
         float dt = 1f / 60f, t = 0f, sincePick = -1f;
         int slaps = 0, dones = 0, kicks = 0;
         boolean wasReady = false, roomsAfterSlap = false, slapped = false;
@@ -75,6 +207,7 @@ public final class HandoffTestDoor {
                 // his fists are where the room says they are: the seam, the wipe and the sheet centre on them
                 check(Math.abs(f.gx * w - o.hx) < .01f && Math.abs(f.gy * h - o.hy) < .01f, tag + ": fists off the grab point at " + t);
             }
+            if (m >= HandoffMoves.BALL) lc.see(sc, s, f, skip);
             if (sc.waiting()) waited += dt;
             if (f.slap) slaps++;
             if (f.kick) kicks++;
@@ -98,6 +231,7 @@ public final class HandoffTestDoor {
         if (!skip) check(worstJump < Math.max(w, h) / 6f, tag + ": he jumps " + worstJump + " dp in one frame, " + worstAt);
         // a room that is ready before he gets to the waiting point costs no wait at all
         if (readyAfter == 0f) check(waited == 0f, tag + ": waited " + waited + " s for a room that was ready");
+        if (m >= HandoffMoves.BALL) lc.end(m, skip);
     }
 
     /** The question dismissed: he flies back to his button in a smooth path, nothing is slapped anywhere, and it ends. */

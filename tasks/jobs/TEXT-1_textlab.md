@@ -755,5 +755,12 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
   save writes, delete trashes) and `.joycreator/settings.json` from an allow-list (secrets never written; fresh install
   fills only missing keys). `PresetFilesTest` 37; cloud Studio 320/320. **Owed after the rush:** phone check (save a
   grade preset, see its file in the folder; edit it there, restart, see the change).
+- [x] **W1-P045 proven** on the tablet (queue 71): Wildwood grass and leaves, Hoarfrost crystals, no shader error. POINTS -5.
+- **TX-n**: queue 72 ran on the Fold (same picture with the table; Water 31.3 ms a frame there, drip+splash 3.22 -> 2.22 ms);
+  the Note 9 proof is queue 74 (`-Device note9`).
+- [x] **P073 voiceover from text, slice 1** (bba0814e5..d94d27e9b): Studio > Add > Voiceover from text and Joybot's
+  `make_voiceover`; offline voice only (rule from the Studio Voice session's take, e91d30804, not merged). Tablet queue 73
+  PASS (7.7 s and 4.8 s voiceovers, faster is shorter). Next slice: the person's own cloned voice (needs a provider key).
+  Debug probe `JoybotWriteProbe -e do studiotool` runs any Studio tool on a test project.
 - [ ] TX-j JoyBrush text tool (JoyBrush lead's design call: check BOARD first).
   W1-P047 / TX-h fonts: closed as already done (12-09).

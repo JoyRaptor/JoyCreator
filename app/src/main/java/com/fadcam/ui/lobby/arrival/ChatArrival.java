@@ -574,7 +574,11 @@ public final class ChatArrival {
         return true;
     }
 
-    /** He flies home from wherever he is, over everything; null when he can't (not on his seat yet, no pictures). */
+    /**
+     * He flies to his corner from wherever he is, over everything; null when he can't (not on his seat yet, no
+     * pictures). BOT5-d (owner's picks of 12-10, B1 "always", B2 swoop): whenever a chat closes, the swoop to his seat in
+     * the room, the button he came out of, landing at its size; with no button, his corner lower left.
+     */
     @Nullable
     private HomeFlight flyHome(@NonNull Runnable done) {
         if (!handedOff || idle == null || actor.getVisibility() != View.VISIBLE || actor.getWidth() == 0) return null;
@@ -583,25 +587,31 @@ public final class ChatArrival {
         float fx = s[0] + actor.getLeft() + actor.getTranslationX() + actor.getWidth() / 2f;
         float fy = s[1] + actor.getTop() + actor.getTranslationY() + actor.getHeight() / 2f;
         Rect sb = intent.getSourceBounds();
-        float tx, ty;
+        float tx, ty, seat;
         if (sb != null) {
             tx = sb.exactCenterX();
             ty = sb.exactCenterY();
+            seat = Math.min(sb.width(), sb.height());
         } else {
-            tx = a.getResources().getDisplayMetrics().widthPixels - 30f * d;
-            ty = 30f * d;
+            tx = 36f * d;                                       // his corner: lower left (the user's send is lower right)
+            ty = a.getResources().getDisplayMetrics().heightPixels - 72f * d;
+            seat = 40f * d;
         }
+        float endScale = Flight.clamp(seat / (ACTOR_DP * d), .25f, 1f);
         // A card is its own small window: it goes back to a full one (the card staying where it is) so he can leave it.
         frame.leaveWindowInPlace();
         HomeFlight home;
         try {
-            home = new HomeFlight(a, idle, idleCols, idleRows, spin, spinCols, spinRows, spinCount, focus, ACTOR_DP);
+            // his sharp 480 px home pose when it is open: he swoops up to 2.5 times his size (B3)
+            Bitmap pose = homeSharp != null ? homeSharp : idle;
+            int pc = homeSharp != null ? 1 : idleCols, pr = homeSharp != null ? 1 : idleRows;
+            home = new HomeFlight(a, pose, pc, pr, spin, spinCols, spinRows, spinCount, focus, ACTOR_DP);
         } catch (RuntimeException e) {
             return null;
         }
         root.addView(home, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         actor.setVisibility(View.INVISIBLE);
-        home.go(fx, fy, tx, ty, done);
+        home.swoop(fx, fy, tx, ty, endScale, done);
         Log.i(TAG, "home: " + home.flightMs() + " ms" + (card ? ", card" : ""));
         return home;
     }

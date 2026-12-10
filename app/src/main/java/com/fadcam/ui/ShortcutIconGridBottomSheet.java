@@ -23,7 +23,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 /**
  * ShortcutIconGridBottomSheet
- * A lightweight copy of the AppIconGridBottomSheet UI that lists the app's icon set
+ * A lightweight sheet that lists the app's icon set
  * for selecting a shortcut icon. It does NOT modify the app icon setting; it only
  * returns the selected mipmap resource ID via a listener.
  */

@@ -98,6 +98,71 @@ public final class HandoffHost {
         }
     }
 
+    /** FX1-c moves, for {@link #openRoom}: the beat ball (VisLab) and the banner tow (TextLab). */
+    public static final int MOVE_BALL = HandoffMoves.BALL, MOVE_BANNER = HandoffMoves.BANNER;
+
+    /** Called on the main thread with the screen set up for the show, or null for no show (the caller asks plainly). */
+    public interface Opened { void onOpened(@Nullable HandoffHost host); }
+
+    /**
+     * FX1-c: set the screen up for a show from an app room (VisLab, TextLab) to Studio. The room is pictured as it is on
+     * screen; Joybot comes out of {@code joybot} (the room's own button); {@code c1, c2} is the leaving room's gradient;
+     * {@code word} is what the banner tow carries (TextLab). Null to {@code then}: the show is off, an old phone, or the
+     * picture failed.
+     */
+    public static void openRoom(@NonNull Activity a, @NonNull View joybot, int move, int c1, int c2, @Nullable String word,
+                                @NonNull Opened then) {
+        if (!Handoff.enabled(a)) { then.onOpened(null); return; }
+        Handoff.picture(a, pic -> {
+            if (pic == null || a.isFinishing() || a.isDestroyed()) {
+                if (pic != null) pic.recycle();
+                then.onOpened(null);
+                return;
+            }
+            then.onOpened(build(a, joybot, move, c1, c2, word, pic));
+        });
+    }
+
+    @Nullable
+    private static HandoffHost build(@NonNull Activity a, @NonNull View joybot, int move, int c1, int c2, @Nullable String word,
+                                     @NonNull Bitmap pic) {
+        try {
+            float d = a.getResources().getDisplayMetrics().density;
+            View decor = a.getWindow().getDecorView();
+            float w = decor.getWidth() / d, h = decor.getHeight() / d;
+            int[] at = new int[2];
+            joybot.getLocationInWindow(at);
+            float bx = (at[0] + joybot.getWidth() / 2f) / d, by = (at[1] + joybot.getHeight() / 2f) / d;
+            Window win = a.getWindow();
+            win.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            win.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            HandoffEngine e = HandoffEngine.start(a, move, d, w, h, bx, by, pic, c1, c2,
+                    ContextCompat.getColor(a, R.color.s_room_studio), ContextCompat.getColor(a, R.color.s_go_end), true);
+            e.setWord(word);
+            FrameLayout root = new FrameLayout(a);
+            ImageView room = new ImageView(a);
+            room.setScaleType(ImageView.ScaleType.FIT_XY);
+            room.setImageBitmap(pic);
+            root.addView(room, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            View scrim = new View(a);
+            scrim.setBackgroundColor(0x73000000);
+            scrim.setAlpha(0f);
+            root.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            Tail tail = new Tail(a);
+            root.addView(tail, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            root.addView(new HandoffSurfaceView(a, e), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            ((ViewGroup) decor).addView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            return new HandoffHost(a, e, scrim, tail, d, h);
+        } catch (RuntimeException | OutOfMemoryError err) {
+            HandoffEngine live = HandoffEngine.live();
+            if (live != null) live.abort();
+            return null;
+        }
+    }
+
     /**
      * Show the question with Joybot beside it. The dialog keeps its own look; the room behind is
      * dimmed here instead of by the dialog, so that he is not dimmed with it.

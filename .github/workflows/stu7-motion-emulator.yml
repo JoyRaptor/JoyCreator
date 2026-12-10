@@ -22,7 +22,7 @@ on:
         required: true
         default: joy-creator
       tests:
-        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) or entrance (TextEntranceParityTest, STU-1g)"
+        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) entrance (TextEntranceParityTest, STU-1g) or undo (StudioUndoPreviewTest, STU-2)"
         required: false
         default: all
       fault:
@@ -200,6 +200,7 @@ jobs:
             order) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest ;;
             foottrail) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionFootageTrailTest ;;
             entrance) CLASSES=com.fadcam.ui.faditor.motion.emu.TextEntranceParityTest ;;
+            undo) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioUndoPreviewTest ;;
             *)     CLASSES=com.fadcam.ui.faditor.motion.emu.MotionTrailGlTest,com.fadcam.ui.faditor.motion.emu.MotionCardScreenshotTest,com.fadcam.ui.faditor.motion.emu.MotionGalleryTest,com.fadcam.ui.faditor.motion.emu.MotionTimingTest,com.fadcam.ui.faditor.motion.emu.MotionCharacterBlurTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest,com.fadcam.ui.faditor.motion.emu.MotionLayerBlurTest,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTrailTest ;;
           esac
           ARGS=(-e class "$CLASSES")

@@ -46,9 +46,12 @@ public final class Handoff {
         p(c).edit().putBoolean(KEY_SHOW, on).apply();
     }
 
-    /** A different move every time, in turn (the owner wants several, as with his arrival paths). */
+    /**
+     * A different move every time, in turn (the owner wants several, as with his arrival paths). Only the
+     * first four take turns: the Beat Ball and the Banner Tow belong to their own routes (VisLab, TextLab).
+     */
     static int nextMove(@NonNull Context c) {
-        int m = (p(c).getInt(KEY_LAST, -1) + 1) % HandoffMoves.MODES;
+        int m = (p(c).getInt(KEY_LAST, -1) + 1) % HandoffMoves.ROTATION;
         p(c).edit().putInt(KEY_LAST, m).apply();
         return m;
     }

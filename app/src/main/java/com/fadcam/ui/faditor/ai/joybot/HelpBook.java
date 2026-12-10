@@ -1111,7 +1111,7 @@ public final class HelpBook {
             new Topic("joybot_language", "joybot language|other language|speak spanish|in my language|change language"
                     + "|answer in french|idioma|langue|sprache|translate joybot",
                     "Settings, Joybot's language: Automatic answers in your phone's language when Joybot speaks it, "
-                            + "or pick one of twenty. You can also just write to Joybot in your language and he answers "
+                            + "or pick one of 23. You can also just write to Joybot in your language and he answers "
                             + "in it. Button and menu names stay in English, as they are on screen.", null, null),
             new Topic("joybrush_palettes", "palette in joybrush|colour palette|color palette|colour set|swatches"
                     + "|my colours in joybrush|palette from a pack",
@@ -1479,6 +1479,29 @@ public final class HelpBook {
         for (Topic t : TOPICS) {
             if (!shown(t)) continue;
             int s = score(t, q);
+            if (s > bestLen) {
+                best = t;
+                bestLen = s;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * P074: the best topic for a question in Joybot's language: the English words as {@link #find(String)} reads them,
+     * or the language's own words for each topic ({@link JoybotWords#helpScore}), whichever fits longer.
+     */
+    @Nullable
+    public static Topic find(@NonNull String question, @NonNull JoybotWords words) {
+        if (words.isEnglish() || words.helpKeyCount() == 0) return find(question);
+        String q = normalise(question);
+        String local = " " + question.toLowerCase(Locale.ROOT).replaceAll("[“”\"?!.,¿¡？！。，、«»„:;]", " ")
+                .replaceAll("\\s+", " ") + " ";
+        Topic best = null;
+        int bestLen = 0;
+        for (Topic t : TOPICS) {
+            if (!shown(t)) continue;
+            int s = Math.max(score(t, q), words.helpScore(t.id, local));
             if (s > bestLen) {
                 best = t;
                 bestLen = s;

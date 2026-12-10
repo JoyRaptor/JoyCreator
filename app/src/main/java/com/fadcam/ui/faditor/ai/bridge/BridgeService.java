@@ -175,6 +175,7 @@ public class BridgeService extends Service {
     }
 
     private static void tell() {
+        BridgePlugBadge.refreshAll(STATE);          // BOT6-e: the plug on every Joybot orb while a computer is in
         Watcher w = watcher;
         if (w != null) w.changed(STATE);
     }

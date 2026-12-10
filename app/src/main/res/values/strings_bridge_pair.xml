@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BOT6-e (12-10): Joybot's "Connect your computer" screen in the owner's picks (A1-A7), and the plug badge on his orb. -->
+<resources>
+    <string name="bridge_pair_sub">Claude Code, Codex and others talk to Joy Creator over your own Wi-Fi. Nothing goes through us.</string>
+    <string name="bridge_pair_tab_hover">Show the line for %1$s</string>
+    <string name="bridge_pair_copy">Copy</string>
+    <string name="bridge_pair_copy_hover">Copy this line</string>
+    <string name="bridge_pair_tell_lead">Or tell your AI:</string>
+    <string name="bridge_pair_tell_hover">Copy the full sentence for your AI</string>
+    <string name="bridge_pair_qr_bigger">Tap for a bigger QR</string>
+    <string name="bridge_pair_qr_smaller">Tap for a smaller QR</string>
+    <string name="bridge_pair_waiting">Waiting for your computer…</string>
+    <string name="bridge_pair_connected">Connected: %1$s. Ask it for anything, like “make the title red”.</string>
+    <string name="bridge_pair_no_wifi">Not on Wi-Fi: USB cable (More ways)</string>
+    <string name="bridge_pair_tablet">Pairing a tablet? Joy Creator can\'t scan from a tablet yet (its Scan a phone button isn\'t built). Any camera app can read this QR: it holds the sentence for your AI, ready to paste.</string>
+    <string name="bridge_pair_more">More ways (USB cable, what happened)</string>
+    <string name="bridge_pair_more_hover">The USB cable way, and what your computer did</string>
+    <string name="bridge_pair_send">Send to my computer</string>
+    <string name="bridge_pair_send_hover">Share the sentence for your AI (email, chat, Quick Share…)</string>
+    <string name="bridge_pair_foot">Edits from your computer come back as one Undo each; locked things stay locked; deletes wait for your tap here.</string>
+
+    <string name="bridge_badge_hover">Plug: %1$s is connected. Tap the plug for Stop</string>
+    <string name="bridge_badge_action">Computer connected: see who, or Stop</string>
+    <string name="bridge_badge_title">Connected: %1$s</string>
+    <string name="bridge_badge_message">%1$s on your computer can use Joybot\'s tools. Stop closes the door; it opens again only when you open it.</string>
+    <string name="bridge_badge_stop">Stop</string>
+    <string name="bridge_badge_screen">Pairing screen</string>
+    <string name="bridge_badge_keep">Keep it on</string>
+</resources>

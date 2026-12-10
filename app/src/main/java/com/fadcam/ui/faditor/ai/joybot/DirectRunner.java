@@ -170,6 +170,7 @@ public final class DirectRunner {
             case "remove_silence": verb = "Cutting silences in"; break;
             case "set_caption_style": verb = "Styling the captions for"; break;
             case "auto_chapters": verb = "Making chapters for"; break;
+            case "make_voiceover": verb = "Speaking a voiceover for"; break;   // P073
             case "ai_enhance": return n > 1 ? "Finding the ums (" + (i + 1) + " of " + n + ")" : "Finding the ums";
             default: verb = "Working on"; break;
         }

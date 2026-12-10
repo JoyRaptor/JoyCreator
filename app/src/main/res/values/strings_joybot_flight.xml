@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BOT5-d: what Joybot says as he shows off for one of your firsts (owner's picks of 12-10, B6). Short: a word that
+     pops above his head. -->
+<resources>
+    <string name="joybot_showoff_first_drawing">Your first drawing!</string>
+    <string name="joybot_showoff_first_export">Your first export!</string>
+    <string name="joybot_showoff_first_project">Your first project!</string>
+    <string name="joybot_showoff_taps">ta-da!</string>
+</resources>

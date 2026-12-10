@@ -3484,7 +3484,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void toggleRecord() {
         if (inputs.recorder.recording()) endRecord();
-        else {
+        else if (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.hand() == null) {
+            // AVA-f: in a scene nobody is in hand until a character has come in; a pass started then was dropped
+            // when the hand arrived mid-pass, without a word. Say so and record nothing yet.
+            JoyToast.makeText(this, R.string.avatar_scene_record_wait, Toast.LENGTH_SHORT).show();
+        } else {
             inputs.recorder.stop();
             Take had = inputs.recorder.take();
             passFresh = had == null || had.n == 0;
@@ -3925,7 +3929,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return characterName() + ": " + layers[0] + " layers (" + layers[1] + " hidden). Stage: " + getString(STAGE_NAMES[stageIndex])
                 + ". In hand: " + (hand == null ? "nothing" : (hand.name.isEmpty() ? hand.id : hand.name))
                 + ". Parts: " + (parts.length() == 0 ? "none named yet" : parts) + ". "
-                + (unsaved || characterPath == null ? "Not saved yet." : "Saved in the Joy Creator folder.");
+                + (unsaved || characterPath == null ? "Not saved yet." : "Saved in the Joy Creator folder.")
+                + " Poses (avatar_pose, in Motion or Perform): " + cc.joycreator.avatar.perform.JoybotReach.describe(joybotPoses())
+                + " Mic: " + (inputs.micOn() ? "on." : "off.");
     }
 
     /** Finds a layer by what a person would call it: its name, or its part (role), ignoring case. */
@@ -4010,6 +4016,78 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             }
             done.accept(rel);
         });
+    }
+
+    // ── Joybot's reach (BOT4-f): characters, poses, the head, the mic; taps on the room's own buttons, never a document edit ──
+
+    /** The characters that come with the app, as the Menu lists them: {name, asset}. */
+    String[][] joybotBuiltIns() {
+        return new String[][]{{getString(R.string.avatar_topps), CharacterAssets.TOPPS}, {getString(R.string.avatar_pip), CharacterAssets.PIP}};
+    }
+
+    /** Where the character on the stage is saved in the folder, or null (a built-in not yet changed, or never saved). */
+    String joybotPath() {
+        return characterPath;
+    }
+
+    /** Poses (stances, buttons, colour sets, quick moves, moods) are pressed only where they show: Motion and Perform. */
+    private void joybotPerforming(String what) {
+        if (character == null) throw new AvatarRoom.No("No character is open.");
+        if (stageIndex < 2) throw new AvatarRoom.No(what + " only in Motion or Perform. Go to Perform first (avatar_stage perform).");
+    }
+
+    /** What the character on the stage can be posed with, as its buttons show. */
+    java.util.List<cc.joycreator.avatar.perform.JoybotReach.Pose> joybotPoses() {
+        if (character == null) return new java.util.ArrayList<>();
+        return cc.joycreator.avatar.perform.JoybotReach.poses(character.json, performPanel.quickMoves(character), performPanel.moods(character));
+    }
+
+    /** Presses one pose the way its button does; a sentence for what happened. */
+    String joybotPress(cc.joycreator.avatar.perform.JoybotReach.Pose p) {
+        joybotPerforming("Poses work");
+        long now = System.currentTimeMillis();
+        String said;
+        switch (p.kind) {
+            case cc.joycreator.avatar.perform.JoybotReach.Pose.MOVE:
+                performPanel.pressQuickMove(p.key, character);
+                said = p.name + ", once.";
+                break;
+            case cc.joycreator.avatar.perform.JoybotReach.Pose.MOOD:
+                inputs.mood(p.key, now);
+                said = "Mood: " + p.name + ".";
+                break;
+            default:                                            // a stance, colour set or button: its button toggles, as a tap does
+                inputs.toggleButton(p.key);
+                said = p.name + " is " + (inputs.isOn(p.key) ? "on." : "off.");
+        }
+        performPanel.tick();
+        return said;
+    }
+
+    /** Holds the head turned, as a finger held on the head pad (-1..1 each way); the centre lets go of it. */
+    void joybotHead(double x, double y) {
+        joybotPerforming("The head turns");
+        inputs.head(x, y);
+        if (x == 0 && y == 0) inputs.releaseHead();
+        performPanel.tick();
+    }
+
+    /** Mic lip-sync on or off through the Mic chip's own path; never asks for the microphone itself. */
+    String joybotMic(boolean on) {
+        if (on) joybotPerforming("The mic listens");
+        boolean lips = cc.joycreator.avatar.perform.LipProfileStore.load(this) != null;
+        String match = lips ? " Lip match is set up, so the mouth follows your own sounds." : " Lip match isn't set up (tap Lip match in Perform to teach it your voice).";
+        if (!on) {
+            if (!inputs.micOn()) return "The mic is already off.";
+            micOff();
+            return "The mic is off.";
+        }
+        if (inputs.micOn()) return "The mic is already on." + match;
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            throw new AvatarRoom.No("Joy Creator may not use the microphone yet. Tap Mic once in Perform and allow it; then I can switch it on and off.");
+        micOn();
+        return "The mic is on: the mouth moves as you talk." + match;
     }
 
     private void autosaveNow() {

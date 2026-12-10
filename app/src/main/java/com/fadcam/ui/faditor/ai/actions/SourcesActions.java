@@ -495,12 +495,7 @@ final class SourcesActions {
 
     /** Editor: topLayerZIndex. */
     static int topLayerZIndex(@NonNull Timeline timeline) {
-        int max = 0;
-        boolean any = false;
-        for (Track t : timeline.getLayers()) {
-            if (!any || t.getZIndex() > max) { max = t.getZIndex(); any = true; }
-        }
-        return any ? max : 0;
+        return com.fadcam.ui.faditor.roomsend.RoomLanding.topLayerZIndex(timeline);
     }
 
     /** Editor: assignOverlayClipToFreeLane — the first lane free over the range, else a new video lane. */

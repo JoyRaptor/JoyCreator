@@ -140,4 +140,56 @@ public final class StoryBoards {
         }
         return out;
     }
+    /**
+     * The Joy-folder path of a link to a file, or null when it is not inside the folder. {@code link} may already be
+     * a folder path ("Recordings/a.mp4"), a {@code file://} URI or a plain absolute path. {@code treeDocId} is the
+     * folder's tree document id, e.g. "primary:Joy Creator" (phone storage) or "1A2B-3C4D:Art/Joy Creator" (an SD card).
+     * Content URIs are resolved by the Android side (SafJoyFs.relOf); this handles everything else.
+     */
+    public static String relFromLink(String link, String treeDocId) {
+        if (link == null || link.isEmpty()) return null;
+        String path = link;
+        if (path.startsWith("file://")) {
+            path = path.substring("file://".length());
+            try {
+                path = java.net.URLDecoder.decode(path.replace("+", "%2B"), "UTF-8");
+            } catch (java.io.UnsupportedEncodingException | IllegalArgumentException e) {
+                return null;
+            }
+        } else if (path.contains("://")) {
+            return null;                                   // content:// and anything else: not a path
+        }
+        if (!path.startsWith("/")) {                       // already relative: a folder path
+            return unsafe(path) ? null : path;
+        }
+        if (treeDocId == null) return null;
+        int colon = treeDocId.indexOf(':');
+        if (colon < 0) return null;
+        String volume = treeDocId.substring(0, colon);
+        String inVolume = treeDocId.substring(colon + 1);
+        java.util.List<String> roots = new ArrayList<>();
+        if ("primary".equalsIgnoreCase(volume)) {
+            roots.add("/storage/emulated/0");
+            roots.add("/sdcard");
+            roots.add("/storage/self/primary");
+        } else {
+            roots.add("/storage/" + volume);
+        }
+        for (String root : roots) {
+            String top = inVolume.isEmpty() ? root : root + "/" + inVolume;
+            if (path.startsWith(top + "/")) {
+                String rel = path.substring(top.length() + 1);
+                if (unsafe(rel)) return null;
+                return rel;
+            }
+        }
+        return null;
+    }
+
+    /** Empty, the app's own hidden folder, or climbing out with "..". */
+    private static boolean unsafe(String rel) {
+        if (rel.isEmpty() || rel.startsWith(JoyFolder.HIDDEN)) return true;
+        for (String part : rel.split("/")) if (part.equals("..") || part.equals(".")) return true;
+        return false;
+    }
 }

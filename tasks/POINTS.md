@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 755 points**
+**Total open: 749 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 59 |
-| JoyBrush | 189 |
+| JoyBrush | 183 |
 | VisLab | 14 |
 | TextLab | 24 |
 | Avatar/puppets/SpriteLab | 54 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 66 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 152 |
-| **Total** | **755** |
+| **Total** | **749** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 675.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 669.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -79,7 +79,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1k | Keyframes for scroll, aspect, zoom | 3 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1s | Studio document: Outline tab of headings (tap jumps there) plus progress keyframes (owner addition 12-10) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (189)
+## JoyBrush (183)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -109,12 +109,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | PAP-c | Phone decode of grey JPEG heights; final ids; brush and save/export checks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | DRG-a | Owner try of brush-button drag with finger and S Pen | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | owner |
-| DRG-e | Editing a very large soft line is refused: one 300 px Soft airbrush wash = 749 unit + 408 composed tiles (~289 MB) over the 192 MB `LineEditBudget` (Note 9 queue 75, 12-09); edit it in batches or a smaller footprint (engine). **Built 12-10, landed 507e5bbbc:** the lines under an edit are drawn batch by batch, each kept only on the batch's tiles (LineTileClip, LineTileClipTest); Note 9 queue 83 (the same 300 px wash) owed | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
-| DRG-c | Fill pen makes editable lines (engine job) | 5 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
+| DRG-e | Editing a very large soft line is refused: one 300 px Soft airbrush wash = 749 unit + 408 composed tiles (~289 MB) over the 192 MB `LineEditBudget` (Note 9 queue 75, 12-09); edit it in batches or a smaller footprint (engine). **Built 12-10, landed 507e5bbbc:** the lines under an edit are drawn batch by batch, each kept only on the batch's tiles (LineTileClip, LineTileClipTest); Fold queue 83 PASS (52 tiles); Note 9 queue 84 (204 tiles) FAIL "Recorded replay returned borrowed or aliased source names": a single-line edit, so the batches never run; an older ownership fault the size refusal hid. Diagnostic naming the holder owed on the Note 9 (queue 89), then the fix | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
+| DRG-c | Fill pen makes editable lines (engine job). **Built 12-10, landed e70c54a43:** with editable lines on, a fill is kept as a line (one per mirror copy, one undo step), redrawn as the canvas's own pixel fill (FillLineTest byte-for-byte); a tap inside selects it; overlapping mirror copies and tile boards stay pixels and say so. Cloud jb-core 3212/0, jb-androidkit 1520/0, jb-android 813/0; Note 9 queue 88 owed | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
 | DRG-d | Slice / Smudge on touched line sections (K25 smudge split, SLICE-SMUDGE) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BUI-a | Owner tries the one brush editor with the S Pen | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | BUI-b | Hover outline and picture-tip stroke with a real pen; find "pattern has to be set" refusal | 2 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
-| BUI-c | Wet oil spread on the live stage | 3 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
+| BUI-c | Wet oil spread on the live stage. **Built 12-10, landed fb9e03dcb:** thinned oil was refused at the curve's start (the marks' water held 9 of the stage's 10 slots and the start's 3 x 3 preload asked for 12); a preview's start now loads what fits, its water is coarse with an 8-tile park (~117 MB, at most ~146, still over the ~110 signed), and the stage's own small atlas is back (a 12-10 probe had moved its setter). MediaPreviewAtlasTest failed first (3); cloud 3209/1511/813. Note 9 queue 87 owed | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
 | BUI-d | Rest of the card: items 1, 2, 4, 6, 7 seen on the Note 9; item 5 design picked | 3 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
 | IMP-a | Krita fast strokes vanishing | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | IMP-b | A real Procreate brush file imports | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
@@ -562,7 +562,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 2026-12-10 AVA-c (mouth shapes, PARITY row 4) is built and picture-checked since 12-05 (AvatarCardsTest step parity-04-mouth, row marked done; its phone look is inside AVA-b): -3. AVA-d (further body angles by picture) built (file/BodyViews, BodyViewsTest 45 checks, 17 planted faults caught, cloud Studio 322/0); its look on a screen stays: 3 -> 2, -1. AVA-e, AVA-i, AVA-j, AVA-k checked against the code: still open, unchanged
 - 2026-12-10 W1-P064 Joybot the brush maker built (three JoyBrush actions, trial stroke before hand-over, JoybotBrushMakerTest; cloud jb-android 807/0, joybot green but helppick, which P107 broke): new row at 1: +1
 - 2026-12-10 W1-P036 pack papers built (PaperFiles/PaperExtras/SuppliesPapers: own Supplies/Papers then packs, after the shipped papers; jb-core PaperFilesTest proven by a deliberate break; emulator run 48486889466 shows a pack's flat and pictured paper in the sheet and on the drawing) and palettes in the shared colour picker (PaletteFile, 28 host checks): -2; PACK-b closed as the same work counted twice (W1-P036): -5
-- 2026-12-10 JB paint rows side session: SET-b Sponge, the first brush with a loaded texture (jb-core 3205/0, jb-androidkit 1511/0, jb-android 811/0): 3 -> 1; DRG-e huge line edits drawn in tile batches: 5 -> 1 (Note 9 queue 83 owed; BUI-c probe rides in it). Totals re-added by script.
+- 2026-12-10 JB paint rows side session: SET-b Sponge, the first brush with a loaded texture (jb-core 3205/0, jb-androidkit 1511/0, jb-android 811/0): 3 -> 1 (Note 9 84 kept it as pixels under a tilting pen: its v6 depth curve; fixed 999f05983 with a fail-first test, Note 9 queue 86 owed); DRG-e huge line edits drawn in tile batches: 5 -> 1 (Note 9 queue 83 owed; BUI-c probe rides in it). Totals re-added by script.
 - 2026-12-10 P070 Joybot chat kept with each project: built and cloud-built, phone look owed: +1 (W1-P070). Totals re-added by script.
 - 2026-12-10 W1-P026 character board built (a drawing's other boards become the character's 14 mouth sounds and face buttons; JoyBrushDoorTest 43/0 with two planted faults, PuppetBoardsTest; cloud 45683725d all suites pass but P107's helppick stub): 6 -> 2, -4; FACE2-c poses screens (Poses tab, Adjust turn, rename point, Test with your face; MaskModelTest 35/0, pilot parity 28 edits, AvatarFaceMaskTest 22 steps on the cloud emulator run 48488566664): 3 -> 1 (real-face Note 9 check), -2
 - 2026-12-10 Classic mouths talk in the new Avatar room; job 20's Build a rig opens the new room: built and cloud-built, phone look owed: +1 (W1-P056b). Totals re-added by script.
@@ -617,3 +617,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 Avatar decisions from the owner (AVA-i door C + path B, AVA-j keys B + looks A, AVA-s centred card with picture chips): AVA-i2 starter bodies and faces added (+3), AVA-s 1 -> 2 (picture chips, +1); no owner rows for these were on the list.
 - 2026-12-10 FLD-d owner picks locked on FOLD-1 (L1 A3 B2 C2 D2 E2 F2 G2 H3-inverted I3 J2; there was no separate owner row, FLD-d's text updated); FLD-d1 pinboard look as default (+3) and FLD-d2 top bar Joybot / Send to Studio / Search (+3): +6
 - 2026-12-10 P100 light mode card (owner picks A2, own three-way B, C1, D1, E3, F1, G1, H2): ten wave-1 rows W1-P100a..j: +52
+- 2026-12-10 JB paint rows side session: DRG-c fill pen lines landed e70c54a43: 5 -> 1; BUI-c wet oil on the stage landed fb9e03dcb: 3 -> 1 (Note 9 queues 86 Sponge, 87 BUI-c, 88 DRG-c owed; DRG-e stays 1 on the Note 9 alias fault)

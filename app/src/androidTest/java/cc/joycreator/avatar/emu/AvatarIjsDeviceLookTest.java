@@ -43,7 +43,7 @@ public class AvatarIjsDeviceLookTest {
         out = Emu.dir("ijsdevice");
         Context app = Emu.ins().getTargetContext();
         Emu.turn();
-        String scenePath = null;
+        boolean made = false;
         try (ActivityScenario<AvatarRoomActivity> sc = ActivityScenario.launch(new Intent(app, AvatarRoomActivity.class))) {
             AvatarRoomActivity a = Emu.resumed(AvatarRoomActivity.class, 60_000);
             Emu.sleep(4000);
@@ -100,7 +100,14 @@ public class AvatarIjsDeviceLookTest {
                     Emu.tap(exp);
                     Emu.sleep(2000);
                     check(Emu.find("=Export this scene", 4000) != null, "the scene's Export card opens");
-                    Emu.sleep(1500);
+                    long t0 = System.currentTimeMillis();
+                    boolean pics = false;
+                    while (!pics && System.currentTimeMillis() - t0 < 20_000) {
+                        pics = chipColours("Topps") >= 25 && chipColours("The set") >= 25;
+                        if (!pics) Emu.sleep(500);
+                    }
+                    check(pics, "...Topps's and the set's chips show their pictures (" + (System.currentTimeMillis() - t0) / 100 / 10.0 + " s)");
+                    Emu.sleep(600);
                     shot("05-export-chips-all-in");
                     Emu.tapText("=The set", 3000);
                     Emu.sleep(800);
@@ -108,21 +115,44 @@ public class AvatarIjsDeviceLookTest {
                     Emu.shell("input keyevent 4");
                     Emu.sleep(1000);
                 }
-                final String[] p = {null};
-                Emu.ins().runOnMainSync(() -> p[0] = scenes.pathNow());
-                scenePath = p[0];
-                Log.i(Emu.TAG, "the TEST scene's file: " + scenePath);
+                made = true;
             }
         } finally {
-            if (scenePath != null) {
-                Emu.sleep(3000);                                             // (the room's last save on leaving)
-                final String path = scenePath;
-                boolean gone = com.fadcam.joyfolder.android.JoyFolderHome.io().submit(() -> SceneStore.delete(Emu.ins().getTargetContext(), path)).get();
-                check(gone, "the TEST scene is put in the folder's Trash (" + path + ")");
-            }
+            if (made) trashTestScenes();
         }
         Log.i(Emu.TAG, "ijs device look: " + fails + " failed");
         org.junit.Assert.assertEquals("checks failed (see the AvatarEmu log)", 0, fails);
+    }
+
+    /** Every scene named {@link #SCENE} into the folder's Trash, once the room's last save on leaving has written it. */
+    private void trashTestScenes() throws Exception {
+        Context app = Emu.ins().getTargetContext();
+        java.util.List<String> paths = new java.util.ArrayList<>();
+        for (int i = 0; i < 30 && paths.isEmpty(); i++) {
+            if (i > 0) Emu.sleep(1000);
+            for (SceneStore.Entry e : com.fadcam.joyfolder.android.JoyFolderHome.io().submit(() -> SceneStore.list(app)).get())
+                if (SCENE.equals(e.name)) paths.add(e.path);
+        }
+        Emu.sleep(2000);                                                     // (a save still landing on the same file)
+        boolean all = !paths.isEmpty();
+        for (String path : paths) all &= com.fadcam.joyfolder.android.JoyFolderHome.io().submit(() -> SceneStore.delete(app, path)).get();
+        boolean left = false;
+        for (SceneStore.Entry e : com.fadcam.joyfolder.android.JoyFolderHome.io().submit(() -> SceneStore.list(app)).get()) if (SCENE.equals(e.name)) left = true;
+        check(all && !left, "the TEST scene is put in the folder's Trash (" + paths + ")");
+    }
+
+    /** Distinct colours in the picture above a chip's name (the plain well has few). */
+    private static int chipColours(String name) {
+        android.view.accessibility.AccessibilityNodeInfo n = Emu.find("=" + name, 500);
+        if (n == null) return 0;
+        android.graphics.Rect r = new android.graphics.Rect();
+        n.getBoundsInScreen(r);
+        android.graphics.Bitmap sc = Emu.screen();
+        int top = Math.max(0, r.top - r.width() * 3 / 4), left = Math.max(0, r.left);
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int y = top; y < r.top && y < sc.getHeight(); y += 2)
+            for (int x = left; x < r.right && x < sc.getWidth(); x += 2) seen.add(sc.getPixel(x, y) & 0xF0F0F0);
+        return seen.size();
     }
 
     // ── helpers ──

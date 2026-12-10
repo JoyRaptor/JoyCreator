@@ -318,9 +318,12 @@ internal class NativeLines(
          * than that from a stamp) + d/5 (a curve's bulge between the two reports). A guaranteed superset of what the GPU
          * draws, and cheap enough for every put; fast, sparse strokes cannot skip a tile they cross. A brush the drawing
          * does not hold has an empty footprint. The engine widens it from the GPU's own tiles whenever it renders the line.
+         * A fill line's footprint is the box round its shape ([FillLine.footprint]).
          */
         fun cpuFootprint(record: StrokeRecord, preset: BrushPreset?): Set<Long> {
             if (preset == null || record.samples.isEmpty()) return emptySet()
+            // DRG-c: a fill line covers its shape's area, not a ribbon along its path.
+            if (FillLine.isFill(preset)) return FillLine.footprint(record)
             val reach = reachPx(record, preset)
             val size = Tiles.SIZE.toFloat()
             val out = HashSet<Long>()

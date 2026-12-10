@@ -35,10 +35,24 @@ class LineAdmissionTest {
         assertEquals("paint-behind brushes can't be kept as lines yet", refusal(pen(blend = "behind")))
     }
 
+    @Test fun theFillPenIsALineWhenItFillsErasesOrPaintsBehind() {
+        // DRG-c: its line is its shape redrawn from the record, with the fill's own operator.
+        assertNull(refusal(pen(ENGINE_FILL)))
+        assertNull(refusal(pen(ENGINE_FILL, blend = "behind")))
+        assertNull(refusal(pen(ENGINE_FILL, blend = "erase")))
+        assertNull(refusal(pen(ENGINE_FILL), erase = true))
+        assertNull(refusal(pen(ENGINE_FILL, blend = "multiply"), erase = true))
+        // Any other blend is painted as plain fill, so its line would redraw differently: it stays pixels.
+        assertEquals("the multiply fill can't be kept as a line yet", refusal(pen(ENGINE_FILL, blend = "multiply")))
+        // The reasons of the moment still hold for it.
+        assertEquals("lines don't work on a tiled board yet", refusal(pen(ENGINE_FILL), tiled = true))
+        assertEquals("it already holds realistic paint", refusal(pen(ENGINE_FILL), realistic = true))
+        assertEquals("the smoothing setting is out of range", refusal(pen(ENGINE_FILL), smoothing = 2f))
+    }
+
     @Test fun theBrushesThatCannotBeLinesSayWhyInWords() {
         assertEquals("the built-in round brush can't be kept as a line", refusal(null))
         assertEquals("smudge doesn't work on lines yet", refusal(pen(ENGINE_SMUDGE)))
-        assertEquals("the fill pen doesn't work on lines yet", refusal(pen(ENGINE_FILL)))
         assertTrue(refusal(pen(ENGINE_MEDIA))!!.contains("realistic"))
         assertTrue(refusal(pen(tip = TipSpec(source = "image", image = "tip.png")))!!.contains("picture-tip"))
         assertTrue(refusal(pen(blend = "overlay"))!!.contains("overlay"))

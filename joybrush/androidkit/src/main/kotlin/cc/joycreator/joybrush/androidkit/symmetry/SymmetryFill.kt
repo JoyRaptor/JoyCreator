@@ -20,13 +20,16 @@ import cc.joycreator.joybrush.core.symmetry.SymmetryLanes
  */
 object SymmetryFill {
     fun prepare(samples: List<PenSample>, smoothing: Float, screenPerDoc: Float, guide: Guide.Symmetry?,
-                actualStabilizer: cc.joycreator.joybrush.core.input.StabilizerSpec? = null): SelectionMask {
-        var shape = FillPenRaster.prepare(samples, smoothing, screenPerDoc, actualStabilizer)
-        if (guide == null || guide.count < 2) return shape
-        for (copy in SymmetryMath.copies(guide).take(SymmetryLanes.copyCapFor(SymmetryFamily.FILL))) {
-            val moved = samples.map { SymmetryMath.apply(it, copy, guide.symmetric) }
-            shape = shape.add(FillPenRaster.prepare(moved, smoothing, screenPerDoc, actualStabilizer))
-        }
-        return shape
+                actualStabilizer: cc.joycreator.joybrush.core.input.StabilizerSpec? = null): SelectionMask =
+        join(copies(samples, guide).map { FillPenRaster.prepare(it, smoothing, screenPerDoc, actualStabilizer) })
+
+    /** The pen's samples, then (under a guide of two or more) each copy's samples moved into its place. */
+    fun copies(samples: List<PenSample>, guide: Guide.Symmetry?): List<List<PenSample>> {
+        if (guide == null || guide.count < 2) return listOf(samples)
+        return listOf(samples) + SymmetryMath.copies(guide).take(SymmetryLanes.copyCapFor(SymmetryFamily.FILL))
+            .map { copy -> samples.map { SymmetryMath.apply(it, copy, guide.symmetric) } }
     }
+
+    /** The copies' shapes as ONE shape, joined by coverage (a per-pixel max), in [copies]' order. */
+    fun join(shapes: List<SelectionMask>): SelectionMask = shapes.reduce { joined, shape -> joined.add(shape) }
 }

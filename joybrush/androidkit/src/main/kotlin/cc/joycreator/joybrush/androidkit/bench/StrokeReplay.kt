@@ -31,6 +31,8 @@ object StrokeReplay {
         "fastC" -> arc(w * 0.5f, h * 0.5f, w * 0.35f, 135.0, -135.0 - 0.0, 120.0)
         // A slower C, same shape: 600 ms.
         "slowC" -> arc(w * 0.5f, h * 0.5f, w * 0.35f, 135.0, -135.0, 600.0)
+        // DRG-c: a closed loop for the fill pen (one full turn, left of the middle so a mirror copy does not touch it).
+        "loop" -> arc(w * 0.32f, h * 0.45f, w * 0.15f, 90.0, 450.0, 900.0)
         // Three seconds of back-and-forth shading down the page (pencil hatching, fast).
         "scribble" -> sweep(3000.0) { t ->
             val x = w * (0.15f + 0.7f * tri(t * 1.6))

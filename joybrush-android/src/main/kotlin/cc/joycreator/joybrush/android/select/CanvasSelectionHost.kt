@@ -217,6 +217,10 @@ class CanvasSelectionHost(
             return null
         }
         return try {
+            // DRG-c: a fill line draws no dabs; it is picked by its shape (a tap inside it selects it).
+            if (brush?.engine == cc.joycreator.joybrush.core.brush.ENGINE_FILL)
+                return cc.joycreator.joybrush.core.vector.FillInkLine.of(record)
+                    ?: run { ui.log("Select skips line ${record.id}: its fill has no shape"); null }
             InkEditSession(listOf(record), record.id).lines({ tips?.sampled }, { tips?.dual }) { brush }.singleOrNull()
                 ?: run { ui.log("Select skips line ${record.id}: it draws no dabs"); null }
         } catch (e: Exception) {

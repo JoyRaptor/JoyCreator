@@ -788,6 +788,8 @@ class JoyBrushActivity : Activity() {
         initializeUnibrush()
         applyTool()
         brushImports.load()
+        // P036: papers from the person's folder and Joy packs join the Paper sheet after the shipped ones.
+        cc.joycreator.joybrush.android.library.SuppliesPapers.install(this, { canvas.documentPaper }) { p -> canvas.applyDocumentPaper(p) }
         restoreReference()
         // Four fingers tap: the chrome goes, the picture stays (JB-2.02's gesture, JB-2.01's one toggle).
         canvas.onToggleUi = { toggleChrome() }

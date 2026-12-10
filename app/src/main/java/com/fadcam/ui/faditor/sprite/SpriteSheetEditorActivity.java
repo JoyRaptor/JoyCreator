@@ -443,6 +443,10 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      */
     private void reloadAfterJoybot() {
         if (isNewSheet || project == null || sheet == null) return;
+        if (benchSkipReload) {   // debug bench's planted fault only (SpriteLabBenchActivity); never set by the app
+            com.fadcam.FLog.i("SpriteLab", "Joybot reload skipped: bench fault");
+            return;
+        }
         FaditorProject reloaded = storage.load(project.getId());
         SheetReloadDecision.Verdict verdict = SheetReloadDecision.decide(isNewSheet, labDirty,
                 storage.toJson(project), reloaded == null ? null : storage.toJson(reloaded));
@@ -765,6 +769,18 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         nameField.setBackground(null);
         nameField.setHint(R.string.sprite_editor_name_hint);
         nameField.setHintTextColor(SpriteTheme.DIMMER);
+        // P063: a typed name is an edit. Typing never marked the sheet unsaved, so leaving did not save it (onPause
+        // saves only unsaved work) and a reload on return, after a Joybot job, put the old name back. Quiet: the
+        // name is saved like any edit but typing is not an undo step per letter.
+        nameField.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) { }
+            @Override public void onTextChanged(CharSequence s, int st, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable e) {
+                if (restoring || sheet == null) return;
+                String typed = e.toString().trim();
+                if (!typed.isEmpty() && !typed.equals(sheet.getName())) markDirtyQuiet();
+            }
+        });
         LinearLayout.LayoutParams nLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         nLp.leftMargin = pad / 2;
@@ -936,6 +952,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     }
 
     private boolean restoring;
+
+    /**
+     * Debug device check only: SpriteLabBenchActivity (app/src/debug) sets this as a planted fault, so the P063 check
+     * can show it fails when the reload on return does not run. Nothing in the app sets it.
+     */
+    static volatile boolean benchSkipReload;
 
     private void restore(@NonNull String snap) {
         int cut = snap.indexOf('\0');

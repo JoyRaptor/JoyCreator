@@ -42,11 +42,11 @@ public final class TransitionGlyphs {
                 p.setAlpha(150);
                 c.drawRect(0, 0, s, s, p);
                 break;
-            case WIPE_LEFT:
+            case WIPE_LEFT:   // the new clip comes in from the right, as the export (STU-5m)
                 p.setColor(FROM);
                 c.drawRect(0, 0, s, s, p);
                 p.setColor(TO);
-                c.drawRect(0, 0, h, s, p);
+                c.drawRect(h, 0, s, s, p);
                 break;
             case PUSH_LEFT:
                 p.setColor(FROM);

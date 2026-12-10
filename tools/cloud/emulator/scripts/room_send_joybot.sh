@@ -75,7 +75,7 @@ t = call("add_textlab_title", {"look": "zz no such look", "words": "Hi"}, ["Look
 m = re.search(r"Looks: ([^,.]+)", t)
 tl = m.group(1).strip() if m else "Chrome"
 call("add_textlab_title", {"look": tl, "words": "SUMMER", "at": 2000, "seconds": 3}, ["SUMMER", "new title", "own lane on top"])
-call("add_textlab_title", {"look": tl, "words": "   "}, ["Say what the title should say"])
+call("add_textlab_title", {"look": tl, "words": "   "}, ["words is required"])
 open(f"{out}/result.txt", "a").write("\n".join(results) + "\n")
 json.dump({"vis": vis, "title": tl}, open(f"{out}/looks.json", "w"))
 PY

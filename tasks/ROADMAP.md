@@ -95,7 +95,7 @@ Each of these needs the owner and nobody else. The lead's recommendation comes f
 | S6 | Google Play developer account, a public developer email, 12 closed testers, and a backup of the upload key. The 11-21 closed-test date has passed | Start now: these cost only calendar time | [SHOW-2](jobs/SHOW-2_store_and_legal.md), [SHOW-1](jobs/SHOW-1_play_build.md) |
 | S8 | JoyBrush: try Proto Pencil 2 against your pencil references and say what still differs (the older Pencil Tuner comparison was never done) | Low priority | JoyBrush pencil |
 | S9 | Two app wording and colour calls: the Camera label, and the Smart Detection chip colours (Remote ring colours **decided 11-15: rings B**) | | [UI-1](jobs/UI-1_app_ui_leftovers.md), [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) |
-| S10 | OK to remove 11 FadCam classes nothing calls and 4 unused drawables, once their replacements are proven | Yes, in one pass | [FREE-1](jobs/FREE-1_fadcam_inventory.md) |
+| S10 | OK to remove 11 FadCam classes nothing calls and 4 unused drawables, once their replacements are proven | Yes, in one pass (**done 12-10**: 8 classes still existed and 3 drawables; the rest were already gone) | [FREE-1](jobs/FREE-1_fadcam_inventory.md) |
 | S11 | Puppets: a screenshot of the overlapping corner widget; and do you miss an "Everything" chip? | | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) |
 | S12 | Try the Studio transitions and VisLab's 16 effects in Studio; say "signed off" or name the bad ones | | [STU-1](jobs/STU-1_studio_phone_backlog.md), [VisLab roadmap](VISLAB_ROADMAP.md) |
 | S14 | Joybot: an OpenRouter key on the PC for the live free-model test (or about $10 credit for four models) | Key in an environment variable, never in a file | [BOT-3](jobs/BOT-3_joybot_trust.md), [BOT-1](jobs/BOT-1_joybot_owed.md) |
@@ -319,4 +319,4 @@ The full list (106 plans and ideas, 94 rulings) is in [`FUTURE_PLANS.md`](FUTURE
 
 | Job | State | Evidence |
 |---|---|---|
-| PERF-4 | 🟡 checked 12-05: of 20 findings 12 fixes landed (some Note 9 measured), 3 not worth doing, AUD-BAKE held until after launch; AUD-RAIN and AUD-LAYOUT wait; AV-SAVE and AV-IDLE unconfirmed | [Audit card](jobs/PERF-4_suite_audit.md) · [verdicts](audits/codex/ROUTING_ROUND4_20261120.md) |
+| PERF-4 | 🟡 checked 12-05: of 20 findings 12 fixes landed (some Note 9 measured), 3 not worth doing, AUD-BAKE held until after launch; AUD-RAIN waits; AUD-LAYOUT covered by W1-P019 5.1 export (12-10); AV-SAVE fixed (pilot) and already right in the phone room, AV-IDLE pilot-only and the phone room breathes at rest by design (12-10) | [Audit card](jobs/PERF-4_suite_audit.md) · [verdicts](audits/codex/ROUTING_ROUND4_20261120.md) |

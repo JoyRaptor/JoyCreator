@@ -25,7 +25,9 @@ class UnibrushModesTest {
             "airbrush" to "Airbrush", "pastel" to "Pastel", "ribbon" to "Ribbon", "rainbow" to "Rainbow",
             "foliage" to "Foliage", "stipple" to "Stipple", "dashes" to "Dashes", "hatch" to "Hatch",
             // The owner's wish list (P033, 12-09): appended.
-            "pen" to "Pen", "nib" to "Nib", "flat" to "Flat", "sketchy" to "Sketchy")
+            "pen" to "Pen", "nib" to "Nib", "flat" to "Flat", "sketchy" to "Sketchy",
+            // Wish list batch 4 (P033, 12-10): appended.
+            "square" to "Square", "dodge" to "Dodge", "creases" to "Creases")
         val entries = UnibrushModes.presets()
         assertEquals(expected.entries.map { "unibrush.${it.key}" to it.value },entries.map { it.id to it.name })
         assertEquals(entries.size,entries.map { it.id }.toSet().size)
@@ -154,7 +156,7 @@ class UnibrushModesTest {
 
     @Test fun theBrushSetAddsElevenRecipesAfterTheFirstElevenAndNoTwoAreTheSameBrush() {
         val entries=UnibrushModes.presets()
-        assertEquals(26,entries.size)
+        assertEquals(29,entries.size)
         assertEquals(listOf("soft","hard","calligraphy","taper","fade","texture","round","chisel","living","dry","sparkle"),
             entries.take(11).map { it.id.removePrefix("unibrush.") })
         // Two rows that differ only by their label would be one brush listed twice.

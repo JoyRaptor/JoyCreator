@@ -111,6 +111,10 @@ final class LibraryActions {
         return it.uri != null && it.isVideo();
     }
 
+    static boolean canOpenWith(@NonNull LibraryItem it) {
+        return it.uri != null && (it.isVideo() || it.isImage());
+    }
+
     static boolean canOpenInStudio(@NonNull LibraryItem it) {
         return it.uri != null && it.isVideo();
     }

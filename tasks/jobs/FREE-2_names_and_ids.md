@@ -17,7 +17,7 @@ bridge: a new app ID restores everything from the folder, which is why the folde
 - [ ] Plan the folder-name change on the phone so old files are still found.
 - [x] Watermark text and translations (12-09: `strings_watermark.xml` in all 12 languages replaces 18 hard-coded English copies across six files; German preview seen on the Tab S8, `tasks/screens/free1-20261208/tab_g11_watermark_german.png`).
 - [x] 12-09: the speech-model download introduces itself as `JoyCreator/1.0`.
-- [ ] Recording-fallback names (FR2-b): readers now also recognise readable names outside the Joy Creator folder (in progress 12-09); writers still to switch (camera x4, dual, screen x3 + webcam, photo, convert/merge), each File writer through `ExportNames.freeFile` because readable names only go down to the minute.
+- [ ] Recording-fallback names (FR2-b): built and landed 12-09 (514dea3e3, 17cb86954): readers recognise readable names outside the Joy Creator folder, and every writer (camera, dual, screen + its webcam file, photo, convert/merge) uses them through `ExportNames.freeFile` (a clash gets " 2"); `FadCam_` / `FadRec_` / `FadShot_` / `DualCam_` / `Faditor_` names are only read now. **Owed after the rush:** one recording on a phone with no folder reachable shows the readable name; the old-folder mover on the Play app.
 
 ## Design: FadCam names on the phone, together with the app ID (SHELL-44 / L16; Play build lane, 2026-11-14)
 

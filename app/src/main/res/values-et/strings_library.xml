@@ -133,7 +133,9 @@
     <string name="library_restoring">Toon projekti sinu kaustast tagasi…</string>
     <string name="library_restore_failed">Projekti ei saanud sinu kaustast tagasi tuua.</string>
     <string name="library_sort_cycle_newest">Sorteeritud uuemad eespool. Puuduta: nimi, A–Z.</string>
-    <string name="library_sort_cycle_name">Sorteeritud nime järgi, A–Z. Puuduta: uuemad eespool.</string>
+    <string name="library_sort_cycle_name">Sorteeritud nime järgi, A–Z. Puuduta: suuremad eespool.</string>
+    <string name="library_sort_cycle_size">Suuremad eespool, et ruumi vabastada. Puuduta: vanemad eespool.</string>
+    <string name="library_sort_cycle_oldest">Sorteeritud vanemad eespool. Puuduta: uuemad eespool.</string>
     <string name="library_view_cycle_grid">Ruudustiku vaade. Puuduta loendi jaoks.</string>
     <string name="library_view_cycle_list">Loendi vaade. Puuduta ruudustiku jaoks.</string>
     <string name="library_select_start">Vali mitu</string>

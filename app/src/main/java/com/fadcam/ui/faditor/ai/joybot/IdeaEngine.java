@@ -167,8 +167,48 @@ public final class IdeaEngine {
                 .priority(50).build());
     }
 
+    /** A talk counts from five minutes of speech (or of a clip with sound, before it has words). */
+    static final long TALK_MS = 5 * 60_000;
+
+    /**
+     * P002 LECTURE MODE: one card runs the whole edit of a recorded talk or lesson, as one undo step. Find and cut
+     * the ums (both speech engines compared), cut the dead air, put readable boxed captions on, and add chapter
+     * titles where the topic changes. Offered while a long talk on the spine is not yet tidied (no best-of-both
+     * transcript, or captions off).
+     */
+    private static void lecture(ProjectFacts f, List<Idea> out) {
+        List<ProjectFacts.ClipFacts> talks = new ArrayList<>();
+        for (ProjectFacts.ClipFacts c : f.spine) {
+            if (!c.speechCandidate()) continue;
+            long len = c.hasTranscript ? c.speechMs : c.durationMs;
+            if (len >= TALK_MS && !(c.synthesized && c.captionsOn)) talks.add(c);
+        }
+        if (talks.isEmpty()) return;
+        ProjectFacts.ClipFacts first = talks.get(0);
+        boolean many = talks.size() > 1;
+        long len = first.hasTranscript ? first.speechMs : first.durationMs;
+        String size = len < 3_600_000 ? (len / 60_000) + "-minute" : minutes(len);   // "a 48-minute talk", "a 1 h 5 min talk"
+        Idea.Builder b = Idea.of("lecture", Idea.Kind.DIRECT, "Edit this as a talk")
+                .target(many ? "" : first.id)
+                .say(many ? "Edit my talks" : "Edit " + q(first.name) + " as a talk")
+                .opener((many ? talks.size() + " of your clips are talks" : q(first.name) + " is a " + size + " talk")
+                        + ". Want me to edit " + (many ? "them" : "it") + " in one go? I'll cut the ums and the dead air,"
+                        + " put readable captions on and add chapter titles. One undo takes it all back.")
+                .hint("Cut ums and long pauses, captions on, chapter titles: the whole edit of a talk or lesson")
+                .undo(many ? "Edit " + talks.size() + " talks" : "Edit " + first.name + " as a talk")
+                .step(Idea.Step.of("ai_enhance"))
+                .priority(101);
+        for (ProjectFacts.ClipFacts c : talks) {
+            b.step(Idea.Step.of("detect_silence", "clipId", c.id, "sensitivity", 0.4, "cut", true));
+            b.step(Idea.Step.of("set_caption_style", "clipId", c.id, "style", "boxed"));
+            b.step(Idea.Step.of("auto_chapters", "clipId", c.id, "titles", true));
+        }
+        out.add(b.build());
+    }
+
     /** Transcribe → captions → ums → silences → chapters: the talking-video ladder. */
     private static void speech(ProjectFacts f, List<Idea> out) {
+        lecture(f, out);
         // Rung 1: sound with no words yet. Only the spine: the transcribe tool reads spine clips.
         List<ProjectFacts.ClipFacts> untranscribed = new ArrayList<>();
         for (ProjectFacts.ClipFacts c : f.spine) {
@@ -256,8 +296,9 @@ public final class IdeaEngine {
                         .target(c.id).say("Tighten the pauses in " + n)
                         .hint("Find the long quiet gaps and cut them")
                         .undo("Tighten the pauses")
-                        .step(Idea.Step.of("detect_silence", "clipId", c.id, "sensitivity", 0.5))
-                        .step(Idea.Step.of("remove_silence", "clipId", c.id))
+                        // found and cut in one call: what detect_silence finds is not saved with the project, so a
+                        // separate remove_silence afterwards found nothing (P002 inventory, 12-09)
+                        .step(Idea.Step.of("detect_silence", "clipId", c.id, "sensitivity", 0.5, "cut", true))
                         .priority(48).build());
             }
 

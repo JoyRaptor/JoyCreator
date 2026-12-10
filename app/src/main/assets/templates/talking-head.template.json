@@ -1,0 +1,21 @@
+{
+  "format": "joy.template/1",
+  "id": "talking-head",
+  "name": "@string/template_talking_head_name",
+  "about": "@string/template_talking_head_about",
+  "canvas": "16:9",
+  "slots": [
+    { "id": "talk", "kind": "video", "label": "@string/template_slot_you_talking", "standIn": "templates/media/person_landscape.jpg", "seconds": 10 }
+  ],
+  "track": ["talk"],
+  "fadeInMs": 300,
+  "fadeOutMs": 500,
+  "texts": [
+    { "text": "@string/template_text_name", "field": "@string/template_field_name",
+      "x": 0.24, "y": 0.79, "size": 0.06, "color": "#FFFFFF", "bold": true, "box": "#B30D0D10", "align": "LEFT",
+      "fromMs": 600, "toMs": 6000 },
+    { "text": "@string/template_text_role", "field": "@string/template_field_role",
+      "x": 0.24, "y": 0.87, "size": 0.04, "color": "#22D3EE", "box": "#B30D0D10", "align": "LEFT",
+      "fromMs": 600, "toMs": 6000 }
+  ]
+}

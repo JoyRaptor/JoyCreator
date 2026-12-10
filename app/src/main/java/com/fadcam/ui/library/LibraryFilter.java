@@ -36,9 +36,10 @@ public final class LibraryFilter {
 
     /** SIZE (P083 "free up space", 12-09): biggest first, so what to clear out is at the top of the list. */
     public enum Sort {
-        NEWEST, NAME, SIZE;
+        // OLDEST (REB-REC 12-09, the classic Records sort). Names are saved in settings: only ever append.
+        NEWEST, NAME, SIZE, OLDEST;
 
-        /** The header button cycles newest, name, biggest, newest. */
+        /** The header button cycles newest, name, biggest, oldest, newest. */
         public Sort next() {
             return values()[(ordinal() + 1) % values().length];
         }
@@ -166,6 +167,12 @@ public final class LibraryFilter {
     // ── ordering ────────────────────────────────────────────────────────────────
 
     public static Comparator<LibraryItem> comparator(Sort sort) {
+        if (sort == Sort.OLDEST) {
+            return (a, b) -> {
+                int c = Long.compare(a.modified, b.modified);
+                return c != 0 ? c : naturalCompare(a.name, b.name);
+            };
+        }
         if (sort == Sort.SIZE) {
             // Biggest first; anything whose size is not known yet (-1) goes last, newest first among equals.
             return (a, b) -> {

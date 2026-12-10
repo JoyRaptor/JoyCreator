@@ -1,0 +1,11 @@
+{
+  "format": "joy.template.index/1",
+  "note": "Built-in project templates (P095), in gallery order. Paths in a template are relative to assets/. Templates from Joy packs (socket \"template\") come after these; a pack template whose id is taken here gets its pack's name in front.",
+  "templates": [
+    "vertical-short.template.json",
+    "music-visualiser.template.json",
+    "slideshow.template.json",
+    "talking-head.template.json",
+    "title-intro.template.json"
+  ]
+}

@@ -141,7 +141,9 @@
     <string name="library_restoring">جارٍ إعادة المشروع من مجلدك…</string>
     <string name="library_restore_failed">تعذرت إعادة المشروع من مجلدك.</string>
     <string name="library_sort_cycle_newest">مرتب بالأحدث أولًا. اضغط للترتيب بالاسم، من أ إلى ي.</string>
-    <string name="library_sort_cycle_name">مرتب بالاسم، من أ إلى ي. اضغط للترتيب بالأحدث أولًا.</string>
+    <string name="library_sort_cycle_name">مرتب بالاسم، من أ إلى ي. اضغط للترتيب بالأكبر أولًا.</string>
+    <string name="library_sort_cycle_size">الأكبر أولًا، لتوفير المساحة. اضغط للترتيب بالأقدم أولًا.</string>
+    <string name="library_sort_cycle_oldest">مرتب بالأقدم أولًا. اضغط للترتيب بالأحدث أولًا.</string>
     <string name="library_view_cycle_grid">عرض الشبكة. اضغط للقائمة.</string>
     <string name="library_view_cycle_list">عرض القائمة. اضغط للشبكة.</string>
     <string name="library_select_start">اختيار عدة عناصر</string>

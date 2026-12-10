@@ -111,7 +111,7 @@ final class LibraryItemSheet {
         // P084: the copies the folder kept each time this was saved over (looked up when tapped: listing the folder
         // here would hold up the sheet)
         if (EarlierVersionsSheet.applies(it)) {
-            actions.addView(SheetKit.row(c, "history", "Earlier versions", false,
+            actions.addView(SheetKit.row(c, "history", c.getString(R.string.versions_row), false,
                     SheetKit.Trail.NONE, v -> { d.dismiss(); EarlierVersionsSheet.show(c, it, l::onDone); }).view);
         }
         if (LibraryActions.canTrash(it)) {

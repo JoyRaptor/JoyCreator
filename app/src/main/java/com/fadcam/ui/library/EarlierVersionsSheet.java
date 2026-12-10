@@ -42,18 +42,18 @@ final class EarlierVersionsSheet {
             }
             final List<Versions.Version> found = list;
             main.post(() -> {
-                if (found == null) { done.done("The Joy Creator folder can't be reached right now.", false); return; }
+                if (found == null) { done.done(app.getString(com.fadcam.R.string.versions_no_folder), false); return; }
                 if (found.isEmpty()) {
-                    done.done("No earlier versions yet. One is kept each time you save, at most every ten minutes.", false);
+                    done.done(app.getString(com.fadcam.R.string.versions_none), false);
                     return;
                 }
                 DateFormat when = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
                 CharSequence[] labels = new CharSequence[found.size()];
                 for (int i = 0; i < found.size(); i++) labels[i] = when.format(new Date(found.get(i).at));
                 StudioDialog.builder(c)
-                        .setTitle("Earlier versions of " + it.name)
+                        .setTitle(c.getString(com.fadcam.R.string.versions_title, it.name))
                         .setItems(labels, (d, which) -> confirm(c, it, found.get(which), labels[which], done))
-                        .setNegativeButton("Close", null)
+                        .setNegativeButton(com.fadcam.R.string.versions_close, null)
                         .show();
             });
         });
@@ -63,9 +63,9 @@ final class EarlierVersionsSheet {
                                 @NonNull CharSequence label, @NonNull KeptCopiesSheet.Done done) {
         final Context app = c.getApplicationContext();
         StudioDialog.builder(c)
-                .setTitle("Bring back the version from " + label + "?")
-                .setMessage("It comes back as a copy beside " + it.name + ", which stays as it is.")
-                .setPositiveButton("Bring it back", (d, w) -> JoyFolderHome.io().execute(() -> {
+                .setTitle(c.getString(com.fadcam.R.string.versions_confirm_title, label))
+                .setMessage(c.getString(com.fadcam.R.string.versions_confirm_body, it.name))
+                .setPositiveButton(com.fadcam.R.string.versions_confirm_go, (d, w) -> JoyFolderHome.io().execute(() -> {
                     String made = null;
                     try {
                         JoyFolder jf = JoyFolderHome.open(app);
@@ -74,10 +74,10 @@ final class EarlierVersionsSheet {
                     }
                     final String name = made == null ? null : com.fadcam.joyfolder.Placement.nameOf(made);
                     new Handler(Looper.getMainLooper()).post(() -> done.done(name == null
-                            ? "Couldn't bring that version back."
-                            : "Brought it back as “" + name + "”.", name != null));
+                            ? app.getString(com.fadcam.R.string.versions_failed)
+                            : app.getString(com.fadcam.R.string.versions_done, name), name != null));
                 }))
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(com.fadcam.R.string.versions_cancel, null)
                 .show();
     }
 }

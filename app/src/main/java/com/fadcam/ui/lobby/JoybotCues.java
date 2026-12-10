@@ -58,7 +58,7 @@ public final class JoybotCues {
                     "describe_sprite_sheet", "set_sprite_grid", "align_sprite_cells", "vislab_save_as",
                     "textlab_save", "avatar_save"},
             {"inspecting-video", "look", "looking", "describe_clip", "recording", "camera_bubble", "set_clip_speed"},
-            {"listening", "fix_audio", "set_audio_volume", "set_audio_fade", "set_audio_mix", "set_ducking",
+            {"listening", "make_voiceover", "fix_audio", "set_audio_volume", "set_audio_fade", "set_audio_mix", "set_ducking",
                     "set_volume_point", "set_clip_muted", "set_clip_keep_pitch"},
             {"painting", "joybrush_draw", "joybrush_brush", "joybrush_brush_knobs", "joybrush_tune_brush", "joybrush_make_brush", "joybrush_frames", "joybrush_undo", "joybrush_guides",
                     "joybrush_paper", "joybrush_select", "joybrush_trace", "joybrush_picture", "joybrush_place_picture", "joybrush_send_board", "joybrush_send_to_studio", "cut_out_picture", "design_picture", "author_sprite_animation",

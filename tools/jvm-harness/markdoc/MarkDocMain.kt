@@ -1,3 +1,4 @@
+import cc.joycreator.joybrush.core.markdoc.DocCssTest
 import cc.joycreator.joybrush.core.markdoc.DocLayoutTest
 import cc.joycreator.joybrush.core.markdoc.MarkDocParseTest
 
@@ -5,8 +6,9 @@ import cc.joycreator.joybrush.core.markdoc.MarkDocParseTest
 fun main() {
     MarkDocParseTest.run()
     DocLayoutTest.run()
-    val pass = MarkDocParseTest.pass + DocLayoutTest.pass
-    val fail = MarkDocParseTest.fail + DocLayoutTest.fail
+    DocCssTest.run()
+    val pass = MarkDocParseTest.pass + DocLayoutTest.pass + DocCssTest.pass
+    val fail = MarkDocParseTest.fail + DocLayoutTest.fail + DocCssTest.fail
     println("$pass passed, $fail failed")
     if (fail > 0) kotlin.system.exitProcess(1)
 }

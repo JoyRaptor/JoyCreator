@@ -9,5 +9,6 @@ import kotlin.test.assertEquals
  */
 class MarkDocSuiteTest {
     @Test fun parse() { MarkDocParseTest.pass = 0; MarkDocParseTest.fail = 0; MarkDocParseTest.run(); assertEquals(0, MarkDocParseTest.fail, "parse checks failed (see output)") }
+    @Test fun css() { DocCssTest.pass = 0; DocCssTest.fail = 0; DocCssTest.run(); assertEquals(0, DocCssTest.fail, "css/looks checks failed (see output)") }
     @Test fun layout() { DocLayoutTest.pass = 0; DocLayoutTest.fail = 0; DocLayoutTest.run(); assertEquals(0, DocLayoutTest.fail, "layout checks failed (see output)") }
 }

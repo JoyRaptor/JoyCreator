@@ -7,4 +7,4 @@ OUT=tools/jvm-harness/out-markdoc.$$
 trap 'rm -rf "$OUT"' EXIT
 T=joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/markdoc
 bash tools/jvm-harness/ktc.sh "$OUT" MarkDocMainKt joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/markdoc \
-  "$T/MarkDocParseTest.kt" "$T/DocLayoutTest.kt" tools/jvm-harness/markdoc
+  "$T/MarkDocParseTest.kt" "$T/DocLayoutTest.kt" "$T/DocCssTest.kt" tools/jvm-harness/markdoc

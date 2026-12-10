@@ -13086,6 +13086,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void updateCurrentTimeDisplay(long positionInCurrentSegmentMs) {
         long absoluteMs = getAbsolutePlayheadMs(positionInCurrentSegmentMs);
         lastPlayheadAbsoluteMs = absoluteMs;
+        if (playerManager != null) playerManager.refreshAudioPan();   // AUD-1b: pan keys follow the playhead
         // STU-7 §K.3: a playhead that moved (play, scrub, seek) takes the frame at rest away.
         if (absoluteMs != restFramePlayheadMs) {
             restFramePlayheadMs = absoluteMs;
@@ -34256,7 +34257,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * AUD-1: one video clip's or picture-in-picture's sound, as the sound drawer's pages: the Sound
      * tab (level and keys, through the same stand-in sound clip the old clip-sound drawer used, so
      * every edit is written back to the real clip and undone as one step) and its sound cards.
-     * Pan for a video clip's sound is not built yet (the clip has no pan to keep it in).
+     * AUD-1b: pan, channel choice and pan keys too (the clip keeps them now).
      */
     private final class ClipSound {
         final Clip clip;
@@ -34276,6 +34277,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             synth = new com.fadcam.ui.faditor.model.AudioClip(clip.getSourceUri(), clip.getSourceDurationMs());
             synth.setInPointMs(clip.getInPointMs()); synth.setOutPointMs(clip.getOutPointMs()); synth.setOffsetMs(clipStart); synth.setVolumeLevel(clip.getVolumeLevel()); synth.setMuted(clip.isAudioMuted());
             java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> sk = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : clip.getVolumeKeyframes()) sk.add(new com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe(k.timeMs, k.volume)); synth.setVolumeKeyframes(sk);
+            synth.setPan(clip.getPan()); synth.setChannelMode(clip.getChannelMode()); synth.setPanKeys(clip.getPanKeys());
             host = new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
                 private com.fadcam.ui.faditor.audio.BakedAudioCache cache;
                 @Override public void refreshCards() { refreshClipSoundCards(clip); }
@@ -34289,36 +34291,44 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
                 @Override public void seekTo(long ms) { if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms); }
                 @Override public void onVoiceFxChanged() { refreshClipSoundCards(clip); }
-                @Override public void onChanged() { writeBack(); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); scheduleAutoSave(); }
+                @Override public void onChanged() { writeBack(); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); if (playerManager != null) playerManager.refreshAudioPan(); scheduleAutoSave(); }
                 @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) {
-                    float bv = clip.getVolumeLevel();
-                    java.util.List<Clip.VolumeKeyframe> bck = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : clip.getVolumeKeyframes()) bck.add(new Clip.VolumeKeyframe(k.timeMs, k.volume));
-                    boolean bm = clip.isAudioMuted();
+                    // The tab records AFTER the edit (and has written it back already), handing over its
+                    // own before/after closures on the stand-in. Each side runs them and then copies the
+                    // stand-in to the clip. A snapshot of the clip taken here was the AFTER state, so the
+                    // old undo restored the edit it was undoing (AUD-1b: found adding pan).
                     undoManager.recordAction(new EditActions.LambdaAction(label,
-                            () -> { redo.run(); writeBack(); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); },
-                            () -> { undo.run(); clip.setVolumeLevel(bv); clip.setVolumeKeyframes(bck); clip.setAudioMuted(bm);
-                                    java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> sb = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : bck) sb.add(new com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe(k.timeMs, k.volume));
-                                    synth.setVolumeKeyframes(sb); synth.setVolumeLevel(bv); synth.setMuted(bm);
-                                    if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); }));
+                            () -> { redo.run(); afterUndoStep(); },
+                            () -> { undo.run(); afterUndoStep(); }));
+                }
+                private void afterUndoStep() {
+                    writeBack();
+                    if (editorTimeline != null) editorTimeline.invalidate();
+                    if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume();
+                    if (playerManager != null) playerManager.refreshAudioPan();
+                    refreshClipSoundCards(clip);
                 }
             };
         }
 
-        /** The stand-in's level, keys and mute, written back to the real clip. */
+        /** The stand-in's level, keys, mute and pan (with channel choice and pan keys), written back to the real clip. */
         void writeBack() {
             clip.setVolumeLevel(synth.getVolumeLevel());
             java.util.List<Clip.VolumeKeyframe> ck = new java.util.ArrayList<>();
             for (com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe k : synth.getVolumeKeyframes()) ck.add(new Clip.VolumeKeyframe(k.timeMs, k.volume));
             clip.setVolumeKeyframes(ck);
             clip.setAudioMuted(synth.isMuted());
+            clip.setPan(synth.getPan());
+            clip.setChannelMode(synth.getChannelMode());
+            clip.setPanKeys(synth.getPanKeys());
         }
 
-        /** The Sound tab: level and its keys (no pan for a video clip's sound yet). */
+        /** The Sound tab: level, pan with its channel chips, and their keys. */
         @NonNull
         com.fadcam.ui.faditor.tools.ObjectDrawer.Tab tab() {
             return new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.aud1_tab_sound),
                     getString(R.string.aud1_tab_sound), R.drawable.ic_volume_up_24,
-                    ctx -> withGroupSection(ctx, com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, synth, host, false),
+                    ctx -> withGroupSection(ctx, com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, synth, host, true),
                             com.fadcam.ui.faditor.audio.bus.AudioGroups.FILM));
         }
 

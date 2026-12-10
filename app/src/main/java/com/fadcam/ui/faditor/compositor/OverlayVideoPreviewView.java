@@ -1043,6 +1043,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         // every clip by default. Pushed on change only — per-tick setVolume is a message to the
         // audio renderer for nothing.
         float v = Math.max(0f, callback.overlayVolumeFor(clip, currentTimeMs));
+        if (el.audio != null) el.audio.pan(clip, currentTimeMs - clip.getOverlayStartMs());   // AUD-1b
         if (v != el.volume) {
             el.volume = v;
             p.setVolume(v);
@@ -1476,6 +1477,8 @@ public class OverlayVideoPreviewView extends FrameLayout {
         // W1-P015: read at the playhead (curve + fade handles) and called every tick from
         // syncToTime; pushed on change only, like the tier below.
         float v = Math.max(0f, callback.overlayVolumeFor(active, currentTimeMs));
+        // AUD-1b: pan and its keys at the playhead, on the PiP's own clock (as the curve above).
+        if (activeAudio != null) activeAudio.pan(active, currentTimeMs - active.getOverlayStartMs());
         if (v == activeVolume) return;
         activeVolume = v;
         player.setVolume(v);
@@ -1503,6 +1506,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         for (ExtraLive el : pool) {
             if (el == null || el.player == null || el.clip == null || callback == null) continue;
             float v = Math.max(0f, callback.overlayVolumeFor(el.clip, currentTimeMs));
+            if (el.audio != null) el.audio.pan(el.clip, currentTimeMs - el.clip.getOverlayStartMs());   // AUD-1b
             if (v == el.volume) continue;
             el.volume = v;
             el.player.setVolume(v);

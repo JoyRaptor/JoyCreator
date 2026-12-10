@@ -5875,11 +5875,16 @@ public class ExportManager {
             // The clip's own volume, as the transition item gets it. A repeat had none: a clip
             // turned down to 30% played quietly and then looped at full volume in the file
             // (code review 2026-11-11). A volume curve belongs to the clip's first pass and is
-            // not repeated here.
+            // not repeated here. AUD-1b: its pan and channel choice ride along (flat; pan keys,
+            // like the curve, belong to the first pass).
             float vol = clip.getVolumeLevel();
-            if (Math.abs(vol - 1.0f) >= 0.01f) {
+            boolean panned = clip.getPan() != 0f
+                    || clip.getChannelMode() != com.fadcam.ui.faditor.model.PanShape.BOTH;
+            if (Math.abs(vol - 1.0f) >= 0.01f || panned) {
                 VolumeAudioProcessor vp = new VolumeAudioProcessor();
                 vp.setVolume(vol);
+                vp.setPan(clip.getPan());
+                vp.setChannelMode(clip.getChannelMode());
                 audioProcessors.add(vp);
             }
             addBusGain(audioProcessors, filmBusGain());
@@ -7165,10 +7170,11 @@ public class ExportManager {
             // W1-P015: the fade handles ramp the sound too (they already faded the picture),
             // multiplied with the curve and offset for a cut piece the same way.
             if (c.hasVolumeKeyframes() || c.hasMasterFade()
-                    || Math.abs(volume - 1.0f) >= 0.01f) {
+                    || Math.abs(volume - 1.0f) >= 0.01f || VolumeAudioProcessor.isPanned(c)) {
                 // B1.Q: raw MULTIPLIERS now — the base rides via setVolume below,
                 VolumeAudioProcessor vp = new VolumeAudioProcessor();
                 vp.setVolume(volume);
+                vp.setPanShape(c);   // AUD-1b: the PiP's pan, channel choice and pan keys
                 if (c.hasVolumeKeyframes()) {
                     @SuppressWarnings("unchecked")
                     List<Clip.VolumeKeyframe> kfs = (List<Clip.VolumeKeyframe>) c.getVolumeKeyframes();

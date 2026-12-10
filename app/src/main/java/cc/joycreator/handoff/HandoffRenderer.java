@@ -63,6 +63,10 @@ final class HandoffRenderer {
     private boolean mirror;
     private float haveB, whiteFlash, whiteLife = .18f, glow;
     private final HashMap<String, Integer> locs = new HashMap<>();
+    /** The Banner Tow's letters: their strip, and where each one is in it. */
+    @Nullable private HandoffGlyphs glyphs;
+    private int texGlyphs;
+    private final float[] mote = new float[5];
 
     HandoffRenderer(@NonNull Context c, int mode, @NonNull HandoffSprites sprites, int a1, int a2, int b1, int b2) {
         this.app = c.getApplicationContext();
@@ -87,7 +91,7 @@ final class HandoffRenderer {
         colourP = GlProgram.link("handoff colour", fill, src("joybot/stage/colour.frag"));
         screenP = GlProgram.link("handoff screen", fill, src("joybot/stage/screen.frag"));
         String common = src("handoff/common.glsl");
-        String[] room = {"pull", "peel", "kick", "vacuum"};
+        String[] room = {"pull", "peel", "kick", "vacuum", "drain", "drain"};
         roomP = GlProgram.link("handoff " + room[mode], fill, common + src("handoff/" + room[mode] + ".frag"));
         if (mode == HandoffMoves.PULL || mode == HandoffMoves.KICK) {
             sheetP = GlProgram.link("handoff sheet", fill, common + src("handoff/sheet.frag"));
@@ -95,7 +99,7 @@ final class HandoffRenderer {
         if (mode == HandoffMoves.PEEL) {
             starsP = GlProgram.link("handoff stars", fill, common + src("handoff/starfield.frag"));
         }
-        if (mode == HandoffMoves.PEEL || mode == HandoffMoves.VACUUM) {
+        if (mode == HandoffMoves.PEEL || mode == HandoffMoves.VACUUM || mode == HandoffMoves.BALL) {
             carryP = GlProgram.link("handoff carry", quad, src("handoff/carry.frag"));
         }
 
@@ -159,6 +163,16 @@ final class HandoffRenderer {
 
     boolean hasRoomA() { return texA != 0; }
 
+    /** The Banner Tow's title (null: the fallback), drawn into its strip of letters now, not mid-flight. */
+    void setWord(@Nullable String word) {
+        if (mode != HandoffMoves.BANNER) return;
+        HandoffGlyphs g = HandoffGlyphs.make(HandoffLoads.letters(word), a1, a2);
+        if (texGlyphs != 0) GLES30.glDeleteTextures(1, new int[]{texGlyphs}, 0);
+        texGlyphs = upload(g.strip, false);
+        g.strip.recycle();
+        glyphs = g;
+    }
+
     void release() {
         for (GlProgram p : new GlProgram[]{ringP, lightP, spriteP, colourP, screenP, roomP, sheetP, starsP, carryP}) {
             if (p != null) p.delete();
@@ -168,6 +182,8 @@ final class HandoffRenderer {
         for (int id : texStrip) if (id != 0) GLES30.glDeleteTextures(1, new int[]{id}, 0);
         if (texA != 0) GLES30.glDeleteTextures(1, new int[]{texA}, 0);
         if (texB != 0) GLES30.glDeleteTextures(1, new int[]{texB}, 0);
+        if (texGlyphs != 0) GLES30.glDeleteTextures(1, new int[]{texGlyphs}, 0);
+        texGlyphs = 0;
         GlTarget.free(trail);
         GlTarget.free(fxT);
         GlTarget.free(stars);
@@ -325,6 +341,7 @@ final class HandoffRenderer {
             }
         }
         flush(ringP, px2, normal);
+        HandoffLoadsPaint.lights(mode, f, s, colA1, colA2, glyphs, mote, this::light);
         if (him.visible) {
             float g = fx.glow, gr = (12f + 22f * g) * fx.scale;
             light(fx.pegX, fx.pegY, gr, gr, 0f, 1f, 235f / 255f, 250f / 255f, .5f * g, 1f, 60f / 255f, 200f / 255f, .35f * g, .3f, 0f);
@@ -384,6 +401,10 @@ final class HandoffRenderer {
             } else if (mode == HandoffMoves.VACUUM) {
                 GLES30.glUniform1f(loc(roomP, "uSweep"), f.sweep);
                 GLES30.glUniform1f(loc(roomP, "uColl"), f.coll);
+            } else if (mode == HandoffMoves.BALL || mode == HandoffMoves.BANNER) {
+                GLES30.glUniform1f(loc(roomP, "uColl"), f.coll);
+                GLES30.glUniform1f(loc(roomP, "uRow"), f.row);
+                GLES30.glUniform1f(loc(roomP, "uLift"), f.lift);
             } else if (stars != null) {
                 GLES30.glActiveTexture(GLES30.GL_TEXTURE2);
                 GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, stars.tex());
@@ -416,10 +437,11 @@ final class HandoffRenderer {
         }
         GLES30.glBlendFuncSeparate(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA, GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA);
         copy(fb.tex(), 1f, true);
+        if (mode == HandoffMoves.BANNER) letters(f, s);         // the banner trails behind him: under him
         if (him.visible) {
             normal.run();
             drawHim(him, s, frame, 1f, false);
-            if (him.carry && carryP != null) {
+            if (him.carry && carryP != null && mode != HandoffMoves.BALL) {
                 // in his fists at his chest, his mouth showing over it (owner, 16 Nov)
                 float size = s.cell * him.sc;
                 float cs = (float) Math.cos(him.rot), sn = (float) Math.sin(him.rot);
@@ -429,8 +451,56 @@ final class HandoffRenderer {
                 else carried(cx, cy + .02f * size, .15f * size, 0f, 1f, f.t, 1f);
             }
         }
+        HandoffLoads.Load l = f.load;
+        if (mode == HandoffMoves.BALL && l.ball && l.br > .3f) {
+            // the ball itself, in his fists over his chest: the leaving room's own picture swirled in its colours
+            normal.run();
+            carried(s.mx(l.bx), l.by, l.br, 0f, 1f, f.t, 1f);
+        }
         GLES30.glBindVertexArray(0);
     }
+
+    /** The Banner Tow's letters, sharp, upright as read whichever way the move is mirrored. */
+    private void letters(@NonNull HandoffScript.Frame f, @NonNull HandoffMoves.Stage s) {
+        HandoffLoads.Load l = f.load;
+        if (glyphs == null) setWord(null);                     // nobody named the title: it flies as the fallback
+        HandoffGlyphs g = glyphs;
+        if (g == null || texGlyphs == 0) return;
+        normal.run();
+        for (int j = 0; j < l.n && j < g.aspect.length; j++) {
+            if (l.la[j] <= .01f || g.aspect[j] <= 0f) continue;
+            float hh = l.ls[j] * .5f, hw = hh * g.aspect[j];
+            quad(texGlyphs, s.mx(l.lx[j]), l.ly[j], hw, hh, s.mirror ? -l.lr[j] : l.lr[j], g.u0[j], 0f, g.u1[j], 1f, l.la[j]);
+        }
+    }
+
+    /** A picture's quad ({@code u0..u1, v0..v1} of {@code tex}), centred, turned, premultiplied. */
+    private void quad(int tex, float cx, float cy, float hw, float hh, float rot, float u0, float v0, float u1, float v1, float alpha) {
+        float cr = (float) Math.cos(rot), sr = (float) Math.sin(rot);
+        float[][] c = {{-hw, -hh, u0, v0}, {hw, -hh, u1, v0}, {hw, hh, u1, v1}, {-hw, hh, u0, v1}};
+        for (int i = 0; i < 4; i++) {
+            corners[i * 4] = cx + cr * c[i][0] - sr * c[i][1];
+            corners[i * 4 + 1] = cy + sr * c[i][0] + cr * c[i][1];
+            corners[i * 4 + 2] = c[i][2];
+            corners[i * 4 + 3] = c[i][3];
+        }
+        sprite.clear();
+        for (int k : QUAD_ORDER) sprite.put(corners, k * 4, 4);
+        sprite.flip();
+        GLES30.glUseProgram(spriteP.id);
+        GLES30.glUniform2f(loc(spriteP, "uView"), viewW, viewH);
+        GLES30.glUniform1f(loc(spriteP, "uAlpha"), alpha);
+        GLES30.glUniform1f(loc(spriteP, "uTint"), 0f);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex);
+        GLES30.glUniform1i(loc(spriteP, "uTex"), 0);
+        GLES30.glBindVertexArray(vaoSprite);
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vboSprite);
+        GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, 6 * 16, sprite);
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 6);
+    }
+
+    private static final int[] QUAD_ORDER = {0, 1, 2, 0, 2, 3};
 
     /** True while sparks, rings or a flash are still fading: the window is kept until they are gone. */
     boolean busy() {

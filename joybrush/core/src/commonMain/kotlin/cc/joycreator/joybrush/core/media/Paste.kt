@@ -202,8 +202,9 @@ object PasteBrushes {
             ridge = 0.0, wick = 0.0, bow = 0.0, lump = 0.0, rigid = 1.0, clean = true, soft = 1.0),
         // The curated set (brush lane, 2026-11-13): hair brushes made from the existing knobs only, each for one job.
         // Twins of lab/media/js/paste.js. They pull wet paint along as the four hair brushes above do.
-        // A heavily loaded flat: thick ridged paint that stands up and covers what is under it.
-        "Impasto flat" to PasteBrush(shape = 1, widthMm = 8.0, lenMm = 6.0, thickMm = 1.3, scrape = 0.25, hairDepth = 0.35, ridge = 0.9, rate = 3.2, mix = 0.06, swap = 0.3, loadLenMm = 220.0, wick = 0.003, bow = 0.7, lump = 0.45, rigid = 0.0, fingers = 0.6, force = 0.7, vary = 1.0, cover = 1.0, pull = 0.7, heap = 1.0),
+        // A heavily loaded flat: thick ridged paint that stands up and covers what is under it. Coat 1.1 mm since 12-10 (was 1.3):
+        // at 1.3 its underside rode above the wet paint it crossed, so nothing heaped ahead (OIL-b; oil_heap_check.js 1.09 -> 1.27).
+        "Impasto flat" to PasteBrush(shape = 1, widthMm = 8.0, lenMm = 6.0, thickMm = 1.1, scrape = 0.25, hairDepth = 0.35, ridge = 0.9, rate = 3.2, mix = 0.06, swap = 0.3, loadLenMm = 220.0, wick = 0.003, bow = 0.7, lump = 0.45, rigid = 0.0, fingers = 0.6, force = 0.7, vary = 1.0, cover = 1.0, pull = 0.7, heap = 1.0),
         // The rounded flat: soft-cornered strokes between a round and a flat, for petals, faces and blending edges.
         "Filbert" to PasteBrush(shape = 0, widthMm = 7.0, lenMm = 5.0, thickMm = 0.5, scrape = 0.5, hairDepth = 0.4, ridge = 0.3, rate = 2.3, mix = 0.16, swap = 0.6, loadLenMm = 130.0, wick = 0.003, bow = 0.75, lump = 0.1, rigid = 0.0, fingers = 0.5, force = 0.5, vary = 1.0, pull = 0.7, heap = 1.0),
         // A long thin round with fluid paint: stems, whiskers, highlights and signatures over wet paint.

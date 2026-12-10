@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own video player (REB-REC, owner's picks 12-10). -->
+<resources>
+    <string name="player_start_over">ابدأ من جديد</string>
+    <string name="player_play">تشغيل</string>
+    <string name="player_pause">إيقاف مؤقت</string>
+    <!-- %1$d: seconds -->
+    <string name="player_skip_back">رجوع %1$d ثانية</string>
+    <string name="player_skip_forward">تقديم %1$d ثانية</string>
+    <string name="player_joybot">Joybot: مشاركة وتعديل وسرعة وغير ذلك</string>
+    <string name="player_seek_bar">موضع الفيديو: اسحب للتنقل</string>
+    <!-- %1$d: percent -->
+    <string name="player_volume">مستوى الصوت %1$d%%</string>
+    <string name="player_brightness">السطوع %1$d%%</string>
+    <!-- %1$s: speed, e.g. "2" -->
+    <string name="player_speed_now">%1$s×</string>
+    <string name="player_speed_set">التشغيل بسرعة %1$s×</string>
+    <string name="player_screen_off_on">يستمر التشغيل والشاشة مطفأة</string>
+    <string name="player_screen_off_off">يتوقف عند إطفاء الشاشة</string>
+    <string name="player_screen_off_needs_notifications">اسمح بالإشعارات لتطبيق Joy Creator ليستمر التشغيل والشاشة مطفأة</string>
+    <!-- %1$d: minutes -->
+    <string name="player_sleep_set">يتوقف بعد %1$d دقيقة</string>
+    <string name="player_sleep_off">مؤقّت النوم متوقف</string>
+    <string name="player_sleep_done">مؤقّت النوم: تم الإيقاف المؤقت</string>
+    <string name="player_frame_saved">تم حفظ الإطار في الصور</string>
+    <string name="player_frame_failed">تعذّر حفظ الإطار</string>
+    <string name="player_frame_removed">تمت إزالة الإطار</string>
+    <string name="player_opened_studio">تم الفتح في Studio</string>
+    <string name="player_not_for_studio">لا يمكن فتح هذا في Studio</string>
+    <string name="player_sharing">المشاركة</string>
+    <string name="player_details">التفاصيل</string>
+    <string name="player_cannot_trash">لا يمكن نقل هذا إلى المحذوفة مؤخرًا من هنا</string>
+    <string name="player_classic_title">المشغّل الكلاسيكي</string>
+    <string name="player_classic_sub">افتح الفيديوهات في المشغّل القديم بدلًا من ذلك</string>
+    <!-- %1$s: the video's name -->
+    <string name="player_trash_title">نقل «%1$s» إلى المحذوفة مؤخرًا؟</string>
+    <string name="player_trash_message">يمكنك استعادته من المحذوفة مؤخرًا.</string>
+    <string name="player_trash_asked">سألت في المشغّل: قل نعم هناك لحذفه</string>
+</resources>

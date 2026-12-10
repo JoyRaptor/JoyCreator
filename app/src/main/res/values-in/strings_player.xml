@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own video player (REB-REC, owner's picks 12-10). -->
+<resources>
+    <string name="player_start_over">Mulai dari awal</string>
+    <string name="player_play">Putar</string>
+    <string name="player_pause">Jeda</string>
+    <!-- %1$d: seconds -->
+    <string name="player_skip_back">Mundur %1$d detik</string>
+    <string name="player_skip_forward">Maju %1$d detik</string>
+    <string name="player_joybot">Joybot: bagikan, edit, kecepatan, dan lainnya</string>
+    <string name="player_seek_bar">Posisi video: geser untuk pindah</string>
+    <!-- %1$d: percent -->
+    <string name="player_volume">Volume %1$d%%</string>
+    <string name="player_brightness">Kecerahan %1$d%%</string>
+    <!-- %1$s: speed, e.g. "2" -->
+    <string name="player_speed_now">%1$s×</string>
+    <string name="player_speed_set">Diputar dengan %1$s×</string>
+    <string name="player_screen_off_on">Tetap diputar saat layar mati</string>
+    <string name="player_screen_off_off">Berhenti saat layar mati</string>
+    <string name="player_screen_off_needs_notifications">Izinkan notifikasi untuk Joy Creator agar tetap diputar saat layar mati</string>
+    <!-- %1$d: minutes -->
+    <string name="player_sleep_set">Berhenti dalam %1$d mnt</string>
+    <string name="player_sleep_off">Timer tidur mati</string>
+    <string name="player_sleep_done">Timer tidur: dijeda</string>
+    <string name="player_frame_saved">Bingkai disimpan ke Gambar</string>
+    <string name="player_frame_failed">Tidak bisa menyimpan bingkai</string>
+    <string name="player_frame_removed">Bingkai dihapus</string>
+    <string name="player_opened_studio">Dibuka di Studio</string>
+    <string name="player_not_for_studio">Yang ini tidak bisa dibuka di Studio</string>
+    <string name="player_sharing">Berbagi</string>
+    <string name="player_details">Detail</string>
+    <string name="player_cannot_trash">Yang ini tidak bisa dipindah ke Baru saja dihapus dari sini</string>
+    <string name="player_classic_title">Pemutar klasik</string>
+    <string name="player_classic_sub">Buka video di pemutar lama</string>
+    <!-- %1$s: the video's name -->
+    <string name="player_trash_title">Pindahkan “%1$s” ke Baru saja dihapus?</string>
+    <string name="player_trash_message">Kamu bisa mengembalikannya dari Baru saja dihapus.</string>
+    <string name="player_trash_asked">Aku sudah bertanya di pemutar: jawab ya di sana untuk menghapusnya</string>
+</resources>

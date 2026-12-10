@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own video player (REB-REC, owner's picks 12-10). -->
+<resources>
+    <string name="player_start_over">Από την αρχή</string>
+    <string name="player_play">Αναπαραγωγή</string>
+    <string name="player_pause">Παύση</string>
+    <!-- %1$d: seconds -->
+    <string name="player_skip_back">Πίσω %1$d δευτερόλεπτα</string>
+    <string name="player_skip_forward">Μπροστά %1$d δευτερόλεπτα</string>
+    <string name="player_joybot">Joybot: κοινοποίηση, επεξεργασία, ταχύτητα και άλλα</string>
+    <string name="player_seek_bar">Πού βρίσκεται το βίντεο: σύρε για μετακίνηση</string>
+    <!-- %1$d: percent -->
+    <string name="player_volume">Ένταση %1$d%%</string>
+    <string name="player_brightness">Φωτεινότητα %1$d%%</string>
+    <!-- %1$s: speed, e.g. "2" -->
+    <string name="player_speed_now">%1$s×</string>
+    <string name="player_speed_set">Αναπαραγωγή στα %1$s×</string>
+    <string name="player_screen_off_on">Συνεχίζει να παίζει με κλειστή οθόνη</string>
+    <string name="player_screen_off_off">Σταματά όταν κλείσει η οθόνη</string>
+    <string name="player_screen_off_needs_notifications">Επίτρεψε τις ειδοποιήσεις για το Joy Creator ώστε να συνεχίζει να παίζει με κλειστή οθόνη</string>
+    <!-- %1$d: minutes -->
+    <string name="player_sleep_set">Σταματά σε %1$d λεπτά</string>
+    <string name="player_sleep_off">Χρονοδιακόπτης ύπνου απενεργοποιημένος</string>
+    <string name="player_sleep_done">Χρονοδιακόπτης ύπνου: σε παύση</string>
+    <string name="player_frame_saved">Το καρέ αποθηκεύτηκε στις Εικόνες</string>
+    <string name="player_frame_failed">Δεν ήταν δυνατή η αποθήκευση του καρέ</string>
+    <string name="player_frame_removed">Το καρέ αφαιρέθηκε</string>
+    <string name="player_opened_studio">Άνοιξε στο Studio</string>
+    <string name="player_not_for_studio">Αυτό δεν ανοίγει στο Studio</string>
+    <string name="player_sharing">Κοινοποίηση</string>
+    <string name="player_details">Λεπτομέρειες</string>
+    <string name="player_cannot_trash">Αυτό δεν μπορεί να μπει από εδώ στα Διαγράφηκαν πρόσφατα</string>
+    <string name="player_classic_title">Κλασικό πρόγραμμα αναπαραγωγής</string>
+    <string name="player_classic_sub">Άνοιγμα βίντεο στο παλιό πρόγραμμα αναπαραγωγής</string>
+    <!-- %1$s: the video's name -->
+    <string name="player_trash_title">Μετακίνηση του «%1$s» στα Διαγράφηκαν πρόσφατα;</string>
+    <string name="player_trash_message">Μπορείς να το επαναφέρεις από τα Διαγράφηκαν πρόσφατα.</string>
+    <string name="player_trash_asked">Ρώτησα στο πρόγραμμα αναπαραγωγής: πες ναι εκεί για να διαγραφεί</string>
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own video player (REB-REC, owner's picks 12-10). -->
+<resources>
+    <string name="player_start_over">Ricomincia</string>
+    <string name="player_play">Riproduci</string>
+    <string name="player_pause">Pausa</string>
+    <!-- %1$d: seconds -->
+    <string name="player_skip_back">Indietro di %1$d secondi</string>
+    <string name="player_skip_forward">Avanti di %1$d secondi</string>
+    <string name="player_joybot">Joybot: condividi, modifica, velocità e altro</string>
+    <string name="player_seek_bar">Punto del video: scorri per spostarti</string>
+    <!-- %1$d: percent -->
+    <string name="player_volume">Volume %1$d%%</string>
+    <string name="player_brightness">Luminosità %1$d%%</string>
+    <!-- %1$s: speed, e.g. "2" -->
+    <string name="player_speed_now">%1$s×</string>
+    <string name="player_speed_set">Riproduzione a %1$s×</string>
+    <string name="player_screen_off_on">Continua a riprodurre con lo schermo spento</string>
+    <string name="player_screen_off_off">Si ferma quando lo schermo si spegne</string>
+    <string name="player_screen_off_needs_notifications">Consenti le notifiche a Joy Creator per continuare a riprodurre con lo schermo spento</string>
+    <!-- %1$d: minutes -->
+    <string name="player_sleep_set">Si ferma tra %1$d min</string>
+    <string name="player_sleep_off">Timer di spegnimento disattivato</string>
+    <string name="player_sleep_done">Timer di spegnimento: in pausa</string>
+    <string name="player_frame_saved">Fotogramma salvato in Immagini</string>
+    <string name="player_frame_failed">Impossibile salvare il fotogramma</string>
+    <string name="player_frame_removed">Fotogramma rimosso</string>
+    <string name="player_opened_studio">Aperto in Studio</string>
+    <string name="player_not_for_studio">Questo non si può aprire in Studio</string>
+    <string name="player_sharing">Condivisione</string>
+    <string name="player_details">Dettagli</string>
+    <string name="player_cannot_trash">Da qui questo non può andare in Eliminati di recente</string>
+    <string name="player_classic_title">Player classico</string>
+    <string name="player_classic_sub">Apri i video nel vecchio player</string>
+    <!-- %1$s: the video's name -->
+    <string name="player_trash_title">Spostare “%1$s” in Eliminati di recente?</string>
+    <string name="player_trash_message">Puoi riprenderlo da Eliminati di recente.</string>
+    <string name="player_trash_asked">Ho chiesto nel player: rispondi sì lì per eliminarlo</string>
+</resources>

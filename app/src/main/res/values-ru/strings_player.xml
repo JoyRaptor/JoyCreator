@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own video player (REB-REC, owner's picks 12-10). -->
+<resources>
+    <string name="player_start_over">Сначала</string>
+    <string name="player_play">Играть</string>
+    <string name="player_pause">Пауза</string>
+    <!-- %1$d: seconds -->
+    <string name="player_skip_back">Назад на %1$d сек.</string>
+    <string name="player_skip_forward">Вперёд на %1$d сек.</string>
+    <string name="player_joybot">Joybot: поделиться, изменить, скорость и другое</string>
+    <string name="player_seek_bar">Место в видео: проведи, чтобы перемотать</string>
+    <!-- %1$d: percent -->
+    <string name="player_volume">Громкость %1$d%%</string>
+    <string name="player_brightness">Яркость %1$d%%</string>
+    <!-- %1$s: speed, e.g. "2" -->
+    <string name="player_speed_now">%1$s×</string>
+    <string name="player_speed_set">Скорость %1$s×</string>
+    <string name="player_screen_off_on">Продолжит играть при выключенном экране</string>
+    <string name="player_screen_off_off">Остановится, когда экран погаснет</string>
+    <string name="player_screen_off_needs_notifications">Разреши уведомления для Joy Creator, чтобы он играл при выключенном экране</string>
+    <!-- %1$d: minutes -->
+    <string name="player_sleep_set">Остановится через %1$d мин</string>
+    <string name="player_sleep_off">Таймер сна выключен</string>
+    <string name="player_sleep_done">Таймер сна: пауза</string>
+    <string name="player_frame_saved">Кадр сохранён в «Изображения»</string>
+    <string name="player_frame_failed">Не удалось сохранить кадр</string>
+    <string name="player_frame_removed">Кадр удалён</string>
+    <string name="player_opened_studio">Открыто в Studio</string>
+    <string name="player_not_for_studio">Это видео нельзя открыть в Studio</string>
+    <string name="player_sharing">Отправка</string>
+    <string name="player_details">Сведения</string>
+    <string name="player_cannot_trash">Отсюда это нельзя переместить в «Недавно удалённые»</string>
+    <string name="player_classic_title">Классический плеер</string>
+    <string name="player_classic_sub">Открывать видео в старом плеере</string>
+    <!-- %1$s: the video's name -->
+    <string name="player_trash_title">Переместить «%1$s» в «Недавно удалённые»?</string>
+    <string name="player_trash_message">Ты сможешь вернуть его из «Недавно удалённые».</string>
+    <string name="player_trash_asked">Я спросил в плеере: ответь там «да», чтобы удалить</string>
+</resources>

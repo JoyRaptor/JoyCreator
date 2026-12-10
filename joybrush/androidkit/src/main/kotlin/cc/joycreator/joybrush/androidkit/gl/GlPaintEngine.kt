@@ -24,6 +24,7 @@ import cc.joycreator.joybrush.androidkit.gl.lines.LineBake
 import cc.joycreator.joybrush.androidkit.gl.lines.LineCutMoves
 import cc.joycreator.joybrush.androidkit.gl.lines.LineCommit
 import cc.joycreator.joybrush.androidkit.gl.lines.LineEditBudget
+import cc.joycreator.joybrush.androidkit.gl.lines.LineTileClip
 import cc.joycreator.joybrush.androidkit.gl.lines.LineItems
 import cc.joycreator.joybrush.androidkit.gl.lines.PreparedLinePlaneCopy
 import cc.joycreator.joybrush.androidkit.layers.MergeDownPlan
@@ -3931,9 +3932,17 @@ class GlPaintEngine(
             gone.forEach { affected += nativeLines.footprint(plane, it.id) }
             for (r in fresh) nativeLines.estimate(r, brushOf(r)).let { affected += it; unitTiles += it.size }
             val standing = HashSet<String>()
+            var widest = 0L
             for (key in affected) for (r in nativeLines.linesAt(plane, key)) {
-                if (newById[r.id] == r && standing.add(r.id)) unitTiles += nativeLines.footprint(plane, r.id).size
+                if (newById[r.id] != r || !standing.add(r.id)) continue
+                // DRG-e: a standing line is kept only on the affected tiles; while it renders, its scratch (the affected
+                // tiles and a ring for a stamp line, its whole reach for watercolour) is held for a moment, one line at a
+                // time, so the widest such scratch is counted once on top.
+                val reach = nativeLines.footprint(plane, r.id)
+                unitTiles += reach.count { it in affected }
+                widest = maxOf(widest, LineTileClip.scratchTiles(reach, affected, brushOf(r), size).toLong())
             }
+            unitTiles += widest
             composedTiles += 2L * affected.size   // the composed tile and, at most, a new base
         }
         LineEditBudget.refusal(LineEditBudget.bytes(unitTiles, composedTiles) + wcLineCacheReservation())
@@ -3968,7 +3977,8 @@ class GlPaintEngine(
                 }
                 for (key in affected) for (r in nativeLines.linesAt(plane, key)) {
                     if (newById[r.id] != r || r.id in rendered) continue   // gone or replaced: not drawn any more
-                    rendered[r.id] = prepareRecordedLine(layer.id, r, brushOf(r)).also { units += it }
+                    // DRG-e: only the affected tiles are composed from it, so only those are kept.
+                    rendered[r.id] = prepareRecordedLine(layer.id, r, brushOf(r), affected).also { units += it }
                 }
                 val tiles = planeTiles(layer, cel)
                 for (key in affected) {
@@ -4072,7 +4082,15 @@ class GlPaintEngine(
         for ((plane, addresses) in ids.groupBy { LinePlane(it.layerId, it.celId ?: layers[it.layerId]?.sharedCel) }) {
             val keys = addresses.flatMapTo(LinkedHashSet()) { nativeLines.footprint(plane, it.recordId) }
             val records = keys.flatMap { nativeLines.linesAt(plane, it) }.distinctBy { it.id }
-            liftUnitTiles += records.sumOf { nativeLines.footprint(plane, it.id).size.toLong() }
+            // DRG-e: every line is kept only on the lifted lines' tiles, plus the widest one's drawing scratch.
+            var widest = 0L
+            for (r in records) {
+                val reach = nativeLines.footprint(plane, r.id)
+                liftUnitTiles += reach.count { it in keys }
+                val brush = nativeLines.brush(r.brushId)
+                widest = maxOf(widest, if (brush == null) reach.size.toLong() else LineTileClip.scratchTiles(reach, keys, brush, size).toLong())
+            }
+            liftUnitTiles += widest
             liftComposedTiles += 2L * keys.size
         }
         val reserve = if (selected == null) 0L else (wcLineCacheTiles + 1L) * size * size * 8L
@@ -4100,7 +4118,8 @@ class GlPaintEngine(
                 val rendered = HashMap<String, RecordedLineUnit>()
                 for (key in keys) for (r in nativeLines.linesAt(plane, key)) if (r.id !in rendered) {
                     val brush = nativeLines.brush(r.brushId) ?: continue
-                    rendered[r.id] = prepareRecordedLine(layer.id, r, brush).also { units += it }
+                    // DRG-e: only the lifted lines' tiles are shown from it (the lifted lines lie wholly inside them).
+                    rendered[r.id] = prepareRecordedLine(layer.id, r, brush, keys).also { units += it }
                 }
                 val cel = engineCel(layer, plane)
                 val tiles = planeTiles(layer, cel)
@@ -4584,16 +4603,23 @@ class GlPaintEngine(
      * The returned RGBA8 units include stroke opacity once and retain the brush's operator separately.
      * Caller owns every returned texture until it is committed or discarded. Final cel clipping is the composer's job.
      */
-    internal fun prepareRecordedLine(layerId: String, record: StrokeRecord, preset: BrushPreset): RecordedLineUnit {
+    /**
+     * [onlyTiles] (DRG-e, 12-10): keep the line's pixels on just these tiles. A Select edit or lift re-renders every
+     * OTHER line that touches the tiles it recomposes; it needs those lines only there, not across their whole reach,
+     * so a page-wide soft wash beside a small edit no longer holds hundreds of tiles. null = every tile it reaches.
+     */
+    internal fun prepareRecordedLine(layerId: String, record: StrokeRecord, preset: BrushPreset,
+                                     onlyTiles: Set<Long>? = null): RecordedLineUnit {
         // Picture and dual tips resolve from the line's frozen pictures (U5); missing ones refuse in the resolver.
         return prepareRecordedLine(layerId, record, preset, null,
-            resolveRecordedTips(preset, publishedBrushPngs(record.brushId), record.seed))
+            resolveRecordedTips(preset, publishedBrushPngs(record.brushId), record.seed), onlyTiles)
     }
 
     /** Only the same synchronous admission call may supply its already transcribed recipe. */
     private fun prepareRecordedLine(layerId: String, record: StrokeRecord, preset: BrushPreset,
                                     admittedReplay: InkReplay.Replayed?,
-                                    tips: cc.joycreator.joybrush.core.brush.StampTipResources): RecordedLineUnit {
+                                    tips: cc.joycreator.joybrush.core.brush.StampTipResources,
+                                    onlyTiles: Set<Long>? = null): RecordedLineUnit {
         recordedLinePreparationCalls++
         check(ready) { "The drawing context is not ready for recorded replay" }
         check(!strokeInProgress && !wcFading) { "Finish the current stroke before replaying a line" }
@@ -4678,7 +4704,9 @@ class GlPaintEngine(
                 if (reused) watercolourLineFinishOnlyCalls++ else watercolourLineDepositionCalls++
             } else {
                 // Large lines and multi-selection retain the exact ordinary replay without unbounded coverage.
-                addDabs(replay.dabs)
+                // DRG-e: a stamp line wanted on some tiles draws only the dabs that reach them (same pixels there).
+                addDabs(if (onlyTiles != null && LineTileClip.clips(preset))
+                    LineTileClip.dabsFor(replay.dabs, onlyTiles, size) else replay.dabs)
                 paintWaitingTileStroke()
                 if (wcSpec != null) wcPass?.finishInto(strokeTiles, 1f)
             }
@@ -4690,6 +4718,7 @@ class GlPaintEngine(
             setCommitUniforms(layerOpacity = 1f)
             GLES30.glBindVertexArray(tileVao)
             for ((key, source) in strokeTiles) {
+                if (onlyTiles != null && key !in onlyTiles) continue   // DRG-e: not needed by the caller; the scratch tile goes with the stroke
                 val output = newLayerTile()
                 check(output != 0) { "Could not allocate a recorded line tile" }
                 targets[key] = output

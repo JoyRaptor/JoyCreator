@@ -53,10 +53,15 @@ public final class RoomDoorActivity extends Activity {
             case "textlab": cls = "cc.joycreator.textlab.TextLabActivity"; break;
             case "avatar": cls = "cc.joycreator.avatar.AvatarRoomActivity"; break;
             case "joybot-chat": cls = "com.fadcam.ui.faditor.ai.ChatAssistantActivity"; break;
+            // BOT2-d: the Library people see (LibraryFragment over the lobby) and Capture (the record tab), as Joybot opens them.
+            case "library-new": cls = "com.fadcam.MainActivity"; break;
+            case "capture": cls = "com.fadcam.MainActivity"; break;
             default: return null;
         }
         Intent i = new Intent().setClassName(this, cls);
         if (action != null) i.setAction(action);
+        if ("library-new".equals(room)) i.putExtra("open_overlay", "library");
+        if ("capture".equals(room)) i.putExtra("navigate_to_tab", 0);
         if ("studio".equals(room)) {
             // The editor needs a project (without one it closes back to the lobby): the one changed last, if any.
             String newest = null;

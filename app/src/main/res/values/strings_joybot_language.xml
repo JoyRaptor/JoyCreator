@@ -2,7 +2,7 @@
 <!-- P074: the Settings hub's "Joybot's language" row. Its own file so it never collides with other lanes. -->
 <resources>
     <string name="settingshub_joybot_language">Joybot\'s language</string>
-    <string name="settingshub_joybot_language_desc">The language Joybot\'s chat answers you in. Automatic follows your phone.</string>
+    <string name="settingshub_joybot_language_desc">The language Joybot\'s chat answers you in. Automatic follows your phone. A change applies from the next new chat.</string>
     <string name="settingshub_joybot_language_names">language, joybot, translate, spanish, french, german, chinese, japanese, hindi, portuguese, arabic, korean, idioma, langue, sprache, chat, reply</string>
     <string name="settingshub_joybot_language_auto">Automatic (%1$s)</string>
     <string name="settingshub_joybot_language_auto_hint">Your phone\'s language, when Joybot speaks it; English otherwise</string>

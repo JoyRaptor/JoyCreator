@@ -597,7 +597,10 @@ public final class FxLivePreviewController {
         }
         // The picture-lane refusal is LaneRoute's own (pieceFallback), so the reason is reported.
         LanePlan orderedLanes = orderedPreviewPlan(timeline, playheadMs);
-        if (!anyBlendedViz) host.onGlOwnedVisualizers(java.util.Collections.emptySet());
+        // The ordered rungs (STU-7g) own their visualizers and say so themselves; clearing here too
+        // flipped ownership every tick (cleared, then claimed: each flip redrew the view, which
+        // refreshed the chain, which flipped it again), so a paused editor never settled.
+        if (!anyBlendedViz && orderedLanes == null) host.onGlOwnedVisualizers(java.util.Collections.emptySet());
         if (!anyRenders && g == null && !objectFx && !stacked && glImages.isEmpty() && !anyBlendedViz
                 && maskedImages.isEmpty() && belowBlendImages.isEmpty() && !anyBelowTextSprite && !anyCrop
                 && !anySpineTransform

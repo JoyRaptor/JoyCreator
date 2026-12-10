@@ -62,6 +62,7 @@ public final class StudioActions {
         add(r, "text look", TextLookActions::register);
         add(r, "transitions", TransitionActions::register);
         add(r, "audio", AudioMixActions::register);
+        add(r, "voiceover", VoiceActions::register);   // P073
         add(r, "captions", CaptionActions::register);
         add(r, "transform", TransformActions::register);
         add(r, "organise", OrganiseActions::register);

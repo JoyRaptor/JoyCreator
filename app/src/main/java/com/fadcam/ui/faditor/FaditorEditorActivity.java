@@ -52727,6 +52727,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onVoiceoverFromTextSelected() {   // P073
+                if (project == null) return;
+                com.fadcam.ui.faditor.audio.VoiceoverFromTextDialog.show(FaditorEditorActivity.this,
+                        editorTimeline.getPlayheadPositionMs(),
+                        new java.io.File(projectStorage.projectDir(project.getId()), "assets"),
+                        FaditorEditorActivity.this::addTextVoiceover);
+            }
+
+            @Override
             public void onImageAsClipSelected() {
                 showInternalAssetPickerForImageAsClip();
             }
@@ -53344,6 +53353,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         // Show a simple stop affordance: reuse the play/pause button text as "Stop"
         if (btnPlayPause != null) btnPlayPause.setText("stop");
+    }
+
+    /** P073: a voiceover made from typed words lands at its start time, one undo step (like a recorded one). */
+    private void addTextVoiceover(@NonNull java.io.File wav, long durationMs, @NonNull String label, long startMs) {
+        if (project == null) { wav.delete(); return; }
+        final com.fadcam.ui.faditor.model.AudioClip ac =
+                new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.fromFile(wav), Math.max(1L, durationMs));
+        ac.setLabel(getString(R.string.voiceover_text_row) + ": " + label);
+        ac.setOffsetMs(startMs);
+        project.getTimeline().addAudioClip(ac);
+        showAddedAudio(ac);
+        undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
+        prepareAudioPlayer();
+        scheduleAutoSave();
+        JoyToast.done(this, getString(R.string.voiceover_text_added, durationMs / 1000f, startMs / 1000f),
+                android.widget.Toast.LENGTH_SHORT).show();
     }
 
     private void stopVoiceoverRecording() {

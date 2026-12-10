@@ -204,7 +204,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 // Restore theme-based icon tint (Snow Veil is light theme, others are dark)
                 String currentTheme = SharedPreferencesManager.getInstance(this).sharedPreferences
                         .getString(Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-                if ("Snow Veil".equals(currentTheme) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                if (isLightAppTheme(currentTheme) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     // Light theme -> dark icons
                     getWindow().getDecorView().setSystemUiVisibility(
                         getWindow().getDecorView().getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
@@ -249,7 +249,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 // Restore theme-based icon tint
                 String currentTheme = SharedPreferencesManager.getInstance(this).sharedPreferences
                         .getString(Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-                if ("Snow Veil".equals(currentTheme) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (isLightAppTheme(currentTheme) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     // Light theme -> dark icons
                     getWindow().getDecorView().setSystemUiVisibility(
                         getWindow().getDecorView().getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -379,6 +379,8 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // P094: a chosen theme pack paints through the layout inflater, which must be set before AppCompat's.
+        com.fadcam.ui.theme.ThemePackRuntime.installIfChosen(this);
         super.onCreate(savedInstanceState);
         // TAB-1: Settings pages keep a centred reading column on a wide window.
         com.fadcam.ui.size.ContentColumn.watch(getSupportFragmentManager());
@@ -388,6 +390,8 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         // Apply user-selected theme AFTER splash so postSplashScreenTheme replaced by
         // dynamic choice
         applyTheme();
+        String themeNotice = com.fadcam.ui.theme.ThemePackRuntime.takePendingNotice();
+        if (themeNotice != null) showNoticeLater(themeNotice);
 
         // possible)-----------
         try {
@@ -461,6 +465,12 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
 
         // Load and apply the saved language preference before anything else
         SharedPreferences prefs = getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE);
+        // Debug builds only (UI1-g 12-10): adb-only device checks set the app's language at launch, the same
+        // preference Appearance > Language writes, instead of tapping through menus by position.
+        String debugLanguage = BuildConfig.DEBUG && getIntent() != null ? getIntent().getStringExtra("debug_language") : null;
+        if (debugLanguage != null && debugLanguage.matches("[a-z]{2}(-r?[A-Z]{2})?")) {
+            prefs.edit().putString(Constants.LANGUAGE_KEY, debugLanguage).commit();
+        }
         String savedLanguageCode = prefs.getString(Constants.LANGUAGE_KEY, Locale.getDefault().getLanguage());
 
         applyLanguage(savedLanguageCode); // Apply the language preference
@@ -1133,6 +1143,13 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                         case "space":
                             startActivity(com.fadcam.joyfolder.studio.SpaceActivity.intent(this));
                             break;
+                        case "security":   // debug builds export this activity; Settings, then Security over it
+                            com.fadcam.ui.settingshub.SettingsHubFragment.open(this, false);
+                            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                                if (!isFinishing()) OverlayNavUtil.show(this,
+                                        new com.fadcam.ui.SecuritySettingsFragment(), "SecuritySettingsFragment");
+                            }, 250);
+                            break;
                         default:
                             break;
                     }
@@ -1502,6 +1519,8 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
     @Override
     protected void onResume() {
         super.onResume();
+        // P094: a pack theme in use whose pack was removed goes back to Joy Creator (checked off the main thread).
+        com.fadcam.ui.theme.ThemePackRuntime.verify(this, this::recreate);
         roomChat.onResume();
         // Choosing the Joy Creator folder comes first, so all work lives in one place from day one.
         com.fadcam.joyfolder.studio.JoyFolderSetupActivity.requireChoice(this);
@@ -1696,8 +1715,20 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         if (liveStrip != null) { liveStrip.detach(); liveStrip = null; }
     }
 
+    /** True when the bars are light and want dark icons (a light theme pack; Snow Veil before P101). */
+    private boolean isLightAppTheme(String themeName) {
+        com.fadcam.ui.theme.ThemeColors pack = com.fadcam.ui.theme.ThemePackRuntime.active();
+        if (pack != null) return pack.light();
+        return "Snow Veil".equals(themeName);
+    }
+
     // Helper to resolve theme color attribute
     private int resolveThemeColor(Context context, int attr) {
+        com.fadcam.ui.theme.ThemeColors pack = com.fadcam.ui.theme.ThemePackRuntime.active();
+        if (pack != null) {   // P094: the bars and the page take the pack's colours
+            Integer c = com.fadcam.ui.theme.ThemePackSkin.colourFor(context, pack, attr);
+            if (c != null) return c;
+        }
         android.util.TypedValue typedValue = new android.util.TypedValue();
         android.content.res.Resources.Theme theme = context.getTheme();
         theme.resolveAttribute(attr, typedValue, true);
@@ -1738,7 +1769,11 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
      * now would fix the window to the old theme).
      */
     private void noticeRetiredTheme(String oldName, String newName) {
-        final String words = getString(R.string.theme_retired_notice, oldName, newName);
+        showNoticeLater(getString(R.string.theme_retired_notice, oldName, newName));
+    }
+
+    /** A one-time theme notice, shown once the window is up. */
+    private void showNoticeLater(final String words) {
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
             if (isFinishing() || isDestroyed()) return;
             try {
@@ -1779,12 +1814,25 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                     .apply();
         }
 
+        // P094: a pack theme whose colours were not kept (or no longer pass) cannot be drawn: back to the default.
+        if (com.fadcam.ui.theme.ThemeChoices.isPack(themeName)
+                && com.fadcam.ui.theme.ThemePackRuntime.active() == null) {
+            com.fadcam.ui.theme.ThemePackRuntime.dropToDefault(this);
+            themeName = com.fadcam.ui.theme.ThemeChoices.JOY;
+        }
+
         // ONE copy of the chain now (applyTheme(String) below uses the same two names). Anything else was moved
-        // to a kept theme by the migration above.
+        // to a kept theme by the migration above. A pack theme is drawn on Joy Creator's style, and its colours
+        // are painted over it (ThemePackSkin, installed before super.onCreate).
         if (com.fadcam.ui.theme.ThemeChoices.DARK.equals(themeName)) {
             setTheme(R.style.Theme_FadCam_Amoled);
         } else {
             setTheme(R.style.Theme_FadCam_JoyCreator);
+        }
+        com.fadcam.ui.theme.ThemeColors pack = com.fadcam.ui.theme.ThemePackRuntime.active();
+        if (pack != null) {
+            getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(pack.surface()));
+            getWindow().setNavigationBarColor(pack.surface());
         }
 
         // Update default clock color based on theme

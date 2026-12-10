@@ -31,6 +31,12 @@ class WaterGaugeModel(step: Int) {
     var scrub: Float? = null
         private set
 
+    /**
+     * W1-P035 "Keeps its water": the water the brush holds between strokes (engine units), or null when every stroke
+     * starts full at its step. At rest and after pen up the drop shows this instead of the step's load.
+     */
+    var resting: Double? = null
+
     /** The brush changed (or its Water setting changed elsewhere): show its step, end any stroke reading. */
     fun setStep(s: Int) { step = s.coerceIn(0, LAST); liveWater = null }
 
@@ -54,7 +60,7 @@ class WaterGaugeModel(step: Int) {
     fun level(now: Long): Float {
         scrub?.let { return fractionAt(it) }
         liveWater?.let { return fraction(it) }
-        val target = fraction(WETNESS[step].load)
+        val target = fraction(resting ?: WETNESS[step].load)
         if (riseStart == Long.MIN_VALUE) return target
         val t = ((now - riseStart).toFloat() / RISE_MS).coerceIn(0f, 1f)
         val e = 1f - (1f - t) * (1f - t)

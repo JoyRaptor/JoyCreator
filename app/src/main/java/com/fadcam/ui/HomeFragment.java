@@ -339,6 +339,44 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
     private ImageView ivPreviewEyeOverlay;
     /** Joybot asleep in the preview area, in place of FadCam's mascot (FREE-1, owner 12-08). */
     @Nullable private com.fadcam.ui.lobby.CameraJoybot cameraJoybot;
+
+    /**
+     * BOT2-d: Joybot's orb at the right end of Capture's header (the left has the menu, the middle the title). It opens
+     * his chat with no project, as from the lobby (guide, tour, create, find; his help has the Capture topics), beside
+     * the camera on a wide window. The sleeping Joybot in the preview keeps his own tap (he wakes, owner 12-08).
+     */
+    private void addJoybotButton(@NonNull View root) {
+        View header = root.findViewById(R.id.header_bar);
+        if (!(header instanceof androidx.constraintlayout.widget.ConstraintLayout)) return;
+        androidx.constraintlayout.widget.ConstraintLayout bar = (androidx.constraintlayout.widget.ConstraintLayout) header;
+        if (bar.findViewWithTag("capture_joybot") != null) return;
+        Context c = bar.getContext();
+        float d = c.getResources().getDisplayMetrics().density;
+        ImageView joy = new ImageView(c);
+        joy.setTag("capture_joybot");
+        joy.setImageResource(R.drawable.joybot_neutral);
+        joy.setBackgroundResource(R.drawable.joybot_orb);
+        joy.setImageTintList(android.content.res.ColorStateList.valueOf(com.fadcam.ui.faditor.Studio.INK));
+        joy.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int p = Math.round(4 * d);
+        joy.setPadding(p, p, p, p);
+        com.fadcam.ui.faditor.SheetKit.label(joy, c.getString(R.string.capture_joybot));
+        com.fadcam.ui.faditor.SheetKit.press(joy);
+        com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);
+        joy.setOnClickListener(v -> {
+            if (!isAdded()) return;
+            Intent i = new Intent(requireContext(), com.fadcam.ui.faditor.ai.ChatAssistantActivity.class);
+            i.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "LOBBY");
+            com.fadcam.ui.faditor.ai.RoomChat.open(requireActivity(), v, i);
+        });
+        int s = Math.round(34 * d);
+        androidx.constraintlayout.widget.ConstraintLayout.LayoutParams lp =
+                new androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(s, s);
+        lp.topToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+        lp.bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+        lp.endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+        bar.addView(joy, lp);
+    }
     private View zzzHomeBadgeGroup;
     private View tvHomeZ1, tvHomeZ2, tvHomeZ3;
     private ValueAnimator homeBreathingAnimator;
@@ -9901,6 +9939,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                 sidebar.show(getParentFragmentManager(), "HomeSidebar");
             });
         }
+        addJoybotButton(view);
 
         tvPreviewPlaceholder = view.findViewById(R.id.tvPreviewPlaceholder);
         tvPreviewHint = view.findViewById(R.id.tvPreviewHint);

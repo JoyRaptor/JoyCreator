@@ -56,4 +56,27 @@ class WaterGaugeModelTest {
         assertNull(g.scrubEnd())
         assertEquals(1, g.step)
     }
+
+    @Test fun aBrushThatKeepsItsWaterRestsAtWhatTheLastStrokeLeft() {
+        val g = WaterGaugeModel(4)
+        g.resting = WETNESS[1].load
+        assertEquals(WaterGaugeModel.fraction(WETNESS[1].load), g.level(0L), 1e-6f)
+        g.live(WETNESS[0].load); g.strokeEnded(0L)
+        g.resting = WETNESS[0].load
+        assertEquals(WaterGaugeModel.fraction(WETNESS[0].load), g.level(WaterGaugeModel.RISE_MS), 1e-6f)
+        g.resting = null // the jar
+        assertEquals(WaterGaugeModel.fraction(WETNESS[4].load), g.level(WaterGaugeModel.RISE_MS), 1e-6f)
+    }
+
+    @Test fun mediaChoicesDefaultsAndSavedTicks() {
+        val keeps = MediaChoices.Choice(MediaChoices.KEEPS_WATER, "", "", false)
+        val oil = MediaChoices.Choice(MediaChoices.OIL_PICKS_UP, "", "", true)
+        assertTrue(!MediaChoices.isOn(null, keeps))
+        assertTrue(MediaChoices.isOn(emptyMap(), oil))
+        assertTrue(MediaChoices.isOn(mapOf(MediaChoices.KEEPS_WATER to 1f), keeps))
+        assertTrue(!MediaChoices.isOn(mapOf(MediaChoices.OIL_PICKS_UP to 0f), oil))
+        assertTrue(MediaChoices.forBrush(null).isEmpty())
+        assertTrue(MediaChoices.oilPicksUp(null, null))
+        assertTrue(!MediaChoices.keepsWater(null, mapOf(MediaChoices.KEEPS_WATER to 1f)))
+    }
 }

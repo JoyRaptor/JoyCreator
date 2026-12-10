@@ -53,4 +53,6 @@
     <string name="capture_lens_plain_hint">Camera %1$s</string>
     <!-- "Telephoto lens, 3×" -->
     <string name="capture_lens_hint_times">%1$s, %2$s</string>
+    <!-- A lens the phone hides behind its main camera: "Ultra-wide lens: this phone does not let apps switch to it yet" -->
+    <string name="capture_lens_physical_hint">%1$s: this phone does not let apps switch to it yet</string>
 </resources>

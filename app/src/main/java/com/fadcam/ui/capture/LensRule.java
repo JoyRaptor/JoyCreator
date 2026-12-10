@@ -1,6 +1,7 @@
 package com.fadcam.ui.capture;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
@@ -18,6 +19,13 @@ public final class LensRule {
 
     /** What the icon draws. PLAIN is a lens we cannot place. */
     public enum Kind { ULTRA, WIDE, TELE, FRONT, PLAIN }
+
+    /**
+     * How a lens can be reached. DIRECT: its own id is in getCameraIdList, so the recorder can open it.
+     * PHYSICAL_ONLY: it exists only as a physical sub-camera of a logical multi-camera (API 28+); the recorder
+     * cannot open it until the engine routes its outputs there (OutputConfiguration.setPhysicalCameraId).
+     */
+    public enum Reach { DIRECT, PHYSICAL_ONLY }
 
     /** Below this share of the main lens's field the lens is an ultra-wide; above TELE_FROM a tele. */
     static final float ULTRA_BELOW = 0.8f;
@@ -41,18 +49,26 @@ public final class LensRule {
         public final Kind kind;
         /** The field next to the main back lens (0.5 = twice as wide, 3 = three times closer); 0 when unknown. */
         public final float times;
+        /** How the recorder can reach it; never null. */
+        public final Reach reach;
 
+        /** A lens with its own camera id (DIRECT). */
         public Lens(String id, int facing, float focalMm, float sensorDiagMm) {
-            this(id, facing, focalMm, sensorDiagMm, Kind.PLAIN, 0f);
+            this(id, facing, focalMm, sensorDiagMm, Reach.DIRECT);
         }
 
-        Lens(String id, int facing, float focalMm, float sensorDiagMm, Kind kind, float times) {
+        public Lens(String id, int facing, float focalMm, float sensorDiagMm, Reach reach) {
+            this(id, facing, focalMm, sensorDiagMm, Kind.PLAIN, 0f, reach);
+        }
+
+        Lens(String id, int facing, float focalMm, float sensorDiagMm, Kind kind, float times, Reach reach) {
             this.id = id;
             this.facing = facing;
             this.focalMm = focalMm;
             this.sensorDiagMm = sensorDiagMm;
             this.kind = kind;
             this.times = times;
+            this.reach = reach != null ? reach : Reach.DIRECT;
         }
 
         /** 35 mm equivalent focal length when the sensor is known, else the raw focal length; 0 when unknown. */
@@ -63,15 +79,17 @@ public final class LensRule {
 
         @Override
         public String toString() {
-            return id + ":" + kind;
+            return id + ":" + kind + (reach == Reach.PHYSICAL_ONLY ? ":physical" : "");
         }
     }
 
     /**
      * The row as shown: back lenses widest first (ultra, wide, tele), the front lens last. Only one front lens
      * (the recorder opens the first front camera), and a back lens with the same field as one already kept is a
-     * duplicate id for the same glass and is dropped. {@code mainId} is the main back lens (Constants
-     * DEFAULT_BACK_CAMERA_ID, "0"); when absent, the first back lens is main.
+     * duplicate id for the same glass and is dropped. A lens the recorder can open (DIRECT) always wins over a
+     * PHYSICAL_ONLY twin, and a physical id that is also listed directly is the same lens, kept once as DIRECT.
+     * {@code mainId} is the main back lens (Constants DEFAULT_BACK_CAMERA_ID, "0"); when absent, the first DIRECT
+     * back lens is main (the first back lens when none is DIRECT).
      */
     public static List<Lens> arrange(List<Lens> raw, String mainId) {
         List<Lens> back = new ArrayList<>();
@@ -80,13 +98,15 @@ public final class LensRule {
         for (Lens l : raw) {
             if (l == null || l.id == null) continue;
             if (l.facing == FACING_FRONT) {
-                if (front == null) front = l;
+                if (front == null || (front.reach != Reach.DIRECT && l.reach == Reach.DIRECT)) front = l;
                 continue;
             }
             if (l.facing != FACING_BACK) continue;
-            if (l.id.equals(mainId)) main = l;
+            if (l.id.equals(mainId) && (main == null || l.reach == Reach.DIRECT)) main = l;
             back.add(l);
         }
+        // Lenses the recorder can open first, so a twin check keeps them over a physical-only copy (stable sort).
+        Collections.sort(back, (x, y) -> Integer.compare(x.reach.ordinal(), y.reach.ordinal()));
         if (main == null && !back.isEmpty()) main = back.get(0);
 
         // Drop back duplicates, keeping the main lens over any twin.
@@ -96,7 +116,7 @@ public final class LensRule {
             if (l == main) continue;
             boolean twin = false;
             for (Lens k : kept) {
-                if (sameField(k, l)) { twin = true; break; }
+                if (k.id.equals(l.id) || sameField(k, l)) { twin = true; break; }
             }
             if (!twin) kept.add(l);
         }
@@ -107,13 +127,13 @@ public final class LensRule {
         for (Lens l : kept) {
             float eq = l.equivalent();
             float times = mainEq > 0f && eq > 0f ? eq / mainEq : 0f;
-            out.add(new Lens(l.id, l.facing, l.focalMm, l.sensorDiagMm, kindOf(l, l == main, several, times), times));
+            out.add(new Lens(l.id, l.facing, l.focalMm, l.sensorDiagMm, kindOf(l, l == main, several, times), times, l.reach));
         }
         // Widest first; a lens we cannot place keeps its place after the ones we can.
         Collections.sort(out, (a, b) -> Integer.compare(rank(a), rank(b)) != 0
                 ? Integer.compare(rank(a), rank(b))
                 : Float.compare(a.equivalent(), b.equivalent()));
-        if (front != null) out.add(new Lens(front.id, FACING_FRONT, front.focalMm, front.sensorDiagMm, Kind.FRONT, 0f));
+        if (front != null) out.add(new Lens(front.id, FACING_FRONT, front.focalMm, front.sensorDiagMm, Kind.FRONT, 0f, front.reach));
         return out;
     }
 
@@ -159,6 +179,61 @@ public final class LensRule {
         }
         if (frontChosen) return null;
         return wide != null ? wide : anyBack;    // the saved lens is gone: the recorder falls back to main
+    }
+
+    /** True when the recorder can open this lens today (its own id is in getCameraIdList). */
+    public static boolean canSwitch(Lens l) {
+        return l != null && l.reach == Reach.DIRECT;
+    }
+
+    /** DIRECT when {@code id} is in the phone's getCameraIdList, else PHYSICAL_ONLY (seen only under a logical camera). */
+    public static Reach reachOf(String id, Collection<String> listedIds) {
+        return id != null && listedIds != null && listedIds.contains(id) ? Reach.DIRECT : Reach.PHYSICAL_ONLY;
+    }
+
+    /**
+     * Drawn dimmed: the whole row is locked (a take forbids switching), or this lens cannot be opened at all.
+     * Only a lens the recorder cannot reach refuses taps on its own; it is never hidden.
+     */
+    public static boolean dimmed(Lens l, boolean rowEnabled) {
+        return !rowEnabled || !canSwitch(l);
+    }
+
+    /**
+     * Whether a lens change is allowed while a take runs. Back to back is not: the recorder's live switch
+     * (switchCameraLive / switchCameraPreviewOnly) ignores a switch to the camera type already on. Front to back
+     * or back to front goes through the recorder's live flip.
+     */
+    public static boolean switchableDuringTake(Lens from, Lens to) {
+        if (from == null || !canSwitch(to)) return false;
+        return from.facing != to.facing;
+    }
+
+    /** What picking a lens does. */
+    public enum Step {
+        /** Nothing: already there, unreachable, dual camera, or a back-to-back change during a take. */
+        NONE,
+        /** Flip to the front camera. */
+        FLIP_FRONT,
+        /** Save the back lens, then flip to the back camera (the recorder opens the saved back lens). */
+        SAVE_FLIP_BACK,
+        /** Save the back lens; nothing runs, so the next preview or take opens it. */
+        SAVE,
+        /** Save the back lens and stop the idle preview; the caller starts its own preview again on the new lens. */
+        SAVE_RESTART
+    }
+
+    /**
+     * The decision behind picking a lens, the same as Capture's pick has always made. {@code nowFront}: the front
+     * camera is chosen; {@code dual}: a dual-camera mode is chosen; {@code take}: a take runs; {@code preview}: the
+     * idle preview runs. During a take only a front/back flip goes ahead ({@link #switchableDuringTake}).
+     */
+    public static Step step(Lens pick, boolean nowFront, boolean dual, boolean take, boolean preview) {
+        if (pick == null || dual || !canSwitch(pick)) return Step.NONE;
+        if (pick.facing == FACING_FRONT) return nowFront ? Step.NONE : Step.FLIP_FRONT;
+        if (nowFront) return Step.SAVE_FLIP_BACK;
+        if (take) return Step.NONE;                           // back to back during a take: the recorder refuses
+        return preview ? Step.SAVE_RESTART : Step.SAVE;
     }
 
     /** Position of {@code id} in the row; -1 when it is not there. */

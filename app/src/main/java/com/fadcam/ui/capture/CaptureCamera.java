@@ -243,46 +243,8 @@ final class CaptureCamera {
         CameraType now = p.getCameraSelection();
         if (now == null || now.isDual()) return;
         CameraType next = now == CameraType.BACK ? CameraType.FRONT : CameraType.BACK;
-        if (live() || previewOnly) {
-            Intent i = new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_SWITCH_CAMERA);
-            i.putExtra(Constants.INTENT_EXTRA_CAMERA_TYPE_SWITCH, next.toString());
-            try {
-                c.startService(i);
-            } catch (Exception e) {
-                FLog.w(TAG, "flip: " + e.getMessage());
-            }
-        } else {
-            p.sharedPreferences.edit().putString(Constants.PREF_CAMERA_SELECTION, next.toString()).apply();
-        }
+        Lenses.flip(c, next, live() || previewOnly);
         listener.onCameraChanged();
-    }
-
-    /**
-     * Pick a lens from the lens row, between takes only: the recorder's live switch refuses back-to-back lens
-     * changes (switchCameraLive / switchCameraPreviewOnly ignore a switch to the camera type already on).
-     * The front lens, or a back lens from the front, goes through {@link #flip}. A back lens from the back saves
-     * the lens and, when the idle preview runs, stops it; the caller starts it again so it opens the new lens.
-     *
-     * @return true when the idle preview was stopped and has to be started again.
-     */
-    boolean lens(@NonNull Context c, @NonNull String cameraId, boolean front) {
-        if (live()) return false;
-        SharedPreferencesManager p = SharedPreferencesManager.getInstance(c);
-        CameraType now = p.getCameraSelection();
-        if (now == null || now.isDual()) return false;
-        if (front) {
-            if (now != CameraType.FRONT) flip(c);
-            return false;
-        }
-        p.setSelectedBackCameraId(cameraId);
-        if (now == CameraType.FRONT) {
-            flip(c);                                  // the recorder opens the saved back lens
-            return false;
-        }
-        boolean restart = previewOnly;
-        if (restart) stopPreview(c);
-        listener.onCameraChanged();
-        return restart;
     }
 
     /** Photo: from the recorder's own frames while it has the camera; the photo screen otherwise. */

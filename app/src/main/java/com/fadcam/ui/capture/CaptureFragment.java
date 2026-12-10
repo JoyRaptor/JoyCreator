@@ -686,15 +686,16 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     // ── lenses ─────────────────────────────────────────────────────────────
 
-    /** A lens picked on the row: save it and reopen the idle preview on it (between takes only). */
+    /** A lens picked on the row: save it and reopen the idle preview on it (between takes only), through {@link Lenses}. */
     private void pickLens(@NonNull String id) {
         Context c = getContext();
         if (c == null || camera.live()) return;
-        boolean front = false;
-        for (LensRule.Lens l : lensRow.lenses()) {
-            if (l.id.equals(id)) front = l.kind == LensRule.Kind.FRONT;
-        }
-        if (camera.lens(c, id, front)) {
+        java.util.List<LensRule.Lens> row = lensRow.lenses();
+        int at = LensRule.indexOf(row, id);
+        if (at < 0) return;
+        boolean restart = Lenses.switchTo(c, row.get(at), camera.previewOnly, false);
+        onCameraChanged();
+        if (restart) {
             // The preview was stopped to let go of the old lens: start it again, as after a take. syncPreview
             // also answers the recorder's "preview stopped"; these are the backstops past its minimum gap.
             previewAsked = false;

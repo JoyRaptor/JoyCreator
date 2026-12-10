@@ -28,7 +28,9 @@ import java.util.List;
  * A row of small camera icons, one per lens (ultra-wide, wide, tele, front), each its own drawing. Greys fade, colour
  * guides: the others are grey, the lit one is solid cyan with the icon cut out. Tap one to pick that lens.
  * Self-contained: it knows nothing about Capture, so the Remote and the screen-recorder helper use it as is.
- * Feed it {@link LensList#read}; {@code setEnabled(false)} greys it all while a take forbids switching.
+ * Feed it {@link LensList#read}; {@code setEnabled(false)} greys it all while a take forbids switching. A lens the
+ * recorder cannot open yet (PHYSICAL_ONLY) is always dimmed and refuses taps; its hover label says why.
+ * Switch with {@link Lenses#switchTo}.
  */
 public class LensRow extends LinearLayout {
 
@@ -128,14 +130,21 @@ public class LensRow extends LinearLayout {
 
         String hint = l.kind == Kind.PLAIN ? c.getString(R.string.capture_lens_plain_hint, l.id) : c.getString(hint(l.kind));
         if (!times.isEmpty()) hint = c.getString(R.string.capture_lens_hint_times, hint, times);
+        boolean reachable = LensRule.canSwitch(l);
+        // A lens the phone keeps behind a logical camera: shown, dimmed, and the label says why it will not switch.
+        if (!reachable) hint = c.getString(R.string.capture_lens_physical_hint, hint);
         item.setContentDescription(hint);
         TooltipCompat.setTooltipText(item, hint);
-        item.setClickable(true);
         item.setFocusable(true);
-        item.setOnClickListener(v -> {
-            if (!isEnabled() || listener == null || l.id.equals(activeId)) return;
-            listener.onPick(l.id);
-        });
+        if (reachable) {
+            item.setClickable(true);
+            item.setOnClickListener(v -> {
+                if (!isEnabled() || listener == null || l.id.equals(activeId)) return;
+                listener.onPick(l.id);
+            });
+        } else {
+            item.setClickable(false);        // the hover / long-press label still shows (TooltipCompat)
+        }
         return item;
     }
 
@@ -146,17 +155,23 @@ public class LensRow extends LinearLayout {
             FrameLayout chip = (FrameLayout) item.getChildAt(0);
             ImageView icon = (ImageView) chip.getChildAt(0);
             TextView word = (TextView) item.getChildAt(1);
-            boolean lit = lenses.get(i).id.equals(activeId);
+            Lens l = lenses.get(i);
+            boolean lit = l.id.equals(activeId);
+            boolean dim = LensRule.dimmed(l, on);
             item.setSelected(lit);
             item.setEnabled(on);
             int chipColor, iconColor, wordColor;
-            if (lit) {                                   // ON: solid cyan, the icon cut out; grey while locked
+            if (!LensRule.canSwitch(l)) {                // cannot be opened at all: faintest grey, never lit
+                chipColor = 0;
+                iconColor = Studio.INK_OFF;
+                wordColor = iconColor;
+            } else if (lit) {                            // ON: solid cyan, the icon cut out; grey while locked
                 chipColor = on ? Studio.ARMED : Studio.OFF;
                 iconColor = on ? Studio.ON_GO : Studio.INK_FAINT;
                 wordColor = on ? Studio.ARMED : Studio.INK_FAINT;
             } else {
                 chipColor = 0;
-                iconColor = on ? Studio.INK_FAINT : Studio.INK_OFF;
+                iconColor = dim ? Studio.INK_OFF : Studio.INK_FAINT;
                 wordColor = iconColor;
             }
             chip.setBackground(chipColor == 0 ? null : oval(chipColor));

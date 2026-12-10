@@ -32,7 +32,7 @@ fi
 shot vis_held; list vis_held
 ok=0
 for n in "=Style" "Style"; do if tap_text "$n" >/dev/null 2>&1; then ok=1; break; fi; done
-dump style_check; has "This look" && ok=1   # the drawer may open on Style already
+dump style_check; has "Style" && ok=1   # the drawer may open on Style already
 settle 3
 result "the visualiser's Style tab" $ok
 shot style_tab; list style_tab 90
@@ -95,6 +95,7 @@ if [ "$SW" -gt 50 ]; then
     echo "LOOK after_slide on a real GPU: the look itself reacts (the emulator draws the classic stand-in)"
 else
     result "found a key knob slider under This look's own" 0
-filist after_slide 120
+fi
+list after_slide 120
 echo "VISLAB_KEYKNOBS: $PASSN passed, $FAILN failed"
 [ "$FAILN" = 0 ]

@@ -131,3 +131,4 @@ SpriteLab: grid, names, animations, sequences.
   shared files undo in one press (`undo/OneStepInsert`). Left: "Start a project" from shared pictures or sound (it
   treats everything as video).
 - **Phone check owed:** rename in each drawer, Paste, Generate with a connected AI, sharing two files in.
+- **12-10 (Joybot lane) checked against the code:** the 12-04 "Left" items are built: sprite bar = sheet name (`ItemLabel.spriteAuto`), sound = its file name (`audioFileName`), name chip on the main strip (`NameChip`, b5ab52949), picture layers named in the relink list (`ProjectIntegrity` via `ItemLabel.where`), care report uses names (`ProjectCareActions`). **Long-press "Rename…" is not built, on purpose:** holding a timeline bar picks it up to move it and bars have no long-press menu, so a hold-to-rename would take over a gesture he already uses; rename opens from every drawer header. POINTS BOT4-g 2 -> 1 (phone look).

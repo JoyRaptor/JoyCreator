@@ -130,10 +130,6 @@ public final class PartsView extends ScrollView {
         default void changePicture(String lookId) {
         }
 
-        /** AVA-k: open this picture node's picture in JoyBrush; Back to Avatar Studio puts the painting in its place. */
-        default void paintInJoyBrush(String artId) {
-        }
-
         /** Pick a picture and add it as the body's angle for this view (BodyViews.VIEWS); one undo step. */
         default void addBodyAngle(String setId, String view) {
         }
@@ -479,14 +475,6 @@ public final class PartsView extends ScrollView {
             column.addView(ownScroll);
         }
         partTools(doc, node);
-        org.json.JSONObject paintable = cc.joycreator.avatar.intake.PartPaint.target(doc.json.optJSONObject("root"), node.id, trying);
-        if (paintable != null) {                                                          // AVA-k: its picture, painted in JoyBrush and back
-            final String artId = paintable.optString("id");
-            column.addView(label(getContext().getString(R.string.avatar_part_paint_label)));
-            LinearLayout paint = new LinearLayout(getContext());
-            paint.addView(chip(getContext().getString(R.string.avatar_part_paint), false, v -> host.paintInJoyBrush(artId), getContext().getString(R.string.avatar_hover_part_paint)));
-            column.addView(paint);
-        }
         if (!drawings) column.addView(body(getContext().getString(R.string.avatar_ask_stage_1)));
         if (host.motion() instanceof ToneSections.Host) {                                    // colour sets (row 14)
             ToneSections.add(getContext(), column, doc, (ToneSections.Host) host.motion(), dp);

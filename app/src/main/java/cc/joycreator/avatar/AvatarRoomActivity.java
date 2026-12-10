@@ -318,7 +318,6 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 if (door.kind != RoomDoor.Kind.FOLDER) setLayersShown(true);    // a classic character's parts are its layers: show them
                 String scene = i.getStringExtra(RoomDoor.EXTRA_SCENE_PATH);     // the lobby's door: the character, back in the scene it was left in
                 if (scene != null && !scene.trim().isEmpty() && sceneRoom != null) sceneRoom.open(scene.trim());
-                else takePaintedParts();                       // AVA-k: opened by a painting coming back from JoyBrush
             });
         });
     }
@@ -1110,30 +1109,6 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         } catch (Exception e) {
             Log.w(TAG, "no file picker", e);
         }
-    }
-
-    /** AVA-k: saved first (nothing is lost while away), then the part's picture opens in JoyBrush (PartPaintDoor). */
-    @Override
-    public void paintInJoyBrush(String artId) {
-        final CharacterDoc d = character;
-        if (d == null) return;
-        saveCurrent(rel -> {
-            if (!isFinishing() && character == d) cc.joycreator.avatar.intake.PartPaintDoor.send(this, d, rel, artId);
-        });
-    }
-
-    /** AVA-k: paintings back from JoyBrush for the character on the stage go in, one undo step each (PartPaintDoor). */
-    private void takePaintedParts() {
-        if (character == null || sceneRoom != null && sceneRoom.isOpen()) return;
-        cc.joycreator.avatar.intake.PartPaintDoor.take(this, new cc.joycreator.avatar.intake.PartPaintDoor.Room() {
-            @Override public String characterPath() { return character == null || sceneRoom != null && sceneRoom.isOpen() ? null : characterPath; }
-
-            @Override public RoomEdit edit() { return edit; }
-
-            @Override public void landed(String partId) { openPart(partId); }
-
-            @Override public void save(java.util.function.Consumer<String> done) { saveCurrent(done); }
-        });
     }
 
     @Override
@@ -3775,7 +3750,6 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         lastFrameNs = 0;
         android.view.Choreographer.getInstance().removeFrameCallback(frameLoop);   // (a quick pause and resume: never two loops)
         android.view.Choreographer.getInstance().postFrameCallback(frameLoop);
-        takePaintedParts();                                   // AVA-k: back from painting a part in JoyBrush
     }
 
     /**

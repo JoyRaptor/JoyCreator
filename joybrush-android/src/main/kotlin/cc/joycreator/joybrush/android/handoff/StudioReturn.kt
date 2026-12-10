@@ -25,12 +25,6 @@ object StudioReturn {
     const val EXTRA_ITEM = "joybrush_board_return_item"
 
     /**
-     * AVA-k: the Avatar character (its file in the Joy Creator folder) one part's picture was painted from. With
-     * [EXTRA_ITEM] (the picture's part id), "Back to Avatar Studio" puts the painting in that part's place.
-     */
-    const val EXTRA_AVATAR_CHARACTER = "joybrush_board_return_avatar"
-
-    /**
      * File thread. Makes the drawing from [png] (Studio's composed frame, or one picture layer's own picture with
      * [itemId]) and returns the intent that opens it, or null with nothing left behind (no drawing folder, a picture
      * that cannot be read, a full disk).
@@ -38,26 +32,6 @@ object StudioReturn {
     @JvmStatic
     @JvmOverloads
     fun drawingFromFrame(context: Context, png: File, name: String, projectId: String, itemId: String? = null): Intent? {
-        val open = drawingOf(context, png, name) ?: return null
-        open.putExtra(EXTRA_PROJECT, projectId)
-        if (!itemId.isNullOrEmpty()) open.putExtra(EXTRA_ITEM, itemId)
-        return open
-    }
-
-    /**
-     * AVA-k, file thread: one Avatar part's picture ([png], at its own pixel size) becomes a drawing that remembers the
-     * character file [characterPath] and the part [partId]; null with nothing left behind, as [drawingFromFrame].
-     */
-    @JvmStatic
-    fun drawingFromAvatarPart(context: Context, png: File, name: String, characterPath: String, partId: String): Intent? {
-        val open = drawingOf(context, png, name) ?: return null
-        open.putExtra(EXTRA_AVATAR_CHARACTER, characterPath)
-        open.putExtra(EXTRA_ITEM, partId)
-        return open
-    }
-
-    /** The picture on the bottom layer of a new Library drawing named [name], and the intent that opens it; else null. */
-    private fun drawingOf(context: Context, png: File, name: String): Intent? {
         val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inPremultiplied = true }
         val bitmap = BitmapFactory.decodeFile(png.path, opts) ?: return null
         val made = try {
@@ -77,6 +51,8 @@ object StudioReturn {
             return null
         }
         DrawingLibrary.rename(context, fresh, name)
+        open.putExtra(EXTRA_PROJECT, projectId)
+        if (!itemId.isNullOrEmpty()) open.putExtra(EXTRA_ITEM, itemId)
         return open
     }
 }

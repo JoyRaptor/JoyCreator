@@ -216,6 +216,10 @@ public final class SpriteIcons {
                 "m12 8-3.5 1.5L6 14",
                 "m12.5 13.5-4 2L6 21",
         });
+        STROKED.put("lips", new String[]{
+                "M3 12c2-3 4.5-4.5 6.5-4 1 .3 1.8.9 2.5.9s1.5-.6 2.5-.9c2-.5 4.5 1 6.5 4-2 3.5-5 5.5-9 5.5S5 15.5 3 12Z",
+                "M3 12c3 1 6 1.5 9 1.5s6-.5 9-1.5",
+        });
     }
 
     /** True when {@code name} is one this set actually knows how to draw. */

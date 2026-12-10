@@ -25,7 +25,6 @@ import com.fadcam.ui.PrefsBackupBottomSheetFragment;
 import com.fadcam.ui.SecuritySettingsFragment;
 import com.fadcam.ui.ShortcutsSettingsFragment;
 import com.fadcam.ui.StorageSettingsFragment;
-import com.fadcam.ui.TrashFragment;
 import com.fadcam.ui.VideoPlayerSettingsFragment;
 import com.fadcam.ui.VideoSettingsFragment;
 import com.fadcam.ui.WatermarkSettingsFragment;
@@ -78,6 +77,7 @@ final class SettingsDestinations {
                 break;
             case HANDOFF:            SettingsSwitchSheets.handoff(host); break;
             case LOBBY_PICTURES:     SettingsSwitchSheets.lobbyPictures(host); break;
+            case LOBBY_RECENTS:      SettingsSwitchSheets.lobbyRecents(host); break;
             // ── recording ──
             case CAMERA_VIDEO:       over(a, new VideoSettingsFragment()); break;
             case AUDIO:              over(a, new AudioSettingsFragment()); break;

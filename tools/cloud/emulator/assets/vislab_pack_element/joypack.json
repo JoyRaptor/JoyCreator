@@ -1,0 +1,11 @@
+{
+  "format": "joy.pack/1",
+  "id": "agent.glow-elements",
+  "name": "TEST glow elements",
+  "author": "agent",
+  "version": "1.0",
+  "about": "A sample pack with one VisLab element (W1-P038 emulator check).",
+  "contents": [
+    {"socket": "vis-element", "file": "elements/glowgrid.viselement.json"}
+  ]
+}

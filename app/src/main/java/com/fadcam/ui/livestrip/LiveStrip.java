@@ -75,7 +75,7 @@ public final class LiveStrip {
                     break;
                 case ExportService.ACTION_EXPORT_PROGRESS:
                     JOBS.start(LiveJobs.Kind.EXPORT, now);
-                    JOBS.progress(LiveJobs.Kind.EXPORT, i.getIntExtra(ExportService.EXTRA_PROGRESS, -1));
+                    JOBS.progress(LiveJobs.Kind.EXPORT, LiveJobs.percentOf(i.getFloatExtra(ExportService.EXTRA_PROGRESS, -1f)));
                     break;
                 case ExportService.ACTION_EXPORT_COMPLETED:
                     JOBS.finish(LiveJobs.Kind.EXPORT, now);

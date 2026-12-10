@@ -34,7 +34,15 @@ public final class LibraryFilter {
         }
     }
 
-    public enum Sort { NEWEST, NAME }
+    /** SIZE (P083 "free up space", 12-09): biggest first, so what to clear out is at the top of the list. */
+    public enum Sort {
+        NEWEST, NAME, SIZE;
+
+        /** The header button cycles newest, name, biggest, newest. */
+        public Sort next() {
+            return values()[(ordinal() + 1) % values().length];
+        }
+    }
 
     private LibraryKind kind;
     private Shared shared = Shared.ANY;
@@ -158,6 +166,13 @@ public final class LibraryFilter {
     // ── ordering ────────────────────────────────────────────────────────────────
 
     public static Comparator<LibraryItem> comparator(Sort sort) {
+        if (sort == Sort.SIZE) {
+            // Biggest first; anything whose size is not known yet (-1) goes last, newest first among equals.
+            return (a, b) -> {
+                int c = Long.compare(b.size, a.size);
+                return c != 0 ? c : Long.compare(b.modified, a.modified);
+            };
+        }
         if (sort == Sort.NAME) {
             return (a, b) -> {
                 int c = naturalCompare(a.name, b.name);

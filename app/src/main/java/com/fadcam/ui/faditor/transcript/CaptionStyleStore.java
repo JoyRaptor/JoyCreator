@@ -42,6 +42,8 @@ public final class CaptionStyleStore {
     @Nullable private static List<CaptionStyle> cache;
     /** The app's files folder, where the copies of Joy packs' caption styles are listed (PackSupplies). */
     @Nullable private static java.io.File filesDir;
+    /** For the Joy Creator folder's copy of the saved styles (FILE-b). */
+    @Nullable private static Context appContext;
     /** The pack list the styles below were read from (same object = unchanged). */
     @Nullable private static List<com.fadcam.joyfolder.studio.PackSupplies.Item> packSource;
     private static List<CaptionStyle> packStyles = new ArrayList<>();
@@ -56,6 +58,7 @@ public final class CaptionStyleStore {
             cache = null;
         }
         if (filesDir == null) filesDir = context.getApplicationContext().getFilesDir();
+        if (appContext == null) appContext = context.getApplicationContext();
     }
 
     /**
@@ -125,8 +128,31 @@ public final class CaptionStyleStore {
         return null;
     }
 
-    /** Insert or replace by id. */
+    /**
+     * Where a saved style's folder copy goes (FILE-b). A hook the app installs at start
+     * ({@code FadCamApplication}), not a direct call: calling the folder code from here pulled the Android-only folder
+     * classes into the plain-JVM Studio suite and broke 31 of its tests at compile time (cloud run 48441929980).
+     */
+    public interface FolderMirror {
+        void saved(@NonNull android.content.Context app, @NonNull String id, @Nullable String label, @NonNull String json);
+        void deleted(@NonNull android.content.Context app, @NonNull String id);
+    }
+
+    @Nullable private static volatile FolderMirror mirror;
+
+    public static void setFolderMirror(@Nullable FolderMirror m) { mirror = m; }
+
+    /** Insert or replace by id. A saved (named) style is also written to the Joy Creator folder. */
     public static synchronized void put(@NonNull CaptionStyle style) {
+        putQuietly(style);
+        FolderMirror m = mirror;
+        if (m != null && appContext != null && style.id.startsWith("custom_")) {
+            m.saved(appContext, style.id, style.label, style.toJson().toString());
+        }
+    }
+
+    /** Insert or replace by id without touching the folder: for a style that just came back from it. */
+    public static synchronized void putQuietly(@NonNull CaptionStyle style) {
         if (prefs == null) return;
         List<CaptionStyle> list = all();
         for (int i = 0; i < list.size(); i++) {
@@ -147,6 +173,10 @@ public final class CaptionStyleStore {
             if (list.get(i).id.equals(id)) list.remove(i);
         }
         persist(list);
+        FolderMirror m = mirror;
+        if (m != null && appContext != null && id.startsWith("custom_")) {
+            m.deleted(appContext, id);
+        }
     }
 
     private static void persist(@NonNull List<CaptionStyle> list) {

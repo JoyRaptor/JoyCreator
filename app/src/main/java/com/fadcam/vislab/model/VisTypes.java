@@ -64,9 +64,50 @@ public final class VisTypes {
         this.post = post;
     }
 
+    /**
+     * Elements from Joy packs that the person turned on (W1-P038), by their namespaced ids
+     * ({@code pack.<pack>.<element>}). Asked only when no built-in type has the id, so a built-in can never be replaced,
+     * and kept apart from {@link #types} so the add-layer picker lists them under their pack, not in a family.
+     */
+    private final Map<String, VisType> packTypes = new java.util.concurrent.ConcurrentHashMap<>();
+
     @Nullable
     public VisType type(@Nullable String id) {
-        return id == null ? null : types.get(id);
+        if (id == null) return null;
+        VisType t = types.get(id);
+        return t != null ? t : packTypes.get(id);
+    }
+
+    /** Add a turned-on pack element (any thread). A built-in id is refused. */
+    public void putPackType(@NonNull VisType t) {
+        if (types.containsKey(t.id)) throw new IllegalArgumentException("a built-in type is called " + t.id);
+        packTypes.put(t.id, t);
+    }
+
+    /** A pack element was turned off or its pack removed: looks that use it keep the layer, unshown. */
+    public void removePackType(@NonNull String id) {
+        packTypes.remove(id);
+    }
+
+    /** The pack elements that are on now. */
+    @NonNull
+    public List<VisType> packTypes() {
+        return new ArrayList<>(packTypes.values());
+    }
+
+    /** This registry plus one more pack element, for testing it before it is turned on. */
+    @NonNull
+    public VisTypes withPackType(@NonNull VisType t) {
+        VisTypes v = new VisTypes(types, signals, families, echo, post, layer);
+        v.packTypes.putAll(packTypes);
+        v.putPackType(t);
+        return v;
+    }
+
+    /** One type from its {@code types.json} entry (a pack element's), or null when the entry is broken. */
+    @Nullable
+    public static VisType typeFromEntry(@NonNull String id, @NonNull JsonObject entry) {
+        return readType(id, entry);
     }
 
     @NonNull

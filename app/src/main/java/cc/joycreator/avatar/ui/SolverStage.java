@@ -232,6 +232,65 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         return lastTips;
     }
 
+    // W1-P055: live motion blur on the puppet (PuppetBlur decides; off by default)
+    private volatile boolean blurOn;
+    private SolveOut blurPrev;                  // GL thread: the last frame's pose, kept only while the setting is on and the character moves
+    private long blurLastNs;
+    /** Extra poses laid on the last frame (what the checks read). */
+    public volatile int blurGhosts;
+    /** Optional timing for a phone check: CPU time the character's drawing took (nanoseconds) over how many frames. */
+    public volatile boolean blurTiming;
+    public volatile long blurDrawNs;
+    public volatile int blurFrames;
+
+    /** "Motion blur on the puppet" (the room Menu's tick): off lets go of everything it kept. */
+    public void setMotionBlur(boolean on) {
+        if (on == blurOn) return;
+        blurOn = on;
+        requestRender();
+    }
+
+    public boolean motionBlur() {
+        return blurOn;
+    }
+
+    private void blurUnder(SolveOut out, CharacterGl.View view) {
+        if (!blurOn) { blurPrev = null; blurGhosts = 0; return; }
+        long now = System.nanoTime();
+        float gap = blurLastNs == 0 ? 1f : (now - blurLastNs) / 1e9f;
+        blurLastNs = now;
+        SolveOut before = blurPrev;
+        blurPrev = live ? out : null;
+        blurGhosts = 0;
+        if (before == null || !live) return;
+        java.util.Map<String, cc.joycreator.avatar.solve.Item> was = new HashMap<>();
+        for (cc.joycreator.avatar.solve.Item it : before.items) if (!it.ghost && it.mask == null) was.put(it.id, it);
+        float moved = 0f;
+        for (cc.joycreator.avatar.solve.Item it : out.items) {
+            cc.joycreator.avatar.solve.Item p = it.ghost || it.mask != null ? null : was.get(it.id);
+            if (p != null) moved = Math.max(moved, cc.joycreator.avatar.draw.PuppetBlur.movedPx(p.v, it.v, view.s));
+        }
+        cc.joycreator.avatar.draw.PuppetBlur.Plan plan = cc.joycreator.avatar.draw.PuppetBlur.plan(true, moved, gap);
+        for (int g = 0; g < plan.ghosts; g++) {
+            SolveOut ghost = new SolveOut();
+            ghost.toneStops = out.toneStops;
+            ghost.toneBox = out.toneBox;
+            ghost.toneDir = out.toneDir;
+            for (cc.joycreator.avatar.solve.Item it : out.items) {
+                if (it.ghost || it.mask != null) continue;          // (a masked piece is left out of the faint poses: its mask is of the true pose)
+                cc.joycreator.avatar.solve.Item p = was.get(it.id);
+                cc.joycreator.avatar.solve.Item c = new cc.joycreator.avatar.solve.Item();
+                c.id = it.id; c.img = it.img; c.tag = it.tag; c.under = it.under; c.uv = it.uv; c.idx = it.idx; c.a = it.a; c.nc = it.nc; c.nx = it.nx; c.ny = it.ny;
+                c.v = p != null && p.v.length == it.v.length ? cc.joycreator.avatar.draw.PuppetBlur.toward(it.v, p.v, plan.back[g], null) : it.v;
+                ghost.items.add(c);
+            }
+            gl.fade = plan.alpha[g];
+            gl.draw(ghost, pics, view, null, 0, width, height);
+            gl.fade = 1f;
+        }
+        blurGhosts = plan.ghosts;
+    }
+
     private volatile double[] lastRootM;
 
     /** Stage coordinates back to the character's own (where it walked to and its turn taken off), from the last frame. */
@@ -334,6 +393,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             JSONObject next = pendingCharacter;
             if (next != null) {
                 pendingCharacter = null;
+                blurPrev = null;                                   // (a new character: nothing of the old one to smear from)
                 if (pics == null || pendingNewPictures) {
                     pics = new BitmapPics(next, null);
                     gl.forget();
@@ -379,7 +439,10 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             else ground.draw(width, height, density);                 // the plain stage: the pilot's radial dark and grid (item 6)
             gl.keep = true;
             CharacterGl.View view = new CharacterGl.View(viewS, viewX, viewY);
+            long drawStart = System.nanoTime();
+            blurUnder(out, view);                                  // W1-P055: faint earlier poses first, only while moving fast and the setting is on
             gl.draw(out, pics, view, null, 0, width, height);
+            if (blurTiming) { blurDrawNs += System.nanoTime() - drawStart; blurFrames++; }
             java.util.Set<String> lit = spot;
             if (lit != null && !lit.isEmpty()) {                 // the pilot's 'spot' look: black at 58% over all, the part drawn again on top
                 SolveOut only = new SolveOut();

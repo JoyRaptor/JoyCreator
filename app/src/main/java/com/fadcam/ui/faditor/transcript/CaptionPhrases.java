@@ -124,6 +124,14 @@ public final class CaptionPhrases {
         return out;
     }
 
+    /** How many entries {@link #layoutWords} gives for one word's text (W1-P016 keeps a bold flag per entry). */
+    public int piecesOf(@NonNull String text) {
+        if (!slideMode || text.trim().isEmpty()) return 1;
+        int n = 0;
+        for (String piece : text.trim().split("\\s+")) if (!piece.isEmpty()) n++;
+        return n;
+    }
+
     @NonNull
     private static CaptionPhrases build(Transcript t, int maxWords) {
         List<int[]> out = new ArrayList<>();

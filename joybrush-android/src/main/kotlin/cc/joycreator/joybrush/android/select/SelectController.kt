@@ -546,6 +546,23 @@ class SelectController(
         return null
     }
 
+    /**
+     * JB-TEXT (W1-P037): new paint ([clip], e.g. lettering TextLab drew) onto the active layer exactly where it stands,
+     * as ONE undo step; it is then the selection, so the box moves and sizes it. False = refused (already said in words).
+     */
+    fun placePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): Boolean {
+        val h = host as? CanvasSelectionHost ?: return false
+        val b = clip.cover.bounds() ?: return false
+        val x0 = b.x.toDouble(); val y0 = b.y.toDouble(); val x1 = (b.x + b.w).toDouble(); val y1 = (b.y + b.h).toDouble()
+        val loop = listOf(cc.joycreator.joybrush.core.shape.Pt(x0, y0), cc.joycreator.joybrush.core.shape.Pt(x1, y0),
+            cc.joycreator.joybrush.core.shape.Pt(x1, y1), cc.joycreator.joybrush.core.shape.Pt(x0, y1))
+        tool.updateView(canvas.view)
+        val lift = h.pastePaint(cc.joycreator.joybrush.core.select.Homography.IDENTITY, clip) ?: return false
+        tool.adoptPastedPaint(loop, lift)
+        refresh()
+        return true
+    }
+
     /** Paste records into the current editable plane, assigning fresh identities and importing their frozen brushes. */
     /** Paste from the "Lines copied" note's own button (11-27: Paste lived only in Settings and More, where nobody looked). */
     fun pasteCopiedLines() { if (LineSelectionClipboard.hasLines) pasteLines() }

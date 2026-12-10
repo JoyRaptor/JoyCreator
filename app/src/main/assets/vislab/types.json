@@ -153,7 +153,7 @@
     "particles": {
       "label": "Particles", "family": "particles", "draw": "particles",
       "sim": "particles_sim.frag", "vert": "particles.vert", "frag": "particles.frag",
-      "about": "Sparks, embers, dust, stars, bokeh, warp speed, smoke flow, strange attractors; or thrown off the outline of a picture (a logo, your words).",
+      "about": "Sparks, embers, dust, stars, bokeh, warp speed, smoke flow, strange attractors; thrown off the outline of a picture (a logo, your words); or a Sprite Lab sheet as every particle.",
       "params": [
         {"id": "emitter", "label": "Born from", "slot": "0x", "enum": ["Point", "Ring", "Line", "Whole frame", "Sphere (3D)", "Spectrum line", "Spectrum ring", "Frame edge", "Disc", "Picture outline", "Picture (filled)"], "def": 1, "group": "Born from"},
         {"id": "ex", "label": "Across", "slot": "0y", "min": -1.6, "max": 1.6, "def": 0, "group": "Born from"},
@@ -186,7 +186,12 @@
         {"id": "floor", "label": "Bounce floor", "slot": "10z", "min": 0, "max": 1.5, "def": 0, "group": "How they move"},
         {"id": "attractor", "label": "Strange attractor", "slot": "9z", "enum": ["None", "Lorenz", "Aizawa", "Thomas", "Halvorsen"], "def": 0, "group": "How they move"},
         {"id": "attractorSize", "label": "Attractor size", "slot": "9w", "min": 0.2, "max": 3, "def": 1, "group": "How they move", "showFor": {"attractor": [1,2,3,4]}},
-        {"id": "look", "label": "Look", "slot": "7x", "enum": ["Glow", "Spark", "Bokeh", "Star", "Ring", "Square", "Ember", "Soft dot", "Streak"], "def": 0, "group": "What each one looks like"},
+        {"id": "look", "label": "Look", "slot": "7x", "enum": ["Glow", "Spark", "Bokeh", "Star", "Ring", "Square", "Ember", "Soft dot", "Streak", "Sprite"], "def": 0, "group": "What each one looks like"},
+        {"id": "spritePlay", "label": "Sprite plays", "enum": ["Loop", "Back and forth", "Random start"], "def": 0, "group": "What each one looks like", "showFor": {"look": [9]}},
+        {"id": "spriteLife", "label": "Play over its life", "toggle": true, "def": 0, "group": "What each one looks like", "showFor": {"look": [9]}},
+        {"id": "spriteFps", "label": "Frame rate (0 = sheet)", "min": 0, "max": 30, "def": 0, "step": 1, "group": "What each one looks like", "showFor": {"look": [9]}},
+        {"id": "spriteTint", "label": "Colour the sprite", "min": 0, "max": 1, "def": 0, "group": "What each one looks like", "showFor": {"look": [9]}},
+        {"id": "spriteTurn", "label": "Turn with motion", "toggle": true, "def": 0, "group": "What each one looks like", "showFor": {"look": [9]}},
         {"id": "size", "label": "Size", "slot": "6x", "min": 0.001, "max": 0.1, "def": 0.008, "group": "What each one looks like"},
         {"id": "sizeVar", "label": "Size spread", "slot": "6y", "min": 0, "max": 1, "def": 0.5, "group": "What each one looks like"},
         {"id": "sizeLife", "label": "Shrink / grow", "slot": "6z", "min": -1, "max": 1, "def": 0.4, "group": "What each one looks like"},

@@ -1370,6 +1370,8 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
 - Test-run the script's FIRST phone-facing lookup by hand (a raw read is allowed) before queueing, not only its
   refusal path: the refusal test never reaches the lookup.
 
+## Auto-resolving rebase conflicts (2026-12-09)
+- A retry loop that resolves conflicts with a helper must STOP when the helper refuses, never `git add` the file anyway. Mine did and pushed conflict markers in `run-studio-all.sh` to joy-creator (repaired 6b67fd194 minutes later). Check `grep -c '<<<<<<<'` on every resolved file before `git add`, and again on the pushed tree.
 
 ## 2026-12-09 Cloud emulator runs use joy-creator's scripts (Joybot lane)
 - `tools/cloud-build.ps1 emulator <branch> <script>` builds the branch's APK but takes the workflow, and with it

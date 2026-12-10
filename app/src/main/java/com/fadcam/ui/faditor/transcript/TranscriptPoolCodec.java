@@ -136,6 +136,7 @@ public final class TranscriptPoolCodec {
             wj.addProperty("e", w.endMs);
             if (w.struck) wj.addProperty("x", true);
             if (w.forceLineBreakAfter) wj.addProperty("b", true);
+            if (w.bold) wj.addProperty("bold", true);
             wordsArr.add(wj);
         }
         vj.add("words", wordsArr);

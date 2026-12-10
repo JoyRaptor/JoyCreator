@@ -4272,7 +4272,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (segmentIndex < 0 || segmentIndex >= tl.getClipCount()) return;
                 Clip clip = tl.getClip(segmentIndex);
                 if (clip == null || clip.isImageClip()) return;
-                showClipAudioDrawer(clip);
+                // AUD-1 (D3): holding the sound shelf jumps straight to the clip's Sound tab.
+                showMasterFxDrawer(clip, true);
             }
 
             @Override
@@ -34127,15 +34128,38 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * FBOs — so a blur genuinely works here and must not be badged as if it did not.</p>
      */
     private void showMasterFxDrawer(@NonNull Clip c) {
+        showMasterFxDrawer(c, false);
+    }
+
+    /**
+     * The main-track clip's own drawer. AUD-1 (D1/D3): a clip with sound gets a Sound tab (the
+     * same Sound page a sound clip has) and its Effects tab holds picture cards and sound cards,
+     * each under its own heading; {@code openSound} opens it on the Sound tab (the shelf hold).
+     */
+    private void showMasterFxDrawer(@NonNull Clip c, boolean openSound) {
         // Any previous object's compositing session ends here — same reason showPipDrawer and
         // showAdjustmentDrawer both open with it: the drawer is one reused instance that show()
         // retargets without closing, so skipping this drops the prior object's undo step.
         commitPendingCompUndo();
+        final ClipSound sound = c.isImageClip() ? null : new ClipSound(c);
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs =
                 new java.util.ArrayList<>();
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
-                ctx -> {
+                ctx -> withSoundCards(ctx, sound, masterPictureFx(ctx, c))));
+        if (sound != null) tabs.add(sound.tab());
+        // The drawer wears the OBJECT's colour, so its own controls say what you
+        // are editing without a row spent announcing it.
+        ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
+        if (openSound && sound != null) ensureObjectDrawer().openOnTab(tabs.size() - 1);
+        ensureObjectDrawer().show(tabs, new java.util.ArrayList<>(), true);
+        offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
+    }
+
+    /** The main-track clip's picture effect cards (FxPanel), as the Effects tab drew them before AUD-1. */
+    @NonNull
+    private View masterPictureFx(@NonNull android.content.Context ctx, @NonNull Clip c) {
+                {
                     // Hoisted for the same reason the PiP tab hoists it: setFx(getFx())
                     // detaches an emptied stack, and the panel would go on holding the orphan.
                     final com.fadcam.ui.faditor.fx.FxStack clipFx = c.getOrCreateFx();
@@ -34177,12 +34201,137 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             }
                         },
                         com.fadcam.ui.faditor.fx.FxPreviewTier.Subject.LAYER));
-                }));
-        // The drawer wears the OBJECT's colour, so its own controls say what you
-        // are editing without a row spent announcing it.
-        ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
-        ensureObjectDrawer().show(tabs, new java.util.ArrayList<>(), true);
-        offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
+                }
+    }
+
+    /**
+     * AUD-1 (D1): picture cards, then a SOUND heading and the clip's sound cards, in one tab.
+     * {@code sound} is null for a clip without sound (a still picture): the picture cards alone.
+     */
+    @NonNull
+    private View withSoundCards(@NonNull android.content.Context ctx, @Nullable ClipSound sound,
+                                @NonNull View picture) {
+        if (sound == null) return picture;
+        android.widget.LinearLayout col = new android.widget.LinearLayout(ctx);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        col.addView(picture);
+        android.widget.TextView head = com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.sectionLabel(ctx,
+                getString(R.string.aud1_sound_cards_heading));
+        float d = ctx.getResources().getDisplayMetrics().density;
+        head.setPadding(Math.round(14 * d), Math.round(14 * d), Math.round(14 * d), 0);
+        col.addView(head);
+        View cards = sound.cards(ctx);
+        col.addView(cards);
+        Object pictureRefresh = picture.getTag(R.id.faditor_tag_row_refresh);
+        Object cardsRefresh = cards.getTag(R.id.faditor_tag_row_refresh);
+        col.setTag(R.id.faditor_tag_row_refresh, (Runnable) () -> {
+            if (pictureRefresh instanceof Runnable) ((Runnable) pictureRefresh).run();
+            if (cardsRefresh instanceof Runnable) ((Runnable) cardsRefresh).run();
+        });
+        return col;
+    }
+
+    /**
+     * AUD-1: one video clip's or picture-in-picture's sound, as the sound drawer's pages: the Sound
+     * tab (level and keys, through the same stand-in sound clip the old clip-sound drawer used, so
+     * every edit is written back to the real clip and undone as one step) and its sound cards.
+     * Pan for a video clip's sound is not built yet (the clip has no pan to keep it in).
+     */
+    private final class ClipSound {
+        final Clip clip;
+        final com.fadcam.ui.faditor.model.AudioClip synth;
+        final com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host host;
+
+        ClipSound(@NonNull Clip clip) {
+            this.clip = clip;
+            long clipStart;
+            if (clip.isOverlayClip()) clipStart = clip.getOverlayStartMs();
+            else {
+                int idx = project.getTimeline().indexOfClip(clip);
+                if (idx >= 0 && editorTimeline != null) {
+                    try { clipStart = editorTimeline.getSegmentStartTimeMs(idx); } catch (Exception e) { clipStart = 0; for (int i = 0; i < idx; i++) clipStart += project.getTimeline().getClip(i).getVisualDurationMs(); }
+                } else clipStart = 0;
+            }
+            synth = new com.fadcam.ui.faditor.model.AudioClip(clip.getSourceUri(), clip.getSourceDurationMs());
+            synth.setInPointMs(clip.getInPointMs()); synth.setOutPointMs(clip.getOutPointMs()); synth.setOffsetMs(clipStart); synth.setVolumeLevel(clip.getVolumeLevel()); synth.setMuted(clip.isAudioMuted());
+            java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> sk = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : clip.getVolumeKeyframes()) sk.add(new com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe(k.timeMs, k.volume)); synth.setVolumeKeyframes(sk);
+            host = new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
+                private com.fadcam.ui.faditor.audio.BakedAudioCache cache;
+                @Override public void refreshCards() { refreshClipSoundCards(clip); }
+                @Override public void runStudioVoice() { }
+                @Override public void hearDry(boolean dry) { clipHearDry(clip, dry); }
+                @NonNull @Override public java.io.File projectDir() { return projectStorage.projectDir(project.getId()); }
+                @NonNull @Override public com.fadcam.ui.faditor.audio.BakedAudioCache cache() {
+                    if (cache == null) cache = new com.fadcam.ui.faditor.audio.BakedAudioCache(FaditorEditorActivity.this);
+                    return cache;
+                }
+                @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
+                @Override public void seekTo(long ms) { if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms); }
+                @Override public void onVoiceFxChanged() { refreshClipSoundCards(clip); }
+                @Override public void onChanged() { writeBack(); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); scheduleAutoSave(); }
+                @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) {
+                    float bv = clip.getVolumeLevel();
+                    java.util.List<Clip.VolumeKeyframe> bck = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : clip.getVolumeKeyframes()) bck.add(new Clip.VolumeKeyframe(k.timeMs, k.volume));
+                    boolean bm = clip.isAudioMuted();
+                    undoManager.recordAction(new EditActions.LambdaAction(label,
+                            () -> { redo.run(); writeBack(); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); },
+                            () -> { undo.run(); clip.setVolumeLevel(bv); clip.setVolumeKeyframes(bck); clip.setAudioMuted(bm);
+                                    java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> sb = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : bck) sb.add(new com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe(k.timeMs, k.volume));
+                                    synth.setVolumeKeyframes(sb); synth.setVolumeLevel(bv); synth.setMuted(bm);
+                                    if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); }));
+                }
+            };
+        }
+
+        /** The stand-in's level, keys and mute, written back to the real clip. */
+        void writeBack() {
+            clip.setVolumeLevel(synth.getVolumeLevel());
+            java.util.List<Clip.VolumeKeyframe> ck = new java.util.ArrayList<>();
+            for (com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe k : synth.getVolumeKeyframes()) ck.add(new Clip.VolumeKeyframe(k.timeMs, k.volume));
+            clip.setVolumeKeyframes(ck);
+            clip.setAudioMuted(synth.isMuted());
+        }
+
+        /** The Sound tab: level and its keys (no pan for a video clip's sound yet). */
+        @NonNull
+        com.fadcam.ui.faditor.tools.ObjectDrawer.Tab tab() {
+            return new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.aud1_tab_sound),
+                    getString(R.string.aud1_tab_sound), R.drawable.ic_volume_up_24,
+                    ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, synth, host, false));
+        }
+
+        /** The clip's sound cards (written straight to the real clip, not the stand-in). */
+        @NonNull
+        View cards(@NonNull android.content.Context ctx) {
+            return com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.build(ctx, clip, host);
+        }
+    }
+
+    /** AUD-1: a video clip's or picture-in-picture's sound cards or voice clean-up changed. */
+    private void refreshClipSoundCards(@NonNull Clip c) {
+        if (c.isOverlayClip()) {
+            if (overlayVideoLayer != null) overlayVideoLayer.refreshAudioFx();
+        } else if (playerManager != null) {
+            playerManager.refreshAudioFx();
+        }
+    }
+
+    /** AUD-1 (G1) for a video clip's sound: every card and the voice clean-up off while held. */
+    private void clipHearDry(@NonNull Clip c, boolean dry) {
+        String id = c.getId();
+        if (dry) {
+            if (soundDryRestore.containsKey(id)) return;
+            com.fadcam.ui.faditor.audio.fx.AudioFxStack fx = c.getAudioFx();
+            soundDryRestore.put(id, new Object[]{fx == null ? null : fx.copy(), c.isVoiceFxEnabled()});
+            if (fx != null) for (int i = 0; i < fx.size(); i++) fx.setEnabled(i, false);
+            c.setVoiceFxEnabled(false);
+        } else {
+            Object[] was = soundDryRestore.remove(id);
+            if (was == null) return;
+            if (was[0] != null) c.getOrCreateAudioFx().copyFrom((com.fadcam.ui.faditor.audio.fx.AudioFxStack) was[0]);
+            c.setVoiceFxEnabled((Boolean) was[1]);
+        }
+        refreshClipSoundCards(c);
     }
 
     /** Open the object drawer on its Effects tab, for a clip or PiP. */
@@ -35546,9 +35695,28 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         ctx, spec, applyComp, tabHost)));
         // M7: this object's OWN effects. Same registry, same compiler, same panel as an
         // adjustment layer -- the difference is only WHAT they transform.
+        // AUD-1: a picture-in-picture with its sound on gets the sound drawer's pages too.
+        final ClipSound pipSound = c.isOverlayAudioEnabled() ? new ClipSound(c) : null;
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
-                ctx -> {
+                ctx -> withSoundCards(ctx, pipSound, pipPictureFx(ctx, c))));
+        if (pipSound != null) tabs.add(pipSound.tab());
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
+                ctx -> buildLanesTab(com.fadcam.ui.faditor.layers.TimedItem.ofClip(
+                        c, c.getOverlayStartMs()))));
+        com.fadcam.ui.faditor.tools.ObjectDrawer.Tab pipMoveTab = moveInTimeTab(c.getId(),
+                c::getOverlayStartMs, c::getVisualDurationMs, c::setOverlayStartMs,
+                getString(R.string.studio_label_move_pip_in_time),
+                this::settleTimeline, c.isLockedObject());
+        if (pipMoveTab != null) tabs.add(pipMoveTab);
+        showPipDrawerRest(c, tabs);
+    }
+
+    /** The picture-in-picture's own picture effect cards (FxPanel), as its Effects tab drew them before AUD-1. */
+    @NonNull
+    private View pipPictureFx(@NonNull android.content.Context ctx, @NonNull Clip c) {
+                {
                     // Hoisted, because the host must be able to RE-ATTACH this exact stack.
                     // setFx(getFx()) detaches it the moment the last card is deleted (an empty
                     // stack normalises to null), and the panel goes on holding the orphan — so
@@ -35604,16 +35772,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         // a per-object stack is spliced into the compositing shader and has no
                         // finished image for a sampler to read.
                         com.fadcam.ui.faditor.fx.FxPreviewTier.Subject.OBJECT));
-                }));
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
-                getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
-                ctx -> buildLanesTab(com.fadcam.ui.faditor.layers.TimedItem.ofClip(
-                        c, c.getOverlayStartMs()))));
-        com.fadcam.ui.faditor.tools.ObjectDrawer.Tab pipMoveTab = moveInTimeTab(c.getId(),
-                c::getOverlayStartMs, c::getVisualDurationMs, c::setOverlayStartMs,
-                getString(R.string.studio_label_move_pip_in_time),
-                this::settleTimeline, c.isLockedObject());
-        if (pipMoveTab != null) tabs.add(pipMoveTab);
+                }
+    }
+
+    /** The rest of {@link #showPipDrawer}: its header toggles and showing it (split out by AUD-1). */
+    private void showPipDrawerRest(@NonNull Clip c,
+                                   @NonNull java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs) {
 
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles =
                 new java.util.ArrayList<>();
@@ -36029,62 +36193,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
         return root;
     }
 
-    private void showClipAudioDrawer(@NonNull Clip clip) {
-        if (project == null) return;
-        // G3: toggle — same clip's audio drawer already open → close
-        if (objectDrawer != null && objectDrawer.isShowing() && clip.getId().equals(lastClipAudioDrawerId)) {
-            objectDrawer.hide();
-            lastClipAudioDrawerId = null;
-            return;
-        }
-        lastClipAudioDrawerId = clip.getId();
-        lastAudioDrawerId = null;
-        long clipStart;
-        if (clip.isOverlayClip()) clipStart = clip.getOverlayStartMs();
-        else {
-            int idx = project.getTimeline().indexOfClip(clip);
-            if (idx >= 0 && editorTimeline != null) {
-                try { clipStart = editorTimeline.getSegmentStartTimeMs(idx); } catch (Exception e) { clipStart = 0; for (int i = 0; i < idx; i++) clipStart += project.getTimeline().getClip(i).getVisualDurationMs(); }
-            } else clipStart = 0;
-        }
-        com.fadcam.ui.faditor.model.AudioClip synth = new com.fadcam.ui.faditor.model.AudioClip(clip.getSourceUri(), clip.getSourceDurationMs());
-        synth.setInPointMs(clip.getInPointMs()); synth.setOutPointMs(clip.getOutPointMs()); synth.setOffsetMs(clipStart); synth.setVolumeLevel(clip.getVolumeLevel()); synth.setMuted(clip.isAudioMuted());
-        java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> sk = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : clip.getVolumeKeyframes()) sk.add(new com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe(k.timeMs, k.volume)); synth.setVolumeKeyframes(sk);
-        com.fadcam.ui.faditor.tools.AudioDrawerTabs.Host host = new com.fadcam.ui.faditor.tools.AudioDrawerTabs.Host() {
-            @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
-            @Override public void seekTo(long ms) { if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms); }
-            @Override public void onChanged() { clip.setVolumeLevel(synth.getVolumeLevel()); java.util.List<Clip.VolumeKeyframe> ck = new java.util.ArrayList<>(); for (com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe k : synth.getVolumeKeyframes()) ck.add(new Clip.VolumeKeyframe(k.timeMs, k.volume)); clip.setVolumeKeyframes(ck); clip.setAudioMuted(synth.isMuted()); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); scheduleAutoSave(); }
-            @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) { float bv = clip.getVolumeLevel(); java.util.List<Clip.VolumeKeyframe> bck = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : clip.getVolumeKeyframes()) bck.add(new Clip.VolumeKeyframe(k.timeMs, k.volume)); boolean bm = clip.isAudioMuted(); undoManager.recordAction(new EditActions.LambdaAction(label, () -> { redo.run(); clip.setVolumeLevel(synth.getVolumeLevel()); java.util.List<Clip.VolumeKeyframe> nck = new java.util.ArrayList<>(); for (com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe k : synth.getVolumeKeyframes()) nck.add(new Clip.VolumeKeyframe(k.timeMs, k.volume)); clip.setVolumeKeyframes(nck); clip.setAudioMuted(synth.isMuted()); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); }, () -> { undo.run(); clip.setVolumeLevel(bv); clip.setVolumeKeyframes(bck); clip.setAudioMuted(bm); java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> sb = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : bck) sb.add(new com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe(k.timeMs, k.volume)); synth.setVolumeKeyframes(sb); synth.setVolumeLevel(bv); synth.setMuted(bm); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); })); }
-        };
-        java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs = new java.util.ArrayList<>();
-        // allowPan=false: `synth` is a throwaway proxy and Clip has no pan to copy back into,
-        // so a pan row here would move, show a value, and discard it. See levelTab.
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab("Audio", getString(R.string.drawer_tab_level), R.drawable.ic_volume_up_24, ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, synth, host, false)));
-        // C6: same FX tab a standalone audio clip gets (§2.2 — identical four tabs).
-        // The REAL Clip is passed, not the synth proxy, so the per-clip voice-chain
-        // switch writes straight through and cannot die with the drawer (pan lesson).
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxTab(ctx, host, clip)));
-        java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles = new java.util.ArrayList<>();
-        toggles.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle(R.drawable.ic_volume_off_24, R.drawable.ic_volume_up_24, clip::isAudioMuted, () -> { clip.setAudioMuted(!clip.isAudioMuted()); synth.setMuted(clip.isAudioMuted()); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); scheduleAutoSave(); }, true));
-        // C7: A/B bypass — identical to the audio-clip drawer's (one global chain).
-        toggles.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle(
-                R.drawable.ic_fx_24, R.drawable.ic_fx_24,
-                () -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed,
-                () -> {
-                    boolean now = !com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed;
-                    com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed = now;
-                    JoyToast.makeText(this, now ? getString(R.string.studio_opt_a_b_fx_chain_off) : getString(R.string.studio_opt_a_b_fx_chain_on),
-                            Toast.LENGTH_SHORT).show();
-                }, true));
-        // B9: same audio-only drawer cap for the clip-audio shelf drawer.
-        ensureObjectDrawer().setAudioOnly(isAudioOnlyProject());
-        ensureObjectDrawer().setOnClose(null);
-        // The drawer wears the OBJECT's colour, so its own controls say what you
-        // are editing without a row spent announcing it.
-        ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.AUDIO);
-        ensureObjectDrawer().show(tabs, toggles, false);
-        offerItemRename(ensureObjectDrawer(), clip.getName(), clip::setName);
-    }
 
     /** B2.U3 — peek inspector for the selected cross-fade pill (§5.5). */
     private void showCrossfadeSheet(@NonNull com.fadcam.ui.faditor.model.AudioCrossfade xfade) {

@@ -24,6 +24,7 @@ import com.fadcam.ui.faditor.audio.fx.AudioFxCard;
 import com.fadcam.ui.faditor.audio.fx.AudioFxStack;
 import com.fadcam.ui.faditor.audio.fx.AudioFxTypes;
 import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.AudioParams;
 import com.fadcam.ui.faditor.tools.AudioDrawerTabs;
 import com.fadcam.ui.faditor.tools.ObjectDrawer;
 
@@ -65,7 +66,10 @@ public final class SoundEffectsTab {
     private SoundEffectsTab() {}
 
     @NonNull
-    public static View build(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host) {
+    public static View build(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull Host host) {
+        // A video clip or picture-in-picture has the same cards and voice clean-up; clean-up
+        // copies are made for sound clips only for now (the picker says so when tapped).
+        final AudioClip audio = clip instanceof AudioClip ? (AudioClip) clip : null;
         LinearLayout root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(ctx, 8);
@@ -76,7 +80,7 @@ public final class SoundEffectsTab {
             root.removeAllViews();
             shown[0] = signature(clip);
             root.addView(header(ctx, host));
-            boolean hasCleanUp = clip.hasCleanUpCard() || BAKING.containsKey(clip.getId());
+            boolean hasCleanUp = audio != null && (audio.hasCleanUpCard() || BAKING.containsKey(clip.getId()));
             AudioFxStack fx = clip.getAudioFx();
             int cards = fx == null ? 0 : fx.size();
             if (SoundEffectCatalog.showPickerOnly(hasCleanUp, clip.isVoiceFxEnabled(), cards)) {
@@ -85,7 +89,7 @@ public final class SoundEffectsTab {
                 root.addView(AudioDrawerTabs.fxTab(ctx, host, null));   // beat link + compressor meter, kept
                 return;
             }
-            if (hasCleanUp) root.addView(cleanUpCard(ctx, clip, host, fill));
+            if (hasCleanUp) root.addView(cleanUpCard(ctx, audio, host, fill));
             if (clip.isVoiceFxEnabled()) root.addView(voiceCard(ctx, clip, host, fill));
             for (int i = 0; i < cards; i++) root.addView(liveCard(ctx, clip, host, fill, i, cards));
             LinearLayout pickerHolder = new LinearLayout(ctx);
@@ -119,11 +123,12 @@ public final class SoundEffectsTab {
     }
 
     /** Everything the tab draws, as text, so the tick can tell when to redraw. */
-    private static String signature(@NonNull AudioClip clip) {
+    private static String signature(@NonNull AudioParams clip) {
         AudioFxStack fx = clip.getAudioFx();
         Float baking = BAKING.get(clip.getId());
         return (fx == null ? "-" : fx.toJson().toString()) + "|" + clip.isVoiceFxEnabled() + "|"
-                + clip.isBakedSource() + "|" + clip.getParkedBakeFile() + "|" + clip.getBakeKind()
+                + clip.isBakedSource() + "|" + (clip instanceof AudioClip ? ((AudioClip) clip).getParkedBakeFile()
+                + "|" + ((AudioClip) clip).getBakeKind() : "")
                 + "|" + (baking == null ? "" : Math.round(baking * 20f));
     }
 
@@ -172,7 +177,7 @@ public final class SoundEffectsTab {
     // ── the picker (C1) ───────────────────────────────────────────────────────────────────
 
     @NonNull
-    private static View picker(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host,
+    private static View picker(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull Host host,
                                @NonNull Runnable[] fill) {
         LinearLayout col = new LinearLayout(ctx);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -202,7 +207,7 @@ public final class SoundEffectsTab {
         return col;
     }
 
-    private static void pick(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host,
+    private static void pick(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull Host host,
                              @NonNull Runnable[] fill, @NonNull SoundEffectCatalog.Entry e) {
         String name = entryName(ctx, e.key);
         switch (e.kind) {
@@ -221,8 +226,13 @@ public final class SoundEffectsTab {
                 fill[0].run();
                 return;
             case BAKE:
+                if (!(clip instanceof AudioClip)) {
+                    JoyToast.makeText(ctx, ctx.getString(R.string.aud1_fx_cleanup_video_coming, name),
+                            android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 boolean baking = BAKING.containsKey(clip.getId()) || AudioDrawerTabs.isBaking(clip.getId());
-                if (!SoundEffectCatalog.canStartCleanUp(clip.hasCleanUpCard(), baking)) {
+                if (!SoundEffectCatalog.canStartCleanUp(((AudioClip) clip).hasCleanUpCard(), baking)) {
                     JoyToast.makeText(ctx, ctx.getString(R.string.aud1_fx_one_cleanup),
                             android.widget.Toast.LENGTH_SHORT).show();
                     return;
@@ -230,7 +240,7 @@ public final class SoundEffectsTab {
                 if (SoundEffectCatalog.STUDIO_VOICE.equals(e.ref)) {
                     host.runStudioVoice();
                 } else {
-                    startBake(ctx, clip, host, fill, e.ref, name);
+                    startBake(ctx, (AudioClip) clip, host, fill, e.ref, name);
                 }
                 fill[0].run();
                 return;
@@ -391,7 +401,7 @@ public final class SoundEffectsTab {
     // ── the voice clean-up card ───────────────────────────────────────────────────────────
 
     @NonNull
-    private static View voiceCard(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host,
+    private static View voiceCard(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull Host host,
                                   @NonNull Runnable[] fill) {
         LinearLayout card = cardFrame(ctx);
         LinearLayout head = cardHead(ctx);
@@ -407,7 +417,7 @@ public final class SoundEffectsTab {
         return card;
     }
 
-    private static void setVoice(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host, boolean on) {
+    private static void setVoice(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull Host host, boolean on) {
         boolean was = clip.isVoiceFxEnabled();
         if (was == on) return;
         clip.setVoiceFxEnabled(on);
@@ -423,7 +433,7 @@ public final class SoundEffectsTab {
     private interface StackChange { void apply(@NonNull AudioFxStack s); }
 
     /** One undo step for a change to the card stack; heard at once. */
-    private static void changeStack(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host,
+    private static void changeStack(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull Host host,
                                     @NonNull String label, @NonNull StackChange change) {
         AudioFxStack stack = clip.getOrCreateAudioFx();
         AudioFxStack before = stack.copy();
@@ -438,7 +448,7 @@ public final class SoundEffectsTab {
     }
 
     @NonNull
-    private static View liveCard(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host,
+    private static View liveCard(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull Host host,
                                  @NonNull Runnable[] fill, int index, int count) {
         AudioFxCard c = clip.getOrCreateAudioFx().get(index);
         AudioFxTypes.Type type = c.type();
@@ -493,7 +503,7 @@ public final class SoundEffectsTab {
     }
 
     @NonNull
-    private static View paramRow(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host,
+    private static View paramRow(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull Host host,
                                  int index, @NonNull AudioFxTypes.Param p) {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);

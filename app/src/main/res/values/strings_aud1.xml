@@ -95,6 +95,10 @@
     <string name="aud1_channel_swap_hover">Swap left and right</string>
     <string name="aud1_channel_undo">Channel</string>
 
+    <!-- video clips and picture-in-picture (D1/D3) -->
+    <string name="aud1_sound_cards_heading">SOUND EFFECTS</string>
+    <string name="aud1_fx_cleanup_video_coming">%1$s makes a cleaned copy of a sound clip. For a video clip\'s sound it is coming in a later update.</string>
+
     <!-- A/V Sync moved to Studio settings (F1) -->
     <string name="aud1_avsync_title">Sound delay on this phone</string>
     <string name="aud1_avsync_desc">If sound plays late against the picture on this phone (Bluetooth headphones, some speakers), line it up here. It is a setting of the phone, not of any clip.</string>

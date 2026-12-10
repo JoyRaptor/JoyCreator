@@ -81,4 +81,13 @@ echo "$json" | grep -q '"bookmarks":\[{' && say "PASS the bookmark is in the sav
 tap_text "Record with the camera" >/dev/null; settle 3
 shot cap_back_to_camera
 if adb logcat -d 2>/dev/null | grep -A2 "FATAL EXCEPTION" | grep -q "$PKG"; then say "FAIL a crash (logcat)"; else say "PASS no crash"; fi
+
+# No camera permission: the picture says so and offers "Allow the camera" (it was an empty black box, phone sweep 260).
+# Taking the permission away stops the app; it is opened again, then the permission is given back.
+adb shell pm revoke "$PKG" android.permission.CAMERA >/dev/null 2>&1; settle 2
+open_capture
+tap_text "Record with the camera" >/dev/null 2>&1; settle 2
+if has_soon cap_no_camera "Allow the camera"; then say "PASS without the camera permission Capture asks for it"; else say "FAIL no camera ask without the permission (cap_no_camera.png)"; fi
+shot cap_no_camera
+adb shell pm grant "$PKG" android.permission.CAMERA >/dev/null 2>&1
 adb shell "run-as $PKG sh -c 'rm -rf files/voice'" >/dev/null 2>&1

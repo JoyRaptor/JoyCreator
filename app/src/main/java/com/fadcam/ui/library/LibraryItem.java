@@ -68,6 +68,8 @@ public final class LibraryItem {
     public java.util.List<String> tags = java.util.Collections.emptyList();
     /** A preset inside an installed pack: listed and opened, but renamed or removed only with its pack. */
     public boolean inPack;
+    /** FLD-d: pinned to a Story Board (a small pin on the card). */
+    public boolean pinned;
 
     public LibraryItem(String key, LibraryKind kind, String name, long modified, long size,
                        boolean sharedIn) {

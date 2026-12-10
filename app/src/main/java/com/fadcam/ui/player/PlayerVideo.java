@@ -90,6 +90,7 @@ final class PlayerVideo implements PlayerHands.Video {
      * it is again (on an upright phone Joybot's chat is a screen of its own over the player, and goes back to it).
      */
     private void inFront(@NonNull Runnable r) {
+        FLog.i(TAG, "pop-up asked; player in front: " + a.isInFront());
         if (a.isInFront()) r.run();
         else pending = r;
     }
@@ -98,7 +99,7 @@ final class PlayerVideo implements PlayerHands.Video {
     void inFrontAgain() {
         Runnable r = pending;
         pending = null;
-        if (r != null) main.postDelayed(r, 250L);
+        if (r != null) { FLog.i(TAG, "player in front again: showing the waiting pop-up"); main.postDelayed(r, 250L); }
     }
 
     /** The frame on screen, as a picture in Pictures/Joy Creator; the undo removes that picture again. */
@@ -148,6 +149,7 @@ final class PlayerVideo implements PlayerHands.Video {
     /** Delete is always confirmed (owner, 12-10); yes moves it, closes the player and offers Undo where you land. */
     private void confirmTrash() {
         if (a.isFinishing() || a.isDestroyed()) return;
+        FLog.i(TAG, "asking before Delete");
         ExoPlayer p = a.player();
         if (p != null) p.pause();
         com.fadcam.ui.faditor.StudioDialog.danger(a)

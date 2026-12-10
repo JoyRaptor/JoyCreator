@@ -101,7 +101,10 @@ adb shell "ls /sdcard/Pictures/'Joy Creator'/ 2>/dev/null" | tail -3
 
 # Delete asks on the player; cancel it (the agent's own test file stays, removed at the end).
 reveal "Delete" && say "PASS Joybot's button row reaches Delete" || say "FAIL no Delete in Joybot's button row"
-tap_text "=Delete" >/dev/null; settle 5
+tap_text "=Delete" >/dev/null; settle 1
+shot player_delete_chat
+echo "after Delete: $(front)"
+settle 4
 shot player_delete
 if has player_delete "Recently deleted?"; then say "PASS Delete asks first, on the player"; else say "FAIL Delete did not ask (player_delete.png; front $(front))"; fi
 tap_text "Cancel" >/dev/null 2>&1; settle 2

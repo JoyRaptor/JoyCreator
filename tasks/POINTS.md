@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 821 points**
+**Total open: 819 points**
 
 | Wing | Points |
 |---|---|
@@ -30,11 +30,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 77 |
 | Lobby/first-run | 29 |
 | FadCam freedom | 51 |
-| Library/files/safety | 42 |
+| Library/files/safety | 40 |
 | App-wide UI | 53 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 186 |
-| **Total** | **821** |
+| **Total** | **819** |
 
 **Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 745.
@@ -288,14 +288,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Library/files/safety (42)
+## Library/files/safety (40)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | SAFE-a | One Note 9 sitting through the work-loss report's owed lists (SpriteLab, TextLab, VisLab, damaged drawing) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | SAFE-b | J6: JoyBrush engine saves (wet paint owed at save time) | 5 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | FILE-a | JoyBrush half of the Joy Creator folder | 5 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
-| FILE-b | About a dozen storage roots still outside the shared space (avatars, fonts, voiceovers, working copies) | 5 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
+| FILE-b | Roots still outside the folder: old FadCam recordings bring-forward (owner call), JoyBrush working copies (engine team), Avatar scene drops, settings files; the two moved roots seen on a device | 3 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-c | Space batch fixes on a phone; Note 9 test leftovers cleaned | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-d | Project sizes in the project list | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
@@ -500,3 +500,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 STU-5k landed: under an adjustment layer a wipe, push, radial... is painted by the editor's own transition painter into a layer the GL chain lays over the picture (emulator: wipe 1.25% = the no-layer editor); shader transitions run the export's shader in the chain: -2
 - 2026-12-09 STU-5l shader transitions far from the export even without a layer (found by STU-5k): +2
 - 2026-12-09 W1-P085 Supplies and presets shelf in the Library (Brushes, Papers, Palettes, Grades, Packs; pack presets marked "in <pack>", their sheet says which pack): cloud emulator run 48426412185 seen: -2. Look note: the chosen Supplies chip is grey where other kinds wear their colour
+- 2026-12-09 FILE-b every storage root inventoried (FILE-1 card table); TextLab exports stranded while the folder was away and saved caption styles now copy into the folder (copy forward, old copy kept): host tests 13 + 20, cloud build of the landing branch green: -2, 3 left

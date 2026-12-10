@@ -2048,6 +2048,10 @@ public class ProjectStorage {
             if (clip.isVoiceFxEnabled()) {
                 clipJson.addProperty("voiceFx", true);
             }
+            // AUD-1b: a video clip's / picture-in-picture's sound pan, channel choice and pan keys,
+            // omitted at centre / Both / flat so older projects stay byte-identical.
+            if (clip.getPan() != 0f) clipJson.addProperty("pan", clip.getPan());
+            writePanShape(clipJson, clip);
             // Audio effect cards (echo, reverb, ...), spine and PiP alike. Omit-when-empty, so a
             // project without them stays byte-identical. Same {"cards":[...],"nextSlot":N} shape
             // as the visual "fx" stack.
@@ -2096,6 +2100,36 @@ public class ProjectStorage {
         writeRigidMotionShutter(clipJson, clip.getRigidMotionShutter());
         writeRigidMotionShutterKeys(clipJson, clip.getRigidMotionShutterKeys());
         return clipJson;
+    }
+
+    /** AUD-1 (E1) / AUD-1b: the channel choice and pan keys of a sound clip or a clip's sound; omitted when Both / flat. */
+    private static void writePanShape(@NonNull JsonObject json, @NonNull com.fadcam.ui.faditor.model.AudioParams a) {
+        if (a.getChannelMode() != com.fadcam.ui.faditor.model.PanShape.BOTH) json.addProperty("channelMode", a.getChannelMode());
+        if (!a.hasPanKeys()) return;
+        JsonArray pk = new JsonArray();
+        for (java.util.Map.Entry<Long, Float> e : a.getPanKeys().entrySet()) {
+            JsonArray one = new JsonArray();
+            one.add(e.getKey());
+            one.add(e.getValue());
+            pk.add(one);
+        }
+        json.add("panKeys", pk);
+    }
+
+    /** Reads what {@link #writePanShape} wrote; unreadable keys leave the pan flat. */
+    private static void readPanShape(@NonNull JsonObject json, @NonNull com.fadcam.ui.faditor.model.AudioParams a) {
+        if (hasValue(json, "channelMode")) a.setChannelMode(json.get("channelMode").getAsInt());
+        if (!hasValue(json, "panKeys")) return;
+        try {
+            java.util.Map<Long, Float> pk = new java.util.TreeMap<>();
+            for (JsonElement el : json.getAsJsonArray("panKeys")) {
+                JsonArray one = el.getAsJsonArray();
+                pk.put(one.get(0).getAsLong(), one.get(1).getAsFloat());
+            }
+            a.setPanKeys(pk);
+        } catch (RuntimeException badKeys) {
+            com.fadcam.FLog.w(TAG, "panKeys unreadable; pan stays flat", badKeys);
+        }
     }
 
     /**
@@ -2584,6 +2618,9 @@ public class ProjectStorage {
         if (hasValue(clipObj, "voiceFx")) {
             clip.setVoiceFxEnabled(clipObj.get("voiceFx").getAsBoolean());
         }
+        // AUD-1b: sound pan, channel choice and pan keys (absent = centre, Both, flat).
+        if (hasValue(clipObj, "pan")) clip.setPan(clipObj.get("pan").getAsFloat());
+        readPanShape(clipObj, clip);
         if (hasValue(clipObj, "audioFx") && clipObj.get("audioFx").isJsonObject()) {
             com.fadcam.ui.faditor.audio.fx.AudioFxStack afx =
                     com.fadcam.ui.faditor.audio.fx.AudioFxStack.fromJson(
@@ -2978,17 +3015,7 @@ public class ProjectStorage {
                     acJson.addProperty("bakedFromFile", ac.getBakedFromFile());
                 }
                 // AUD-1 (E1): channel choice and pan keys; omitted when Both / flat.
-                if (ac.getChannelMode() != com.fadcam.ui.faditor.model.PanShape.BOTH) acJson.addProperty("channelMode", ac.getChannelMode());
-                if (ac.hasPanKeys()) {
-                    JsonArray pk = new JsonArray();
-                    for (java.util.Map.Entry<Long, Float> e : ac.getPanKeys().entrySet()) {
-                        JsonArray one = new JsonArray();
-                        one.add(e.getKey());
-                        one.add(e.getValue());
-                        pk.add(one);
-                    }
-                    acJson.add("panKeys", pk);
-                }
+                writePanShape(acJson, ac);
                 // AUD-1 clean-up card: a parked (switched Off) processed file and its name; omit-at-null.
                 if (ac.getParkedBakeFile() != null) acJson.addProperty("parkedBakeFile", ac.getParkedBakeFile());
                 if (ac.getBakeKind() != null) acJson.addProperty("bakeKind", ac.getBakeKind());
@@ -4005,19 +4032,7 @@ public class ProjectStorage {
                                             ? acObj.get("bakedFromFile").getAsString() : null);
                         }
                         if (hasValue(acObj, "parkedBakeFile")) ac.setParkedBakeFile(acObj.get("parkedBakeFile").getAsString());
-                        if (hasValue(acObj, "channelMode")) ac.setChannelMode(acObj.get("channelMode").getAsInt());
-                        if (hasValue(acObj, "panKeys")) {
-                            try {
-                                java.util.Map<Long, Float> pk = new java.util.TreeMap<>();
-                                for (JsonElement el : acObj.getAsJsonArray("panKeys")) {
-                                    JsonArray one = el.getAsJsonArray();
-                                    pk.put(one.get(0).getAsLong(), one.get(1).getAsFloat());
-                                }
-                                ac.setPanKeys(pk);
-                            } catch (RuntimeException badKeys) {
-                                com.fadcam.FLog.w(TAG, "panKeys unreadable; pan stays flat", badKeys);
-                            }
-                        }
+                        readPanShape(acObj, ac);
                         if (hasValue(acObj, "bakeKind")) ac.setBakeKind(acObj.get("bakeKind").getAsString());
                         if (hasValue(acObj, "waveform")) {
                             JsonArray wfArr = acObj.getAsJsonArray("waveform");

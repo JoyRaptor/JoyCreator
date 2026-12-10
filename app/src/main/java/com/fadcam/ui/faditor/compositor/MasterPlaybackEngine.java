@@ -225,6 +225,8 @@ public class MasterPlaybackEngine {
      * room restarts at each cut. Export is exact per clip.</p>
      */
     @Nullable private com.fadcam.ui.faditor.audio.fx.AudioFxCardChain spineCards;
+    /** AUD-1b: the playing clip's pan and channel choice, after the cards ({@link #refreshAudioPan}). */
+    @NonNull private final PreviewPan spinePan = new PreviewPan();
     /** Clips by timeline index, for {@link #syncSpineCards}. */
     @NonNull private final List<Clip> spineClips = new ArrayList<>();
 
@@ -569,6 +571,17 @@ public class MasterPlaybackEngine {
         Clip c = currentClipIndex >= 0 && currentClipIndex < spineClips.size()
                 ? spineClips.get(currentClipIndex) : null;
         cards.setStack(c == null ? null : c.getAudioFx());
+        refreshAudioPan();
+    }
+
+    /**
+     * AUD-1b: give the sink the playing clip's pan at the playhead (its keys are followed this
+     * way). The editor calls it on every playhead tick; clip changes call it themselves.
+     */
+    public void refreshAudioPan() {
+        Clip c = currentClipIndex >= 0 && currentClipIndex < spineClips.size()
+                ? spineClips.get(currentClipIndex) : null;
+        spinePan.apply(c, c == null ? 0L : currentVisualInClip());
     }
 
     /** Re-read the playing spine clip's audio effect cards (after an add/move/remove/knob edit). */
@@ -616,7 +629,7 @@ public class MasterPlaybackEngine {
                                         ? new UiSyncAudioProcessor(
                                                 com.fadcam.ui.faditor.audio.fx.FxChain.createVoiceChain(48000))
                                         : null,
-                                cards);
+                                cards, spinePan.processor());
                 return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)

@@ -111,6 +111,17 @@ public final class AudioFxChainFactory {
     }
 
     /**
+     * AUD-1b: the same, then {@code pan} (the clip's pan at unity level), as the export's volume
+     * step pans after the cards. The player's own volume still plays the level.
+     */
+    @NonNull
+    public static AudioProcessor[] previewSinkChain(@Nullable AudioProcessor voice,
+                                                    @NonNull AudioFxCardChain cards,
+                                                    @NonNull AudioProcessor pan) {
+        return voice == null ? new AudioProcessor[] {cards, pan} : new AudioProcessor[] {voice, cards, pan};
+    }
+
+    /**
      * A card chain for a PREVIEW player, mounted even when the clip has no cards yet: a preview
      * chain is built once, and a card added later must still be heard (call
      * {@link AudioFxCardChain#setStack} after an edit). With no switched-on card it copies the
@@ -287,6 +298,12 @@ public final class AudioFxChainFactory {
         return out;
     }
 
+    /** AUD-1 (E1): a clip's channel choice and pan keys onto its volume processor. */
+    public static void applyPanShape(@NonNull com.fadcam.ui.faditor.export.VolumeAudioProcessor vp,
+                                     @NonNull AudioParams clip) {
+        vp.setPanShape(clip);
+    }
+
     /**
      * Push fresh model values into a chain previously returned by {@link #buildLaneChain}.
      * Cheap; called whenever the user moves a handle mid-playback so preview tracks the
@@ -294,22 +311,6 @@ public final class AudioFxChainFactory {
      *
      * @return true when the list was a lane chain and was refreshed.
      */
-    /** AUD-1 (E1): a clip's channel choice and pan keys onto its volume processor. */
-    public static void applyPanShape(@NonNull com.fadcam.ui.faditor.export.VolumeAudioProcessor vp,
-                                     @NonNull AudioParams clip) {
-        vp.setChannelMode(clip.getChannelMode());
-        java.util.SortedMap<Long, Float> keys = clip.getPanKeys();
-        if (keys.isEmpty()) {
-            vp.setPanEnvelope(null, null);
-            return;
-        }
-        long[] t = new long[keys.size()];
-        float[] p = new float[keys.size()];
-        int i = 0;
-        for (java.util.Map.Entry<Long, Float> e : keys.entrySet()) { t[i] = e.getKey(); p[i] = e.getValue(); i++; }
-        vp.setPanEnvelope(t, p);
-    }
-
     public static boolean refreshLaneChain(@NonNull List<AudioProcessor> chain,
                                            @NonNull AudioParams clip) {
         // Cards first (the volume branch below returns): new knob values are tuned in place,
@@ -322,7 +323,7 @@ public final class AudioFxChainFactory {
                 com.fadcam.ui.faditor.export.VolumeAudioProcessor vp =
                         (com.fadcam.ui.faditor.export.VolumeAudioProcessor) p;
                 vp.setPan(clip.getPan());
-        applyPanShape(vp, clip);   // AUD-1 (E1): channel choice + pan keys
+                applyPanShape(vp, clip);   // AUD-1 (E1): channel choice + pan keys
                 if (clip.hasVolumeKeyframes()) {
                     List<? extends com.fadcam.ui.faditor.model.VolumeKeyframe> kfs =
                             clip.getVolumeKeyframes();

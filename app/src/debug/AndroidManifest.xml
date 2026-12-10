@@ -17,6 +17,11 @@
         <receiver
             android:name="com.fadcam.ui.faditor.ai.joybot.JoybotWriteProbe"
             android:exported="true" />
+        <!-- DOC-1 A1: the shared document drawer proven on a phone (pixels twice, strips, frame time):
+             adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe -->
+        <receiver
+            android:name="com.fadcam.doc.DocDrawProbe"
+            android:exported="true" />
         <!-- Agents start an export over adb without tapping through the editor:
              adb shell am start -n com.fadcam.beta/com.fadcam.ui.faditor.export.ExportDebugActivity
                  -e project_id <uuid> [-\-el range_start_ms N -\-el range_end_ms M] [-\-ez audio_only true]
@@ -58,6 +63,14 @@
              video in the app's files); results: adb logcat -s V3Bench -->
         <activity
             android:name="com.fadcam.vislab.room.VideoHeadsBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- VL-c / review V4: a TEST sprite at own speed 1.5x and 0.7x, per beat and per kick, through Studio's real
+             preview call (random seeks) and export call (frame by frame); frames read back and compared, plus a
+             planted old-clock control that must mismatch; results: adb logcat -s V4Bench -->
+        <activity
+            android:name="com.fadcam.vislab.studio.SpriteSpeedBenchActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
@@ -122,6 +135,12 @@
              Debug builds only; the release keeps them private. -->
         <activity
             android:name="com.fadcam.MainActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+        <!-- REB-REC (12-10): device checks open the new video player straight on a test recording:
+             adb shell am start -n com.fadcam.beta/com.fadcam.ui.player.PlayerActivity -d file:///... -->
+        <activity
+            android:name="com.fadcam.ui.player.PlayerActivity"
             android:exported="true"
             tools:replace="android:exported" />
         <activity

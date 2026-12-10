@@ -59,3 +59,5 @@ landed echo/reverb card engine (0f7f1d0d4, `audio/fx/AudioFxStack`) and the buse
 ## Files and traps
 - `tools/AudioDrawerTabs.java`, `FaditorEditorActivity.java` (shared by every Studio lane: small hunks), `audio/fx/*`, `audio/bus/*`.
 - Main-track per-clip preview effects: the spine is one sink; about 0.1-0.2 s after a cut the preview uses the previous clip's cards (known engine limit; export is exact).
+
+12-10 evening: **AUD-1b built** (b936da17b): a video clip's and PiP's sound get pan, channel chips and pan keys (Clip model, save/load, export pieces/repeats/PiP, film and PiP preview via `compositor/PreviewPan`, the video Sound tab). Fixed on the way: that tab's undo snapshotted the clip after the edit. Proof: ClipPanTest 13/13 (7 FAIL on joy-creator), cloud Studio 346/0. Clean-up copies on video/PiP sound = AUD-1c (POINTS).

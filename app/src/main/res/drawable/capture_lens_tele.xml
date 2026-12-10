@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lens row: the telephoto lens. A small camera body with a long zoom barrel out to the right.
+     Placeholder art; keep the file name, the 24 dp viewport and the single white fill so a tint recolours it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- body with its viewfinder bump -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,8h1.5l1,-2h3l1,2h0.5v10h-7a1.5,1.5 0,0 1,-1.5 -1.5v-7a1.5,1.5 0,0 1,1.5 -1.5z" />
+    <!-- the barrel in three rings, the front one widest -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10.8,10h3.4v6h-3.4zM15,9.5h3.6v7h-3.6zM19.4,8.5h2.1a0.5,0.5 0,0 1,0.5 0.5v8a0.5,0.5 0,0 1,-0.5 0.5h-2.1z" />
+</vector>

@@ -44,3 +44,19 @@ home, lab, records sidebars and the mini-app sheet. All six now have a name (str
 
 ## 12-09 HOV-b landed (d263cb9cb)
 Plain Dialog and PopupWindow hover labels: HoverLabels.watch(Dialog/PopupWindow), all JoyDialog dialogs, Studio pop-ups (Ease, Text animation, Image preset, Blend, Pivot, Timeline marks, Link tool, Look sliders), TextLab dialogs, Avatar pop-ups. Gate and cloud build green. Owed after the rush: a real mouse / S Pen hover check on a phone; the ~20 other plain AlertDialog/PopupMenu sites (RecordsAdapter, Trash sheets, FxPanel popup menus, SpritePalettePanel, VisLab sheets, fadrec); custom-drawn canvas controls (JoyBrush panels, timeline). HOV-b stays open on the ledger.
+
+## 12-10 HOV-b rest (room-sweep worker)
+- **Red gate fixed:** Studio's edit-word sheet "Bold in captions" label (tappable, unnamed) now has its label.
+- **Icon-glyph buttons:** the layout check read a symbol-font ligature ("undo", "delete_sweep") as a name, so 49 icon-only
+  TextView buttons slipped through. `tools/check_hover_labels.py` now fails on them (fail-first: 49 on the old tree, 0 now)
+  and all 49 are named (`values/strings_annotation_hover.xml`, plus existing words): the drawing-over-recording toolbar
+  (undo, redo, pages, layers, clear, colour, the small bar's record/pause/webcam/turn/full), its layer and page panels
+  and rows (drag, rename, delete, visibility, lock, pin, add, smaller, close), the floating webcam (smaller, lens,
+  front/back, avatar, background, turn, both mirrors, close), the QR gallery button, the mini editor's choose bar.
+- **Windows no activity owns:** the drawing toolbar and its arrow are service overlays, which `installEverywhere` never
+  sees: `AnnotationService` now watches both, and its project list. Also watched: the pivot pop-over, the Settings
+  mode pop-up, the search palette.
+- Plain AlertDialog / PopupMenu with text-only rows need nothing (text is its own name; `fill` only copies names).
+- Proof: hover checks ok 0 / ok 0; cloud debug build 48647304936 green. Owed: S Pen / mouse hover on a phone over the drawing
+  toolbar; custom-drawn canvas controls (JoyBrush engine views, held by the JoyBrush lane) and Avatar canvas handles.
+

@@ -10,9 +10,9 @@ meant to keep.
 ## Done when
 - [ ] A parity check: everything the classic Trash screen does (list, restore, restore to Downloads, delete for good,
       auto-empty after N days) is in Recently deleted, phone-proven.
-- [x] The hidden doors (long-press on the Lobby logo, the Classic row) open Recently deleted only (12-10: the Lobby hold already did; the
-      "Classic trash" row in Recently deleted's Options, the last way to `ui/TrashFragment`, is removed. TrashFragment's code is kept
-      until FR1-h. Emulator `trash_screen.sh` run 48651804483).
+- [ ] The hidden doors open Recently deleted only. 12-10: the Lobby hold does (emulator `trash_screen.sh` run 48651804483).
+      The "Classic trash" row in Options was removed, then **restored the same day** (owner rule: the old tool stays selectable
+      beside the reworked one); it goes only after the Note 9 pass is on record and the owner has seen it.
 - [x] `TrashManager` rewritten small with the same files on disk (12-10, see below): a JVM test proves old trash folders and their
       index still restore after the rewrite, and that nothing is deleted early.
 - [ ] Owner answer FR1-h for the classic Trash screen; then it is removed.

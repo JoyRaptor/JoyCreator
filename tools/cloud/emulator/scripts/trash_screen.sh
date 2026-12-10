@@ -1,7 +1,7 @@
 # REB-TRASH screen gaps, on a device. Seeds two old-format Trash recordings (13 B + 9 B) by hand, as trash_store.sh does, then:
 #   1. the hidden door (long-press on the Lobby logo) lands on Recently deleted;
 #   2. the header shows the total size beside the count ("2 items · 22 B");
-#   3. Options has no "Classic trash" row any more (no door left to the classic TrashFragment);
+#   3. Options still offers "Classic trash" (kept until the Note 9 pass is on record and the owner has seen it);
 #   4. a restore to Downloads works (file back with its bytes, its row gone) and Home hears ACTION_FILES_RESTORED.
 # Results: $OUT/result.txt (PASS / FAIL / LOOK lines).
 . "$HERE_LIB/lib_app.sh"
@@ -69,7 +69,7 @@ esac
 tap_text "Select, empty and more" >/dev/null 2>&1
 settle 3; shot options; texts options 40 > "$OUT/options.txt"
 if has "Delete for good after" || has "Use the old Trash code"; then
-    if has "Classic trash"; then say "FAIL Options still offers Classic trash"; else say "PASS Options has no Classic trash row"; fi
+    if has "Classic trash"; then say "PASS Options keeps the Classic trash row (old screen selectable)"; else say "FAIL the Classic trash row is gone"; fi
 else
     say "LOOK the Options sheet did not open (see options.txt)"
 fi

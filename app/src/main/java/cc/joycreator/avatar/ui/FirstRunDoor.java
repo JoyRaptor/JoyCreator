@@ -118,7 +118,7 @@ public final class FirstRunDoor {
             openJoyBrush(a);
         }), cell(dp, false));
         row.addView(door(a, dp, ligature(a, "move_to_inbox", 34, Studio.DRAWER_DIM), a.getString(R.string.avatar_firstrun_pictures),
-                a.getString(R.string.avatar_firstrun_pictures_hover), v -> {
+                a.getString(R.string.avatar_door_pictures_hover), v -> {
                     close(layer);
                     RoomMenu.createSheet(a, room.menu());                    // the room's own doors, exactly as the Menu opens them
                 }), cell(dp, false));

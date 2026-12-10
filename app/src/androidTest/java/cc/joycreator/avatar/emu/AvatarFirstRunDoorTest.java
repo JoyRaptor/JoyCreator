@@ -83,7 +83,7 @@ public class AvatarFirstRunDoorTest {
                         "...Topps comes first, in Perform, ready to play");
                 View layer = layer(a, FirstRunDoor.LAYER_TAG);
                 View jb = byDesc(layer, a.getString(R.string.avatar_door_joybrush_hover));
-                View pics = byDesc(layer, a.getString(R.string.avatar_firstrun_pictures_hover));
+                View pics = byDesc(layer, a.getString(R.string.avatar_door_pictures_hover));
                 View topps = byDesc(layer, a.getString(R.string.avatar_door_topps_hover));
                 View walk = byDesc(layer, a.getString(R.string.avatar_door_walk_hover));
                 View close = byDesc(layer, a.getString(R.string.avatar_door_close_hover));
@@ -129,7 +129,7 @@ public class AvatarFirstRunDoorTest {
                 AvatarRoomActivity a = Emu.resumed(AvatarRoomActivity.class, 60_000);
                 until(() -> FirstRunDoor.showing(a), 10_000);
                 Emu.sleep(900);
-                View pics = byDesc(layer(a, FirstRunDoor.LAYER_TAG), a.getString(R.string.avatar_firstrun_pictures_hover));
+                View pics = byDesc(layer(a, FirstRunDoor.LAYER_TAG), a.getString(R.string.avatar_door_pictures_hover));
                 if (pics != null) Emu.tap(pics);
                 boolean doors = Emu.find(a.getString(R.string.avatar_new_from_psd), 6000) != null
                         && Emu.find(a.getString(R.string.avatar_new_from_pictures), 2000) != null;

@@ -30,6 +30,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
                         com.fadcam.joyfolder.studio.SuppliesFolderCopy.captionStyleDeleted(app, id);
                     }
                 });
+        cc.joycreator.textlab.JoyBrushTextLooks.install();       // JoyBrush's Text tool draws with TextLab's looks
         com.fadcam.streaming.StreamingModeMigration.run(this);
         com.fadcam.ui.trash.TrashSweep.onAppStart(this);         // the Trash rule runs even if nobody opens the Trash
         ProcessLifecycleOwner.get().getLifecycle().addObserver(this);

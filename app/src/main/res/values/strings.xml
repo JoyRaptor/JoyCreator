@@ -1397,6 +1397,8 @@
     <string name="faditor_transitions_fewer_effects">⌃  Fewer effects</string>
     <string name="faditor_clean_audio_label">Clean Audio v2</string>
     <string name="faditor_clean_audio_desc">Denoises, smooths dynamics, and uses two-pass loudness correction with true-peak limiting. Adds extra export time.</string>
+    <string name="export_surround_51">5.1 surround sound</string>
+    <string name="export_surround_51_hint">Writes six-channel 5.1 sound instead of stereo. Stereo sounds play from the front left and right speakers, mono sounds from the centre; 5.1 sounds keep their channels.</string>
     <string name="faditor_transcript">Transcript</string>
     <string name="faditor_captions">Captions</string>
     <string name="faditor_captions_need_transcript">Transcribe this clip first, then add captions</string>

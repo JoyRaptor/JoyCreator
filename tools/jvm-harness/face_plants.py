@@ -41,7 +41,9 @@ PLANTS = [
     ("the screen trails the face (follow error taken at the wrong time)",
      [(F, "double e0 = s[0] - (p - vp * dt)", "double e0 = s[0] - p")]),
     ("no fill-in prediction between tracker frames", [(F, "PREDICT_FRACTION = 1.0;", "PREDICT_FRACTION = 0.0;")]),
-    ("a pass overwrites every lane", [(P, "return lane != null && lanes.contains(lane);", "return true;")]),
+    ("a pass overwrites every lane", [(P, "return lane == null ? others : lanes.contains(lane);", "return true;")]),
+    # FACE1-d (12-09): a part-only pass must not write the names that belong to no lane (breathing, the rig's own drivers)
+    ("a part-only pass also overwrites the breathing", [(P, "return lane == null ? others : lanes.contains(lane);", "return lane == null || lanes.contains(lane);")]),
     ("a pass snaps back at its ends", [(P, "if (d >= FADE_MS) return 0f;", "if (d > 0) return 0f;")]),
     ("lips welded to the jaw", [(M, 'float m = amt((s.amt("jawOpen") - s.amt("mouthClose")) * 1.7f * tun.mouth);',
                                  "float m = jaw;")]),

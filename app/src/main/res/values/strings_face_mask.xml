@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FACE-2: the face mask on the head's card (the pilot's al-mask-screen.js; the owner's design of 11-22). -->
+<resources>
+    <string name="face_mask">Face mask</string>
+    <string name="face_mask_put_on">Put a face mask on</string>
+    <string name="face_mask_hover">A mask of your face laid on each drawing of the head, so your face moves it at every angle. Most of it is guessed for you.</string>
+    <string name="face_mask_note_off">Lay a mask of your face on every drawing of the head: your face then moves it at every angle.</string>
+    <string name="face_mask_note_on">Your face moves the head through its mask.</string>
+    <string name="face_mask_hint">Drag the big handles onto the eyes, nose and mouth ends (or Snap to parts); the rest follows. A point you place stays put.</string>
+    <string name="face_mask_hint_adding">Tap the drawing where your own point goes (a horn tip, an ear).</string>
+    <string name="face_mask_hover_angle">Place the mask on %1$s</string>
+    <string name="face_mask_snap">Snap to parts</string>
+    <string name="face_mask_hover_snap">Put the handles on the parts named Left Eye, Right Eye, Nose, Mouth, Chin, Forehead in this drawing</string>
+    <string name="face_mask_all">Show all points</string>
+    <string name="face_mask_hover_all">Show the small points too, not only the big handles</string>
+    <string name="face_mask_add">Add a point</string>
+    <string name="face_mask_hover_add">Tap the drawing to add a point of your own; it is carried to the other drawings</string>
+    <string name="face_mask_point">Point %1$d</string>
+    <string name="face_mask_follow">Follow the mask</string>
+    <string name="face_mask_hover_follow">Let this point follow the mask again on this drawing</string>
+    <string name="face_mask_hidden">Hidden here</string>
+    <string name="face_mask_hover_hidden">This point is round behind on this drawing: drawn dashed, still steering the turn</string>
+    <string name="face_mask_not_here">Not on this drawing</string>
+    <string name="face_mask_hover_not_here">This point is not on this drawing at all</string>
+    <string name="face_mask_shown">Shown</string>
+    <string name="face_mask_hover_shown">This point shows on this drawing even where the mask guessed it behind</string>
+    <string name="face_mask_remove_point">Remove point</string>
+    <string name="face_mask_hover_remove_point">Take your point off every drawing</string>
+    <string name="face_mask_ok">Looks right</string>
+    <string name="face_mask_hover_ok">Mark this drawing as checked</string>
+    <string name="face_mask_reset">Start this drawing again</string>
+    <string name="face_mask_hover_reset">Every place on this drawing back to the guess</string>
+    <string name="face_mask_take_off">Take the mask off</string>
+    <string name="face_mask_hover_take_off">Remove the face mask from the head (one undo brings it back)</string>
+    <string name="face_mask_no_head">This character has no turning head yet.</string>
+    <string name="face_mask_snapped">%1$d points snapped to named parts</string>
+    <string name="face_mask_none_named">No parts named Left Eye, Nose, Mouth… in this drawing</string>
+    <string name="avatar_step_mask_on">Put the face mask on</string>
+    <string name="avatar_step_mask_place">Place a mask point</string>
+    <string name="avatar_step_mask_add">Add a mask point</string>
+    <string name="avatar_step_mask_follow">Mask point follows</string>
+    <string name="avatar_step_mask_hide">Mask point hidden or shown</string>
+    <string name="avatar_step_mask_remove_point">Remove a mask point</string>
+    <string name="avatar_step_mask_snap">Snap the mask to parts</string>
+    <string name="avatar_step_mask_ok">Looks right</string>
+    <string name="avatar_step_mask_reset">Start a drawing again</string>
+    <string name="avatar_step_mask_off">Take the face mask off</string>
+</resources>

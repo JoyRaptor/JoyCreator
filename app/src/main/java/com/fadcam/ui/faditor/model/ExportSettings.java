@@ -53,6 +53,21 @@ public class ExportSettings {
      */
     private String outputFileName = null;
 
+    /**
+     * "5.1 surround sound" (W1-P019): the export writes 6-channel AAC (FL FR FC LFE BL BR)
+     * instead of stereo. Off by default; the export falls back to stereo on a phone whose
+     * AAC encoder cannot do six channels.
+     */
+    private boolean surround51 = false;
+
+    public boolean isSurround51() {
+        return surround51;
+    }
+
+    public void setSurround51(boolean surround51) {
+        this.surround51 = surround51;
+    }
+
     // ── Getters ──────────────────────────────────────────────────────
 
     public boolean isCleanAudio() {

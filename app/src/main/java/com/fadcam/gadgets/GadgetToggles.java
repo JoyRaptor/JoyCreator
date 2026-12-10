@@ -74,7 +74,7 @@ public final class GadgetToggles {
             show(row, icon, badge, gadget, now);
             String name = c.getString(titleOf(gadget));
             com.fadcam.ui.dialogkit.JoyToast.makeText(c, c.getString(now ? R.string.gadget_toast_on : R.string.gadget_toast_off, name),
-                    Toast.LENGTH_SHORT).show();
+                    android.widget.Toast.LENGTH_SHORT).show();
         });
     }
 

@@ -56,7 +56,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8): built 12-10, Note 9 look left | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-5c | Time-authority edge cases (D9 and D11 done 12-10; E5 blend volume curve left) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5c | Time-authority edge cases (D9, D11 and E5 built 12-10; Note 9 listen left) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5e | Export speed: the one-pass GPU stage ("one tap, fast") | 8 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -536,4 +536,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 W1-P026 character board built (a drawing's other boards become the character's 14 mouth sounds and face buttons; JoyBrushDoorTest 43/0 with two planted faults, PuppetBoardsTest; cloud 45683725d all suites pass but P107's helppick stub): 6 -> 2, -4; FACE2-c poses screens (Poses tab, Adjust turn, rename point, Test with your face; MaskModelTest 35/0, pilot parity 28 edits, AvatarFaceMaskTest 22 steps on the cloud emulator run 48488566664): 3 -> 1 (real-face Note 9 check), -2
 - 2026-12-10 Classic mouths talk in the new Avatar room; job 20's Build a rig opens the new room: built and cloud-built, phone look owed: +1 (W1-P056b). Totals re-added by script.
 - 2026-12-10 JB paint engine (4): W1-P033 batch 3, eight wish-list brushes (Thick paint, Thick dry, Wet bristles rough, Wet paint plus, Rock, Impressionism, Wet textured soft, Shaded; phone queue 108): -1
-- 2026-12-10 HYG5-b desk pass of STATE's inherited "~" rows (front door + files): 19 rows upgraded on code + named tests, Word-level retiming corrected to Word Sync, the two Vosk rows back to 🟡 (not re-proven since the upgrade): -2
+- 2026-12-10 STU-5c E5: the piece of a clip under a transition (and the sound-only pass of a long export) gets the clip's effect cards and voice chain too, through one helper (export/ClipPieceSound); cloud Studio 321/0. Code done; the row stays 1 for its Note 9 listen: -0

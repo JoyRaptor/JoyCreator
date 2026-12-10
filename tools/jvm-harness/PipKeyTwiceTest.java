@@ -72,10 +72,15 @@ public class PipKeyTwiceTest {
         check(baseNow > 0f && Math.abs(g1 - 1f) < 1e-4f, "a 0% first key keeps the PiP's sound (fades up to full)");
 
         // ── Main clip and lane paths keep the level as their base ──
-        String master = em.substring(Math.max(0, em.indexOf("B1.Q: envelope values are MULTIPLIERS")));
-        check(master.startsWith("B1.Q") && master.substring(0, 400).contains("vp.setVolume(clip.getVolumeLevel())"),
-                "main clip sequence: base is the level");
-        check(em.contains("float volume = clip.getVolumeLevel();"), "main clip item: base is the level");
+        // E5 (12-10): the clip body, its transition piece and the sound-only pass all take their volume
+        // from ClipPieceSound, which uses forPiece (its base is checked under "transition pieces" below).
+        String cps = read(base + "export/ClipPieceSound.java");
+        check(cps.contains("VolumeAudioProcessor.forPiece(clip, clipLocalStartMs)"),
+                "main clip sequence: base is the level (ClipPieceSound uses forPiece)");
+        int uses = 0;
+        for (int cpsAt = em.indexOf("ClipPieceSound.addTo("); cpsAt >= 0; cpsAt = em.indexOf("ClipPieceSound.addTo(", cpsAt + 1)) uses++;
+        check(uses == 3 && !em.contains("boolean volumeAdjusted"),
+                "main clip item: base is the level (body, transition piece and sound-only pass use ClipPieceSound, " + uses + ")");
         String lane = read(base + "audio/fx/AudioFxChainFactory.java");
         check(lane.contains("vp.setVolume(clip.getVolumeLevel());") && !lane.contains("vp.setVolume(clip.volumeAt("),
                 "sound lanes: base is the level");

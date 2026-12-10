@@ -39,6 +39,7 @@ import cc.joycreator.joybrush.androidkit.io.JbArchiveException
 import cc.joycreator.joybrush.androidkit.tools.EyedropState
 import cc.joycreator.joybrush.androidkit.tools.Eyedropper
 import cc.joycreator.joybrush.androidkit.tools.FillPenRaster
+import cc.joycreator.joybrush.androidkit.gl.lines.FillLine
 import cc.joycreator.joybrush.androidkit.tools.TapFillRaster
 import cc.joycreator.joybrush.core.select.foldInto
 import cc.joycreator.joybrush.androidkit.tools.FillPenPreviewState
@@ -2963,17 +2964,33 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             }
             val serial=fillSerial
             val guide=fillSymmetry; fillSymmetry=null
+            // DRG-c: with editable lines on, the fill is kept as a line: its pen's own recording (the same samples, smoothing
+            // and zoom the shape below is made from), one record per symmetry copy, in ONE step with the fill's pixels.
+            val fillRecord=lineContacts.firstOrNull()?.let { c -> try { c.capture.finish() } catch (e: Exception) { null } }
+            val fillBrushes=lineContacts.firstOrNull()?.brushes.orEmpty(); val fillAssets=lineContacts.firstOrNull()?.assets.orEmpty()
+            lineContacts=emptyList()
             drawing=false; smoother=null; placer=null; tracker=null
             strokePreset=null; strokeDabber=null; contactColors=null; strokeWatercolour=null; scatterRng=null; strokeErase=false; strokeTuft=null
             boardStrokeWork {
                 try {
-                    val mask=cc.joycreator.joybrush.androidkit.symmetry.SymmetryFill.prepare(samples,amount,zoom,guide) // JBX-22: every copy, one shape
+                    // JBX-22: every copy, one shape
+                    val copies=cc.joycreator.joybrush.androidkit.symmetry.SymmetryFill.copies(samples,guide)
+                    val shapes=copies.map { FillPenRaster.prepare(it,amount,zoom) }
+                    val mask=cc.joycreator.joybrush.androidkit.symmetry.SymmetryFill.join(shapes)
                     if(FillPenRaster.fillsEnough(mask,zoom)) {
                         val ownership=engine.boardDocument?.let { RegionDocumentOps.paintPlans(it,emptyMap())[target] }
                         // An armed Tile board fills the repeat: the shape is folded back into the board rectangle (R50).
                         val tileBoard=engine.tileBoardId?.let { id -> engine.boardDocument?.boards?.firstOrNull { it.id == id } }
                         val shape=if(tileBoard == null) mask else mask.foldInto(tileBoard.rect)
                         val changes=FillPenRaster.plan(shape,argb,opacity,mode,ownership) { engine.readTile(target,it) }
+                        // A tile board never gets here with a line (LineAdmission); copies that overlap stay pixels, since
+                        // separate lines would paint their shared pixels twice (the pixel fill paints them once).
+                        val overlap=fillRecord != null && FillLine.overlap(shapes)
+                        if(overlap) post { onNotice?.invoke("These fill copies overlap, so they were kept as pixels, not editable lines.") }
+                        val lines=if(fillRecord == null || tileBoard != null || overlap) emptyList()
+                            else FillLine.records(fillRecord,copies) { newLineName("ln") }
+                        // A line its brush pictures cannot keep is not worth losing the fill over: it stays pixels.
+                        try { engine.setPendingLines(lines,fillBrushes,fillAssets) } catch (e: Exception) { noteBenchError("fill line", e); engine.setPendingLines(emptyList()) }
                         engine.replaceTiles(target,changes,wrappedBoardId=tileBoard?.id,fill=FillRequest(shape,argb,opacity,mode))
                         if(changes.isNotEmpty()) reportHistory() else post { onRefused?.invoke(FillPenRaster.NOTHING_TO_FILL) }
                     } else post { onRefused?.invoke(FillPenRaster.TOO_SMALL) }

@@ -10,7 +10,10 @@ Owner, 12-04, from his Note 20: (1) the Fill brush and every Unibrush brush shou
 ## Done when
 - [x] Every Unibrush brush (22 built-in modes and his own Unibrush copies) starts as editable lines; a switch he
       already touched keeps his choice (`BrushLinePreferences`, test `everyUnibrushBrushStartsAsLinesAndHisOwnSwitchStillWins`).
-- [ ] Fill pen as lines: **cannot yet** (engine work, below). Stays pixels with no switch, as today.
+- [ ] Fill pen as lines (DRG-c): **built 12-10, landed e70c54a43.** With editable lines on (the shipped Fill pen starts
+      that way) a fill is kept as a line, redrawn as the canvas's own pixel fill (`FillLineTest`), one line per mirror copy
+      in one undo step, selected by a tap inside (`FillInkLineTest`). Overlapping mirror copies and tile boards stay pixels
+      and say so. Not yet tried on a device: bend, rebrush to a stamp, stroke eraser on a fill line. Note 9 queue 88 owed.
 - [x] Brush button: drag up/down = size, live, with the size readout (ring + px) and a hint line; sideways past 48 dp =
       the size snaps back and the drag is the eyedropper (its ring shows old/new colour; lift on the drawing takes it);
       back inside 36 dp = the pick is dropped and it is the size scrubber again from the original size. Tap and hold

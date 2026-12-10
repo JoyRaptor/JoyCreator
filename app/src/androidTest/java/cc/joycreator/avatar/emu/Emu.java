@@ -130,6 +130,8 @@ final class Emu {
 
     /** A real finger tap at the middle of a view, through the input system (no idle wait: the room animates forever). */
     static void tap(View v) {
+        // a button the test looked for and did not find is a clean failure, not a crash inside the wait below
+        org.junit.Assert.assertNotNull("a button the test looked for is not on the screen (see the step before this in the log)", v);
         untilTouchable(v, 15_000);
         int[] at = new int[2];
         ins().runOnMainSync(() -> v.getLocationOnScreen(at));

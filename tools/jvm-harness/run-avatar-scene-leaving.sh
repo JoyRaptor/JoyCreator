@@ -14,6 +14,8 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/cc/joycreator/avatar/file/CharacterFile.java \
   app/src/main/java/cc/joycreator/avatar/file/FormatCheck.java \
   app/src/main/java/cc/joycreator/avatar/perform/Take.java \
+  app/src/main/java/cc/joycreator/avatar/perform/PoseKeys.java \
+  app/src/main/java/cc/joycreator/avatar/perform/Moods.java \
   app/src/main/java/cc/joycreator/avatar/perform/TakeVoiceFile.java app/src/main/java/cc/joycreator/avatar/perform/TakeVoice.java \
   app/src/main/java/cc/joycreator/avatar/perform/Wav.java app/src/main/java/cc/joycreator/avatar/perform/B64.java \
   app/src/main/java/cc/joycreator/avatar/perform/VoiceCapture.java \

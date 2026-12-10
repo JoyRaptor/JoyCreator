@@ -1,5 +1,6 @@
 package cc.joycreator.avatar.studio;
 
+import cc.joycreator.avatar.perform.PoseKeys;
 import cc.joycreator.avatar.perform.Take;
 
 import java.util.ArrayList;
@@ -41,6 +42,9 @@ public final class TakeClock {
             Object v = valueAt(e.getValue(), f);
             if (v != null) out.put(e.getKey(), v);
         }
+        // AVA-j: the poses dropped on the take, at the frame's own time; nothing here eases a stance from its button, so a stance key
+        // writes its stance's level itself (melting over the stance's time)
+        PoseKeys.apply(t.keys, f / (double) (t.fps > 0 ? t.fps : Take.FPS), out, java.util.Collections.<String>emptyList(), true);
         return out;
     }
 
@@ -67,6 +71,7 @@ public final class TakeClock {
             else if (!lane.isEmpty()) cut.add(lane.get(lane.size() - 1));   // it was holding its last value: keep holding it
             o.ch.put(e.getKey(), cut);
         }
+        PoseKeys.sliceFrom(t.keys, from / (double) o.fps, o.keys);   // (the right half's diamonds stay where they were on the picture)
         return o;
     }
 

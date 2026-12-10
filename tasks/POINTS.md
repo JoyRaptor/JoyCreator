@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 720 points**
+**Total open: 715 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 181 |
 | VisLab | 12 |
 | TextLab | 22 |
-| Avatar/puppets/SpriteLab | 52 |
+| Avatar/puppets/SpriteLab | 47 |
 | Joybot | 59 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 88 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 54 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 133 |
-| **Total** | **720** |
+| **Total** | **715** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 635.
@@ -170,7 +170,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | TextLab looks on headings, VisLab look backgrounds | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (52)
+## Avatar/puppets/SpriteLab (47)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -179,9 +179,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-d | Phone look at Add another angle by picture on the body card (built 12-10, BodyViewsTest; chips and picker not seen on a screen) | 2 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-e | Path tabs with the chair in a scene: built 12-10 (scene tab + the thing taken, tap backs out; emulator only), phone look owed; the character's parts after it (Meadow > Topps > Head) need a dive into a character in a scene, not built | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-h | Video with a key colour, phone run | 2 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
-| AVA-i | First-run door (owner 12-10: Topps first; three vertical cards Draw it in JoyBrush / Bring pictures or a PSD / Play with Topps) and Joybot's guided path (body, face, colours, stop any time) | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-i2 | A small starter set of bodies and faces for the guided path (art, Fable specialist or the owner's drawings; plus the picker Joybot shows) | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
-| AVA-j | Pose keys (owner 12-10: chips beside Record + a thin diamond line inline in the take card) and saved looks (the menu shelf, collapsed on the stage with a caret) | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-j2 | A saved look's card picture shows its layers and drawings but not its colour-set buttons (Coral): the card thumbnailer has no colour-set pass, which every character card shares | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-i3 | Joybot's walk-through colours keep every turned picture in the file after an undo or another colour (Topps: 147 pictures, about 2.8 MB): drop the unused ones at save | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-ij-ph | Phone looks at the first-run door, the walk-through, pose keys and saved looks (built 12-10, emulator only) | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-u | The Menu's built-in Topps card is blank right after the room opens (seen on the emulator 12-10): menu card pictures are drawn on the shared file queue, behind the room's own loading; give them their own thread as the first-run door's are | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-k | Send one part to JoyBrush and back (owner's idea). **12-10:** JoyBrush half landed (PartReturn, "Back to Avatar" row); the Avatar receiver is left | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker; Avatar half built 12-10, cloud-proven, branch claude/ava-k-avatar-half-20261210; points stay until the JoyBrush half and a Note 9 round trip |
 | AVA-l | Clipping layers from a PSD: phone check | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-m | One versioned rig through Studio import, save/reopen, preview, export on a device | 2 | [AVA-1A](jobs/AVA-1A_avatar_round10_review.md) | worker |
@@ -644,3 +646,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 VL-c V3 and V4 on the Note 9: one video at 1x and 2x settles on 3 decoders in 300 frames (old reader 58 rebuilds in 60, queue 78r2); a sprite at 1.5x/0.7x/per beat/per kick shows the export's frame after 80 seeks, 0 mismatches, planted old clock 57-74 (queue 79); V1 was re-proved 12-09: -2
 - 2026-12-10 FR1-lens Capture lens row asked by the owner (shared with Remote): +2
 - 2026-12-10 FR1-lens2 physical-lens opening in the recorder engine (Remote rebuild follow-up): +3
+- 2026-12-10 AVA-i first-run door + Joybot's walk-through and AVA-j pose keys + saved looks landed, emulator-proven with planted faults: -10; new AVA-j2 look cards without colour sets (+2), AVA-i3 unused walk-through pictures (+1), AVA-ij-ph phone looks (+1), AVA-u blank built-in Topps card in the Menu (+1)

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AVA-i (owner 12-10, door C + path B): the room's first-run door (cc.joycreator.avatar.ui.FirstRunDoor) and Joybot's walk-through
+     (cc.joycreator.avatar.ui.GuidedWalkView). -->
+<resources>
+    <!-- the hero card over Topps on the first visit -->
+    <string name="avatar_door_title">Make one of your own</string>
+    <string name="avatar_door_sub">Topps is ready to play. When you want your own character, start here.</string>
+    <string name="avatar_door_close_hover">Close: keep playing with Topps</string>
+    <string name="avatar_door_joybrush">Draw it in JoyBrush</string>
+    <string name="avatar_door_joybrush_hover">Draw it in JoyBrush: a new drawing opens; pin it there and send it to Avatar Studio</string>
+    <string name="avatar_firstrun_pictures">Bring pictures or a PSD</string>
+    <string name="avatar_door_pictures_hover">Bring pictures or a PSD: separate pictures, a layered file, a sheet or one whole drawing</string>
+    <string name="avatar_door_topps">Play with Topps</string>
+    <string name="avatar_door_topps_hover">Play with Topps: close this and play with him</string>
+    <string name="avatar_door_walk">Not sure? Joybot can walk you through it</string>
+    <string name="avatar_door_walk_hover">Joybot walks you through it: a body, then a face, then colours</string>
+    <string name="avatar_door_no_drawing">JoyBrush could not make a new drawing here.</string>
+
+    <!-- Joybot's walk-through: one question at a time, stop any time -->
+    <string name="avatar_walk_body_ask">First, a body. Which one?</string>
+    <string name="avatar_walk_face_ask">Now a face for it.</string>
+    <string name="avatar_walk_colours_ask">Last, its colours.</string>
+    <string name="avatar_walk_done">Done. It already moves: play with it, or change anything in Set up.</string>
+    <string name="avatar_walk_working">Mixing the paint…</string>
+    <string name="avatar_walk_note">One Undo takes each pick back.</string>
+    <string name="avatar_walk_step_body">Body</string>
+    <string name="avatar_walk_step_face">Face</string>
+    <string name="avatar_walk_step_colours">Colours</string>
+    <string name="avatar_walk_step_hover">The walk-through: body, then face, then colours</string>
+    <string name="avatar_walk_keep">Keep this one</string>
+    <string name="avatar_walk_keep_hover">Keep this one: on to the next question with no change</string>
+    <string name="avatar_walk_stop">Stop here</string>
+    <string name="avatar_walk_stop_hover">Stop here: your character stays as it is now, and it moves</string>
+    <string name="avatar_walk_close">Close</string>
+    <string name="avatar_walk_close_hover">Close Joybot\'s walk-through</string>
+    <string name="avatar_walk_pick_hover">%1$s: use this one (one Undo takes it back)</string>
+    <string name="avatar_walk_failed">That one did not go on. Try another.</string>
+    <string name="avatar_walk_name">My character</string>
+    <string name="avatar_step_walk_body">Body: %1$s</string>
+    <string name="avatar_step_walk_face">Face: %1$s</string>
+    <string name="avatar_step_walk_colours">Colours: %1$s</string>
+
+    <!-- the starter set's names (StarterSet ids; AVA-i2 adds the proper starter art) -->
+    <string name="avatar_starter_topps">Topps</string>
+    <string name="avatar_starter_pip">Pip</string>
+    <string name="avatar_starter_topps_face">Topps’s face</string>
+    <string name="avatar_starter_pip_face">Pip’s face</string>
+    <string name="avatar_starter_as_drawn">As drawn</string>
+    <string name="avatar_starter_sunny">Sunny</string>
+    <string name="avatar_starter_moss">Moss</string>
+    <string name="avatar_starter_sea">Sea</string>
+    <string name="avatar_starter_plum">Plum</string>
+</resources>

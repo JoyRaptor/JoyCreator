@@ -11,6 +11,8 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 javac -nowarn -encoding UTF-8 -d "$OUT" \
   $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java') \
   app/src/main/java/cc/joycreator/avatar/perform/Take.java \
+  app/src/main/java/cc/joycreator/avatar/perform/PoseKeys.java \
+  app/src/main/java/cc/joycreator/avatar/perform/Moods.java \
   app/src/main/java/cc/joycreator/avatar/studio/TakeClock.java \
   app/src/main/java/cc/joycreator/avatar/studio/Acting.java \
   app/src/main/java/cc/joycreator/avatar/studio/AutoLips.java \

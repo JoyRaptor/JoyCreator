@@ -755,11 +755,11 @@ public class PuppetOverlayView extends View {
                 // so a bone looked for only on MOVE could never be picked by a tap (ANI-a 12-10).
                 // Empty art with a placement tool armed: drop one on the UP, not here, so a
                 // scroll that happens to start on the picture does not leave a pin behind.
-                boolean grab = host.tool() == PuppetDrawerTool.GRAB;
-                int hb = grab ? boneAt(rig, x, y) : -1;
-                switch (PuppetDownRoute.decide(hit, grab, hb, toolPlaces(host.tool()), onPicture(x, y))) {
+                boolean grabDown = host.tool() == PuppetDrawerTool.GRAB;
+                int boneDown = grabDown ? boneAt(rig, x, y) : -1;
+                switch (PuppetDownRoute.decide(hit, grabDown, boneDown, toolPlaces(host.tool()), onPicture(x, y))) {
                     case BONE:
-                        selectBone(rig, hb);
+                        selectBone(rig, boneDown);
                         return true;
                     case PLACE_ON_UP:
                         return true;

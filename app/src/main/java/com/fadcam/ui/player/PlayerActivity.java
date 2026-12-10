@@ -93,6 +93,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
         @Override public void onPlaybackStateChanged(int state) {
             if (state == Player.STATE_ENDED) {
+                FLog.i(TAG, "reached the end: remembers the top");
                 savePosition(0L);
                 showControls(false);
             }
@@ -519,6 +520,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         main.removeCallbacks(saver);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (player != null) {
+            FLog.i(TAG, "leaving at " + player.getCurrentPosition() + " ms (playing " + player.isPlaying() + ")");
             savePosition(player.getCurrentPosition());
             if (!video.handOffToScreenOff() && !chat.isOpen()) player.pause();
         }

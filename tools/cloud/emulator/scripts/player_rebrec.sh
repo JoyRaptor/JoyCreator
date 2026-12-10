@@ -165,6 +165,7 @@ case "$(front)" in *ChatAssistantActivity*) key 4; settle 2 ;; esac
 settle 4
 key 4; settle 3
 case "$(front)" in *ui.player.PlayerActivity*) say "FAIL Back did not close the player" ;; *) say "PASS Back closes the player" ;; esac
+adb logcat -d -s PlayerActivity:* PlayerHolder:I 2>/dev/null | grep -v "Seeked to" | tail -25 | sed "s/^/before reopening: /"
 adb logcat -c
 open_player 1
 shot player_resume

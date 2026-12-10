@@ -234,8 +234,9 @@ class SymmetryLane private constructor(
             colors: cc.joycreator.joybrush.core.brush.StrokeColors? = null,
             sampled: cc.joycreator.joybrush.core.brush.SampledTipSet? = null,
             stabilizer: cc.joycreator.joybrush.core.input.StabilizerSpec? = null,
+            dual: cc.joycreator.joybrush.core.brush.DualMask? = null,
         ): SymmetryLane {
-            val dabber = BrushDabber(preset, seed, colors, sampled, frame = frame)
+            val dabber = BrushDabber(preset, seed, colors, sampled, dual, frame = frame)
             val placer = DabPlacer(spacing = dabber.spacing, look = dabber::look)
             return SymmetryLane(
                 copy = copy,

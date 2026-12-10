@@ -169,6 +169,10 @@ object Sticks {
         "2B" to Stick(0.17, 0.6, 3.0, 6.0, 0.8, 0.5, 0.07),
         "6B" to Stick(0.2, 0.7, 3.5, 7.0, 0.9, 0.8, 0.03),
         "Woodless 8B" to Stick(0.3, 1.2, 6.0, 24.0, 2.0, 0.95, 0.006),
+        // The owner's wish list (P033, 12-09; Krita's "charcoal pencil medium" and "thin"): soft, very dark charcoal in a
+        // pencil, one blended footprint, so tilting it gives broad edge shading from the side. Twins of stick.js.
+        "Charcoal pencil" to Stick(0.28, 0.9, 4.5, 14.0, 1.4, 0.92, 0.003, blend = 1.0, build = 1.4),
+        "Charcoal pencil thin" to Stick(0.14, 0.45, 3.0, 9.0, 0.9, 0.9, 0.004, blend = 1.0, build = 1.2),
     )
 }
 

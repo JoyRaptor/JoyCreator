@@ -212,8 +212,8 @@ public final class StageView extends View {
     private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG), dotText = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public void setLandmarks(LandmarkLayer layer) {
+        if (layer != marks) dragging = null;                            // (the same layer set again, as a pick's refresh does, keeps the finger's drag)
         marks = layer;
-        dragging = null;
         invalidate();
     }
 

@@ -852,15 +852,25 @@ class MediaCanvas(
      * (the first stroke then says why, as before).
      */
     fun prewarmStep(): Boolean {
-        if (engine != null || unsupported != null) return false
-        val atlas = MediaAtlasGl.enabled
-        warm?.let { if (it.atlasMode != atlas || it.coarseWater != MediaLayerEngine.coarseWaterDefault) { it.releasePrograms(); warm = null } }
+        if (unsupported != null) return false
+        if (engine == null) {
+            val atlas = MediaAtlasGl.enabled
+            warm?.let { if (it.atlasMode != atlas || it.coarseWater != MediaLayerEngine.coarseWaterDefault) { it.releasePrograms(); warm = null } }
+            val more = try {
+                val e = warm ?: MediaLayerEngine(shaders, atlasMode = atlas).also { warm = it }
+                e.compileNext()
+            } catch (x: RuntimeException) {
+                warm?.releasePrograms(); warm = null
+                android.util.Log.w("JoyBrushMedia", "prewarm stopped: ${x.message}")
+                return false
+            }
+            if (more) return true
+        }
+        // Then the wet sheet's own programs (MED-d: the first wash of a session waited 1.26 s for them on the Note 9).
         return try {
-            val e = warm ?: MediaLayerEngine(shaders, atlasMode = atlas).also { warm = it }
-            e.compileNext()
+            (sheet ?: WetSheet(paint, shaders).also { sheet = it; it.ownLongCells = sheetLongCells }).prewarmStep()
         } catch (x: RuntimeException) {
-            warm?.releasePrograms(); warm = null
-            android.util.Log.w("JoyBrushMedia", "prewarm stopped: ${x.message}")
+            android.util.Log.w("JoyBrushMedia", "sheet prewarm stopped: ${x.message}")
             false
         }
     }

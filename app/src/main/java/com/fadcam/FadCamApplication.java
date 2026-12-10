@@ -17,6 +17,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         com.fadcam.ui.lobby.arrival.DialogFlight.install();      // Joybot flies out of his button into big pop-ups
         com.fadcam.ui.dialogkit.JoyBrushPopups.install();        // JoyBrush's messages and questions draw through the kit
         com.fadcam.ui.dialogkit.KitSheet.install(this);          // every slide-up sheet wears the kit's card
+        cc.joycreator.textlab.JoyBrushTextLooks.install();       // JoyBrush's Text tool draws with TextLab's looks
         com.fadcam.streaming.StreamingModeMigration.run(this);
         com.fadcam.ui.trash.TrashSweep.onAppStart(this);         // the Trash rule runs even if nobody opens the Trash
         ProcessLifecycleOwner.get().getLifecycle().addObserver(this);

@@ -547,9 +547,13 @@ class CanvasSelectionHost(
         }
     }
 
-    /** G9 Paste: the copied paint onto the active layer, at its own place moved by [h] (ONE step); null = refused. */
-    fun pastePaint(h: Homography): cc.joycreator.joybrush.androidkit.select.PaintLift? {
-        val clip = PaintClipboard.clip ?: return null
+    /**
+     * G9 Paste: the copied paint onto the active layer, at its own place moved by [h] (ONE step); null = refused.
+     * [from] is the clipboard's paint unless a caller brings its own (JB-TEXT: lettering from TextLab).
+     */
+    fun pastePaint(h: Homography, from: cc.joycreator.joybrush.androidkit.select.PaintClip? = PaintClipboard.clip):
+        cc.joycreator.joybrush.androidkit.select.PaintLift? {
+        val clip = from ?: return null
         var said = false
         val lift = canvas.pastePaint(clip, h) { why -> paintRefused(why); said = true }
         if (lift == null || said) { if (!said) ui.say(PAINT_CANT); return null }

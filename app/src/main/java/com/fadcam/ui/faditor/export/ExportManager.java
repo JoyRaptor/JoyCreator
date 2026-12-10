@@ -6164,6 +6164,34 @@ public class ExportManager {
      * never where or when it appears. Empty {@code blendSlots} (every project that never picked a
      * blend) returns at once and adds nothing.</p>
      */
+    /**
+     * STU-7g (12-10): each visualizer in its lane on the true-order route, drawn as the plain route
+     * draws it (one overlay holding just its slot, mixed by its own blend), from this clip's slots;
+     * null for a visualizer with no slot on this clip, which the plain route does not draw either.
+     */
+    private java.util.function.Function<WaveformOverlayInstance, androidx.media3.effect.GlEffect> laneVisualizers(
+            @NonNull FaditorProject project, @NonNull Clip clip, long timelineCursorMs, int overlayW, int overlayH,
+            long overlayOffsetMs, long pieceClipStartMs,
+            @NonNull List<CompositeExportOverlay.WaveformSlot> plainSlots,
+            @NonNull List<CompositeExportOverlay.WaveformSlot> blendSlots) {
+        List<CompositeExportOverlay.WaveformSlot> slots = new ArrayList<>(plainSlots);
+        slots.addAll(blendSlots);
+        return wf -> {
+            for (CompositeExportOverlay.WaveformSlot slot : slots) {
+                if (slot.instance != wf) continue;
+                CompositeExportOverlay one = new CompositeExportOverlay(
+                        context, timelineCursorMs, clip, overlayW, overlayH,
+                        Collections.emptyList(), Collections.singletonList(slot),
+                        Collections.emptyList(), Collections.emptyList(),
+                        project.getSpriteSheets(), project.getAvatarRigs(),
+                        project.getTimeline().getTotalDurationMs(), overlayOffsetMs, pieceClipStartMs, false);
+                one.setCaptionsViaGl(true);
+                return new VisualizerBlendGlEffect(one, wf.getOverlayBlendMode());
+            }
+            return null;
+        };
+    }
+
     private void addVisualizerBlendEffects(
             @NonNull List<Effect> out,
             @NonNull List<CompositeExportOverlay.WaveformSlot> blendSlots,
@@ -7633,7 +7661,8 @@ public class ExportManager {
                     long offset = editorTimeOffsetForChunk(timeline, clip, timelineCursorMs);
                     var candidate = LaneCompositeGlEffect.create(context, lanePlan,
                             timeline.getTotalDurationMs(), offset, timelineCursorMs, shutterPieceDurationMs,
-                            overlayH, project.getSpriteSheets());
+                            overlayH, project.getSpriteSheets(), laneVisualizers(project, clip, timelineCursorMs,
+                                    overlayW, overlayH, offset, pieceClipStartMs, clipWaveformSlots, clipBlendSlots));
                     if (candidate.effect() != null) {
                         videoEffects.add(candidate.effect());
                         if (hasAnyVisibleCaptionBinding(clip) || audioCaptionOverlaps) {

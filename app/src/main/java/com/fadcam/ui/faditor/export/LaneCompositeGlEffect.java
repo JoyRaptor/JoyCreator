@@ -58,6 +58,21 @@ final class LaneCompositeGlEffect implements GlEffect {
     static Candidate create(Context context, LanePlan plan, long totalDurationMs, long editorOffsetMs,
                             long pieceStartMs, long motionDurationMs, int frameHeight,
                             List<SpriteSheet> sheets) {
+        return create(context, plan, totalDurationMs, editorOffsetMs, pieceStartMs, motionDurationMs,
+                frameHeight, sheets, null);
+    }
+
+    /**
+     * @param visualizers STU-7g (12-10): one visualizer's own full-frame pass on this piece, drawn by
+     *                    the same overlay and blend program the plain route uses; null from it means
+     *                    the visualizer is not drawn on this piece (its audio is elsewhere), as on the
+     *                    plain route. A null factory keeps visualizers on the old order.
+     */
+    static Candidate create(Context context, LanePlan plan, long totalDurationMs, long editorOffsetMs,
+                            long pieceStartMs, long motionDurationMs, int frameHeight,
+                            List<SpriteSheet> sheets,
+                            @Nullable java.util.function.Function<com.fadcam.ui.faditor.model.WaveformOverlayInstance,
+                                    GlEffect> visualizers) {
         var bindings = new ArrayList<Binding>();
         ExactScope exactScope = null;
         boolean replayablePrefix = true;
@@ -109,6 +124,16 @@ final class LaneCompositeGlEffect implements GlEffect {
                             totalDurationMs, editorOffsetMs, pieceStartMs, motionDurationMs, true);
                     bindings.add(new Binding(entry.kind.name() + ":" + entry.id, c -> effect.toGlShaderProgram(c, false),
                             sprite::isVisibleAt));
+                }
+                case VISUALIZER -> {
+                    replayablePrefix = false;
+                    var wf = entry.item.getWaveform();
+                    if (wf == null || visualizers == null) return new Candidate(null, "waveforms");
+                    if (wf.isHidden()) continue;
+                    GlEffect effect = visualizers.apply(wf);
+                    if (effect == null) continue;
+                    bindings.add(new Binding(entry.kind.name() + ":" + entry.id, c -> effect.toGlShaderProgram(c, false),
+                            editorMs -> editorMs >= wf.getStartMs() && editorMs <= wf.getEndMs()));
                 }
                 case PIP -> {
                     replayablePrefix = false;

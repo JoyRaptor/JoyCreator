@@ -1273,8 +1273,21 @@ public final class FxLivePreviewController {
         var rungs = new ArrayList<FxPreviewTextureView.Rung>();
         var ownedImages = new java.util.HashSet<String>();
         var ownedSprites = new java.util.HashSet<String>();
+        var ownedViz = new java.util.HashSet<String>();
         var clock = host.motionBlurEnabled() ? motionClock.anchor() : null;
         for (LanePlan.Entry entry : plan.entries()) {
+            if (entry.kind == LanePlan.Kind.VISUALIZER) {
+                // STU-7g (12-10): a visualizer in its lane. The visualizer view keeps its latest frame
+                // for the chain instead of painting it (R11's hand-over, for every blend); before its
+                // first frame it is owned and draws nothing, never twice.
+                var wf = entry.item.getWaveform();
+                if (wf == null) return null;
+                if (wf.isHidden() || playheadMs < wf.getStartMs() || playheadMs > wf.getEndMs()) continue;
+                ownedViz.add(wf.getId());
+                var vizPip = host.visualizerPipFor(wf, size[0], size[1], playheadMs);
+                if (vizPip != null) rungs.add(FxPreviewTextureView.Rung.pip(vizPip));
+                continue;
+            }
             if (entry.kind == LanePlan.Kind.ADJUSTMENT) {
                 Integer index = layerIndex.get(entry.item.getAdjustment());
                 if (index != null) rungs.add(FxPreviewTextureView.Rung.layer(index));
@@ -1321,7 +1334,7 @@ public final class FxLivePreviewController {
         }
         host.onGlOwnedImages(ownedImages);
         publishPlannedGlSprites(ownedSprites);
-        host.onGlOwnedVisualizers(java.util.Collections.emptySet());
+        host.onGlOwnedVisualizers(ownedViz);
         return new FxPreviewTextureView.CompositePlan(layers, rungs, spineLayerIndex);
     }
 

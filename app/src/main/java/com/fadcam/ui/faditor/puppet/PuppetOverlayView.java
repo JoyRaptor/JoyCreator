@@ -750,9 +750,22 @@ public class PuppetOverlayView extends View {
                     invalidate();
                     return true;
                 }
+                // NO PIN. With Grab, a bone's shaft is the next thing worth hitting, and it has to
+                // be claimed HERE: a view that says no to the DOWN never sees the MOVE or the UP,
+                // so a bone looked for only on MOVE could never be picked by a tap (ANI-a 12-10).
                 // Empty art with a placement tool armed: drop one on the UP, not here, so a
                 // scroll that happens to start on the picture does not leave a pin behind.
-                return toolPlaces(host.tool()) && onPicture(x, y);
+                boolean grab = host.tool() == PuppetDrawerTool.GRAB;
+                int hb = grab ? boneAt(rig, x, y) : -1;
+                switch (PuppetDownRoute.decide(hit, grab, hb, toolPlaces(host.tool()), onPicture(x, y))) {
+                    case BONE:
+                        selectBone(rig, hb);
+                        return true;
+                    case PLACE_ON_UP:
+                        return true;
+                    default:
+                        return false;
+                }
 
             case MotionEvent.ACTION_MOVE:
                 if (Math.hypot(x - downX, y - downY) > DRAG_SLOP * d) moved = true;
@@ -791,15 +804,11 @@ public class PuppetOverlayView extends View {
                 // NO PIN. A bone’s shaft is the next thing worth hitting: a bone is a thing you
                 // can select, and until now there was no way to reach one — so every control the
                 // drawer holds for a bone was unreachable, which is why none of them existed.
+                // (A tap is now claimed on the DOWN; this still picks a bone a drag slides onto.)
                 if (host.tool() == PuppetDrawerTool.GRAB) {
                     int hb = boneAt(rig, x, y);
                     if (hb >= 0) {
-                        host.setSelectedBone(hb);
-                        PuppetRig.Bone hbb = rig.bone(hb);
-                        host.say(rig.pin(hbb.rootPin).name + " \u2192 "
-                                + rig.pin(hbb.tipPin).name);
-                        host.onRigChanged();
-                        invalidate();
+                        selectBone(rig, hb);
                         return true;
                     }
                 }
@@ -1056,12 +1065,16 @@ public class PuppetOverlayView extends View {
 
     private static float pointToSegment(float px, float py,
                                         float ax, float ay, float bx, float by) {
-        float vx = bx - ax, vy = by - ay;
-        float len2 = vx * vx + vy * vy;
-        if (len2 < 1e-6f) return (float) Math.hypot(px - ax, py - ay);
-        float t = ((px - ax) * vx + (py - ay) * vy) / len2;
-        t = t < 0f ? 0f : (t > 1f ? 1f : t);
-        return (float) Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+        return PuppetDownRoute.pointToSegment(px, py, ax, ay, bx, by);
+    }
+
+    /** Select a bone and name it ("Hip → Chest"); shared by the tap (DOWN) and a drag onto it. */
+    private void selectBone(@NonNull PuppetRig rig, int hb) {
+        host.setSelectedBone(hb);
+        PuppetRig.Bone b = rig.bone(hb);
+        host.say(rig.pin(b.rootPin).name + " → " + rig.pin(b.tipPin).name);
+        host.onRigChanged();
+        invalidate();
     }
 
     private static boolean toolPlaces(@NonNull PuppetDrawerTool t) {

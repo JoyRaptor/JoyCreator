@@ -6169,7 +6169,7 @@ public class ExportManager {
      * draws it (one overlay holding just its slot, mixed by its own blend), from this clip's slots;
      * null for a visualizer with no slot on this clip, which the plain route does not draw either.
      */
-    private java.util.function.Function<WaveformOverlayInstance, androidx.media3.effect.GlEffect> laneVisualizers(
+    private java.util.function.Function<WaveformOverlayInstance, VisualizerBlendGlEffect> laneVisualizers(
             @NonNull FaditorProject project, @NonNull Clip clip, long timelineCursorMs, int overlayW, int overlayH,
             long overlayOffsetMs, long pieceClipStartMs,
             @NonNull List<CompositeExportOverlay.WaveformSlot> plainSlots,

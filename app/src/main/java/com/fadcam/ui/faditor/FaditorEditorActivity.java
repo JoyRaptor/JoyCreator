@@ -42652,6 +42652,29 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         // The Kit's section label, in drawer ink: screen INK_FAINT on the see-through drawer
         // was the 1.09:1 case (drawer audit 2026-09-24, E12).
+        // P017: save this box's whole look (colour, font, outline, glow, shadow, plate...) and put
+        // it on any other text. Applying re-opens the drawer: drawer.show closes this session
+        // first, so the change lands as this visit's one undo step and every control re-reads.
+        if (!item.isTimer()) {
+            box.addView(com.fadcam.ui.faditor.tools.PresetRow.build(this, "textlook",
+                    new com.fadcam.ui.faditor.tools.PresetRow.Tool() {
+                        @NonNull @Override public com.google.gson.JsonObject capture() {
+                            return com.fadcam.ui.faditor.undo.TextBoxLook.of(item).toJson();
+                        }
+                        @Override public boolean apply(@NonNull com.google.gson.JsonObject s,
+                                                       @NonNull String name) {
+                            com.fadcam.ui.faditor.undo.TextBoxLook look =
+                                    com.fadcam.ui.faditor.undo.TextBoxLook.fromJson(s);
+                            if (look == null) return false;
+                            look.applyTo(item);
+                            refreshOverlayPreview();
+                            scheduleAutoSave();
+                            showTextOverlayEditor(item, false);
+                            return true;
+                        }
+                    }, () -> showTextOverlayEditor(item, false)));
+        }
+
         box.addView(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.sectionLabel(this,
                 getString(R.string.faditor_text_decor_section)));
 

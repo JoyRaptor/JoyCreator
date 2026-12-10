@@ -164,8 +164,7 @@ public final class LanePlan {
         return sprite != null && !sprite.isLinked() && !sprite.hasAvatarPerformance()
                 && (!sprite.wantsGl()
                 || AuthoredSpriteMeshExposure.supportsDirectMesh(sprite))
-                && !sprite.hasCornerPin()
-                && sprite.getFrameTrack().keys().stream().noneMatch(key -> key.presetId != null);
+                && !sprite.hasCornerPin();   // frame presets: both hosts resolve the cell (STU-7g, 12-10)
     }
 
     private static int surfaceRank(Kind kind) {

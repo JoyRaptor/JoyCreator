@@ -59,6 +59,7 @@ public final class JoybotShowOff {
         bot.postDelayed(() -> {
             if (!bot.isAttachedToWindow() || !bot.isShown() || bot.tossed()) return;
             JoybotMilestones.Store s = store(bot.getContext());
+            if (s == null) return;
             String key = JoybotMilestones.take(s);
             if (key != null && !play(bot, key)) JoybotMilestones.putBack(s, key);     // could not: keep it waiting
         }, AFTER_LANDING_MS);
@@ -103,6 +104,6 @@ public final class JoybotShowOff {
         return c.getString(R.string.joybot_showoff_taps);
     }
 
-    @NonNull
+    @Nullable
     private static JoybotMilestones.Store store(@NonNull Context c) { return JoybotFirsts.store(c); }
 }

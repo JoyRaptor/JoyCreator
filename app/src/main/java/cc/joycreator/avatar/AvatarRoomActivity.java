@@ -411,6 +411,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             }
 
             @Override
+            public void selectionChanged() {
+                paintTopName();                                      // (the path tabs: the scene, then what is taken)
+            }
+
+            @Override
             public void historyChanged() {
                 paintUndo();
                 paintTopName();                                      // (a scene renamed: its name in the bar and the panel)
@@ -698,7 +703,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         // in a scene: the scene's name, and who is in hand after a dot (the pilot's "Meadow · Topps")
         String scene = inScene && sceneRoom.scene() != null ? sceneRoom.scene().name() : null;
         topName.setText(scene == null ? characterName() : sceneRoom.hand() != null ? scene + " · " + characterName() : scene);
-        if (headMap != null) headMap.scene(scene);                       // a scene in hand: its name with the director's chair in the panel head, not the character's (item 39)
+        if (headMap != null) headMap.scene(scene, scene == null ? null : sceneRoom.selectedName(), scene != null && sceneRoom.selected() != null, scene == null ? null : sceneRoom::putDown);                      // a scene in hand: its name with the director's chair in the panel head, not the character's (item 39)
         if (headMap != null && scene == null && parts != null && character != null) parts.show(character, inHand, stageIndex);   // (the path's first tab follows a rename)
         String s = getString(R.string.avatar_hover_rename_character);
         TooltipCompat.setTooltipText(topNameBox, s);

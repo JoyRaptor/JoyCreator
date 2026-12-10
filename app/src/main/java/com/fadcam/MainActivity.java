@@ -1109,6 +1109,10 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                         case "projects":
                             com.fadcam.ui.library.LibraryFragment.open(this, com.fadcam.ui.library.LibraryKind.PROJECTS, false);
                             break;
+                        case "packs":
+                            // Debug builds open the Joy packs sheet over the Library (for phone scripts); release builds just the Library.
+                            com.fadcam.ui.library.LibraryFragment.openPacks(this);
+                            break;
                         case "settings":
                             com.fadcam.ui.settingshub.SettingsHubFragment.open(this, false);
                             break;

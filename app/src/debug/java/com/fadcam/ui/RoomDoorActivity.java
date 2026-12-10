@@ -64,13 +64,18 @@ public final class RoomDoorActivity extends Activity {
         if ("capture".equals(room)) i.putExtra("navigate_to_tab", 0);
         if ("studio".equals(room)) {
             // The editor needs a project (without one it closes back to the lobby): the one changed last, if any.
+            // With --ez test_only true (the tablet: TEST projects only) only a project named TEST... counts, and
+            // with none the door opens nothing rather than someone's real project.
+            boolean testOnly = getIntent() != null && getIntent().getBooleanExtra("test_only", false);
             String newest = null;
             long when = Long.MIN_VALUE;
             for (com.fadcam.ui.faditor.project.ProjectStorage.ProjectSummary s
                     : new com.fadcam.ui.faditor.project.ProjectStorage(this).listProjects()) {
+                if (testOnly && (s.name == null || !s.name.trim().toUpperCase(java.util.Locale.ROOT).startsWith("TEST"))) continue;
                 if (s.lastModified > when) { when = s.lastModified; newest = s.id; }
             }
             if (newest != null) i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, newest);
+            else if (testOnly) { Log.w(TAG, "no TEST project to open: Studio not opened"); return null; }
             else Log.w(TAG, "no Studio project to open");
         }
         return i;

@@ -761,4 +761,16 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_lipcal_done">Done. The mouth now follows your voice.</string>
     <string name="avatar_lipcal_cleared">Back to the standard lips.</string>
     <string name="avatar_lipcal_nomic">The microphone is not available, so the lips could not be matched.</string>
+
+    <!-- AVA-d: further body angles by picture -->
+    <string name="avatar_body_add_label">Add another angle by picture</string>
+    <string name="avatar_body_add_front">Front</string>
+    <string name="avatar_body_add_left">Left side</string>
+    <string name="avatar_body_add_right">Right side</string>
+    <string name="avatar_body_add_left34">Left three-quarter</string>
+    <string name="avatar_body_add_right34">Right three-quarter</string>
+    <string name="avatar_hover_body_add">Pick a picture of the body facing this way. It becomes one more angle, drawn the same height as the first and centred on it.</string>
+    <string name="avatar_step_body_add">Add a body angle</string>
+    <string name="avatar_body_add_taken">That way already has a drawing of its own. Use Change picture on it instead. Nothing was changed.</string>
+    <string name="avatar_body_added">Added. Turn the head to see the body turn through it.</string>
 </resources>

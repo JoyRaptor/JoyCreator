@@ -81,7 +81,8 @@ init = rpc("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "
 print("initialize:", json.dumps(init)[:200])
 tools = rpc("tools/list").get("result", {}).get("tools", [])
 names = [t["name"] for t in tools]
-for t in ["joybrush_undo", "joybrush_guides", "joybrush_paper", "joybrush_send_to_studio", "joybrush_select", "joybrush_trace", "cut_out_picture"]:
+for t in ["joybrush_undo", "joybrush_guides", "joybrush_paper", "joybrush_send_to_studio", "joybrush_select", "joybrush_trace", "cut_out_picture",
+          "joybrush_brush_knobs", "joybrush_tune_brush", "joybrush_make_brush"]:
     line = ("PASS" if t in names else "FAIL") + f" listed {t}"; print(line); results.append(line)
 call("where_am_i", name="where")
 call("joybrush_describe", expect="Guides", name="describe_start")
@@ -160,6 +161,26 @@ call("joybrush_draw", {"shapes": ["svg M 10 10 L 20"]}, expect="missing a number
 call("joybrush_select", {"lines": ["last 9"]}, expect="newest 5 lines", name="logo_lines")
 call("joybrush_select", {"lines": ["recolour #00B3C7", "group", "none"]}, name="logo_recolour")
 shot("logo")
+# 3e. P064: Joybot the brush maker. Reads the brush in hand's sliders, tunes one (tried first), refuses a tuning that draws
+#     nothing, makes a new brush from it (tried first, saved with the person's brushes, put in hand), keeps the trial pictures.
+knobs = call("joybrush_brush_knobs", {}, expect=["settings", "%"], name="p064_knobs")
+call("joybrush_brush_knobs", {"brush": "no-such-brush-xyz"}, expect="No brush is called", name="p064_knobs_refused")
+labels = [m.group(1).strip() for m in re.finditer(r"^\S+: ([^=\n]+?) = \d+%", knobs, re.M)]
+print("sliders:", labels)
+if not labels: results.append("FAIL the brush in hand listed no sliders")
+pick = next((l for l in labels if l.lower() in ("hardness", "flow", "size jitter")), labels[0] if labels else "Hardness")
+call("joybrush_tune_brush", {"settings": ["Sparkle 50"]}, expect="no setting called", name="p064_tune_unknown")
+call("joybrush_tune_brush", {"settings": [pick + " 40"]}, expect=["Tuned", "I tried it first", "Reset to factory"], name="p064_tuned")
+call("joybrush_brush_knobs", {}, expect=pick + " = 40%", name="p064_knobs_after")
+if "Flow" in labels:
+    call("joybrush_tune_brush", {"settings": ["Flow 0"]}, expect="drew nothing", name="p064_tune_refused")
+call("joybrush_make_brush", {"name": "Joybot test brush", "settings": [pick + " 70"]},
+     expect=["Made the brush", "Joybot test brush", "I tried it first"], name="p064_made")
+call("joybrush_brush_knobs", {"brush": "Joybot test brush"}, expect=["Joybot test brush", pick + " = 70%"], name="p064_made_knobs")
+call("joybrush_make_brush", {"name": "Joybot test brush"}, expect="already a brush", name="p064_make_refused")
+call("joybrush_describe", expect="Joybot test brush", name="p064_in_hand")
+call("joybrush_draw", {"shapes": ["line 15,90 85,90"]}, expect="Drew 1", name="p064_drawn_with_it")
+call("list_library", {"query": "trial"}, expect="trial", name="p064_trial_pictures")
 # 4. the cut-out: a Library picture's plain background taken off, kept as a new picture beside it
 call("list_library", {"query": "cutout_test"}, name="library_find")
 call("cut_out_picture", {"item": "cutout_test_disc"}, expect=["Cut out", "the original is unchanged"], name="cut_out")

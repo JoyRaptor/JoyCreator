@@ -3,6 +3,8 @@ package cc.joycreator.joybrush.android
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.BrushRecipeEdits
 import cc.joycreator.joybrush.core.brush.BrushValidate
+import cc.joycreator.joybrush.core.brush.ENGINE_PUSH
+import cc.joycreator.joybrush.core.brush.ENGINE_SMUDGE
 import cc.joycreator.joybrush.core.chrome.BrushKnobs
 import java.util.Locale
 import kotlin.math.abs
@@ -125,6 +127,16 @@ object JoybotBrushMaker {
         val thick = inked[(inked.size * 0.9f).toInt().coerceAtMost(inked.size - 1)]
         return Trial(total.toFloat() / (w * h), empty.toFloat() / span, thin, thick)
     }
+
+    /**
+     * Whether a trial stroke of [p] can be judged by [score]. The preview lays a smudge or push brush over a checkerboard
+     * (to drag) and an eraser over a strip (to cut), and those grounds read as marks; such brushes are handed over with
+     * their trial picture to judge by eye.
+     */
+    fun judged(p: BrushPreset): Boolean = p.engine != ENGINE_SMUDGE && p.engine != ENGINE_PUSH && p.blend != "erase"
+
+    /** What Joybot says of a trial it could not judge ([judged] false). */
+    const val UNJUDGED = "it works on paint already there, so the trial picture shows what it does"
 
     /**
      * Whether [made] may be handed over, against the brush it came from ([before]). Refused when it draws nothing, or when

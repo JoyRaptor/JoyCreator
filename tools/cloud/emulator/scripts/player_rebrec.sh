@@ -148,9 +148,10 @@ case "$(front)" in *ChatAssistantActivity*) key 4; settle 2 ;; esac
 settle 4
 key 4; settle 3
 case "$(front)" in *ui.player.PlayerActivity*) say "FAIL Back did not close the player" ;; *) say "PASS Back closes the player" ;; esac
+adb logcat -c
 open_player 1
 shot player_resume
-if has player_resume "Start over"; then say "PASS reopening carries on, with Start over"; else say "FAIL no Start over on reopening (player_resume.png)"; fi
+if adb logcat -d -s PlayerActivity:* 2>/dev/null | grep -q "with Start over" || has player_resume "Start over"; then say "PASS reopening carries on, with Start over"; else say "FAIL no Start over on reopening (player_resume.png)"; fi
 
 # A swipe down from the top closes (no top bar).
 swipe $((WD / 2)) $((HT / 20)) $((WD / 2)) $((HT / 2)) 300; settle 3

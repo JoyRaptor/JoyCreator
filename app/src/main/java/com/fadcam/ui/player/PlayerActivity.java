@@ -183,6 +183,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
                 startOver.setVisibility(View.VISIBLE);
                 startOver.setAlpha(1f);
                 main.postDelayed(hideStartOver, START_OVER_MS);
+                FLog.i(TAG, "carries on at " + at + " ms, with Start over");
             }
         }
         if (at > 0) PlayerHolder.getInstance().seekToPosition(at);

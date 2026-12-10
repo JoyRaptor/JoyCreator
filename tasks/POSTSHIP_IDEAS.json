@@ -591,7 +591,9 @@
   "title": "Web SpriteLab on the website",
   "detail": "Build sprite sheets on a big screen at joycreator.cc and pick them up on the phone.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.5 A6; tasks/audits/launch_triage_20261114.md AN-21"
+  "source": "tasks/FUTURE_PLANS.md 1.5 A6; tasks/audits/launch_triage_20261114.md AN-21",
+  "wave": 1,
+  "status": "underway"
  },
  {
   "id": "P063",

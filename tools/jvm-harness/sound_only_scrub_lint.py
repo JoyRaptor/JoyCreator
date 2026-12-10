@@ -40,7 +40,8 @@ def main() -> int:
     bad = []
     if not re.search(r"default void onSoundOnlyPlayheadScrubbed\(long timelineMs\)", view):
         bad.append("the timeline listener has no onSoundOnlyPlayheadScrubbed(long) for a scrub without a spine clip")
-    upd = body_of(view, "private void updatePlayheadFromX(float x)")
+    # W1-P013: the one-argument form only forwards; the body lives in the (x, exactMs) form.
+    upd = body_of(view, "private void updatePlayheadFromX(float x, long exactMs)")
     if not re.search(r"segments\.isEmpty\(\)[^;]*\)\s*\{?\s*listener\.onSoundOnlyPlayheadScrubbed\(", upd):
         bad.append("updatePlayheadFromX does not report a scrub when there are no segments (sound-only project)")
     h = body_of(editor, "public void onSoundOnlyPlayheadScrubbed(long timelineMs)")

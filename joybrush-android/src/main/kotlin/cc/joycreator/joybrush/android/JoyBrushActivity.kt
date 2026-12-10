@@ -621,6 +621,28 @@ class JoyBrushActivity : Activity() {
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
+    /** W1-P032: a Quick sketch made over the lock screen: drawing only, and it ends with the screen. */
+    private val lockedSketch: Boolean by lazy { intent?.getBooleanExtra(cc.joycreator.joybrush.android.quicksketch.QuickSketchPolicy.EXTRA_LOCKED, false) == true }
+
+    private fun refuseWhileLocked(): Boolean {
+        if (cc.joycreator.joybrush.android.quicksketch.QuickSketchPolicy.mayStartAnotherScreen(lockedSketch)) return false
+        toast("Unlock your phone to do that")
+        return true
+    }
+
+    override fun startActivity(intent: Intent?) { if (!refuseWhileLocked()) super.startActivity(intent) }
+    override fun startActivity(intent: Intent?, options: Bundle?) { if (!refuseWhileLocked()) super.startActivity(intent, options) }
+    @Deprecated("The picker route this screen uses")
+    override fun startActivityForResult(intent: Intent?, requestCode: Int, options: Bundle?) {
+        @Suppress("DEPRECATION") if (!refuseWhileLocked()) super.startActivityForResult(intent, requestCode, options)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // The screen turning off (or Back) ends a locked sketch; onPause has already asked for its save.
+        if (cc.joycreator.joybrush.android.quicksketch.QuickSketchPolicy.shouldFinishOnStop(lockedSketch, isChangingConfigurations)) finish()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingBoardExport = cc.joycreator.joybrush.android.board.BoardExportCoordinator.restore(savedInstanceState?.getBundle("board_export"))
@@ -632,7 +654,12 @@ class JoyBrushActivity : Activity() {
                 psd = savedInstanceState.getBoolean("png_psd"),
                 format = cc.joycreator.joybrush.androidkit.io.PictureFormat.fromName(savedInstanceState.getString("png_format")))
         }
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (lockedSketch) {
+            // W1-P032: over the lock screen, which stays locked (no keyguard dismissal is ever requested). The screen
+            // is left to time out so the sketch ends and saves by itself.
+            if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
+            else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        } else window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         canvas = JbCanvasView(this)
         getSharedPreferences(CHROME_PREFS, MODE_PRIVATE).getString(PREF_NEW_PAPER,null)?.let { saved ->
@@ -1649,6 +1676,16 @@ class JoyBrushActivity : Activity() {
             })
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PEN) {
+            // W1-P032: off until switched on. Needs no permission; it only lets the phone's notes button find JoyBrush.
+            if (!lockedSketch) {
+                val sketchOn = cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.isOn(this)
+                box.addView(menuRow(if (sketchOn) "Quick sketch from the lock screen  ✓" else "Quick sketch from the lock screen",
+                    "Start a sketch with the pen while the phone is locked. The phone stays locked and only the drawing opens; it is saved as \"Quick sketch\" with the date. " +
+                        "Also choose Joy Creator as your Notes app in Android settings. Tap to turn " + (if (sketchOn) "off" else "on")) {
+                    cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.set(this, !sketchOn)
+                    popovers.close(); moreMenu(anchor)
+                })
+            }
             unibrush?.let { controller ->
                 box.addView(menuRow("Stabilizer…", "Choose each brush's suggestion or your own canvas stabilizer") {
                     controller.openStabilizer()
@@ -1749,7 +1786,7 @@ class JoyBrushActivity : Activity() {
                 popovers.close(); moreMenu(anchor)
             })
         }
-        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.FILES) {
+        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.FILES && !lockedSketch) {
             box.addView(menuRow("Save a copy…", "Save a copy of this drawing where you choose") { askWhereToSave() })
             box.addView(menuRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
             box.addView(menuRow("Recent drawings…", "Recover one of the last drawings kept before Open") { recentDrawings(anchor) })

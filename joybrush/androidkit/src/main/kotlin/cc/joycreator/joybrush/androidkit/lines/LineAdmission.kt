@@ -20,7 +20,10 @@ object LineAdmission {
         p == null -> "the built-in round brush can't be kept as a line"
         p.engine == ENGINE_MEDIA -> "realistic pencil, watercolour and oil can't share a layer with lines yet"
         p.engine == ENGINE_SMUDGE -> "smudge doesn't work on lines yet"
-        p.engine == ENGINE_FILL -> "the fill pen doesn't work on lines yet"
+        // DRG-c: the fill pen's line is its shape redrawn from the record; it fills, erases or paints behind as the pixel fill
+        // does. Any other blend is painted as plain fill, so its line would redraw differently.
+        p.engine == ENGINE_FILL -> if (!erase && p.blend !in setOf("normal", "erase", "behind"))
+            "the ${p.blend} fill can't be kept as a line yet" else momentRefusal(smoothing, zoom, tiledBoard, holdsRealisticPaint)
         p.engine !in setOf("stamp", ENGINE_WATERCOLOUR) -> "this brush can't be kept as a line yet"
         p.engine == ENGINE_WATERCOLOUR && (erase || p.blend == "erase") -> "the watercolour eraser can't be kept as a line yet"
         // A live stroke paints "behind" as plain paint (StrokeBlend has no behind), so a line would redraw differently.
@@ -29,6 +32,11 @@ object LineAdmission {
         cc.joycreator.joybrush.core.vector.LineStyle.of(p.line).isWire -> "screen-width wire brushes can't be kept as lines yet"
         !erase && p.blend !in setOf("normal", "erase", "behind", BLEND_MULTIPLY, BLEND_SCREEN) -> "the ${p.blend} blend can't be kept as a line yet"
         p.engine == "stamp" && p.tip.source != "procedural" -> "picture-tip brushes can't be kept as lines yet"
+        else -> momentRefusal(smoothing, zoom, tiledBoard, holdsRealisticPaint)
+    }
+
+    /** The reasons of the moment (the board, the layer, the setting), the same for every brush that can be a line. */
+    private fun momentRefusal(smoothing: Float, zoom: Float, tiledBoard: Boolean, holdsRealisticPaint: Boolean): String? = when {
         tiledBoard -> "lines don't work on a tiled board yet"
         holdsRealisticPaint -> "it already holds realistic paint"
         !smoothing.isFinite() || smoothing !in 0f..1f || !zoom.isFinite() || zoom <= 0f -> "the smoothing setting is out of range"

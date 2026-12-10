@@ -19,7 +19,8 @@ for i in 1 2 3 4 5 6 7; do
     swipe 950 2112 150 2112 400; settle 2
 done
 settle 6
-result "the Visualizer tool" $okshot vis_added; list vis_added
+result "the Visualizer tool" $ok
+shot vis_added; list vis_added
 
 # its drawer: the Style tab may already be open; else hold the visualiser's timeline bar, else the preview's middle
 dump vis_drawer
@@ -58,35 +59,41 @@ done
 result "\"This look's own\" is there" $ok
 shot own_section; list own_section 120
 
-# move the first slider in sight (SeekBar-ish view) and compare the preview before and after
-read SX SY SW <<EOF
+# move the first key knob: the first slider BELOW the "This look's own" label, and read its value before and after
+read SX SY SW LY <<EOF
 $(python3 - /tmp/ui.xml <<'PY'
 import re, sys
 x = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
+ly = 0
+m = re.search(r'text="This look[^"]*own"[^>]*bounds="\[\d+,(\d+)\]\[\d+,(\d+)\]"', x)
+if m: ly = int(m.group(2))
 for m in re.finditer(r'class="([^"]*(SeekBar|Slider)[^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
     a, b, c, d = map(int, m.groups()[2:])
-    print(a, (b + d) // 2, c - a); break
+    if b > ly:
+        print(a, (b + d) // 2, c - a, ly); break
 else:
-    print(0, 0, 0)
+    print(0, 0, 0, ly)
 PY
 )
 EOF
-echo "first slider at x=$SX y=$SY width=$SW"
-if [ "$SW" -gt 50 ]; then
-    shot before_slide
-    swipe $((SX + SW / 5)) $SY $((SX + SW * 9 / 10)) $SY 800; settle 3
-    shot after_slide
-    D=$(python3 - "$(ls "$OUT"/*_before_slide.png | head -1)" "$(ls "$OUT"/*_after_slide.png | head -1)" <<'PY'
-import hashlib, sys
-a = open(sys.argv[1], "rb").read(); b = open(sys.argv[2], "rb").read()
-print(0 if a == b else 1)
+echo "first key knob slider at x=$SX y=$SY width=$SW (label bottom $LY)"
+val() { dump "$1" >/dev/null; python3 - /tmp/ui.xml "$SY" <<'PY'
+import re, sys
+x = open(sys.argv[1], encoding="utf-8", errors="ignore").read(); sy = int(sys.argv[2])
+for m in re.finditer(r'text="(\d+%)"[^>]*bounds="\[\d+,(\d+)\]\[\d+,(\d+)\]"', x):
+    if int(m.group(2)) <= sy <= int(m.group(3)): print(m.group(1)); break
 PY
-)
-    echo "LOOK before_slide / after_slide: the slider moved and the look reacts (screens differ: $D; the look animates, so judge by eye)"
-    result "a key knob slider took the drag" 1
+}
+if [ "$SW" -gt 50 ]; then
+    V0=$(val before_slide); shot before_slide
+    swipe $((SX + SW / 2)) $SY $((SX + SW * 9 / 10)) $SY 900; settle 3
+    V1=$(val after_slide); shot after_slide
+    echo "key knob value: $V0 -> $V1"
+    ch=0; [ -n "$V0" ] && [ -n "$V1" ] && [ "$V0" != "$V1" ] && ch=1
+    result "dragging a key knob changes its value ($V0 -> $V1)" $ch
+    echo "LOOK after_slide on a real GPU: the look itself reacts (the emulator draws the classic stand-in)"
 else
-    result "found a slider to move" 0
-fi
-list after_slide 120
+    result "found a key knob slider under This look's own" 0
+filist after_slide 120
 echo "VISLAB_KEYKNOBS: $PASSN passed, $FAILN failed"
 [ "$FAILN" = 0 ]

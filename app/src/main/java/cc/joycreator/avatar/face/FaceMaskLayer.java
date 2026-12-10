@@ -44,7 +44,7 @@ public final class FaceMaskLayer implements StageView.LandmarkLayer {
         void maskAddAt(double x, double y);
     }
 
-    static final int CYAN = Studio.ARMED, FAINT = (Studio.ARMED & 0x00FFFFFF) | 0x99000000, GREY = 0xFF71717A;
+    static final int CYAN = Studio.ARMED, FAINT = (Studio.ARMED & 0x00FFFFFF) | 0x99000000, GREY = Studio.INK_FAINT;
 
     private final Host host;
 

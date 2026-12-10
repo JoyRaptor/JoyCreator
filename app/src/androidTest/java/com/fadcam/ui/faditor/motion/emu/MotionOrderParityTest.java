@@ -708,6 +708,9 @@ public final class MotionOrderParityTest {
         wf.setTimeRange(0, 1900);
         wf.setCenter(0.5f, 0.5f);
         wf.setSize(0.9f, 0.6f);
+        // A VisLab look draws on silence (its own sound clock); the export skips a classic look
+        // on a clip with no sound data, and the test film has none.
+        wf.setVisLook("hypno");
         p.getTimeline().addWaveformOverlay(wf);
         return p;
     }

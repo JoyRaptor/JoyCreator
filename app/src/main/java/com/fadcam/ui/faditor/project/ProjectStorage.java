@@ -2212,6 +2212,12 @@ public class ProjectStorage {
         if (hasValue(clipObj, "imageClip")) {
             clip.setImageClip(clipObj.get("imageClip").getAsBoolean());
         }
+        // STU-5c (code review D11): a saved end past the film's real length (an older save, a source that turned out
+        // shorter) played that extra stretch in the editor while the export cut the clip at the film's end, so
+        // everything after it ran early in the file. Hold the end to the film here, exactly as the export does.
+        if (!clip.isImageClip() && sourceDurationMs > 0 && outPointMs > sourceDurationMs) {
+            clip.setOutPointMs(sourceDurationMs);
+        }
         // FADE_KNOBS §2.5 (tolerant, absent = 0)
         if (hasValue(clipObj, "masterFadeInMs")) clip.setMasterFadeInMs(clipObj.get("masterFadeInMs").getAsLong());
         if (hasValue(clipObj, "masterFadeOutMs")) clip.setMasterFadeOutMs(clipObj.get("masterFadeOutMs").getAsLong());

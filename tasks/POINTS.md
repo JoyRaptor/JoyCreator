@@ -316,7 +316,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-a | Play smoke test of today's build, every wing | 2 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | SH1-b | Live person, speech and face tracking in the Play build | 2 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | SH1-c | Ship-time step: trim papers (S21) + move the extras into a downloadable pack; base under 200 MB (12-09: bundle measured 293.6 MB, papers 210.9 MB; owner ruling: all papers stay in until ship) | 3 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
-| SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
+| SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
 ## Wave 1 (87)

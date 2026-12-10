@@ -14,7 +14,7 @@
   "detail": "A mode built for recording and editing talks and lessons.",
   "size": 8,
   "source": "tasks/ROADMAP.md After launch; tasks/jobs/BOT-4_joybot_reach.md (after launch)",
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P003",
@@ -328,7 +328,8 @@
   "title": "Thick paint picks up colour underneath",
   "detail": "A thick-paint brush drags bits of the colour below along with it, like a real brush.",
   "size": 5,
-  "source": "tasks/joybrush/LEAD_PLAN_20261016.md (RGBA 02 thickpaint note)"
+  "source": "tasks/joybrush/LEAD_PLAN_20261016.md (RGBA 02 thickpaint note)",
+  "status": "underway (JB paint engine, 12-09)"
  },
  {
   "id": "P035",
@@ -336,7 +337,8 @@
   "title": "Water that runs down over strokes (option)",
   "detail": "A per-brush 'keeps its water' switch so a brush slowly dries out over several strokes.",
   "size": 5,
-  "source": "tasks/jobs/WATER-CARRY_brush_water_between_strokes.md (parked); tasks/ROADMAP.md After launch"
+  "source": "tasks/jobs/WATER-CARRY_brush_water_between_strokes.md (parked); tasks/ROADMAP.md After launch",
+  "status": "underway (JB paint engine, 12-09)"
  },
  {
   "id": "P036",
@@ -345,7 +347,7 @@
   "detail": "JoyBrush gets a shelf that reads brushes, papers and palettes from installed Joy packs.",
   "size": 5,
   "source": "tasks/jobs/PACK-1_joypacks.md (not decided here); tasks/audits/launch_triage_20261114.md TX-13, JBX-48",
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P037",
@@ -539,7 +541,8 @@
   "title": "Bring old avatars into the new room",
   "detail": "Open characters made in the old Avatar screen in the new Avatar Studio. Partly built already (cloud job 23, 12-03): a classic character is copied once into the Joy Creator folder as a character file (resting picture per part, back first) and the classic one is never touched. What a pick would still add: carry the poses and pins over, and list project characters in the room's Menu.",
   "size": 3,
-  "source": "tasks/avatar/AVA_PORT_MAP.md (a later job)"
+  "source": "tasks/avatar/AVA_PORT_MAP.md (a later job)",
+  "status": "done"
  },
  {
   "id": "P057",
@@ -618,7 +621,7 @@
   "detail": "Joybot builds new JoyBrush brushes and tunes yours like a pro, trying each one before handing it over.",
   "size": 13,
   "source": "tasks/ROADMAP.md After launch (owner 11-11); tasks/audits/launch_triage_20261114.md JBX-52, BOT-A36",
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P065",
@@ -656,7 +659,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.8 B-3; tasks/audits/launch_triage_20261114.md BOT-A34",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P069",
@@ -672,7 +675,8 @@
   "title": "Chat history kept with each project",
   "detail": "Joybot remembers your chat per project (try first: useful or clutter?).",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.8 B-5; tasks/audits/launch_triage_20261114.md BOT-A15"
+  "source": "tasks/FUTURE_PLANS.md 1.8 B-5; tasks/audits/launch_triage_20261114.md BOT-A15",
+  "status": "underway"
  },
  {
   "id": "P071",
@@ -796,7 +800,7 @@
   "detail": "Your presets and settings live in the Joy Creator folder, and you can go back to earlier versions of your work.",
   "size": 8,
   "source": "tasks/jobs/FILE-1_folder_leftovers.md (Later, owner's list); tasks/audits/launch_triage_20261114.md SHELL-32",
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P085",

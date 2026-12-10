@@ -51,6 +51,10 @@ public final class RoomMenu {
         default void openClassic(String libraryDir) {
         }
 
+        /** A classic character inside a Studio project (P056): copied once into the folder, then opened; the project stays. */
+        default void openClassicProject(String projectId, String rigId) {
+        }
+
         /** The face test bench (FACE-1): every expression the camera reads and the direction check, on a test face. */
         default void openFaceTest() {
         }
@@ -220,7 +224,10 @@ public final class RoomMenu {
         }
         for (cc.joycreator.avatar.file.ClassicImport.Item it : classic) {        // the classic room's characters, until they are copied
             row.addView(MenuShelf.character(c, it.name, c.getString(R.string.avatar_card_classic), false, c.getString(R.string.avatar_hover_open_classic, it.name),
-                    null, null, v -> { d.dismiss(); host.openClassic(it.dir); }));
+                    null, null, v -> {
+                        d.dismiss();
+                        if (it.project != null) host.openClassicProject(it.project, it.rig); else host.openClassic(it.dir);
+                    }));
         }
         scroll.addView(row);
         box.addView(scroll);

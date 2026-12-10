@@ -46,6 +46,11 @@ final class LibrarySource {
         return t;
     });
 
+    /** Loads asked for (by any screen) that have not started yet: the slow length pass gives way to them. */
+    private static final java.util.concurrent.atomic.AtomicInteger WAITING = new java.util.concurrent.atomic.AtomicInteger();
+    /** Most one slow length pass may hold the shared reading thread; the rest are measured on a later visit. */
+    private static final long LENGTH_PASS_MS = 10_000L;
+
     private final Context app;
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile int generation;
@@ -68,7 +73,9 @@ final class LibrarySource {
 
     void load(@NonNull Listener listener) {
         final int gen = ++generation;
+        WAITING.incrementAndGet();
         WORK.execute(() -> {
+            WAITING.decrementAndGet();
             // R3-LIB-03: a load that was already replaced or cancelled while it waited for this thread does none
             // of its reading (the project files, the parts, the folder walk).
             if (gen != generation) return;
@@ -102,7 +109,14 @@ final class LibrarySource {
                     all.addAll(CaptureReader.read(app, f.state == FolderReader.State.READ));
                     if (f.state == FolderReader.State.READ) lastTags = f.tags;
                     lastTags.applyTo(all);
-                    post(gen, listener, all, true, stateOf(f.state));
+                    post(gen, listener, VideoLengths.apply(app, all), true, stateOf(f.state));
+                    // REB-REC 12-10: recordings with no saved running time are measured after the paint,
+                    // and the cards that learned one are painted again (the rest compare equal, untouched).
+                    final long until = System.currentTimeMillis() + LENGTH_PASS_MS;
+                    if (VideoLengths.read(app, all, () -> gen == generation && WAITING.get() == 0
+                            && System.currentTimeMillis() < until)) {
+                        post(gen, listener, VideoLengths.apply(app, all), true, stateOf(f.state));
+                    }
                 });
             });
             // While the folder is walked on its own thread: each project's layers and running time

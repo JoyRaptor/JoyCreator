@@ -130,6 +130,10 @@ public final class PartsView extends ScrollView {
         default void changePicture(String lookId) {
         }
 
+        /** Pick a picture and add it as the body's angle for this view (BodyViews.VIEWS); one undo step. */
+        default void addBodyAngle(String setId, String view) {
+        }
+
         /** Where the part is when everything under it is drawn: [x0, y0, x1, y1], or null. */
         default double[] bounds(String id) {
             return null;
@@ -201,6 +205,10 @@ public final class PartsView extends ScrollView {
 
         public void changePicture(String lookId) {
             host.changePicture(lookId);
+        }
+
+        public void addBodyAngle(String setId, String view) {
+            host.addBodyAngle(setId, view);
         }
 
         public double[] bounds(String id) {

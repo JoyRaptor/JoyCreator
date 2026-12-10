@@ -1,0 +1,60 @@
+package com.fadcam.ui;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+
+/**
+ * DEBUG BUILDS ONLY. The room sweep (tools/queue-room-sweep.ps1, a phone-queue entry) opens every room over adb, but on
+ * a real phone `am start` from the shell may only start exported activities, and the rooms are not exported (only the
+ * emulator, whose adb runs as root, can start them directly). This exported door opens the named room from inside the
+ * app, then closes:
+ *
+ * <pre>adb shell am start -W -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio</pre>
+ *
+ * Rooms: lobby, library, joybrush, studio, vislab, textlab, avatar, joybot-chat. An unknown room logs and does nothing
+ * (logcat tag RoomDoor).
+ */
+public final class RoomDoorActivity extends Activity {
+
+    private static final String TAG = "RoomDoor";
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        String room = getIntent() != null ? getIntent().getStringExtra("room") : null;
+        Intent open = intentFor(room);
+        if (open == null) {
+            Log.w(TAG, "unknown room: " + room);
+        } else {
+            try {
+                startActivity(open);
+                Log.i(TAG, "opened " + room);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "could not open " + room + ": " + e);
+            }
+        }
+        finish();
+    }
+
+    private Intent intentFor(String room) {
+        if (room == null) return null;
+        String cls;
+        String action = null;
+        switch (room) {
+            case "lobby": cls = "com.fadcam.MainActivity"; break;
+            case "library": cls = "com.fadcam.MainActivity"; action = com.fadcam.Constants.ACTION_SHOW_RECORDS; break;
+            case "joybrush": cls = "cc.joycreator.joybrush.android.JoyBrushActivity"; break;
+            case "studio": cls = "com.fadcam.ui.faditor.FaditorEditorActivity"; break;
+            case "vislab": cls = "com.fadcam.vislab.room.VisLabActivity"; break;
+            case "textlab": cls = "cc.joycreator.textlab.TextLabActivity"; break;
+            case "avatar": cls = "cc.joycreator.avatar.AvatarRoomActivity"; break;
+            case "joybot-chat": cls = "com.fadcam.ui.faditor.ai.ChatAssistantActivity"; break;
+            default: return null;
+        }
+        Intent i = new Intent().setClassName(this, cls);
+        if (action != null) i.setAction(action);
+        return i;
+    }
+}

@@ -2297,7 +2297,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // A settings preview lays thinned (wet) oil without its thinner: its water needs 12 areas held at once for one dab and
         // the preview's atlas holds 10 (Note 9, 11-16); a bigger atlas is more than the atlas session signs for beside the
         // drawing (145 MB). The owner's rule (11-16): the stage always shows a stroke, never a blank pad. Off for the drawing.
-        val p = given.media?.takeIf { m -> smallMediaPreview && m.medium != MEDIUM_WET && m.thinner > 0 }
+        val p = given.media?.takeIf { m -> smallMediaPreview && !previewKeepsThinner && m.medium != MEDIUM_WET && m.thinner > 0 }
             ?.let { m -> android.util.Log.i("JoyBrushSheet", "settings preview: thinned oil laid without its thinner (no room for its water)"); given.copy(media = m.copy(thinner = 0)) }
             ?: given
         // JBX-31: a mask is a grey, not a paint, so a media brush with a mask selected paints the layer itself for this
@@ -2886,6 +2886,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * first stroke. Off for the drawing.
      */
     var smallMediaPreview = false
+
+    /**
+     * BUI-c probe (12-10, debug bench only): a settings preview lays thinned oil WITH its thinner, to see whether the atlas's
+     * park (water too wide runs block by block) now holds it. Off everywhere else: the preview drops the thinner as before.
+     */
+    var previewKeepsThinner = false
         set(v) {
             field = v
             mediaCanvas.slotGrid = if (v) PREVIEW_SLOTS else null

@@ -115,6 +115,8 @@ public final class JoybotDirector implements JoybotView.Director {
     private boolean flourishLively;
     private long wokeAt = -10_000L, lastTap = -10_000L;
     private static final String[] TAP_WORDS = {"boop!", "hehe!", "hi!", "wheee!", "ta-da!"};
+    /** Counts quick taps: the third shows off ({@link JoybotShowOff}). */
+    private final JoybotTriple triple = new JoybotTriple();
 
     @Nullable
     private static JoybotDirector of(@NonNull JoybotView bot) {
@@ -133,6 +135,8 @@ public final class JoybotDirector implements JoybotView.Director {
         JoybotDirector d = of(bot);
         if (d == null) { bot.react(); return; }
         long t = android.os.SystemClock.uptimeMillis();
+        // three quick taps: he shows off (BOT5-d, owner's pick B6); counted before the tap-on-a-tap filter below
+        if (!asleep(bot) && JoybotShowOff.tapped(bot, d.triple)) { d.lastTap = t; return; }
         // the second tap of the double-tap that woke him, or a tap on a tap
         if (t - d.wokeAt < 900L || t - d.lastTap < 380L) return;
         d.lastTap = t;
@@ -187,6 +191,13 @@ public final class JoybotDirector implements JoybotView.Director {
             JoybotActs.Act a = d.acts.named(n);
             if (a != null && d.acts.opened(a) == null) d.acts.open(a, bot, got -> { });
         }
+    }
+
+    /** As {@link #art} for {@code bot}'s director (his show-off moves); null without one or when not open yet. */
+    @Nullable
+    static JoybotFilm artOf(@NonNull JoybotView bot, @NonNull String name) {
+        JoybotDirector d = of(bot);
+        return d != null ? d.art(name) : null;
     }
 
     /** Every cell of {@code name}'s picture, to pick from by hand; null when it is not open yet (it opens for next time). */

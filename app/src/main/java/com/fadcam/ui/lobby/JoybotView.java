@@ -943,7 +943,11 @@ public final class JoybotView extends FrameLayout {
     private boolean arrived;
 
     /** He has just flown in and landed on his seat (the chat's arrival): that was his entrance. */
-    public void markArrived() { arrived = true; setCalmThruster(true); }
+    public void markArrived() {
+        arrived = true;
+        setCalmThruster(true);
+        JoybotShowOff.arrived(this);                        // a first that waited for him plays once he has landed
+    }
 
     /**
      * Start what he is playing again from its way in, without the pop a new animation gets: he has just landed from a
@@ -1226,7 +1230,7 @@ public final class JoybotView extends FrameLayout {
     /** Pushed by a poke: a little way along it ({@code dx, dy} px, any length), leaning, then he springs back. */
     public void nudge(float dx, float dy) {
         float len = (float) Math.hypot(dx, dy);
-        if (len < 1f) return;
+        if (len < 1f || stunting()) return;                 // mid show-off: he would spring back to a point in the air
         final float dp = getResources().getDisplayMetrics().density;
         final float push = Math.max(10f * dp, Math.min(26f * dp, len * .5f));
         final float ux = dx / len, uy = dy / len;
@@ -1511,6 +1515,81 @@ public final class JoybotView extends FrameLayout {
         });
     }
 
+    /**
+     * A show-off move ({@link JoybotStunts}, BOT5-d): a crouch, up and toward you, the move, and a plop back onto his
+     * seat with sparks, exactly where he started. Out toward the roomier side, kept inside what he is in. {@code spinArt}
+     * and {@code saluteArt} ({@link JoybotActs#cellsFilm}) are the drawings the barrel roll, spin and salute show. Any
+     * other mover (a poke, a flick) takes over from it. Returns how long it lasts, ms; 0 when he can't.
+     */
+    public long stunt(@NonNull JoybotStunts.Move move, @Nullable JoybotFilm spinArt, @Nullable JoybotFilm saluteArt,
+                      @Nullable Runnable done) {
+        if (!(getParent() instanceof View) || film == null || getWidth() == 0 || stunting() || tossed()) return 0L;
+        View p = (View) getParent();
+        final float dp = getResources().getDisplayMetrics().density;
+        float cx = centreX(), cy = centreY();
+        float dir = cx < p.getWidth() / 2f ? 1f : -1f;
+        float roomUp = cy - getHeight() * JoybotStunts.PEAK / 2f;
+        float roomSide = (dir > 0f ? p.getWidth() - cx : cx) - getWidth() * JoybotStunts.PEAK / 2f;
+        final JoybotStunts plan = new JoybotStunts(move, dir, roomUp, roomSide, dp);
+        final JoybotStunts.Pose pose = new JoybotStunts.Pose();
+        final float bx = getTranslationX(), by = getTranslationY();
+        film.trick = 0;                                     // a tap's backflip gives way to the move
+        final int turn = ++flight;
+        stuntTurn = turn;
+        final long start = android.os.SystemClock.uptimeMillis();
+        setRingsLit(true);
+        // On the clock, not a system animator: he always animates (owner, 11-14).
+        postOnAnimation(new Runnable() {
+            boolean sparked;
+            @Override public void run() {
+                if (film == null) return;
+                if (turn != flight) {                       // another mover took him (a flick, a lift): let go
+                    if (film.puppet == spinArt || film.puppet == saluteArt) puppet(null, 0f, 0f);
+                    setRingsLit(false);
+                    return;
+                }
+                plan.at(android.os.SystemClock.uptimeMillis() - start, pose);
+                if (pose.phase == JoybotStunts.DONE) {
+                    stuntTurn = 0;
+                    setTranslationX(bx);
+                    setTranslationY(by);
+                    setRotation(0f);
+                    setScaleX(1f);
+                    setScaleY(1f);
+                    puppet(null, 0f, 0f);
+                    setRingsLit(false);
+                    if (done != null) done.run();
+                    return;
+                }
+                setTranslationX(bx + pose.dx);
+                setTranslationY(by + pose.dy);
+                setRotation(pose.rot);
+                setScaleX(pose.scale * pose.sx);
+                setScaleY(pose.scale * pose.sy);
+                JoybotFilm art = pose.sheet == JoybotStunts.Sheet.SPIN ? spinArt
+                        : pose.sheet == JoybotStunts.Sheet.SALUTE ? saluteArt : null;
+                if (art != null) {
+                    art.scrubTo(pose.cell, false);
+                    puppet(art, 0f, 0f);
+                } else if (film.puppet != null) {
+                    puppet(null, 0f, 0f);
+                }
+                if (pose.land >= 0f && !sparked) {          // down on his seat (the plop's squash is the pose's): sparks
+                    sparked = true;
+                    film.spark(getWidth() / 2f, getHeight() * .85f, 8, dp);
+                }
+                postOnAnimation(this);
+            }
+        });
+        return JoybotStunts.TOTAL_MS;
+    }
+
+    /** The mover number of the show-off move under way, 0 for none. */
+    private int stuntTurn;
+
+    /** True while a show-off move ({@link #stunt}) is moving him. */
+    public boolean stunting() { return stuntTurn != 0 && stuntTurn == flight; }
+
     /** A key was typed: while he takes notes, his pencil moves on a stroke (owner, 12-04). */
     public void keystroke() {
         if (film != null && film.f != null && film.f.keyed()) film.f.key(android.os.SystemClock.uptimeMillis());
@@ -1628,6 +1707,7 @@ public final class JoybotView extends FrameLayout {
         if (moodAnim != null) { moodAnim.cancel(); moodAnim = null; }
         stopIdeaBreath();
         stopHover();
+        JoybotShowOff.left(this);
         super.onDetachedFromWindow();
     }
 

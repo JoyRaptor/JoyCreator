@@ -100,6 +100,8 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
     private final LiveAnalyzer analyzer = new LiveAnalyzer(ring);
     @Nullable private SoundSource source;
     private int sourceKind = SRC_DEMO;
+    /** The song picked to listen to (Send to Studio carries it into a project with no music), or null for the demo song. */
+    @Nullable private Uri playingSong;
     /**
      * The words layers read: the demo song's sample lyrics (the room's own copy, so they can be
      * swapped back after a MIDI file's), and a MIDI file's own lyrics when it has some.
@@ -280,6 +282,19 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
             setPaused(!paused);
         });
         top.addView(pauseBtn, new LinearLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38)));
+        // FX1-c (owner's pick C1 "both", 12-10): Send to Studio in the top bar, with Studio's icon and an arrow into it.
+        ImageView send = new ImageView(this);
+        send.setImageResource(com.fadcam.studiokit.R.drawable.ic_send_to_studio);
+        send.setImageTintList(android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(this, R.color.s_room_studio)));
+        int sp = Ui.dp(this, 8);
+        send.setPadding(sp, sp, sp, sp);
+        send.setContentDescription(getString(R.string.room_send_button));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(send, getString(R.string.room_send_vislab_tip));
+        send.setOnClickListener(v -> {
+            Motion.press(v);
+            useInStudio();
+        });
+        top.addView(send, new LinearLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38)));
         TextView edit = Ui.text(this, getString(R.string.vl_room_edit), 12.5f, Studio.GROUND, true, 700);
         edit.setGravity(Gravity.CENTER);
         edit.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
@@ -703,6 +718,20 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         });
     }
 
+    /**
+     * FX1-c: this look into a Studio project as a visualiser on its music (the top bar's Send to Studio and the look's
+     * Use in Studio). Joybot asks which project; a project with no music gets the song playing here.
+     */
+    @Override
+    public void useInStudio() {
+        VisScene s = scene();
+        if (s == null || joy == null) return;
+        session.flush();
+        boolean own = sourceKind == SRC_SONG && playingSong != null;
+        com.fadcam.ui.faditor.roomsend.RoomSend.vislab(this, joy, s.id(), s.name(), new com.fadcam.ui.faditor.roomsend.RoomSend.Song(
+                own ? playingSong : null, DEMO, getString(own ? R.string.room_send_your_song : R.string.room_send_demo_song)));
+    }
+
     @Override
     public void duplicateLook() {
         VisScene s = scene();
@@ -934,6 +963,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         SoundSource s;
         if (kind == SRC_MIC) s = new MicSource(ring);
         else if (kind == SRC_SONG && song != null) {
+            playingSong = song;
             // The file's own first bytes decide: a MIDI file, a tracker module (R13), or a recording.
             if (MidiSource.isMidi(this, song)) s = new MidiSource(ring, song);
             else if (com.fadcam.vislab.audio.ModSource.isMod(this, song)) s = new com.fadcam.vislab.audio.ModSource(ring, song);

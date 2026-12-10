@@ -13,6 +13,7 @@
 param(
     [string] $Ref = "joy-creator",
     [int] $Copies = 3,
+    [ValidateSet("any", "note9", "tablet", "fold")] [string] $Device = "any",
     [string] $QueueRoot = "C:\Temp\phone-queue"
 )
 $ErrorActionPreference = "Stop"
@@ -48,8 +49,8 @@ $tmp = Join-Path ([IO.Path]::GetTempPath()) "room-sweep-$sha.ps1"
 Set-Content -LiteralPath $tmp -Value $body -Encoding UTF8
 for ($k = 1; $k -le $Copies; $k++) {
     $name = "{0}-roomsweep-{1}-{2}" -f ($next + $k - 1), $sha, $k
-    & (Join-Path $tools "phone-queue-add.ps1") -Script $tmp -Name $name -Apk $apk.FullName -QueueRoot $QueueRoot
+    & (Join-Path $tools "phone-queue-add.ps1") -Script $tmp -Name $name -Apk $apk.FullName -QueueRoot $QueueRoot -Device $Device
     if ($LASTEXITCODE -ne 0) { throw "room sweep: phone-queue-add refused $name" }
 }
 Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue
-Write-Host "queued $Copies room sweeps of $Ref ($sha) into pending-any"
+Write-Host "queued $Copies room sweeps of $Ref ($sha) for device: $Device"

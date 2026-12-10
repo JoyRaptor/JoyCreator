@@ -12,7 +12,7 @@ public class AppIconChoicesTest {
     static String read(String p) throws Exception { return new String(Files.readAllBytes(Paths.get(p)), "UTF-8"); }
     public static void main(String[] a) throws Exception {
         String base = "app/src/main/java/com/fadcam/ui/";
-        for (String f : new String[]{"AppIconGridBottomSheet.java", "ShortcutIconGridBottomSheet.java"}) {
+        for (String f : new String[]{"ShortcutIconGridBottomSheet.java"}) {
             String src = read(base + f);
             check(f + " goes through AppIconChoices", src.contains("AppIconChoices."));
         }

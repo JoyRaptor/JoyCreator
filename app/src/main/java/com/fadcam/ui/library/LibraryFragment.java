@@ -76,6 +76,18 @@ public class LibraryFragment extends BaseFragment {
         show(activity, b);
     }
 
+    /**
+     * Debug builds only (so a phone script can reach the pack manager without a tap): the Library with the Joy packs
+     * sheet already open over it. Release builds just open the Library.
+     */
+    public static void openPacks(@NonNull FragmentActivity activity) {
+        Bundle b = new Bundle();
+        b.putBoolean(ARG_PACKS, com.fadcam.BuildConfig.DEBUG);
+        show(activity, b);
+    }
+
+    private static final String ARG_PACKS = "open_packs";
+
     private static void show(@NonNull FragmentActivity activity, @NonNull Bundle args) {
         if (!com.fadcam.ui.OverlayDoor.admit(activity, TAG)) return;
         LibraryFragment f = new LibraryFragment();
@@ -109,6 +121,8 @@ public class LibraryFragment extends BaseFragment {
     private LinearLayout empty;
     private TextView count, notice;
     private List<LibraryItem> items = new ArrayList<>();
+    /** Debug builds: what the RoomDoor asked for (LibraryDoor), until the first full load after it is logged. */
+    @Nullable private LibraryDoor.Request door;
     private boolean complete;
     /** Narrowest a grid card may be: a 360dp phone's two cards (TAB-1). */
     private static final int CARD_MIN_DP = 168;
@@ -135,6 +149,12 @@ public class LibraryFragment extends BaseFragment {
     @Override
     public void onViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(v, savedInstanceState);
+        if (com.fadcam.BuildConfig.DEBUG && savedInstanceState == null && getArguments() != null
+                && getArguments().getBoolean(ARG_PACKS, false)) {
+            v.post(() -> {
+                if (isAdded()) PackManagerSheet.show(requireContext(), () -> packPicker.launch(new String[]{"*/*"}));
+            });
+        }
         source = new LibrarySource(requireContext());
         dense = LibraryPrefs.list(requireContext());
         filter.setSort(LibraryPrefs.sort(requireContext()));
@@ -202,6 +222,7 @@ public class LibraryFragment extends BaseFragment {
             @Override public void onSharedCycle() { filter.setShared(filter.shared().next()); render(); }
             @Override public void onOptions() { options(); }
             @Override public void onNewProject() { startNewProject(); }
+            @Override public void onJoybot(@NonNull View from) { openJoybot(from); }
         });
         dockHost = v.findViewById(R.id.library_dock);
         batch = new LibraryBatchBar(v.findViewById(R.id.library_batch), new LibraryBatchBar.Listener() {
@@ -240,6 +261,10 @@ public class LibraryFragment extends BaseFragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (com.fadcam.BuildConfig.DEBUG) {
+            LibraryDoor.Request r = LibraryDoor.take();
+            if (r != null) applyDoor(r);
+        }
         // The search field sits at the bottom; with the host window's default mode (pan or
         // nothing) the keyboard covered it, so you typed blind. Resize the window while this
         // screen is up and put the host's own mode back when it leaves.
@@ -274,7 +299,38 @@ public class LibraryFragment extends BaseFragment {
             showNotice(folder);
             render();
             if (choosing) paintChoosing();
+            if (door != null && done) finishDoor();
         });
+    }
+
+    /** Debug: the RoomDoor's request. Everything shown, the search filled in, then a fresh read (the test file is new). */
+    private void applyDoor(@NonNull LibraryDoor.Request r) {
+        if (adapter == null || dock == null) return;
+        door = r;
+        if (r.all) {
+            filter.setShared(LibraryFilter.Shared.ANY);
+            chooseKind(null);
+        }
+        if (r.query != null) {
+            filter.setQuery(r.query);
+            dock.setQuery(r.query);
+        }
+        render();
+        reload();
+    }
+
+    /** Debug: log what shows and, when asked, open the first one's sheet (its rows log where they are). */
+    private void finishDoor() {
+        LibraryDoor.Request r = door;
+        if (r == null || r.done) return;
+        r.done = true;
+        door = null;
+        List<LibraryItem> shown = filter.apply(items);
+        LibraryDoor.logShown(shown);
+        if (r.sheet && !shown.isEmpty()) {
+            LibraryDoor.logRows = true;
+            menu(shown.get(0));
+        }
     }
 
     @Override
@@ -284,6 +340,17 @@ public class LibraryFragment extends BaseFragment {
         super.onDestroyView();
     }
 
+    /**
+     * BOT2-d: Joybot about the Library (its ideas: find, tidy, Space, open a sprite sheet), from his orb in the dock. On a
+     * wide window his chat stands beside the Library and it stays live (RoomChat, as the classic Records list does).
+     */
+    private void openJoybot(@NonNull View from) {
+        if (!isAdded()) return;
+        android.content.Intent i = new android.content.Intent(requireContext(), com.fadcam.ui.faditor.ai.ChatAssistantActivity.class);
+        i.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "LIBRARY");
+        com.fadcam.ui.faditor.ai.RoomChat.open(requireActivity(), from, i);
+        com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(from, false);
+    }
     /** Back while choosing stops choosing; with words in the search it clears them first. */
     @Override
     protected boolean onBackPressed() {

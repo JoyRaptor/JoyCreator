@@ -94,7 +94,7 @@ class ShippedBrushFilesTest {
      */
     @Test
     fun theIndexOrderIsTheFinishedOrderWithWhateverHasNotLandedRemoved() {
-        val finished = listOf("ink", "sable", "pencil", "bristle", "flatpaint", "marker", "softair", "smudge", "nudge", "eraser", "lineeraser", "trimeraser", "parteraser", "fill", "watercolour")
+        val finished = listOf("ink", "sable", "pencil", "bristle", "flatpaint", "marker", "softair", "sponge", "smudge", "nudge", "eraser", "lineeraser", "trimeraser", "parteraser", "fill", "watercolour")
         val landed = brushFolders().map { it.name }.toSet()
         val notYet = finished.filterNot { landed.contains(it) }
         val expected = finished.filter { landed.contains(it) }
@@ -130,6 +130,47 @@ class ShippedBrushFilesTest {
                 "they are invisible to BrushLibrary and to every test above: $forgotten. Give the folder a " +
                 "brush.json, or name it in a `#` comment in index.txt if it is not a brush.",
         )
+    }
+
+    /**
+     * SET-b (12-10): a brush whose texture is a loaded picture names a file the app packs. A missing picture is drawn as
+     * "no texture" on the phone (never as paint everywhere), so only this test would notice the brush lost its look.
+     */
+    /**
+     * SET-b, Note 9 12-10: a shipped grain brush older than [VERSION_CONTACT] stays a line under a tilting pen only when
+     * [BrushBehaviors.forLine] can carry it to [VERSION_CONTACT], i.e. its depths and hardness are plain numbers (dynamics
+     * on them are ignored before 7 anyway). The Sponge first shipped with a pressure curve on its texture depth and every
+     * tilted stroke was kept as pixels.
+     */
+    @Test
+    fun everyShippedGrainBrushCanStayALineUnderATiltingPen() {
+        for (folder in brushesDir().listFiles().orEmpty().filter { File(it, "brush.json").isFile }) {
+            val p = BrushJson.decode(File(folder, "brush.json").readText())
+            if (p.engine != "stamp" || !(p.tipTexture.enabled || p.paperGrain.enabled)) continue
+            assertTrue(BrushBehaviors.forLine(p).version >= VERSION_CONTACT,
+                "${folder.name}/brush.json is a version ${p.version} grain brush with dynamics on a depth or hardness, so a line " +
+                    "of it under a tilting pen is kept as pixels; make them plain numbers or give it a version $VERSION_CONTACT word")
+        }
+    }
+
+    @Test
+    fun everyLoadedTexturePictureIsPackaged() {
+        val grain = File(joybrushRoot(), "assets/grain")
+        val named = HashMap<String, String>()
+        for (folder in brushesDir().listFiles().orEmpty().filter { File(it, "brush.json").isFile }) {
+            val p = BrushJson.decode(File(folder, "brush.json").readText())
+            for (g in listOf(p.tipTexture, p.paperGrain)) {
+                val image = g.image?.takeIf { g.enabled && it.isNotBlank() } ?: continue
+                named[image] = folder.name
+            }
+        }
+        assertTrue(named.containsKey("sponge_256.png"), "the Sponge brush must load its picture texture, named: $named")
+        for ((image, folder) in named) {
+            val file = File(grain, image)
+            assertTrue(file.isFile, "$folder/brush.json loads $image, which is not in ${grain.absolutePath}")
+            val head = file.readBytes().copyOfRange(0, 8)
+            assertTrue(head.contentEquals(byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10)), "$image is not a PNG")
+        }
     }
 
     /** `index.txt`'s folder names, the way `BrushLibrary.folderNames()` reads them. */

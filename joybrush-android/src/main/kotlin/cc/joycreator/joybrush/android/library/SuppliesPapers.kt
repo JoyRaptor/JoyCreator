@@ -77,6 +77,8 @@ object SuppliesPapers {
             val (added, pictures) = try { load(jf, PaperResources.shipped) } catch (t: Throwable) {
                 Log.w(TAG, "papers not read", t); return@execute
             }
+            // One line a device check can read: how many papers came in, and their names.
+            Log.i(TAG, "papers: ${added.size} added: " + added.joinToString { (it.look?.name ?: it.surface?.name).orEmpty() })
             if (added.isEmpty()) return@execute
             PaperExtras.set(added) { name -> pictures[name]?.let { rel -> JoyFolderHome.open(app)?.readAll(rel) } }
             Handler(Looper.getMainLooper()).post {

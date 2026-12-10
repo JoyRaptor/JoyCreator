@@ -16,5 +16,6 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/faditor/ai/bridge/McpCore.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/bridge/BridgeAuth.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/bridge/BridgeWords.java \
+  app/src/main/java/com/fadcam/ui/faditor/ai/bridge/ComputerAi.java \
   tools/jvm-harness/BridgeTest.java || exit 1
 java -cp "$OUT" BridgeTest

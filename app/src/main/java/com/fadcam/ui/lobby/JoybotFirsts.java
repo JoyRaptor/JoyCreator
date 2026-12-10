@@ -33,8 +33,15 @@ public final class JoybotFirsts {
 
     /** {@code key} just happened. The first time ever it is kept for Joybot to show off; after that nothing. Any thread. */
     public static void reached(@NonNull Context context, @NonNull String key) {
+        // Never break the caller (it is making a project or finishing an export): a first that can't be remembered is
+        // dropped. 12-10: Studio's lane harness has a Context with no preferences and newProject threw.
         JoybotMilestones.Store s = store(context);
-        if (!JoybotMilestones.reach(s, key)) return;
+        if (s == null) return;
+        try {
+            if (!JoybotMilestones.reach(s, key)) return;
+        } catch (RuntimeException e) {
+            return;
+        }
         android.util.Log.i("JoybotLife", "milestone " + key + ": show off when he can");
         new Handler(Looper.getMainLooper()).post(() -> {
             Listener l = listener;
@@ -42,9 +49,12 @@ public final class JoybotFirsts {
         });
     }
 
-    @NonNull
+    /** The once-ever store, or null when this Context has no preferences (a JVM harness stub). */
+    @Nullable
     static JoybotMilestones.Store store(@NonNull Context c) {
-        final SharedPreferences p = c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        Context app = c.getApplicationContext();
+        final SharedPreferences p = (app != null ? app : c).getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (p == null) return null;
         return new JoybotMilestones.Store() {
             @Nullable @Override public String get(@NonNull String key) { return p.getString(key, null); }
             @Override public void put(@NonNull String key, @Nullable String value) {

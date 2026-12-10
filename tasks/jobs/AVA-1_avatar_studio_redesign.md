@@ -864,12 +864,25 @@ they want, a centipede; arms that can become feet with one toggle").
       the body's own angles, Joybot's button). Not built: drawn in-between poses used during the turn-around.
 - [ ] The owner's verdict on round 6 (the pop, Copy this angle, the Smooth turn). He said the pilot is nearly ready for the phone;
       the phone spec starts when he says go.
-- [ ] A blank start: the first-run door and the guided path for someone with no art ready (answered in chat 11-20, not built).
+- [~] A blank start: the first-run door and the guided path for someone with no art ready (answered in chat 11-20, not built).
+      **Owner decided 12-10 (AVA-i: door C + path B).** First visit: Topps comes first ("so that you can see the power of
+      it"); starting a new thing later opens blank directly. The lead's single big card look, but no big "Start a blank page"
+      card ("takes up a lot of space for doing nothing"): the hero holds three vertical cards, each with its own icon:
+      **Draw it in JoyBrush** (the JoyBrush icon with an import mark), **Bring pictures or a PSD** (a different import icon),
+      **Play with Topps** (a little Topps). Path B: Joybot walks you through, body then face then colours, stop any time;
+      needs a small starter set of bodies and faces (POINTS AVA-i2). Building: tween-finish lane, 12-10.
 - [ ] From the audit, before the port: one versioned character format shared by the web pilot and the phone,
       with round-trip test files; the list of native engines each tool maps to; a closed-loop phone test
       with Topps; soft-edged masks checked on the phone's GPU; the voice recording kept with a take; camera
       and microphone let go when the room is left.
-- [ ] Asked for elsewhere and not built: pose keys beside performed takes; a library of saved looks.
+- [~] Asked for elsewhere and not built: pose keys beside performed takes; a library of saved looks.
+      **Owner decided 12-10 (AVA-j: A, keys B + looks A).** Keys: pose chips beside Record (B) PLUS the diamond line; the
+      diamonds are poses dropped on top of the take. The diamond line sits inline in the take card, between "Take 1" and its
+      timer, vertically thin. Looks: the menu shelf (A); on the stage a collapsed version of that same shelf with a simple caret
+      to twirl it open: one component, not a separate chip row. Building: tween-finish lane, 12-10.
+- [~] **Export card (AVA-s), owner decided 12-10:** keep the centred card. "What goes" items become visual chips: the top a
+      small picture of the actual character or stage, the bottom its name, lit cyan when included; they replace the plain tick
+      boxes. Building: tween-finish lane, 12-10.
 - [ ] Then the phone spec and the port. Engines to reuse are listed in `tools/avatarlab/README.md`.
 - [x] **Cameras per tracker** (the owner, 11-27: "it may be necessary to be able to switch to your phone's front camera ... you could
       have a person acting out the character while another person is doing the face ... assign different cameras on the phone to

@@ -2882,6 +2882,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Pictures Joybot was asked to put ON TOP: the same path as Add → Image as new layer.
         if (project != null) {
             for (Uri u : com.fadcam.ui.faditor.ai.AIChatState.takeLayerInserts(project.getId())) {
+                // DR4-b: the same picture handed over again (a JoyBrush board re-sent unchanged) lands on the
+                // layer that already holds it, instead of a second layer and a second file.
+                String same = samePictureLayer(u);
+                if (same != null) {
+                    selectAndRevealNewObject(same);
+                    JoyToast.done(this, R.string.studio_toast_picture_already_here, Toast.LENGTH_SHORT).show();
+                    continue;
+                }
                 onImageAsNewLayerPicked(u);
             }
         }
@@ -29600,6 +29608,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * step covers track-creation + item-add (mirrors {@link
      * #stageCreateLayerAndMoveItem}'s create+assign+prune pattern).
      */
+    /** The id of a picture layer holding exactly the bytes of {@code incoming}, or null (DR4-b). */
+    @Nullable
+    private String samePictureLayer(@NonNull Uri incoming) {
+        if (project == null) return null;
+        java.util.List<String> links = new java.util.ArrayList<>();
+        java.util.Map<String, String> idOf = new java.util.HashMap<>();
+        for (com.fadcam.ui.faditor.model.TextOverlayItem t : project.getTimeline().getTextOverlays()) {
+            if (!t.isImage()) continue;
+            links.add(t.getImageUri());
+            idOf.put(t.getImageUri(), t.getId());
+        }
+        if (links.isEmpty()) return null;
+        String hit = SamePicture.match(s -> getContentResolver().openInputStream(Uri.parse(s)),
+                incoming.toString(), links);
+        return hit == null ? null : idOf.get(hit);
+    }
+
     private void onImageAsNewLayerPicked(@NonNull Uri pickedUri) {
         if (project == null) return;
         try {

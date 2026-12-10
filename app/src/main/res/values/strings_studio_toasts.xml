@@ -73,6 +73,7 @@
     <string name="studio_toast_no_face_found_in_the_video">No face found in the video — kept the previous take</string>
     <string name="studio_toast_tip_long_press_image_for_timeline">Tip: long-press Image for timeline clip (rare)</string>
     <string name="studio_toast_image_added_as_new_layer">Image added as new layer</string>
+    <string name="studio_toast_picture_already_here">That picture is already on a layer here</string>
     <string name="studio_toast_select_a_clip_or_object_to">Select a clip or object to adjust, or add an FX Adjustment Layer</string>
     <string name="studio_toast_pick_a_swatch_the_eyedropper_isn">Pick a swatch — the eyedropper isn\'t available on an adjustment layer</string>
     <string name="studio_toast_pick_a_swatch_the_eyedropper_isn_2">Pick a swatch — the eyedropper isn\'t available on an image overlay</string>

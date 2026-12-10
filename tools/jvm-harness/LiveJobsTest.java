@@ -6,8 +6,23 @@ import com.fadcam.ui.livestrip.LiveJobs.Job;
 public class LiveJobsTest {
     static int bad = 0;
     static void check(String n, boolean ok) { System.out.println((ok ? "PASS  " : "FAIL  ") + n); if (!ok) bad++; }
+    static String read(String path) {
+        try { return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)), "UTF-8"); }
+        catch (java.io.IOException e) { return ""; }
+    }
 
     public static void main(String[] a) {
+        // SHELL-20 12-09: ExportService sends a 0..1 float; it was read as an int (always the default, no percent shown)
+        check("percent: 0.33 is 33", LiveJobs.percentOf(0.33f) == 33);
+        check("percent: 1.0 is 100", LiveJobs.percentOf(1f) == 100);
+        check("percent: none is -1", LiveJobs.percentOf(-1f) == -1 && LiveJobs.percentOf(Float.NaN) == -1);
+        check("percent: never past 100", LiveJobs.percentOf(1.4f) == 100);
+        String strip = read("app/src/main/java/com/fadcam/ui/livestrip/LiveStrip.java");
+        String lobby = read("app/src/main/java/com/fadcam/ui/lobby/LobbyFragment.java");
+        check("percent: the pill reads the extra as a float", strip.contains("getFloatExtra(ExportService.EXTRA_PROGRESS")
+                && !strip.contains("getIntExtra(ExportService.EXTRA_PROGRESS"));
+        check("percent: the lobby hairline reads it as a float", lobby.contains("LiveJobs.percentOf(i.getFloatExtra(")
+                && !lobby.contains("showHairline(i.getIntExtra("));
         LiveJobs j = new LiveJobs();
         check("empty: nothing to show", j.lead(0) == null && j.runningCount() == 0);
 

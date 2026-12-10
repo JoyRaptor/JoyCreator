@@ -63,6 +63,7 @@ git -C "C:/+Projects/JoyCreator" worktree add C:/Temp/<topic>-<yyyymmdd> -b <har
 - **Queueing a phone check (12-09):** use `tools\phone-queue-add.ps1 -Script <file.ps1> -Name NN-worker-what -Apk <apk>` instead of
   copying into `C:\Temp\phone-queue\pending\`. It refuses, with a plain message and nothing queued, when the APK was never
   downloaded (`build\cloud\` empty), is a half download, or a path in the script is missing, so no entry burns a slot.
+  **It queues to the shared bucket `pending-any\` by default (12-09): any free device takes the oldest entry.** Add `-Device note9|tablet|fold` only for a check that needs that exact device.
 
 - **Phone builds are small downloads now (12-08): use `cloud-build.ps1`, not a local Gradle build.** `fetch` (and `run`)
   downloads only what changed since the last debug build on this PC (usually a few MB, not 295) and rebuilds the full

@@ -124,6 +124,12 @@ real in export), through the GL preview compositor.
 
 ## Log (newest first)
 
+- 2026-12-09 (VisLab + SpriteLab worker): W1-P042 the screen recorder's visualiser can be any VisLab look, and VL-e
+  sprite particles (look Record Rain), both proved on the Note 9 GPU with `RecorderLookBenchActivity` (queue 74: the
+  recorder's call 0.23 ms average, 4 ms worst; pictures move; released after it stops). VL-b: the GPU export of
+  looks is 56.5 s / 57.1 s against 68 s on the 11-01 old route. Not seen in a real screen recording yet. W1-P038 / VL-j:
+  element packs from other people (`vis-element`), off until turned on after a GPU test; emulator-proved.
+
 - 2026-10-28 (afternoon): the last pieces doable without the owner. R8: each follow chooses what it
   copies (Position / Size / Rotation chips, as Studio's link; saved as `visFollowParts`, absent = all);
   phone-tested on the Note 9 (Halo Drop's logo following Proxy 1 at 3.9 s: Position off sends it to

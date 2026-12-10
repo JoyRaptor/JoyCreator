@@ -101,6 +101,34 @@ final class SettingsSwitchSheets {
         }
     }
 
+    /**
+     * DOOR-2 DR2-c: how the lobby's Recent work row is filled. One of each kind (the default) gives the newest sheet,
+     * character, look, drawing and project a card; Newest ten is the row as it was before 12-09.
+     */
+    static void lobbyRecents(@NonNull Fragment host) {
+        final String resultKey = "picker_result_lobby_recents";
+        android.content.Context app = host.requireContext().getApplicationContext();
+        host.getParentFragmentManager().setFragmentResultListener(resultKey, host, (k, b) -> {
+            String id = b.getString(PickerBottomSheetFragment.BUNDLE_SELECTED_ID);
+            if (id != null) com.fadcam.ui.lobby.RecentsPrefs.setMode(app, com.fadcam.ui.lobby.RecentSlots.mode(id));
+        });
+        ArrayList<com.fadcam.ui.picker.OptionItem> items = new ArrayList<>();
+        for (com.fadcam.ui.lobby.RecentSlots.Mode m : com.fadcam.ui.lobby.RecentSlots.Mode.values()) {
+            items.add(new com.fadcam.ui.picker.OptionItem(m.name(), host.getString(lobbyRecentsName(m)),
+                    host.getString(m == com.fadcam.ui.lobby.RecentSlots.Mode.NEWEST
+                            ? R.string.settingshub_lobby_recents_newest_hint : R.string.settingshub_lobby_recents_per_kind_hint)));
+        }
+        PickerBottomSheetFragment.newInstance(host.getString(R.string.settingshub_lobby_recents), items,
+                com.fadcam.ui.lobby.RecentsPrefs.mode(app).name(), resultKey,
+                host.getString(R.string.settingshub_lobby_recents_desc))
+                .show(host.getParentFragmentManager(), "lobby_recents_sheet");
+    }
+
+    static int lobbyRecentsName(@NonNull com.fadcam.ui.lobby.RecentSlots.Mode m) {
+        return m == com.fadcam.ui.lobby.RecentSlots.Mode.NEWEST
+                ? R.string.settingshub_lobby_recents_newest : R.string.settingshub_lobby_recents_per_kind;
+    }
+
     private static int lobbyPicturesHint(@NonNull com.fadcam.ui.lobby.hero.HeroPick.Mode m) {
         switch (m) {
             case CLASSIC: return R.string.settingshub_lobby_pictures_classic_hint;

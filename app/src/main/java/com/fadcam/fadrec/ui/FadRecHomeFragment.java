@@ -1165,6 +1165,28 @@ public class FadRecHomeFragment extends HomeFragment {
             container.addView(tile);
         }
 
+        // W1-P042: VisLab's looks, the same style library as VisLab and Studio, below the classic styles.
+        android.widget.TextView looksHead = new android.widget.TextView(requireContext());
+        looksHead.setText(com.fadcam.R.string.fadrec_live_vislab_looks);
+        looksHead.setTextColor(android.graphics.Color.WHITE);
+        looksHead.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+        looksHead.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        looksHead.setPadding(0, pad, 0, 0);
+        container.addView(looksHead);
+        android.widget.LinearLayout looks = new android.widget.LinearLayout(requireContext());
+        looks.setOrientation(android.widget.LinearLayout.VERTICAL);
+        container.addView(looks);
+        com.fadcam.vislab.room.LookTiles.fill(looks,
+                com.fadcam.vislab.studio.RecorderLook.lookIdOf(current), id -> {
+                    sharedPreferencesManager.sharedPreferences.edit()
+                            .putString(com.fadcam.Constants.PREF_FADREC_LIVE_VIZ_STYLE,
+                                    com.fadcam.vislab.studio.RecorderLook.PREFIX + id)
+                            .putBoolean(com.fadcam.Constants.PREF_FADREC_LIVE_VIZ, true)
+                            .apply();
+                    updateVizButtonUi();
+                    dialog.dismiss();
+                });
+
         dialog.show();
     }
 

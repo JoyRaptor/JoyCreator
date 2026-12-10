@@ -1367,7 +1367,6 @@ public class EditorTimelineView extends View {
     private final Paint reorderNumPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint reorderBtnTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint reorderBarPaint = new Paint();
-    private final Paint reorderDropIndicatorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint loopPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     // ── External asset drag ─────────────────────────────────────────
@@ -2182,9 +2181,6 @@ public class EditorTimelineView extends View {
         spineDropGlowPaint.setColor(Studio.alpha(Studio.ROOM_AVATAR_DEEP, 0x33));
         spineDropGlowPaint.setStyle(Paint.Style.FILL);
 
-        reorderDropIndicatorPaint.setColor(COLOR_HANDLE);
-        reorderDropIndicatorPaint.setStrokeWidth(3f * density);
-        reorderDropIndicatorPaint.setStrokeCap(Paint.Cap.ROUND);
 
         // Audio track paints
         audioTrackBgPaint.setColor(COLOR_AUDIO_TRACK_BG);
@@ -7138,6 +7134,8 @@ if (sd.clip.hasVolumeKeyframes()) {
                 // Recovering: green overlay from handle to seg.left
                 canvas.drawRect(trimDragX, seg.top, seg.left, seg.bottom, trimRecoverPaint);
             }
+            // W1-P022: the edge lands where a carried clip would, in the same purple seam.
+            drawLandingSeam(canvas, trimDragX, seg.top, seg.bottom);
             // Left handle at drag position
             RectF leftH = new RectF(trimDragX - handleWidthPx / 2f, hTop,
                     trimDragX + handleWidthPx / 2f, hBot);
@@ -7159,6 +7157,7 @@ if (sd.clip.hasVolumeKeyframes()) {
                 // Recovering: green overlay from seg.right to handle
                 canvas.drawRect(seg.right, seg.top, trimDragX, seg.bottom, trimRecoverPaint);
             }
+            drawLandingSeam(canvas, trimDragX, seg.top, seg.bottom);
             // Right handle at drag position
             RectF rightH = new RectF(trimDragX - handleWidthPx / 2f, hTop,
                     trimDragX + handleWidthPx / 2f, hBot);
@@ -7639,7 +7638,8 @@ if (sd.clip.hasVolumeKeyframes()) {
             float indicatorX = reorderRowStartX + adjustedDrop * (reorderBlockSize + reorderGapPx) - reorderGapPx / 2f - reorderScrollPx;
             float indicatorTop = reorderRowCenterY - reorderBlockSize / 2f - 4f * density;
             float indicatorBot = reorderRowCenterY + reorderBlockSize / 2f + 4f * density;
-            canvas.drawLine(indicatorX, indicatorTop, indicatorX, indicatorBot, reorderDropIndicatorPaint);
+            // W1-P022: the same landing seam a carried clip shows, not a separate blue line.
+            drawLandingSeam(canvas, indicatorX, indicatorTop, indicatorBot);
         }
 
         // ── Draw dragged block last (on top) ──
@@ -8943,9 +8943,15 @@ if (sd.clip.hasVolumeKeyframes()) {
         float contentX = spineDropIndex < segRects.size()
                 ? segRects.get(spineDropIndex).left
                 : segRects.get(segRects.size() - 1).right;
-        float x = contentX - scrollOffsetPx;
-        float top = band.top;
-        float bot = band.bottom;
+        drawLandingSeam(canvas, contentX - scrollOffsetPx, band.top, band.bottom);
+    }
+
+    /**
+     * The one "it lands here" seam marker: solid purple line, soft halo, round caps. Carrying a
+     * clip and dragging a block in reorder mode both draw it (W1-P022), so every move on the
+     * timeline speaks the same landing language instead of reorder's old plain blue line.
+     */
+    private void drawLandingSeam(@NonNull Canvas canvas, float x, float top, float bot) {
         // A soft halo behind the line so it reads against both light thumbnails and dark ones —
         // a 3.5dp line alone disappears on a busy frame, which is exactly when it matters.
         canvas.drawRect(x - 5f * density, top, x + 5f * density, bot, spineDropGlowPaint);

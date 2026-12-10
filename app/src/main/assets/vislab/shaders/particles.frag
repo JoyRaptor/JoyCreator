@@ -4,6 +4,23 @@ in float vA;
 in float vLook;
 out vec4 o;
 
+#ifdef PSPRITE
+// Look = Sprite: this particle's frame of the sheet (premultiplied, as Android keeps it), faded
+// like any particle, its own colours or the palette's (Colour the sprite).
+in vec2 vSprUv;
+uniform sampler2D uSheet;
+uniform vec4 uSprB;          // turn with motion (vert), colour the sprite, grid columns, frame aspect
+
+void main() {
+    vec4 c = texture(uSheet, vSprUv);
+    if (c.a < 0.002) discard;
+    vec3 lin = pow(c.rgb, vec3(2.2));                                   // as sprite.frag
+    // The palette's colour, keeping the sprite's light and shade.
+    vec3 tinted = vCol * c.a * (0.35 + 0.65 * sqrt(clamp(luma(lin) / c.a, 0.0, 1.0)));
+    vec3 col = mix(lin, tinted, uSprB.y) * uP[7].y;                     // Brightness
+    o = vec4(col * vA, min(c.a * vA, 1.0) * (1.0 - uAdd)) * uOpacity;
+}
+#else
 void main() {
     vec2 q = vQ;
     float r2 = dot(q, q);
@@ -39,3 +56,4 @@ void main() {
     if (I < 0.002) discard;
     o = vec4(vCol * I * vA, min(cover * vA, 1.0) * (1.0 - uAdd)) * uOpacity;
 }
+#endif

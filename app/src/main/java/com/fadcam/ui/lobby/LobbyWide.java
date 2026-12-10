@@ -29,6 +29,15 @@ final class LobbyWide {
     private static final int LEFT_MAX_DP = 560;
     private static final float LEFT_SHARE = 0.42f;
     private static final int GAP_DP = 28;
+    /**
+     * Six New chips with room for their words beside the lean (89dp each) plus the row's gutters: at 520 a tablet held
+     * upright clipped "Recording" and "Character" into the slant (cloud emulator, 12-09).
+     */
+    private static final int LEFT_MIN_DP = 560;
+    /** What the right column (Library, recent work, Joybot's line) keeps at least. */
+    private static final int RIGHT_MIN_DP = 300;
+    /** Between the New row and the floor words on a wide window. */
+    private static final int FLOOR_GAP_DP = 12;
 
     static boolean wanted(@NonNull Context c) { return WindowSize.isExpanded(c); }
 
@@ -54,6 +63,9 @@ final class LobbyWide {
         int windowPx = Math.round(WindowSize.widthDp(c) * density);
         if (windowPx > 0) widthPx = windowPx;
         int leftW = Math.min(Math.round(LEFT_MAX_DP * density), Math.round(widthPx * LEFT_SHARE));
+        // DR2-d: never so narrow that the six New chips squeeze their words (a tablet upright is 900dp wide: 42% of
+        // it left each chip under 60dp); never more than the window minus a usable right column.
+        leftW = Math.max(leftW, Math.min(Math.round(LEFT_MIN_DP * density), widthPx - Math.round(RIGHT_MIN_DP * density)));
 
         int at = lobby.indexOfChild(hero);
         // The phone's spacer (weight 3, above the floor) shared the leftover height with the hero;
@@ -72,9 +84,14 @@ final class LobbyWide {
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.round(leftW * 9f / 16f)));
         move(heroRow, left, null);
         move(newRow, left, null);
+        // DR2-d: the floor words sit just under the New row as one group (TAB-1 §K: "grouped under them"); the
+        // slack goes below them, not in a dead band between the two.
+        move(floor, left, null);
+        if (floor != null && floor.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+            ((LinearLayout.LayoutParams) floor.getLayoutParams()).topMargin = Math.round(FLOOR_GAP_DP * density);
+        }
         View fill = new View(c);
         left.addView(fill, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        move(floor, left, null);
 
         move(door, right, null);
         move(carry, right, null);

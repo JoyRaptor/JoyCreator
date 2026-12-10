@@ -583,6 +583,7 @@ public final class LayerGestureController {
             boolean left = hit.zone == LayerRowRenderer.ItemZone.LEFT_HANDLE;
             armTrim(hit.item, left);
             rowRenderer.setTrimmingItemId(hit.item.getId()); // timeline-locked stripe feedback
+            rowRenderer.setTrimmingLeftEdge(left); // W1-P022: landing seam on the moving edge
             active = true;
             activeKind = left ? GestureKind.TRIM_LEFT : GestureKind.TRIM_RIGHT;
             return DownResult.ARMED_TRIM;

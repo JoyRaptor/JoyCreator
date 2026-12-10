@@ -216,3 +216,15 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 
 - [x] Trim selected at the playhead (STU-F4, run 47244480322): Note 9, 5 objects cut, one Undo restores. Fixed on the way: text titles were selected but skipped; a playhead past a short object's end left it untouched. [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md)
 - [x] Draft/Low export is H.264 Baseline (run 47245324580): ffprobe profile=Baseline 720x1280 on a Note 9 export.
+
+## 12-09: STU-1e mesh warp is shown to users (stu4-phonecheck, source check)
+
+- [x] Yes. Bend (the mesh warp, `transform/MeshBendSeam`) is offered on pictures, text and sprites: their transform hosts call
+  `setBendAvailable(true)` (`FaditorEditorActivity` ~30017 picture, ~30166 text, ~30268 sprite), so the selection's top-right
+  Bend switch (`TransformOverlayView.bendPillVisible`, default on; only Joy Brush turns it off) and the long-press ring's
+  Bend slot are live. Picture-in-picture, the spine and visualizers say `setBendAvailable(false)` on purpose (no warped
+  render path in both surfaces yet; that is STU-G6 in the post-launch list). Joybot tip `studio_bend` and help topic
+  `puppet` describe it. Nothing hidden, so no code change.
+
+- 2026-12-09 STU-1q: the transform box Done and Bend pills are screen-reader buttons (TransformPillsAccess; Bend reports on/off). Cloud emulator run 48447099290: found, off, on after a tap. Owed after the rush: a TalkBack pass on a real phone.
+- 2026-12-09 SHELL-20 follow-up: the pill percent and the lobby hairline read export progress as the float it is (LiveJobsTest).

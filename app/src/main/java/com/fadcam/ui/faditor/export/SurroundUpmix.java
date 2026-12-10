@@ -1,0 +1,79 @@
+package com.fadcam.ui.faditor.export;
+
+/**
+ * How each source spreads into a 5.1 export track (W1-P019, "5.1 surround sound" in the export
+ * sheet). Pure numbers, no Android: the export builds its media3 mixing matrices from
+ * {@link #coefficients(int)}.
+ *
+ * <p>Output order is Android's and the AAC 5.1 order: FL, FR, FC, LFE, BL, BR. Every input
+ * channel goes to exactly one output at unity gain, so nothing is louder than the source and
+ * no output can clip from the up-mix itself:</p>
+ * <ul>
+ *   <li>mono: the centre (a voice sits in the middle, as it did in stereo),</li>
+ *   <li>stereo: front left and right, the rest silent,</li>
+ *   <li>3 channels (FL FR FC): the front three,</li>
+ *   <li>4 channels (FL FR BL BR): front pair and back pair,</li>
+ *   <li>5 channels (FL FR FC BL BR): everything but the LFE,</li>
+ *   <li>5.1: kept as it is.</li>
+ * </ul>
+ * <p>7 channels and up have no mapping (null): the mixing processor refuses such a file, exactly
+ * as the stereo export does.</p>
+ */
+public final class SurroundUpmix {
+
+    private SurroundUpmix() {}
+
+    /** Channels in the 5.1 output. */
+    public static final int OUT = 6;
+
+    static final int FL = 0, FR = 1, FC = 2, LFE = 3, BL = 4, BR = 5;
+
+    /** For each input channel (Android order for its count), the output it goes to. */
+    static int[] targets(int inputChannels) {
+        switch (inputChannels) {
+            case 1: return new int[]{FC};
+            case 2: return new int[]{FL, FR};
+            case 3: return new int[]{FL, FR, FC};
+            case 4: return new int[]{FL, FR, BL, BR};
+            case 5: return new int[]{FL, FR, FC, BL, BR};
+            case 6: return new int[]{FL, FR, FC, LFE, BL, BR};
+            default: return null;
+        }
+    }
+
+    /** Per input channel, its six output gains; null when there is no mapping. */
+    static float[][] gains(int inputChannels) {
+        int[] t = targets(inputChannels);
+        if (t == null) return null;
+        float[][] g = new float[t.length][OUT];
+        for (int in = 0; in < t.length; in++) g[in][t[in]] = 1f;
+        return g;
+    }
+
+    /**
+     * The media3 {@code ChannelMixingMatrix} coefficients, input-major
+     * ({@code [input * 6 + output]}), or null when there is no mapping.
+     */
+    public static float[] coefficients(int inputChannels) {
+        float[][] g = gains(inputChannels);
+        if (g == null) return null;
+        float[] c = new float[g.length * OUT];
+        for (int in = 0; in < g.length; in++) {
+            System.arraycopy(g[in], 0, c, in * OUT, OUT);
+        }
+        return c;
+    }
+
+    /** The input channel counts that have a mapping (1 to 6). */
+    public static int[] inputCounts() {
+        return new int[]{1, 2, 3, 4, 5, 6};
+    }
+
+    /** AAC 5.1 bitrate asked for: 384 kbps, or the encoder's top when that is lower. */
+    public static final int BITRATE = 384_000;
+
+    /** {@link #BITRATE} capped to an encoder's maximum ({@code <= 0}: unknown, no cap). */
+    public static int bitrate(int encoderMax) {
+        return encoderMax > 0 ? Math.min(BITRATE, encoderMax) : BITRATE;
+    }
+}

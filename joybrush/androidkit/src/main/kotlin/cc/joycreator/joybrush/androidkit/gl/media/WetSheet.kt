@@ -875,9 +875,25 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     internal var failKeeps = 0
     internal var failEngines = 0
 
+    /**
+     * A sheet engine whose programs are compiled ahead, one an idle moment ([prewarmStep]); the next sheet takes it over. The
+     * first wash of a session compiled them all at once: 1.26 s of waiting on the Note 9 (MEDIA-SPEED MED-d, 12-09).
+     */
+    private var warm: MediaLayerEngine? = null
+
+    /** GL thread, an idle moment (MediaCanvas.prewarmStep, after the atlas's programs): one more program. True while more. */
+    fun prewarmStep(): Boolean {
+        if (engine != null) return false
+        warm?.let { if (it.fibres != PaperFibres.on) { it.releasePrograms(); warm = null } }
+        val e = warm ?: MediaLayerEngine(shaders, atlasMode = false, coarseWater = false, fibres = PaperFibres.on).also { warm = it }
+        return e.compileNext()
+    }
+
     /** A sheet engine of [g] cells, or null when the phone has no graphics memory for it (said in the log). */
     private fun newEngine(g: WetSheetMath.Grid): MediaLayerEngine? {
-        val made = MediaLayerEngine(shaders, atlasMode = false, coarseWater = false, fibres = PaperFibres.on)
+        val ahead = warm; warm = null
+        val made = ahead?.takeIf { it.fibres == PaperFibres.on }
+            ?: MediaLayerEngine(shaders, atlasMode = false, coarseWater = false, fibres = PaperFibres.on).also { ahead?.releasePrograms() }
         try {
             if (failEngines > 0) { failEngines--; throw GraphicsMemoryException("failed by the probe") }
             made.init(g.w, g.h, 0f, 0f, 1f)
@@ -988,13 +1004,14 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
     fun release() {
         history.clear(deleteTextures = true)
         releaseEngine()
+        warm?.releasePrograms(); warm = null
         layerId = null; holding = false; content = null; lookStale = null; lastWet = null
     }
 
     /** The context these GL names came from is gone: forget them without deleting. */
     fun forget() {
         history.clear(deleteTextures = false)
-        engine = null
+        engine = null; warm = null
         lookFbo = 0; lookFboTex = 0; groundFbo = 0; groundFboTex = 0; linearTex = 0
         layerId = null; holding = false; content = null; lookStale = null; lastWet = null
     }

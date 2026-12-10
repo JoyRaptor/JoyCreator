@@ -1071,6 +1071,15 @@ public class ScreenRecordingService extends Service {
             }
             String styleId = sharedPreferencesManager.sharedPreferences.getString(
                     Constants.PREF_FADREC_LIVE_VIZ_STYLE, null);
+            // W1-P042: a VisLab look, drawn on VisLab's own GL thread from the same recorded sound.
+            String lookId = com.fadcam.vislab.studio.RecorderLook.lookIdOf(styleId);
+            if (lookId != null) {
+                com.fadcam.vislab.studio.RecorderLook look = new com.fadcam.vislab.studio.RecorderLook(
+                        this, lookId, Constants.DEFAULT_AUDIO_SAMPLING_RATE);
+                recordingPipeline.setLiveVisualizer(look, look::onPcm);
+                FLog.i(TAG, "Live visualizer armed: VisLab look=" + lookId);
+                return;
+            }
             com.fadcam.ui.faditor.model.WaveformStyle style =
                     LiveVisualizer.resolveArmedStyle(this, styleId);
             if (style == null) {

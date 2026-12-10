@@ -30,10 +30,14 @@ public class PaletteFileTests {
         eq(2, p.colours.length);                       // the two broken colours are skipped
         eq(0xFFFF7A00, p.colours[0]);                  // #RRGGBB is opaque
         eq(0x80C2185B, p.colours[1]);                  // #AARRGGBB keeps its alpha, '#' optional, any case
+        PaletteFile short3 = PaletteFile.parse("{\"colours\":[\"#f80\",{\"hex\":\"#00FF00\"},{\"no\":1}]}", "s.palette.json", null);
+        eq(2, short3.colours.length);                  // #RGB and {"hex": ...} read, as JoyBrush's wheel rows read them
+        eq(0xFFFF8800, short3.colours[0]);
+        eq(0xFF00FF00, short3.colours[1]);
         PaletteFile us = PaletteFile.parse("{\"colors\":[\"#000000\"]}", "Supplies/Palettes/Ink set.palette.json", "P");
         eq("Ink set", us.name);                        // no name: the file's own; "colors" reads too
         eq("P", us.pack);
-        check(PaletteFile.parse("{\"colours\":[\"bad\"]}", "a.palette.json", null) == null, "no readable colour = none");
+        check(PaletteFile.parse("{\"colours\":[\"nope\"]}", "a.palette.json", null) == null, "no readable colour = none");
         check(PaletteFile.parse("not json", "a.palette.json", null) == null, "broken text = none");
         check(PaletteFile.parse("[1,2]", "a.palette.json", null) == null, "not an object = none");
         StringBuilder many = new StringBuilder("{\"colours\":[");

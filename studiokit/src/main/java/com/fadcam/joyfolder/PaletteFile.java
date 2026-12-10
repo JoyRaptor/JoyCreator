@@ -15,7 +15,8 @@ import java.util.Locale;
  * P036 / PACK-b: a palette, one {@code .palette.json} file (FileKind.PALETTE). It is a name and a row of colours, so
  * it can be written and changed by hand in any editor:
  * <pre>{"format": "joy-palette", "version": 1, "name": "Sunset", "colours": ["#FF7A00", "#C2185B", "#80FF4A6E"]}</pre>
- * A colour is {@code #RRGGBB} or {@code #AARRGGBB} ({@code "colors"} is read too). A colour that will not read is
+ * A colour is {@code #RGB}, {@code #RRGGBB} or {@code #AARRGGBB}, or {@code {"hex": "#..."}} ({@code "colors"} is read
+ * too): the same files JoyBrush's colour-wheel rows read ({@code SuppliesPalettes}, W1-P036). A colour that will not read is
  * skipped, never fatal; a file with no readable colour is not a palette. The name falls back to the file's own name.
  *
  * <p>{@link #load} lists the person's own palettes ({@code Supplies/Palettes/}) first, then the palettes of installed
@@ -59,7 +60,11 @@ public final class PaletteFile {
         List<Integer> out = new ArrayList<>();
         for (JsonElement c : list.getAsJsonArray()) {
             if (out.size() >= MAX_COLOURS) break;
-            Integer argb = c != null && c.isJsonPrimitive() ? colour(c.getAsString()) : null;
+            String hex = null;
+            if (c != null && c.isJsonPrimitive()) hex = c.getAsString();
+            else if (c != null && c.isJsonObject() && c.getAsJsonObject().has("hex")
+                    && c.getAsJsonObject().get("hex").isJsonPrimitive()) hex = c.getAsJsonObject().get("hex").getAsString();
+            Integer argb = colour(hex);
             if (argb != null) out.add(argb);
         }
         if (out.isEmpty()) return null;
@@ -72,11 +77,12 @@ public final class PaletteFile {
         return new PaletteFile(name, colours, rel, pack);
     }
 
-    /** {@code #RRGGBB} (opaque) or {@code #AARRGGBB}, with or without the {@code #}; null if it is neither. */
+    /** {@code #RGB} or {@code #RRGGBB} (opaque) or {@code #AARRGGBB}, with or without the {@code #}; null otherwise. */
     static Integer colour(String s) {
         if (s == null) return null;
         String h = s.trim();
         if (h.startsWith("#")) h = h.substring(1);
+        if (h.length() == 3) h = "" + h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
         if (h.length() != 6 && h.length() != 8) return null;
         long v = 0;
         for (int i = 0; i < h.length(); i++) {

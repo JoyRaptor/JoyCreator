@@ -11,7 +11,7 @@ import android.net.Uri;
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
 import android.os.Handler;
-import android.os.Looper;
+import android.os.HandlerThread;
 import android.view.Surface;
 
 import androidx.annotation.NonNull;
@@ -64,6 +64,16 @@ final class SurfaceFrameReader {
     @Nullable private Surface surface;
     @Nullable private volatile SurfaceTexture surfaceTexture;
     @Nullable private volatile CountDownLatch pendingSurfaceFrame;
+    /**
+     * Where the decoder's "frame arrived" signal is delivered: this reader's own thread, never
+     * the main looper. The export process's main thread runs ExportManager (audio pass,
+     * notifications, chunk bookkeeping) and was busy for 400 ms while the first PiP frame waited
+     * on it (device bench 213, 12-10): the 250 ms latch timed out, the reader degraded, and a
+     * BENT PiP exported flat through the Canvas fallback. Kept across decoder reopens; quit in
+     * {@link #release}.
+     */
+    @Nullable private HandlerThread frameSignalThread;
+    @Nullable private Handler frameSignalHandler;
     private int oesTexId = 0;
     private final float[] texMatrix = new float[16];
     private boolean texMatrixValid = false;
@@ -202,7 +212,7 @@ final class SurfaceFrameReader {
             st.setOnFrameAvailableListener(texture -> {
                 CountDownLatch pending = pendingSurfaceFrame;
                 if (texture == surfaceTexture && pending != null) pending.countDown();
-            }, new Handler(Looper.getMainLooper()));
+            }, frameSignalHandler());
             Surface s = new Surface(st);
             surface = s;
 
@@ -251,6 +261,17 @@ final class SurfaceFrameReader {
             if (surfaceTexture != null) { try { surfaceTexture.release(); } catch (Exception ignored) {} surfaceTexture = null; }
             return false;
         }
+    }
+
+    @NonNull
+    private Handler frameSignalHandler() {
+        if (frameSignalHandler == null) {
+            HandlerThread t = new HandlerThread("pip-surface-frames");
+            t.start();
+            frameSignalThread = t;
+            frameSignalHandler = new Handler(t.getLooper());
+        }
+        return frameSignalHandler;
     }
 
     private boolean decodeForwardTo(long targetUs) throws IOException, InterruptedException {
@@ -408,5 +429,10 @@ final class SurfaceFrameReader {
                     + (degraded ? " DEGRADED" : ""));
         }
         releaseDecoder();
+        if (frameSignalThread != null) {
+            frameSignalThread.quitSafely();
+            frameSignalThread = null;
+            frameSignalHandler = null;
+        }
     }
 }

@@ -5,7 +5,7 @@
 # script (tools/phone-queue-scripts/stu5e_export_timing.ps1) gives the real numbers. Sourced by run.sh.
 HERE_LIB="${HERE_LIB:-$PWD/tools/cloud/emulator}"
 . "$HERE_LIB/scripts/stu_timing_lib.sh"
-SECS="${STU_CLIP_SECS:-20}"
+SECS="${STU_CLIP_SECS:-4}"   # short: the emulator's software encoder took 400 s for 20 s with 3 layers
 DUR=$((SECS * 1000))
 
 through_intro; settle 2

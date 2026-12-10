@@ -311,7 +311,7 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
             float d = a.getResources().getDisplayMetrics().density;
             FLog.i(TAG, "PF overlaybadge [" + Math.round(at[0] + ov.getWidth() - 47f * d) + "," + Math.round(at[1] + 9f * d)
                     + "," + Math.round(at[0] + ov.getWidth() - 9f * d) + "," + Math.round(at[1] + 47f * d) + "]"
-                    + " drawerBottom=" + Math.round(at[1] + (h == null ? 0f : h.drawerBottomPx())));
+                    + " drawerBottom=" + Math.round(drawerEdgeOverPicture(a, pv)));
         }
         drawerLine(decor);
         FLog.i(TAG, "PF helper " + (helper != null && helper.isShown() ? rect(helper) : "none"));
@@ -454,6 +454,20 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
                 + " tabHit=" + tabHit);
     }
 
+    /**
+     * The open drawer's bottom edge on screen where it lies over the picture's columns, or 0 when it does not (a wide
+     * window's drawer stands beside the picture). The entry keeps its arcs below this; the per-point hit test is the gate.
+     */
+    private static float drawerEdgeOverPicture(@NonNull Activity a, @Nullable View pv) {
+        com.fadcam.ui.faditor.tools.ObjectDrawer d = shownDrawer(a.getWindow().getDecorView());
+        if (d == null || pv == null) return 0f;
+        int[] dl = new int[2], pl = new int[2];
+        d.getLocationOnScreen(dl);
+        pv.getLocationOnScreen(pl);
+        boolean over = dl[0] < pl[0] + pv.getWidth() && pl[0] < dl[0] + d.getWidth();
+        return over ? dl[1] + d.getHeight() : 0f;
+    }
+
     private static void fold() {
         Activity a = editor();
         com.fadcam.ui.faditor.tools.ObjectDrawer d = a == null ? null : shownDrawer(a.getWindow().getDecorView());
@@ -541,12 +555,8 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
         if (a == null || pts == null) { FLog.i(TAG, "PF hit: Studio is not in front or no points"); FLog.i(TAG, "PF hit done"); return; }
         View decor = a.getWindow().getDecorView();
         PuppetOverlayView ov = find(decor, PuppetOverlayView.class);
-        float drawerBottom = 0f;
-        if (ov != null && ov.host() != null) {
-            int[] at = new int[2];
-            ov.getLocationOnScreen(at);
-            drawerBottom = at[1] + ov.host().drawerBottomPx();
-        }
+        int[] at = new int[2];
+        if (ov != null) ov.getLocationOnScreen(at);
         String[] list = pts.split("_");
         for (int i = 0; i < list.length; i++) {
             String[] xy = list[i].split(",");
@@ -554,7 +564,8 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
             float x, y;
             try { x = Float.parseFloat(xy[0]); y = Float.parseFloat(xy[1]); } catch (NumberFormatException e) { continue; }
             View top = topAt(decor, x, y);
-            boolean onOverlay = top != null && top == ov && y >= drawerBottom;
+            boolean onOverlay = top != null && top == ov && ov.host() != null
+                    && !ov.host().drawerCovers(x - at[0], y - at[1]);
             FLog.i(TAG, String.format(java.util.Locale.US, "PF hit %d x=%.0f y=%.0f top=%s overlay=%b", i, x, y,
                     top == null ? "nothing" : name(top), onOverlay));
         }

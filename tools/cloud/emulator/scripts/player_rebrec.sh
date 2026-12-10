@@ -48,7 +48,7 @@ open_player() {
 # Joybot's buttons sit in one sideways row: slide it until a label shows (at most four slides).
 reveal() {
     local i y
-    for i in 1 2 3 4; do
+    for i in 1 2 3 4 5 6 7 8; do
         [ "$(count "reveal_$i" "=$1" 2>/dev/null)" != "0" ] && return 0
         y=$(python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -m1 "^Share |" | grep -o '([0-9]*, [0-9]*, [0-9]*, [0-9]*)' | tr -d '(),' | awk '{print int(($2+$4)/2)}')
         swipe $((WD * 85 / 100)) "${y:-$((HT * 88 / 100))}" $((WD * 15 / 100)) "${y:-$((HT * 88 / 100))}" 400; settle 1

@@ -3561,6 +3561,26 @@ public class ProjectStorage {
             if (trackNamesObj.size() > 0) {
                 layersBlock.add("trackNames", trackNamesObj);
             }
+            // W1-P020 (additive): sound groups. {"sends": {laneId: group}, "groups": {group: [level, muted]}};
+            // absent for every project that never made a group.
+            com.fadcam.ui.faditor.model.SoundGroups sg = src.getTimeline().getSoundGroups();
+            if (!sg.isEmpty()) {
+                JsonObject sgObj = new JsonObject();
+                JsonObject sendsObj = new JsonObject();
+                for (java.util.Map.Entry<String, String> e : sg.sends().entrySet()) {
+                    sendsObj.addProperty(e.getKey(), e.getValue());
+                }
+                JsonObject groupsObj = new JsonObject();
+                for (com.fadcam.ui.faditor.model.SoundGroups.Group g : sg.all()) {
+                    JsonArray lm = new JsonArray();
+                    lm.add(g.getLevel());
+                    lm.add(g.isMuted() ? 1 : 0);
+                    groupsObj.add(g.name, lm);
+                }
+                sgObj.add("sends", sendsObj);
+                sgObj.add("groups", groupsObj);
+                layersBlock.add("soundGroups", sgObj);
+            }
             timelineJson.add("layers", layersBlock);
 
             json.add("timeline", timelineJson);
@@ -4758,6 +4778,28 @@ public class ProjectStorage {
                     if (hasValue(layersBlock, "audioTracks")) {
                         for (JsonElement e : layersBlock.getAsJsonArray("audioTracks")) {
                             restoreTrackFlags(project.getTimeline(), e.getAsJsonObject());
+                        }
+                    }
+                    // W1-P020: sound groups (tolerant: a bad entry is skipped, never fails the load).
+                    if (hasValue(layersBlock, "soundGroups")) {
+                        try {
+                            JsonObject sgObj = layersBlock.getAsJsonObject("soundGroups");
+                            java.util.Map<String, String> sends = new java.util.LinkedHashMap<>();
+                            java.util.Map<String, float[]> lm = new java.util.LinkedHashMap<>();
+                            if (hasValue(sgObj, "sends")) {
+                                for (java.util.Map.Entry<String, JsonElement> e : sgObj.getAsJsonObject("sends").entrySet()) {
+                                    sends.put(e.getKey(), e.getValue().getAsString());
+                                }
+                            }
+                            if (hasValue(sgObj, "groups")) {
+                                for (java.util.Map.Entry<String, JsonElement> e : sgObj.getAsJsonObject("groups").entrySet()) {
+                                    JsonArray a = e.getValue().getAsJsonArray();
+                                    lm.put(e.getKey(), new float[]{a.get(0).getAsFloat(), a.get(1).getAsFloat()});
+                                }
+                            }
+                            project.getTimeline().getSoundGroups().restore(sends, lm);
+                        } catch (RuntimeException badGroups) {
+                            com.fadcam.FLog.w(TAG, "soundGroups unreadable; loaded without groups", badGroups);
                         }
                     }
                     // PHASE-P P1: restore default-track renames into the flags side-table.

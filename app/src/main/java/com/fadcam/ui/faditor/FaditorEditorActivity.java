@@ -12086,7 +12086,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 long clipMs = playheadMs - ac.getOffsetMs();
                 boolean trackMuted = com.fadcam.ui.faditor.compositor.LayerPreviewController
                         .isAudioClipTrackMuted(project.getTimeline(), ac);
-                float gain = (ac.isMuted() || trackMuted) ? 0f : ac.gainAtClipMs(clipMs);
+                float gain = (ac.isMuted() || trackMuted) ? 0f
+                        : ac.gainAtClipMs(clipMs) * project.getTimeline().soundGroupGainOf(ac);   // W1-P020 group level
                 gain = Math.max(0f, Math.min(gain, 2.0f));
                 mp.setVolume(gain, gain);
             } catch (Exception ignored) {}
@@ -16608,7 +16609,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     if (ac != null && !ac.isMuted()) { heard = true; break; }
                 }
             }
-            lanes.add(new com.fadcam.ui.faditor.export.StemPlan.Lane(track.getId(), track.getName(), heard));
+            lanes.add(new com.fadcam.ui.faditor.export.StemPlan.Lane(track.getId(), track.getName(), heard,
+                    tl.getSoundGroups().groupOf(track.getId())));
         }
         return lanes;
     }
@@ -19220,6 +19222,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             addTrackMenuRow(list, popup, getString(R.string.studio_lane_menu_duck_under),
                     () -> promptDuckUnder(track));
         }
+        // W1-P020: a sound lane can be sent to a group (shared level and mute, one stem per group).
+        if (track.getKind() == com.fadcam.ui.faditor.layers.TrackKind.AUDIO) {
+            addTrackMenuRow(list, popup, getString(R.string.studio_lane_menu_sound_group),
+                    () -> showSoundGroupSheet(track.getId()));
+        }
         if (userCreated) {
             addTrackMenuRow(list, popup, getString(R.string.studio_lane_menu_delete), () -> confirmDeleteLayerTrack(track));
         }
@@ -19228,6 +19235,28 @@ public class FaditorEditorActivity extends AppCompatActivity {
         editorTimeline.getLocationOnScreen(loc);
         popup.showAtLocation(editorTimeline, android.view.Gravity.NO_GRAVITY,
                 loc[0] + (int) viewX + (int) (8 * dp), loc[1] + (int) viewY - (int) (8 * dp));
+    }
+
+    /** W1-P020: the lane's Sound group sheet; heard live, one undo step for the whole visit. */
+    private void showSoundGroupSheet(@NonNull String laneId) {
+        if (project == null) return;
+        final Timeline timeline = project.getTimeline();
+        final com.fadcam.ui.faditor.model.SoundGroups groups = timeline.getSoundGroups();
+        com.fadcam.ui.faditor.layers.SoundGroupSheet.show(this, groups, laneId,
+                new com.fadcam.ui.faditor.layers.SoundGroupSheet.Host() {
+                    @Override public void onLive() {
+                        applyAudioTrackMuteLive(timeline);
+                    }
+                    @Override public void onClosed(@NonNull com.fadcam.ui.faditor.model.SoundGroups before) {
+                        if (groups.sameAs(before)) return;
+                        final com.fadcam.ui.faditor.model.SoundGroups after = groups.copy();
+                        undoManager.recordAction(new EditActions.LambdaAction(
+                                getString(R.string.studio_sound_group_undo),
+                                () -> { groups.copyFrom(after); applyAudioTrackMuteLive(timeline); scheduleAutoSave(); },
+                                () -> { groups.copyFrom(before); applyAudioTrackMuteLive(timeline); scheduleAutoSave(); }));
+                        scheduleAutoSave();
+                    }
+                });
     }
 
     /** One tappable row of the P1 track menu; dismisses the popup, then runs the action. */

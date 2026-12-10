@@ -628,6 +628,8 @@ public final class LayerPreviewController {
      * never replacing the clip's own setting.
      */
     public static boolean isAudioClipTrackMuted(@NonNull Timeline timeline, @NonNull AudioClip clip) {
+        // W1-P020: a muted sound group silences its lanes exactly as muting each lane would.
+        if (timeline.getSoundGroups().isLaneSilenced(Timeline.soundLaneIdOf(clip))) return true;
         List<Track> audioTracks = timeline.getAudioTracks();
         for (Track track : audioTracks) {
             if (track.getKind() != TrackKind.AUDIO) continue;
@@ -763,6 +765,7 @@ public final class LayerPreviewController {
 
     public static float effectivePreviewVolume(@NonNull Timeline timeline, @NonNull AudioClip clip) {
         if (clip.isMuted() || isAudioClipTrackMuted(timeline, clip)) return 0f;
-        return clip.getVolumeLevel();
+        // W1-P020: the lane's group level multiplies over the clip's own (1 in no group).
+        return Math.min(com.fadcam.ui.faditor.model.SoundGroups.MAX_LEVEL, clip.getVolumeLevel() * timeline.soundGroupGainOf(clip));
     }
 }

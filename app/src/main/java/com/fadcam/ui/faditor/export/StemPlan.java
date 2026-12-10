@@ -18,6 +18,9 @@ public final class StemPlan {
     /** The stem key for the film's own sound. Lane stems use the lane's id as their key. */
     public static final String FILM = "@film";
 
+    /** A sound group's stem key is this prefix and the group's name (lane ids never start with "@"). */
+    public static final String GROUP = "@group:";
+
     /** The name a sound lane gets when nobody named it ({@code Timeline#getAudioTracks}). */
     static final String DEFAULT_LANE_NAME = "Audio";
 
@@ -29,11 +32,18 @@ public final class StemPlan {
         public final String name;
         /** At least one clip that is not muted, on a lane that is not muted. */
         public final boolean audible;
+        /** The sound group the lane is sent to (W1-P020), or null. */
+        public final String group;
 
         public Lane(String id, String name, boolean audible) {
+            this(id, name, audible, null);
+        }
+
+        public Lane(String id, String name, boolean audible, String group) {
             this.id = id;
             this.name = name;
             this.audible = audible;
+            this.group = group == null || group.trim().isEmpty() ? null : group.trim();
         }
     }
 
@@ -69,9 +79,17 @@ public final class StemPlan {
         Set<String> used = new HashSet<>();
         List<Stem> stems = new ArrayList<>();
         if (hasFilm) stems.add(new Stem(FILM, prefix + " - " + unique(used, sanitize(filmName))));
+        Set<String> groupsDone = new HashSet<>();
         for (int i = 0; lanes != null && i < lanes.size(); i++) {
             Lane lane = lanes.get(i);
             if (!heard.contains(lane)) continue;
+            if (lane.group != null) {
+                // W1-P020: a sound group is one stem, at the place of its first heard lane.
+                if (!groupsDone.add(lane.group)) continue;
+                String g = sanitize(lane.group);
+                stems.add(new Stem(GROUP + lane.group, prefix + " - " + unique(used, g.isEmpty() ? "Group" : g)));
+                continue;
+            }
             String name = lane.name == null ? "" : sanitize(lane.name);
             if (name.isEmpty() || DEFAULT_LANE_NAME.equals(name)) name = "Lane " + (i + 1);
             stems.add(new Stem(lane.id, prefix + " - " + unique(used, name)));
@@ -86,7 +104,14 @@ public final class StemPlan {
 
     /** Whether the sound lane {@code laneId} is in this export ({@code stem} null = the normal mix). */
     public static boolean takesLane(String stem, String laneId) {
-        return stem == null || stem.equals(laneId);
+        return takesLane(stem, laneId, null);
+    }
+
+    /** As above for a lane sent to {@code group} (null for none): a grouped lane is in its group's stem only. */
+    public static boolean takesLane(String stem, String laneId, String group) {
+        if (stem == null) return true;
+        if (group != null && !group.trim().isEmpty()) return stem.equals(GROUP + group.trim());
+        return stem.equals(laneId);
     }
 
     private static String unique(Set<String> used, String name) {

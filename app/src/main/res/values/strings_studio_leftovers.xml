@@ -105,6 +105,23 @@
     <string name="studio_lane_menu_move_up">Move up</string>
     <string name="studio_lane_menu_move_down">Move down</string>
     <string name="studio_lane_menu_duck_under">Duck under…</string>
+    <!-- W1-P020: send sound lanes to a group (a shared level and mute; one stem per group) -->
+    <string name="studio_lane_menu_sound_group">Sound group…</string>
+    <string name="studio_sound_group_title">Sound group</string>
+    <string name="studio_sound_group_message">Lanes in one group share its level and mute. A stems export writes each group as one file.</string>
+    <string name="studio_sound_group_none">No group</string>
+    <string name="studio_sound_group_new">New group</string>
+    <string name="studio_sound_group_word">Group</string>
+    <string name="studio_sound_group_name_hint">Group name</string>
+    <plurals name="studio_sound_group_row">
+        <item quantity="one">%1$s (%2$d lane)</item>
+        <item quantity="other">%1$s (%2$d lanes)</item>
+    </plurals>
+    <string name="studio_sound_group_level">%1$s level: %2$d%%</string>
+    <string name="studio_sound_group_level_hover">The group\'s level, over each clip\'s own (the middle is unchanged)</string>
+    <string name="studio_sound_group_mute">Mute the group</string>
+    <string name="studio_sound_group_mute_hover">Silence every lane in this group</string>
+    <string name="studio_sound_group_undo">Sound group</string>
     <string name="studio_lane_menu_delete">Delete lane</string>
     <string name="studio_duck_result">Ducked — %1$d keyframes from %2$s</string>
     <string name="studio_duck_source_transcript">transcript</string>

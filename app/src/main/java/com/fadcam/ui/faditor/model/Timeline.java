@@ -103,6 +103,26 @@ public class Timeline {
     @NonNull
     private final Map<String, TrackFlags> trackFlags = new LinkedHashMap<>();
 
+    /** W1-P020: sound lanes sent to named groups (a shared level and mute). Empty for most projects. */
+    @NonNull
+    private final SoundGroups soundGroups = new SoundGroups();
+
+    @NonNull
+    public SoundGroups getSoundGroups() {
+        return soundGroups;
+    }
+
+    /** The sound lane a sound clip sits on, as {@link #getAudioTracks()} groups them ("audio" by default). */
+    @NonNull
+    public static String soundLaneIdOf(@NonNull AudioClip clip) {
+        return clip.getLayerId() != null ? clip.getLayerId() : "audio";
+    }
+
+    /** What a sound clip's group multiplies it by: 1 in no group, 0 when the group is muted, else its level. */
+    public float soundGroupGainOf(@NonNull AudioClip clip) {
+        return soundGroups.gainOfLane(soundLaneIdOf(clip));
+    }
+
     /**
      * Read-only snapshot of {@link #trackFlags} taken once, right after this
      * project finished loading (see {@link #snapshotBaselineTrackFlags()}), used by

@@ -6609,7 +6609,7 @@ public class ExportManager {
         com.fadcam.ui.faditor.model.TimeMap timeMap = com.fadcam.ui.faditor.model.TimeMap.of(timeline);
         List<EditedMediaItemSequence> sequences = new ArrayList<>();
         for (Map.Entry<String, List<AudioClip>> e : byLane.entrySet()) {
-            if (!StemPlan.takesLane(stem, e.getKey())) continue;   // W1-P020: another stem's lane
+            if (!StemPlan.takesLane(stem, e.getKey(), timeline.getSoundGroups().groupOf(e.getKey()))) continue;   // W1-P020: another stem's lane
             EditedMediaItemSequence seq = buildLaneAudioSequence(timeline, timeMap, e.getKey(), e.getValue(), silenceUri, projectSampleRate);
             if (seq != null) sequences.add(seq);
         }
@@ -6678,7 +6678,7 @@ public class ExportManager {
                     cursorMs = clipStartMs;
                 }
                 audioItems.add(laneAudioItem(ac, pieceIn, pieceOut, kr[0] - acEditorStart,
-                        projectSampleRate));
+                        projectSampleRate, timeline.soundGroupGainOf(ac)));
                 cursorMs = clipStartMs + (pieceOut - pieceIn);
             }
         }
@@ -6701,7 +6701,7 @@ public class ExportManager {
      */
     @NonNull
     private EditedMediaItem laneAudioItem(@NonNull AudioClip ac, long inMs, long outMs,
-                                          long localStartMs, int projectSampleRate) {
+                                          long localStartMs, int projectSampleRate, float groupGain) {
         {
             // Build the audio clip item with trim & volume
             MediaItem.ClippingConfiguration clipping =
@@ -6740,6 +6740,12 @@ public class ExportManager {
             SonicAudioProcessor fit = speedAndFit(1f, audioClockFit(
                     seekableUriFor(ac.getSourceUri()), inMs, outMs));
             if (fit != null) processors.add(0, fit);
+            // W1-P020: the lane's sound group level, last, over the clip's own level, fades and effects.
+            if (Math.abs(groupGain - 1f) >= 0.005f) {
+                VolumeAudioProcessor bus = new VolumeAudioProcessor();
+                bus.setVolume(groupGain);
+                processors.add(bus);
+            }
             if (clipSampleRate > 0 && clipSampleRate != projectSampleRate) {
                 FLog.d(TAG, "A6: audio clip " + ac.getId() + " resampled " + clipSampleRate + " → " + projectSampleRate + " Hz");
             }
@@ -7066,6 +7072,7 @@ public class ExportManager {
         if (!timeline.getOverlayClips().isEmpty()) return true;
         if (timeline.hasSpriteOverlays()) return true;
         if (!timeline.getExtraLayerTracks().isEmpty()) return true;
+        if (!timeline.getSoundGroups().isEmpty()) return true;   // W1-P020: a group level is mixed in
         for (TextOverlayItem o : timeline.getTextOverlays()) {
             if (o.getLayerId() != null && !"text".equals(o.getLayerId())) return true;
         }

@@ -204,8 +204,14 @@ public final class TipBook {
      */
     @NonNull
     public static String offlineHope(@NonNull String problem, @NonNull Tip tip) {
-        return problem + "\n\nBut I'm still right here. With no internet I can transcribe, cut the ums and "
-                + "silences, add captions and transitions, make slides, and answer “how do I…”.\n\n"
-                + said(tip);
+        return offlineHope(problem, tip, JoybotWords.english());
+    }
+
+    /** P074: in Joybot's language ([problem] as the caller words it). */
+    @NonNull
+    public static String offlineHope(@NonNull String problem, @NonNull Tip tip, @NonNull JoybotWords w) {
+        return problem + "\n\n" + w.line(JoybotWords.OFFLINE_HOPE, "But I'm still right here. With no internet I can "
+                + "transcribe, cut the ums and silences, add captions and transitions, make slides, and answer “how do I…”.")
+                + "\n\n" + w.said(tip);
     }
 }

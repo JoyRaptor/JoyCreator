@@ -361,8 +361,9 @@ public class AudioFxCardsTest {
         int pCards = indexOf(piece, AudioFxCardChain.class);
         int pVol = indexOf(piece, com.fadcam.ui.faditor.export.VolumeAudioProcessor.class);
         int pVoice = indexOf(piece, com.fadcam.ui.faditor.audio.fx.FxChain.class);
-        check(pCards >= 0 && pVol > pCards && pVoice > pVol,
-                "piece: cards, then volume curve, then voice chain (" + pCards + "," + pVol + "," + pVoice + ")");
+        // 12-10 order ruling: voice clean-up, then cards, then volume curve and fades.
+        check(pVoice >= 0 && pCards > pVoice && pVol > pCards,
+                "piece: voice chain, then cards, then volume curve (" + pVoice + "," + pCards + "," + pVol + ")");
         // The curve is read from where the piece starts: 8 s into a 10 s fade-out = 20%.
         com.fadcam.ui.faditor.export.VolumeAudioProcessor pv =
                 (com.fadcam.ui.faditor.export.VolumeAudioProcessor) piece.get(pVol);

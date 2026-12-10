@@ -1211,18 +1211,22 @@ public final class ChatPane extends android.content.ContextWrapper {
         // Every empty open teaches one thing, offline too (owner, 10-28): "Did you know…", leaning
         // to the wings this person uses, then the idea buttons below.
         com.fadcam.ui.faditor.ai.joybot.TipBook.Tip tip = com.fadcam.ui.faditor.ai.joybot.TipUsage.next(this);
-        String did = com.fadcam.ui.faditor.ai.joybot.TipBook.said(tip);
+        // P074: in Joybot's language (Settings), English where a language file has no words.
+        com.fadcam.ui.faditor.ai.joybot.JoybotWords words = com.fadcam.ui.faditor.ai.joybot.JoybotWordsFiles.now(this);
+        String did = words.said(tip);
+        android.util.Log.i("JoybotWords", "welcome in " + com.fadcam.ui.faditor.ai.joybot.JoybotLanguage.resolved(this)
+                + " (" + words.tipCount() + " tips, ai " + AiService.ready(this, apiKey) + "): " + did);
         if (room == IdeaEngine.Room.LOBBY) {
             // BOT-7: in the lobby he is your guide: make, find, show around.
-            addBotMessage(com.fadcam.ui.faditor.ai.joybot.LobbyGuide.greeting(did, AiService.ready(this, apiKey)));
+            addBotMessage(com.fadcam.ui.faditor.ai.joybot.LobbyGuide.greeting(did, AiService.ready(this, apiKey), words));
         } else if (!AiService.ready(this, apiKey)) {
             // Offline is not a lesser Joybot: everything the buttons do runs on the phone.
-            addBotMessage(com.fadcam.ui.faditor.ai.joybot.Greeting.offline(did, room == IdeaEngine.Room.STUDIO));
+            addBotMessage(com.fadcam.ui.faditor.ai.joybot.Greeting.offline(did, room == IdeaEngine.Room.STUDIO, words));
         } else {
             // The owner's 9-09 words (BOT-A10): who he is talking to, and that costs are the provider's alone.
             String account = null;
             try { account = AiAccounts.active(this).name; } catch (Exception ignored) { }
-            addBotMessage(com.fadcam.ui.faditor.ai.joybot.Greeting.connected(did, account, model));
+            addBotMessage(com.fadcam.ui.faditor.ai.joybot.Greeting.connected(did, account, model, words));
         }
         addTakeMeThere(tip);
     }

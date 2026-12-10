@@ -115,6 +115,8 @@ class DefaultPresetsTest {
             // R9: the owner's sable ink brush, the tuft engine's first brush.
             "joybrush.sable", "joybrush.bristle", "joybrush.flatpaint",
             "joybrush.watercolour",
+            // SET-b (12-10): the first shipped brush with a loaded texture picture (assets/grain/sponge_256.png).
+            "joybrush.sponge",
         ) + present.map { "joybrush.$it" }
 
         assertEquals(
@@ -381,7 +383,8 @@ class DefaultPresetsTest {
     fun grainIsOnlyOnTheBrushItIsFor() {
         val grained = shipped.filter { it.second.tipTexture.enabled || it.second.paperGrain.enabled }
         // Pencil MUST have grain. Smudge MAY (the spec allows a textured smudge); nobody else.
-        val mayHave = setOf("pencil", "smudge", "flatpaint")
+        // SET-b (12-10): the Sponge's whole look is its loaded pore texture (tipTexture image sponge_256.png).
+        val mayHave = setOf("pencil", "smudge", "flatpaint", "sponge")
         val names = grained.map { it.first }.toSet()
         assertTrue("pencil" in names, "the Pencil is the brush grain is for, and it has none")
         assertTrue(
@@ -464,6 +467,7 @@ class DefaultPresetsTest {
             "ink" to PaperResponse(influence = 0.15f, directional = 0f, wet = 0f),
             "marker" to PaperResponse(influence = 0.35f, directional = 0f, wet = 0.6f),
             "softair" to PaperResponse(influence = 0.2f, directional = 0f, wet = 0.3f),
+            "sponge" to PaperResponse(influence = 0.3f, directional = 0f, wet = 0.2f),
             // No paint is left, or no paint is laid, so no felt paper: the default, said by saying nothing.
             "eraser" to PaperResponse(),
             "smudge" to PaperResponse(),
@@ -505,7 +509,7 @@ class DefaultPresetsTest {
     fun onlyTheBrushesThatFeltThePaperChangedVersion() {
         val felt = shipped.filter { !it.second.paper.isDefault }.map { it.first }.toSet()
         assertEquals(
-            setOf("pencil", "sable", "bristle", "flatpaint", "ink", "marker", "softair"), felt,
+            setOf("pencil", "sable", "bristle", "flatpaint", "ink", "marker", "softair", "sponge"), felt,
             "these shipped brushes carry a non-default `paper`, and only these. A brush whose paper is " +
                 "0/0/0 says nothing a version-6 build needs, so it stays the version it was.",
         )

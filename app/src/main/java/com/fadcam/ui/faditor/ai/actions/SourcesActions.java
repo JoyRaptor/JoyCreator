@@ -494,7 +494,7 @@ final class SourcesActions {
     }
 
     /** Editor: topLayerZIndex. */
-    private static int topLayerZIndex(@NonNull Timeline timeline) {
+    static int topLayerZIndex(@NonNull Timeline timeline) {
         int max = 0;
         boolean any = false;
         for (Track t : timeline.getLayers()) {

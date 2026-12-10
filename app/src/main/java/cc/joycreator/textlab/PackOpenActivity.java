@@ -209,6 +209,8 @@ public final class PackOpenActivity extends Activity {
             case "font": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_font, n, n);
             case "grade": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_grade, n, n);
             case "caption-style": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_caption_style, n, n);
+            case "template": return c.getResources().getQuantityString(R.plurals.template_pack_count, n, n);
+            case "theme": return c.getResources().getQuantityString(R.plurals.theme_pack_count, n, n);
             default: return n + " " + socket;
         }
     }

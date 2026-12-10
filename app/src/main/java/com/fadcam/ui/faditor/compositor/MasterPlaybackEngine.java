@@ -214,6 +214,20 @@ public class MasterPlaybackEngine {
     @NonNull
     private final List<WindowInfo> windows = new ArrayList<>();
 
+    /**
+     * The spine clips' audio effect cards, one card chain in the shared audio sink, re-staffed
+     * with the playing clip's cards at every clip change ({@link #syncSpineCards}). Null until a
+     * player is built.
+     *
+     * <p>KNOWN LIMIT, disclosed (the same one-sink limit as the voice chain above): the sink
+     * processes audio a buffer ahead of what is heard, so the first moment (about the audio
+     * buffer, ~0.1-0.2 s) after a cut still runs the previous clip's cards, and a clip's echo or
+     * room restarts at each cut. Export is exact per clip.</p>
+     */
+    @Nullable private com.fadcam.ui.faditor.audio.fx.AudioFxCardChain spineCards;
+    /** Clips by timeline index, for {@link #syncSpineCards}. */
+    @NonNull private final List<Clip> spineClips = new ArrayList<>();
+
     private int currentWindow = 0;
     /** Timeline clip index of {@link #currentWindow}, tracked separately so seam suppression
      *  (same-clip rep transitions) can detect "did the TIMELINE CLIP change" cheaply. */
@@ -230,6 +244,7 @@ public class MasterPlaybackEngine {
             int newClipIndex = idx >= 0 && idx < windows.size() ? windows.get(idx).clipIndex : -1;
             boolean clipChanged = newClipIndex != currentClipIndex;
             currentClipIndex = newClipIndex;
+            if (clipChanged) syncSpineCards();
             // AUTO (played through) or SEEK across a boundary both need the activity's
             // per-clip UI sync. PLAYLIST_CHANGED (initial set) is skipped — the activity
             // sets up clip 0 itself on load. Seams BETWEEN REPS OF THE SAME LOOPED CLIP
@@ -359,6 +374,8 @@ public class MasterPlaybackEngine {
         for (int i = 0; i < count; i++) {
             if (timeline.getClip(i).isVoiceFxEnabled()) { anyVoiceFx = true; break; }
         }
+        spineClips.clear();
+        for (int i = 0; i < count; i++) spineClips.add(timeline.getClip(i));
         for (int i = 0; i < count; i++) {
             Clip clip = timeline.getClip(i);
             if (clip.isImageClip()) {
@@ -407,6 +424,7 @@ public class MasterPlaybackEngine {
         currentWindow = 0;
         currentClipIndex = windows.isEmpty() ? -1 : windows.get(0).clipIndex;
         applyWindowSpeed(0);
+        syncSpineCards();
         this.player = p;
         view.setPlayer(p);
         FLog.d(TAG, "gapless playlist prepared: " + items.size() + " clipped items ("
@@ -541,6 +559,23 @@ public class MasterPlaybackEngine {
                 /* visualStartMs = */ 0L, visualLenMs, /* speed = */ 1f, /* reverse = */ false));
     }
 
+    /**
+     * Give the sink's card chain the cards of the clip now playing. The drawer calls
+     * {@link #refreshAudioFx} after any card edit; clip changes call this themselves.
+     */
+    private void syncSpineCards() {
+        com.fadcam.ui.faditor.audio.fx.AudioFxCardChain cards = spineCards;
+        if (cards == null) return;
+        Clip c = currentClipIndex >= 0 && currentClipIndex < spineClips.size()
+                ? spineClips.get(currentClipIndex) : null;
+        cards.setStack(c == null ? null : c.getAudioFx());
+    }
+
+    /** Re-read the playing spine clip's audio effect cards (after an add/move/remove/knob edit). */
+    public void refreshAudioFx() {
+        syncSpineCards();
+    }
+
     private void applyWindowSpeed(int window) {
         if (player == null || window < 0 || window >= windows.size()) return;
         float speed = windows.get(window).speed;
@@ -567,11 +602,21 @@ public class MasterPlaybackEngine {
             @Nullable
             protected AudioSink buildAudioSink(android.content.Context context,
                     boolean enableFloatOutput, boolean enableAudioTrackPlaybackParams) {
-                androidx.media3.common.audio.AudioProcessor[] processors = mountVoiceChain
-                        ? new androidx.media3.common.audio.AudioProcessor[] {
-                                new UiSyncAudioProcessor(
-                                        com.fadcam.ui.faditor.audio.fx.FxChain.createVoiceChain(48000))}
-                        : new androidx.media3.common.audio.AudioProcessor[0];
+                // Voice clean-up, then the effect cards, then (the player's) volume: the order
+                // every export path uses (AudioFxChainFactory.addPreVolumeTo, 12-10 ruling). The
+                // card chain is mounted always, copying sound through untouched while the playing
+                // clip has no card, so adding the first card is heard without a rebuild.
+                com.fadcam.ui.faditor.audio.fx.AudioFxCardChain cards =
+                        new com.fadcam.ui.faditor.audio.fx.AudioFxCardChain(null);
+                spineCards = cards;
+                syncSpineCards();
+                androidx.media3.common.audio.AudioProcessor[] processors =
+                        com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory.previewSinkChain(
+                                mountVoiceChain
+                                        ? new UiSyncAudioProcessor(
+                                                com.fadcam.ui.faditor.audio.fx.FxChain.createVoiceChain(48000))
+                                        : null,
+                                cards);
                 return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)

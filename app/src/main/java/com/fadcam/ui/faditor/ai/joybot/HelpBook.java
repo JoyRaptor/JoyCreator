@@ -1103,6 +1103,34 @@ public final class HelpBook {
                             + "Chosen colour, Size button (Number or Wedge), Strip + layers backing (Very dark, Glass, "
                             + "Invisible or Pure black) and Edge. Each changes at once.",
                     "joybrush", null),
+            new Topic("joybrush_peek", "peek|see the drawing behind the settings|settings cover my drawing"
+                    + "|sheet fades|brush settings see through|slider fades the panel",
+                    "In JoyBrush, hold any slider in a brush's settings (or Unibrush) and the panel fades away except "
+                            + "that row, so you see the drawing while you set it. Let go and the panel comes back.",
+                    "joybrush", null),
+            new Topic("joybot_language", "joybot language|other language|speak spanish|in my language|change language"
+                    + "|answer in french|idioma|langue|sprache|translate joybot",
+                    "Settings, Joybot's language: Automatic answers in your phone's language when Joybot speaks it, "
+                            + "or pick one of twenty. You can also just write to Joybot in your language and he answers "
+                            + "in it. Button and menu names stay in English, as they are on screen.", null, null),
+            new Topic("joybrush_palettes", "palette in joybrush|colour palette|color palette|colour set|swatches"
+                    + "|my colours in joybrush|palette from a pack",
+                    "In JoyBrush, tap the colour button: your colour sets show under the wheel, one tap per colour. "
+                            + "Put your own in your Joy Creator folder under Supplies, Palettes, as a .palette.json file "
+                            + "(a name and a list of colours like #B5442A); Joy packs with palettes show there too, under "
+                            + "the pack's name.", "joybrush", null),
+            new Topic("joybrush_words", "text in joybrush|words in joybrush|type words|add text to my drawing|lettering"
+                    + "|text tool|write words on my drawing|textlab look in joybrush",
+                    "In JoyBrush, tap Joybot, Layers, then Words: type your words and pick a TextLab look. They go "
+                            + "on a new layer as paint, still selected so you can move or scale them, and one Undo takes "
+                            + "them back.", "joybrush", null),
+            new Topic("joybrush_pen_button", "pen button|s pen button|side button|pen side button|button on the pen"
+                    + "|remote button|knife scrape|flip the knife|swap colours|swap colors|pen buttons",
+                    "In JoyBrush, open Joybot's menu, Pen, then the Pen buttons rows: tap a row to change what the S Pen's "
+                            + "side button (while the pen hovers) or its remote button does. Choices include flipping a "
+                            + "palette knife between laying and scraping, swapping to your previous colour, undo, play or "
+                            + "pause and onion skin. Nothing happens while you are drawing a line.",
+                    "joybrush", null),
             new Topic("joybrush_brush_drag", "brush size|drag the brush button|resize the brush|bigger brush|smaller brush|eyedropper"
                     + "|pick a colour from the drawing|pick a color from the drawing|unibrush lines",
                     "In JoyBrush, drag the brush button on the tool strip up or down to change size. Slide sideways "

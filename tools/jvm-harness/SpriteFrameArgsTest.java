@@ -60,6 +60,19 @@ public class SpriteFrameArgsTest {
         eq("names", "[1, 2, 0]", frames(new JSONArray("[\"walk 1\", \"WALK_2\", \"Idle\"]"), s));
         eq("names and numbers", "[0, 1, 3]", frames(new JSONArray("[\"idle\", 1, \"3\"]"), s));
 
+        // W1-P065: a word means a GROUP of cells. A numbered family of names plays in number order ...
+        s.setCellName(3, "Walk 10");
+        eq("family by number (Walk 1, walk_2, Walk 10)", "[1, 2, 3]", frames("walk", s));
+        // ... a tag beats a family, and plays in reading order; a hold repeats one cell.
+        SpriteSheet.Cell c5 = new SpriteSheet.Cell(5, ""); c5.tags.add("blink"); s.getCells().add(c5);
+        SpriteSheet.Cell c4 = new SpriteSheet.Cell(4, ""); c4.tags.add("Blink"); s.getCells().add(c4);
+        eq("tag group in reading order", "[4, 5]", frames("blink", s));
+        eq("hold a named cell", "[0, 0, 0]", frames("idle x3", s));
+        eq("a whole performance", "[0, 0, 4, 5, 1, 2, 3]", frames(new JSONArray("[\"idle*2\", \"blink\", \"walk\"]"), s));
+        eq("an exact name wins over the family", "[1]", frames("walk 1", s));
+        String none = frames("dance", s);
+        check("an unknown word is refused and the groups are listed", none.startsWith("ERROR") && none.contains("Blink (2 cells)"), none);
+        check("a silly hold is refused", frames("idle x500", s).contains("1 to 64"), frames("idle x500", s));
         // An image sequence counts its frames, not the 3x3 grid a new sheet starts with.
         SpriteSheet seq = new SpriteSheet("q1", "Sprite", "file:///x.png");
         List<String> uris = new ArrayList<>();

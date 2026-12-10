@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote picks</title>
+<meta name="claude:search" content="A keep-or-cut design page for rebuilding Joy Creator's Remote (watch the camera live from a browser on the same Wi-Fi). Each row keeps or cuts one ability, with live true-size previews of the browser page and the phone's Remote screen; a Copy picks line collects the choices.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0&display=block">
+<style>
+/* Shared mix-and-match shell (REB pages, 12-10): live true-size previews left, every option in one scrolling panel right.
+   Each option's thumbnail is the real preview with that option applied, cropped to the part it changes. */
+:root {
+  --ground: #050507; --panel: #111114; --raised: #1c1c22; --raised2: #26262e; --line: #2c2c35;
+  --ink: #e4e4e7; --dim: #a1a1aa; --faint: #71717a;
+  --armed: #22d3ee; --live: #f43f8e; --careful: #fbbf24; --destroys: #fa3d5d; --on-armed: #050507;
+  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--body); font-size: 14px; line-height: 1.45; }
+.ms { font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased; font-feature-settings: "liga"; }
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: 100vh; }
+.left { overflow: auto; padding: 18px 20px 120px; }
+.right { overflow: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 16px 16px 120px; }
+h1 { font-family: var(--display); font-size: 22px; margin: 0 0 4px; }
+.lede { color: var(--dim); margin: 0 0 12px; max-width: 70ch; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.tools button { all: unset; cursor: pointer; font-size: 12px; padding: 6px 12px; border-radius: 99px; background: var(--raised); color: var(--dim); }
+.tools button[aria-pressed="true"] { background: var(--armed); color: var(--on-armed); }
+.tools button:focus-visible, .opt:focus-visible, #copy:focus-visible { outline: 2px solid var(--armed); outline-offset: 2px; }
+.stages { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+.stagebox { display: grid; gap: 6px; }
+.stagebox .cap { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.stagefit { overflow: hidden; border-radius: 22px; outline: 1px solid var(--line); }
+.stage { position: relative; overflow: hidden; background: #000; transform-origin: 0 0; }
+.flash { animation: flash .6s ease-out; }
+@keyframes flash { 0% { box-shadow: 0 0 0 3px var(--armed); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
+.row { border-top: 1px solid var(--line); padding: 14px 0 10px; display: grid; gap: 8px; }
+.row:first-child { border-top: 0; padding-top: 0; }
+.row h2 { font-family: var(--display); font-size: 14px; margin: 0; display: flex; gap: 8px; align-items: baseline; }
+.row h2 .key { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.row .q { color: var(--dim); font-size: 12px; margin: 0; }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.opt { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 5px; align-content: start; padding: 6px; border-radius: 10px; background: var(--raised); border: 1px solid transparent; min-width: 0; }
+.opt[aria-pressed="true"] { border-color: var(--armed); box-shadow: inset 0 0 0 1px var(--armed); }
+.opt .mini { height: 74px; border-radius: 6px; overflow: hidden; position: relative; background: #000; }
+.opt .mini > div { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.opt .head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.opt .tag { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--raised2); color: var(--dim); }
+.opt[aria-pressed="true"] .tag { background: var(--armed); color: var(--on-armed); }
+.opt .name { font-size: 12px; font-weight: 500; }
+.opt .badge { font-size: 9px; font-family: var(--mono); padding: 1px 5px; border-radius: 99px; color: var(--armed); border: 1px solid var(--armed); }
+.opt .badge.today { color: var(--dim); border-color: var(--line); }
+.opt .badge.new { color: var(--live); border-color: var(--live); }
+.opt p { margin: 0; font-size: 11px; color: var(--dim); }
+.notes { color: var(--faint); font-size: 12px; margin: 16px 0 0; max-width: 70ch; }
+.notes b { color: var(--dim); font-weight: 500; }
+.foot { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 5; }
+.foot .r { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#picks { font-family: var(--mono); font-size: 13px; flex: 1 1 260px; min-width: 0; user-select: all; }
+#copy { all: unset; cursor: pointer; font-weight: 500; font-size: 13px; padding: 8px 16px; border-radius: 99px; background: var(--armed); color: var(--on-armed); }
+@media (max-width: 900px) {
+  .wrap { display: block; height: auto; }
+  .left { position: sticky; top: 0; z-index: 3; background: var(--ground); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .right { border-left: 0; }
+  .lede { display: none; }
+}
+/* ---------- preview parts (1 CSS px = 1 dp) ---------- */
+.frost { background: rgba(17,17,20,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.pill { border-radius: 99px; }
+.abs { position: absolute; }
+.ic { color: #e4e4e7; font-size: 24px; }
+.t { font-family: var(--body); color: #e4e4e7; }
+.mono { font-family: var(--mono); }
+.zone { position: absolute; border: 1.5px dashed rgba(34,211,238,.7); border-radius: 14px; color: #22d3ee; font: 500 11px var(--body); display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; background: rgba(34,211,238,.06); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="left">
+    <h1>Remote, rebuilt smaller: what stays</h1>
+    <p class="lede">Remote lets a browser on the same Wi-Fi watch the camera live and start or stop a recording. Today it carries about 17,000 lines of FadCam's code: alarms, zoom, exposure, a quality picker, passwords and six debug panels. The rebuild keeps what you need: watching live, start and stop, the torch, and a sign-in that locks out guessers (5 tries, then a wait that doubles up to 15 minutes, never a stream without the code). Every other row is your call; each says what the lead would do. The left preview is the browser page on a phone, the right one is the Remote screen in Joy Creator, both true size. The level rings stay rings B (11-15).</p>
+    <div class="tools" id="tools"></div>
+    <div class="stages" id="stages"></div>
+    <p class="notes"><b>With every lead's pick:</b> about 17,200 lines go (about 6,100 of them Java and layouts; the rest is the web page), and about 4,800 are rebuilt as small Joy Creator pieces with tests for sign-in, lock-out and start/stop. Anything cut can come back later as its own small job. <b>Not on this page:</b> the web page's spare avatar folder goes only after the Avatar lead confirms nothing uses it.</p>
+  </div>
+  <div class="right" id="panel"></div>
+</div>
+<div class="foot"><div class="r"><span id="picks"></span><button id="copy" type="button">Copy picks</button></div></div>
+
+<script>
+var PAGE = { title: 'Remote picks' };
+var SIZES = [
+  { id: 'web', name: 'Browser page, on a phone', w: 412, h: 846 },
+  { id: 'app', name: 'Remote screen in Joy Creator', w: 412, h: 846 }
+];
+var VIEW = { signin: false, sizes: { web: true, app: true } };
+var KEEPCUT = function (key, title, q, cutDesc, keepDesc, leadKeep, focus) {
+  return { key: key, title: title, q: q, focus: focus || 'controls', opts: [
+    { id: key + '1', name: leadKeep ? 'Keep' : 'Cut', lead: true, today: leadKeep, desc: leadKeep ? keepDesc : cutDesc },
+    { id: key + '2', name: leadKeep ? 'Cut' : 'Keep', today: !leadKeep, desc: leadKeep ? cutDesc : keepDesc }
+  ]};
+};
+var ROWS = [
+  { key: 'L', title: 'Whole set', q: 'Sets every row below at once.', look: true, opts: [
+    { id: 'L1', name: 'Small and safe', lead: true, desc: 'Watch, start/stop, torch, camera switch; one pairing code.', set: { A: 'A1', B: 'B1', C: 'C1', D: 'D1', E: 'E1', F: 'F1', G: 'G1', H: 'H1', I: 'I1', J: 'J1', K: 'K1' } },
+    { id: 'L2', name: 'A few more controls', desc: 'Adds pause and zoom back, still one code.', set: { A: 'A1', B: 'B1', C: 'C2', D: 'D2', E: 'E1', F: 'F1', G: 'G1', H: 'H1', I: 'I1', J: 'J2', K: 'K1' } },
+    { id: 'L0', name: 'Everything, as today', today: true, desc: 'Every ability kept; only the code underneath is rewritten.', set: { A: 'A2', B: 'B1', C: 'C2', D: 'D2', E: 'E2', F: 'F2', G: 'G2', H: 'H2', I: 'I2', J: 'J3', K: 'K2' } }
+  ]},
+  { key: 'A', title: 'Signing in', q: 'Turn on "Signed out" above to see the sign-in page. Lock-out after wrong tries stays in both.', focus: 'all', opts: [
+    { id: 'A1', name: 'Pairing code only', lead: true, desc: 'The phone shows a 6-digit code; the browser types it. One secret, nothing to forget. "New code" on the phone signs every browser out.' },
+    { id: 'A2', name: 'Code and password', today: true, desc: 'Also a password you set and change, an auto-lock timer and "Log everyone out".' }
+  ]},
+  KEEPCUT('B', 'Switch camera', 'Front or back from the browser.', 'Only the camera that was chosen on the phone.', 'A "Switch camera" button. One small route.', true),
+  KEEPCUT('C', 'Pause and resume', 'From the browser, while recording.', 'Start and stop only.', 'Pause / resume buttons while recording.', false),
+  KEEPCUT('D', 'Zoom', '', 'Zoom is set on the phone.', 'A zoom slider under the picture.', false),
+  KEEPCUT('E', 'Focus, exposure, mirror', '', 'Set on the phone.', 'Focus lock, brightness and mirror buttons.', false),
+  KEEPCUT('F', 'Make the phone ring', 'Seven alarm sounds, to find the phone.', 'No alarms.', 'An alarm button with a sound list and a schedule.', false),
+  { key: 'G', title: 'Picture quality', q: 'Of the live view in the browser (recordings keep their own quality).', focus: 'controls', opts: [
+    { id: 'G1', name: 'One fixed quality', lead: true, desc: 'A steady quality that works on home Wi-Fi.' },
+    { id: 'G2', name: 'A picker', today: true, desc: 'Low / medium / high presets in the browser and on the phone.' }
+  ]},
+  { key: 'H', title: 'Status in the browser', q: '', focus: 'status', opts: [
+    { id: 'H1', name: 'Short', lead: true, desc: 'Recording or not, torch, battery ring, which camera.' },
+    { id: 'H2', name: 'Full', today: true, desc: 'Also uptime, data sent, connected browsers and network health.' }
+  ]},
+  { key: 'I', title: 'Debug panels on the phone', q: 'Connected browsers, event log, data used, network health, segments, uptime.', size: 'app', focus: 'appall', opts: [
+    { id: 'I1', name: 'Cut', lead: true, desc: 'Gone from the phone screen.' },
+    { id: 'I2', name: 'Keep', today: true, desc: 'Six rows that open detail sheets.' }
+  ]},
+  { key: 'J', title: 'Browser page look', q: 'The page people open on another phone or computer.', focus: 'all', opts: [
+    { id: 'J1', name: 'Picture, then big buttons', lead: true, desc: 'The live picture on top, one big Start / Stop under it, the rest as a row of round buttons.' },
+    { id: 'J2', name: 'Picture fills', desc: 'The picture fills the page; buttons float on a frosted strip.' },
+    { id: 'J3', name: 'Dashboard of cards', today: true, desc: 'Today\'s layout: a grid of cards around the picture.' }
+  ]},
+  { key: 'K', title: 'Remote screen in Joy Creator', q: '', size: 'app', focus: 'appall', opts: [
+    { id: 'K1', name: 'One card', lead: true, desc: 'A big on / off ring, the address with Copy, the pairing code, "same Wi-Fi only".' },
+    { id: 'K2', name: 'Today\'s long screen', today: true, desc: 'Sections for server, address, quality, orientation, battery, endpoints and more.' }
+  ]}
+];
+
+function icon(n, sz, col) { return '<span class="ms" style="font-size:' + (sz || 24) + 'px;color:' + (col || '#e4e4e7') + '">' + n + '</span>'; }
+function el(x, y, w, h, html, st) { return '<div class="abs" style="left:' + x + 'px;top:' + y + 'px;' + (w != null ? 'width:' + w + 'px;' : '') + (h != null ? 'height:' + h + 'px;' : '') + (st || '') + '">' + (html || '') + '</div>'; }
+function txt(s, sz, col, wt, mono) { return '<span style="font:' + (wt || 400) + ' ' + sz + 'px ' + (mono ? 'var(--mono)' : 'var(--body)') + ';color:' + (col || '#e4e4e7') + ';white-space:nowrap">' + s + '</span>'; }
+var FROST = 'background:rgba(17,17,20,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);';
+function card(x, y, w, h, inner, st) { return el(x, y, w, h, inner, 'background:#111114;border-radius:14px;overflow:hidden;' + (st || '')); }
+function ring(x, y, d, pct, col, label) {
+  return el(x, y, d, d, '<span style="font:600 ' + Math.round(d * .26) + 'px var(--body);color:#e4e4e7">' + label + '</span>', 'display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(closest-side,#111114 78%,transparent 80% 100%),conic-gradient(' + col + ' ' + pct + '%,#26262e 0);');
+}
+function round(cx, cy, d, n, bg, col, label) {
+  return el(cx - 40, cy - d / 2, 80, d + 22, '<div style="width:' + d + 'px;height:' + d + 'px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:' + bg + '">' + icon(n, 24, col) + '</div>' + (label ? txt(label, 11, '#a1a1aa') : ''), 'display:grid;justify-items:center;gap:4px;');
+}
+function liveScene(x, y, w, h) {
+  return el(x, y, w, h, el(0, 0, w, h, '', 'background:linear-gradient(180deg,#3b4656,#2a2c33)') + el(w * .55, h * .12, w * .32, h * .4, '', 'background:linear-gradient(#c9dbe8,#9fb7c8);border:5px solid #23262c') + el(w * .1, h * .58, w * .5, h * .3, '', 'background:#1b1d22;border-radius:8px') + el(w * .2, h * .38, w * .14, h * .24, '', 'background:#c58a4a;border-radius:50% 50% 8px 8px') + el(10, 10, 56, 22, txt('LIVE', 11, '#fff', 600, true), 'display:flex;align-items:center;justify-content:center;border-radius:99px;background:#f43f8e;'), 'overflow:hidden;border-radius:14px;');
+}
+function browserChrome(w) { return el(0, 0, w, 24, txt('9:41', 12, '#a1a1aa', 500), 'padding:4px 16px;') + el(10, 28, w - 20, 34, icon('lock', 16, '#a1a1aa') + txt('192.168.1.20:8080', 13, '#a1a1aa'), 'display:flex;gap:8px;align-items:center;padding:0 12px;border-radius:99px;background:#1c1c22;'); }
+function extras(s) {
+  var e = [];
+  if (s.B === 'B1') e.push(['cameraswitch', 'Camera']);
+  if (s.C === 'C2') e.push(['pause', 'Pause']);
+  if (s.E === 'E2') e.push(['center_focus_strong', 'Focus'], ['exposure', 'Bright'], ['flip', 'Mirror']);
+  if (s.F === 'F2') e.push(['notifications_active', 'Alarm']);
+  if (s.G === 'G2') e.push(['high_quality', 'Quality']);
+  return e;
+}
+function statusLine(s, x, y, w) {
+  var parts = ['<span style="color:#f43f8e">● Recording 12:04</span>', 'Torch off', 'Back camera'];
+  var out = el(x, y, w - 46, 40, parts.map(function (p) { return txt(p, 12, '#a1a1aa', 500); }).join(txt(' · ', 12, '#52525b')), 'display:flex;align-items:center;flex-wrap:wrap;') + ring(x + w - 40, y, 40, 72, '#35f6bf', '72');
+  if (s.H === 'H2') out += el(x, y + 44, w, 18, txt('Up 3h 12m · 1.4 GB sent · 2 watching · Wi-Fi good', 11, '#71717a', 400, true), '');
+  return out;
+}
+function drawWeb(s, w, h) {
+  var out = browserChrome(w), pad = 14, y = 72;
+  if (VIEW.signin) {
+    out += el(0, 150, w, 30, txt('Joy Creator Remote', 22, '#e4e4e7', 700), 'text-align:center;font-family:var(--display);');
+    if (s.A === 'A1') {
+      out += el(0, 196, w, 20, txt('Type the code shown on the phone', 13, '#a1a1aa'), 'text-align:center;');
+      out += el(w / 2 - 150, 232, 300, 56, [4, 8, 2, '', '', ''].map(function (d, i) { return '<span style="width:42px;height:56px;border-radius:10px;background:#1c1c22;display:flex;align-items:center;justify-content:center;font:600 24px var(--mono);color:#e4e4e7;outline:' + (i === 3 ? '2px solid #22d3ee' : '0') + '">' + d + '</span>'; }).join(''), 'display:flex;justify-content:space-between;');
+    } else {
+      out += el(pad + 20, 210, w - 2 * pad - 40, 48, txt('Password', 14, '#71717a'), 'display:flex;align-items:center;padding:0 14px;border-radius:12px;background:#1c1c22;');
+      out += el(0, 268, w, 20, txt('or use the pairing code', 12, '#22d3ee', 500), 'text-align:center;');
+    }
+    out += el(pad + 20, 310, w - 2 * pad - 40, 48, txt('Watch', 15, '#050507', 600), 'display:flex;align-items:center;justify-content:center;border-radius:99px;background:#22d3ee;');
+    out += el(pad + 20, 372, w - 2 * pad - 40, 40, txt('After 5 wrong tries: wait 30 s, then longer each time.', 11, '#71717a'), 'text-align:center;white-space:normal;');
+    return out;
+  }
+  var ex = extras(s);
+  if (s.J === 'J1') {
+    var ph = Math.round((w - 2 * pad) * .95);
+    out += liveScene(pad, y, w - 2 * pad, ph); y += ph + 12;
+    out += statusLine(s, pad, y, w - 2 * pad); y += s.H === 'H2' ? 70 : 52;
+    out += el(pad, y, w - 2 * pad, 56, icon('stop', 26, '#fff') + txt('Stop recording', 17, '#fff', 600), 'display:flex;gap:8px;align-items:center;justify-content:center;border-radius:99px;background:linear-gradient(90deg,#fa3d5d,#f43f8e);'); y += 72;
+    var btns = [['flashlight_on', 'Torch']].concat(ex);
+    var per = Math.min(5, btns.length), bw = (w - 2 * pad) / per;
+    btns.forEach(function (b, i) { out += round(pad + bw * (i % per) + bw / 2, y + 26 + Math.floor(i / per) * 80, 48, b[0], '#1c1c22', '#e4e4e7', b[1]); });
+    y += 80 * Math.ceil(btns.length / per);
+    if (s.D === 'D2') { out += el(pad, y, w - 2 * pad, 30, icon('zoom_out', 20, '#a1a1aa') + '<div style="flex:1;height:4px;border-radius:2px;background:linear-gradient(90deg,#22d3ee 30%,#26262e 30%)"></div>' + icon('zoom_in', 20, '#a1a1aa'), 'display:flex;gap:10px;align-items:center;'); y += 40; }
+    if (s.A === 'A2') out += el(pad, h - 34, w - 2 * pad, 20, txt('Change password', 12, '#a1a1aa') + txt('Log everyone out', 12, '#fa3d5d'), 'display:flex;justify-content:space-between;');
+    return out;
+  }
+  if (s.J === 'J2') {
+    out += liveScene(0, 70, w, h - 70);
+    var sy = h - 150 - (s.D === 'D2' ? 40 : 0) - (s.H === 'H2' ? 18 : 0);
+    out += el(0, sy, w, h - sy, '', FROST + 'border-radius:22px 22px 0 0;');
+    out += statusLine(s, pad, sy + 12, w - 2 * pad);
+    var yy = sy + (s.H === 'H2' ? 76 : 58);
+    if (s.D === 'D2') { out += el(pad, yy, w - 2 * pad, 30, icon('zoom_out', 20, '#a1a1aa') + '<div style="flex:1;height:4px;border-radius:2px;background:linear-gradient(90deg,#22d3ee 30%,#3f3f46 30%)"></div>' + icon('zoom_in', 20, '#a1a1aa'), 'display:flex;gap:10px;align-items:center;'); yy += 40; }
+    var all = [['flashlight_on', 'Torch']].concat(ex.slice(0, 1)), more = ex.slice(1);
+    out += round(w / 2, yy + 34, 64, 'stop', 'linear-gradient(90deg,#fa3d5d,#f43f8e)', '#fff', '');
+    all.forEach(function (b, i) { out += round(w / 2 + (i ? 96 : -96), yy + 34, 48, b[0], 'rgba(28,28,34,.8)', '#e4e4e7', ''); });
+    if (more.length) out += round(w / 2 + 160, yy + 34, 40, 'more_horiz', 'rgba(28,28,34,.8)', '#e4e4e7', '');
+    return out;
+  }
+  // J3 dashboard
+  out += el(pad, y, w, 30, txt('Joy Creator Remote', 18, '#e4e4e7', 700), 'font-family:var(--display);'); y += 38;
+  out += liveScene(pad, y, w - 2 * pad, 220); y += 230;
+  var cards = [['fiber_manual_record', 'Recording', '12:04'], ['flashlight_on', 'Torch', 'Off'], ['battery_5_bar', 'Battery', '72%'], ['videocam', 'Camera', 'Back']];
+  ex.forEach(function (e) { cards.push([e[0], e[1], '']); });
+  if (s.D === 'D2') cards.push(['zoom_in', 'Zoom', '1.0x']);
+  if (s.H === 'H2') cards.push(['schedule', 'Uptime', '3h 12m'], ['data_usage', 'Data', '1.4 GB'], ['devices', 'Watching', '2'], ['wifi', 'Network', 'Good']);
+  var cw = (w - 2 * pad - 8) / 2;
+  cards.forEach(function (c, i) { var cx = pad + (i % 2) * (cw + 8), cy = y + Math.floor(i / 2) * 58; if (cy + 50 > h - 10) return; out += card(cx, cy, cw, 50, el(12, 0, cw - 20, 50, icon(c[0], 20, c[0] === 'fiber_manual_record' ? '#f43f8e' : '#a1a1aa') + '<div style="display:grid;line-height:1.2">' + txt(c[1], 11, '#71717a', 500, true) + txt(c[2] || 'Open', 14, '#e4e4e7', 600) + '</div>', 'display:flex;gap:10px;align-items:center;')); });
+  return out;
+}
+function drawApp(s, w, h) {
+  var out = el(0, 0, w, 24, txt('5:34', 12, '#a1a1aa', 500), 'padding:4px 16px;') + el(12, 36, 32, 32, icon('arrow_back', 26), '') + el(56, 38, 200, 30, txt('Remote', 20, '#e4e4e7', 700), 'font-family:var(--display);');
+  var pad = 14, y = 86;
+  if (s.K === 'K1') {
+    var ch = 420 + (s.A === 'A2' ? 96 : 0);
+    out += card(pad, y, w - 2 * pad, ch, '');
+    out += ring(w / 2 - 70, y + 24, 140, 100, '#35f6bf', '');
+    out += el(w / 2 - 70, y + 24, 140, 140, icon('power_settings_new', 48, '#35f6bf') + txt('On', 15, '#e4e4e7', 600), 'display:grid;justify-items:center;align-content:center;');
+    out += el(pad, y + 176, w - 2 * pad, 20, txt('Watch from a browser on the same Wi-Fi', 13, '#a1a1aa'), 'text-align:center;');
+    out += el(pad + 16, y + 210, w - 2 * pad - 32, 44, txt('http://192.168.1.20:8080', 14, '#e4e4e7', 500, true) + icon('content_copy', 20, '#22d3ee'), 'display:flex;justify-content:space-between;align-items:center;padding:0 14px;border-radius:12px;background:#1c1c22;');
+    out += el(pad, y + 272, w - 2 * pad, 18, txt('PAIRING CODE', 11, '#71717a', 500, true), 'text-align:center;');
+    out += el(pad, y + 292, w - 2 * pad, 50, txt('482 913', 40, '#e4e4e7', 600, true), 'text-align:center;');
+    out += el(w / 2 - 70, y + 352, 140, 34, icon('refresh', 18) + txt('New code', 13, '#e4e4e7', 500), 'display:flex;gap:6px;align-items:center;justify-content:center;border-radius:99px;background:#1c1c22;');
+    out += el(pad, y + 392, w - 2 * pad, 18, txt('A new code signs every browser out.', 11, '#71717a'), 'text-align:center;');
+    if (s.A === 'A2') { out += el(pad + 16, y + 428, w - 2 * pad - 32, 40, txt('Password', 14) + icon('chevron_right', 20, '#71717a'), 'display:flex;justify-content:space-between;align-items:center;border-top:1px solid #2c2c35;') + el(pad + 16, y + 470, w - 2 * pad - 32, 40, txt('Log everyone out', 14, '#fa3d5d'), 'display:flex;align-items:center;border-top:1px solid #2c2c35;'); }
+    y += ch + 12;
+  } else {
+    var secs = [['Server', ['Remote is on', 'Port 8080', 'Address  192.168.1.20']], ['Levels', null], ['Stream', ['Quality preset', 'Orientation', 'Battery warning']], ['Access', s.A === 'A2' ? ['Password', 'Auto-lock', 'Log everyone out'] : ['Pairing code  482 913']], ['Help', ['Endpoints list', 'How to connect']]];
+    secs.forEach(function (sec) {
+      out += el(pad + 4, y, 200, 18, txt(sec[0].toUpperCase(), 11, '#71717a', 500, true), ''); y += 22;
+      if (!sec[1]) { out += card(pad, y, w - 2 * pad, 90, ring(18, 15, 60, 72, '#35f6bf', '72') + ring(96, 15, 60, 45, '#fbbf24', '45') + ring(174, 15, 60, 18, '#fa3d5d', '18')); y += 100; return; }
+      var hh = sec[1].length * 40; out += card(pad, y, w - 2 * pad, hh, sec[1].map(function (r, i) { return el(14, i * 40, w - 2 * pad - 28, 40, txt(r, 14, r.indexOf('Log') === 0 ? '#fa3d5d' : '#e4e4e7') + icon('chevron_right', 20, '#52525b'), 'display:flex;justify-content:space-between;align-items:center;' + (i ? 'border-top:1px solid #2c2c35;' : '')); }).join('')); y += hh + 12;
+    });
+  }
+  if (s.I === 'I2' && y < h - 60) {
+    var rows = ['Connected browsers', 'Event log', 'Data used', 'Network health', 'Segments', 'Uptime'];
+    out += el(pad + 4, y, 200, 18, txt('DETAILS', 11, '#71717a', 500, true), ''); y += 22;
+    rows.forEach(function (r, i) { if (y + 40 > h - 8) return; out += el(pad, y, w - 2 * pad, 40, txt(r, 14) + icon('chevron_right', 20, '#52525b'), 'display:flex;justify-content:space-between;align-items:center;padding:0 14px;background:#111114;' + (i === 0 ? 'border-radius:14px 14px 0 0;' : i === rows.length - 1 ? 'border-radius:0 0 14px 14px;' : '') + (i ? 'border-top:1px solid #2c2c35;' : '')); y += 40; });
+  }
+  return out;
+}
+function draw(s, size) { return size.id === 'app' ? drawApp(s, size.w, size.h) : drawWeb(s, size.w, size.h); }
+var FOCUS = { controls: [0, 380, 412, 466], status: [0, 380, 412, 140], all: [0, 0, 412, 846], appall: [0, 0, 412, 846] };
+</script>
+<script>
+/* ===== shared engine (same block on every REB options page) ===== */
+var state = {}, lookOf = {}, lastRow = null;
+ROWS.forEach(function (r) { if (!r.look) { var d = r.opts.filter(function (o) { return o.lead; })[0] || r.opts[0]; state[r.key] = d.id; } });
+var lookRow = ROWS.filter(function (r) { return r.look; })[0];
+if (lookRow) { var l0 = lookRow.opts.filter(function (o) { return o.lead; })[0]; Object.keys(l0.set).forEach(function (k) { state[k] = l0.set[k]; }); }
+function currentLook() {
+  if (!lookRow) return null;
+  for (var i = 0; i < lookRow.opts.length; i++) { var o = lookRow.opts[i], ok = true; for (var k in o.set) if (state[k] !== o.set[k]) ok = false; if (ok) return o.id; }
+  return null;
+}
+function drawStages(flash) {
+  var host = document.getElementById('stages'); host.innerHTML = '';
+  var avail = Math.max(260, host.clientWidth || 700);
+  SIZES.forEach(function (sz) {
+    if (VIEW.sizes && VIEW.sizes[sz.id] === false) return;
+    var scale = Math.min(1, (window.innerWidth <= 900 ? Math.min(avail, 420) * .62 : avail) / sz.w);
+    if (window.innerWidth <= 900 && sz.h > sz.w) scale = Math.min(scale, 300 / sz.h);
+    var box = document.createElement('div'); box.className = 'stagebox';
+    box.innerHTML = '<div class="cap">' + sz.name + ' · ' + sz.w + ' × ' + sz.h + ' dp' + (scale < 1 ? ' · shown at ' + Math.round(scale * 100) + '%' : ' · true size') + '</div>' +
+      '<div class="stagefit' + (flash ? ' flash' : '') + '" style="width:' + Math.round(sz.w * scale) + 'px;height:' + Math.round(sz.h * scale) + 'px"><div class="stage" style="width:' + sz.w + 'px;height:' + sz.h + 'px;transform:scale(' + scale + ')">' + draw(state, sz) + '</div></div>';
+    host.appendChild(box);
+  });
+}
+function miniFor(row, opt) {
+  var s = {}; for (var k in state) s[k] = state[k];
+  if (row.look) { for (var k2 in opt.set) s[k2] = opt.set[k2]; } else s[row.key] = opt.id;
+  var sz = SIZES.filter(function (x) { return x.id === row.size; })[0] || SIZES[0], f = (FOCUS[row.focus] || FOCUS.all || [0, 0, sz.w, sz.h]);
+  var zones = VIEW.zones; if (row.zones) VIEW.zones = true;
+  var html = draw(s, sz); VIEW.zones = zones;
+  var sc = Math.min(130 / f[2], 74 / f[3]);
+  var offX = Math.max(0, (130 - f[2] * sc) / 2);
+  return '<div style="width:' + sz.w + 'px;height:' + sz.h + 'px;transform:translate(' + (offX - f[0] * sc) + 'px,' + (-f[1] * sc) + 'px) scale(' + sc + ')"><div class="stage" style="width:' + sz.w + 'px;height:' + sz.h + 'px">' + html + '</div></div>';
+}
+function buildPanel() {
+  var p = document.getElementById('panel'); p.innerHTML = '';
+  ROWS.forEach(function (r) {
+    var sec = document.createElement('section'); sec.className = 'row'; sec.dataset.key = r.key;
+    sec.innerHTML = '<h2><span class="key">' + r.key + '</span>' + r.title + '</h2>' + (r.q ? '<p class="q">' + r.q + '</p>' : '');
+    var g = document.createElement('div'); g.className = 'opts';
+    r.opts.forEach(function (o) {
+      var b = document.createElement('button'); b.className = 'opt'; b.type = 'button'; b.dataset.id = o.id;
+      b.innerHTML = (o.nomini || r.nomini ? '' : '<div class="mini"></div>') + '<div class="head"><span class="tag">' + o.id + '</span><span class="name">' + o.name + '</span>' +
+        (o.lead ? '<span class="badge">lead\'s pick</span>' : '') + (o.today ? '<span class="badge today">today</span>' : '') + (o.badge === 'new' ? '<span class="badge new">new</span>' : '') + '</div>' + (o.desc ? '<p>' + o.desc + '</p>' : '');
+      b.addEventListener('click', function () {
+        if (r.look) { for (var k in o.set) state[k] = o.set[k]; } else state[r.key] = o.id;
+        lastRow = r; if (r.zones) { VIEW.zones = true; syncTools(); }
+        refresh(true);
+      });
+      g.appendChild(b);
+    });
+    sec.appendChild(g); p.appendChild(sec);
+  });
+}
+function refresh(flash) {
+  var look = currentLook();
+  document.querySelectorAll('.row').forEach(function (sec) {
+    var r = ROWS.filter(function (x) { return x.key === sec.dataset.key; })[0];
+    sec.querySelectorAll('.opt').forEach(function (b) {
+      var o = r.opts.filter(function (x) { return x.id === b.dataset.id; })[0];
+      b.setAttribute('aria-pressed', String(r.look ? look === o.id : state[r.key] === o.id));
+      var m = b.querySelector('.mini'); if (m) m.innerHTML = miniFor(r, o);
+    });
+  });
+  var keys = ROWS.filter(function (r) { return !r.look; }).map(function (r) { return state[r.key]; });
+  document.getElementById('picks').textContent = PAGE.title + ': ' + (lookRow ? (look || 'mixed') + ' · ' : '') + keys.join(' ');
+  drawStages(flash);
+}
+function syncTools() { document.querySelectorAll('#tools button').forEach(function (b) { b.setAttribute('aria-pressed', String(b._on())); }); }
+function tool(label, on, act) {
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b._on = on;
+  b.addEventListener('click', function () { act(); syncTools(); refresh(false); });
+  document.getElementById('tools').appendChild(b);
+}
+document.getElementById('copy').addEventListener('click', function () {
+  var line = document.getElementById('picks'), copy = this;
+  function done() { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy picks'; }, 1500); }
+  function sel() { var r = document.createRange(); r.selectNodeContents(line); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = 'Selected: copy it'; }
+  try { navigator.clipboard.writeText(line.textContent).then(done, sel); } catch (e) { sel(); }
+});
+window.addEventListener('resize', function () { drawStages(false); });
+</script>
+<script>
+tool('Signed out', function () { return VIEW.signin; }, function () { VIEW.signin = !VIEW.signin; });
+tool('Browser page', function () { return VIEW.sizes.web; }, function () { VIEW.sizes.web = !VIEW.sizes.web; });
+tool('Phone screen', function () { return VIEW.sizes.app; }, function () { VIEW.sizes.app = !VIEW.sizes.app; });
+buildPanel(); syncTools(); refresh(false);
+</script>
+</body>
+</html>

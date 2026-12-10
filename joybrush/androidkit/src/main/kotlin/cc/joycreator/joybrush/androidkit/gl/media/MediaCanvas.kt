@@ -17,6 +17,7 @@ import cc.joycreator.joybrush.core.input.PenSample
 import cc.joycreator.joybrush.core.layers.LayerBudget
 import cc.joycreator.joybrush.core.media.DOC_PX_PER_MM
 import cc.joycreator.joybrush.core.media.DabBatch
+import cc.joycreator.joybrush.core.media.WaterCarry
 import cc.joycreator.joybrush.core.media.MediaAtlasMemory
 import cc.joycreator.joybrush.core.media.MediaAtlasPlacement
 import cc.joycreator.joybrush.core.paint.Tiles
@@ -247,6 +248,28 @@ class MediaCanvas(
     val inStroke: Boolean get() = stroke != null
 
     /**
+     * "Keeps its water" (P035), set by the screen for the brush in hand; off by default (every stroke starts at its Water
+     * step). Not in the brush file: brush files write every field, so a new one would change every saved watercolour brush.
+     */
+    @Volatile var keepsWater: Boolean = false
+
+    private val waterCarry = WaterCarry()
+    private var carryKey = ""
+
+    /** The water a brush that keeps its water holds between strokes (the gauge at rest), or null when it starts full. */
+    val restingWater: Double? get() = waterCarry.resting(carryKey, keepsWater)
+
+    /** Dip in the jar: a brush that keeps its water starts its next stroke full. */
+    fun refillWater() = waterCarry.refill()
+
+    /** A watercolour stroke ended: what its brush has left, kept for the next stroke when it keeps its water. */
+    private fun keepWater(st: Stroke) {
+        val left = st.lanes.firstOrNull()?.wet?.water ?: return
+        waterCarry.ended(carryKey, left, keepsWater)
+        if (keepsWater) android.util.Log.i("JoyBrushWatercolour", "keeps its water: the next stroke starts with ${"%.3f".format(restingWater ?: left)} (this one ended with ${"%.3f".format(left)})")
+    }
+
+    /**
      * What the window holds now, for a refusal made before anything is made (the UI thread reads it; a stale read only
      * makes the check a little stricter or looser for one stroke, and the GL-thread check in [begin] still runs).
      */
@@ -297,6 +320,7 @@ class MediaCanvas(
         symmetry: Guide.Symmetry? = null,
     ): String? {
         val spec = preset.media ?: return "This brush has no pencil, watercolour or oil settings."
+        carryKey = WaterCarry.keyOf(preset.id, spec.wetness)
         // Watercolour on the wet sheet (WET_SHEET_20261110), on the shared plane or on the animation frame under the pen
         // (2026-11-13: the wash is drawn and printed only where that plane owns the pixels). A blank frame keeps the atlas's
         // water. A layer with editable lines takes the sheet too (2026-11-16): the wash is printed among its lines as a
@@ -484,6 +508,7 @@ class MediaCanvas(
 
     private fun endOnSheet(st: Stroke) {
         for (lane in st.lanes) { lane.spline.finish(); lane.wet?.finish() }
+        keepWater(st)
         val batch = DabBatch.merge(st.lanes.mapNotNull { it.wet?.take() })
         stroke = null
         val s = sheet ?: return
@@ -694,6 +719,7 @@ class MediaCanvas(
         val w = window!!
         // Each lane's own tail: the spline's catch-up, then the water's lift.
         for (lane in st.lanes) { lane.spline.finish(); lane.wet?.finish(); lane.thin?.finish() }
+        keepWater(st)
         // The stroke closes whatever its last frame meets: a frame that could not be stored (the drawing's media room full,
         // 2026-10-21 on the owner's Note 9) used to throw out of here with the stroke still open, and the app crashed.
         try { run(e, w, st, last = true) } finally {
@@ -852,15 +878,25 @@ class MediaCanvas(
      * (the first stroke then says why, as before).
      */
     fun prewarmStep(): Boolean {
-        if (engine != null || unsupported != null) return false
-        val atlas = MediaAtlasGl.enabled
-        warm?.let { if (it.atlasMode != atlas || it.coarseWater != MediaLayerEngine.coarseWaterDefault) { it.releasePrograms(); warm = null } }
+        if (unsupported != null) return false
+        if (engine == null) {
+            val atlas = MediaAtlasGl.enabled
+            warm?.let { if (it.atlasMode != atlas || it.coarseWater != MediaLayerEngine.coarseWaterDefault) { it.releasePrograms(); warm = null } }
+            val more = try {
+                val e = warm ?: MediaLayerEngine(shaders, atlasMode = atlas).also { warm = it }
+                e.compileNext()
+            } catch (x: RuntimeException) {
+                warm?.releasePrograms(); warm = null
+                android.util.Log.w("JoyBrushMedia", "prewarm stopped: ${x.message}")
+                return false
+            }
+            if (more) return true
+        }
+        // Then the wet sheet's own programs (MED-d: the first wash of a session waited 1.26 s for them on the Note 9).
         return try {
-            val e = warm ?: MediaLayerEngine(shaders, atlasMode = atlas).also { warm = it }
-            e.compileNext()
+            (sheet ?: WetSheet(paint, shaders).also { sheet = it; it.ownLongCells = sheetLongCells }).prewarmStep()
         } catch (x: RuntimeException) {
-            warm?.releasePrograms(); warm = null
-            android.util.Log.w("JoyBrushMedia", "prewarm stopped: ${x.message}")
+            android.util.Log.w("JoyBrushMedia", "sheet prewarm stopped: ${x.message}")
             false
         }
     }
@@ -1020,7 +1056,9 @@ class MediaCanvas(
             val brush = spec.wet!!
             val level = WETNESS[spec.wetness.coerceIn(0, WETNESS.lastIndex)]
             // A clear brush (water, thirsty) carries at least its own load of water whatever the level says (lab).
-            val wetness = if (brush.clear) level.copy(load = max(level.load, brush.load)) else level
+            val full = if (brush.clear) level.copy(load = max(level.load, brush.load)) else level
+            // P035: a brush that keeps its water starts with what its last stroke left (off: full, as before).
+            val wetness = full.copy(load = waterCarry.startLoad(carryKey, full.load, keepsWater))
             val wet = WetStroke(brush, paintFromColor(color), DOC_PX_PER_MM, seed, wetness)
             Lane(map, MediaSpline(sink = wet::add), wet = wet)
         }

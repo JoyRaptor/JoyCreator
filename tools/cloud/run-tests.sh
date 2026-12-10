@@ -101,6 +101,7 @@ for s in $SUITES; do
             harness joybot-ideas "passed, .* failed" bash tools/jvm-harness/run-ideas.sh
             harness joybot-spriteframes "passed, .* failed" bash tools/jvm-harness/run-spriteframes.sh
             [ -f tools/jvm-harness/run-cutout.sh ] && harness joybot-cutout "passed, .* failed" bash tools/jvm-harness/run-cutout.sh
+            [ -f tools/jvm-harness/run-aiapps.sh ] && harness joybot-aiapps "passed, .* failed" bash tools/jvm-harness/run-aiapps.sh
             [ -f tools/jvm-harness/run-helppick.sh ] && harness joybot-helppick "passed, .* failed" bash tools/jvm-harness/run-helppick.sh
             # The bench exits 0 whatever its tasks did: its last line is the grade ("fake 74/74 passed (100%)").
             harness joybot-bench "FAKE run|passed \(" bash tools/jvm-harness/run-joybot-bench.sh
@@ -109,6 +110,7 @@ for s in $SUITES; do
             harness joybot-talk "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --talk
             harness joybot-talk-unit "passed, .* failed" bash tools/jvm-harness/run-talk.sh
             harness joybot-bridge-unit "passed, .* failed" bash tools/jvm-harness/run-bridge.sh
+            harness joybot-language "passed, .* failed" bash tools/jvm-harness/run-language.sh
             harness joybot-landings "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --landings ;;
         *) record "$s" 0 0 "unknown suite (known: jb-core jb-androidkit jb-android studio joybot)" ;;
     esac

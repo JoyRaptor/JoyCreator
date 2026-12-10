@@ -106,6 +106,12 @@ export const WET_BRUSHES = {
   'Mop': { bellyMm: 11, tipMm: 3, waterPerMm: 0.14, capacityMm3: 400, load: 0.7, gran: 1, stain: 0.2, beadMm: 4, liftMm: 5, dwellMmPerS: 2.5 },
   // A small damp clear brush: touch a wet edge to feather it, or a dry one to wake it up and lose it.
   'Edge softener': { bellyMm: 2.2, tipMm: 0.4, waterPerMm: 0.045, capacityMm3: 60, load: 0.5, gran: 1, stain: 0, beadMm: 0.5, liftMm: 0.3, dwellMmPerS: 0.6, clear: true },
+  // The owner's wish list (P033, 12-09). A pale, very watery tint.
+  'Light wash': { bellyMm: 6.5, tipMm: 2, waterPerMm: 0.12, capacityMm3: 280, load: 0.35, gran: 0.8, stain: 0.2, beadMm: 3, liftMm: 4, dwellMmPerS: 2 },
+  // A big clear brush that soaks the paper, to drop colour into.
+  'Wet paper': { bellyMm: 9, tipMm: 3, waterPerMm: 0.2, capacityMm3: 400, load: 1, gran: 1, stain: 0, beadMm: 5, liftMm: 5, dwellMmPerS: 3, clear: true },
+  // Soft wet wash on a strongly grained sheet (P033 12-10).
+  'Wet textured soft': { bellyMm: 7, tipMm: 2.5, waterPerMm: 0.16, capacityMm3: 320, load: 0.6, gran: 1, stain: 0.4, beadMm: 4, liftMm: 3, dwellMmPerS: 2.5 },
 };
 
 // A paint = the colour a full-strength wash dries to on white. Transparent pigment: K from Beer–Lambert,

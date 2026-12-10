@@ -252,7 +252,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                             int grown = hero.getHeight();      // what the weight gave it
                             int lo = Math.round(h * HERO_SHARE);
                             int hi = Math.round(h * HERO_SHARE_MAX);
-                            int want = Math.max(lo, Math.min(hi, grown));
+                            // DR2-d: on a wide window LobbyWide already gave the hero 16:9 of its column. The
+                            // phone's floor (30% of the height) pushed a tall tablet's to nearly square; only the
+                            // ceiling applies there, so a short window (a phone on its side) still fits the floor.
+                            int want = wideLobby ? Math.min(hi, grown) : Math.max(lo, Math.min(hi, grown));
                             if (want != grown) {
                                 ViewGroup.LayoutParams hp = hero.getLayoutParams();
                                 if (hp instanceof LinearLayout.LayoutParams) {
@@ -1305,9 +1308,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 loadThumbInto(heroArt, art, this::driftHero);   // the sheet's / character's own picture
             } else if (!projects.isEmpty() && r.id == ROOM_STUDIO) {
                 ProjectStorage.ProjectSummary p0 = projects.get(0);
-                loadThumbInto(heroArt, p0.videoUri, () -> playStudioHero(p0, p0.videoUri));
+                // the cover, never the generated black spacer: a picture-only project shows its picture (DR2-d)
+                loadThumbInto(heroArt, p0.coverUri, () -> playStudioHero(p0, p0.coverUri));
             } else if (!projects.isEmpty() && r.id != ROOM_CAPTURE) {
-                loadThumbInto(heroArt, projects.get(0).videoUri, this::driftHero);
+                loadThumbInto(heroArt, projects.get(0).coverUri, this::driftHero);
             }
         } else {
             // A room with nothing in it has no artwork to protect, and a flat black
@@ -1388,11 +1392,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         Room r = room();
         if (r.id == ROOM_JOYBRUSH) { openDrawing(null); return; }
         if (r.id == ROOM_CAPTURE) { routeTab(TAB_CAPTURE); return; }
-        if (r.id == ROOM_VIZ) {
-            startActivity(new Intent(requireContext(), com.fadcam.vislab.room.VisLabActivity.class)
-                    .putExtra(com.fadcam.vislab.room.VisLabActivity.EXTRA_NEW_LOOK, true));
-            return;
-        }
+        if (r.id == ROOM_VIZ) { startNewVisual(); return; }
         if (r.id == ROOM_TEXTLAB) {
             startActivity(new Intent(requireContext(), cc.joycreator.textlab.TextLabActivity.class));
             return;
@@ -1403,6 +1403,12 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             return;
         }
         openProjects(r.id == ROOM_STUDIO);
+    }
+
+    /** Viz Lab on a new, empty look (VisLab needs no project): its New, the hero's New and the New row's chip. */
+    private void startNewVisual() {
+        startActivity(new Intent(requireContext(), com.fadcam.vislab.room.VisLabActivity.class)
+                .putExtra(com.fadcam.vislab.room.VisLabActivity.EXTRA_NEW_LOOK, true));
     }
 
     /** A pill that is only an outline — available, and clearly not the primary. */
@@ -1650,11 +1656,37 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             return;
         }
 
-        int n = Math.min(recents.size(), 10);
-        for (int i = 0; i < n; i++) {
-            View card = recentCard(recents.get(i));
+        // DR2-c: the newest of each kind gets a slot (Settings can put back the old "newest ten").
+        List<Recent> shown = RecentSlots.pick(recents, RecentSlots.CAP, r -> slotOf(r.kind),
+                RecentsPrefs.mode(requireContext()));
+        for (int i = 0; i < shown.size(); i++) {
+            View card = recentCard(shown.get(i));
             recentsRow.addView(card);
             Motion.enter(card, i);
+        }
+    }
+
+    /**
+     * The kind a card counts as when the row gives each kind a slot: projects, drawings, sheets, characters, VisLab
+     * looks and TextLab looks each their own; every recording, export and picture shares one.
+     */
+    /** The room icon a picture-less card's stand-in wears, or 0 for kinds that always have a picture. */
+    @androidx.annotation.DrawableRes
+    private static int placeholderIcon(Kind k) {
+        switch (k) {
+            case LOOK:      return com.fadcam.studiokit.R.drawable.ic_room_vislab;
+            case TEXT_LOOK: return com.fadcam.studiokit.R.drawable.ic_room_textlab;
+            case SHEET:     return com.fadcam.studiokit.R.drawable.ic_room_spritelab;
+            case CHARACTER: return com.fadcam.studiokit.R.drawable.ic_room_avatar;
+            case PROJECT:   return com.fadcam.studiokit.R.drawable.ic_room_studio;
+            default:        return 0;
+        }
+    }
+
+    private static Kind slotOf(Kind k) {
+        switch (k) {
+            case PROJECT: case DRAWING: case SHEET: case CHARACTER: case LOOK: case TEXT_LOOK: return k;
+            default: return Kind.RECORDING;
         }
     }
 
@@ -1731,6 +1763,19 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         return card;
     }
 
+    /**
+     * A one-line, end-ellipsized label that would lose its end steps down half a point at a time, to {@code minSp},
+     * before the ellipsis is allowed to show. Only ever shrinks, so it settles.
+     */
+    private void fitOneLine(@NonNull TextView tv, float minSp) {
+        tv.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            android.text.Layout lay = tv.getLayout();
+            if (lay == null || lay.getEllipsisCount(0) == 0) return;
+            float sp = tv.getTextSize() / tv.getResources().getDisplayMetrics().scaledDensity;
+            if (sp > minSp + 0.05f) tv.post(() -> tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(minSp, sp - 0.5f)));
+        });
+    }
+
     private View recentCard(Recent item) {
         LinearLayout card = new LinearLayout(requireContext());
         card.setOrientation(LinearLayout.VERTICAL);
@@ -1748,6 +1793,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         ImageView thumb = new ImageView(requireContext());
         thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
         thumb.setBackgroundColor(Studio.LANE_B);
+        // DR2-c: a VisLab look keeps no picture of its own in the folder, so its card was an empty grey box. A card
+        // with no picture shows the room's designed stand-in (the hero's), which a real picture replaces if one lands.
+        if (item.thumbUri == null || item.thumbUri.isEmpty()) {
+            int icon = placeholderIcon(item.kind);
+            if (icon != 0) thumb.setImageDrawable(new LobbyHeroPlaceholder(item.gradA, item.gradB,
+                    androidx.core.content.ContextCompat.getDrawable(requireContext(), icon)));
+        }
         if (item.sheet != null) loadSheetInto(thumb, item.thumbUri, item.sheet);
         else loadThumbInto(thumb, item.thumbUri);
         thumbWrap.addView(thumb, new FrameLayout.LayoutParams(
@@ -1799,8 +1851,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         Type.mono(meta, Type.MEDIUM);
         meta.setMaxLines(1);
         meta.setSingleLine(true);
+        meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
         meta.setPadding(dp(8), dp(1), dp(8), dp(8));
         card.addView(meta);
+        fitOneLine(meta, 6.5f);   // the tablet cut "just now" to "just no" (12-09 emulator)
 
         // The card is one control and its children are its description, not four
         // separate announcements. Name, what kind of thing it is, and how long ago.
@@ -1951,7 +2005,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private void loadRecentsAsync() {
         List<Recent> immediate = new ArrayList<>();
         for (ProjectStorage.ProjectSummary p : projects) {
-            immediate.add(new Recent(p.name, Kind.PROJECT, p.videoUri, p.lastModified,
+            immediate.add(new Recent(p.name, Kind.PROJECT, p.coverUri, p.lastModified,
                     G_STUDIO_A, G_STUDIO_B, p.id));
         }
         Room jb = roomById(ROOM_JOYBRUSH);
@@ -2058,6 +2112,19 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                     first, () -> openProjects(true));
             first = false;
         }
+        // DR2-c: a drawing and a music visual, opened exactly as those rooms' own New opens them (startNewInRoom):
+        // Joy Brush on a fresh drawing, VisLab on a new empty look (VisLab needs no project).
+        Room jbRoom = roomById(ROOM_JOYBRUSH);
+        if (!com.fadcam.launch.LaunchGate.hidden(requireContext(), "new_drawing") && jbRoom != null) {
+            addNewChip(com.fadcam.studiokit.R.drawable.ic_room_joybrush, jbRoom.gradA, jbRoom.gradB, getString(R.string.lobby_new_drawing), R.string.lobby_a11y_new_drawing,
+                    first, () -> openDrawing(null));
+            first = false;
+        }
+        if (!com.fadcam.launch.LaunchGate.hidden(requireContext(), "new_visual") && indexOfRoom(ROOM_VIZ) >= 0) {
+            addNewChip(com.fadcam.studiokit.R.drawable.ic_room_vislab, G_VIZ_A, G_VIZ_B, getString(R.string.lobby_new_visual), R.string.lobby_a11y_new_visual,
+                    first, this::startNewVisual);
+            first = false;
+        }
         // Character SELECTS the Sprite Lab and then ENTERS it. It used to only select —
         // the dial turned, the hero changed, and nothing else happened. Three chips in this
         // row act and one pointed, which reads as the chip not working; and a chip labelled
@@ -2081,6 +2148,32 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             addNewChip(com.fadcam.studiokit.R.drawable.ic_room_library, Studio.ARMED_LIGHT, Studio.ARMED, getString(R.string.lobby_new_import), R.string.lobby_a11y_new_import,
                     first, this::openImport);
         }
+        capChipWidth();
+    }
+
+    /** The widest a New chip grows (DR2-d): on a phone each is about 82dp, so this only ever bites on a wide row. */
+    private static final int CHIP_MAX_DP = 128;
+
+    /**
+     * DR2-d: the chips share the row by weight, so a wide row (a tablet before TAB-1's two columns, 11-13) stretched
+     * them to about 290dp each. Once the row knows its width, any slack past {@link #CHIP_MAX_DP} a chip goes to the
+     * row's end padding, so the chips keep their drawn size and stay flush with the left gutter.
+     */
+    private void capChipWidth() {
+        if (newRow == null || newRow.getTag(R.id.lobby_new_row) != null) return;
+        newRow.setTag(R.id.lobby_new_row, Boolean.TRUE);   // one listener, however often the row is rebuilt
+        final int baseEnd = newRow.getPaddingEnd();
+        newRow.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int n = newRow.getChildCount();
+            if (n == 0 || r - l <= 0) return;
+            float density = v.getResources().getDisplayMetrics().density;
+            int perChip = Math.round((CHIP_MAX_DP + 3.5f) * density);   // the chip and its gap
+            int most = v.getPaddingStart() + baseEnd + n * perChip;
+            int end = Math.max(baseEnd, (r - l) - most + baseEnd);
+            if (end != v.getPaddingEnd()) {
+                v.post(() -> v.setPaddingRelative(v.getPaddingStart(), v.getPaddingTop(), end, v.getPaddingBottom()));
+            }
+        });
     }
 
     /** Visual height of a New chip. Half the old stacked cell, as asked. */
@@ -2132,8 +2225,11 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         // divisions rather than as four separate buttons that happen to lean the same way.
         lp.setMarginEnd(Math.round(3.5f * getResources().getDisplayMetrics().density));
         cell.setLayoutParams(lp);
-        // Symmetric padding, just enough to keep the content off the slanted ends.
-        cell.setPadding(dp(6), 0, dp(6), 0);
+        // Enough padding to keep the content off the slanted ends: half the lean on a leaning side (at the
+        // label's middle height the slant is already that far in), 6dp on the first chip's squared-off left.
+        // 6dp everywhere let "Recording" run into its slant with six chips on a phone (12-09 emulator).
+        int lean = Math.round(CHIP_SLANT / 2f) + 2;
+        cell.setPadding(dp(first ? 6 : lean), 0, dp(lean), 0);
 
         // The room's own icon (ICON-1, the owner's picks), punched out in the ground colour as the
         // letter-font glyph was. 14dp: the 13sp glyph's drawn size. The label beside it carries
@@ -2161,6 +2257,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         tlp.setMarginStart(dp(5));
         tv.setLayoutParams(tlp);
         cell.addView(tv);
+        fitOneLine(tv, 8f);   // a label too long for a narrow chip steps down rather than losing its end
 
         // The chip is ONE control, so it speaks once, as itself. Without this the two
         // children are announced separately and the row reads as eight items, not four.
@@ -2253,7 +2350,19 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         android.graphics.Matrix m = new android.graphics.Matrix();
         m.setScale(s, s);
         banner.setImageMatrix(m);
+        // DR2-d (Fold cover screen, ~411dp): the stat line grew left over the word CREATOR, because the transparent
+        // wordmark that holds its place is far narrower than the drawn lettering. It now reserves the lettering's
+        // width, so on a narrow screen the stat shortens (it ellipsizes) instead of covering the logo. On the Note 9
+        // the stat already starts right of the lettering, so nothing there moves.
+        if (wordmark != null) {
+            View chrome = (View) wordmark.getParent();
+            int reserve = Math.max(0, Math.round(iw * s * BANNER_INK_END) - chrome.getPaddingStart());
+            if (wordmark.getMinWidth() != reserve) wordmark.setMinWidth(reserve);
+        }
     }
+
+    /** Where the drawn lettering (the end of CREATOR) stops, as a share of the banner art's width. */
+    private static final float BANNER_INK_END = 0.57f;
 
     // ── the floor ───────────────────────────────────────────────────────────
 
@@ -2502,8 +2611,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                     showHairline(0);
                     break;
                 case com.fadcam.ui.faditor.export.ExportService.ACTION_EXPORT_PROGRESS:
-                    showHairline(i.getIntExtra(
-                            com.fadcam.ui.faditor.export.ExportService.EXTRA_PROGRESS, 0));
+                    // the extra is a fraction 0..1 (a float); read as an int it was always 0
+                    showHairline(Math.max(0, com.fadcam.ui.livestrip.LiveJobs.percentOf(i.getFloatExtra(
+                            com.fadcam.ui.faditor.export.ExportService.EXTRA_PROGRESS, 0f))));
                     break;
                 default:
                     // completed, error or cancelled — all of them mean "stop showing a bar".
@@ -3021,29 +3131,48 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     @Nullable
     private Bitmap decodeFrame(@NonNull String uriString) {
         // A still image project has no frame to seek — decode it directly.
-        try {
-            String lower = uriString.toLowerCase(Locale.US);
-            if (lower.endsWith(".png") || lower.endsWith(".jpg")
-                    || lower.endsWith(".jpeg") || lower.endsWith(".webp")) {
-                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-                o.inSampleSize = 4;
-                Uri u = Uri.parse(uriString);
-                String path = u.getPath();
-                if (u.getScheme() == null && new File(uriString).exists()) {
-                    // A drawing's own thumbnail is already small: full size, or the hero blurs.
-                    if (new File(uriString).length() < 1_500_000L) o.inSampleSize = 1;
-                    return android.graphics.BitmapFactory.decodeFile(uriString, o);
-                }
-                if (path != null && new File(path).exists()) {
-                    return android.graphics.BitmapFactory.decodeFile(path, o);
-                }
-                try (java.io.InputStream in =
-                             requireContext().getContentResolver().openInputStream(u)) {
-                    return android.graphics.BitmapFactory.decodeStream(in, null, o);
-                }
-            }
-        } catch (Exception | OutOfMemoryError ignored) { }
+        String lower = uriString.toLowerCase(Locale.US);
+        boolean namedStill = lower.endsWith(".png") || lower.endsWith(".jpg")
+                || lower.endsWith(".jpeg") || lower.endsWith(".webp");
+        if (namedStill) {
+            Bitmap b = decodeStill(uriString);
+            if (b != null) return b;
+        }
+        Bitmap f = decodeVideoFrame(uriString);
+        // DR2-d (Fold, 12-09): a picture-only project whose still has no picture ending (a content:// link, a
+        // .heic) got no frame from the video reader, so the hero showed no picture. Read it as a picture instead.
+        if (f == null && !namedStill) f = decodeStill(uriString);
+        return f;
+    }
 
+    /** A picture file or link, decoded at a quarter size (a small drawing thumbnail at full size). */
+    @Nullable
+    private Bitmap decodeStill(@NonNull String uriString) {
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inSampleSize = 4;
+            Uri u = Uri.parse(uriString);
+            String path = u.getPath();
+            if (u.getScheme() == null && new File(uriString).exists()) {
+                // A drawing's own thumbnail is already small: full size, or the hero blurs.
+                if (new File(uriString).length() < 1_500_000L) o.inSampleSize = 1;
+                return android.graphics.BitmapFactory.decodeFile(uriString, o);
+            }
+            if (path != null && new File(path).exists()) {
+                return android.graphics.BitmapFactory.decodeFile(path, o);
+            }
+            try (java.io.InputStream in =
+                         requireContext().getContentResolver().openInputStream(u)) {
+                return android.graphics.BitmapFactory.decodeStream(in, null, o);
+            }
+        } catch (Exception | OutOfMemoryError ignored) {
+            return null;
+        }
+    }
+
+    /** A frame one second into a video file or link, or null. */
+    @Nullable
+    private Bitmap decodeVideoFrame(@NonNull String uriString) {
         MediaMetadataRetriever mmr = new MediaMetadataRetriever();
         try {
             Uri u = Uri.parse(uriString);

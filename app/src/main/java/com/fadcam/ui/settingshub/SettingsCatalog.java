@@ -84,6 +84,9 @@ final class SettingsCatalog {
                     // Joybot himself, the flat line-art face, not a generic robot glyph (owner, 11-15).
                     new Row(SettingsKey.AI_JOYBOT, "smart_toy", R.drawable.joybot_neutral, R.string.settingshub_ai_joybot,
                             R.string.settingshub_ai_joybot_desc, R.string.settingshub_ai_joybot_names, Trail.OPEN),
+                    // P074: the language Joybot answers in.
+                    row(SettingsKey.JOYBOT_LANGUAGE, "translate", R.string.settingshub_joybot_language,
+                            R.string.settingshub_joybot_language_desc, R.string.settingshub_joybot_language_names),
                     // FX-1: Joybot carrying your work from room to room; on unless switched off.
                     row(SettingsKey.HANDOFF, "animation", R.string.settingshub_handoff,
                             R.string.settingshub_handoff_desc, R.string.settingshub_handoff_names)),
@@ -102,7 +105,9 @@ final class SettingsCatalog {
                     row(SettingsKey.APPEARANCE, "palette", R.string.settingshub_appearance,
                             R.string.settingshub_appearance_desc, R.string.settingshub_appearance_names),
                     row(SettingsKey.LOBBY_PICTURES, "slideshow", R.string.settingshub_lobby_pictures,
-                            R.string.settingshub_lobby_pictures_desc, R.string.settingshub_lobby_pictures_names)),
+                            R.string.settingshub_lobby_pictures_desc, R.string.settingshub_lobby_pictures_names),
+                    row(SettingsKey.LOBBY_RECENTS, "history", R.string.settingshub_lobby_recents,
+                            R.string.settingshub_lobby_recents_desc, R.string.settingshub_lobby_recents_names)),
             new Section(R.string.settingshub_section_notifications, R.string.settingshub_chip_notifications, "notifications",
                     row(SettingsKey.NOTIFICATIONS, "notifications", R.string.settingshub_notifications,
                             R.string.settingshub_notifications_desc, R.string.settingshub_notifications_names)),

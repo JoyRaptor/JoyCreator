@@ -105,6 +105,30 @@ new neutral, which washes any held turn back to straight.
   units a cell that every slice reads (so slices cannot tear). Swaps: a set listed in `swapped[pose]` shows that kid while
   `mp.<pose>` is over 0.5.
 
+## Making the mask on the phone (12-09, FACE2-b; tween-finish worker)
+- **Model, ported line for line:** `cc.joycreator.avatar.face.MaskModel` (al-mask.js: template, Snap to parts, real-turn fit,
+  learned depth, leftover bend, carry, every edit) and `MaskPoses` (al-mask-poses.js: ensure/add/remove/capture/move/guess/
+  swapSet/carry), on the room's own landmark engine `file/Marks`. **Parity:** `tools/jvm-harness/run-avatar-mask.sh`: 18 checks
+  + the pilot replaying the same 20 edits on a four-drawing head (frontal, quarter, profile, looking up) equal on all 10,880
+  values; `mask_plants.py`: 12 of 12 planted faults caught (10 phone, 2 pilot).
+- **Screen (stage 1):** the head's card in Set up, under Face pins: **Put a face mask on** / **Face mask** opens it; the strip
+  of drawings with their real turn (● placed by you, ✓ Looks right); Snap to parts, Show all points, Add a point; the
+  picked point's Follow the mask, Hidden here, Not on this drawing, Shown, Remove point (added ones); Looks right, Start
+  this drawing again, Take the mask off. On the stage (`FaceMaskLayer`): the mask's lines and points (placed = cyan,
+  following = faint, not here = grey, hidden = dashed); drag to place, tap to add. State in `FaceMaskRoom`; the room only
+  gained a field, a line in `refreshPins`, one in `clearTried`, and the section on the head's card. Every edit = one undo.
+  Emulator: `AvatarFaceMaskTest` (real taps on Topps; results on the card's resume note).
+- **Resume note 12-09 (usage limit):** built on `claude/tween-finish-20261209` (f8d7e2b2d + the StageView drag fix after it),
+  NOT landed. Emulator run 48427156952: the mask goes on Topps (20 points, every drawing fitted, one undo step, drawn on the
+  stage, card shows), but a real drag did not place the nose: picking a dot refreshed the room, and `setLandmarks` dropped
+  the drag. Fixed in `StageView.setLandmarks` (drop the drag only when the layer changes). Next: rerun
+  `.\tools\cloud-build.ps1 avatar-emu <sha> cc.joycreator.avatar.emu.AvatarFaceMaskTest`; when green, queue
+  the scratchpad's `face2-mask-note9.ps1` (copy the APKs to C:\Temp\face2-apk first) with tools/phone-queue-add.ps1, merge joy-creator,
+  land, then in POINTS replace FACE2-b (8) with FACE2-c (poses / Adjust / Test screens, ~3), and update STATE row + ROADMAP row.
+- **Not on the phone yet (FACE2-c):** the Poses panel (Make the face, Pose him by dragging, Swap a drawing, See it at),
+  Adjust a drawing's turn, rename a point / big-handle toggle, the Naming guide, Test (your face moving the mask while
+  placing), closing in on the drawing shown. The model under all of them is ported and parity-checked.
+
 ## The plan
 **The mask IS the head's own landmarks.** Mask points are the whole-head piece's numbered landmarks (`set.marks['']`)
 with a name, a key (`eyeL`) and the face point they follow; so placing the mask also gives the head turn its landmarks.
@@ -141,3 +165,6 @@ Which places are the user's and which are guessed, each drawing's real turn, and
   ends mid-edit leaves a half-tested character that the next suite opens. Clear both before each suite.
 - Trap (round 5): measure what is drawn, never the numbers set. Trap (round 6): a context field must be passed down in
   `ctx()` or children never see it.
+
+## Poses on the phone (FACE2-c, 12-10)
+The mask card has Mask | Poses chips and a Test / Stop chip. Poses: the usual five, Make the face (capture), Pose him (drag = the pose's move on this drawing), Start from your face, Clear here, See it at, Swap a drawing, Add / Rename / Remove your own. Adjust turn (Across / Up and down sliders, Use the worked-out turn), rename a point, a big handle tick box. Every edit one undo step. Proof: MaskModelTest 35/0, pilot parity 15483 values over 28 edits, mask plants 12/12, AvatarFaceMaskTest 22 steps on the cloud emulator (run 48488566664). Not built from the pilot: the All points gain slider, the Naming guide, closing in on the drawing. Owed: Note 9 with a real face (POINTS FACE2-c, 1).

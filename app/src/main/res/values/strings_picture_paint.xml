@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- W1-P027: paint on a Studio picture layer in JoyBrush; it comes back in its place. -->
+<resources>
+    <string name="studio_picture_paint_tab">Paint</string>
+    <string name="studio_picture_paint_say">Paint on this picture in JoyBrush. When you choose Back to Studio, your painting takes its place: same spot, size and blend.</string>
+    <string name="studio_picture_paint_go">Paint in JoyBrush</string>
+    <string name="studio_picture_paint_hover">Open this picture in JoyBrush to paint on it; Back to Studio puts it back here</string>
+    <string name="studio_picture_paint_unreadable">This picture could not be read.</string>
+    <string name="studio_picture_paint_undo">Painted in JoyBrush</string>
+    <string name="studio_picture_paint_back">Your painting is back in place</string>
+</resources>

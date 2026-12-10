@@ -23,9 +23,11 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
 java -cp "$OUT" ActionRegistryTest || exit 1
 
 # do_trick (BOT-7): the model's way to Joybot's tricks. AppCtx needs the Context stub and the Library item it can open.
+SDK="${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}"   # P107: the Context stub names ContentResolver, a real Android class
+ANDROID_JAR=$(ls -d "$SDK"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1 | sed 's|^/c/|C:/|')
 OUT2=tools/jvm-harness/out-actions-joybot
 rm -rf "$OUT2"; mkdir -p "$OUT2"
-javac -nowarn -encoding UTF-8 -d "$OUT2" \
+javac -nowarn -encoding UTF-8 -cp "$ANDROID_JAR" -d "$OUT2" \
   tools/jvm-harness/stubs/androidx/annotation/NonNull.java \
   tools/jvm-harness/stubs/androidx/annotation/Nullable.java \
   tools/jvm-harness/stubs/android/content/Context.java \

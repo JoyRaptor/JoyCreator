@@ -65,12 +65,12 @@ public final class MaskDrive {
     }
 
     /**
-     * One frame: the mask's lanes into {@code out} (any old {@code mp.} lanes there are dropped first). {@code lanes}: the face
-     * points' eased lanes; {@code mirrored}: Mirror on (the default); {@code rest}: the neutral face's points, or null.
+     * How each point of the mask moves with your face now ({@code n} to {x, y}, mask units; the pilot's {@code inp._mkRaw}, what
+     * Make the face keeps), or null when the head wears no mask.
      */
-    public static void drive(JSONObject set, Map<String, Double> lanes, boolean mirrored, float[] rest, Map<String, Double> out) {
+    public static Map<String, double[]> raw(JSONObject set, Map<String, Double> lanes, boolean mirrored, float[] rest) {
         JSONArray pts = points(set);
-        if (pts == null) return;
+        if (pts == null) return null;
         double k = unitOf(rest);
         Map<String, double[]> raw = new LinkedHashMap<>();
         for (int i = 0; i < pts.length(); i++) {
@@ -92,6 +92,17 @@ public final class MaskDrive {
             }
             raw.put(String.valueOf(p.optInt("n")), new double[]{n > 0 ? sx / n * k : 0, n > 0 ? sy / n * k : 0});
         }
+        return raw;
+    }
+
+    /**
+     * One frame: the mask's lanes into {@code out} (any old {@code mp.} lanes there are dropped first). {@code lanes}: the face
+     * points' eased lanes; {@code mirrored}: Mirror on (the default); {@code rest}: the neutral face's points, or null. Returns
+     * {@link #raw} (null: no mask).
+     */
+    public static Map<String, double[]> drive(JSONObject set, Map<String, Double> lanes, boolean mirrored, float[] rest, Map<String, Double> out) {
+        Map<String, double[]> raw = raw(set, lanes, mirrored, rest);
+        if (raw == null) return null;
         out.keySet().removeIf(key -> key.startsWith("mp."));
         JSONObject f = set.optJSONObject("face");
         List<JSONObject> poses = new ArrayList<>();
@@ -113,6 +124,7 @@ public final class MaskDrive {
             out.put("mk." + n + ".x", v == null ? 0 : v[0] * scale);
             out.put("mk." + n + ".y", v == null ? 0 : v[1] * scale);
         }
+        return raw;
     }
 
     /**

@@ -12,7 +12,7 @@ import re
 import sys
 import zipfile
 
-SOCKETS = {"text-look", "vis-look", "vis-part", "vis-element", "brush", "paper", "palette", "font", "grade", "caption-style"}
+SOCKETS = {"text-look", "vis-look", "vis-part", "vis-element", "brush", "paper", "palette", "font", "grade", "caption-style", "template", "theme"}
 
 
 def main():

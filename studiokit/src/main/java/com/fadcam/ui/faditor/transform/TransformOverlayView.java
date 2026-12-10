@@ -484,6 +484,46 @@ public class TransformOverlayView extends View {
         // so the layer was re-recorded every time it was used — and the loupe now draws the video
         // TextureView's layer through this canvas, which is one composition step it should not
         // have to make inside another one.
+        androidx.core.view.ViewCompat.setAccessibilityDelegate(this, pillsAccess);
+    }
+
+    // ── STU-1q: the painted pills, for a screen reader ───────────────────
+    private final TransformPillsAccess pillsAccess = new TransformPillsAccess(this);
+
+    @Override
+    protected boolean dispatchHoverEvent(@NonNull MotionEvent e) {
+        return pillsAccess.dispatchHoverEvent(e) || super.dispatchHoverEvent(e);
+    }
+
+    boolean a11yShown(int id) {
+        return id == TransformPillsAccess.DONE ? onExit != null : showBendPill();
+    }
+
+    boolean a11yHits(int id, float x, float y) {
+        return id == TransformPillsAccess.DONE ? hitsExitPill(x, y) : hitsBendPill(x, y);
+    }
+
+    void a11yRect(int id, @NonNull RectF out) {
+        if (id == TransformPillsAccess.DONE) exitPillRect(out); else bendPillRect(out);
+    }
+
+    void a11yPress(int id) {
+        if (id == TransformPillsAccess.DONE) pressExitPill(); else pressBendPill();
+    }
+
+    private void pressExitPill() {
+        Runnable r = onExit;
+        if (r != null) r.run();
+    }
+
+    private void pressBendPill() {
+        Host bh = host;
+        if (bh != null && bh.supportsBend()) {
+            bendMode = !bendMode;
+            cancelBendDrag();
+        }
+        invalidate();
+        pillsAccess.invalidateRoot();
     }
 
     // ── Reading the object ───────────────────────────────────────────────
@@ -1501,6 +1541,17 @@ public class TransformOverlayView extends View {
     }
 
     public void setBendAvailable(boolean on) {
+        setBendAvailable(on, null);
+    }
+
+    /**
+     * Why the Bend slot is off, said on the chip when the grey slot is tapped (P010: "Bend is off
+     * while a colour key is on"), or null to stay quietly grey as before. Cleared by every call.
+     */
+    @Nullable private String bendOffReason;
+
+    public void setBendAvailable(boolean on, @Nullable String offReason) {
+        bendOffReason = on ? null : offReason;
         ringBendEnabled = on;
         if (!on) {
             bendMode = false;
@@ -1749,7 +1800,21 @@ public class TransformOverlayView extends View {
                     // SPEC H — the bend slot toggles the net OVER the top; structural handles
                     // keep working underneath. Inert (grey) until the lane lands — and inert
                     // LOUDLY, by staying grey rather than silently doing nothing.
-                    if (!ringBendEnabled) return true;
+                    if (!ringBendEnabled) {
+                        if (bendOffReason != null) {
+                            // Held long enough to read, then the chip's own fade.
+                            final String said = bendOffReason;
+                            setHud(said, x, y);
+                            invalidate();
+                            postDelayed(() -> {
+                                if (said.equals(hudText) && hudEndedAtMs == 0L) {
+                                    hudEndedAtMs = SystemClock.uptimeMillis();
+                                    invalidate();
+                                }
+                            }, 2000L);
+                        }
+                        return true;
+                    }
                     Host hh = host;
                     if (hh != null && hh.supportsBend()) {
                         bendMode = !bendMode;
@@ -2209,18 +2274,12 @@ public class TransformOverlayView extends View {
         float x = e.getX(), y = e.getY();
         if (ringOpen) return ringTouch(x, y);
         if (hitsExitPill(x, y)) {
-            Runnable r = onExit;
-            if (r != null) r.run();
+            pressExitPill();
             return true;
         }
         // SPEC M §1.3 — the escape hatch, tested before anything the net can cover.
         if (hitsBendPill(x, y)) {
-            Host bh = host;
-            if (bh != null && bh.supportsBend()) {
-                bendMode = !bendMode;
-                cancelBendDrag();
-            }
-            invalidate();
+            pressBendPill();
             return true;
         }
         // SPEC M §3 — the ghost. AFTER the pills, because it is drawn under them and can be

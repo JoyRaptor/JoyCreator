@@ -397,12 +397,15 @@ public class SettingsHomeFragment extends Fragment {
                 FLog.w("SettingsHome", "Failed to open torch", e);
             }
         });
+        // P090: compass, sound meter, level and metal finder are camera-picture toggles now.
         setupMiniCard(root, R.id.group_mini_compass, R.string.mini_app_compass_title,
-                R.string.mini_app_compass_desc, "explore", R.string.mini_app_coming_soon,
-                () -> HomeSidebarFragment.showMiniAppComingSoon(this, "compass"));
+                R.string.mini_app_compass_desc, "explore", 0, () -> {});
+        com.fadcam.gadgets.GadgetToggles.bindCard(root.findViewById(R.id.group_mini_compass),
+                com.fadcam.gadgets.GadgetPrefs.COMPASS);
         setupMiniCard(root, R.id.group_mini_sound_meter, R.string.mini_app_sound_meter_title,
-                R.string.mini_app_sound_meter_desc, "graphic_eq", R.string.mini_app_coming_soon,
-                () -> HomeSidebarFragment.showMiniAppComingSoon(this, "sound_meter"));
+                R.string.mini_app_sound_meter_desc, "graphic_eq", 0, () -> {});
+        com.fadcam.gadgets.GadgetToggles.bindCard(root.findViewById(R.id.group_mini_sound_meter),
+                com.fadcam.gadgets.GadgetPrefs.SOUND_METER);
         setupMiniCard(root, R.id.group_mini_sensor, R.string.mini_app_sensor_dashboard_title,
                 R.string.mini_app_sensor_dashboard_desc, "sensors", R.string.mini_app_coming_soon,
                 () -> HomeSidebarFragment.showMiniAppComingSoon(this, "sensor_dashboard"));
@@ -410,8 +413,9 @@ public class SettingsHomeFragment extends Fragment {
                 R.string.mini_app_speedometer_desc, "speed", R.string.mini_app_coming_soon,
                 () -> HomeSidebarFragment.showMiniAppComingSoon(this, "speedometer"));
         setupMiniCard(root, R.id.group_mini_clinometer, R.string.mini_app_clinometer_title,
-                R.string.mini_app_clinometer_desc, "architecture", R.string.mini_app_coming_soon,
-                () -> HomeSidebarFragment.showMiniAppComingSoon(this, "clinometer"));
+                R.string.mini_app_clinometer_desc, "architecture", 0, () -> {});
+        com.fadcam.gadgets.GadgetToggles.bindCard(root.findViewById(R.id.group_mini_clinometer),
+                com.fadcam.gadgets.GadgetPrefs.LEVEL);
         setupMiniCard(root, R.id.group_mini_qr_scanner, R.string.mini_app_qr_scanner_title,
                 R.string.mini_app_qr_scanner_desc, "qr_code_scanner", 0, // no "Soon" badge — it's ready
                 () -> {
@@ -422,8 +426,9 @@ public class SettingsHomeFragment extends Fragment {
                 R.string.mini_app_pedometer_desc, "directions_walk", R.string.mini_app_coming_soon,
                 () -> HomeSidebarFragment.showMiniAppComingSoon(this, "pedometer"));
         setupMiniCard(root, R.id.group_mini_metal_detector, R.string.mini_app_metal_detector_title,
-                R.string.mini_app_metal_detector_desc, "travel_explore", R.string.mini_app_coming_soon,
-                () -> HomeSidebarFragment.showMiniAppComingSoon(this, "metal_detector"));
+                R.string.mini_app_metal_detector_desc, "travel_explore", 0, () -> {});
+        com.fadcam.gadgets.GadgetToggles.bindCard(root.findViewById(R.id.group_mini_metal_detector),
+                com.fadcam.gadgets.GadgetPrefs.METAL);
         setupMiniCard(root, R.id.group_mini_parking_marker, R.string.mini_app_parking_marker_title,
                 R.string.mini_app_parking_marker_desc, "location_on", R.string.mini_app_coming_soon,
                 () -> HomeSidebarFragment.showMiniAppComingSoon(this, "parking_marker"));

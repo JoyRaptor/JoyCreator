@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- W1-P026: puppet pins on a drawing, and the hand-off to the Avatar room. English; other languages fall back. -->
+<resources>
+    <string name="jb_puppet_menu_row">Puppet pins…</string>
+    <string name="jb_puppet_menu_label">Pin the head, hands, hips, feet and tail on this drawing, then open it in Avatar Studio as a character</string>
+    <string name="jb_puppet_hint">Choose a part, then tap where it is on the drawing. Drag a pin to move it.</string>
+    <string name="jb_puppet_role_head">Head</string>
+    <string name="jb_puppet_role_handL">Left hand</string>
+    <string name="jb_puppet_role_handR">Right hand</string>
+    <string name="jb_puppet_role_hips">Hips</string>
+    <string name="jb_puppet_role_footL">Left foot</string>
+    <string name="jb_puppet_role_footR">Right foot</string>
+    <string name="jb_puppet_role_tail">Tail</string>
+    <string name="jb_puppet_role_label">Pin %1$s: then tap where it is on the drawing</string>
+    <string name="jb_puppet_role_label_on">Pinning %1$s now (chosen): tap the drawing to put it there</string>
+    <string name="jb_puppet_remove">Remove pin</string>
+    <string name="jb_puppet_remove_label">Take away the chosen part\'s pin</string>
+    <string name="jb_puppet_open">Open in Avatar Studio</string>
+    <string name="jb_puppet_open_label">Make a character from this drawing, with these pins, and open it in Avatar Studio</string>
+    <string name="jb_puppet_done">Done</string>
+    <string name="jb_puppet_done_label">Stop placing pins and go back to drawing. The pins are kept with this drawing</string>
+    <string name="jb_puppet_boards_hint">Other boards: make each a mouth shape or a face button of the character. Draw it where the face is on the first board.</string>
+    <string name="jb_puppet_board_as">%1$s · %2$s</string>
+    <string name="jb_puppet_board_label">Choose what board %1$s is in the character</string>
+    <string name="jb_puppet_board_label_on">Board %1$s (chosen): pick what it is in the character below</string>
+    <string name="jb_puppet_slot_none">Not used</string>
+    <string name="jb_puppet_slot_none_label">Leave board %1$s out of the character</string>
+    <string name="jb_puppet_slot_button">Face button</string>
+    <string name="jb_puppet_slot_button_label">Board %1$s becomes a face with its own button in Avatar Studio, called %1$s</string>
+    <string name="jb_puppet_slot_sound_label">Board %1$s is the mouth for the sound %2$s: Avatar Studio shows it when the voice says it</string>
+    <string name="jb_puppet_preparing">Preparing the character…</string>
+    <string name="jb_puppet_not_ready">The drawing is still opening; try again in a moment.</string>
+    <string name="jb_puppet_no_pins">Place at least one pin first, so Avatar Studio knows where the parts are.</string>
+    <string name="jb_puppet_failed">Couldn\'t open it in Avatar Studio. Your drawing is safe. %1$s</string>
+    <string name="jb_puppet_low_memory">This phone has too little memory to make that picture.</string>
+</resources>

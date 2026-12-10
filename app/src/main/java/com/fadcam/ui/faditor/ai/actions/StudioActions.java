@@ -62,6 +62,7 @@ public final class StudioActions {
         add(r, "text look", TextLookActions::register);
         add(r, "transitions", TransitionActions::register);
         add(r, "audio", AudioMixActions::register);
+        add(r, "voiceover", VoiceActions::register);   // P073
         add(r, "captions", CaptionActions::register);
         add(r, "transform", TransformActions::register);
         add(r, "organise", OrganiseActions::register);
@@ -74,6 +75,9 @@ public final class StudioActions {
         add(r, "clip shape", ClipShapeActions::register);
         add(r, "visualizer", VisualizerActions::register);
         add(r, "sprite on video", SpriteVideoActions::register);
+        add(r, "sprite gif", SpriteGifActions::register);
+        add(r, "sprite bake", SpriteBakeActions::register);
+        add(r, "rooms to studio", RoomSendActions::register);
         add(r, "motion", MotionActions::register);
         add(r, "characters", CharacterActions::register);
         return r;

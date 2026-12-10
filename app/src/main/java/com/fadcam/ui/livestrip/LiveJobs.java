@@ -128,6 +128,16 @@ public final class LiveJobs {
 
     public synchronized void removeListener(@NonNull Listener l) { listeners.remove(l); }
 
+    /**
+     * An export's progress extra as a whole percent, or -1 when there is none. ExportService sends a fraction 0..1
+     * (a float); it was read as an int, which always gave the default, so the pill never showed a percent and the
+     * lobby hairline never moved.
+     */
+    public static int percentOf(float fraction) {
+        if (fraction < 0f || Float.isNaN(fraction)) return -1;
+        return Math.min(100, Math.round(fraction * 100f));
+    }
+
     /** "1:05" or "1:02:05". */
     @NonNull
     public static String elapsed(long ms) {

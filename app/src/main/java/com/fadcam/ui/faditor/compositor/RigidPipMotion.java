@@ -11,8 +11,10 @@ public final class RigidPipMotion {
 
     public static boolean supports(Clip clip) {
         KeyframeSet keys = clip.getOverlayTransform();
+        // P010: a BENT PiP draws sharp through the mesh stamp on both sides; the rigid shutter
+        // would draw its quad flat.
         return keys != null && keys.isAnimated() && !clip.hasActiveFx()
-                && !ChromaKey.isActive(clip.getCompositing());
+                && !ChromaKey.isActive(clip.getCompositing()) && !PipBend.bends(clip);
     }
 
     public static MotionBreaks fences(Clip clip, long pieceStartUs, long pieceEndUs) {

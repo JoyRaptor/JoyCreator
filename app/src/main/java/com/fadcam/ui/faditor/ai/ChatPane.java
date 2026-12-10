@@ -134,7 +134,7 @@ public final class ChatPane extends android.content.ContextWrapper {
     /** True for a request code the chat started (voice, picture, microphone), so a room can pass its result on. */
     public static boolean owns(int requestCode) {
         return requestCode == VOICE_REQUEST_CODE || requestCode == IMAGE_PICK_REQUEST_CODE
-                || requestCode == MIC_PERMISSION_REQUEST;
+                || requestCode == MIC_PERMISSION_REQUEST || requestCode == VIDEO_PICK_REQUEST_CODE || requestCode == FILE_PICK_REQUEST_CODE;
     }
 
     /** True when the chat is a view inside a room (see {@link Host#inRoom}). */
@@ -287,6 +287,8 @@ public final class ChatPane extends android.content.ContextWrapper {
     private List<JSONObject> conversationHistory = new ArrayList<>();
     /** This screen's conversation ({@link JoybotAgent#conversationKey}). */
     private String chatKey = "";
+    /** P070: the project's remembered turns from its folder, added after the fresh system prompt; then null. */
+    private List<JSONObject> keptTurns;
 
     /** Close the chat: it closes the way it opened (ChatArrival), then its host takes it away. */
     public void finish() {
@@ -341,6 +343,12 @@ public final class ChatPane extends android.content.ContextWrapper {
                 MESSAGE_LOGS.put(chatKey, log);
             }
             messageLog = log;
+        }
+        // P070: a project's chat is kept in its folder, so it is there again after the app restarts.
+        if (projectId != null && messageLog.isEmpty() && conversationHistory.isEmpty()) {
+            ChatKeep.Kept kept = ChatKeep.load(new com.fadcam.ui.faditor.project.ProjectStorage(this).projectFolder(projectId));
+            synchronized (messageLog) { messageLog.addAll(kept.shown); }
+            if (!kept.remembered.isEmpty()) keptTurns = kept.remembered;
         }
 
         AIChatState.chatActive = true;
@@ -614,6 +622,9 @@ public final class ChatPane extends android.content.ContextWrapper {
 
     private static final int VOICE_REQUEST_CODE = 0x4A01;
     private static final int IMAGE_PICK_REQUEST_CODE = 0x4A02;
+    /** W1-P071: a video (seen as a contact sheet) and a sound or any file (kept in the Library). */
+    private static final int VIDEO_PICK_REQUEST_CODE = 0x4A04;
+    private static final int FILE_PICK_REQUEST_CODE = 0x4A05;
 
     private void startVoiceInput() {
         try {
@@ -667,6 +678,10 @@ public final class ChatPane extends android.content.ContextWrapper {
                     addBotMessage("Error reading image: " + e.getMessage());
                 }
             }
+        } else if (requestCode == VIDEO_PICK_REQUEST_CODE && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            attachVideo(data.getData());
+        } else if (requestCode == FILE_PICK_REQUEST_CODE && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            attachFile(data.getData());
         }
     }
 
@@ -694,21 +709,33 @@ public final class ChatPane extends android.content.ContextWrapper {
      * installed app, or the browser when it isn't installed. Changes nothing in the project.
      */
     private void showAiApps() {
+        final String stored = com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this);
         final java.util.List<com.fadcam.ui.faditor.ai.joybot.AiApps.App> list =
-                com.fadcam.ui.faditor.ai.joybot.AiApps.kept(com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this));
-        final String[] items = new String[list.size() + 2];
-        for (int i = 0; i < list.size(); i++) items[i] = "↗  " + list.get(i).name;
-        items[list.size()] = getString(R.string.ai_apps_add_row);
-        items[list.size() + 1] = getString(R.string.ai_apps_remove_row);
+                com.fadcam.ui.faditor.ai.joybot.AiApps.kept(stored);
+        // P067: the services not kept yet are one tap away too: tapping keeps the button and opens the app.
+        final java.util.List<com.fadcam.ui.faditor.ai.joybot.AiApps.App> more =
+                com.fadcam.ui.faditor.ai.joybot.AiApps.notKept(stored);
+        final int kept = list.size(), extra = more.size();
+        final boolean canRemove = kept > 0;
+        final String[] items = new String[kept + extra + 1 + (canRemove ? 1 : 0)];
+        for (int i = 0; i < kept; i++) items[i] = "↗  " + list.get(i).name;
+        for (int i = 0; i < extra; i++) items[kept + i] = getString(R.string.ai_apps_more_row, more.get(i).name);
+        items[kept + extra] = getString(R.string.ai_apps_add_row);
+        if (canRemove) items[kept + extra + 1] = getString(R.string.ai_apps_remove_row);
         StudioDialog.builder(this)
                 .setTitle(R.string.ai_apps_title)
                 .setMessage(list.isEmpty()
                         ? getString(R.string.ai_apps_none)
                         : getString(R.string.ai_apps_hint))
                 .setItems(items, (d, which) -> {
-                    if (which < list.size()) {
+                    if (which < kept) {
                         openAiApp(list.get(which));
-                    } else if (which == list.size()) {
+                    } else if (which < kept + extra) {
+                        com.fadcam.ui.faditor.ai.joybot.AiApps.App app = more.get(which - kept);
+                        com.fadcam.ui.faditor.ai.joybot.AiAppStore.setKept(this, com.fadcam.ui.faditor.ai.joybot.AiApps.keep(
+                                com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this), app.id));
+                        openAiApp(app);
+                    } else if (which == kept + extra) {
                         addOwnAiApp();
                     } else {
                         removeAiApp(list);
@@ -782,14 +809,92 @@ public final class ChatPane extends android.content.ContextWrapper {
     }
 
     private void showAttachChooser() {
-        if (projectId == null || projectId.isEmpty()) { pickImage(); return; }
+        final boolean frame = projectId != null && !projectId.isEmpty();
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        if (frame) rows.add("🎞  This frame (at the playhead)");
+        rows.add("🖼  Pick an image…");
+        rows.add("🎬  A video…");
+        rows.add("🔊  A sound or a file…");
         StudioDialog.builder(this)
                 .setTitle(com.fadcam.R.string.chat_show_assistant_title)
-                .setItems(new String[]{"🎞  This frame (at the playhead)", "🖼  Pick an image…"},
-                        (d, which) -> {
-                            if (which == 0) attachFrameAtPlayhead(); else pickImage();
-                        })
+                .setItems(rows.toArray(new String[0]), (d, which) -> {
+                    int w = frame ? which : which + 1;
+                    if (w == 0) attachFrameAtPlayhead();
+                    else if (w == 1) pickImage();
+                    else if (w == 2) pickDocument("video/*", VIDEO_PICK_REQUEST_CODE);
+                    else pickDocument("*/*", FILE_PICK_REQUEST_CODE);
+                })
                 .show();
+    }
+
+    private void pickDocument(@NonNull String type, int code) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(type);
+        startActivityForResult(intent, code);
+    }
+
+    /** "clip.mp4" for a picked document, or "shared file". */
+    @NonNull
+    private String displayName(@NonNull Uri uri) {
+        try (android.database.Cursor c = getContentResolver().query(uri,
+                new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
+        } catch (Exception ignored) { }
+        String last = uri.getLastPathSegment();
+        return last == null || last.isEmpty() ? "shared file" : last;
+    }
+
+    /** W1-P071: the AI takes pictures, not video: four frames with their times, as one attached picture. */
+    private void attachVideo(@NonNull Uri uri) {
+        final String name = displayName(uri);
+        addBotMessage("Looking at “" + name + "”…");
+        new Thread(() -> {
+            try {
+                com.fadcam.ui.faditor.ai.joybot.JoybotFiles.Sheet s = com.fadcam.ui.faditor.ai.joybot.JoybotFiles.contactSheet(getApplicationContext(), uri);
+                runOnUiThread(() -> {
+                    addImageMessage(s.bitmap, uri);
+                    String had = inputField.getText().toString().trim();
+                    String intro = "This is the video “" + name + "” (" + com.fadcam.ui.faditor.ai.joybot.JoybotFiles.clock(s.durationMs)
+                            + " long), shown as " + s.frames + " frames with their times. ";
+                    inputField.setText(had.isEmpty() ? intro : intro + had);
+                    inputField.setSelection(inputField.getText().length());
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> addBotMessage("I couldn't read that video: " + e.getMessage()));
+            }
+        }, "joybot-video-sheet").start();
+    }
+
+    /** W1-P071: a sound or any file is kept in the Joy Creator folder, so every tool can use it by name. */
+    private void attachFile(@NonNull Uri uri) {
+        final String name = displayName(uri);
+        final String ending = com.fadcam.ui.faditor.ai.joybot.JoybotFiles.endingOf(name);
+        final String type = getContentResolver().getType(uri);
+        final String what = type != null && type.startsWith("audio/") ? "sound" : type != null && type.startsWith("video/") ? "video"
+                : type != null && type.startsWith("image/") ? "picture" : "file";
+        final String pid = projectId;
+        new Thread(() -> {
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new java.io.IOException("it can't be opened");
+                com.fadcam.ui.faditor.ai.joybot.JoybotPictures.Saved saved = com.fadcam.ui.faditor.ai.joybot.JoybotFiles.keep(
+                        getApplicationContext(), pid, in, com.fadcam.ui.faditor.ai.joybot.JoybotFiles.baseOf(name),
+                        ending.isEmpty() ? "bin" : ending, what);
+                boolean text = com.fadcam.ui.faditor.ai.joybot.JoybotFiles.isTextEnding(ending);
+                runOnUiThread(() -> {
+                    addBotMessage("Kept the " + what + " as " + saved.where() + ". Tell me what to do with it"
+                            + (what.equals("sound") ? " (put it under the video, use it as a voice, …)." : text ? "; I can read it." : "."));
+                    String had = inputField.getText().toString().trim();
+                    String intro = "I shared the " + what + " “" + saved.name + "” (in the Library). ";
+                    inputField.setText(had.isEmpty() ? intro : intro + had);
+                    inputField.setSelection(inputField.getText().length());
+                });
+            } catch (com.fadcam.ui.faditor.ai.joybot.JoybotPictures.Problem p) {
+                runOnUiThread(() -> addBotMessage(p.getMessage()));
+            } catch (Exception e) {
+                runOnUiThread(() -> addBotMessage("I couldn't keep that " + what + ": " + e.getMessage()));
+            }
+        }, "joybot-keep-file").start();
     }
 
     /**
@@ -1085,24 +1190,43 @@ public final class ChatPane extends android.content.ContextWrapper {
             systemMsg.put("content", sb.toString());
             conversationHistory.add(systemMsg);
         } catch (Exception ignored) { }
+        if (keptTurns != null) {                       // P070: what Joybot remembered of this project, after the new prompt
+            conversationHistory.addAll(keptTurns);
+            keptTurns = null;
+        }
+    }
+
+    /** P070: keeps this project's chat in its folder (off the main thread; the lobby's and rooms' chats are not kept). */
+    private void keepChat() {
+        if (projectId == null) return;
+        final List<String[]> shown;
+        final List<JSONObject> turns;
+        synchronized (messageLog) { shown = new ArrayList<>(messageLog); }
+        synchronized (conversationHistory) { turns = new ArrayList<>(conversationHistory); }
+        final java.io.File dir = new com.fadcam.ui.faditor.project.ProjectStorage(this).projectFolder(projectId);
+        new Thread(() -> ChatKeep.save(dir, shown, turns), "chat-keep").start();
     }
 
     private void showWelcome() {
         // Every empty open teaches one thing, offline too (owner, 10-28): "Did you know…", leaning
         // to the wings this person uses, then the idea buttons below.
         com.fadcam.ui.faditor.ai.joybot.TipBook.Tip tip = com.fadcam.ui.faditor.ai.joybot.TipUsage.next(this);
-        String did = com.fadcam.ui.faditor.ai.joybot.TipBook.said(tip);
+        // P074: in Joybot's language (Settings), English where a language file has no words.
+        com.fadcam.ui.faditor.ai.joybot.JoybotWords words = com.fadcam.ui.faditor.ai.joybot.JoybotWordsFiles.now(this);
+        String did = words.said(tip);
+        android.util.Log.i("JoybotWords", "welcome in " + com.fadcam.ui.faditor.ai.joybot.JoybotLanguage.resolved(this)
+                + " (" + words.tipCount() + " tips, ai " + AiService.ready(this, apiKey) + "): " + did);
         if (room == IdeaEngine.Room.LOBBY) {
             // BOT-7: in the lobby he is your guide: make, find, show around.
-            addBotMessage(com.fadcam.ui.faditor.ai.joybot.LobbyGuide.greeting(did, AiService.ready(this, apiKey)));
+            addBotMessage(com.fadcam.ui.faditor.ai.joybot.LobbyGuide.greeting(did, AiService.ready(this, apiKey), words));
         } else if (!AiService.ready(this, apiKey)) {
             // Offline is not a lesser Joybot: everything the buttons do runs on the phone.
-            addBotMessage(com.fadcam.ui.faditor.ai.joybot.Greeting.offline(did, room == IdeaEngine.Room.STUDIO));
+            addBotMessage(com.fadcam.ui.faditor.ai.joybot.Greeting.offline(did, room == IdeaEngine.Room.STUDIO, words));
         } else {
             // The owner's 9-09 words (BOT-A10): who he is talking to, and that costs are the provider's alone.
             String account = null;
             try { account = AiAccounts.active(this).name; } catch (Exception ignored) { }
-            addBotMessage(com.fadcam.ui.faditor.ai.joybot.Greeting.connected(did, account, model));
+            addBotMessage(com.fadcam.ui.faditor.ai.joybot.Greeting.connected(did, account, model, words));
         }
         addTakeMeThere(tip);
     }
@@ -4219,6 +4343,7 @@ public final class ChatPane extends android.content.ContextWrapper {
 
     public void onPause() {
         stopDictation();
+        keepChat();
         // Shown, not tapped, and now leaving: one ignore. Two and that idea goes quiet.
         if (isFinishing() && projectId != null && shownBestId != null && !bestTapped) {
             ideaMemory.markIgnored(projectId, shownBestId);

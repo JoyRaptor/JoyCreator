@@ -146,7 +146,8 @@ final class SettingsStatus {
         }
 
         String theme = p.sharedPreferences.getString(Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-        if (!TextUtils.isEmpty(theme)) out.put(SettingsKey.APPEARANCE, line(c.getString(R.string.settingshub_status_theme, theme)));
+        if (!TextUtils.isEmpty(theme)) out.put(SettingsKey.APPEARANCE, line(c.getString(R.string.settingshub_status_theme,
+                com.fadcam.ui.AppearanceSettingsFragment.themeLabel(c, theme))));
 
         out.put(SettingsKey.SECURITY, line(c.getString(p.isAppLockEnabled()
                 ? R.string.settingshub_status_tab_lock_on : R.string.settingshub_status_tab_lock_off)));
@@ -157,8 +158,12 @@ final class SettingsStatus {
         // The classic row's key and default, exactly (SettingsHomeFragment.refreshAppInlineValues).
         out.put(SettingsKey.UPDATE_CHECK, onOff(c, p.sharedPreferences.getBoolean(SettingsSwitchSheets.KEY_AUTO_UPDATE, true)));
         out.put(SettingsKey.HANDOFF, onOff(c, cc.joycreator.handoff.Handoff.enabled(c)));
+        out.put(SettingsKey.JOYBOT_LANGUAGE, line(SettingsSwitchSheets.joybotLanguageName(c,
+                com.fadcam.ui.faditor.ai.joybot.JoybotLanguage.choice(c))));
         out.put(SettingsKey.LOBBY_PICTURES, line(c.getString(SettingsSwitchSheets.lobbyPicturesName(
                 com.fadcam.ui.lobby.hero.HeroPrefs.mode(c)))));
+        out.put(SettingsKey.LOBBY_RECENTS, line(c.getString(SettingsSwitchSheets.lobbyRecentsName(
+                com.fadcam.ui.lobby.RecentsPrefs.mode(c)))));
         out.put(SettingsKey.DEBUG_LOG, onOff(c, p.isDebugLoggingEnabled()));
     }
 

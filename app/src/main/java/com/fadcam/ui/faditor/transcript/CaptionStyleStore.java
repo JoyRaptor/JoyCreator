@@ -128,12 +128,26 @@ public final class CaptionStyleStore {
         return null;
     }
 
+    /**
+     * Where a saved style's folder copy goes (FILE-b). A hook the app installs at start
+     * ({@code FadCamApplication}), not a direct call: calling the folder code from here pulled the Android-only folder
+     * classes into the plain-JVM Studio suite and broke 31 of its tests at compile time (cloud run 48441929980).
+     */
+    public interface FolderMirror {
+        void saved(@NonNull android.content.Context app, @NonNull String id, @Nullable String label, @NonNull String json);
+        void deleted(@NonNull android.content.Context app, @NonNull String id);
+    }
+
+    @Nullable private static volatile FolderMirror mirror;
+
+    public static void setFolderMirror(@Nullable FolderMirror m) { mirror = m; }
+
     /** Insert or replace by id. A saved (named) style is also written to the Joy Creator folder. */
     public static synchronized void put(@NonNull CaptionStyle style) {
         putQuietly(style);
-        if (appContext != null && style.id.startsWith("custom_")) {
-            com.fadcam.joyfolder.studio.SuppliesFolderCopy.captionStyleSaved(appContext, style.id, style.label,
-                    style.toJson().toString());
+        FolderMirror m = mirror;
+        if (m != null && appContext != null && style.id.startsWith("custom_")) {
+            m.saved(appContext, style.id, style.label, style.toJson().toString());
         }
     }
 
@@ -159,8 +173,9 @@ public final class CaptionStyleStore {
             if (list.get(i).id.equals(id)) list.remove(i);
         }
         persist(list);
-        if (appContext != null && id.startsWith("custom_")) {
-            com.fadcam.joyfolder.studio.SuppliesFolderCopy.captionStyleDeleted(appContext, id);
+        FolderMirror m = mirror;
+        if (m != null && appContext != null && id.startsWith("custom_")) {
+            m.deleted(appContext, id);
         }
     }
 

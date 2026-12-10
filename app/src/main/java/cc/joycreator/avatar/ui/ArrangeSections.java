@@ -7,6 +7,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 
 import cc.joycreator.avatar.file.BodyAngles;
+import cc.joycreator.avatar.file.BodyViews;
 import cc.joycreator.avatar.file.CharacterDoc;
 import cc.joycreator.avatar.file.LimbOps;
 import cc.joycreator.avatar.file.PartOps;
@@ -36,6 +37,10 @@ final class ArrangeSections {
 
         /** Pick a picture from the phone and put it in this look. */
         void changePicture(String lookId);
+
+        /** Pick a picture from the phone and add it as the body's angle for this view (BodyViews.VIEWS); one undo step. */
+        default void addBodyAngle(String setId, String view) {
+        }
 
         /** Where the part is when everything under it is drawn: [x0, y0, x1, y1], or null. */
         double[] bounds(String id);
@@ -257,6 +262,7 @@ final class ArrangeSections {
             col.addView(MotionSections.scroll(c, r));
             return;
         }
+        addByPicture(c, col, n, host, dp);
         col.addView(MotionSections.slider(c, "Follows the head", 0, 150, 5, BodyAngles.follows(n.json), v -> Math.round(v) + "%",
                 "How far the body turns when the head turns all the way. Less than 100%: the head leads and the body follows a little.",
                 v -> host.partEdit("Follows the head", nid, (d, s) -> BodyAngles.setFollows(s, (int) Math.round(v))), dp));
@@ -276,6 +282,21 @@ final class ArrangeSections {
                         })));
             col.addView(MotionSections.scroll(c, r));
         }
+    }
+
+    /** Add another angle by picture: one chip for each way the picture can face; a way that already has its own drawing is left out. */
+    private static void addByPicture(Context c, LinearLayout col, CharacterDoc.Node n, Host host, float dp) {
+        final String[] labels = {c.getString(com.fadcam.R.string.avatar_body_add_front), c.getString(com.fadcam.R.string.avatar_body_add_left), c.getString(com.fadcam.R.string.avatar_body_add_right),
+                c.getString(com.fadcam.R.string.avatar_body_add_left34), c.getString(com.fadcam.R.string.avatar_body_add_right34)};
+        LinearLayout r = new LinearLayout(c);
+        for (int i = 0; i < BodyViews.VIEWS.length; i++) {
+            final String view = BodyViews.VIEWS[i];
+            if (BodyViews.hasDrawingAt(n.json, view)) continue;
+            r.addView(MotionSections.chip(c, labels[i], false, c.getString(com.fadcam.R.string.avatar_hover_body_add), dp, v -> host.addBodyAngle(n.id, view)));
+        }
+        if (r.getChildCount() == 0) return;
+        col.addView(MotionSections.label(c, c.getString(com.fadcam.R.string.avatar_body_add_label), dp));
+        col.addView(MotionSections.scroll(c, r));
     }
 
     // ── a small list to choose from ──────────────────────────────────────────────────────────────

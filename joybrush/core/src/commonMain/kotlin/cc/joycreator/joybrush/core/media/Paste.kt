@@ -202,12 +202,33 @@ object PasteBrushes {
             ridge = 0.0, wick = 0.0, bow = 0.0, lump = 0.0, rigid = 1.0, clean = true, soft = 1.0),
         // The curated set (brush lane, 2026-11-13): hair brushes made from the existing knobs only, each for one job.
         // Twins of lab/media/js/paste.js. They pull wet paint along as the four hair brushes above do.
-        // A heavily loaded flat: thick ridged paint that stands up and covers what is under it.
-        "Impasto flat" to PasteBrush(shape = 1, widthMm = 8.0, lenMm = 6.0, thickMm = 1.3, scrape = 0.25, hairDepth = 0.35, ridge = 0.9, rate = 3.2, mix = 0.06, swap = 0.3, loadLenMm = 220.0, wick = 0.003, bow = 0.7, lump = 0.45, rigid = 0.0, fingers = 0.6, force = 0.7, vary = 1.0, cover = 1.0, pull = 0.7, heap = 1.0),
+        // A heavily loaded flat: thick ridged paint that stands up and covers what is under it. Coat 1.1 mm since 12-10 (was 1.3):
+        // at 1.3 its underside rode above the wet paint it crossed, so nothing heaped ahead (OIL-b; oil_heap_check.js 1.09 -> 1.27).
+        "Impasto flat" to PasteBrush(shape = 1, widthMm = 8.0, lenMm = 6.0, thickMm = 1.1, scrape = 0.25, hairDepth = 0.35, ridge = 0.9, rate = 3.2, mix = 0.06, swap = 0.3, loadLenMm = 220.0, wick = 0.003, bow = 0.7, lump = 0.45, rigid = 0.0, fingers = 0.6, force = 0.7, vary = 1.0, cover = 1.0, pull = 0.7, heap = 1.0),
         // The rounded flat: soft-cornered strokes between a round and a flat, for petals, faces and blending edges.
         "Filbert" to PasteBrush(shape = 0, widthMm = 7.0, lenMm = 5.0, thickMm = 0.5, scrape = 0.5, hairDepth = 0.4, ridge = 0.3, rate = 2.3, mix = 0.16, swap = 0.6, loadLenMm = 130.0, wick = 0.003, bow = 0.75, lump = 0.1, rigid = 0.0, fingers = 0.5, force = 0.5, vary = 1.0, pull = 0.7, heap = 1.0),
         // A long thin round with fluid paint: stems, whiskers, highlights and signatures over wet paint.
         "Oil liner" to PasteBrush(shape = 0, allround = true, tipHalfMm = 0.05, widthMm = 1.6, lenMm = 11.0, thickMm = 0.22, thinMm = 0.05, scrape = 0.2, hairDepth = 0.15, ridge = 0.15, rate = 2.6, mix = 0.05, swap = 0.25, loadLenMm = 300.0, wick = 0.003, bow = 0.2, lump = 0.0, rigid = 0.0, fingers = 0.0, rag = 0.2, vary = 0.0, cover = 0.8, pull = 0.7, heap = 1.0),
+        // The owner's wish list (P033, 12-09; Infinite Painter's and Krita's names), from the existing knobs only.
+        // A worn stiff flat with little paint: broken, scumbled strokes that let what is under them show through.
+        "Old oil" to PasteBrush(shape = 1, widthMm = 6.0, lenMm = 4.0, thickMm = 0.35, scrape = 0.7, hairDepth = 0.7, ridge = 0.4, rate = 1.6, mix = 0.1, swap = 0.4, loadLenMm = 70.0, wick = 0.002, bow = 0.4, lump = 0.3, rigid = 0.0, fingers = 1.0, sparse = 0.35, force = 0.7, vary = 1.0, pull = 0.5, heap = 1.0),
+        // A palette roller: a broad stiff band that rolls paint onto the paper's tops and skips its dips, in even flat bands.
+        "Palette roller" to PasteBrush(shape = 1, widthMm = 16.0, lenMm = 3.0, thickMm = 0.6, scrape = 0.9, hairDepth = 0.0, ridge = 0.6, rate = 3.0, mix = 0.15, swap = 0.4, loadLenMm = 120.0, wick = 0.0, bow = 0.0, lump = 0.35, rigid = 1.0, fingers = 0.0),
+        // Long soft wet bristles: they pick up and drag the wet paint under them, blending as they lay.
+        "Wet bristles" to PasteBrush(shape = 0, widthMm = 6.0, lenMm = 9.0, thickMm = 0.4, scrape = 0.3, hairDepth = 0.5, ridge = 0.2, rate = 2.0, mix = 0.4, swap = 0.7, loadLenMm = 150.0, wick = 0.004, bow = 0.5, lump = 0.05, rigid = 0.0, fingers = 0.8, force = 0.5, vary = 1.0, pull = 0.9, heap = 1.0),
+        // Wish list batch 3 (P033, 12-10), from the existing knobs only.
+        // A heavily loaded thick paint (Krita's thickpaint): it covers, stands up and drags the colour under it along (P034).
+        "Thick paint" to PasteBrush(shape = 1, widthMm = 7.0, lenMm = 6.0, thickMm = 1.0, scrape = 0.3, hairDepth = 0.4, ridge = 0.7, rate = 2.8, mix = 0.3, swap = 0.6, loadLenMm = 200.0, wick = 0.003, bow = 0.6, lump = 0.35, rigid = 0.0, fingers = 0.6, force = 0.6, vary = 1.0, cover = 0.5, pull = 0.8, heap = 1.0),
+        // Thick, stiff, nearly dry paint (Krita's thick-dry): broken ridged strokes that skip over the paper's dips.
+        "Thick dry" to PasteBrush(shape = 1, widthMm = 7.0, lenMm = 4.0, thickMm = 0.8, scrape = 0.6, hairDepth = 0.6, ridge = 0.8, rate = 1.2, mix = 0.05, swap = 0.2, loadLenMm = 60.0, wick = 0.0, bow = 0.5, lump = 0.5, rigid = 0.0, fingers = 1.0, sparse = 0.5, force = 0.8, vary = 1.0, pull = 0.2, heap = 1.0),
+        // Wet bristles with splayed, uneven hairs: it blends the wet paint under it and leaves a rough edge.
+        "Wet bristles rough" to PasteBrush(shape = 0, widthMm = 7.0, lenMm = 8.0, thickMm = 0.45, scrape = 0.5, hairDepth = 0.7, ridge = 0.35, rate = 2.0, mix = 0.35, swap = 0.6, loadLenMm = 120.0, wick = 0.003, bow = 0.4, lump = 0.2, rigid = 0.0, fingers = 1.0, sparse = 0.3, force = 0.7, vary = 1.0, pull = 0.8, heap = 1.0),
+        // Lots of fluid paint on soft hair (Krita's wet paint plus): long smooth strokes that melt into the wet paint around them.
+        "Wet paint plus" to PasteBrush(shape = 0, widthMm = 8.0, lenMm = 10.0, thickMm = 0.6, scrape = 0.2, hairDepth = 0.3, ridge = 0.25, rate = 2.4, mix = 0.5, swap = 0.8, loadLenMm = 250.0, wick = 0.005, bow = 0.6, lump = 0.05, rigid = 0.0, fingers = 0.6, force = 0.5, vary = 0.6, cover = 0.4, pull = 1.0, heap = 1.0),
+        // A stiff lumpy daub (Krita's rock): craggy, ragged patches of paint for stone, bark and rough ground.
+        "Rock" to PasteBrush(shape = 1, widthMm = 9.0, lenMm = 3.0, thickMm = 0.9, scrape = 0.8, hairDepth = 0.2, ridge = 1.0, rate = 2.0, mix = 0.1, swap = 0.3, loadLenMm = 90.0, wick = 0.0, bow = 0.2, lump = 0.8, rigid = 0.6, fingers = 0.3, rag = 0.6, sparse = 0.25, force = 0.8, vary = 1.0, heap = 1.0),
+        // Short loaded dabs that run out quickly (Krita's texture impressionism): broken touches of colour side by side.
+        "Impressionism" to PasteBrush(shape = 1, widthMm = 5.0, lenMm = 4.0, thickMm = 0.7, scrape = 0.4, hairDepth = 0.5, ridge = 0.6, rate = 2.5, mix = 0.12, swap = 0.4, loadLenMm = 40.0, wick = 0.002, bow = 0.6, lump = 0.3, rigid = 0.0, fingers = 0.7, force = 0.6, vary = 1.0, cover = 0.8, pull = 0.4, heap = 1.0),
     )
 }
 

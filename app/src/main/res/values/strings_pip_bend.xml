@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- P010: said on the grey Bend slot of a picture-in-picture video that cannot bend right now. -->
+    <string name="pip_bend_off_key">Bend is off while a colour key is on</string>
+    <string name="pip_bend_off_matte">Bend is off while a track matte is on</string>
+</resources>

@@ -325,6 +325,12 @@
     <string name="avatar_wizard_pinned">Pinned. Drag any pin to move it in Set up.</string>
     <string name="avatar_new_sheet">Create new avatar: a sheet of parts</string>
     <string name="avatar_hover_new_sheet">One picture with the parts laid out: tap each part</string>
+    <string name="avatar_new_cutout">Create new avatar: cut out parts</string>
+    <string name="avatar_door_cutout">One picture on a plain background. The app cuts out every drawing on it; keep or drop each.</string>
+    <string name="avatar_hover_new_cutout">Cut every drawing out of a picture with a plain background</string>
+    <string name="avatar_cutout_title">Cut out parts</string>
+    <string name="avatar_cutout_note">Found %1$d parts, biggest first. Tap a picture below to drop it or keep it, then Make.</string>
+    <string name="avatar_hover_cutout_tick">Keep or drop this part</string>
     <string name="avatar_part_n">Part %1$d</string>
     <string name="avatar_cutter_title">Cut parts from a sheet</string>
     <string name="avatar_cutter_note_found">Found %1$d parts. Tap every drawing you want, in the order you want them, then Make.</string>
@@ -385,6 +391,23 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hover_rename">Give this part another name</string>
     <string name="avatar_remove">Remove</string>
     <string name="avatar_hover_remove">Take this part out of the character (one Undo brings it back)</string>
+    <string name="avatar_edit_in_joybrush">Edit in JoyBrush</string>
+    <string name="avatar_hover_edit_in_joybrush">Paint this part in JoyBrush; its Export menu has Back to Avatar, which puts the painting here as one step</string>
+    <string name="avatar_edit_jb_working">Sending the part to JoyBrush</string>
+    <string name="avatar_edit_jb_no_picture">This part has no drawing of its own to send</string>
+    <string name="avatar_edit_jb_failed">The part could not go to JoyBrush: %1$s</string>
+    <string name="avatar_edit_jb_not_saved">Save the character in the Joy Creator folder first, then send the part</string>
+    <string name="avatar_step_part_back">Part painted in JoyBrush</string>
+    <string name="avatar_back_done">%1$s painted in JoyBrush is back (one Undo takes the old drawing back)</string>
+    <string name="avatar_back_nothing">JoyBrush sent nothing back for Avatar</string>
+    <string name="avatar_back_no_part">That part is no longer in the character, so the painting was not put in</string>
+    <string name="avatar_back_part_changed">That part has a different drawing now, so the painting was not put in</string>
+    <string name="avatar_back_no_old">The part\'s old drawing cannot be read, so the painting was not put in</string>
+    <string name="avatar_back_unreadable">The picture from JoyBrush could not be read as a PNG</string>
+    <string name="avatar_back_too_big">The picture from JoyBrush is too big for a part (the longest side may be 4096)</string>
+    <string name="avatar_back_no_alpha">The picture from JoyBrush has no see-through background; use the page with no paper</string>
+    <string name="avatar_back_blank">The picture from JoyBrush is empty, so the part was left as it was</string>
+    <string name="avatar_back_shape">The picture from JoyBrush has another shape than the part, so the part was left as it was</string>
     <string name="avatar_what_is_this">What is this?</string>
     <string name="avatar_hover_what_is_this">Say which part of the body this layer is, and it gets that part\'s rig</string>
     <string name="avatar_what_is_title">What is \u201c%1$s\u201d?</string>
@@ -535,6 +558,9 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_map_ground">Ground and walking</string>
     <string name="avatar_hover_path_here">%1$s: where you are</string>
     <string name="avatar_hover_path_back">Back out to %1$s</string>
+    <string name="avatar_path_scene_fallback">Scene</string>
+    <string name="avatar_path_item_fallback">Thing</string>
+    <string name="avatar_hover_path_scene_back">Put down %1$s and take the whole scene in hand</string>
     <!-- what blends a shape in: the same order as ShapeSections.SIG_KEYS -->
     <string-array name="avatar_shape_sig_names">
         <item>nothing yet</item>
@@ -755,4 +781,16 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_lipcal_done">Done. The mouth now follows your voice.</string>
     <string name="avatar_lipcal_cleared">Back to the standard lips.</string>
     <string name="avatar_lipcal_nomic">The microphone is not available, so the lips could not be matched.</string>
+
+    <!-- AVA-d: further body angles by picture -->
+    <string name="avatar_body_add_label">Add another angle by picture</string>
+    <string name="avatar_body_add_front">Front</string>
+    <string name="avatar_body_add_left">Left side</string>
+    <string name="avatar_body_add_right">Right side</string>
+    <string name="avatar_body_add_left34">Left three-quarter</string>
+    <string name="avatar_body_add_right34">Right three-quarter</string>
+    <string name="avatar_hover_body_add">Pick a picture of the body facing this way. It becomes one more angle, drawn the same height as the first and centred on it.</string>
+    <string name="avatar_step_body_add">Add a body angle</string>
+    <string name="avatar_body_add_taken">That way already has a drawing of its own. Use Change picture on it instead. Nothing was changed.</string>
+    <string name="avatar_body_added">Added. Turn the head to see the body turn through it.</string>
 </resources>

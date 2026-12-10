@@ -117,7 +117,7 @@ public final class OnboardingWelcomeFragment extends Fragment {
         hairline.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[]{ Studio.GO, Studio.GO_END }));
         hairline.setPivotX(0f);
-        hairline.setScaleX(1f / 3f);           // one of three screens
+        hairline.setScaleX(1f / 2f);           // one of two screens (the permissions page left the intro, SHELL-36)
 
         if (bot != null) bot.setTint(Studio.INK);
         paintPromise(v.findViewById(R.id.welcome_promise));
@@ -127,6 +127,7 @@ public final class OnboardingWelcomeFragment extends Fragment {
 
         View start = v.findViewById(R.id.welcome_start);
         Motion.press(start);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(start, getString(R.string.hover_intro_start));
         // "Start creating" moves to the next screen; AppIntro owns the pager, so this asks
         // the host rather than trying to drive it from inside a page.
         start.setOnClickListener(b -> {

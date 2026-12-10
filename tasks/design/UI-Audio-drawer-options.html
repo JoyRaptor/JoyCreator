@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio sound drawer picks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* One column; every drawer crop is drawn at phone width (548 dp, the Note 9 as he runs it) with
+   the app's own Kit values (ObjectDrawer / FxPanel / AudioDrawerTabs), so a pick is what gets built. */
+:root {
+  --ground:#000; --panel:#111114; --raised:#1c1c22; --line:#2c2c35;
+  --ink:#e4e4e7; --dim:#a1a1aa; --faint:#71717a;
+  --armed:#22d3ee; --on-armed:#050507;
+  --d-ink:#f2f2f5; --d-dim:#c9c9d3; --d-label:#c4c4ce;
+  --ctl:rgba(255,255,255,.10); --ring:rgba(255,255,255,.12); --track:rgba(255,255,255,.18);
+  --careful:#fbbf24; --danger:#fa3d5d;
+  --go:#35f6bf; --go2:#97fe8b; --on-go:#050507;
+  --audio:#4ade80;
+  --display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5;
+  padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));padding-block:20px 130px}
+main{max-width:600px;margin:0 auto;display:grid;gap:30px}
+h1{font-family:var(--display);font-size:22px;margin:0;text-wrap:balance}
+.lede{color:var(--dim);margin:6px 0 0;max-width:62ch}
+.lede b{color:var(--ink);font-weight:600}
+section{display:grid;gap:10px}
+h2{font-family:var(--display);font-size:15px;margin:0;display:flex;gap:8px;align-items:baseline}
+h2 .key{font-family:var(--mono);font-size:12px;color:var(--faint)}
+.q{color:var(--dim);margin:0;font-size:13px;max-width:62ch}
+.opts{display:grid;gap:12px}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:8px;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0}
+.opt:focus-visible{outline:2px solid var(--armed);outline-offset:2px}
+.opt[aria-pressed="true"]{border-color:var(--armed);box-shadow:inset 0 0 0 1px var(--armed)}
+.opt .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.opt .tag{font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:99px;background:var(--raised);color:var(--dim)}
+.opt[aria-pressed="true"] .tag{background:var(--armed);color:var(--on-armed)}
+.opt .name{font-weight:600;font-size:13px}
+.opt .mine{font-family:var(--mono);font-size:10px;color:var(--go);border:1px solid rgba(53,246,191,.4);border-radius:99px;padding:1px 7px}
+.opt p{margin:0;color:var(--dim);font-size:12px;max-width:66ch}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);
+  padding:12px max(14px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+.foot .row{max-width:600px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#picks{font-family:var(--mono);font-size:13px;flex:1 1 220px;min-width:0;user-select:all}
+#copy{all:unset;cursor:pointer;font-weight:600;font-size:13px;padding:8px 16px;border-radius:99px;background:var(--armed);color:var(--on-armed)}
+#copy:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;color:var(--dim)}
+.tbl td,.tbl th{border-top:1px solid var(--line);padding:6px 6px 6px 0;vertical-align:top;text-align:left}
+.tbl th{color:var(--ink);font-weight:600}
+
+/* stage: a picture behind the see-through drawer */
+.stage{position:relative;width:100%;max-width:548px;border-radius:10px;overflow:hidden;
+  background:radial-gradient(60% 80% at 78% 30%,#1f3a2b 0%,transparent 60%),radial-gradient(50% 70% at 20% 80%,#13324a 0%,transparent 65%),linear-gradient(160deg,#1d1f2a,#0b0c10)}
+.drawer{position:relative;background:rgba(0,0,0,.5);border-radius:0 0 18px 18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.10);padding:0 10px 10px;color:var(--d-ink)}
+.dh{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 2px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none}
+.dtitle{font-size:12px;font-weight:700;white-space:nowrap}
+.tabs{display:flex;gap:6px;margin-left:8px;flex-wrap:wrap}
+.tab{height:24px;padding:0 10px;border-radius:7px;background:var(--ctl);font-size:11px;font-weight:600;color:var(--d-dim);display:flex;align-items:center}
+.tab.on{background:color-mix(in srgb,var(--acc) 70%,transparent);color:var(--acc-ink);font-weight:700}
+.hbtn{margin-left:auto;display:flex;gap:6px}
+.hb{width:28px;height:28px;border-radius:50%;background:var(--ctl);box-shadow:inset 0 0 0 1px var(--ring);display:grid;place-items:center;font-size:11px;color:var(--d-dim)}
+.hb.on{background:var(--armed);box-shadow:none;color:var(--on-armed);font-weight:700}
+.dsec{font-family:var(--mono);font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--d-label);padding:7px 2px 3px}
+.grabbar{height:4px;width:40px;margin:6px auto 0;border-radius:2px;background:rgba(255,255,255,.3)}
+
+/* rows and sliders (AudioDrawerTabs: label 44dp, value 46dp) */
+.row{display:flex;align-items:center;gap:8px;min-height:40px}
+.ic{width:18px;height:18px;flex:none;color:var(--d-dim)}
+.rl{width:44px;flex:none;font-size:11px;color:var(--d-label)}
+.rl.w{width:30px}
+.sl{flex:1;height:15px;position:relative;display:flex;align-items:center;min-width:50px}
+.sl::before{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:var(--track)}
+.sl .f{position:absolute;left:0;height:4px;border-radius:2px;background:color-mix(in srgb,var(--acc) 70%,transparent)}
+.sl .c{position:absolute;height:4px;border-radius:2px;background:color-mix(in srgb,var(--acc) 70%,transparent)}
+.sl .t{position:absolute;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:var(--d-ink)}
+.sl .g{position:absolute;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+.val{width:46px;flex:none;text-align:right;font-family:var(--mono);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.kf{flex:none;display:flex;align-items:center;gap:2px;color:var(--d-dim);font-size:12px}
+.kf .d{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--d-dim);margin:0 4px}
+.kf .d.on{background:var(--careful);border-color:var(--careful)}
+.half{display:flex;gap:10px}
+.half>.row{flex:1;min-width:0}
+.note{font-size:10px;color:var(--d-dim);padding:2px 2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0}
+.chip{height:29px;padding:0 12px;border-radius:99px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--d-dim);background:var(--ctl);box-shadow:inset 0 0 0 1px var(--ring);white-space:nowrap}
+.chip.on{background:var(--armed);color:var(--on-armed);box-shadow:none;font-weight:700}
+.chip.ghost{opacity:.4}
+.chip.prim{background:linear-gradient(90deg,var(--go),var(--go2));color:var(--on-go);box-shadow:none;font-weight:700}
+.tick{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;color:var(--d-ink)}
+.tick .bx{width:18px;height:18px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--d-label);display:grid;place-items:center}
+.tick .bx.on{background:var(--armed);box-shadow:none}
+.tick .bx.on::after{content:"";width:9px;height:5px;border-left:2px solid var(--on-armed);border-bottom:2px solid var(--on-armed);transform:rotate(-45deg) translate(1px,-1px)}
+
+/* FX card (FxPanel anatomy) */
+.card{background:var(--ctl);border-radius:10px;padding:4px 8px 6px;margin-bottom:6px}
+.ch{display:flex;align-items:center;gap:6px;min-height:36px}
+.grab{width:14px;display:grid;gap:3px;flex:none}
+.grab i{display:block;height:2px;border-radius:1px;background:rgba(242,242,245,.4)}
+.caret{width:14px;text-align:center;font-size:11px;color:var(--d-dim);flex:none}
+.sw{width:28px;height:28px;border-radius:6px;background:var(--raised);flex:none;display:grid;place-items:center;overflow:hidden}
+.sw svg{width:24px;height:18px}
+.cname{font-size:13px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cname small{font-size:10px;color:var(--d-dim);margin-left:6px}
+.cname small.bake{color:var(--careful)}
+/* slant rule: a finished set of header buttons reads square | / / | */
+.cbtns{display:flex;gap:4px;flex:none}
+.cb{height:24px;min-width:26px;display:grid;place-items:center;font-size:11px;color:var(--d-dim);background:var(--ctl);clip-path:polygon(18% 0,100% 0,82% 100%,0 100%)}
+.cb.first{clip-path:polygon(0 0,100% 0,82% 100%,0 100%);border-radius:6px 0 0 6px}
+.cb.last{clip-path:polygon(18% 0,100% 0,100% 100%,0 100%);border-radius:0 6px 6px 0}
+.cb.on{background:var(--armed);color:var(--on-armed);font-weight:700}
+.ring{width:14px;height:14px;border-radius:50%;background:conic-gradient(var(--careful) 0 62%,rgba(255,255,255,.18) 62% 100%);-webkit-mask:radial-gradient(circle,transparent 4px,#000 5px);mask:radial-gradient(circle,transparent 4px,#000 5px);flex:none}
+.cardline{font-size:10px;color:var(--d-dim);padding:0 0 2px 40px}
+
+/* picker */
+.pick{background:rgba(255,255,255,.04);border-radius:10px;padding:2px 8px 8px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tile{background:var(--ctl);border-radius:8px;padding:6px 4px;display:grid;justify-items:center;gap:4px;font-size:10px;color:var(--d-dim);text-align:center}
+.tile .sw{width:36px;height:26px}
+.tile.ghost{opacity:.4}
+.tile small{font-family:var(--mono);font-size:8px;color:var(--careful)}
+.search{height:30px;border-radius:99px;background:var(--ctl);box-shadow:inset 0 0 0 1px var(--ring);display:flex;align-items:center;padding:0 12px;font-size:11px;color:var(--d-dim);margin:6px 0}
+.list .li{display:flex;align-items:center;gap:8px;min-height:32px;font-size:12px;border-top:1px solid rgba(255,255,255,.06)}
+.list .li small{margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--d-label)}
+
+/* timeline crop for the doors part */
+.tl{background:#0b0b0e;border-radius:10px;padding:8px;display:grid;gap:5px}
+.lane{height:26px;border-radius:6px;position:relative}
+.lane.v{background:linear-gradient(90deg,rgba(53,246,191,.35),rgba(151,254,139,.25))}
+.lane.s{height:20px;background:rgba(74,222,128,.15);box-shadow:inset 0 0 0 1px rgba(74,222,128,.4)}
+.lane .lbl{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--d-ink)}
+.hand{position:absolute;right:16px;top:50%;transform:translate(0,-50%);font-family:var(--mono);font-size:9px;color:var(--armed)}
+
+.ctx-sound{--acc:var(--audio);--acc-ink:#050507}
+.ctx-video{--acc:var(--go);--acc-ink:var(--on-go)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>One sound drawer for every clip that makes sound</h1>
+  <p class="lede">Your ruling: a sound clip's drawer holds <b>channel, pan, volume, and effects that work exactly like video effects</b>, on cards you can reorder, and <b>a video clip gets the same</b>. Today a main-track clip's sound has five separate doors and a picture-in-picture's sound has almost none. Below are three whole directions, then each part on its own so you can mix them. Tap one option per question; the line at the bottom collects your picks to send back.</p>
+</header>
+
+<section>
+  <h2><span class="key">Now</span> What Studio has today</h2>
+  <table class="tbl">
+    <tr><th>Sound clip drawer</th><td>Level · A/V Sync · Effects (one "Enhance voice" tick) · Clean (Studio Voice, Reduce noise, Normalize) · Move</td></tr>
+    <tr><th>Video clip's sound</th><td>Drop the clip's shelf, then hold it: Level and Effects only. No pan, no Clean, no Move. Also the Sound tool's own Volume drawer, the Speed sheet, the lane menu.</td></tr>
+    <tr><th>Picture-in-picture</th><td>One Volume row on its Transform tab. No pan, fades, clean-up or effects.</td></tr>
+    <tr><th>Effects</th><td>Picture effects are reorderable cards. Sound has no cards: one switch for a fixed voice chain. Echo and Reverb cards are being built now, on sound and video clips alike.</td></tr>
+  </table>
+</section>
+
+<!-- ===================== WHOLE DIRECTIONS ===================== -->
+<section data-key="A">
+  <h2><span class="key">A</span> Whole direction: how many tabs?</h2>
+  <p class="q">The same drawer opens for a sound clip, a video clip's sound and a picture-in-picture's sound. Shown on a sound clip.</p>
+  <div class="opts">
+
+    <button class="opt" data-pick="A1" aria-pressed="false">
+      <div class="head"><span class="tag">A1</span><span class="name">Three tabs: Sound · Effects · Move</span><span class="mine">recommended</span></div>
+      <div class="stage ctx-sound"><div class="drawer">
+        <div class="dh"><span class="dot"></span><span class="dtitle">Voiceover 2</span>
+          <div class="tabs"><span class="tab on">Sound</span><span class="tab">Effects</span><span class="tab">Move</span></div>
+          <div class="hbtn"><span class="hb">M</span><span class="hb">L</span></div></div>
+        <div class="row"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/></svg><span class="rl">Level</span><div class="sl"><span class="f" style="width:42%"></span><span class="g" style="left:50%"></span><span class="t" style="left:42%"></span></div><span class="val">84%</span><span class="kf">&lsaquo;<span class="d on"></span>&rsaquo;</span></div>
+        <div class="row"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span class="rl">Pan</span><div class="sl"><span class="c" style="left:50%;width:14%"></span><span class="t" style="left:64%"></span></div><span class="val">R28</span></div>
+        <div class="chips"><span class="chip on">Both</span><span class="chip">Left</span><span class="chip">Right</span><span class="chip">Mono</span><span class="chip">Swap</span></div>
+        <div class="half"><div class="row"><span class="rl w">In</span><div class="sl"><span class="f" style="width:20%"></span><span class="t" style="left:20%"></span></div><span class="val">0.4s</span></div><div class="row"><span class="rl w">Out</span><div class="sl"><span class="f" style="width:35%"></span><span class="t" style="left:35%"></span></div><span class="val">1.2s</span></div></div>
+        <div class="note">Envelope: 4 points &nbsp;<span class="chip" style="height:22px">Clear</span></div>
+        <div class="grabbar"></div></div></div>
+      <p>Everything about how loud and where on Sound; every effect and clean-up as cards on Effects; Move as now. Fewest places, matches your words.</p>
+    </button>
+
+    <button class="opt" data-pick="A2" aria-pressed="false">
+      <div class="head"><span class="tag">A2</span><span class="name">Four tabs: Level · Clean · Effects · Move</span></div>
+      <div class="stage ctx-sound"><div class="drawer">
+        <div class="dh"><span class="dot"></span><span class="dtitle">Voiceover 2</span>
+          <div class="tabs"><span class="tab">Level</span><span class="tab on">Clean</span><span class="tab">Effects</span><span class="tab">Move</span></div></div>
+        <div class="note">Original recording. A clean-up makes a new copy; Revert goes back.</div>
+        <div class="chips"><span class="chip prim">Studio Voice</span><span class="chip">Reduce noise</span><span class="chip">Fix audio</span><span class="chip">Normalize</span><span class="chip ghost">Revert</span></div>
+        <div class="grabbar"></div></div></div>
+      <p>Today's tabs kept, so your hands already know them. Clean stays one-tap; Effects becomes the card stack. One more tab to look through.</p>
+    </button>
+
+    <button class="opt" data-pick="A3" aria-pressed="false">
+      <div class="head"><span class="tag">A3</span><span class="name">Two tabs: Mix · Effects</span></div>
+      <div class="stage ctx-sound"><div class="drawer">
+        <div class="dh"><span class="dot"></span><span class="dtitle">Voiceover 2</span>
+          <div class="tabs"><span class="tab on">Mix</span><span class="tab">Effects</span></div></div>
+        <div class="row"><span class="rl">Level</span><div class="sl"><span class="f" style="width:42%"></span><span class="t" style="left:42%"></span></div><span class="val">84%</span><span class="kf">&lsaquo;<span class="d"></span>&rsaquo;</span></div>
+        <div class="row"><span class="rl">Pan</span><div class="sl"><span class="c" style="left:50%;width:14%"></span><span class="t" style="left:64%"></span></div><span class="val">R28</span></div>
+        <div class="half"><div class="row"><span class="rl w">In</span><div class="sl"><span class="f" style="width:20%"></span><span class="t" style="left:20%"></span></div><span class="val">0.4s</span></div><div class="row"><span class="rl w">Out</span><div class="sl"><span class="f" style="width:35%"></span><span class="t" style="left:35%"></span></div><span class="val">1.2s</span></div></div>
+        <div class="row"><span class="rl">Nudge</span><span class="chip">&lsaquo; 1 frame</span><span class="chip">1 frame &rsaquo;</span><span class="val" style="margin-left:auto">+0.08s</span></div>
+        <div class="grabbar"></div></div></div>
+      <p>The fewest tabs. Everything that is not an effect sits on one longer Mix page, Move included as nudges.</p>
+    </button>
+  </div>
+</section>
+
+<!-- ===================== THE EFFECTS TAB ===================== -->
+<section data-key="B">
+  <h2><span class="key">B</span> Where the clean-ups live</h2>
+  <p class="q">Studio Voice, Reduce noise, Fix audio and Normalize make a new copy of the sound (they take a moment). Echo and Reverb run live.</p>
+  <div class="opts">
+    <button class="opt" data-pick="B1" aria-pressed="false">
+      <div class="head"><span class="tag">B1</span><span class="name">Clean-ups are cards too, first in the stack</span><span class="mine">recommended</span></div>
+      <div class="stage ctx-sound"><div class="drawer">
+        <div class="dh"><span class="dot"></span><span class="dtitle">Voiceover 2</span><div class="tabs"><span class="tab">Sound</span><span class="tab on">Effects</span><span class="tab">Move</span></div></div>
+        <div class="card"><div class="ch"><span class="grab"><i></i><i></i><i></i></span><span class="caret">&#9656;</span><span class="sw"><svg viewBox="0 0 24 18"><path d="M1 9h3l2-6 3 12 3-9 2 5 2-2h7" fill="none" stroke="#4ade80" stroke-width="1.6"/></svg></span><span class="cname">Studio Voice <small class="bake">making the copy</small></span><span class="ring"></span><span class="cbtns"><span class="cb first on">On</span><span class="cb last">&times;</span></span></div></div>
+        <div class="card"><div class="ch"><span class="grab"><i></i><i></i><i></i></span><span class="caret">&#9662;</span><span class="sw"><svg viewBox="0 0 24 18"><path d="M2 14 L5 4 L8 14 M10 14 L12 8 L14 14 M16 14 L17 11 L18 14" fill="none" stroke="#4ade80" stroke-width="1.4"/></svg></span><span class="cname">Echo</span><span class="cbtns"><span class="cb first on">On</span><span class="cb last">&times;</span></span></div>
+          <div class="row"><span class="rl">Delay</span><div class="sl"><span class="f" style="width:30%"></span><span class="t" style="left:30%"></span></div><span class="val">240ms</span><span class="kf">&lsaquo;<span class="d"></span>&rsaquo;</span></div>
+          <div class="row"><span class="rl">Repeats</span><div class="sl"><span class="f" style="width:45%"></span><span class="t" style="left:45%"></span></div><span class="val">0.40</span><span class="kf">&lsaquo;<span class="d"></span>&rsaquo;</span></div>
+          <div class="row"><span class="rl">Mix</span><div class="sl"><span class="f" style="width:25%"></span><span class="t" style="left:25%"></span></div><span class="val">25%</span><span class="kf">&lsaquo;<span class="d"></span>&rsaquo;</span></div></div>
+        <div class="card"><div class="ch"><span class="grab"><i></i><i></i><i></i></span><span class="caret">&#9656;</span><span class="sw"><svg viewBox="0 0 24 18"><path d="M2 15 C6 3, 10 3, 12 9 S 18 15, 22 12" fill="none" stroke="#4ade80" stroke-width="1.4"/></svg></span><span class="cname">Reverb <small>Room</small></span><span class="cbtns"><span class="cb first on">On</span><span class="cb last">&times;</span></span></div></div>
+        <div class="chips"><span class="chip prim">&#65291; Add effect</span><span class="chip">Save look</span></div>
+        <div class="grabbar"></div></div></div>
+      <p>One list, top to bottom, the way you hear it. A clean-up shows a progress ring while its copy is made; turning it off plays the original; &times; is Revert.</p>
+    </button>
+    <button class="opt" data-pick="B2" aria-pressed="false">
+      <div class="head"><span class="tag">B2</span><span class="name">Their own Clean tab (as today)</span></div>
+      <p>Clean stays a tab of one-tap buttons (shown in A2 above); the Effects tab holds only live cards. Pairs with four tabs.</p>
+    </button>
+    <button class="opt" data-pick="B3" aria-pressed="false">
+      <div class="head"><span class="tag">B3</span><span class="name">One-tap chips on top of Effects</span></div>
+      <div class="stage ctx-sound"><div class="drawer">
+        <div class="dh"><span class="dot"></span><span class="dtitle">Voiceover 2</span><div class="tabs"><span class="tab">Sound</span><span class="tab on">Effects</span><span class="tab">Move</span></div></div>
+        <div class="dsec">Clean up</div>
+        <div class="chips"><span class="chip on">Studio Voice</span><span class="chip">Reduce noise</span><span class="chip">Fix audio</span><span class="chip">Normalize</span></div>
+        <div class="dsec">Effects</div>
+        <div class="card"><div class="ch"><span class="grab"><i></i><i></i><i></i></span><span class="caret">&#9656;</span><span class="sw"><svg viewBox="0 0 24 18"><path d="M2 14 L5 4 L8 14 M10 14 L12 8 L14 14" fill="none" stroke="#4ade80" stroke-width="1.4"/></svg></span><span class="cname">Echo</span><span class="cbtns"><span class="cb first on">On</span><span class="cb last">&times;</span></span></div></div>
+        <div class="grabbar"></div></div></div>
+      <p>Clean-ups always visible as a chip row (ON = solid cyan), effect cards below. Clean-ups always come first and are not reorderable.</p>
+    </button>
+  </div>
+</section>
+
+<section data-key="C">
+  <h2><span class="key">C</span> The "Add effect" picker</h2>
+  <div class="opts">
+    <button class="opt" data-pick="C1" aria-pressed="false">
+      <div class="head"><span class="tag">C1</span><span class="name">Sections by family, like picture effects</span><span class="mine">recommended</span></div>
+      <div class="stage ctx-sound"><div class="drawer"><div class="pick">
+        <div class="dsec">Clean up</div>
+        <div class="tiles"><span class="tile"><span class="sw"><svg viewBox="0 0 24 18"><path d="M1 9h3l2-6 3 12 3-9 2 5 2-2h7" fill="none" stroke="#4ade80" stroke-width="1.6"/></svg></span>Studio Voice</span><span class="tile"><span class="sw"><svg viewBox="0 0 24 18"><path d="M1 9h22" stroke="#4ade80" stroke-width="1.6"/></svg></span>Reduce noise</span><span class="tile"><span class="sw"><svg viewBox="0 0 24 18"><path d="M2 12h20M2 6h20" stroke="#4ade80" stroke-width="1.2"/></svg></span>Fix audio</span><span class="tile"><span class="sw"><svg viewBox="0 0 24 18"><path d="M4 14V4M10 14V7M16 14V5M22 14V8" stroke="#4ade80" stroke-width="2"/></svg></span>Normalize</span></div>
+        <div class="dsec">Tone</div>
+        <div class="tiles"><span class="tile"><span class="sw"><svg viewBox="0 0 24 18"><path d="M1 12 C6 12, 8 4, 12 6 S 18 13, 23 8" fill="none" stroke="#4ade80" stroke-width="1.4"/></svg></span>EQ</span><span class="tile"><span class="sw"><svg viewBox="0 0 24 18"><path d="M1 14 C5 14, 6 6, 9 6 H15 C18 6,19 14,23 14" fill="none" stroke="#4ade80" stroke-width="1.4"/></svg></span>Low / high cut</span><span class="tile"><span class="sw"><svg viewBox="0 0 24 18"><path d="M2 16 L12 6 L22 4" fill="none" stroke="#4ade80" stroke-width="1.4"/></svg></span>Compressor</span><span class="tile ghost"><span class="sw"></span>De-ess<small>coming</small></span></div>
+        <div class="dsec">Space</div>
+        <div class="tiles"><span class="tile"><span class="sw"><svg viewBox="0 0 24 18"><path d="M2 15 C6 3, 10 3, 12 9 S 18 15, 22 12" fill="none" stroke="#4ade80" stroke-width="1.4"/></svg></span>Reverb</span><span class="tile"><span class="sw"><svg viewBox="0 0 24 18"><path d="M2 14 L5 4 L8 14 M10 14 L12 8 L14 14 M16 14 L17 11 L18 14" fill="none" stroke="#4ade80" stroke-width="1.4"/></svg></span>Echo</span></div>
+        <div class="dsec">Character</div>
+        <div class="tiles"><span class="tile ghost"><span class="sw"></span>Pitch<small>coming</small></span><span class="tile ghost"><span class="sw"></span>Telephone<small>coming</small></span><span class="tile ghost"><span class="sw"></span>Megaphone<small>coming</small></span><span class="tile ghost"><span class="sw"></span>Voice changer<small>coming</small></span></div>
+      </div></div></div>
+      <p>The same picker as picture effects, four families. Cards not built yet show faded with "coming" and say so when tapped, never a dead control.</p>
+    </button>
+    <button class="opt" data-pick="C2" aria-pressed="false">
+      <div class="head"><span class="tag">C2</span><span class="name">One flat list with a search line</span></div>
+      <div class="stage ctx-sound"><div class="drawer"><div class="pick">
+        <div class="search">Find an effect: echo, room, voice…</div>
+        <div class="list"><div class="li">Echo<small>Space</small></div><div class="li">EQ<small>Tone</small></div><div class="li">Reduce noise<small>Clean up</small></div><div class="li">Reverb<small>Space</small></div><div class="li">Studio Voice<small>Clean up</small></div></div>
+      </div></div></div>
+      <p>A-to-Z with a search. Quicker once you know names; less to look at, no pictures.</p>
+    </button>
+  </div>
+</section>
+
+<section data-key="D">
+  <h2><span class="key">D</span> How a video clip gets to its sound</h2>
+  <p class="q">Today: double-tap the clip to drop its sound shelf, then hold the shelf. Whichever you pick, the Sound tool's drag and hold keep working as quick level gestures.</p>
+  <div class="opts">
+    <button class="opt" data-pick="D1" aria-pressed="false">
+      <div class="head"><span class="tag">D1</span><span class="name">A Sound tab inside the video clip's own drawer</span><span class="mine">recommended</span></div>
+      <div class="stage ctx-video"><div class="drawer">
+        <div class="dh"><span class="dot"></span><span class="dtitle">Beach take 3</span>
+          <div class="tabs"><span class="tab">Picture</span><span class="tab on">Sound</span><span class="tab">Effects</span><span class="tab">Move</span></div></div>
+        <div class="row"><span class="rl">Level</span><div class="sl"><span class="f" style="width:50%"></span><span class="t" style="left:50%"></span></div><span class="val">100%</span><span class="kf">&lsaquo;<span class="d"></span>&rsaquo;</span></div>
+        <div class="row"><span class="rl">Pan</span><div class="sl"><span class="t" style="left:50%"></span></div><span class="val">C</span></div>
+        <div class="note">Effects holds picture cards and sound cards, each under its own heading.</div>
+        <div class="grabbar"></div></div></div>
+      <p>One drawer per clip. Double-tap a video clip and its Sound tab is right there, the same Sound page a sound clip has.</p>
+    </button>
+    <button class="opt" data-pick="D2" aria-pressed="false">
+      <div class="head"><span class="tag">D2</span><span class="name">The sound drawer opens from the shelf</span></div>
+      <div class="tl"><div class="lane v"><span class="lbl">Beach take 3</span></div><div class="lane s"><span class="lbl">its sound</span><span class="hand">hold: sound drawer</span></div></div>
+      <p>The clip keeps a picture drawer; holding its sound shelf opens the same sound drawer a sound clip has (green). Two drawers, each simpler.</p>
+    </button>
+    <button class="opt" data-pick="D3" aria-pressed="false">
+      <div class="head"><span class="tag">D3</span><span class="name">Both doors</span></div>
+      <p>The Sound tab in the clip's drawer, and holding the shelf jumps straight to that tab.</p>
+    </button>
+  </div>
+</section>
+
+<section data-key="E">
+  <h2><span class="key">E</span> Channel</h2>
+  <div class="opts">
+    <button class="opt" data-pick="E1" aria-pressed="false">
+      <div class="head"><span class="tag">E1</span><span class="name">Pan slider plus channel chips</span><span class="mine">recommended</span></div>
+      <div class="stage ctx-sound"><div class="drawer" style="padding-top:6px">
+        <div class="row"><span class="rl">Pan</span><div class="sl"><span class="c" style="left:36%;width:14%"></span><span class="t" style="left:36%"></span></div><span class="val">L28</span><span class="kf">&lsaquo;<span class="d"></span>&rsaquo;</span></div>
+        <div class="chips"><span class="chip on">Both</span><span class="chip">Left only</span><span class="chip">Right only</span><span class="chip">Mono</span><span class="chip">Swap</span></div></div></div>
+      <p>Fix a one-sided mic in one tap. Pan becomes keyable like level.</p>
+    </button>
+    <button class="opt" data-pick="E2" aria-pressed="false">
+      <div class="head"><span class="tag">E2</span><span class="name">Pan slider only; channel behind "More"</span></div>
+      <div class="stage ctx-sound"><div class="drawer" style="padding-top:6px">
+        <div class="row"><span class="rl">Pan</span><div class="sl"><span class="c" style="left:36%;width:14%"></span><span class="t" style="left:36%"></span></div><span class="val">L28</span><span class="chip" style="height:24px">More</span></div></div></div>
+      <p>A quieter page; channel fixes are one tap further.</p>
+    </button>
+  </div>
+</section>
+
+<section data-key="F">
+  <h2><span class="key">F</span> A/V Sync</h2>
+  <p class="q">It sets this phone's sound delay, not the clip's, yet it sits on every sound clip.</p>
+  <div class="opts">
+    <button class="opt" data-pick="F1" aria-pressed="false">
+      <div class="head"><span class="tag">F1</span><span class="name">Move it to Studio settings</span><span class="mine">recommended</span></div>
+      <p>Out of the clip drawer. The Move tab keeps a small "Sound late on this phone?" link that opens it.</p>
+    </button>
+    <button class="opt" data-pick="F2" aria-pressed="false">
+      <div class="head"><span class="tag">F2</span><span class="name">Keep it as a tab</span></div>
+      <p>Where you know it, one more tab on every sound clip.</p>
+    </button>
+  </div>
+</section>
+
+<section data-key="G">
+  <h2><span class="key">G</span> Hearing it without effects</h2>
+  <div class="opts">
+    <button class="opt" data-pick="G1" aria-pressed="false">
+      <div class="head"><span class="tag">G1</span><span class="name">"Hear dry" hold button on the Effects header</span><span class="mine">recommended</span></div>
+      <div class="stage ctx-sound"><div class="drawer"><div class="dh"><span class="dot"></span><span class="dtitle">Voiceover 2</span><div class="tabs"><span class="tab">Sound</span><span class="tab on">Effects</span><span class="tab">Move</span></div><div class="hbtn"><span class="hb on">Dry</span></div></div></div></div>
+      <p>Hold to hear this clip with every card off, let go to hear them back. Nothing is changed or saved.</p>
+    </button>
+    <button class="opt" data-pick="G2" aria-pressed="false">
+      <div class="head"><span class="tag">G2</span><span class="name">Each card's On switch only</span></div>
+      <p>Turn cards off one at a time, as with picture effects.</p>
+    </button>
+    <button class="opt" data-pick="G3" aria-pressed="false">
+      <div class="head"><span class="tag">G3</span><span class="name">Keep today's A/B toggle (every clip at once)</span></div>
+      <p>One switch in the header that turns sound effects off on every clip until turned back on.</p>
+    </button>
+  </div>
+</section>
+
+<section>
+  <h2><span class="key">i</span> Same for every clip</h2>
+  <p class="q">Whatever you pick, a video clip and a picture-in-picture get what a sound clip gets: level with keys, pan and channel, fades, clean-ups, effect cards, Move. Main-track clips need an engine change to run effects clip by clip; the audio worker has that in hand. Echo and Reverb are being built first.</p>
+</section>
+</main>
+
+<div class="foot"><div class="row"><span id="picks"></span><button id="copy" type="button">Copy picks</button></div></div>
+<script>
+(function () {
+  var keys = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+  var chosen = {};
+  var line = document.getElementById('picks');
+  function render() {
+    line.textContent = 'Sound drawer picks: ' + keys.map(function (k) { return chosen[k] || (k + '?'); }).join(' ');
+  }
+  document.querySelectorAll('section[data-key]').forEach(function (sec) {
+    var key = sec.getAttribute('data-key');
+    sec.querySelectorAll('.opt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        sec.querySelectorAll('.opt').forEach(function (o) { o.setAttribute('aria-pressed', 'false'); });
+        b.setAttribute('aria-pressed', 'true');
+        chosen[key] = b.getAttribute('data-pick');
+        render();
+      });
+    });
+  });
+  var copy = document.getElementById('copy');
+  copy.addEventListener('click', function () {
+    var text = line.textContent;
+    function done() { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy picks'; }, 1500); }
+    try { navigator.clipboard.writeText(text).then(done, selectLine); } catch (e) { selectLine(); }
+  });
+  function selectLine() {
+    var r = document.createRange(); r.selectNodeContents(line);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    copy.textContent = 'Selected: copy it';
+  }
+  render();
+})();
+</script>
+</body>
+</html>

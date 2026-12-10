@@ -67,10 +67,22 @@ SpriteLab: grid, names, animations, sequences.
             never enlarged, selected, one Undo). Unit tests `JoybotPasteTest`; cloud tests 782/0 + all Joybot suites
             (run 48418209149); the emulator chain region → picture → cut-out → back in JoyBrush is in
             `joybot_jb_hands.sh`. **Owed after the rush:** a real-phone look that the placed picture shows (BOT4-i).
-      - [ ] Sprite sheet → animation → video; VisLab look → Studio visualizer.
-- [ ] **Pictures**: placed reference images to picture models (canvas half: JoyBrush,
+      - [x] **Animation board → Studio / SpriteLab** (12-09): `joybrush_send_board` sends a JoyBrush animation board through the
+            board export sheet's own hand-off (Studio gets a playing sprite, SpriteLab a sprite sheet). Emulator 68/0 (run
+            48451353755) makes a 2-frame Walk and sends it.
+      - [ ] VisLab look → Studio visualizer.
+- [~] **Pictures**: placed reference images to picture models (canvas half: JoyBrush,
       [brief](../joybrush/briefs/PLACED_IMAGES_JOYBOT_20261014.md)); a free "design a picture" (HTML/SVG) with no
       paid model; picture jobs keep the revision they started from (M5).
+      - [x] **Design a picture** (12-09): `design_picture` takes SVG the AI writes and draws it in the app (`joybot/SvgPicture`:
+            shapes, paths, text, transforms; a gradient as its first colour; skipped parts named) into a see-through Library PNG,
+            optional .svg beside it. Emulator 68/0 (run 48451353755).
+      - [ ] Placed reference images to picture models; picture jobs keep their starting revision.
+      - [~] **Sprite clip as GIF** (BOT4-e, 12-09): `sprite_to_gif` (SpriteLab's encoder, now `SpriteClipGif`). Built; **owed after the rush:** a phone check.
+      - [~] **Bake** (BOT4-e, 12-10): `bake_sprite_sheet` flattens a sheet into a NEW sheet through `SpriteBaker` (SpriteLab's
+            own Bake: key see-through, alignment drawn in, hidden cells left out, animations carried; original untouched).
+            Cloud emulator `sprite_bake_joybot.sh` 12/12 with sprite_to_gif on the baked sheet (run 48505581059); jb-android
+            813/0. **Owed after the rush:** a phone check.
 - [~] **SpriteLab, deeper**: pivots / auto-centre, background key and bake, dope sheet, viseme labels, export.
       - [x] **Cell tags** (audit AN-05, 11-13): `tag_sprite_cells` (add / set / remove, `joybot/CellTags` rules, the
             SpriteLab spelling); `describe_sprite_sheet` reads names and tags first. Bench fixture `studio-sprite` +
@@ -84,7 +96,7 @@ SpriteLab: grid, names, animations, sequences.
             reuse. It SETS the offset; SpriteLab's own button ADDS to it while measuring the untouched picture, so pressing
             it twice may move cells again (told to the animation lane on the BOARD, not changed: their file). Compiles;
             not run end to end (the bench can't decode pictures) and not on a device.
-            Left of this row: background bake, dope sheet, export.
+            Left of this row: dope sheet (background bake and GIF export built 12-10, above).
 - [ ] **Avatar**: pose matrix, mic lip-sync, the .avatar library (Avatar is hidden for launch).
 - [~] **Recipes with triggers** (11-14, audit BOT-A33): a recipe can be switched to **For new recordings** in My recipes
       (solid cyan when on; saved as `"offerForNewRecordings": true` in its own readable file). When a Studio project
@@ -123,3 +135,4 @@ SpriteLab: grid, names, animations, sequences.
   shared files undo in one press (`undo/OneStepInsert`). Left: "Start a project" from shared pictures or sound (it
   treats everything as video).
 - **Phone check owed:** rename in each drawer, Paste, Generate with a connected AI, sharing two files in.
+- **12-10 (Joybot lane) checked against the code:** the 12-04 "Left" items are built: sprite bar = sheet name (`ItemLabel.spriteAuto`), sound = its file name (`audioFileName`), name chip on the main strip (`NameChip`, b5ab52949), picture layers named in the relink list (`ProjectIntegrity` via `ItemLabel.where`), care report uses names (`ProjectCareActions`). **Long-press "Rename…" is not built, on purpose:** holding a timeline bar picks it up to move it and bars have no long-press menu, so a hold-to-rename would take over a gesture he already uses; rename opens from every drawer header. POINTS BOT4-g 2 -> 1 (phone look).

@@ -81,7 +81,8 @@ init = rpc("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "
 print("initialize:", json.dumps(init)[:200])
 tools = rpc("tools/list").get("result", {}).get("tools", [])
 names = [t["name"] for t in tools]
-for t in ["joybrush_undo", "joybrush_guides", "joybrush_paper", "joybrush_send_to_studio", "joybrush_select", "joybrush_trace", "cut_out_picture"]:
+for t in ["joybrush_undo", "joybrush_guides", "joybrush_paper", "joybrush_send_to_studio", "joybrush_select", "joybrush_trace", "cut_out_picture",
+          "joybrush_brush_knobs", "joybrush_tune_brush", "joybrush_make_brush"]:
     line = ("PASS" if t in names else "FAIL") + f" listed {t}"; print(line); results.append(line)
 call("where_am_i", name="where")
 call("joybrush_describe", expect="Guides", name="describe_start")
@@ -151,23 +152,81 @@ call("joybrush_picture", {"region": "10,5 80,85", "paper": True, "name": "Logo t
 call("joybrush_picture", {"region": "200,200 10,10"}, expect="off the page", name="logo_picture_refused")
 call("list_library", {"query": "Logo test"}, expect="Logo test", name="logo_in_library")
 call("cut_out_picture", {"item": "Logo test"}, expect="Cut out", name="logo_cut_out")
-# 3d. BOT4-c: the cut-out comes back into the drawing as paint on its own layer, selected; "none" settles it
-call("joybrush_place_picture", {"item": "Logo test cut out", "place": "55,55 40,40"}, expect=["new layer", "still selected"], name="place_cut_out")
+# 3d. BOT4-c: the cut-out comes back into the drawing as paint on its own layer, settled where it was put
+call("joybrush_place_picture", {"item": "Logo test cut out", "place": "55,55 40,40"}, expect=["new layer", "Undo and place it again"], name="place_cut_out")
 call("joybrush_place_picture", {"item": "no such picture zz"}, expect="Nothing in the Library is called", name="place_refused")
-call("joybrush_select", {"lines": ["move 0,-5", "none"]}, name="place_settle")
+call("joybrush_layers", {"lines": ["select Logo"]}, expect="Logo", name="back_to_logo")
 shot("placed")
 call("joybrush_draw", {"shapes": ["svg M 10 10 L 20"]}, expect="missing a number", name="logo_bad_path")
 call("joybrush_select", {"lines": ["last 9"]}, expect="newest 5 lines", name="logo_lines")
 call("joybrush_select", {"lines": ["recolour #00B3C7", "group", "none"]}, name="logo_recolour")
 shot("logo")
+# 3e. P064: Joybot the brush maker. Reads the brush in hand's sliders, tunes one (tried first), refuses a tuning that draws
+#     nothing, makes a new brush from it (tried first, saved with the person's brushes, put in hand), keeps the trial pictures.
+knobs = call("joybrush_brush_knobs", {}, expect=["settings", "%"], name="p064_knobs")
+call("joybrush_brush_knobs", {"brush": "no-such-brush-xyz"}, expect="No brush is called", name="p064_knobs_refused")
+labels = [m.group(1).strip() for m in re.finditer(r"^\S+: ([^=\n]+?) = \d+%", knobs, re.M)]
+print("sliders:", labels)
+if not labels: results.append("FAIL the brush in hand listed no sliders")
+pick = next((l for l in labels if l.lower() in ("hardness", "flow", "size jitter")), labels[0] if labels else "Hardness")
+call("joybrush_tune_brush", {"settings": ["Sparkle 50"]}, expect="no setting called", name="p064_tune_unknown")
+call("joybrush_tune_brush", {"settings": [pick + " 40"]}, expect=["Tuned", "I tried it first", "Reset to factory"], name="p064_tuned")
+call("joybrush_brush_knobs", {}, expect=pick + " = 40%", name="p064_knobs_after")
+if "Flow" in labels:
+    call("joybrush_tune_brush", {"settings": ["Flow 0"]}, expect="drew nothing", name="p064_tune_refused")
+call("joybrush_make_brush", {"name": "Joybot test brush", "settings": [pick + " 70"]},
+     expect=["Made the brush", "Joybot test brush", "I tried it first"], name="p064_made")
+call("joybrush_brush_knobs", {"brush": "Joybot test brush"}, expect=["Joybot test brush", pick + " = 70%"], name="p064_made_knobs")
+call("joybrush_make_brush", {"name": "Joybot test brush"}, expect="already a brush", name="p064_make_refused")
+call("joybrush_describe", expect="Joybot test brush", name="p064_in_hand")
+call("joybrush_draw", {"shapes": ["line 15,90 85,90"]}, expect="Drew 1", name="p064_drawn_with_it")
+call("list_library", {"query": "trial"}, expect="trial", name="p064_trial_pictures")
 # 4. the cut-out: a Library picture's plain background taken off, kept as a new picture beside it
 call("list_library", {"query": "cutout_test"}, name="library_find")
 call("cut_out_picture", {"item": "cutout_test_disc"}, expect=["Cut out", "the original is unchanged"], name="cut_out")
 call("list_library", {"query": "cut out"}, expect="cut out", name="library_has_cutout")
 call("cut_out_picture", {"item": "cutout_test_disc", "tolerance": 1.0}, expect="whole picture", name="cut_out_refused")
-call("joybrush_send_to_studio", {}, expect="Studio", name="sent")
-time.sleep(12)
+# 4a. BOT4-d: a picture the AI designs as SVG, drawn by the app (no picture model), kept in the Library
+BADGE = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">'
+         '<defs><linearGradient id="g"><stop offset="0" stop-color="#E0115F"/><stop offset="1" stop-color="#00B3C7"/></linearGradient></defs>'
+         '<circle cx="100" cy="100" r="90" fill="url(#g)"/><polygon points="100,30 120,85 175,85 130,118 148,172 100,140 52,172 70,118 25,85 80,85" fill="white"/>'
+         '<text x="100" y="196" font-size="18" text-anchor="middle" fill="#222">JOY</text><filter id="f"/></svg>')
+call("design_picture", {"svg": BADGE, "name": "Joybot test badge", "size": 512, "keep_svg": True},
+     expect=["Drew 3 shapes", "Joybot test badge.png", "512", "Skipped", "gradients"], name="design")
+call("design_picture", {"svg": "a star please", "name": "nope"}, expect="isn't SVG", name="design_refused")
+call("list_library", {"query": "Joybot test badge"}, expect="Joybot test badge", name="design_in_library")# 4b. W1-P071: the AI hands the person a file (an SVG it wrote), reads it back, and opens the share sheet for it
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#00B3C7"/></svg>'
+call("save_file", {"name": "Joybot test logo", "ending": "svg", "text": SVG}, expect=["Kept it as", "Joybot test logo.svg"], name="file_saved")
+call("save_file", {"name": "bad", "ending": "exe", "text": "x"}, expect="I can keep text files", name="file_refused")
+call("read_file", {"item": "Joybot test logo"}, expect="circle cx", name="file_read")
+call("read_file", {"item": "Logo test"}, expect="isn't a text file", name="file_read_refused")
+call("share_item", {"item": "Joybot test logo"}, expect="share sheet", name="file_share")
+time.sleep(4)
+shot("share_sheet")
+top = subprocess.run(["adb", "shell", "dumpsys activity activities | grep -m1 -E \"mResumedActivity|topResumedActivity\""], capture_output=True, text=True, timeout=40).stdout
+results.append(("PASS" if ("Chooser" in top or "Resolver" in top or "intentresolver" in top.lower()) else "FAIL") + " the share sheet opened: " + top.strip()[-90:])
+subprocess.run(["adb", "shell", "input", "keyevent", "4"], timeout=20)
+time.sleep(4)
+# 5. BOT4-c: an animation made by Joybot goes to Studio as a sprite sheet (the board export sheet's own Send to Studio).
+#    Plain joybrush_send_to_studio passed in earlier runs (48384129954, 48396032277); only one room hand-off fits at the end.
+call("joybrush_frames", {"lines": ["new board Walk"]}, expect="Walk", name="anim_board")
+call("joybrush_draw", {"shapes": ["circle 30,50 8"]}, name="anim_f1")
+call("joybrush_frames", {"lines": ["add blank"]}, name="anim_add")
+call("joybrush_draw", {"shapes": ["circle 60,50 8"]}, name="anim_f2")
+call("joybrush_send_board", {"board": "no such board zz"}, expect="No board is called", name="board_refused")
+call("joybrush_send_board", {"board": "Walk", "to": "the moon"}, expect="studio or spritelab", name="board_bad_room")
+call("joybrush_send_board", {"board": "Walk"}, expect=["sprite sheet", "2 frames"], name="board_sent")
+time.sleep(15)
 shot("after_send")
+top = subprocess.run(["adb", "shell", "dumpsys activity activities | grep -m1 -E \"mResumedActivity|topResumedActivity\""], capture_output=True, text=True, timeout=40).stdout
+results.append(("PASS" if (top.strip() and "JoyBrush" not in top) else "FAIL") + " JoyBrush handed the board over to Studio: " + top.strip()[-90:])
+# 6. P067/P068: another AI app opens with a ready-made prompt copied (no ChatGPT app on the emulator: its website opens).
+call("open_ai_app", {"app": "Midjourney", "prompt": "x"}, expect="no AI app called", name="aiapp_refused")
+call("open_ai_app", {"app": "chat gpt", "prompt": "A watercolour fox in snow"}, expect=["Opened ChatGPT", "prompt copied"], name="aiapp_open")
+time.sleep(6)
+shot("ai_app_opened")
+top = subprocess.run(["adb", "shell", "dumpsys activity activities | grep -m1 -E \"mResumedActivity|topResumedActivity\""], capture_output=True, text=True, timeout=40).stdout
+results.append(("PASS" if (top.strip() and "fadcam" not in top and "joycreator" not in top) else "FAIL") + " the AI app or its website is in front: " + top.strip()[-90:])
 with open(f"{out}/result.txt", "w") as f: f.write("\n".join(results) + "\n")
 print("SUMMARY: %d PASS, %d FAIL" % (sum(r.startswith("PASS") for r in results), sum(r.startswith("FAIL") for r in results)))
 PY

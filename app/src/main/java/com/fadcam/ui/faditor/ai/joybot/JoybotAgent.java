@@ -398,7 +398,7 @@ public final class JoybotAgent {
                 String problem = ask.cancelled.get() ? null : NetCheck.words(NetCheck.of(app));
                 if (problem != null && (run.stalled || t instanceof IOException)) {
                     // ...and end on what still works, never on the bad news (owner, 10-28).
-                    String offline = TipBook.offlineHope(problem, TipUsage.next(app));
+                    String offline = TipBook.offlineHope(problem, TipUsage.next(app), JoybotWordsFiles.now(app));
                     // "The AI service went quiet" blamed the service for the phone's own suspended
                     // line (Note 9, 10-28): say what is really wrong.
                     f.reply = offline;
@@ -733,7 +733,7 @@ public final class JoybotAgent {
 
         void go() throws Exception {
             if (NetCheck.State.NONE == NetCheck.of(app)) {   // no Wi-Fi, no mobile data: no point waiting for a timeout (BOT-1, 10-28)
-                finish(false, TipBook.offlineHope(NetCheck.words(NetCheck.State.NONE), TipUsage.next(app)));
+                finish(false, TipBook.offlineHope(NetCheck.words(NetCheck.State.NONE), TipUsage.next(app), JoybotWordsFiles.now(app)));
                 return;
             }
             ownFamilies.addAll(ToolRouter.pick(ask.text, ask.situation.room == IdeaEngine.Room.VISLAB,
@@ -1505,6 +1505,8 @@ public final class JoybotAgent {
                                     NATIVE_NOTE);
                         }
                         sys = HelpPick.swap(sys, helpTopics);
+                        // P074: Settings, Joybot's language; on every request, so a change reaches any chat at once.
+                        sys = sys + JoybotLanguage.promptLine(app);
                         out.put(new JSONObject().put("role", "system").put("content", sys + "\n"
                                 + PromptBudget.trimContext(context(), budget().contextChars)));
                         continue;

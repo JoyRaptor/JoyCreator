@@ -145,6 +145,10 @@ public class OverlayVideoPreviewView extends FrameLayout {
     private final List<Clip> clips = new ArrayList<>();
     @Nullable private Callback callback;
     @Nullable private ExoPlayer player;
+    /** Audio effect cards in {@link #player}'s sink, given the active clip's cards on bind. */
+    @Nullable private com.fadcam.ui.faditor.audio.fx.AudioFxCardChain activeCards;
+    /** {@link #player}'s sound chain (voice clean-up + cards), pointed at the active clip on bind. */
+    @Nullable private AudioCardRenderersFactory activeAudio;
     @Nullable private Clip active;          // clip currently owning the live decoder
     private long currentTimeMs;
     private boolean masterPlaying;
@@ -293,6 +297,8 @@ public class OverlayVideoPreviewView extends FrameLayout {
         @Nullable Surface surface;      // the composite input this player is attached to
         int videoW, videoH;             // its decoded size, once the decoder reports one
         float volume = -1f;             // last pushed, so a tick is not an audio-renderer message
+        @Nullable com.fadcam.ui.faditor.audio.fx.AudioFxCardChain cards; // the clip's audio effect cards
+        @Nullable AudioCardRenderersFactory audio; // voice clean-up + cards, pointed at the clip
         ExtraLive(int slot) { this.slot = slot; }
     }
 
@@ -499,7 +505,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         //
         // The object's OWN effect stack rides along, so a PiP with effects on it finally shows
         // them in the editor instead of only in the export.
-        return FxPreviewTextureView.Pip.of(
+        FxPreviewTextureView.Pip flat = FxPreviewTextureView.Pip.of(
                 x, 1f - y,
                 (baseW * scale) / r.width() * 0.5f,
                 (baseH * scale) / r.height() * 0.5f,
@@ -516,6 +522,19 @@ public class OverlayVideoPreviewView extends FrameLayout {
                 compositeFrameW > 0 ? compositeFrameW : Math.max(1, srcW),
                 compositeFrameH > 0 ? compositeFrameH : Math.max(1, srcH),
                 clip.getId(), still, liveSlot);
+        // P010: a BENT video PiP carries its bend to the GL thread, which stamps it through the
+        // shared MeshStampGl (the export's GlPipFrameOverlay does the same). Placement in model
+        // space: top-left origin, clockwise rotation, the same fit box as the flat quad above.
+        com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec bend = PipBend.frameSpec(clip);
+        if (flat == null || bend == null) return flat;
+        FxPreviewTextureView.MeshInputs mi = new FxPreviewTextureView.MeshInputs(
+                bend, PipBend.localMs(clip, currentTimeMs),
+                x, y, (baseW * scale) / r.width(), (baseH * scale) / r.height(),
+                0f, 0f, false, rot,
+                1f, 1f, 0f, 0f,
+                alpha, 1f, null,
+                1f, 1f, null);
+        return flat.withMesh(mi);
     }
 
     /**
@@ -652,7 +671,10 @@ public class OverlayVideoPreviewView extends FrameLayout {
         // ran and did nothing, and those need different fixes. One line separates them.
         if (KEYDIAG) {
             com.fadcam.ui.faditor.model.CompositingSpec cs = clip.getCompositing();
-            android.util.Log.d("KEYDIAG", "clip=" + clip.getId().substring(0, 8)
+            // A log line must never crash the editor: a clip id shorter than 8 (a hand-made or
+            // imported project) threw here and took Studio down on open (emulator, 12-10).
+            String cid = String.valueOf(clip.getId());
+            android.util.Log.d("KEYDIAG", "clip=" + cid.substring(0, Math.min(8, cid.length()))
                     + " spec=" + (cs == null ? "null"
                             : "on=" + cs.keyEnabled + " tol=" + cs.keyTolerance
                               + " col=" + Integer.toHexString(cs.keyColor))
@@ -964,7 +986,10 @@ public class OverlayVideoPreviewView extends FrameLayout {
         }
         if (el.player == null) {
             try {
-                ExoPlayer p = new ExoPlayer.Builder(getContext()).build();
+                AudioCardRenderersFactory rf = new AudioCardRenderersFactory(getContext());
+                ExoPlayer p = new ExoPlayer.Builder(getContext(), rf).build();
+                el.cards = rf.cards();
+                el.audio = rf;
                 p.setVolume(0f);   // silent until the clip's own opt-in says otherwise
                 p.setSeekParameters(SeekParameters.CLOSEST_SYNC);
                 p.addListener(new Player.Listener() {
@@ -1004,6 +1029,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         }
         if (el.clip != clip) {
             el.clip = clip;
+            if (el.audio != null) el.audio.bind(clip);
             el.videoW = 0;
             el.videoH = 0;
             p.setMediaItem(MediaItem.fromUri(callback.resolveSeekable(clip)));
@@ -1400,7 +1426,10 @@ public class OverlayVideoPreviewView extends FrameLayout {
     private void ensureActive(@NonNull Clip clip) {
         if (clip == active && player != null) return;
         if (player == null) {
-            player = new ExoPlayer.Builder(getContext()).build();
+            AudioCardRenderersFactory rf = new AudioCardRenderersFactory(getContext());
+            player = new ExoPlayer.Builder(getContext(), rf).build();
+            activeCards = rf.cards();
+            activeAudio = rf;
             player.setVideoTextureView(textureView);
             player.setVolume(0f); // silent until a clip opts in — applyActiveVolume() below
             player.setSeekParameters(SeekParameters.CLOSEST_SYNC);
@@ -1427,6 +1456,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         player.setMediaItem(MediaItem.fromUri(uri));
         player.prepare();
         active = clip;
+        if (activeAudio != null) activeAudio.bind(clip);
         activeVolume = Float.NaN;
         applyActiveVolume();
         videoW = 0;
@@ -1453,6 +1483,17 @@ public class OverlayVideoPreviewView extends FrameLayout {
 
     /** Last volume pushed to {@link #player}; NaN forces the next push (a fresh bind). */
     private float activeVolume = Float.NaN;
+
+    /** Host hook: re-read the bound PiPs' audio effect cards after a card edit. */
+    public void refreshAudioFx() {
+        // bind() re-reads the clip's cards and its voice clean-up switch together.
+        if (activeAudio != null && active != null) activeAudio.bind(active);
+        ExtraLive[] pool = extraLive;
+        if (pool == null) return;
+        for (ExtraLive el : pool) {
+            if (el != null && el.audio != null && el.clip != null) el.audio.bind(el.clip);
+        }
+    }
 
     /** Host hook: re-read the bound PiP's volume after a mute/volume/lane-mute change. */
     public void refreshVolume() {

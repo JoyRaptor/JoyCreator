@@ -76,6 +76,18 @@ public class LibraryFragment extends BaseFragment {
         show(activity, b);
     }
 
+    /**
+     * Debug builds only (so a phone script can reach the pack manager without a tap): the Library with the Joy packs
+     * sheet already open over it. Release builds just open the Library.
+     */
+    public static void openPacks(@NonNull FragmentActivity activity) {
+        Bundle b = new Bundle();
+        b.putBoolean(ARG_PACKS, com.fadcam.BuildConfig.DEBUG);
+        show(activity, b);
+    }
+
+    private static final String ARG_PACKS = "open_packs";
+
     private static void show(@NonNull FragmentActivity activity, @NonNull Bundle args) {
         if (!com.fadcam.ui.OverlayDoor.admit(activity, TAG)) return;
         LibraryFragment f = new LibraryFragment();
@@ -135,6 +147,12 @@ public class LibraryFragment extends BaseFragment {
     @Override
     public void onViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(v, savedInstanceState);
+        if (com.fadcam.BuildConfig.DEBUG && savedInstanceState == null && getArguments() != null
+                && getArguments().getBoolean(ARG_PACKS, false)) {
+            v.post(() -> {
+                if (isAdded()) PackManagerSheet.show(requireContext(), () -> packPicker.launch(new String[]{"*/*"}));
+            });
+        }
         source = new LibrarySource(requireContext());
         dense = LibraryPrefs.list(requireContext());
         filter.setSort(LibraryPrefs.sort(requireContext()));
@@ -202,6 +220,7 @@ public class LibraryFragment extends BaseFragment {
             @Override public void onSharedCycle() { filter.setShared(filter.shared().next()); render(); }
             @Override public void onOptions() { options(); }
             @Override public void onNewProject() { startNewProject(); }
+            @Override public void onJoybot(@NonNull View from) { openJoybot(from); }
         });
         dockHost = v.findViewById(R.id.library_dock);
         batch = new LibraryBatchBar(v.findViewById(R.id.library_batch), new LibraryBatchBar.Listener() {
@@ -209,6 +228,7 @@ public class LibraryFragment extends BaseFragment {
             @Override public void onSave() { saveChosen(); }
             @Override public void onOpenInStudio() { studioChosen(); }
             @Override public void onTrash() { trashChosen(); }
+            @Override public void onChooseAll() { chooseAll(); }
         });
         // The view is rebuilt when Trash is opened over it and closed again; the filter is not.
         dock.setQuery(filter.query());
@@ -283,6 +303,17 @@ public class LibraryFragment extends BaseFragment {
         super.onDestroyView();
     }
 
+    /**
+     * BOT2-d: Joybot about the Library (its ideas: find, tidy, Space, open a sprite sheet), from his orb in the dock. On a
+     * wide window his chat stands beside the Library and it stays live (RoomChat, as the classic Records list does).
+     */
+    private void openJoybot(@NonNull View from) {
+        if (!isAdded()) return;
+        android.content.Intent i = new android.content.Intent(requireContext(), com.fadcam.ui.faditor.ai.ChatAssistantActivity.class);
+        i.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "LIBRARY");
+        com.fadcam.ui.faditor.ai.RoomChat.open(requireActivity(), from, i);
+        com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(from, false);
+    }
     /** Back while choosing stops choosing; with words in the search it clears them first. */
     @Override
     protected boolean onBackPressed() {
@@ -336,6 +367,14 @@ public class LibraryFragment extends BaseFragment {
             if (it != null) out.add(it);
         }
         return out;
+    }
+
+    /** Every card the list shows now (kind chip, search and Shared filter applied), added to the choice. */
+    private void chooseAll() {
+        List<String> keys = new ArrayList<>();
+        for (LibraryItem it : filter.apply(items)) keys.add(it.key);
+        selection.addAll(keys);
+        paintChoosing();
     }
 
     private void saveChosen() {
@@ -408,7 +447,7 @@ public class LibraryFragment extends BaseFragment {
         }
         List<LibraryItem> shown = filter.apply(items);
         adapter.submit(LibrarySections.rows(shown, filter.sort() == LibraryFilter.Sort.NEWEST,
-                LibraryFormat.startOfToday()), dense);
+                LibraryFormat.startOfToday()), dense, filter.sort() == LibraryFilter.Sort.SIZE);
         Map<LibraryKind, Integer> counts = filter.counts(items);
         Set<LibraryKind> present = EnumSet.noneOf(LibraryKind.class);
         for (LibraryItem it : items) present.add(it.kind);
@@ -554,16 +593,18 @@ public class LibraryFragment extends BaseFragment {
 
     /** Sort and view are always one tap away in the header, each a cycle that shows what it is now. */
     private void paintHeaderCycles() {
-        boolean newest = filter.sort() == LibraryFilter.Sort.NEWEST;
-        sortBtn.setText(newest ? "schedule" : "sort_by_alpha");
-        SheetKit.label(sortBtn, getString(newest ? R.string.library_sort_cycle_newest : R.string.library_sort_cycle_name));
+        LibraryFilter.Sort s = filter.sort();
+        sortBtn.setText(s == LibraryFilter.Sort.NEWEST ? "schedule" : s == LibraryFilter.Sort.NAME ? "sort_by_alpha"
+                : s == LibraryFilter.Sort.OLDEST ? "history" : "data_usage");
+        SheetKit.label(sortBtn, getString(s == LibraryFilter.Sort.NEWEST ? R.string.library_sort_cycle_newest
+                : s == LibraryFilter.Sort.NAME ? R.string.library_sort_cycle_name
+                : s == LibraryFilter.Sort.OLDEST ? R.string.library_sort_cycle_oldest : R.string.library_sort_cycle_size));
         viewBtn.setText(dense ? "view_list" : "grid_view");
         SheetKit.label(viewBtn, getString(dense ? R.string.library_view_cycle_list : R.string.library_view_cycle_grid));
     }
 
     private void cycleSort() {
-        LibraryFilter.Sort next = filter.sort() == LibraryFilter.Sort.NEWEST
-                ? LibraryFilter.Sort.NAME : LibraryFilter.Sort.NEWEST;
+        LibraryFilter.Sort next = filter.sort().next();
         filter.setSort(next);
         LibraryPrefs.setSort(requireContext(), next);
         paintHeaderCycles();

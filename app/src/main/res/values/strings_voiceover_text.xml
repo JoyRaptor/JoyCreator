@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P073 voiceover from text (Studio > Add > Voiceover from text). Own file so it never collides with other lanes. -->
+<resources>
+    <string name="voiceover_text_row">Voiceover from text</string>
+    <string name="voiceover_text_title">Voiceover from text</string>
+    <string name="voiceover_text_message">Type or paste the words. The phone\'s own voice reads them onto the audio track at the playhead. Works offline.</string>
+    <string name="voiceover_text_hint">Words to speak</string>
+    <string name="voiceover_text_slow">Slower</string>
+    <string name="voiceover_text_speed_normal">Normal speed</string>
+    <string name="voiceover_text_fast">Faster</string>
+    <string name="voiceover_text_make">Make it</string>
+    <string name="voiceover_text_cancel">Cancel</string>
+    <string name="voiceover_text_working">Speaking your words…</string>
+    <string name="voiceover_text_added">Added a %1$.1f s voiceover at %2$.1f s</string>
+    <string name="voiceover_text_no_voice">This phone has no offline speech voice in its language. Install one in Android\'s Settings › Text-to-speech, then try again.</string>
+    <string name="voiceover_text_no_words">There are no words to speak.</string>
+    <string name="voiceover_text_too_long">That\'s too many words for one voiceover. Split it into parts.</string>
+    <string name="voiceover_text_failed">The phone\'s voice couldn\'t make that voiceover.</string>
+</resources>

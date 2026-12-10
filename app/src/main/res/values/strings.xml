@@ -1397,6 +1397,8 @@
     <string name="faditor_transitions_fewer_effects">⌃  Fewer effects</string>
     <string name="faditor_clean_audio_label">Clean Audio v2</string>
     <string name="faditor_clean_audio_desc">Denoises, smooths dynamics, and uses two-pass loudness correction with true-peak limiting. Adds extra export time.</string>
+    <string name="export_surround_51">5.1 surround sound</string>
+    <string name="export_surround_51_hint">Writes six-channel 5.1 sound instead of stereo. Stereo sounds play from the front left and right speakers, mono sounds from the centre; 5.1 sounds keep their channels.</string>
     <string name="faditor_transcript">Transcript</string>
     <string name="faditor_captions">Captions</string>
     <string name="faditor_captions_need_transcript">Transcribe this clip first, then add captions</string>
@@ -3466,4 +3468,9 @@ For the smoothest playback experience, you can use an external player like VLC. 
     </string-array>
     <string name="color_swatch_label">%1$s, colour %2$d of %3$d</string>
     <string name="mark_colour_swatch">Mark colour %1$d of %2$d</string>
+    <!-- W1-P020 Export stems: one sound file per sound lane plus the film's own sound. -->
+    <string name="export_stems">Stems (one file per sound lane)</string>
+    <string name="export_stems_desc">One .m4a per sound lane plus one for the film\'s own sound, each the whole film long, so they line up in any audio program. Loudness target and Clean Audio are left off so the stems add back up to the mix.</string>
+    <string name="export_stems_tooltip">Export each sound lane as its own audio file</string>
+    <string name="export_stems_film">Film sound</string>
 </resources>

@@ -18,6 +18,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/IdeaEngine.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/Outcome.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/Fillers.java \
+  app/src/main/java/com/fadcam/ui/faditor/ai/joybot/ChapterTitles.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/SlideFlow.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/HelpBook.java \
   app/src/main/java/com/fadcam/launch/LaunchList.java \
@@ -31,6 +32,8 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/Greeting.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/InkAlign.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/TipBook.java \
+  app/src/main/java/com/fadcam/ui/faditor/ai/joybot/JoybotWords.java \
+  $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java') \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/KeyCatcher.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/SetupTalk.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/WhatHere.java \

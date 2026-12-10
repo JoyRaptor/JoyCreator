@@ -110,3 +110,23 @@ under `app/src/main/java/com/fadcam/`. C = classic (Records + its adapter + play
 - `ui/RecordsFragment.java`, `ui/VideoPlayerActivity.java`, `ui/library/*`, `data/FastFileScanner.java`.
 - The player also serves the fMP4 seek path (see memory: upstream FadCam already built the fMP4 seek subsystem):
   keep seeking in fragmented files working.
+
+## 12-09 built from the parity list
+- Sort: oldest first added to the Library's sort button, after P083's biggest first (cycle newest, name, biggest, oldest); all four labels in 13 languages (P083's biggest-first label was English only); library tests 14/14. Tab S8 check queued (`43-free1ui1-library-sort-selectall`).
+- Select all: choose mode's bar has a Select all icon that chooses every card the list shows now (kind chip, search and Shared filter applied); reuses the Trash's translated "Select all".
+- Still to build, in order: own player (keeps fMP4 seek), duration / watch progress / NEW on recording cards, open with another player, batch convert and merge, fix a broken video. Rename for recordings stays out on purpose.
+
+## 12-10
+- Own player: options page for the owner (`.claude/artifacts/REB-player-options.html`, published 12-10); build waits for his picks.
+- Running time on recording and video cards ("4:12 · 2h ago"), `ui/library/VideoLengths.java` + `VideoLengthRule.java`:
+  the recordings index's saved FFprobe lengths first (the same ones the classic list reads, so both agree); a video with
+  none is measured once by FFprobe in the Library's slow pass after the first paint, saved back, and only the cards
+  that learned a length repaint (`LibraryItem.withDuration`). Never MMR (wrong for our fMP4). A file changed in the
+  last 30 s (still recording) is not measured. The pass gives way at once to any other Library or lobby read and holds
+  the shared reading thread at most 10 s; the rest are measured on a later visit. A file in the Joy Creator folder that
+  the recordings index does not list keeps its length for the app's run only (the index has no row to save it to).
+  Library tests 15/15 (the copy test sets every field by reflection and fails if `withDuration` misses one: proven by
+  dropping a line). Tab S8 check `45-free1ui1-library-recordings-r2` (also re-runs 43's sort / Select all / Open with,
+  whose r1 dump came back empty on the All view because sprite cards loop).
+- Seen on the Tab S8 12-10 (check 45, shot `01b_recordings.png`): the recording card reads "RECORDING · 0:18 · 24d ago". The script's screen dump failed again, so its sort / Select all half did not run (uiautomator never idles in the Library). That card's thumbnail was black, most likely its own frame: it was recorded at 3:02 a.m. (thumbnails come from the video itself).
+- Still to build: watch progress and NEW on cards; batch convert and merge; fix a broken video.

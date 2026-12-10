@@ -69,7 +69,7 @@ final class SpriteVideoActions {
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
                 .where("Studio › Sprites › tap a sprite sheet › Place")
                 .id("sheet", "sprite sheet", true, SHEET_HELP)
-                .text("animation", false, "A saved animation on that sheet, by name (from Sprite Lab)")
+                .text("animation", false, "A saved animation on that sheet by name, or the sheet's cell words (\"smile\", \"walk\" for Walk 1, Walk 2..., a tag, \"idle x3\"): those become a new saved animation")
                 .time("startMs", false, "When it appears, in milliseconds on the timeline", 0.0, null)
                 .time("endMs", false, "When it goes, in milliseconds on the timeline", 0.0, null)
                 .number("x", false, "Centre across the frame: 0 = left edge, 1 = right edge", POS_MIN, POS_MAX)
@@ -89,7 +89,7 @@ final class SpriteVideoActions {
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
                 .where("Studio › tap a sprite › Sprite palette (animation chips, loop chip)")
                 .id("sprite", "sprite", true, SPRITE_HELP)
-                .text("animation", false, "A saved animation on that sprite's sheet, by name")
+                .text("animation", false, "A saved animation on that sprite's sheet by name, or its cell words (\"smile\", \"blink\", \"walk\", \"idle x3, blink\"): those become a new saved animation")
                 .time("atMs", false, "When the animation starts, in milliseconds on the timeline (needs animation)", 0.0, null)
                 .choice("loop", false, "How it runs after its last frame: HOLD, LOOP or PINGPONG", LOOP)
                 .number("fps", false, "Speed in frames a second for the sprite sheet", FPS_MIN, FPS_MAX)
@@ -113,6 +113,7 @@ final class SpriteVideoActions {
         String loop = a.choice("loop", LOOP);
 
         // Everything checked; from here the project is changed. Mirrors placeSpriteOnVideo.
+        boolean made = attach(sheet, anim);
         SpriteOverlayItem item = SpriteOverlayItem.create(sheet.getId());
         item.setLayerId(Timeline.spriteLayerIdFor(item));
         long end = Long.MAX_VALUE;
@@ -149,7 +150,7 @@ final class SpriteVideoActions {
         sum.append(item.getEndMs() == Long.MAX_VALUE ? " to the end" : " to " + StudioCtx.clock(item.getEndMs()));
         if (x != null || y != null) sum.append(", ").append(where(item.getCenterX(), item.getCenterY()));
         if (size != null) sum.append(", ").append(sizeWords(item.getSizeFraction()));
-        if (anim != null) sum.append(", playing \"").append(anim.name).append('"');
+        if (anim != null) sum.append(", playing \"").append(anim.name).append('"').append(made ? madeWords(anim) : "");
         else if (sheet.isSequence()) sum.append(", playing through its frames");
         if (loop != null) sum.append(", ").append(loopWords(loop));
         sum.append('.');
@@ -187,11 +188,12 @@ final class SpriteVideoActions {
 
         List<String> said = new ArrayList<>();
         String detail = "";
+        boolean made = attach(sheet, anim);
         if (anim != null) {
             // Mirrors onPresetChipTapped: one key at the item-local time, an exact-time match replaced.
             item.getFrameTrack().put(FrameTrack.Key.ofPreset(local, anim.id));
             FrameTrack.Key later = item.getFrameTrack().after(local);
-            said.add("plays \"" + anim.name + "\"");
+            said.add("plays \"" + anim.name + "\"" + (made ? madeWords(anim) : ""));
             if (later != null) {
                 detail = "Later steps on this sprite still run after it, starting at "
                         + StudioCtx.clock(item.getStartMs() + later.timeMs)
@@ -276,7 +278,7 @@ final class SpriteVideoActions {
     // ── id and name resolution (errors list the valid choices) ───────────────
 
     @NonNull
-    private static SpriteSheet sheetRef(@NonNull StudioCtx ctx, @NonNull String ref) throws ActionError {
+    static SpriteSheet sheetRef(@NonNull StudioCtx ctx, @NonNull String ref) throws ActionError {
         List<SpriteSheet> all = ctx.project.getSpriteSheets();
         if (all.isEmpty()) {
             throw new ActionError("This project has no sprite sheets yet. Add one with \"+ Load sprite sheet\" in the Sprites tool.");
@@ -299,9 +301,47 @@ final class SpriteVideoActions {
                 + ". Ask which one, or use its id.");
     }
 
+    /**
+     * W1-P065: a word that names no saved animation but names cells ("smile", "walk" for Walk 1, Walk 2, ..., a tag such as
+     * "blink", "idle x3", or a list "idle x2, blink") becomes a new animation of those cells, NOT yet on the sheet:
+     * [attach] adds it once every check has passed, so a refused request leaves the project as it was. Null when the
+     * word is a saved animation's name (or part of one) or names no cells.
+     */
+    @androidx.annotation.Nullable
+    static SpriteSheet.Preset fromCells(@NonNull SpriteSheet sheet, @NonNull String ref, @NonNull List<SpriteSheet.Preset> all) {
+        String r = ref.trim();
+        if (r.isEmpty()) return null;
+        String want = norm(r);
+        for (SpriteSheet.Preset p : all) if (r.equals(p.id) || norm(p.name).equals(want) || (!want.isEmpty() && norm(p.name).contains(want))) return null;
+        com.fadcam.ui.faditor.ai.SpriteFrameArgs.Result cells = com.fadcam.ui.faditor.ai.SpriteFrameArgs.parse(r, sheet);
+        if (!cells.ok() || cells.frames.isEmpty()) return null;
+        SpriteSheet.Preset p = new SpriteSheet.Preset(java.util.UUID.randomUUID().toString(), r);
+        p.type = cells.frames.size() == 1 ? "once" : "loop";
+        p.frames.addAll(cells.frames);
+        return p;
+    }
+
+    /** Puts a [fromCells] animation on its sheet (once); true when it was new. */
+    static boolean attach(@NonNull SpriteSheet sheet, @androidx.annotation.Nullable SpriteSheet.Preset p) {
+        if (p == null || sheet.getPresets().contains(p)) return false;
+        sheet.getPresets().add(p);
+        return true;
+    }
+
+    /** " (made from its cells 3, 4, 5 and saved on the sheet as "smile")". */
     @NonNull
-    private static SpriteSheet.Preset presetRef(@NonNull SpriteSheet sheet, @NonNull String ref) throws ActionError {
+    static String madeWords(@NonNull SpriteSheet.Preset p) {
+        StringBuilder b = new StringBuilder(" (made from its cells ");
+        for (int i = 0; i < p.frames.size() && i < 12; i++) b.append(i == 0 ? "" : ", ").append(p.frames.get(i));
+        if (p.frames.size() > 12) b.append(", …");
+        return b.append(" and saved on the sheet as \"").append(p.name).append("\")").toString();
+    }
+
+    @NonNull
+    static SpriteSheet.Preset presetRef(@NonNull SpriteSheet sheet, @NonNull String ref) throws ActionError {
         List<SpriteSheet.Preset> all = sheet.getPresets();
+        SpriteSheet.Preset made = fromCells(sheet, ref, all);
+        if (made != null) return made;
         if (all.isEmpty()) {
             throw new ActionError("\"" + sheet.getName() + "\" has no saved animations yet. Make one in Sprite Lab,"
                     + " or leave the animation out to show its first frame.");

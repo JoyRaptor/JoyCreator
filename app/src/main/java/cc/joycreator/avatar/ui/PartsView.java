@@ -82,6 +82,10 @@ public final class PartsView extends ScrollView {
         default void removeNode(String nodeId) {
         }
 
+        /** AVA-k "Edit in JoyBrush": save, send this part's drawing to JoyBrush; its Export menu brings the painting back as one step. */
+        default void editInJoyBrush(String nodeId) {
+        }
+
         /** "What is this?": the person said which part of the body this layer is ({@code PartOps.ROLE_CHOICES}); one named undo step. */
         default void setRole(String nodeId, String role) {
         }
@@ -128,6 +132,10 @@ public final class PartsView extends ScrollView {
 
         /** Pick a picture from the phone and put it in this look (one undo step). */
         default void changePicture(String lookId) {
+        }
+
+        /** Pick a picture and add it as the body's angle for this view (BodyViews.VIEWS); one undo step. */
+        default void addBodyAngle(String setId, String view) {
         }
 
         /** Where the part is when everything under it is drawn: [x0, y0, x1, y1], or null. */
@@ -201,6 +209,10 @@ public final class PartsView extends ScrollView {
 
         public void changePicture(String lookId) {
             host.changePicture(lookId);
+        }
+
+        public void addBodyAngle(String setId, String view) {
+            host.addBodyAngle(setId, view);
         }
 
         public double[] bounds(String id) {
@@ -476,6 +488,9 @@ public final class PartsView extends ScrollView {
         LinearLayout what = new LinearLayout(getContext());                  // What it is: its name, and a way to take it out
         what.addView(RoomChip.go((TextView) chip(getContext().getString(R.string.avatar_what_is_this), false, v -> askRole(node), getContext().getString(R.string.avatar_hover_what_is_this), R.drawable.av_ic_wand)));   // the pilot: wand, go-coloured
         what.addView(chip(getContext().getString(R.string.avatar_rename), false, v -> host.renameNode(node.id), getContext().getString(R.string.avatar_hover_rename)));
+        if (cc.joycreator.avatar.intake.PartReturnSwap.artOf(node.json) != null) {                          // a part with a drawing can be painted in JoyBrush
+            what.addView(chip(getContext().getString(R.string.avatar_edit_in_joybrush), false, v -> host.editInJoyBrush(node.id), getContext().getString(R.string.avatar_hover_edit_in_joybrush), R.drawable.av_ic_image));
+        }
         what.addView(chip(getContext().getString(R.string.avatar_remove), false, v -> host.removeNode(node.id), getContext().getString(R.string.avatar_hover_remove), R.drawable.av_ic_trash));
         HorizontalScrollView whatScroll = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
         whatScroll.setHorizontalScrollBarEnabled(false);

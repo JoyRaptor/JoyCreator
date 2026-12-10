@@ -26,6 +26,16 @@
   second (`PackagedAssets`), and `check_play_bundle.py` failing a base of 200 MB or more. The one cloud build died on a Maven
   Central 429, so it never produced a bundle. Reusable at ship time for the extras pack; `check_play_bundle.py`'s limit check is
   on that branch only.
+- **16 KB page size check (12-09, owner ruling: keep FFmpegKit through launch): PASS.** Read the `playRelease` bundle from the
+  12-09 cloud build (`build\cloud\joycreator-playRelease-*\app-play-release.aab`) with a script that reads every `.so`'s ELF
+  PT_LOAD alignment. The bundle ships one ABI, `arm64-v8a`, 22 libraries, and **all 22 have LOAD align 16384 (16 KB)**:
+  libavcodec, libavdevice, libavfilter, libavformat, libavutil, libswresample, libswscale, libffmpegkit,
+  libffmpegkit_abidetect, libc++_shared, libggml-base, libggml-cpu, libggml, libimage_processing_util_jni, libjnidispatch,
+  libmediapipe_tasks_vision_jni, libomp, libopencv_java4, libstudio_voice, libsurface_util_jni, libvosk, libwhisper_jni. No
+  32-bit libraries are in the bundle. `app/build.gradle.kts` sets `jniLibs.useLegacyPackaging = false` (uncompressed,
+  page-aligned libs in the APK). Not checked: the final signed APKs Play splits from the bundle (zipalign -c -P 16), which
+  needs the Play upload; `check_play_bundle.py` already fails the cloud build if any library drops below 16 KB. No swap of
+  FFmpegKit needed.
 
 ## 12-06: Detect does not start in the shrunk Play build (FIXED, landed 12-06)
 

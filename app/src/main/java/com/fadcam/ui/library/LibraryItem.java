@@ -68,6 +68,8 @@ public final class LibraryItem {
     public java.util.List<String> tags = java.util.Collections.emptyList();
     /** A preset inside an installed pack: listed and opened, but renamed or removed only with its pack. */
     public boolean inPack;
+    /** FLD-d: pinned to a Story Board (a small pin on the card). */
+    public boolean pinned;
 
     public LibraryItem(String key, LibraryKind kind, String name, long modified, long size,
                        boolean sharedIn) {
@@ -95,6 +97,38 @@ public final class LibraryItem {
                 && eq(searchAlias, o.searchAlias) && eq(partId, o.partId)
                 && eq(drawingFile, o.drawingFile) && eq(avatarDir, o.avatarDir)
                 && eq(fontPath, o.fontPath) && eq(captureCategory, o.captureCategory);
+    }
+
+    /**
+     * The same card with another running time: a new object, so a list that already shows this one sees the
+     * change and repaints just that card (REB-REC 12-10, recording lengths learned after the first paint).
+     */
+    public LibraryItem withDuration(long ms) {
+        LibraryItem c = new LibraryItem(key, kind, name, modified, size, sharedIn);
+        c.fileKind = fileKind;
+        c.fileName = fileName;
+        c.uri = uri;
+        c.thumb = thumb;
+        c.thumbSheet = thumbSheet;
+        c.clipFrames = clipFrames;
+        c.clipFps = clipFps;
+        c.folderPath = folderPath;
+        c.projectId = projectId;
+        c.parentName = parentName;
+        c.searchAlias = searchAlias;
+        c.partId = partId;
+        c.drawingFile = drawingFile;
+        c.avatarDir = avatarDir;
+        c.fontPath = fontPath;
+        c.captureCategory = captureCategory;
+        c.needsRestore = needsRestore;
+        c.layers = layers;
+        c.durationMs = ms;
+        c.voiceovers = voiceovers;
+        c.voiceoverBytes = voiceoverBytes;
+        c.tags = tags;
+        c.inPack = inPack;
+        return c;
     }
 
     private static boolean eq(String a, String b) {

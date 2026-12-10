@@ -178,6 +178,24 @@ public final class LibraryOpener {
         return true;
     }
 
+    /** "Open with...": always the system chooser, so a video never just reopens in our own player. */
+    static void openWithChooser(@NonNull Context c, @NonNull LibraryItem it) {
+        Uri uri = shareable(c, it.uri);
+        if (uri == null) {
+            JoyToast.error(c, R.string.library_file_gone, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, mimeOf(it))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        Intent chooser = Intent.createChooser(view, c.getString(R.string.chooser_open_with));
+        if (!(c instanceof Activity)) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            c.startActivity(chooser);
+        } catch (ActivityNotFoundException e) {
+            JoyToast.error(c, R.string.library_no_app, Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private static boolean openWithOtherApp(@NonNull Activity a, @NonNull LibraryItem it) {
         Uri uri = shareable(a, it.uri);
         if (uri == null) return false;

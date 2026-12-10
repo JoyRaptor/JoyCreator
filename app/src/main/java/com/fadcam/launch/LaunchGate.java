@@ -29,13 +29,13 @@ import java.util.Set;
  * <ul>
  *   <li>Lobby rooms: {@code room_studio, room_capture, room_sprite_lab, room_avatar, room_viz_lab, room_textlab,
  *       room_joybrush}</li>
- *   <li>Lobby New chips: {@code new_recording, new_project, new_character, new_import}</li>
+ *   <li>Lobby New chips: {@code new_recording, new_project, new_drawing, new_visual, new_character, new_import}</li>
  *   <li>Lobby floor words: {@code floor_detect, floor_remote, floor_bits, floor_packs, floor_setup}</li>
  *   <li>Settings hub rows: {@code setting_} plus the row's key in lower case, e.g. {@code setting_motion_lab},
  *       {@code setting_smart_detection}, {@code setting_remote}</li>
  *   <li>Classic Settings "coming soon" gadgets: {@code gadget_} plus its id (compass, sound_meter, sensor_dashboard,
  *       speedometer, clinometer, pedometer, metal_detector, parking_marker, qr_generator), or {@code gadget_stubs}
- *       for all nine</li>
+ *       for the five still unbuilt (P090 built compass, sound_meter, clinometer and metal_detector)</li>
  * </ul>
  *
  * <p>Read once per process from the APK (tiny file); any thread.</p>
@@ -71,15 +71,19 @@ public final class LaunchGate {
     public static final String[] GADGETS = {"compass", "sound_meter", "sensor_dashboard", "speedometer", "clinometer",
             "pedometer", "metal_detector", "parking_marker", "qr_generator"};
 
-    /** True when this gadget's row is on the launch list (by its own key or by {@code gadget_stubs} for all nine). */
+    /**
+     * True when this gadget's row is hidden: a still-unbuilt stub, or listed by its own key. {@code gadget_stubs}
+     * covers only the stubs, so the four built gadgets (P090) never hide behind it.
+     */
     public static boolean gadgetHidden(@NonNull Context c, @NonNull String gadget) {
-        return LaunchList.hiddenGadget(gadget) || hidden(c, "gadget_" + gadget) || hidden(c, "gadget_stubs");
+        return LaunchList.hiddenGadget(gadget) || hidden(c, "gadget_" + gadget)
+                || (hidden(c, "gadget_stubs") && LaunchList.isStub(gadget));
     }
 
     /**
      * Hides the rows of listed gadgets under {@code root}, found by their layout ids ({@code group_mini_<id>} in the
      * classic Settings, {@code row_mini_app_<id>} in Capture's side menu). The rows stay in the layout; only their
-     * visibility changes. The nine stub gadgets are always hidden ({@link LaunchList#GADGET_STUBS}).
+     * visibility changes. The unbuilt stub gadgets are always hidden ({@link LaunchList#GADGET_STUBS}).
      */
     public static void hideGadgetRows(@NonNull android.view.View root) {
         Context c = root.getContext();

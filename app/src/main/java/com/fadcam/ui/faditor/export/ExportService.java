@@ -119,6 +119,12 @@ public class ExportService extends Service {
      */
     public static final String EXTRA_RANGE_START_MS = "range_start_ms";
     public static final String EXTRA_RANGE_END_MS = "range_end_ms";
+    /**
+     * W1-P020 stems: String, which part of the mix this audio-only job keeps (a sound lane's id,
+     * or {@link StemPlan#FILM}); long, the whole-timeline length every stem is padded to.
+     */
+    public static final String EXTRA_STEM_KEY = "stem_key";
+    public static final String EXTRA_STEM_LENGTH_MS = "stem_length_ms";
 
     /**
      * Cross-process "is an export running?" truth: the ongoing foreground-progress
@@ -432,7 +438,9 @@ public class ExportService extends Service {
                     intent.getStringExtra(EXTRA_OUTPUT_FILE_NAME),
                     intent.getBooleanExtra(EXTRA_DEBUG_LANE_COMPOSITOR, false),
                     intent.getBooleanExtra(EXTRA_DEBUG_PROJECT_LANE_ORDER, false),
-                    intent.getLongArrayExtra(EXTRA_DEBUG_LANE_SAMPLE_US));
+                    intent.getLongArrayExtra(EXTRA_DEBUG_LANE_SAMPLE_US),
+                    intent.getStringExtra(EXTRA_STEM_KEY),
+                    intent.getLongExtra(EXTRA_STEM_LENGTH_MS, 0L));
         }
 
         return START_NOT_STICKY;
@@ -492,11 +500,11 @@ public class ExportService extends Service {
     // ── Export execution ─────────────────────────────────────────────
 
     private void startExportInternal(@Nullable String snapshotPath, boolean audioOnly) {
-        startExportInternal(snapshotPath, audioOnly, null, null, false, null, null, false, false, null);
+        startExportInternal(snapshotPath, audioOnly, null, null, false, null, null, false, false, null, null, 0L);
     }
 
     private void startExportInternal(@Nullable String snapshotPath, boolean audioOnly, @Nullable String loudnessTargetName) {
-        startExportInternal(snapshotPath, audioOnly, loudnessTargetName, null, false, null, null, false, false, null);
+        startExportInternal(snapshotPath, audioOnly, loudnessTargetName, null, false, null, null, false, false, null, null, 0L);
     }
 
     private void startExportInternal(@Nullable String snapshotPath, boolean audioOnly,
@@ -504,7 +512,8 @@ public class ExportService extends Service {
                                      @Nullable Long frameTimeMs, boolean frameJpeg,
                                      @Nullable long[] range,
                                      @Nullable String outputFileName, boolean debugLaneCompositor, boolean debugProjectLaneOrder,
-                                     @Nullable long[] debugLaneSampleUs) {
+                                     @Nullable long[] debugLaneSampleUs,
+                                     @Nullable String stemKey, long stemLengthMs) {
         // EDIT-SAFETY + OOP handoff in one move: the Activity serialized the project to a
         // file at export-tap time (an edit-immune deep snapshot — the same round-trip every
         // app-restart export already survives) and passed the path here. Reading it is the
@@ -553,6 +562,13 @@ public class ExportService extends Service {
         // own requested name through ExportManager.generateOutputPath().
         if (outputFileName != null && !outputFileName.trim().isEmpty()) {
             project.getExportSettings().setOutputFileName(outputFileName);
+        }
+        // W1-P020: a stem job keeps one part of the mix. Clean Audio reshapes the whole file, so a
+        // stem leaves it off (the editor sends no loudness target for the same reason): the stems
+        // must add back up to the mix.
+        if (stemKey != null && audioOnly) {
+            project.getExportSettings().setStem(stemKey, stemLengthMs);
+            project.getExportSettings().setCleanAudio(false);
         }
         FLog.d(TAG, "Export snapshot loaded from " + snapshotPath
                 + " — concurrent edits cannot affect this export");

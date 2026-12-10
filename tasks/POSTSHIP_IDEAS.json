@@ -13,7 +13,8 @@
   "title": "Lecture mode",
   "detail": "A mode built for recording and editing talks and lessons.",
   "size": 8,
-  "source": "tasks/ROADMAP.md After launch; tasks/jobs/BOT-4_joybot_reach.md (after launch)"
+  "source": "tasks/ROADMAP.md After launch; tasks/jobs/BOT-4_joybot_reach.md (after launch)",
+  "status": "done"
  },
  {
   "id": "P003",
@@ -31,7 +32,8 @@
   "title": "Live-performance polish",
   "detail": "Smoother, more reliable live performing of characters and effects while recording.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch"
+  "source": "tasks/ROADMAP.md After launch",
+  "status": "underway"
  },
  {
   "id": "P005",
@@ -89,7 +91,8 @@
   "title": "Bend video and puppets on video",
   "detail": "Bend, mesh-warp and pin puppets on picture-in-picture video, text and the main video track.",
   "size": 13,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S13; tasks/STATE.md section 2 (Bend VIDEO, Mesh bend 🔵); tasks/audits/launch_triage_20261114.md STU-G6, AN-18"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S13; tasks/STATE.md section 2 (Bend VIDEO, Mesh bend 🔵); tasks/audits/launch_triage_20261114.md STU-G6, AN-18",
+  "status": "underway"
  },
  {
   "id": "P011",
@@ -97,7 +100,8 @@
   "title": "Move-in-time scrubber for every object",
   "detail": "Slide sprites, sounds and picture-in-picture clips through time with the same scrubber text already has.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S3; tasks/SPEC_OBJECT_TIME_SCRUBBER.md; tasks/audits/launch_triage_20261114.md STU-F5"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S3; tasks/SPEC_OBJECT_TIME_SCRUBBER.md; tasks/audits/launch_triage_20261114.md STU-F5",
+  "status": "underway"
  },
  {
   "id": "P012",
@@ -155,7 +159,8 @@
   "title": "Save as preset, everywhere",
   "detail": "Every tool can save your settings as a preset you can reuse.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S22; tasks/audits/launch_triage_20261114.md STU-G8"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S22; tasks/audits/launch_triage_20261114.md STU-G8",
+  "status": "done"
  },
  {
   "id": "P018",
@@ -323,7 +328,8 @@
   "title": "Thick paint picks up colour underneath",
   "detail": "A thick-paint brush drags bits of the colour below along with it, like a real brush.",
   "size": 5,
-  "source": "tasks/joybrush/LEAD_PLAN_20261016.md (RGBA 02 thickpaint note)"
+  "source": "tasks/joybrush/LEAD_PLAN_20261016.md (RGBA 02 thickpaint note)",
+  "status": "underway (JB paint engine, 12-09)"
  },
  {
   "id": "P035",
@@ -331,7 +337,8 @@
   "title": "Water that runs down over strokes (option)",
   "detail": "A per-brush 'keeps its water' switch so a brush slowly dries out over several strokes.",
   "size": 5,
-  "source": "tasks/jobs/WATER-CARRY_brush_water_between_strokes.md (parked); tasks/ROADMAP.md After launch"
+  "source": "tasks/jobs/WATER-CARRY_brush_water_between_strokes.md (parked); tasks/ROADMAP.md After launch",
+  "status": "underway (JB paint engine, 12-09)"
  },
  {
   "id": "P036",
@@ -339,7 +346,8 @@
   "title": "Brushes, papers and palettes from packs",
   "detail": "JoyBrush gets a shelf that reads brushes, papers and palettes from installed Joy packs.",
   "size": 5,
-  "source": "tasks/jobs/PACK-1_joypacks.md (not decided here); tasks/audits/launch_triage_20261114.md TX-13, JBX-48"
+  "source": "tasks/jobs/PACK-1_joypacks.md (not decided here); tasks/audits/launch_triage_20261114.md TX-13, JBX-48",
+  "status": "done"
  },
  {
   "id": "P037",
@@ -428,7 +436,7 @@
   "size": 5,
   "source": "tasks/jobs/TEXT-1_textlab.md (owner's wish list)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P046",
@@ -487,7 +495,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.5 A7 (MobileSAM); tasks/audits/launch_triage_20261114.md AN-19",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P052",
@@ -533,7 +541,8 @@
   "title": "Bring old avatars into the new room",
   "detail": "Open characters made in the old Avatar screen in the new Avatar Studio. Partly built already (cloud job 23, 12-03): a classic character is copied once into the Joy Creator folder as a character file (resting picture per part, back first) and the classic one is never touched. What a pick would still add: carry the poses and pins over, and list project characters in the room's Menu.",
   "size": 3,
-  "source": "tasks/avatar/AVA_PORT_MAP.md (a later job)"
+  "source": "tasks/avatar/AVA_PORT_MAP.md (a later job)",
+  "status": "done"
  },
  {
   "id": "P057",
@@ -611,7 +620,8 @@
   "title": "Joybot the brush maker",
   "detail": "Joybot builds new JoyBrush brushes and tunes yours like a pro, trying each one before handing it over.",
   "size": 13,
-  "source": "tasks/ROADMAP.md After launch (owner 11-11); tasks/audits/launch_triage_20261114.md JBX-52, BOT-A36"
+  "source": "tasks/ROADMAP.md After launch (owner 11-11); tasks/audits/launch_triage_20261114.md JBX-52, BOT-A36",
+  "status": "done"
  },
  {
   "id": "P065",
@@ -621,7 +631,7 @@
   "size": 5,
   "source": "tasks/ROADMAP.md After launch; tasks/SPEC_20260910_SEMANTIC_CELLS.md",
   "wave": 1,
-  "status": "moved"
+  "status": "done"
  },
  {
   "id": "P066",
@@ -637,7 +647,9 @@
   "title": "Buttons to open other AI apps",
   "detail": "One-tap buttons for ChatGPT, Gemini, Claude, OpenArt, Copilot or your own, app first, browser second.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.8 B-2; tasks/audits/launch_triage_20261114.md BOT-A34"
+  "source": "tasks/FUTURE_PLANS.md 1.8 B-2; tasks/audits/launch_triage_20261114.md BOT-A34",
+  "wave": 1,
+  "status": "done"
  },
  {
   "id": "P068",
@@ -645,7 +657,9 @@
   "title": "Ready-made prompts for other AI apps",
   "detail": "Before opening an outside AI app, a prompt with your words plus size and 'no watermark' is copied for you.",
   "size": 2,
-  "source": "tasks/FUTURE_PLANS.md 1.8 B-3; tasks/audits/launch_triage_20261114.md BOT-A34"
+  "source": "tasks/FUTURE_PLANS.md 1.8 B-3; tasks/audits/launch_triage_20261114.md BOT-A34",
+  "wave": 1,
+  "status": "done"
  },
  {
   "id": "P069",
@@ -661,7 +675,8 @@
   "title": "Chat history kept with each project",
   "detail": "Joybot remembers your chat per project (try first: useful or clutter?).",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.8 B-5; tasks/audits/launch_triage_20261114.md BOT-A15"
+  "source": "tasks/FUTURE_PLANS.md 1.8 B-5; tasks/audits/launch_triage_20261114.md BOT-A15",
+  "status": "done"
  },
  {
   "id": "P071",
@@ -671,7 +686,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.8 B-6; tasks/audits/launch_triage_20261114.md BOT-A35",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P072",
@@ -681,7 +696,7 @@
   "size": 2,
   "source": "tasks/audits/launch_triage_20261114.md BOT-A35",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P073",
@@ -689,7 +704,8 @@
   "title": "Voiceovers from text and your cloned voice",
   "detail": "Type words and get a spoken voiceover, optionally in your own voice.",
   "size": 8,
-  "source": "tasks/FUTURE_PLANS.md 1.8 B-7; tasks/STATE.md section 10; tasks/audits/launch_triage_20261114.md BOT-A36"
+  "source": "tasks/FUTURE_PLANS.md 1.8 B-7; tasks/STATE.md section 10; tasks/audits/launch_triage_20261114.md BOT-A36",
+  "status": "underway"
  },
  {
   "id": "P074",
@@ -697,7 +713,8 @@
   "title": "Joybot in other languages",
   "detail": "Joybot's replies and tips in languages other than English.",
   "size": 5,
-  "source": "tasks/jobs/TEXT-1_textlab.md (Joybot is English-only for now)"
+  "source": "tasks/jobs/TEXT-1_textlab.md (Joybot is English-only for now)",
+  "status": "underway"
  },
  {
   "id": "P075",
@@ -725,6 +742,7 @@
  },
  {
   "id": "P078",
+  "status": "done",
   "wing": "Lobby & first run",
   "title": "Search everything",
   "detail": "Swipe down to find any room, setting, project, recording or action, offline.",
@@ -733,6 +751,7 @@
  },
  {
   "id": "P079",
+  "status": "done",
   "wing": "Lobby & first run",
   "title": "Live strip for long jobs",
   "detail": "One strip shows recording, export, AI and transcribing progress, even after you leave the editor.",
@@ -745,7 +764,8 @@
   "title": "Hold a word to fan out choices",
   "detail": "Hold a lobby word or tile and its choices arc out under your thumb.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.4 L3; tasks/NAV_SPEC.md P4; tasks/audits/launch_triage_20261114.md SHELL-21"
+  "source": "tasks/FUTURE_PLANS.md 1.4 L3; tasks/NAV_SPEC.md P4; tasks/audits/launch_triage_20261114.md SHELL-21",
+  "status": "done"
  },
  {
   "id": "P081",
@@ -753,7 +773,8 @@
   "title": "Example project to download",
   "detail": "The launch video's own project offered as a downloadable example to learn from.",
   "size": 2,
-  "source": "tasks/show/SIZZLE_STORYBOARD.md (after the project format is frozen)"
+  "source": "tasks/show/SIZZLE_STORYBOARD.md (after the project format is frozen)",
+  "status": "underway"
  },
  {
   "id": "P082",
@@ -763,10 +784,11 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.3 F-3; tasks/DESIGN_JOY_CREATOR.md",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P083",
+  "status": "done",
   "wing": "Library & files",
   "title": "Free up space",
   "detail": "See each project's size and reclaim space from the list.",
@@ -779,7 +801,8 @@
   "title": "Presets and settings in your folder, with version history",
   "detail": "Your presets and settings live in the Joy Creator folder, and you can go back to earlier versions of your work.",
   "size": 8,
-  "source": "tasks/jobs/FILE-1_folder_leftovers.md (Later, owner's list); tasks/audits/launch_triage_20261114.md SHELL-32"
+  "source": "tasks/jobs/FILE-1_folder_leftovers.md (Later, owner's list); tasks/audits/launch_triage_20261114.md SHELL-32",
+  "status": "done"
  },
  {
   "id": "P085",
@@ -789,7 +812,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.3 F-2",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P086",
@@ -799,7 +822,7 @@
   "size": 3,
   "source": "tasks/audits/work_loss_20261110.md VL3 (parked)",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P087",
@@ -831,7 +854,8 @@
   "title": "Little gadgets: compass, sound meter, level",
   "detail": "Nine 'coming soon' gadgets: finish them or cut them (your call).",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.1 C2 and 2.12 D-2; tasks/NAV_SPEC.md D2"
+  "source": "tasks/FUTURE_PLANS.md 1.1 C2 and 2.12 D-2; tasks/NAV_SPEC.md D2",
+  "status": "done"
  },
  {
   "id": "P091",
@@ -841,7 +865,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.1 C3; tasks/INBOX.md 09-24",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P092",
@@ -851,7 +875,7 @@
   "size": 5,
   "source": "tasks/ROADMAP.md After launch; tasks/jobs/PACK-1_joypacks.md (after launch)",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P093",
@@ -867,7 +891,8 @@
   "title": "Theme packs",
   "detail": "Packs that change the app's colours and look.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch (pack manager, theme packs)"
+  "source": "tasks/ROADMAP.md After launch (pack manager, theme packs)",
+  "status": "done"
  },
  {
   "id": "P095",
@@ -875,7 +900,8 @@
   "title": "Template gallery",
   "detail": "Ready-made project templates to start from.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch; tasks/STATE.md section 10"
+  "source": "tasks/ROADMAP.md After launch; tasks/STATE.md section 10",
+  "status": "done"
  },
  {
   "id": "P096",
@@ -923,7 +949,8 @@
   "title": "Fewer themes",
   "detail": "Cut the nine old themes down to Joy Creator plus one dark alternative.",
   "size": 2,
-  "source": "tasks/FUTURE_PLANS.md 1.11 O2 and 2.12 D-3; tasks/audits/launch_triage_20261114.md L36"
+  "source": "tasks/FUTURE_PLANS.md 1.11 O2 and 2.12 D-3; tasks/audits/launch_triage_20261114.md L36",
+  "status": "done"
  },
  {
   "id": "P102",
@@ -975,7 +1002,9 @@
   "title": "Automatic tests for Studio",
   "detail": "Studio gets automatic tests that run on every change, like JoyBrush has.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch, Restored 10-28; tasks/audits/launch_triage_20261114.md L21"
+  "source": "tasks/ROADMAP.md After launch, Restored 10-28; tasks/audits/launch_triage_20261114.md L21",
+  "wave": 1,
+  "status": "done"
  },
  {
   "id": "P108",
@@ -983,7 +1012,8 @@
   "title": "Find my work by describing it",
   "detail": "Ask Joybot \"the 50-minute video about security from a while back\" or \"my last five projects\": he searches names, dates and transcripts, shows ranked thumbnails in the chat, and a tap opens one or Take me there flies you to it in the Library. Grows from \"Search everything\".",
   "size": 8,
-  "source": "Owner ideas 12-05 (sent 12-09)"
+  "source": "Owner ideas 12-05 (sent 12-09)",
+  "status": "underway"
  },
  {
   "id": "P109",

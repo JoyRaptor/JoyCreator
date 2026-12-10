@@ -30,3 +30,9 @@ method is **not** on `joy-creator` (checked 10-27).
 
 Added a text layer in the sandbox project "S3 undo check", pressed Done, then Undo: the toast said "Undid: Add text overlay", the layer left the timeline, the text left the preview at once, and Redo became available (undo 0 / redo 1). Phone 28.5 C at the end, no throttling seen. Not covered: the owner's exact Joybot title-slide case (needs an AI key and Wi-Fi), and ordinary undos such as volume or text colour.
 0b39ba0b7
+
+## 12-10: proven on the emulator
+
+- The fix was already in (77d27970c refresh after every undo/redo; 1a7a8637e playhead after a shortening redo). New emulator test `motion/emu/StudioUndoPreviewTest` (`tests=undo` on the stu7 motion emulator workflow): Joybot title slide undo takes it off the preview and redo brings it back; a volume or text colour undo/redo leaves the playhead at 2500 ms.
+- Runs: honest 48495199832 and 48512442851 pass. Fail-first: old `updateCurrentTimeDisplay(0)` fails 48498769621 (playhead 1900, expected 2500); refresh removed fails 48512453434 ("after Undo the slide has left the preview").
+- Not covered: undo while playing, the real Joybot render. Owed after the rush: Note 9 look (STU-2a).

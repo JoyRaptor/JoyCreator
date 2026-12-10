@@ -93,6 +93,8 @@ public final class PackFolders {
             case "vis-element":   // W1-P038: a VisLab element (type entry + shader); it is never copied out
             case "grade":
             case "caption-style":
+            case "template":      // P095: a project template; read in place, never copied out
+            case "theme":         // P094: an app theme; read in place, never copied out
                 return FileKind.LOOK;
             case "brush":
                 return FileKind.BRUSH;

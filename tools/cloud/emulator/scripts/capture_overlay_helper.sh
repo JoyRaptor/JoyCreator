@@ -24,6 +24,9 @@ adb shell am start -n "$PKG/com.fadcam.MainActivity" --ei navigate_to_tab 0 >/de
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 # Start the helper the way the app does (a foreground service start); a rooted shell may start the non-exported service.
 adb shell am start-foreground-service -n "$PKG/com.fadcam.fadrec.ui.AnnotationService" >/dev/null 2>&1; settle 8
+shot helper_arrow
+# The helper starts as an arrow on the right edge (60% down); a tap opens the bar.
+adb shell input tap 1064 1155; settle 3
 shot helper_idle
 dump helper_idle
 if has helper_idle "btnRecordingCollapsed"; then say "PASS the helper bar shows its start tile"; else say "FAIL no helper start tile (helper_idle.png; the overlay did not show or the screen reader cannot see it)"; fi
@@ -52,7 +55,7 @@ dump bubble
 tap_id bubble "webcamCard" >/dev/null 2>&1; settle 2
 shot bubble_controls
 dump bubble_controls
-if has bubble_controls "Front"; then say "PASS the bubble shows the shared camera icons (Front)"; else say "FAIL no shared camera icons on the bubble (bubble_controls.png)"; fi
+if has bubble_controls "=Front lens"; then say "PASS the bubble shows the shared camera icons (Front lens)"; else say "FAIL no shared camera icons on the bubble (bubble_controls.png)"; fi
 if has bubble_controls "btnWebcamLens"; then say "FAIL the old lens-number button is still there"; else say "PASS the old lens-number button is gone"; fi
 if adb logcat -d 2>/dev/null | grep -A2 "FATAL EXCEPTION" | grep -q "$PKG"; then say "FAIL a crash (logcat)"; else say "PASS no crash"; fi
 adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW deny

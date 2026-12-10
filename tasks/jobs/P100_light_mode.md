@@ -1,6 +1,13 @@
 # P100: Light mode, everywhere, as a setting (dark stays the default)
 
-**Milestone:** M1 (wave 1)  ·  **State:** 🔨 card written, tokens next  ·  **Owner:** room-sweep worker (Claude Opus 5.5, side session of the 12-09 orchestrator)  ·  **Checked:** 2026-12-10 against `9828af00b`
+**Milestone:** M1 (wave 1)  ·  **State:** ⏸ parked by owner 12-10: after everything else  ·  **Owner:** open  ·  **Checked:** 2026-12-10 against `9828af00b`
+
+> **Parked by the owner, 12-10:** "way less important than getting everything else done." Build it last, after every other row.
+> A start exists, unlanded, on branch `claude/p100-light`: step 1 (317abddd1, the palette set at start from a Dark set equal to
+> today's and a Light set; `StudioPaletteTest` 178/178) and step 2 (fb401c4a3, the Settings row and the asked restart). Rebase it
+> when the job resumes; the emulator script `light_mode.sh` is already on joy-creator. Also found: `res/values-night/colors.xml`
+> still holds 9 old FadCam colours that show only when the phone itself is dark (pure red stop, #4CAF50 start), so today's dark
+> look differs by phone setting; settle it when this resumes (or sooner, as a small separate fix).
 
 ## Why it matters (for the user)
 Some people (and some rooms, in daylight) want a light app. The owner chose a full light look as one setting, with the house rule

@@ -133,6 +133,27 @@ public final class ObjectDrawer extends LinearLayout {
         @NonNull String pillLabel() { return tabLabel != null ? tabLabel : title; }
 
         /**
+         * AUD-1: the same tab with {@code footer} drawn under its content (the Move tab's "Sound
+         * late on this phone?" link). The content's live-refresh tag is carried to the new root.
+         */
+        @NonNull
+        public Tab withFooter(@NonNull ContentBuilder footer) {
+            final ContentBuilder body = content;
+            Tab t = new Tab(title, tabLabel, iconRes, ctx -> {
+                View inner = body.build(ctx);
+                LinearLayout col = new LinearLayout(ctx);
+                col.setOrientation(LinearLayout.VERTICAL);
+                col.addView(inner);
+                col.addView(footer.build(ctx));
+                Object refresh = inner.getTag(com.fadcam.R.id.faditor_tag_row_refresh);
+                if (refresh != null) col.setTag(com.fadcam.R.id.faditor_tag_row_refresh, refresh);
+                return col;
+            });
+            t.floor = floor;
+            return t;
+        }
+
+        /**
          * Open this tab showing only its first {@code rows} top-level rows, with MORE on the
          * grip for the rest (0 = the drawer's normal height). The text tab uses 2: its font
          * and style toolbar and the trim line are touched constantly, the rest is set once

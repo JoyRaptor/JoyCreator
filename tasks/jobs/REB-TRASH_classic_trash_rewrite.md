@@ -1,6 +1,6 @@
 # REB-TRASH: Rewrite the classic Trash behind Recently deleted
 
-**Milestone:** M3  ·  **State:** ⬜  ·  **Owner:** open  ·  **Checked:** 2026-12-09 against `777579f8f`
+**Milestone:** M3  ·  **State:** 🟡 rewrite landed 12-10 (emulator 14/14, Note 9 owed)  ·  **Owner:** open  ·  **Checked:** 2026-12-09 against `777579f8f`
 
 ## Why it matters (for the user)
 Deleted recordings sit in FadCam's Trash (`utils/TrashManager.java`, about 3,500 lines with its screen). Recently
@@ -11,7 +11,7 @@ meant to keep.
 - [ ] A parity check: everything the classic Trash screen does (list, restore, restore to Downloads, delete for good,
       auto-empty after N days) is in Recently deleted, phone-proven.
 - [ ] The hidden doors (long-press on the Lobby logo, the Classic row) open Recently deleted only.
-- [ ] `TrashManager` rewritten small with the same files on disk: a JVM test proves old trash folders and their
+- [x] `TrashManager` rewritten small with the same files on disk (12-10, see below): a JVM test proves old trash folders and their
       index still restore after the rewrite, and that nothing is deleted early.
 - [ ] Owner answer FR1-h for the classic Trash screen; then it is removed.
 - [ ] STATE.md Recently deleted row updated.
@@ -24,7 +24,25 @@ meant to keep.
 ## What is left
 - [x] Parity list (12-09, below).
 - [ ] Gaps built: auto-empty now also runs at app start, at most every 6 h, through the same two calls the screens make (`ui/trash/TrashSweep.java`, 12-09, compiled; phone check owed). Card meta shows each file's size again (TrashText.meta, 12-09). Still: Evidence chip, DELETE-typed confirm (owner call), Home stats after restore.
-- [ ] Rewrite with the restore-old-trash test first (break test must fail first).
+- [x] Rewrite with the restore-old-trash test first (12-10, below).
+
+## 12-10 rewrite landed (room-sweep worker)
+- `utils/TrashStore.java` (pure Java, no Android): the list file, its `.tmp`/`.bak` siblings, the expiry rule, moves.
+  `utils/TrashManager.java` is now ~300 lines over it, with **every public call and its behaviour unchanged** (the player's
+  Undo restores right after a move: kept, asked by free1-screens). Same folders, same six saved names, same rule
+  (`now - dateTrashed > minutes`; 0 = at once, -1 = never, default 30 days).
+- Crash-safe moves: a copy goes to a temp name and is renamed only when whole; the original is removed after the list is
+  saved, so a kill at any point leaves the original or the whole copy, never a half file and never nothing.
+- **Old code kept selectable** until the Note 9 pass: Recently deleted › Options › "Use the old Trash code"
+  (`TrashManagerClassic.java`, the 12-09 code verbatim; pref `trash_engine`).
+- Proof: `TrashStoreTest` 48/48 (fail-first against the planted faults: old trash restores intact, nothing deleted early, a
+  crash mid-move loses nothing, old items show after upgrade; in `run-studio-all.sh` as `trashstore`); cloud Studio 336/0.
+  Emulator `trash_store.sh` (seeds an old-format list + files, opens Library › Recently deleted): old code run 48636350133
+  and the rewrite run 48640456599 both **14/14**: 1-2 day items listed, the 40-day item expired (row and file gone),
+  younger rows and files kept, restore puts `old_rec.mp4` in Downloads/Joy Creator byte-for-byte, its row and Trash file
+  go, the other item stays, the list keeps its `.bak`.
+- Owed after the rush: a Note 9 pass (a real recording deleted, restored, and an old Trash after installing over it);
+  then drop `TrashManagerClassic` and the option.
 
 ## Files and traps
 - Work-loss risk: never change the on-disk layout without a migration test (SAFE-1).

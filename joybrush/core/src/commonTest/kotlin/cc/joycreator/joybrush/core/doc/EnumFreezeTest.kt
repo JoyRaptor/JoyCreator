@@ -117,8 +117,10 @@ class EnumFreezeTest {
         // 10 is the replayable line-watercolour engine, not the media-watercolour engine.
         // 11 is the pencil's edge blend and build-up (`media.stick.blend`, `.build`; the owner, 2026-10-14).
         // 12 adds explicit Unibrush rotation; absent fields retain the legacy hybrid.
-        assertEquals(18, BRUSH_VERSION)
-        assertEquals(cc.joycreator.joybrush.core.brush.VERSION_STABILIZER, BRUSH_VERSION, "the newest version is the one this row added")
+        // 19 adds the opt-in `connect` section (connected lines).
+        assertEquals(19, BRUSH_VERSION)
+        assertEquals(cc.joycreator.joybrush.core.brush.VERSION_CONNECT, BRUSH_VERSION, "the newest version is the one this row added")
+        assertTrue(cc.joycreator.joybrush.core.brush.VERSION_STABILIZER < cc.joycreator.joybrush.core.brush.VERSION_CONNECT)
         assertTrue(VERSION_COLOR_DYNAMICS < cc.joycreator.joybrush.core.brush.VERSION_SAMPLED_TIPS)
         assertTrue(cc.joycreator.joybrush.core.brush.VERSION_SAMPLED_TIPS < cc.joycreator.joybrush.core.brush.VERSION_DUAL_TIP)
         assertTrue(cc.joycreator.joybrush.core.brush.VERSION_DUAL_TIP < cc.joycreator.joybrush.core.brush.VERSION_STABILIZER)

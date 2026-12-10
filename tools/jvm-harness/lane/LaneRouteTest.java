@@ -38,7 +38,8 @@ public final class LaneRouteTest {
         spedPipIsOrderedInBoth();
         pipPicturesKeepTheirSpeed();
         twoPipsAreOrderedInBoth();
-        agree("a non-plain title", outlinedTitle(), 1);
+        letterTitleIsOrderedInBoth();
+        agree("a fading title", fadingTitle(), 1);
         agree("a sequence atlas", sequenceAtlas(), 1);
         transitionElsewhereIsOrderedInBoth();
         transitionPieceFallsBackInBoth();
@@ -162,7 +163,7 @@ public final class LaneRouteTest {
     }
 
     static void previewGateIsTheSharedPlanRule() {
-        for (Fixture f : List.of(base(), twoPips(), outlinedTitle(), sequenceAtlas())) {
+        for (Fixture f : List.of(base(), twoPips(), letterTitle(), fadingTitle(), sequenceAtlas())) {
             LanePlan plan = LanePlan.of(f.timeline);
             check(plan.supportsOrderedPreview(true, f.sheets)
                             == (LaneRoute.planFallback(plan, true, f.sheets) == null),
@@ -234,11 +235,28 @@ public final class LaneRouteTest {
         return f;
     }
 
-    static Fixture outlinedTitle() {
+    /** An outline, glow or shadow draws in true order since STU-7g (12-09), a letter animation since 12-10. */
+    static Fixture letterTitle() {
         Fixture f = base();
-        // An outline, glow or shadow draws in true order since STU-7g (12-09); a per-letter animation still does not.
         f.timeline.getTextOverlays().get(0).setTextAnimPreset("NEON_FLICKER");
         return f;
+    }
+
+    /** A title with a fade-in still keeps the old order. */
+    static Fixture fadingTitle() {
+        Fixture f = base();
+        f.timeline.getTextOverlays().get(0).setImageFadeInMs(300);
+        return f;
+    }
+
+    /**
+     * STU-7g (12-10): a title with a letter animation draws in true order in both hosts (emulator:
+     * MotionOrderParityTest's letter-title case). Negative control {@code --refuse-letter-titles}.
+     */
+    static void letterTitleIsOrderedInBoth() {
+        Fixture f = letterTitle();
+        check(preview(f, 1) == null, "a letter-animated title: preview ordered, got " + preview(f, 1));
+        check(export(f, 1) == null, "a letter-animated title: export ordered, got " + export(f, 1));
     }
 
     static Fixture sequenceAtlas() {
@@ -282,6 +300,11 @@ public final class LaneRouteTest {
         if ((mutant.equals("--refuse-two-pips") || mutant.equals("--export-takes-stacked-pips")) && reason == null
                 && plan.entries().stream().filter(e -> e.kind == LanePlan.Kind.PIP).count() > 1) {
             return "PiP stacked";
+        }
+        if (mutant.equals("--refuse-letter-titles") && reason == null && plan.entries().stream()
+                .anyMatch(e -> e.kind == LanePlan.Kind.TEXT && com.fadcam.ui.faditor.transcript.CaptionAnimator.parsePreset(e.item.getTextOverlay().getTextAnimPreset())
+                        != com.fadcam.ui.faditor.transcript.CaptionAnimator.Preset.NONE)) {
+            return "title letters";   // the rule before 12-10
         }
         return reason;
     }

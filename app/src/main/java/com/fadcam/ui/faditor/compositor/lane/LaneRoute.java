@@ -115,7 +115,9 @@ public final class LaneRoute {
                 return LanePlan.supportsOrderedPicture(entry.item.getTextOverlay()) ? null : "picture " + entry.id;
             case TEXT: {
                 var title = entry.item.getTextOverlay();
-                return title != null && RigidTitleRaster.supportsPlain(title) ? null : "title " + entry.id;
+                // Letter animations too (STU-7g, 12-10): both hosts redraw the raster whenever
+                // RigidTitleRaster.letterFrame moves; MotionOrderParityTest's letter-title case.
+                return title != null && RigidTitleRaster.supportsOrdered(title) ? null : "title " + entry.id;
             }
             case SPRITE: {
                 var sprite = entry.item.getSprite();

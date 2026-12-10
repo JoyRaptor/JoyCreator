@@ -89,7 +89,9 @@ class UnderpaintSheetBench(
             longPressEyedropper = false
             colorArgb = INK
             smallMediaPreview = true
-            previewKeepsThinner = wetOil
+            // A refusal is said on the sheet's stage in words; here it goes to the log, so a stroke that never ran is not silent
+            // (BUI-c, 12-10: the curve was refused at its start and nothing said so).
+            onRefused = { why -> android.util.Log.w(TAG, "refused on the stage ($label / ${patternNow?.name}): $why") }
         }
         root.addView(FrameLayout(activity).apply {
             setBackgroundColor(Color.BLACK)
@@ -117,15 +119,28 @@ class UnderpaintSheetBench(
         val brush = current!!
         stage.preset = brush
         val sheet = BrushPreviewStrokes.sheet(stage.width.toFloat(), stage.height.toFloat())
+        patternNow = p
+        laidAt = android.os.SystemClock.uptimeMillis()
         stage.replaceWithStrokes(sheet.map { it.samples }, sheet.map { null }, ground = p)
         waitSettled(p, 0)
     }
 
-    /** Waits until no stroke, media stroke or running water is left (at most [MAX_WAITS] looks), then copies the stage. */
+    private var patternNow: UnderpaintPatterns.Pattern? = null
+    private var laidAt = 0L
+
+    /**
+     * Waits until no stroke, media stroke or running water is left (at most [MAX_WAITS] looks; the wet oil probe
+     * [WET_MAX_WAITS], as its thinner's water runs for seconds), then copies the stage and logs how long it took.
+     */
     private fun waitSettled(p: UnderpaintPatterns.Pattern, tries: Int) {
         main.postDelayed({
             stage.benchState(readPixels = false) { st, _ ->
-                if (st?.idle != true && tries < MAX_WAITS) waitSettled(p, tries + 1) else shoot(p)
+                if (st?.idle != true && tries < (if (wetOil) WET_MAX_WAITS else MAX_WAITS)) waitSettled(p, tries + 1)
+                else {
+                    android.util.Log.i(TAG, "shot $label / ${p.name}: ${if (st?.idle == true) "idle" else "STILL BUSY"} after " +
+                        "${android.os.SystemClock.uptimeMillis() - laidAt} ms")
+                    shoot(p)
+                }
             }
         }, WAIT_MS)
     }
@@ -179,6 +194,8 @@ class UnderpaintSheetBench(
         private const val INK = 0xFF202020.toInt()
         private const val WAIT_MS = 250L
         private const val MAX_WAITS = 16
+        /** The wet oil probe: up to 30 s (thinned oil's water ran past the 4 s cap on the Z Fold 4, 12-10). */
+        private const val WET_MAX_WAITS = 120
 
         fun wanted(activity: Activity): Boolean =
             activity.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 &&

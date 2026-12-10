@@ -150,17 +150,29 @@ result "the video PiP's drawer opens" "$opened"
 on=0
 for i in 1 2 3 4; do
     if tap_text "=Puppet" >/dev/null 2>&1; then settle 2; on_puppet && { on=1; break; }; fi
+    # The tab pills sit in their own scrolling row, between the name and the header toggles
+    # (Mute/Hide/Lock...). Swipe INSIDE that row only: a swipe that starts on a toggle taps it.
     ROW=$(python3 - /tmp/ui.xml <<'PY'
 import re, sys
 s = open(sys.argv[1], encoding="utf-8", errors="replace").read()
-for d in ("Mask", "Blend", "Move", "Effects", "Puppet"):
-    m = re.search(r'content-desc="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % d, s)
-    if m:
-        print((int(m.group(2)) + int(m.group(4))) // 2); break
+B = r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"'
+tab = None
+for d in ("Mask", "Chroma key", "Effects", "Blend mode", "Transform", "Lanes"):
+    m = re.search(r'content-desc="%s"[^>]*%s' % (re.escape(d), B), s)
+    if m: tab = [int(v) for v in m.groups()]; break
+if tab is None: sys.exit()
+cy = (tab[1] + tab[3]) // 2
+for m in re.finditer(r'class="android.widget.HorizontalScrollView"[^>]*%s' % B, s):
+    x0, y0, x1, y1 = [int(v) for v in m.groups()]
+    if x0 <= tab[0] and tab[2] <= x1 and y0 <= cy <= y1 and x1 - x0 > 60:
+        print(x1 - 12, x0 + 12, cy); break
 PY
 )
-    [ -n "$ROW" ] || break
-    swipe 900 "$ROW" 200 "$ROW" 400; settle 1
+    [ -n "$ROW" ] || { echo "tab row not found"; break; }
+    set -- $ROW
+    echo "scrolling the tab row: $1 -> $2 at y=$3"
+    swipe "$1" "$3" "$2" "$3" 500; settle 1
+    dump
 done
 shot puppet_tab
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60

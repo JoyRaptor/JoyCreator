@@ -54,4 +54,14 @@
     <string name="voice_play_record_more_tip">Record more at the end of this recording</string>
     <string name="voice_play_show">Play back</string>
     <string name="voice_play_show_tip">Back to playing this recording</string>
+    <!-- step 6: the guarded overwrite ("Record from here") -->
+    <string name="voice_here">Record from here</string>
+    <string name="voice_here_tip">Record over the sound from where it is playing (asks first; one Undo brings it back)</string>
+    <string name="voice_here_mark_tip">Record over from the bookmark at %1$s (asks first; one Undo brings it back)</string>
+    <string name="voice_over_title">Record over from %1$s?</string>
+    <string name="voice_over_body">Recording over %1$s onward replaces up to %2$s of sound, as much as you record. One Undo brings it back.</string>
+    <string name="voice_over_yes">Record over</string>
+    <string name="voice_over_late">That waited too long, so nothing was replaced. Tap Record from here again.</string>
+    <string name="voice_over_label">Recording over from %1$s</string>
+    <string name="voice_adding_label">Adding to the end</string>
 </resources>

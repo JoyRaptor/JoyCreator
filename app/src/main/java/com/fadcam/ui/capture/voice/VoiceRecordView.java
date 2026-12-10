@@ -27,7 +27,9 @@ import com.fadcam.ui.faditor.Studio;
 /**
  * The voice recorder's recording view (REB-CAM step 4): the big elapsed time with the whole
  * take under it, the turning reels with the chosen visualizer in front, the bookmark strip, and
- * Bookmark, Record/Pause and Stop. Undo and the look pill sit on top. It only shows and asks;
+ * Bookmark, Record/Pause and Stop. Undo and the look pill sit on top. While a take runs a line
+ * under the time says where it goes: "Adding to the end" (red, the default) or, after "Record from
+ * here", "Recording over from 0:04" in the careful amber, with the time in amber too. It only shows and asks;
  * {@link VoiceEngine} records, so the recording carries on when this view goes away.
  */
 public final class VoiceRecordView extends LinearLayout implements VoiceEngine.Listener {
@@ -36,7 +38,7 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
     private static final long MIC_ASK_WINDOW_MS = 60_000;
 
     private final VoiceEngine engine;
-    private final TextView lookPill, newPill, playPill, clock, total;
+    private final TextView lookPill, newPill, playPill, clock, total, mode;
     private final ImageButton undo, bookmark, stop;
     private final RecordButton record;
     private final VoiceReelView reels;
@@ -106,6 +108,15 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
         total.setGravity(Gravity.CENTER);
         total.setTextColor(Studio.INK_DIM);
         addView(total, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // appending or recording over: says which while a take is open
+        mode = new TextView(c);
+        mode.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        mode.setFontFeatureSettings("tnum");
+        mode.setGravity(Gravity.CENTER);
+        LayoutParams mp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mp.gravity = Gravity.CENTER_HORIZONTAL;
+        mp.topMargin = VoiceUi.dp(c, 4);
+        addView(mode, mp);
 
         // the stage: reels behind, the visualizer in front
         FrameLayout stage = new FrameLayout(c);
@@ -257,7 +268,15 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
         undo.setAlpha(engine.canUndo() ? 1f : 0.4f);
         newPill.setVisibility(!active && r != null && r.lengthMs() > 0 ? VISIBLE : GONE);
         playPill.setVisibility(onPlayback != null && !active && r != null && r.lengthMs() > 0 ? VISIBLE : GONE);
-        clock.setTextColor(recording ? Studio.LIVE : Studio.INK);
+        boolean over = engine.isOverwriting();
+        clock.setTextColor(!recording ? Studio.INK : over ? Studio.CAREFUL : Studio.LIVE);
+        mode.setVisibility(active ? VISIBLE : GONE);
+        CharSequence modeWords = over
+                ? getContext().getString(R.string.voice_over_label, VoiceRules.clock(engine.overwriteStartMs()))
+                : getContext().getString(R.string.voice_adding_label);
+        mode.setText(modeWords);
+        mode.setTextColor(over ? Studio.CAREFUL : Studio.LIVE);
+        VoiceUi.label(mode, modeWords);
         reels.setTurning(recording && shown);
         visualizer.setRunning(recording && shown);   // drawn while a take runs; the bars then settle flat
         removeCallbacks(tick);

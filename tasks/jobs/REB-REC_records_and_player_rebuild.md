@@ -128,4 +128,5 @@ under `app/src/main/java/com/fadcam/`. C = classic (Records + its adapter + play
   Library tests 15/15 (the copy test sets every field by reflection and fails if `withDuration` misses one: proven by
   dropping a line). Tab S8 check `45-free1ui1-library-recordings-r2` (also re-runs 43's sort / Select all / Open with,
   whose r1 dump came back empty on the All view because sprite cards loop).
+- Seen on the Tab S8 12-10 (check 45, shot `01b_recordings.png`): the recording card reads "RECORDING · 0:18 · 24d ago". The script's screen dump failed again, so its sort / Select all half did not run (uiautomator never idles in the Library). That card's thumbnail was black, most likely its own frame: it was recorded at 3:02 a.m. (thumbnails come from the video itself).
 - Still to build: watch progress and NEW on cards; batch convert and merge; fix a broken video.

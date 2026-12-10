@@ -63,6 +63,16 @@ public class ChatKeepTest {
         ChatKeep.save(p1, new ArrayList<>(), new ArrayList<>());
         ok(ChatKeep.load(p1).isEmpty(), "clearing the chat clears what is kept", null);
 
+        // the chat uses it: loaded when a project's chat opens empty, kept when it pauses, turns after the fresh prompt
+        String pane = new String(Files.readAllBytes(new File(System.getProperty("chatpane",
+                "app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java")).toPath()), "UTF-8");
+        int onPause = pane.indexOf("public void onPause()");
+        ok(pane.contains("ChatKeep.load(") && pane.contains("messageLog.addAll(kept.shown)"), "opening a project's chat brings its kept chat back", null);
+        ok(onPause >= 0 && pane.indexOf("keepChat();", onPause) > onPause && pane.indexOf("keepChat();", onPause) < pane.indexOf("}", onPause + 40),
+                "leaving the chat keeps it", null);
+        int sys = pane.indexOf("conversationHistory.add(systemMsg);");
+        ok(sys >= 0 && pane.indexOf("conversationHistory.addAll(keptTurns)", sys) > sys, "the remembered turns follow the fresh system prompt", null);
+
         System.out.println(fails == 0 ? "ChatKeepTest: all passed" : "ChatKeepTest: " + fails + " failed");
         System.exit(fails == 0 ? 0 : 1);
     }

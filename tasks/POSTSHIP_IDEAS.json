@@ -347,7 +347,7 @@
   "detail": "JoyBrush gets a shelf that reads brushes, papers and palettes from installed Joy packs.",
   "size": 5,
   "source": "tasks/jobs/PACK-1_joypacks.md (not decided here); tasks/audits/launch_triage_20261114.md TX-13, JBX-48",
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P037",
@@ -676,7 +676,7 @@
   "detail": "Joybot remembers your chat per project (try first: useful or clutter?).",
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.8 B-5; tasks/audits/launch_triage_20261114.md BOT-A15",
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P071",

@@ -287,6 +287,8 @@ public final class ChatPane extends android.content.ContextWrapper {
     private List<JSONObject> conversationHistory = new ArrayList<>();
     /** This screen's conversation ({@link JoybotAgent#conversationKey}). */
     private String chatKey = "";
+    /** P070: the project's remembered turns from its folder, added after the fresh system prompt; then null. */
+    private List<JSONObject> keptTurns;
 
     /** Close the chat: it closes the way it opened (ChatArrival), then its host takes it away. */
     public void finish() {
@@ -341,6 +343,12 @@ public final class ChatPane extends android.content.ContextWrapper {
                 MESSAGE_LOGS.put(chatKey, log);
             }
             messageLog = log;
+        }
+        // P070: a project's chat is kept in its folder, so it is there again after the app restarts.
+        if (projectId != null && messageLog.isEmpty() && conversationHistory.isEmpty()) {
+            ChatKeep.Kept kept = ChatKeep.load(new com.fadcam.ui.faditor.project.ProjectStorage(this).projectFolder(projectId));
+            synchronized (messageLog) { messageLog.addAll(kept.shown); }
+            if (!kept.remembered.isEmpty()) keptTurns = kept.remembered;
         }
 
         AIChatState.chatActive = true;
@@ -1182,6 +1190,21 @@ public final class ChatPane extends android.content.ContextWrapper {
             systemMsg.put("content", sb.toString());
             conversationHistory.add(systemMsg);
         } catch (Exception ignored) { }
+        if (keptTurns != null) {                       // P070: what Joybot remembered of this project, after the new prompt
+            conversationHistory.addAll(keptTurns);
+            keptTurns = null;
+        }
+    }
+
+    /** P070: keeps this project's chat in its folder (off the main thread; the lobby's and rooms' chats are not kept). */
+    private void keepChat() {
+        if (projectId == null) return;
+        final List<String[]> shown;
+        final List<JSONObject> turns;
+        synchronized (messageLog) { shown = new ArrayList<>(messageLog); }
+        synchronized (conversationHistory) { turns = new ArrayList<>(conversationHistory); }
+        final java.io.File dir = new com.fadcam.ui.faditor.project.ProjectStorage(this).projectFolder(projectId);
+        new Thread(() -> ChatKeep.save(dir, shown, turns), "chat-keep").start();
     }
 
     private void showWelcome() {
@@ -4316,6 +4339,7 @@ public final class ChatPane extends android.content.ContextWrapper {
 
     public void onPause() {
         stopDictation();
+        keepChat();
         // Shown, not tapped, and now leaving: one ignore. Two and that idea goes quiet.
         if (isFinishing() && projectId != null && shownBestId != null && !bestTapped) {
             ideaMemory.markIgnored(projectId, shownBestId);

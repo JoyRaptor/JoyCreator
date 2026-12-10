@@ -37,6 +37,17 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
 
     private SharedPreferencesManager sharedPreferencesManager;
 
+    /**
+     * A stored theme's name as the screens show it, in the app's language: the stored id is English and may be one
+     * of the retired themes, so it goes through {@link com.fadcam.ui.theme.ThemeChoices#migrate} first. Settings'
+     * Appearance line uses this too (UI1-g 12-10), so it can never name a theme the app no longer has.
+     */
+    public static String themeLabel(android.content.Context c, String saved) {
+        String id = com.fadcam.ui.theme.ThemeChoices.migrate(saved);
+        if (com.fadcam.ui.theme.ThemeChoices.DARK.equals(id)) return c.getString(R.string.theme_fadednight);
+        return c.getString(R.string.theme_joycreator);
+    }
+
     @Nullable
     @Override
     public View onCreateView(
@@ -88,10 +99,8 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
         row.setOnClickListener(v -> showThemePicker(value));
     }
 
-    /** The theme's name as the screen shows it. */
     private String themeLabel(String id) {
-        if (com.fadcam.ui.theme.ThemeChoices.DARK.equals(id)) return getString(R.string.theme_fadednight);
-        return getString(R.string.theme_joycreator);
+        return themeLabel(requireContext(), id);
     }
 
     private void showThemePicker(TextView value) {

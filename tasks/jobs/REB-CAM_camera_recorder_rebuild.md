@@ -42,3 +42,4 @@ Until it is ours, every fix there fights the fork's code, and the landscape scre
   `services/RecordingService.java`, `opengl/GLRecordingPipeline.java`, `fadrec/ui/FadRecHomeFragment.java`.
 - Recording loses work when it goes wrong: never land an engine change without the phone safety test.
 - FOLD-1 (motion/sound triggers, dual stream) and FLD rows touch the same service: check BOARD first.
+- 12-10 safety baseline (check 44, Note 9, today's recorder, started and stopped via the home-screen shortcut screens): back 10 min and front 90 s each made one file with a readable name that grew every minute, and the test files were deleted. The files ran 664 s and 113 s, but the script timed takes by adding up its sleeps and left out its adb checks, so that is not yet a recorder fault. r2 (`46-free1ui1-recording-safety-r2`) uses a stopwatch.

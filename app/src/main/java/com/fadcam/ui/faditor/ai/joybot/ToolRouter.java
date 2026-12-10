@@ -54,7 +54,7 @@ public final class ToolRouter {
         f.put("textlab", "TextLab, the film-poster words room: its looks, their sliders and pieces, words, font, background, saving a look");
         f.put("capture", "Capture's camera recorder: start, pause, resume, stop, is it recording");
         f.put("joybot", "your own tricks: sleep, hop, backflip, beg, roll over, shake");
-        f.put("joybrush", "JoyBrush, the drawing room: the open drawing's layers (add, rename, hide, reorder), animation frames, brush and colour, drawing simple shapes, symmetry and guides, paper, undo / redo, selecting and changing lines, tracing paint into lines, Send to Studio");
+        f.put("joybrush", "JoyBrush, the drawing room: the open drawing's layers (add, rename, hide, reorder), animation frames, brush and colour, tuning brushes and making new ones (each tried with a trial stroke), drawing simple shapes, symmetry and guides, paper, undo / redo, selecting and changing lines, tracing paint into lines, Send to Studio");
         f.put("pictures", "pictures themselves: cut a picture out of its plain background (a see-through PNG)");
         FAMILIES = Collections.unmodifiableMap(f);
 

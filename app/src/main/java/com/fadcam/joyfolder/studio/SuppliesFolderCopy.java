@@ -102,7 +102,7 @@ public final class SuppliesFolderCopy {
                 if (st == null) continue;
                 com.fadcam.ui.faditor.transcript.CaptionStyleStore.putQuietly(st);
                 back++;
-            } catch (org.json.JSONException | RuntimeException e) {
+            } catch (Exception e) {   // JSONException on the phone; the JVM suite's org.json stub declares none
                 // a hand edit that does not read: left in the folder as it is
             }
         }

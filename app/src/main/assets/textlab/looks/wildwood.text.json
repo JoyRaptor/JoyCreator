@@ -1,0 +1,180 @@
+{
+  "format": "joy.text/1",
+  "id": "wildwood",
+  "name": "Wildwood",
+  "family": "Stuff",
+  "description": "Mossy old stone that the forest takes back as you watch: tufts of grass spring up along the tops of the letters, red-capped toadstools push up between them, and a few leaves cling to the sides.",
+  "sample": "WILD",
+  "stage": 7,
+  "font": {
+    "family": "cinzel",
+    "weight": 800,
+    "tracking": 0.1,
+    "caps": true
+  },
+  "margin": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "features": [
+    "STONE",
+    "VINE",
+    "FRONT"
+  ],
+  "p": {
+    "vignette": 0.6,
+    "grain": 0.45,
+    "contrast": 1.14,
+    "persp": -0.12,
+    "vanishX": 0.5,
+    "vanishY": 0.43,
+    "parallax": 0.22,
+    "soften": 0.004,
+    "wobble": 0.007,
+    "wobbleScale": 11,
+    "wobbleSpeed": 0,
+    "bevel": 0.02,
+    "bevelHeight": 0.022,
+    "bevelShape": 0.15,
+    "ao": 0.6,
+    "depth": 0.7,
+    "metal": 0,
+    "gloss": 0.02,
+    "ambient": 0.16,
+    "rough": 1,
+    "fillA": "#6c6a58",
+    "fillB": "#857f69",
+    "fillC": "#a89c88",
+    "mottle": 0.6,
+    "detailKind": 9,
+    "detailScale": 9,
+    "detailAmount": 0.25,
+    "detailShade": 0.85,
+    "wearEdge": 0.2,
+    "wearGrime": 0.9,
+    "lightX": -0.75,
+    "lightY": 0.45,
+    "lightZ": 0.3,
+    "spec": 0,
+    "shine": 20,
+    "sideA": "#544b3f",
+    "sideB": "#0c0a08",
+    "sideMetal": 0,
+    "shadow": 0.9,
+    "shadowSoft": 0.18,
+    "shadowX": 0.06,
+    "shadowY": -0.06,
+    "stageTint": "#a8763a",
+    "floor": 0.06,
+    "floorLine": 0.3,
+    "floorFade": 5,
+    "bloom": 0.08,
+    "bloomThreshold": 2,
+    "streak": 0,
+    "saturation": 0.9,
+    "exposure": 1.2,
+    "stoneMarks": 0.8,
+    "stoneChips": 0.8,
+    "stoneVeins": 0,
+    "stoneGrain": 0.6,
+    "stoneDust": 0,
+    "stoneMoss": 0.75,
+    "vineStems": 0,
+    "vineThick": 0.012,
+    "vineStray": 0.035,
+    "vineWrap": 2.2,
+    "vineCol": "#3a2a12",
+    "frontGone": 0.45,
+    "frontAuto": 1.0,
+    "frontOnce": 1,
+    "frontTurn": 0.25,
+    "frontRagged": 3
+  },
+  "sphere": {
+    "ramp": [
+      [
+        0.0,
+        "#080604"
+      ],
+      [
+        0.5,
+        "#1c1710"
+      ],
+      [
+        0.8,
+        "#4a3f30"
+      ],
+      [
+        1.0,
+        "#6a5a44"
+      ]
+    ]
+  },
+  "particles": [
+    {
+      "count": 110,
+      "p": {
+        "shape": 10,
+        "from": 0,
+        "front": 1,
+        "up": 1,
+        "size": 0.15,
+        "swirl": 1,
+        "colA": "#2a5e16",
+        "colB": "#b2dc48",
+        "gain": 1.15,
+        "paint": 1,
+        "share": 1,
+        "seed": 5
+      }
+    },
+    {
+      "count": 22,
+      "p": {
+        "shape": 9,
+        "from": 0,
+        "front": 1,
+        "up": 1,
+        "size": 0.13,
+        "swirl": 0,
+        "colA": "#b4301a",
+        "colB": "#f4ead6",
+        "gain": 1,
+        "paint": 1,
+        "share": 1,
+        "seed": 3
+      }
+    },
+    {
+      "count": 50,
+      "p": {
+        "shape": 6,
+        "from": 0,
+        "front": 1,
+        "size": 0.06,
+        "swirl": 1,
+        "colA": "#16400f",
+        "colB": "#4f8a22",
+        "gain": 1,
+        "paint": 1,
+        "share": 1,
+        "seed": 11
+      }
+    }
+  ],
+  "motion": {
+    "in": {
+      "each": 0.09,
+      "time": 1.0,
+      "ease": "out",
+      "scale": 1.1,
+      "reveal": [
+        0,
+        0.8
+      ]
+    },
+    "idle": {}
+  }
+}

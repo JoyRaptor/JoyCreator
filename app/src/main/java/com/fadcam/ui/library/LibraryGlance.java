@@ -82,7 +82,18 @@ public final class LibraryGlance {
             }
         }
         java.util.Collections.sort(parts, LibraryFilter.comparator(LibraryFilter.Sort.NEWEST));
-        return parts.size() > RECENT_PARTS ? new java.util.ArrayList<>(parts.subList(0, RECENT_PARTS)) : parts;
+        // DOOR-2 DR2-c: the newest of each kind is always carried, so ten new sheets cannot hide the one look (the
+        // lobby then decides what its row shows; its old "newest ten" is unchanged by this, see RecentSlots).
+        return com.fadcam.ui.lobby.RecentSlots.pick(parts, RECENT_PARTS, LibraryGlance::partKind,
+                com.fadcam.ui.lobby.RecentSlots.Mode.PER_KIND);
+    }
+
+    /** Sheet, character, VisLab look or TextLab look, for {@link #recentParts}. */
+    @NonNull
+    private static String partKind(@NonNull LibraryItem it) {
+        if (isVisLabLook(it)) return "vis";
+        if (isTextLabLook(it)) return "text";
+        return it.kind.name();
     }
 
     /** The whole Library, not just its count: the Joybot list action needs the items themselves. */

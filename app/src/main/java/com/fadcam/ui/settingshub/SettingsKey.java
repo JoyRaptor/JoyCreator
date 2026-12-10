@@ -24,6 +24,7 @@ public enum SettingsKey {
     AI_JOYBOT(null),
     HANDOFF(null),
     LOBBY_PICTURES(null),
+    LOBBY_RECENTS(null),
 
     // ── Recording ──
     CAMERA_VIDEO("group_video_quick"),

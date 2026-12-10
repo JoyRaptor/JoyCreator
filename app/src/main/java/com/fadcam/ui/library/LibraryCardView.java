@@ -34,6 +34,8 @@ import com.fadcam.ui.type.Type;
 final class LibraryCardView extends LinearLayout {
 
     private final boolean list;
+    /** Set by the adapter before each bind: the Library is sorted biggest first (P083). */
+    boolean sizeFirst;
     private final ImageView picture;
     private final TextView glyph, name, meta, size, shared, mark;
     private final CornerCut cut;
@@ -159,7 +161,12 @@ final class LibraryCardView extends LinearLayout {
         int[] pair = LibraryKindStyle.colours(c, it.kind);
         cut.setColours(pair[0], pair[1]);
         name.setText(it.name);
-        meta.setText(LibraryFormat.meta(c, it, list));
+        String m = LibraryFormat.meta(c, it, list);
+        if (sizeFirst && !list) {   // Biggest first in the grid: say the size, or the order looks random
+            String s = LibraryFormat.size(c, it.size);
+            if (!s.isEmpty()) m = c.getString(R.string.library_meta, s, m);
+        }
+        meta.setText(m);
         shared.setVisibility(it.sharedIn ? VISIBLE : GONE);
         if (list) {
             String s = LibraryFormat.size(c, it.size);

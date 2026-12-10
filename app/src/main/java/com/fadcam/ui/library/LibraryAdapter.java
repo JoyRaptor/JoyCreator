@@ -36,6 +36,7 @@ final class LibraryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     private boolean choosing;
     private List<LibrarySections.Row> rows = new ArrayList<>();
     private boolean list;
+    private boolean bySize;
 
     LibraryAdapter(@NonNull TrashSelection selection, @NonNull Listener listener) {
         this.selection = selection;
@@ -44,10 +45,16 @@ final class LibraryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     }
 
     void submit(@NonNull List<LibrarySections.Row> rows, boolean list) {
+        submit(rows, list, false);
+    }
+
+    /** bySize: sorted biggest first (P083), so every card, grid ones too, leads its line with its size. */
+    void submit(@NonNull List<LibrarySections.Row> rows, boolean list, boolean bySize) {
         final List<LibrarySections.Row> old = this.rows;
-        final boolean sameLayout = this.list == list;
+        final boolean sameLayout = this.list == list && this.bySize == bySize;
         this.rows = rows;
         this.list = list;
+        this.bySize = bySize;
         if (!sameLayout || old.isEmpty()) {
             notifyDataSetChanged();
             return;
@@ -180,6 +187,7 @@ final class LibraryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
             return;
         }
         h.item = r.item;
+        ((LibraryCardView) h.itemView).sizeFirst = bySize;
         ((LibraryCardView) h.itemView).bind(r.item, choosing, selection.contains(r.item.key));
     }
 

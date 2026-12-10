@@ -170,6 +170,16 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
         actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.VERTICAL);
         actions.setPadding(0, dp(16), 0, 0);
+        // DR3-b: stacked actions are full-width pills, the same shape as the intro's buttons (they were content-wide and left-hung).
+        actions.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override public void onChildViewAdded(View parent, View child) {
+                if (child instanceof TextView) {
+                    ViewGroup.LayoutParams lp = child.getLayoutParams();
+                    if (lp != null) lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                }
+            }
+            @Override public void onChildViewRemoved(View parent, View child) { }
+        });
         col.addView(actions);
 
         setContentView(scroll);

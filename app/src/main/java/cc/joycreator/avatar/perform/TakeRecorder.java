@@ -64,6 +64,9 @@ public final class TakeRecorder {
     private double passFrom = Double.NaN;   // where on that clock the pass began
     private final Map<String, Double> fade = new LinkedHashMap<>();
     private final Set<String> wrote = new HashSet<>();
+    // the last frame this pass wrote on each lane: a slow frame (a step longer than one take frame) skips indices, and
+    // inside an old take those would keep the OLD performance, a one-frame pop on replay (W1-P004)
+    private final Map<String, Integer> lastAt = new HashMap<>();
 
     public Take take() {
         return take;
@@ -95,6 +98,15 @@ public final class TakeRecorder {
         if (!recording && !playing) scrub = true;
     }
 
+    /**
+     * While recording, puts the clock where the picture is (Studio's smoothed playhead, in the take's seconds), so a
+     * pass is written against the video instead of against frame time: a slow start, a buffering stall or a dropped
+     * frame no longer moves everything after it (W1-P004). Frames it skips are filled by {@link #step}.
+     */
+    public void followClock(double seconds) {
+        if (recording) ph = Math.max(0, seconds);
+    }
+
     public double duration() {
         return take == null ? 0 : take.seconds();
     }
@@ -114,6 +126,7 @@ public final class TakeRecorder {
         ph = 0;
         wrote.clear();
         fade.clear();
+        lastAt.clear();
         fresh = take.n == 0;
         passFrom = Double.NaN;   // taken on the pass's first frame (Studio puts the clock at its playhead after record())
     }
@@ -194,9 +207,21 @@ public final class TakeRecorder {
                 // a lane new to the take is filled back to its start; a hand's lanes join only when a finger first takes
                 // it, so before that the hand was at rest (null), never where the finger put it later (Codex X6 C4)
                 Object back = arr.isEmpty() && ("handL".equals(g) || "handR".equals(g)) ? null : val;
+                Integer prev = lastAt.get(n);
+                if (prev != null && prev < i - 1 && prev < arr.size()) {
+                    // frames this pass skipped: blend numbers from the last written value, hold everything else
+                    Object from = arr.get(prev);
+                    boolean blend = from instanceof Number && val instanceof Number && !STEP.contains(n);
+                    for (int k = prev + 1; k < i && k < arr.size(); k++) {
+                        double u = (k - prev) / (double) (i - prev);
+                        arr.set(k, blend ? (Object) (((Number) from).doubleValue()
+                                + (((Number) val).doubleValue() - ((Number) from).doubleValue()) * u) : val);
+                    }
+                }
                 while (arr.size() < i) arr.add(arr.isEmpty() ? back : arr.get(arr.size() - 1));
                 if (arr.size() == i) arr.add(val);
                 else arr.set(i, val);
+                lastAt.put(n, i);
                 wrote.add(g);
                 if (fading) out.put(n, val);
             } else if (!mine && had != NOTHING) {

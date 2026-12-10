@@ -366,7 +366,8 @@ function Get-CachedDebug([string] $id, $a) {
             Get-ArtifactZip $a "$final.zip" $tmp
             Remove-Item (Join-Path $tmp "*.map") -ErrorAction SilentlyContinue
         }
-        Get-ChildItem $tmp -Filter *debug*.apk | ForEach-Object { Resign-Debug $_.FullName }
+        # Listed first, then signed: apksigner rewrites each file, and a live listing would meet it again (12-09: it looped)
+        @(Get-ChildItem $tmp -Filter *debug*.apk) | ForEach-Object { Resign-Debug $_.FullName }
         (@{ run_id = $id; artifact = $a.id } | ConvertTo-Json) | Set-Content -Encoding utf8 (Join-Path $tmp ".complete")
         if (Test-Path $final) { Remove-Item -Recurse -Force $final }
         Move-Item $tmp $final
@@ -415,7 +416,7 @@ function Get-Build([string] $id, $art = $null, [string] $root = "") {
     Get-ChildItem $dest | ForEach-Object { Write-Host ("  {0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB)) }
     $apk = Get-ChildItem $dest -Filter *.apk | Select-Object -First 1
     # The debug app was re-signed in the cache; anything else with a debug APK is re-signed here.
-    if (-not $isDebugApp) { Get-ChildItem $dest -Filter *debug*.apk | ForEach-Object { Resign-Debug $_.FullName } }
+    if (-not $isDebugApp) { @(Get-ChildItem $dest -Filter *debug*.apk) | ForEach-Object { Resign-Debug $_.FullName } }
     if ($apk) { Write-Host "install: .\tools\phone.ps1 install build\cloud\$($a.name)\$($apk.Name)" }
     $aab = Get-ChildItem $dest -Filter *.aab | Select-Object -First 1
     if ($aab) { Write-Host "unsigned bundle; sign it here: .\tools\cloud-build.ps1 sign build\cloud\$($a.name)\$($aab.Name)" }

@@ -21,12 +21,17 @@ object StudioReturn {
     /** On JoyBrush's intent: the Studio project this drawing goes back to. */
     const val EXTRA_PROJECT = "joybrush_board_return_project"
 
+    /** W1-P027: the Studio picture layer this drawing was painted from; going back, it REPLACES that picture. */
+    const val EXTRA_ITEM = "joybrush_board_return_item"
+
     /**
-     * File thread. Makes the drawing from [png] (Studio's composed frame) and returns the intent that opens it, or null
-     * with nothing left behind (no drawing folder, a picture that cannot be read, a full disk).
+     * File thread. Makes the drawing from [png] (Studio's composed frame, or one picture layer's own picture with
+     * [itemId]) and returns the intent that opens it, or null with nothing left behind (no drawing folder, a picture
+     * that cannot be read, a full disk).
      */
     @JvmStatic
-    fun drawingFromFrame(context: Context, png: File, name: String, projectId: String): Intent? {
+    @JvmOverloads
+    fun drawingFromFrame(context: Context, png: File, name: String, projectId: String, itemId: String? = null): Intent? {
         val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inPremultiplied = true }
         val bitmap = BitmapFactory.decodeFile(png.path, opts) ?: return null
         val made = try {
@@ -46,6 +51,8 @@ object StudioReturn {
             return null
         }
         DrawingLibrary.rename(context, fresh, name)
-        return open.putExtra(EXTRA_PROJECT, projectId)
+        open.putExtra(EXTRA_PROJECT, projectId)
+        if (!itemId.isNullOrEmpty()) open.putExtra(EXTRA_ITEM, itemId)
+        return open
     }
 }

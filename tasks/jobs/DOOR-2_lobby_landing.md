@@ -76,6 +76,58 @@ What breaks or reads wrong:
 
 Settings and the Library hold up in landscape: rows and chips stretch to the width but nothing overlaps or is cut.
 
+## 2026-12-09: DR2-c and DR2-d built (branch `claude/door2-lobby-20261209`; emulator-checked, NOT on a phone)
+
+Baseline first (cloud emulator run 48378091870, today's main + the new `lobby_wide` script): TAB-1 (11-15) had
+already fixed faults 1 (one lap of the strip), 4 (chips at phone size in the left column) and 5 ("Or try the demo
+project" sits left of New / Start one). Still wrong: the hero on a tablet held upright was nearly square (the
+phone's 30%-of-height floor overrode LobbyWide's 16:9), a dead band between the New row and the floor words, and
+the New row had no Drawing or music visual.
+
+Built:
+- **New row** (DR2-c 1): `Drawing` (Joy Brush, a fresh drawing: `openDrawing(null)`, the room's own New) and
+  `Music viz` (Viz Lab on a new empty look, `EXTRA_NEW_LOOK`, no project: the room's own New), each in its room's
+  gradient with a hover label and spoken line. LaunchGate keys `new_drawing`, `new_visual`.
+- **Recent work** (DR2-c 2): `RecentSlots` (plain Java) gives the newest of each kind a card inside the cap of 10
+  (projects, drawings, sheets, characters, VisLab looks, TextLab looks, and recordings/exports/pictures as one
+  kind), the rest newest of anything, newest first. Setting: Settings, Appearance, **Lobby recent work**:
+  "One of each kind" (default) or "Newest ten" (the old row, unchanged). `LibraryGlance.recentParts` now also
+  carries the newest of each part kind, so ten new sheets cannot hide the one look before the lobby sees it.
+  Host test `tools/jvm-harness/run-recentslots.sh`: failed 2 of 9 with PER_KIND broken to NEWEST, then 9/9.
+- **VisLab LOOK card** (DR2-c 3), by reading the code only: a `.vis.json` in the Joy Creator folder is read by
+  FolderReader as SUPPLIES with `folderPath` = its folder path, `LibraryGlance.isVisLabLook` keeps it,
+  `PartCard` makes it a LOOK card, the tap goes `LibraryOpener` -> `VisLabActivity.EXTRA_LOOK_FILE`, which
+  `wantedLook` matches against `VisLabSession.lookFile` (the same folder-relative path, case-insensitive) and
+  re-picks once the looks are read. No break found. Found: a VisLab look has no picture of its own in the folder
+  (only TextLab looks get a sheet beside them), so its card was an empty grey box; a card with no picture now
+  shows the room's designed stand-in (`LobbyHeroPlaceholder`). Not proven on a device: the emulator has no Joy
+  Creator folder, so no look ever reaches the Library there.
+- **Wide window** (DR2-d): hero keeps 16:9 of its column (only the 35% ceiling applies, so a phone on its side still
+  fits); floor words sit just under the New row (the slack goes below them); the left column is never narrower
+  than six chips need (560dp, leaving the right column at least 300dp; 520 clipped "Recording" into the slant on
+  a tablet held upright). New chips are capped at 128dp at any
+  width (a phone's are about 82dp, so the Note 9 is unaffected). Header (fault 6) left as is: logo left, stat and
+  Joybot right reads as a normal wide header now the columns fill the screen.
+- **Coordinator's extras**: on a narrow screen (Fold cover, ~411dp) the header's stat line drew over the word
+  CREATOR; the transparent wordmark now reserves the drawn lettering's width (57% of the art), so the stat
+  shortens instead. A picture-only project whose still has no picture ending (a content link, .heic) got no frame
+  from the video reader; it is now read as a picture. The "plain grey box" on the Fold was NOT reproduced, so this
+  is the likely cause, not a proven one.
+
+Phone upright: the only visible change is six chips instead of four in the New row (and the recents choice). The
+hero rule, the floor and every other phone path are untouched (all wide changes go through `wideLobby` /
+`LobbyWide`, and the chip cap and wordmark reserve do not bite at 548dp).
+
+**Later on 12-09 (picture-only project, cause found):** the emulator's seeded project (a blank audio project with one
+picture laid on it) showed a pure black hero and a black Recent card on phone and tablet (run 48416452869). Its
+saved file (dumped by `lobby_wide`, run 48425323231) has the editor's generated black spacer
+`faditor_gap_black.png` ("Blank (auto)") as clip 0, and the lobby and Library pictured a project by clip 0. New
+`ProjectCover` (plain Java): the first clip that is not the spacer, else the first picture layer, else nothing (the
+stand-in shows). `ProjectSummary.coverUri` carries it; the lobby hero, its Recent card and the Library card use it.
+`videoUri` is unchanged (the old mini list still opens the editor from it). Host test
+`tools/jvm-harness/run-projectcover.sh`: failed 5 of 9 with the spacer check removed, then 9/9. This is the likely
+cause of the Fold's "plain grey box" too (grey there, black here); not seen on the Fold.
+
 ## Nav spec (DR2-e), 2026-12-09
 
 Branch `claude/nav-palette-20261209` (built on `joy-creator` a47a49e55). NAV_SPEC P2, P4, P9 and §5 destination 35.
@@ -128,3 +180,6 @@ marquee words reading through the palette rows, so the rows now sit on a second 
 **Not proven:** on the Note 9 (real touch, stylus hover labels, haptics, Frost blur), with real projects in the
 palette (the emulator had none), the transcribe and AI strip pills (no model runs on the emulator), the wide (tablet)
 lobby. Owner's taste on the children chosen per floor word and on the palette's look.
+
+## 12-09 late (project lead)
+Chip labels: half-the-lean padding and an 8sp step-down; Recording clears its slant (emulator 48452486064). Tablet lobby with a project seen (emulator 48457327930): picture hero, Recent card, six chips, floor under the row. Look nit owed: the tablet Recent card cuts 'just now' to 'just no'. The earlier tablet run that stayed in the editor was a one-off (Close & Save worked on the re-run).

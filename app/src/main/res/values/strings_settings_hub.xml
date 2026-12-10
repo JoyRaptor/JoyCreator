@@ -99,6 +99,13 @@
     <string name="settingshub_lobby_pictures_classic_hint">The earlier small moving pictures and slow drift</string>
     <string name="settingshub_lobby_pictures_still">Still</string>
     <string name="settingshub_lobby_pictures_still_hint">A picture of your latest work that never moves</string>
+    <string name="settingshub_lobby_recents">Lobby recent work</string>
+    <string name="settingshub_lobby_recents_desc">Which ten things the lobby\'s recent work row shows.</string>
+    <string name="settingshub_lobby_recents_names">lobby, recent, recents, carry on, row, history, sheets, characters, looks, drawings, newest</string>
+    <string name="settingshub_lobby_recents_per_kind">One of each kind</string>
+    <string name="settingshub_lobby_recents_per_kind_hint">Your newest drawing, sheet, character, look and project always get a card; the rest are your newest things</string>
+    <string name="settingshub_lobby_recents_newest">Newest ten</string>
+    <string name="settingshub_lobby_recents_newest_hint">The ten newest things of any kind, as before</string>
     <string name="settingshub_handoff_names">hand-off, handoff, animation, carry, send, move between rooms, transition, joybot, motion</string>
 
     <!-- Recording -->
@@ -159,7 +166,7 @@
     <string name="settingshub_tips_names">tips, tricks, hints, help, how to, ideas, learn</string>
     <string name="settingshub_whats_new_names">changelog, release notes, updates, news, version</string>
     <string name="settingshub_show_intro">Show the intro</string>
-    <string name="settingshub_show_intro_desc">Welcome slides and the permissions guide, next time the app opens</string>
+    <string name="settingshub_show_intro_desc">The welcome slides, next time the app opens</string>
     <string name="settingshub_show_intro_names">intro, onboarding, tutorial, welcome, first run, permissions, slides</string>
     <string name="settingshub_update_check">Check for updates</string>
     <string name="settingshub_update_check_desc">Look for a new version each time the app opens</string>

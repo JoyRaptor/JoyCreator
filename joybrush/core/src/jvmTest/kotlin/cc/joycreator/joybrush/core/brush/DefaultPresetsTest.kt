@@ -383,7 +383,8 @@ class DefaultPresetsTest {
     fun grainIsOnlyOnTheBrushItIsFor() {
         val grained = shipped.filter { it.second.tipTexture.enabled || it.second.paperGrain.enabled }
         // Pencil MUST have grain. Smudge MAY (the spec allows a textured smudge); nobody else.
-        val mayHave = setOf("pencil", "smudge", "flatpaint")
+        // SET-b (12-10): the Sponge's whole look is its loaded pore texture (tipTexture image sponge_256.png).
+        val mayHave = setOf("pencil", "smudge", "flatpaint", "sponge")
         val names = grained.map { it.first }.toSet()
         assertTrue("pencil" in names, "the Pencil is the brush grain is for, and it has none")
         assertTrue(

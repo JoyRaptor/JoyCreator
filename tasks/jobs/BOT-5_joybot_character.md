@@ -309,7 +309,7 @@ of the kit's branch `claude/hungry-wing-3ba6ce`; landed on `joy-creator` after t
 
 ## What is left
 - [ ] Load the owner's labelled sheet; check each mood on the phone. (Owner: the sheet, and OK the names.)
-- [ ] Fly-to-corner and show-off moves.
+- [ ] Fly-to-corner and show-off moves. **12-10: [options page](../design/UI-Joybot-pairing-flight-sends-options.html) section B** (when, path, how close, landing, which moves, when he shows off, a Settings switch; lead's picks marked); waiting on the owner's picks.
 - [ ] Guide the first run, then fly to his corner ([DOOR-3](DOOR-3_first_run.md)); the tour stays with him
       ("what would you like to see?" with intent-shaped choices).
 - [ ] Owner idea, undecided: tap him for a quick voice ask, hold for the full chat.

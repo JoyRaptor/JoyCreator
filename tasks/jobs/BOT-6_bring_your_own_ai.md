@@ -133,7 +133,7 @@ the phone's code); the PC path stays code + one copyable line until the desktop 
       undo gap (stays off; BOARD).
 - [ ] A real Claude Code or Codex on the same Wi-Fi as the phone (the owner's own login; his call when to try).
 - [ ] Owner: ask Anthropic for written OK before Joybot starts a person's Claude Code (S17).
-- [ ] Spec with the pairing screens as a mix-and-match design page (the owner picks), including the
+- [~] **12-10: the [options page](../design/UI-Joybot-pairing-flight-sends-options.html) is up (section A, lead's picks marked); waiting on the owner's picks.** Spec with the pairing screens as a mix-and-match design page (the owner picks), including the
       conversational setup and the tablet QR.
 - [x] Conversational setup (10-28): `KeyCatcher` (a key typed or pasted in the chat is caught before anything
       sees it; known shapes any time, any long key-like text right after Joybot asked; joined when a copy broke it

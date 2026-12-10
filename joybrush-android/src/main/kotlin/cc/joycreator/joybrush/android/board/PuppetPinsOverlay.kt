@@ -17,7 +17,6 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -177,10 +176,10 @@ class PuppetPinsOverlay private constructor(
     private fun openInAvatar() {
         if (busy) return
         busy = true
-        Toast.makeText(activity, R.string.jb_puppet_preparing, Toast.LENGTH_SHORT).show()
+        cc.joycreator.joybrush.android.chrome.JbPopups.note(activity, activity.getString(R.string.jb_puppet_preparing), cc.joycreator.joybrush.android.chrome.JbNoteKind.INFO, long = false)
         AvatarExport.open(activity, canvas, name, pins) { problem ->
             busy = false
-            if (problem != null) Toast.makeText(activity, problem, Toast.LENGTH_LONG).show() else close()
+            if (problem != null) cc.joycreator.joybrush.android.chrome.JbPopups.note(activity, problem, cc.joycreator.joybrush.android.chrome.JbNoteKind.ERROR) else close()
         }
     }
 

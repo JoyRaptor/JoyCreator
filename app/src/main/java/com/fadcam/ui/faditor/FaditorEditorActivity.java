@@ -4901,6 +4901,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void paintPictureInJoyBrush(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem picture) {
         if (project == null || picture.getImageUri() == null) return;
         if (playerManager != null) playerManager.pause();
+        // Changes nothing here (the save only writes what is on screen); the painting that comes back is one undo step,
+        // recorded by replacePictureFromJoyBrush.
         saveProjectNow();
         StudioFramePaint.startPicture(this, Uri.parse(picture.getImageUri()), project.getId(), picture.getId(), project.getName());
     }

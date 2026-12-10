@@ -13,7 +13,7 @@ public final class DocColors {
     public int ink = Studio.INK;
     public int heading = Studio.INK;
     public int dim = Studio.INK_DIM;
-    public int link = Studio.ARMED_TEXT;
+    public int link = Studio.ARMED;
     public int codeInk = Studio.LABEL;
     public int codeBox = Studio.RAISED;
     public int quoteBar = Studio.LINE;

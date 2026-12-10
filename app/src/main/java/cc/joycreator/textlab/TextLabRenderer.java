@@ -164,6 +164,8 @@ public final class TextLabRenderer {
     private int edgeCols;
     /** The debug bench's switch (--ez noedgetable true) to draw without the table, for a side-by-side check. */
     static volatile boolean edgeTableOff;
+    /** The debug bench's switch (--ez noshadesplit true) to paint the letters in one full program, for a side-by-side check. */
+    static volatile boolean shadeSplitOff;
 
     @Nullable
     private TlGl.Target edgeTarget(int cols) {
@@ -982,17 +984,41 @@ public final class TextLabRenderer {
             glw.program("quad.vert", "shade.frag", md).use().setAll(U).tex("uFieldTex", fieldNow.tex(), 0);
             glw.pass(march);
         }
-        TlGpuTimer.mark("shade");
         List<String> shadeDefs = new ArrayList<>(defines);
+        boolean flat = !slant && !ownWay;
         if (split) shadeDefs.add("MARCH_READ");
-        else if (!slant && !ownWay) shadeDefs.add("FLAT_FACE");
+        else if (flat) shadeDefs.add("FLAT_FACE");
         // a relief built for its one kind only where that measured faster on the Note 9 (cut stones and rock; ripples
         // measured much slower, so not those)
         long kind = Math.round(knob("detailKind"));
         if (defines.contains("DETAIL") && (kind == 9 || kind == 10)) shadeDefs.add("DETAIL_KIND " + kind);
+        // TX-n (Water, 56 ms on the Note 9 with the painting pass 19 of it): a see-through look leaves out the ice and
+        // vessel code when those knobs are all zero, and a flat look's relief runs as its own pass first (once per
+        // letter pixel, into the march layer, which a flat look never uses), so the painting program is smaller
+        boolean relief = false;
+        if (!shadeSplitOff) {
+            if (defines.contains("REFRACT")) {
+                if (knob("iceCloud") == 0 && knob("iceCracks") == 0 && knob("iceFrost") == 0 && knob("iceSnow") == 0
+                        && knob("iceVeil") == 0 && knob("iceBacklight") == 0 && knob("icePrism") == 0 && knob("iceWet") == 0) {
+                    shadeDefs.add("NO_ICE");
+                }
+                if (knob("tankLevel") == 0) shadeDefs.add("NO_TANK");
+            }
+            relief = flat && defines.contains("DETAIL") && marchTarget() != null;
+        }
+        if (relief) {
+            TlGpuTimer.mark("relief");
+            List<String> rd = new ArrayList<>(shadeDefs);
+            rd.add("DETAIL_PASS");
+            glw.program("quad.vert", "shade.frag", rd).use().setAll(U).tex("uFieldTex", fieldNow.tex(), 0);
+            glw.pass(march);
+            shadeDefs.add("DETAIL_READ");
+        }
+        TlGpuTimer.mark("shade");
         TlProgram sh = glw.program("quad.vert", "shade.frag", shadeDefs).use().setAll(U);
         sh.tex("uFieldTex", fieldNow.tex(), 0).tex("uMatcap", matcapTex(), 1).tex("uBack", back.tex(), 2).tex("uHeat", heatNow.tex(), 3);
         if (split) sh.tex("uMarch", march.tex(), 6);
+        if (relief) sh.tex("uDetailTex", march.tex(), 7);
         glw.pass(scene);
 
         TlGpuTimer.mark("sparks");

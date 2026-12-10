@@ -30,7 +30,12 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
                  /** Dries the water of these tiles (layer px) where it lies: [MediaLayerEngine.dryTilesNow] with the canvas's paper. */
                  private val dryTiles: (List<FloatArray>) -> Unit = {},
                  /** [renderLook] for several rectangles in one go (the program set once). */
-                 private val renderLooks: (List<FloatArray>) -> Unit = { rs -> rs.forEach(renderLook) }) : MediaPlace {
+                 private val renderLooks: (List<FloatArray>) -> Unit = { rs -> rs.forEach(renderLook) },
+                 /**
+                  * A brush settings preview's fixed small atlas (MediaCanvas.slotGrid): no water park
+                  * ([MediaPreviewAtlas.PARK_UNITS]), and a stroke's start loads only what fits ([place]). False: the drawing's.
+                  */
+                 private val preview: Boolean = false) : MediaPlace {
     override var layerId: String? = null; private set
     override var plane: String? = null; private set
     override var stats: cc.joycreator.joybrush.androidkit.bench.FrameStats? = null
@@ -57,6 +62,8 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
      * back exactly (the f16 stores lose its flow and round its state). Off until [MediaAtlasPark.units] > 0.
      */
     private var park: MediaWaterPark? = null
+    /** The park's most units: the drawing's [MediaAtlasPark.units]; a preview's [MediaPreviewAtlas.PARK_UNITS]. */
+    private val parkUnits: Int get() = if (preview) cc.joycreator.joybrush.core.media.MediaPreviewAtlas.PARK_UNITS else MediaAtlasPark.units
     /** Tile key -> its park unit, for tiles out of the atlas whose exact state waits in [park]. */
     private val parked = HashMap<Long, Int>()
     /** In a block step (P2): tiles out of the atlas whose block ran this step, their next half (current is in [parked]). */
@@ -169,7 +176,21 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         // The tiles round the pen, so water lying there can run again ([wakeWater]) as it did in the window.
         resumeOnLoad = resumeWater
         val (lx, ly) = layerPx(docX, docY)
-        try { need(floatArrayOf(lx, ly, lx + 1f, ly + 1f), tile) } finally { resumeOnLoad = true }
+        val at = floatArrayOf(lx, ly, lx + 1f, ly + 1f)
+        try {
+            if (!preview) need(at, tile)
+            else {
+                // A preview's 10 slots (BUI-c, 12-10): the 3 x 3 ring beside running water's tiles (the marks' 9) was 12 areas
+                // of 10, and hold threw, so the stage's test curve was refused at its start. This is only a cache: load what
+                // fits beside what must stay (MediaAtlasPlacement.startLoad), never refuse; the frames' admission decides.
+                val held = pinned.mapTo(HashSet()) { it.tileKey }
+                if (media.wetActive) waterHeld.filterTo(held) { slots.resident(page(it)) != null }
+                val ring = tilesOf(at, tile)
+                val keys = MediaAtlasPlacement.startLoad(ring, tilesOf(at, 0), slots.capacity, held)
+                if (keys.size < ring.size) android.util.Log.i(TAG, "settings preview: the stroke's start loads ${keys.size} of ${ring.size} areas beside ${held.size} held")
+                if (keys.isNotEmpty() && !keys.all { page(it) in pinned }) hold(keys)
+            }
+        } finally { resumeOnLoad = true }
         // Loaded, not held: the first frame's admission decides what it needs (these tiles must not crowd it out).
         unpinAll()
     }
@@ -249,7 +270,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         // atlas. With the pen up they run again, nearest first, as far as there is room (2026-10-21: the owner's crowded
         // drawing ran every pool on the page in every frame, and ran out of room).
         val (newlyPaused, _) = water.schedule(domain, reads, frame, held, painting = frame.isNotEmpty(), capacity = slots.capacity,
-            penX = (pen[0] + pen[2]) / 2.0, penY = (pen[1] + pen[3]) / 2.0, lookReach = look, nowMs = now, aside = MediaAtlasPark.units <= 0)
+            penX = (pen[0] + pen[2]) / 2.0, penY = (pen[1] + pen[3]) / 2.0, lookReach = look, nowMs = now, aside = parkUnits <= 0)
         if (newlyPaused.isNotEmpty()) media.holdStill(newlyPaused.mapNotNull { k -> slots.resident(page(k))?.let { media.slotTexel(it.slot) } })
         media.waterPaused = water.paused.toSet()
         var must = water.mustStay(domain, reads, look)
@@ -262,7 +283,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         if (MediaAtlasPlacement.fits(slots.capacity, frame + must, held)) return must
         // ATLAS_ROOM P2: with the park on, water too wide for the atlas runs block by block (each block and its ring here in
         // turn, the rest parked exactly) instead of drying old water or refusing: slower when there is a lot of it, never refused.
-        if (MediaAtlasPark.units > 0) {
+        if (parkUnits > 0) {
             if (!outOfCore) android.util.Log.i(TAG, "water out of core: must stay ${must.size} + frame ${frame.size} > ${slots.capacity} slots; in blocks")
             outOfCore = true
             return emptySet()
@@ -669,7 +690,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
      */
     private fun parkIfLive(slot: Int, key: Long) {
         if (key in borrowedBlockTiles) return
-        val units = MediaAtlasPark.units
+        val units = parkUnits
         if (units <= 0 || !media.wetActive || !media.hasWaterTextures || media.inputPendingIn(key)) return
         val inBlocks = media.waterInBlocks
         // In a block step every tile the water owns carries the step's state; outside one, live water only.

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- P010 stage 2: the Puppet tab of a picture-in-picture video that cannot take pins right now. -->
+    <string name="pip_pins_off_key">Pins are off while a colour key is on. Turn the key off to pin this video.</string>
+    <string name="pip_pins_off_matte">Pins are off while a track matte is on. Turn the matte off to pin this video.</string>
+    <!-- P010 stage 2: said on the grey Bend slot of a video that has pins on it. -->
+    <string name="pip_bend_off_pins">Bend is off while pins are on this video</string>
+</resources>

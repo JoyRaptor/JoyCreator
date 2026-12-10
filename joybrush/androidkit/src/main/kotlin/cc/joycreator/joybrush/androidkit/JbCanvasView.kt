@@ -2294,12 +2294,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private fun activeLayerKind(): LayerKind = boardDocument?.layers?.firstOrNull { it.id == activeLayer }?.kind ?: LayerKind.PAINT
 
     private fun startMediaStroke(given: BrushPreset) {
-        // A settings preview lays thinned (wet) oil without its thinner: its water needs 12 areas held at once for one dab and
-        // the preview's atlas holds 10 (Note 9, 11-16); a bigger atlas is more than the atlas session signs for beside the
-        // drawing (145 MB). The owner's rule (11-16): the stage always shows a stroke, never a blank pad. Off for the drawing.
-        val p = given.media?.takeIf { m -> smallMediaPreview && !previewKeepsThinner && m.medium != MEDIUM_WET && m.thinner > 0 }
-            ?.let { m -> android.util.Log.i("JoyBrushSheet", "settings preview: thinned oil laid without its thinner (no room for its water)"); given.copy(media = m.copy(thinner = 0)) }
-            ?: given
+        // A settings preview lays thinned (wet) oil WITH its thinner (BUI-c, 12-10; it was dropped since 11-16): a stroke's start
+        // no longer asks for room it does not need beside running water (MediaAtlas.place), and the preview's water is sized for
+        // its few slots (MediaPreviewAtlas).
+        val p = given
         // JBX-31: a mask is a grey, not a paint, so a media brush with a mask selected paints the layer itself for this
         // one stroke (the mask stays selected), said in words. It used to be refused.
         BrushRules.maskRedirectNote(p.engine, editingMask, stackUi.active.hasMask)?.let { post { onNotice?.invoke(it) } }
@@ -2886,15 +2884,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * first stroke. Off for the drawing.
      */
     var smallMediaPreview = false
-
-    /**
-     * BUI-c probe (12-10, debug bench only): a settings preview lays thinned oil WITH its thinner, to see whether the atlas's
-     * park (water too wide runs block by block) now holds it. Off everywhere else: the preview drops the thinner as before.
-     */
-    var previewKeepsThinner = false
         set(v) {
             field = v
             mediaCanvas.slotGrid = if (v) PREVIEW_SLOTS else null
+            // Its water sized for its few slots (coarse, one park chunk) and a stroke's start never refused for room (BUI-c).
+            mediaCanvas.stagePreview = v
             mediaCanvas.sheetLongCells = if (v) PREVIEW_SHEET_LONG_CELLS else null
         }
 

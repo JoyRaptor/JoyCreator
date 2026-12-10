@@ -714,7 +714,7 @@
   "detail": "Joybot's replies and tips in languages other than English.",
   "size": 5,
   "source": "tasks/jobs/TEXT-1_textlab.md (Joybot is English-only for now)",
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P075",
@@ -1013,7 +1013,7 @@
   "detail": "Ask Joybot \"the 50-minute video about security from a while back\" or \"my last five projects\": he searches names, dates and transcripts, shows ranked thumbnails in the chat, and a tap opens one or Take me there flies you to it in the Library. Grows from \"Search everything\".",
   "size": 8,
   "source": "Owner ideas 12-05 (sent 12-09)",
-  "status": "underway"
+  "status": "built, parked: find_work on branch claude/p108-findwork-parked (1d43b3c76), lands when the gate opens"
  },
  {
   "id": "P109",

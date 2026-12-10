@@ -31,11 +31,12 @@ if (-not $apk -or $apk.Length -lt 1MB) { throw "room sweep: no debug APK was fet
 $sha = (Split-Path -Leaf $apk.DirectoryName) -replace '[^A-Za-z0-9]', ''
 if ($sha.Length -gt 9) { $sha = $sha.Substring($sha.Length - 9) }
 # One stable copy for all the entries (phone-queue-add leaves a file already in its APK home alone), not one each.
-$apkHome = if ($env:JOY_PHONE_QUEUE_APK) { $env:JOY_PHONE_QUEUE_APK } elseif (Test-Path "D:\") { "D:\phone-queue-apk" } else { "C:\Temp\phone-queue-apk" }
+$apkHome = if ($env:JOY_PHONE_QUEUE_APK) { $env:JOY_PHONE_QUEUE_APK } else { "C:\Temp\phone-queue\apk" }
 $stable = Join-Path $apkHome "roomsweep-$sha"
 New-Item -ItemType Directory -Force $stable | Out-Null
 $copy = Join-Path $stable $apk.Name
 if (-not (Test-Path -LiteralPath $copy) -or (Get-Item -LiteralPath $copy).Length -ne $apk.Length) { Copy-Item -LiteralPath $apk.FullName -Destination $copy -Force }
+$apkHash = (Get-FileHash -LiteralPath $apk.FullName -Algorithm SHA256).Hash.ToLower(); if ((Get-FileHash -LiteralPath $copy -Algorithm SHA256).Hash.ToLower() -ne $apkHash) { Remove-Item -LiteralPath $copy -Force; throw "the stable copy does not match the original (bad disk?)" }; $apkHash | Out-File -LiteralPath "$copy.sha256" -Encoding ascii
 $apk = Get-Item -LiteralPath $copy
 Write-Host "APK: $($apk.FullName)"
 

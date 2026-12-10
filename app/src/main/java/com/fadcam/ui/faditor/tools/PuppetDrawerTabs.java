@@ -230,6 +230,13 @@ public final class PuppetDrawerTabs {
          * hand in the drawer's accent.
          */
         default int accent() { return com.fadcam.ui.faditor.layers.ObjectPalette.IMAGE; }
+
+        /**
+         * P010: is the mesh traced from the artwork's transparent edge? False for a video frame,
+         * which is opaque edge to edge (its mesh is the frame's rectangle), so the Edge
+         * threshold / Edge expansion sliders are left out rather than shown doing nothing.
+         */
+        default boolean tracesEdge() { return true; }
     }
 
     // ── the tab ──────────────────────────────────────────────────────────
@@ -1130,11 +1137,15 @@ public final class PuppetDrawerTabs {
         root.addView(showRow);
         gap(ctx, root, d, 7);
 
-        root.addView(fold(ctx, d, ctx.getString(R.string.lane_b_puppet_rig_rarely)));
-        slider(ctx, root, host, d, ctx.getString(R.string.lane_b_puppet_rig_edge_threshold),
-                host.accent(), rig.edgeThreshold, false, v -> rig.edgeThreshold = v);
-        slider(ctx, root, host, d, ctx.getString(R.string.lane_b_puppet_rig_edge_expansion),
-                host.accent(), rig.edgeExpansion, false, v -> rig.edgeExpansion = v);
+        // P010: a video frame has no transparent edge to find, so the two edge sliders would be
+        // dead knobs there; they show only where an outline is traced.
+        if (host.tracesEdge()) {
+            root.addView(fold(ctx, d, ctx.getString(R.string.lane_b_puppet_rig_rarely)));
+            slider(ctx, root, host, d, ctx.getString(R.string.lane_b_puppet_rig_edge_threshold),
+                    host.accent(), rig.edgeThreshold, false, v -> rig.edgeThreshold = v);
+            slider(ctx, root, host, d, ctx.getString(R.string.lane_b_puppet_rig_edge_expansion),
+                    host.accent(), rig.edgeExpansion, false, v -> rig.edgeExpansion = v);
+        }
 
         // The LOCK is deliberately NOT here. It lives on the puppet badge in the corner of the
         // preview, because the accident it prevents — knocking a pin on a sprite that happens to

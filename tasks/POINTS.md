@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 726 points**
+**Total open: 721 points**
 
 | Wing | Points |
 |---|---|
@@ -33,11 +33,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 29 |
 | App-wide UI | 58 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 138 |
-| **Total** | **726** |
+| Wave 1 (owner picks, after the current list) | 133 |
+| **Total** | **721** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 627.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 641.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -343,7 +343,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (138)
+## Wave 1 (133)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -403,9 +403,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P053 | Avatar & puppets: Per-key easing override, built 12-09 (STATE; run-puppet.sh 16/16): the Note 9 look owed (ease picker stuck open after a pick fixed 12-10; AvatarWave1LookTest 14 shots) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P053 | worker |
 | W1-P054 | Avatar & puppets: Shareable character file. A character's sheet, data and rig in one file you can share or reuse. Built 12-09 (Share in the Menu and on a card, one file with pictures inside; e76d6cf28), cloud-tested; Note 9 check queued. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P054 | worker |
 | W1-P055 | Avatar & puppets: Live motion blur on puppets. Motion blur on puppets live in the Avatar room, only if it can be made cheap. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 (12-09: built, off by default, on `claude/w1-p055-puppet-blur-20261209`; decision unit-tested; Note 9 frame numbers and the owner's look owed, points stay) | worker |
-| W1-P057 | SpriteLab: Animated preview per clip. See each sprite clip as a small moving GIF/WebP preview. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P057 (12-09: built with P058 and P061 on `claude/spritelab-post-20261209`, not phone-seen; points stay until the Note 9 look) (12-09 also: the picked clip's **Send as GIF**, `ClipGifShare`, cloud-emulator proved 7/7, run 48391529656; VisLab + SpriteLab worker) | worker |
 | W1-P062 | SpriteLab: Web SpriteLab on the website. Build sprite sheets on a big screen at joycreator.cc and pick them up on the phone. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P062 (12-09: published as `docs/spritelab-app.html` + how-to `spritelab-web.html`, files proven to open through the phone's SpriteSheet parser; points left: the owner uses the downloaded pair on the Note 9 via Import .sprite.json, and the site goes live on joycreator.cc) | worker |
-| W1-P063 | SpriteLab: Reload after Joybot finishes a sheet. SpriteLab picks up a sheet Joybot changed while it was open, without losing your edits. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P063 (12-09: built on `claude/spritelab-p059-p060-p063`, rule host-tested and cloud-green, not phone-seen; points stay until a Joybot job finishing while SpriteLab is away is tried on the Note 9; P059 video sheet and P060 swipe panes are on the same branch, not in this table) | worker |
 | W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. Left: attach a video and a sound in the chat on a phone (save/read/share files proven on the emulator). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. Left: a check with a live model. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
 | W1-P086 | Library & files: look pictures travel (built 12-09): seen on a real phone after a reinstall, the look's sprite pictures back from the folder | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P086 | worker |
@@ -630,3 +628,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 FR1-f: REB-TRASH TrashManager rewritten small over TrashStore (same files, crash-safe moves, old code selectable; JVM 48/0, emulator 14/14 old and new): -2
 - 2026-12-15 STU-5l fixed 1d926e424 (adopted 88aa78394 + b1dee24cc, finished: one-frame export clock and paused GL letterbox; paused vs export 52% -> 0.35%): 2 -> 1
 - 2026-12-10 AVA-s Export picture chips landed (176158b6a), emulator-proven with two planted faults: -2
+- 2026-12-10 W1-P057 clip previews move, seen on the Note 9 (queue 1005: chips and big preview change 56-60% between shots 0.3 s apart, still controls 0%): -2; W1-P063 SpriteLab reload after a Joybot job keeps your edits, seen on the Note 9 (queue 1006, both planted faults caught) and the sheet-name-not-saved bug it found fixed: -3

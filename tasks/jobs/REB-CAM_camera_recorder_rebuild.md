@@ -43,3 +43,36 @@ Until it is ours, every fix there fights the fork's code, and the landscape scre
 - Recording loses work when it goes wrong: never land an engine change without the phone safety test.
 - FOLD-1 (motion/sound triggers, dual stream) and FLD rows touch the same service: check BOARD first.
 - 12-10 safety baseline (check 44, Note 9, today's recorder, started and stopped via the home-screen shortcut screens): back 10 min and front 90 s each made one file with a readable name that grew every minute, and the test files were deleted. The files ran 664 s and 113 s, but the script timed takes by adding up its sleeps and left out its adb checks, so that is not yet a recorder fault. r2 (`46-free1ui1-recording-safety-r2`) uses a stopwatch.
+
+## 12-10 Owner's picks and the spec (FREE-1 / UI-1 worker builds it)
+- **Exact:** "Capture picks: mixed · A2 J2 B2 C2 D2 E3 F2 G3 H3 I3 K1" (page `.claude/artifacts/REB-capture-options.html`).
+- A2 picture first: picture on top, info under it; sideways the picture left and one side column right.
+- J2 top bar: Back to the lobby and the room's name "Capture", as in Studio and the Library.
+- B2, changed by the owner: "It should be a small 3 way toggle camera screen audio." (a 3-way toggle, not a 2-way switch).
+- C2 three facts: camera, time left (free space folds into it), elapsed.
+- D2 "When to record" is one pill ("Always" with an arrow; tap for the three choices; magenta while waiting for motion or sound).
+- E3 focus, exposure and zoom on the picture itself: tap to focus, pinch to zoom, slide up/down to brighten; a hint the first few times.
+- F2 a big round record button in the middle, torch left, flip right; pause only while recording.
+  **Owner's addition:** Joybot's icon punched out of the button in black. While recording it becomes his happy face and
+  the colours invert: he pulses with a red glow in front of a black circle.
+- G3 photo in the record row; double-tap the picture for full screen.
+- H3 picture live by default; an eye button hides it and Joybot falls asleep on it (remembered).
+- I3 while recording: the info counts, and the picture carries a thin magenta line and a time pill.
+- K1 keep the bottom bar.
+- **Audio mode, a full voice recorder (owner):** "Samsung has an excellent voice recorder. Copy this in our style." His
+  three screenshots: `C:\Users\JoyRaptor\.claude\uploads\65dc70d9-a191-4823-b620-36464fb352d1\` (ideas only, never the look):
+  - While recording: big elapsed time; a zinc reel-to-reel whose reels spin slowly, an audio visualizer in front of it
+    that can be set to any Studio or VisLab look; tap to drop a bookmark.
+  - Bookmarks: dropped while recording or playing back, can be named with a phrase; in playback a tap jumps to one.
+  - Recording again appends to the end by default. Recording from a bookmark overwrites, only very deliberately (a guard
+    and a warning so it never happens by accident), and stays undoable.
+  - Saved: a LIST / BOOKMARK toggle; the waveform progress bar is the video player's (REB-REC C2); bookmark pills with
+    names (tap to jump); skip silences, A-B repeat, speed, back/forward 1 s and 3 s, big centre play/pause or record.
+- **Reuse:** Studio's `ui/faditor/audio/VoiceoverRecorder` (WAV, level, PCM listener), VisLab's `vislab/view/VisTextureView`
+  + `vislab/audio/MicSource` (as `vislab/overlay/VisOverlayService` does) for the looks, the player's waveform bar and
+  rules (`ui/player/`), house greys, cyan and Joybot. The recorder engine underneath camera and screen is not touched.
+- **Build order (told the orchestrator 12-10):** (1) this spec + STATE row; (2) 3-way toggle, Joybot record button and
+  the A–K picks on a new Capture screen beside the old one (selectable); (3) voice-recorder model, pure and PC-tested:
+  appended takes, named bookmarks, guarded overwrite, one undo each; (4) recording view: time, reels, look visualizer,
+  bookmark drop; (5) saved view: list/bookmark toggle, waveform bar, pills, skip silences, A-B, speed, ±1/±3 s;
+  (6) guarded overwrite from a bookmark; (7) emulator checks for all three modes, land step by step, device checks.

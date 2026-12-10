@@ -49,6 +49,15 @@ public final class AiAppsTest {
         check("pack of an odd size says the plain ratio", AiApps.pack("x", 1000, 1000).contains("1:1"), "");
         check("pack with no size keeps words and no watermark", !AiApps.pack("x", 0, 0).contains("0x0") && AiApps.pack("x", 0, 0).toLowerCase().contains("no watermark"), "");
         check("empty words pack to a short brief, not blank", !AiApps.pack("  ", 1080, 1920).trim().isEmpty(), "");
+        // P067: every catalog service can be added by hand; find by name for Joybot's open_ai_app.
+        check("nothing kept: all five can be added", AiApps.notKept("").size() == 5, "");
+        List<AiApps.App> rest = AiApps.notKept(s);
+        check("kept ones are not offered again", rest.size() == 3 && rest.get(0).id.equals("claude"), rest.size() + "");
+        check("own buttons don't hide catalog ones", AiApps.notKept(AiApps.keepOwn("", "Mine", "mine.ai")).size() == 5, "");
+        check("find by name, any case and spaces", AiApps.find(" chat GPT ", "") != null && AiApps.find("chat GPT", "").id.equals("chatgpt"), "");
+        check("find by id", AiApps.find("copilot", "") != null && AiApps.find("copilot", "").name.equals("Copilot"), "");
+        check("find an own button by its name", AiApps.find("my tool", own) != null && AiApps.find("my tool", own).pkg.isEmpty(), "");
+        check("find nothing for an unknown name", AiApps.find("midjourney", own) == null && AiApps.find("", own) == null, "");
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

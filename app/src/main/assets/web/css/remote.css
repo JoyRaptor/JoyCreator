@@ -46,7 +46,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground
 .lens svg { width: 100%; height: 100%; fill: none; stroke: var(--faded); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .lens:hover svg { stroke: var(--grey); }
 .lens[aria-pressed="true"] svg { stroke: var(--cyan); }
-.lens[aria-disabled="true"] { cursor: default; }
+.lens[aria-disabled="true"] { cursor: default; opacity: .45; }
 
 /* record button: Joybot punched out of a red disc; recording = colours inverted, happy, pulsing red glow */
 #recwrap { position: relative; display: flex; justify-content: center; }

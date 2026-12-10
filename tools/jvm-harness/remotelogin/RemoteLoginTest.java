@@ -67,8 +67,19 @@ public class RemoteLoginTest {
             new RemoteLens("1", "front", "front", true));
         String j = RemoteLens.toJson(ls, "back");
         check(j.contains("\"id\":\"0\",\"facing\":\"back\",\"kind\":\"wide\",\"switchable\":true,\"active\":true"), "main back lens active");
-        check(j.contains("\"kind\":\"ultra\",\"switchable\":false,\"active\":false"), "ultra-wide marked not switchable, not active");
+        String j2 = RemoteLens.toJson(java.util.Arrays.asList(new RemoteLens("0", "back", "wide", true), new RemoteLens("4", "back", "wide", true)), "back"); check(j2.indexOf("\"active\":true") == j2.lastIndexOf("\"active\":true"), "only one lens is active"); check(j.contains("\"kind\":\"ultra\",\"switchable\":false,\"active\":false"), "ultra-wide marked not switchable, not active");
         check(j.contains("\"facing\":\"front\",\"kind\":\"front\",\"switchable\":true,\"active\":false"), "front not active while back is");
+        check(RemoteRoutes.isPhoneOnly("/trust/set"), "/trust/set is phone-only");
+        check(!RemoteRoutes.isPhoneOnly("/status") && !RemoteRoutes.isPhoneOnly("/auth/login") && !RemoteRoutes.isPhoneOnly(null), "other routes are not phone-only");
+        check(RemotePassword.isOldFormat("5e884898da28047151d0e56f8dc62927"), "old unsalted hash is found");
+        check(!RemotePassword.isOldFormat(h) && !RemotePassword.isOldFormat(null) && !RemotePassword.isOldFormat(""), "new or no password is not old");
+        try {
+            String src = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(System.getProperty("server"))), "UTF-8");
+            int gate = src.indexOf("RemoteRoutes.isPhoneOnly(uri)");
+            int lock = src.indexOf("THE LOCK");
+            check(gate > 0 && lock > 0 && gate < lock, "the server refuses phone-only routes before anything else");
+            check(!src.contains("handleTrustSet") && !src.contains("\"/trust/set\".equals(uri)"), "no browser route sets trust");
+        } catch (Exception e) { check(false, "could not read the server source: " + e); }
         System.out.println((fails == 0 ? "PASS" : "FAIL") + " RemoteLoginTest " + passes + "/" + (passes + fails));
         System.exit(fails == 0 ? 0 : 1);
     }

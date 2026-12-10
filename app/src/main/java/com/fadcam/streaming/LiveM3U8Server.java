@@ -120,6 +120,12 @@ import fi.iki.elonen.NanoHTTPD;
             return newFixedLengthResponse(Response.Status.NO_CONTENT, MIME_PLAINTEXT, "");
         }
 
+        // Settings that widen who can open Remote are changed on the phone only, never from a browser.
+        if (RemoteRoutes.isPhoneOnly(uri)) {
+            return newFixedLengthResponse(Response.Status.FORBIDDEN, "application/json",
+                    "{\"error\":\"phone-only\"}");
+        }
+
         // THE LOCK (B3, 11-15). Every route but the page itself, its files and the login is
         // closed without a valid session: the stream, the status, every control.
         if (!isOpenRoute(method, uri) && !validateAuthToken(session)) {
@@ -159,8 +165,6 @@ import fi.iki.elonen.NanoHTTPD;
                 response = handleLogout(session);
             } else if ("/auth/changePassword".equals(uri)) {
                 response = handleChangePassword(session);
-            } else if ("/trust/set".equals(uri)) {
-                response = handleTrustSet(session, clientIP);
             } else if ("/torch/toggle".equals(uri)) {
                 response = toggleTorch();
             } else if ("/recording/toggle".equals(uri)) {
@@ -1456,8 +1460,8 @@ import fi.iki.elonen.NanoHTTPD;
             }
             
             String json = String.format(java.util.Locale.US,
-                "{\"authEnabled\":%b,\"authenticated\":%b,\"tokenValid\":%b,\"trusted\":%b,\"hasPassword\":%b}",
-                authEnabled, !authEnabled || tokenValid || trusted, tokenValid, trusted, authManager.hasPassword()
+                "{\"authEnabled\":%b,\"authenticated\":%b,\"tokenValid\":%b,\"trusted\":%b,\"hasPassword\":%b,\"passwordReset\":%b}",
+                authEnabled, !authEnabled || tokenValid || trusted, tokenValid, trusted, authManager.hasPassword(), authManager.needsPasswordReset()
             );
             
             return jsonResponse(Response.Status.OK, json);
@@ -1508,7 +1512,7 @@ import fi.iki.elonen.NanoHTTPD;
             RemoteAuthManager authManager = RemoteAuthManager.getInstance(context);
 
             // A password already set needs the old one first; a wrong old one counts as a failed try
-            if (authManager.hasPassword()) {
+            if (authManager.hasPassword() && !authManager.needsPasswordReset()) {
                 RemoteLogin.Result r = authManager.attemptLogin(session.getRemoteIpAddress(), oldPassword, true);
                 if (r != RemoteLogin.Result.OK) {
                     com.fadcam.streaming.model.AuthResponse authResponse =
@@ -1545,28 +1549,6 @@ import fi.iki.elonen.NanoHTTPD;
         com.fadcam.CameraType cam = com.fadcam.SharedPreferencesManager.getInstance(context).getCameraSelection();
         String facing = cam == com.fadcam.CameraType.FRONT ? "front" : "back";
         return jsonResponse(Response.Status.OK, RemoteLens.toJson(RemoteLensReader.read(context), facing));
-    }
-
-    /** POST /trust/set {"on":true|false}: "Trust this Wi-Fi" (needs a signed-in browser). */
-    @NonNull
-    private Response handleTrustSet(IHTTPSession session, String clientIP) {
-        try {
-            java.util.Map<String, String> files = new java.util.HashMap<>();
-            session.parseBody(files);
-            boolean on = new org.json.JSONObject(files.get("postData")).optBoolean("on", false);
-            RemoteAuthManager m = RemoteAuthManager.getInstance(context);
-            if (on) {
-                if (!m.trustThisNetwork()) {
-                    return jsonResponse(Response.Status.CONFLICT,
-                            "{\"status\":\"error\",\"reason\":\"network-unknown\"}");
-                }
-            } else {
-                m.stopTrustingNetwork();
-            }
-            return jsonResponse(Response.Status.OK, "{\"status\":\"success\",\"trustOn\":" + m.isTrustOn() + "}");
-        } catch (Exception e) {
-            return jsonResponse(Response.Status.BAD_REQUEST, "{\"error\":\"Invalid request\"}");
-        }
     }
 
     /**

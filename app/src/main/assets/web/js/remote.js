@@ -290,8 +290,8 @@
         const r = await api('/auth/check');
         if (!r.json) return;
         hasPassword = !!r.json.hasPassword;
-        $('pwold').hidden = !hasPassword;
-        $('trust').checked = !!r.json.trusted;
+        $('pwold').hidden = !hasPassword || !!r.json.passwordReset;
+        if (r.json.passwordReset) $('pwnote').textContent = T('panel.password_reset');
         $('trustnote').textContent = T(r.json.trusted ? 'panel.trust_on' : 'panel.trust_off');
     }
     $('pwsave').addEventListener('click', async () => {
@@ -299,14 +299,6 @@
         $('pwnote').textContent = T(r.ok ? 'panel.password_saved' : 'panel.password_bad');
         if (r.ok) { $('pwnew').value = ''; $('pwold').value = ''; }
     });
-    $('trust').addEventListener('change', async (e) => {
-        const want = e.target.checked;
-        if (want && !confirm(T('panel.trust_confirm'))) { e.target.checked = false; return; }
-        const r = await api('/trust/set', { on: want });
-        if (!r.ok) { e.target.checked = false; $('trustnote').textContent = T('panel.trust_unknown'); return; }
-        $('trustnote').textContent = T(want ? 'panel.trust_on' : 'panel.trust_off');
-    });
-
     // Chat line: answers by pointing at the right setting (no AI, plain keywords)
     $('chat').addEventListener('submit', (ev) => {
         ev.preventDefault();

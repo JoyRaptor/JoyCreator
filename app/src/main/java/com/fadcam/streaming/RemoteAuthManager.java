@@ -123,6 +123,11 @@ public class RemoteAuthManager {
         return RemotePassword.verify(password, prefs.getString(Constants.PREF_REMOTE_AUTH_PASSWORD_HASH, null));
     }
 
+    /** A password from before the salted form is stored: it no longer works, so the person sets it again. */
+    public boolean needsPasswordReset() {
+        return RemotePassword.isOldFormat(prefs.getString(Constants.PREF_REMOTE_AUTH_PASSWORD_HASH, null));
+    }
+
     public boolean hasPassword() {
         String h = prefs.getString(Constants.PREF_REMOTE_AUTH_PASSWORD_HASH, null);
         return h != null && !h.isEmpty();

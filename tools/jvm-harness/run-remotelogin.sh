@@ -7,15 +7,15 @@ S=app/src/main/java/com/fadcam/streaming
 OUT=tools/jvm-harness/out-remotelogin
 run() { # $1 = source dir
   rm -rf "$OUT/cls"; mkdir -p "$OUT/cls"
-  javac -nowarn -encoding UTF-8 -d "$OUT/cls" "$1/LoginThrottle.java" "$1/RemoteTrust.java" "$1/RemotePassword.java" "$1/RemoteLogin.java" "$1/RemoteLens.java" tools/jvm-harness/remotelogin/RemoteLoginTest.java 2>&1 | grep -v '^Note'
-  java -cp "$OUT/cls" RemoteLoginTest
+  javac -nowarn -encoding UTF-8 -d "$OUT/cls" "$1/LoginThrottle.java" "$1/RemoteTrust.java" "$1/RemotePassword.java" "$1/RemoteLogin.java" "$1/RemoteLens.java" "$1/RemoteRoutes.java" tools/jvm-harness/remotelogin/RemoteLoginTest.java 2>&1 | grep -v '^Note'
+  java -Dserver="$1/LiveM3U8Server.java" -cp "$OUT/cls" RemoteLoginTest
 }
 rm -rf "$OUT"; mkdir -p "$OUT"
 run $S; REAL=$?
 bad=0
 fault() { # name, file, sed expression
   rm -rf "$OUT/f"; mkdir -p "$OUT/f"
-  cp $S/LoginThrottle.java $S/RemoteTrust.java $S/RemotePassword.java $S/RemoteLogin.java $S/RemoteLens.java "$OUT/f/"
+  cp $S/LoginThrottle.java $S/RemoteTrust.java $S/RemotePassword.java $S/RemoteLogin.java $S/RemoteLens.java $S/RemoteRoutes.java $S/LiveM3U8Server.java "$OUT/f/"
   sed -i "$3" "$OUT/f/$2"
   if cmp -s "$S/$2" "$OUT/f/$2"; then echo "FAULT $1: sed changed nothing"; bad=1; return; fi
   if run "$OUT/f" >/dev/null 2>&1; then echo "FAULT $1: NOT caught"; bad=1; else echo "fault caught: $1"; fi
@@ -32,4 +32,7 @@ fault "password skips lock-out" RemoteLogin.java 's/if (throttle.waitMs(address,
 fault "password misses not counted" RemoteLogin.java 's/throttle.failed(address, nowMs);/if (!viaPassword) throttle.failed(address, nowMs);/'
 fault "ultra-wide mistaken for main" RemoteLens.java 's/eq < 21f/eq < 1f/'
 fault "two lenses both active" RemoteLens.java 's/!markedActive \&\& //'
+fault "phone-only route reachable" RemoteRoutes.java 's/uri.equals("\/trust\/set") || uri.startsWith("\/trust\/")/false/'
+fault "server check removed" LiveM3U8Server.java 's/RemoteRoutes.isPhoneOnly(uri)/false/'
+fault "browser trust route added back" LiveM3U8Server.java 's/} else if ("\/camera\/list".equals(uri)) {/} else if ("\/trust\/set".equals(uri)) { response = null; } else if ("\/camera\/list".equals(uri)) {/'
 exit $(( REAL != 0 || bad != 0 ))

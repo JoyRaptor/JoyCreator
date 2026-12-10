@@ -29,6 +29,11 @@ public final class RemotePassword {
         return "pbkdf2$" + ITERATIONS + "$" + hex(salt) + "$" + hex(h);
     }
 
+    /** A stored value from the old unsalted days (anything set but not in the pbkdf2 form). */
+    public static boolean isOldFormat(String stored) {
+        return stored != null && !stored.isEmpty() && !stored.startsWith("pbkdf2$");
+    }
+
     /** True when {@code entered} is the password behind {@code stored}; false for anything malformed. */
     public static boolean verify(String entered, String stored) {
         if (entered == null || stored == null) return false;

@@ -39287,7 +39287,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 ctx -> buildImageTransformTab(o, tabHost)));
         // W1-P027: paint on this picture in JoyBrush; Back to Studio puts the painting in its place.
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
-                getString(R.string.studio_picture_paint_tab), R.drawable.ic_room_joybrush,
+                getString(R.string.studio_picture_paint_tab), com.fadcam.studiokit.R.drawable.ic_room_joybrush,
                 ctx -> buildPicturePaintTab(ctx, o)));
         // ── Mask / Chroma key / Effects ──────────────────────────────────────────────────────
         // NO LONGER INERT. This block used to say all three "reach NEITHER renderer for an image

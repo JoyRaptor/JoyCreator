@@ -267,8 +267,10 @@ public final class JoybotWriteProbe extends BroadcastReceiver {
         if (tool == null) { FLog.w(TAG, "PROBE tool needs a tool name"); return; }
         AIChatState.liveWriteLabel = "Joybot: " + tool;
         AIChatState.liveWriteRequest = in.getStringExtra("request") != null ? in.getStringExtra("request") : UUID.randomUUID().toString();
-        String out = com.fadcam.ui.faditor.ai.actions.AppActions.execute(app, in.getStringExtra("project_id"), tool,
-                new org.json.JSONObject(args != null ? args : "{}"));
+        org.json.JSONObject json = new org.json.JSONObject(args != null ? args : "{}");
+        // a plain extra too, so a script needs no JSON quoting through adb (P108 find_work)
+        if (in.hasExtra("description")) json.put("description", in.getStringExtra("description"));
+        String out = com.fadcam.ui.faditor.ai.actions.AppActions.execute(app, in.getStringExtra("project_id"), tool, json);
         FLog.i(TAG, "PROBE tool " + tool + " -> " + out.replace('\n', ' '));
     }
 }

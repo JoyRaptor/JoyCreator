@@ -6,8 +6,9 @@ param([string]$Out)
 # snapshot handed to ExportService). Seconds come from ExportService's own "Export started" / "Export completed" log
 # lines; ratio = film seconds per export second. Battery temperature before and after each export.
 # Flow proven on the cloud emulator (tools/cloud/emulator/scripts/stu5e_export_timing.sh).
-# Touches only what it makes: projects TEST-stu5e-0/3/6, files TEST_stu5e_*layers.mp4, /data/local/tmp/stu_*; all
-# removed at the end. Nothing is uninstalled, no setting is changed.
+# Touches only what it makes: projects TEST-stu5e-0/3/6, media TEST_stu5e_*, /data/local/tmp/stu_*, and the three exported
+# videos (found by the names the export logs: "TEST stu5e export N layers.mp4" in the Joy Creator folder, or
+# JoyCreator_<time>.mp4 in the app's own exports folder); all removed at the end. Nothing is uninstalled, no setting is changed.
 $ErrorActionPreference = "Continue"
 $wt     = "C:\Temp\jc-stu5e"
 $phone  = "C:\Temp\jc-stu5e\tools\phone.ps1"
@@ -47,7 +48,7 @@ Add-Result "PASS install 3d71ac912"
 & $phone adb push "$assets\stu_pic.png" /data/local/tmp/stu_pic.png *>> (Join-Path $Out "push.txt")
 & $phone shell-write "chmod 644 /data/local/tmp/stu_clip.mp4 /data/local/tmp/stu_pic.png" | Out-Null
 
-function New-TestProject([string]$id, [string]$name, [int]$layers, [string]$fx, [string]$outName) {
+function New-TestProject([string]$id, [string]$name, [int]$layers, [string]$fx) {
     $dur = $clipSecs * 1000
     $clip = [ordered]@{ id = "$id-clip"; sourceUri = "project://TEST_stu5e_clip.mp4"; imageClip = $false; inPointMs = 0; outPointMs = $dur
         sourceDurationMs = $dur; speedMultiplier = 1.0; audioMuted = $false; volumeLevel = 1.0; rotationDegrees = 0
@@ -71,8 +72,7 @@ function New-TestProject([string]$id, [string]$name, [int]$layers, [string]$fx, 
     $p = [ordered]@{ schemaVersion = 7; id = $id; name = $name; createdAt = 1796689329454; lastModified = 1796689706543
         timeline = [ordered]@{ clips = @($clip); rippleMode = "ripple"; textOverlays = $overlays }
         canvasPreset = "original"
-        exportSettings = [ordered]@{ resolution = "ORIGINAL"; quality = "HIGH"; format = "MP4"; cleanAudio = $false
-            outputFileName = $outName } }
+        exportSettings = [ordered]@{ resolution = "ORIGINAL"; quality = "HIGH"; format = "MP4"; cleanAudio = $false } }
     $json = $p | ConvertTo-Json -Depth 12
     $local = Join-Path $Out "$id.json"
     [IO.File]::WriteAllText($local, $json, (New-Object System.Text.UTF8Encoding($false)))
@@ -84,9 +84,10 @@ function New-TestProject([string]$id, [string]$name, [int]$layers, [string]$fx, 
 }
 
 $ids = @()
+$exportNames = @()
 foreach ($n in 0, 3, 6) {
     $id = "TEST-stu5e-$n"
-    if (New-TestProject $id "TEST stu5e export $n layers" $n "none" "TEST_stu5e_${n}layers") { $ids += $n }
+    if (New-TestProject $id "TEST stu5e export $n layers" $n "none") { $ids += $n }
     else { Add-Result "FAIL seed $id : the project files did not land (seed.txt)" }
 }
 
@@ -100,6 +101,13 @@ foreach ($n in $ids) {
     $tBefore = Read-Temp
     $sw = [Diagnostics.Stopwatch]::StartNew()
     & $phone shell-write "am start -n $pkg/com.fadcam.ui.faditor.export.ExportDebugActivity -e project_id TEST-stu5e-$n --ez keep_awake true" *> (Join-Path $Out "$name-start.txt")
+    # The debug activity stays on top until about 15 s after an export; a new start must not land on the old one
+    for ($w = 0; $w -lt 30; $w++) {
+        $top = (& $adb -s $ser shell "dumpsys activity activities | grep -c ExportDebugActivity") -join ""
+        if ("$top".Trim() -eq "0") { break }
+        Start-Sleep -Seconds 2
+    }
+    if ($w -ge 30) { Add-Content (Join-Path $Out "$name-start.txt") "debug activity still up after 60 s" }
     $end = $null; $shot = $false
     while ($sw.Elapsed.TotalSeconds -lt 600) {
         Start-Sleep -Seconds 4
@@ -122,6 +130,13 @@ foreach ($n in $ids) {
     if ($null -eq $sec -or $sec -le 0) { Add-Result "FAIL $name : no start line in the log (wall $wall s)"; continue }
     $ratio = $clipSecs / $sec
     Add-Result ("PASS {0} {1:0.0}s {2:0.00}x (film {3} s per {1:0.0} s of export; wall {4} s incl. start-up; battery {5} -> {6})" -f $name, $sec, $ratio, $clipSecs, $wall, ($tBefore -replace '\D', ''), ($tAfter -replace '\D', ''))
+    # The file this export wrote, by the name its own log gives (the app names it, not the project file)
+    foreach ($l in $log) {
+        $nm = $null
+        if ($l -match 'TRACE_COMMIT (.+) \(\d+ bytes\)') { $nm = $Matches[1] }
+        elseif ($l -match 'Exported into the Joy Creator folder: (.+)$') { $nm = ($Matches[1].Trim() -split '/')[-1] }
+        if ($nm -and $nm -match '^(TEST|JoyCreator_\d{8}_\d{6})') { $exportNames += $nm.Trim() }
+    }
     Start-Sleep -Seconds 20   # let the encoder and the chip settle between exports
 }
 
@@ -142,14 +157,22 @@ foreach ($n in 0, 3, 6) {
     & $phone shell-write "rm -f /data/local/tmp/TEST-stu5e-$n.json" *>> $cleanup
 }
 & $phone shell-write "rm -f /data/local/tmp/stu_clip.mp4 /data/local/tmp/stu_pic.png" *>> $cleanup
-$found = @(& $adb -s $ser shell "find /storage/ -name 'TEST_stu5e_*' -type f 2>/dev/null") | Where-Object { $_ -match 'TEST_stu5e_' }
+function Find-Ours {
+    $all = @()
+    foreach ($nm in (@("TEST_stu5e_*") + ($exportNames | Sort-Object -Unique))) {
+        $all += @(& $adb -s $ser shell "find /storage/ -name '$nm' -type f 2>/dev/null") | Where-Object { $_ -match '^/storage/' }
+    }
+    $all | ForEach-Object { $_.Trim() } | Sort-Object -Unique
+}
+Set-Content (Join-Path $Out "export-names.txt") ($exportNames | Sort-Object -Unique)
+$found = @(Find-Ours)
 foreach ($f in $found) {
     $f = $f.Trim()
     Add-Content $cleanup "removing export $f"
     & $phone shell-write "rm -f '$f'" *>> $cleanup
 }
 $left = (& $adb -s $ser shell "run-as $pkg ls files/faditor/projects") -join " "
-$leftFiles = @(& $adb -s $ser shell "find /storage/ -name 'TEST_stu5e_*' -type f 2>/dev/null") | Where-Object { $_ -match 'TEST_stu5e_' }
+$leftFiles = @(Find-Ours)
 if ($left -match "TEST-stu5e" -or $leftFiles.Count -gt 0) { Add-Result "FAIL cleanup: something of this run is still on the phone (cleanup.txt)" }
 else { Add-Result "PASS cleanup: 3 TEST projects and $($found.Count) exported files removed" }
 & $phone key 3 | Out-Null

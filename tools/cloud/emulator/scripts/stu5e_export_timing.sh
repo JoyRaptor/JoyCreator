@@ -42,14 +42,26 @@ for n in 0 3 6; do
     python3 -c "
 s = $t1 - $t0
 print('PASS $name %.1fs %.2fx (clip ${SECS} s, emulator: flow only, timings meaningless)' % (s, $SECS / s if s > 0 else 0))" | tee -a "$RESULT"
-    settle 5
+    # the debug activity stays on top until about 15 s after the export; the next start must not land on it
+    for i in $(seq 1 30); do
+        adb shell dumpsys activity activities | grep -q "ExportDebugActivity" || break
+        sleep 2
+    done
+    adb shell dumpsys activity activities | grep -q "ExportDebugActivity" && { echo "debug activity still up: force-stop"; adb shell am force-stop "$PKG"; settle 3; }
+    # the file this export wrote: its name from the export's own log (the app names it, not the project)
+    grep -oE "TRACE_COMMIT .* \([0-9]+ bytes\)|Exported into the Joy Creator folder: .*" "$OUT/${name}_logcat.txt" | sed -E 's/^TRACE_COMMIT //; s/ \([0-9]+ bytes\)$//; s/^Exported into the Joy Creator folder: //; s#.*/##' | grep -E "^(TEST|JoyCreator_[0-9]{8}_[0-9]{6})" >> "$OUT/export_names.txt"
 done
 
 # the export traces (per-part timing) the app wrote during these exports
 adb shell "ls /sdcard/Android/data/$PKG/files/faditor_export_errors/ 2>/dev/null" | tail -5 > "$OUT/traces.txt"
 
 for n in 0 3 6; do remove_project "TEST-stu5e-$n"; done
-remove_exports TEST_stu5e_
+sort -u "$OUT/export_names.txt" 2>/dev/null | while read -r f; do
+    [ -n "$f" ] || continue
+    adb shell "find /sdcard/ /storage/ -name '$f' -type f 2>/dev/null" | tr -d '\r' | sort -u | while read -r g; do
+        [ -n "$g" ] && { echo "removing export $g"; adb shell rm -f "'$g'"; }
+    done
+done
 adb shell rm -f /data/local/tmp/stu_clip.mp4 /data/local/tmp/stu_pic.png
 adb shell "run-as $PKG ls files/faditor/projects" > "$OUT/projects_after.txt"
 grep -q TEST-stu5e "$OUT/projects_after.txt" && add_result "FAIL cleanup: a TEST-stu5e project is still there" || add_result "PASS cleanup"

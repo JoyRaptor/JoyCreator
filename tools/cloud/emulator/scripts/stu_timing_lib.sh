@@ -53,8 +53,7 @@ for i in range(layers):
 tl = {"clips": [clip], "rippleMode": "ripple", "textOverlays": overlays}
 p = {"schemaVersion": 7, "id": pid, "name": name, "createdAt": 1796689329454, "lastModified": 1796689706543,
      "timeline": tl, "canvasPreset": "original",
-     "exportSettings": {"resolution": "ORIGINAL", "quality": "HIGH", "format": "MP4", "cleanAudio": False,
-                        "outputFileName": outname}}
+     "exportSettings": {"resolution": "ORIGINAL", "quality": "HIGH", "format": "MP4", "cleanAudio": False}}
 json.dump(p, open("/tmp/%s.json" % pid, "w"))
 PY
     adb push "/tmp/$1.json" "/data/local/tmp/$1.json" >/dev/null
@@ -69,14 +68,6 @@ remove_project() {
     case "$1" in TEST-stu*) ;; *) echo "refusing to remove $1"; return 1 ;; esac
     adb shell "run-as $PKG rm -rf files/faditor/projects/$1 files/hero/exports/$1.txt"
     adb shell rm -f "/data/local/tmp/$1.json"
-}
-
-# remove_exports <prefix>: exported files named <prefix>* anywhere on shared storage (only ours start with TEST_stu)
-remove_exports() {
-    case "$1" in TEST_stu*) ;; *) echo "refusing to remove $1"; return 1 ;; esac
-    adb shell "find /sdcard/ -name '$1*' -type f 2>/dev/null" | tr -d '\r' | while read -r f; do
-        [ -n "$f" ] && { echo "removing export $f"; adb shell rm -f "'$f'"; }
-    done
 }
 
 probe() { adb shell am broadcast -n "$PROBE" "$@" >/dev/null; settle 2; }

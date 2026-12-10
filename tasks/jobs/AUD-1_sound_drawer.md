@@ -44,7 +44,7 @@ landed echo/reverb card engine (0f7f1d0d4, `audio/fx/AudioFxStack`) and the buse
 
 ## Where it stands
 12-10: picks received; build started on `claude/aud1-sound-drawer-20261210`.
-12-10 later: all five slices built and landed with W1-P020's groups UI (GROUP section on the Sound tab). Proof: SoundDrawerTest 40/40 fail-first, cloud Studio 335/1 (the one failure, lane, fails the same on joy-creator: 99 stub compile errors in the lobby Joybot classes), emulator walk run 48596534635. Pan and clean-up copies on a video clip's / PiP's sound are AUD-1b (POINTS). Note 9 check queued.
+12-10 later: all five slices built and landed with W1-P020's groups UI (GROUP section on the Sound tab). Proof: SoundDrawerTest 40/40 fail-first, cloud Studio 341/0 (run 48622102923), emulator walk run 48596534635. Pan and clean-up copies on a video clip's / PiP's sound are AUD-1b (POINTS). Note 9 check queued.
 
 ## What is left
 - [x] Slice 1: three tabs on the sound clip drawer; A/V Sync to settings + link.

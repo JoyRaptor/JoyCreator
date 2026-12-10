@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 639 points**
+**Total open: 636 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 176 |
 | VisLab | 14 |
 | TextLab | 19 |
-| Avatar/puppets/SpriteLab | 56 |
+| Avatar/puppets/SpriteLab | 53 |
 | Joybot | 63 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 47 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 51 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 102 |
-| **Total** | **639** |
+| **Total** | **636** |
 
 **Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 561.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 558.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -163,7 +163,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2): Fold 31.3 ms a frame, same picture (queue 72); Note 9 proof queued (74); shade next if still over | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
-## Avatar/puppets/SpriteLab (56)
+## Avatar/puppets/SpriteLab (53)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -171,7 +171,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-b | Phone check of the 14 built-not-phone-tried parity rows (lids, mouth, angles, shapes, round, map, stances, pins, hold, onion, body angles, show-off, menu) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-d | Phone look at Add another angle by picture on the body card (built 12-10, BodyViewsTest; chips and picker not seen on a screen) | 2 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-e | Path tabs with the chair in a scene: built 12-10 (scene tab + the thing taken, tap backs out; emulator only), phone look owed; the character's parts after it (Meadow > Topps > Head) need a dive into a character in a scene, not built | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
-| AVA-f | Several characters / shots: steady the flaky `AvatarSceneTakeTest` | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-g | X6 audit: smaller items still open | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-h | Video with a key colour, phone run | 2 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-i | A blank start: first-run door and guided path for someone with no art | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
@@ -557,3 +556,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 JB paint engine (6): OIL-b Impasto flat heaps ahead (coat 1.1 mm, was 1.3; lab oil_heap_check 1.09 -> 1.27; phone queue 111): -3
 - 2026-12-10 FLD-d: StoryBoardPins (pin by link for the player / Joybot, one-step undo) landed for free1-screens; 93 host checks, studio 334 pass: 0 (part of the same 8-point row)
 - 2026-12-10 PERF-b closed by code read: AV-SAVE fixed in the pilot (a failed write sets dirty again and shows "failed", al-app.js autosave) and already right in the phone room (unsaved cleared only for a returned path with an unchanged editStamp); AV-IDLE stays in the pilot only, which does not ship, and the phone room draws every frame on purpose (the character breathes at rest): -2. Totals re-added by script.
+- 2026-12-10 AVA-f: AvatarSceneTakeTest steady: 3/3 emulator passes on the fix (runs 48513977887, 48515969275, 48518059013; room 48519709733) after 0/2 on joy-creator. One real bug (a scene's Record before the character reached the hand dropped the pass silently: now it says so and waits) and three stale test steps (off-screen cards tapped; a new scene already carries the hand's character). Phone look at the new Record message owed after the rush: -3. Totals re-added by script.

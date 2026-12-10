@@ -725,6 +725,7 @@
  },
  {
   "id": "P078",
+  "status": "done",
   "wing": "Lobby & first run",
   "title": "Search everything",
   "detail": "Swipe down to find any room, setting, project, recording or action, offline.",
@@ -733,6 +734,7 @@
  },
  {
   "id": "P079",
+  "status": "done",
   "wing": "Lobby & first run",
   "title": "Live strip for long jobs",
   "detail": "One strip shows recording, export, AI and transcribing progress, even after you leave the editor.",
@@ -741,6 +743,7 @@
  },
  {
   "id": "P080",
+  "status": "done",
   "wing": "Lobby & first run",
   "title": "Hold a word to fan out choices",
   "detail": "Hold a lobby word or tile and its choices arc out under your thumb.",
@@ -763,10 +766,11 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.3 F-3; tasks/DESIGN_JOY_CREATOR.md",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P083",
+  "status": "underway",
   "wing": "Library & files",
   "title": "Free up space",
   "detail": "See each project's size and reclaim space from the list.",
@@ -789,7 +793,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.3 F-2",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P086",
@@ -841,7 +845,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.1 C3; tasks/INBOX.md 09-24",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P092",
@@ -851,7 +855,7 @@
   "size": 5,
   "source": "tasks/ROADMAP.md After launch; tasks/jobs/PACK-1_joypacks.md (after launch)",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P093",

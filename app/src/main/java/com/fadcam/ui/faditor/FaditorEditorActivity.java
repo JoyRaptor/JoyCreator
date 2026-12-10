@@ -17803,7 +17803,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
                         @Override
                         public void onError(@NonNull String message) {
-                            runOnUiThread(() -> waveformExtractInFlight.remove(ref));
+                            // No sound to analyse (a silent recording has no audio track) is
+                            // silence, as the export draws it (STU-5n); the loading placeholder
+                            // would otherwise stay up for good, and the export never shows it.
+                            runOnUiThread(() -> {
+                                waveformExtractInFlight.remove(ref);
+                                waveformDataBySource.put(ref, new com.fadcam.ui.faditor.model.WaveformData(
+                                        new float[0], new float[0][], 1));
+                                if (waveformOverlayView != null) {
+                                    waveformOverlayView.setData(waveformDataBySource);
+                                    waveformOverlayView.invalidate();
+                                }
+                            });
                             FLog.w(TAG, "Waveform extract FAILED for " + ref + ": " + message);
                         }
                     });

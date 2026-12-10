@@ -6069,16 +6069,13 @@ public class ExportManager {
                         + fallback.getId() + " uri=" + wfUri);
             }
             WaveformData data = waveformCache.get(wfUri.toString());
-            if (data == null && woi.usesVisLab()) {
-                // A VisLab look draws from its own sound clock (silence when the clip has none),
-                // so a clip with no sound data (a silent screen recording) still exports it; the
-                // classic stand-in simply has nothing to draw.
-                data = new WaveformData(new float[0], new float[0][], 1);
-            }
             if (data == null) {
-                FLog.w(TAG, "buildWaveformSlots: no cached waveform data for uri=" + wfUri
-                        + " (key=" + wfUri.toString() + ")");
-                continue;
+                // A clip with no sound data (a silent screen recording) is silence, for every
+                // look: a VisLab look draws from its own sound clock, a classic look draws its
+                // silent frame. The editor draws the same silence when its analysis finds no
+                // sound (STU-5n: it used to show bars the export then left out).
+                FLog.w(TAG, "buildWaveformSlots: no sound data for uri=" + wfUri + "; drawing silence");
+                data = new WaveformData(new float[0], new float[0][], 1);
             }
 
             // Configure runtime source mapping so the visualizer reads the

@@ -111,6 +111,9 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
          */
         default void onVoiceoverRecordSelected() { }
 
+        /** P073: a voiceover from typed words, spoken by the phone's own offline voice. Default no-op. */
+        default void onSpokenVoiceoverSelected() { }
+
         /**
          * SPEC_20260829_QUICK_WINS S1: Image as clip (timeline segment — rare).
          * Promoted Image (overlay) lives in the toolbox (<=2 taps); this is the demoted
@@ -230,6 +233,10 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
         root.addView(createOptionRow(
                 getString(R.string.studio_sheet_add_voiceover), "mic",
                 () -> { if (callback != null) callback.onVoiceoverRecordSelected(); }));
+        // P073: beside it, the same voiceover from typed words (the phone's own voice, nothing sent).
+        root.addView(createOptionRow(
+                getString(R.string.studio_sheet_add_spoken), "record_voice_over",
+                () -> { if (callback != null) callback.onSpokenVoiceoverSelected(); }));
 
         // AI slide row — copy-a-prompt / paste-HTML animated slide flow.
         root.addView(createOptionRow(

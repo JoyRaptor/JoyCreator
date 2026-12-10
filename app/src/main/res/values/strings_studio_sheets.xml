@@ -8,6 +8,17 @@
     <string name="studio_sheet_add_image_layer">Image as new layer</string>
     <string name="studio_sheet_add_black_clip">Black clip (title card / pause)</string>
     <string name="studio_sheet_add_voiceover">Record voiceover</string>
+    <!-- P073: a voiceover from typed words, spoken by the phone's own offline voice -->
+    <string name="studio_sheet_add_spoken">Voice from text</string>
+    <string name="studio_spoken_title">Voice from text</string>
+    <string name="studio_spoken_message">Type the words. Your phone\'s own voice reads them, and the voiceover lands at the playhead. Nothing leaves the phone.</string>
+    <string name="studio_spoken_hint">Words to speak</string>
+    <string name="studio_spoken_make">Make voiceover</string>
+    <string name="studio_spoken_making">Making the voiceover</string>
+    <string name="studio_spoken_empty">Type some words first</string>
+    <string name="studio_spoken_no_engine">This phone has no text-to-speech engine. Install one (for example Speech Services by Google), then try again.</string>
+    <string name="studio_spoken_no_voice">No offline voice is installed for your language. Download one in the phone\'s text-to-speech settings, then try again.</string>
+    <string name="studio_spoken_failed">The voice could not be made. Try fewer words, or another voice in the phone\'s text-to-speech settings.</string>
     <string name="studio_sheet_add_more_segments">More - timeline segments</string>
     <string name="studio_sheet_add_image_as_clip">%1$s as clip (timeline segment - rare)</string>
 

@@ -52727,6 +52727,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onSpokenVoiceoverSelected() {
+                showSpokenVoiceoverDialog();
+            }
+
+            @Override
             public void onImageAsClipSelected() {
                 showInternalAssetPickerForImageAsClip();
             }
@@ -53370,7 +53375,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
             JoyToast.warn(this, R.string.studio_toast_voiceover_too_short_discarded, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
-        // Create AudioClip at the punch-in point — one undo step (§0 rule 7)
+        addVoiceoverClip(wavFile, startMs, "Voiceover");
+    }
+
+    /**
+     * A voiceover WAV becomes a sound clip at {@code startMs}: one undo step (§0 rule 7). Shared by
+     * the recorded voiceover and the one made from typed words (P073).
+     */
+    private void addVoiceoverClip(@NonNull java.io.File wavFile, long startMs, @NonNull String label) {
+        if (project == null) return;
         long durationMs = 0;
         try {
             android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
@@ -53384,7 +53397,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (durationMs <= 0) durationMs = 1000;
         android.net.Uri uri = android.net.Uri.fromFile(wavFile);
         final com.fadcam.ui.faditor.model.AudioClip ac = new com.fadcam.ui.faditor.model.AudioClip(uri, durationMs);
-        ac.setLabel("Voiceover");
+        ac.setLabel(label);
         ac.setOffsetMs(startMs);
         project.getTimeline().addAudioClip(ac);
         showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
@@ -53394,6 +53407,63 @@ public class FaditorEditorActivity extends AppCompatActivity {
         prepareAudioPlayer();
         scheduleAutoSave();
         JoyToast.done(this, getString(R.string.studio_d3_voiceover_added, durationMs / 1000f, startMs / 1000f), android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    // ── P073: voiceover from typed words (the phone's own offline voice) ──
+
+    private void showSpokenVoiceoverDialog() {
+        if (project == null || editorTimeline == null) return;
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(pad, pad, pad, pad);
+        EditText input = new EditText(this);
+        input.setTextColor(Studio.INK);
+        input.setHint(R.string.studio_spoken_hint);
+        input.setMinLines(3);
+        input.setMaxLines(8);
+        input.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setFilters(new android.text.InputFilter[]{
+                new android.text.InputFilter.LengthFilter(com.fadcam.ui.faditor.audio.SpokenVoiceover.MAX_CHARS)});
+        root.addView(input);
+        // The playhead when the sheet opened: where the words were meant to go.
+        final long atMs = editorTimeline.getPlayheadPositionMs();
+        StudioDialog.builder(this)
+                .setTitle(R.string.studio_spoken_title)
+                .setMessage(R.string.studio_spoken_message)
+                .setView(root)
+                .setPositiveButton(R.string.studio_spoken_make,
+                        (d, w) -> makeSpokenVoiceover(input.getText().toString(), atMs))
+                .setNegativeButton(R.string.studio_ui_cancel, null)
+                .show();
+    }
+
+    private void makeSpokenVoiceover(@NonNull String raw, long atMs) {
+        String words = com.fadcam.ui.faditor.audio.SpokenVoiceover.clean(raw);
+        if (words.isEmpty()) {
+            JoyToast.warn(this, R.string.studio_spoken_empty, android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        JoyToast.makeText(this, R.string.studio_spoken_making, android.widget.Toast.LENGTH_SHORT).show();
+        final String label = com.fadcam.ui.faditor.audio.SpokenVoiceover.label(words, 28);
+        new com.fadcam.ui.faditor.audio.SpokenVoiceover(this).make(words,
+                new com.fadcam.ui.faditor.audio.SpokenVoiceover.Done() {
+                    @Override public void onReady(@NonNull java.io.File wav) {
+                        if (isFinishing() || isDestroyed() || project == null) return;
+                        addVoiceoverClip(wav, atMs, label);
+                    }
+                    @Override public void onProblem(@NonNull String why) {
+                        if (isFinishing() || isDestroyed()) return;
+                        int res = com.fadcam.ui.faditor.audio.SpokenVoiceover.NO_ENGINE.equals(why)
+                                ? R.string.studio_spoken_no_engine
+                                : com.fadcam.ui.faditor.audio.SpokenVoiceover.NO_OFFLINE_VOICE.equals(why)
+                                        ? R.string.studio_spoken_no_voice : R.string.studio_spoken_failed;
+                        JoyToast.error(FaditorEditorActivity.this, res, android.widget.Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 
     // ── AI slide: copy-a-prompt / paste-HTML import (API-less path) ──────

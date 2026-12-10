@@ -76,10 +76,9 @@ class BrushLinePreferencesTest {
 
     @Test fun theSwitchIsOfferedOnlyWhereTheCanvasKeepsTheLine() {
         val mode = BrushLinePreferences(preferences())
-        val fillPen = paint.copy(id = "joybrush.lines.fill_pen", engine = "fill")
         val wire = paint.copy(id = "joybrush.lines.wire",
             line = cc.joycreator.joybrush.core.brush.LineStyleSpec(screenWidthPx = 1f))
-        for (b in listOf(fillPen, wire, paint.copy(blend = "behind"))) {
+        for (b in listOf(wire, paint.copy(blend = "behind"))) {
             assertFalse(b.id + " " + b.blend, BrushLinePreferences.canSwitch(b))
             assertFalse("a brush the canvas refuses as a line never says it makes lines", mode.enabled(b))
         }
@@ -135,10 +134,21 @@ class BrushLinePreferencesTest {
         assertFalse(mode.enabled(paint))
     }
 
-    // The Fill pen cannot be redrawn as a line by the engine yet (LineAdmission): no switch, no default, until it can.
-    @Test fun theFillPenWaitsForTheEngine() {
+    // DRG-c: the engine redraws a fill pen line now. The shipped Fill pen offers the switch and starts as lines (owner,
+    // 12-04: "fill brush ... vector by default"); his switch, once touched, wins, so the pixel fill stays one tap away.
+    @Test fun theFillPenStartsAsLinesAndCanBeSwitchedToPixels() {
+        val prefs = preferences()
+        val mode = BrushLinePreferences(prefs)
         val fillPen = paint.copy(id = "joybrush.lines.fill_pen", engine = "fill")
-        assertFalse(BrushLinePreferences.canSwitch(fillPen))
-        assertFalse(BrushLinePreferences(preferences()).enabled(fillPen))
+        assertTrue(BrushLinePreferences.canSwitch(fillPen))
+        assertTrue(mode.enabled(fillPen))
+        mode.set(fillPen, false)
+        assertFalse(mode.enabled(fillPen))
+        // Another fill brush starts as pixels, like any painting brush, and can be switched on.
+        val myFill = paint.copy(id = "my-fill", engine = "fill")
+        assertFalse(mode.enabled(myFill))
+        assertTrue(BrushLinePreferences.canSwitch(myFill))
+        // A fill blend the line cannot redraw offers no switch.
+        assertFalse(BrushLinePreferences.canSwitch(fillPen.copy(blend = "multiply")))
     }
 }

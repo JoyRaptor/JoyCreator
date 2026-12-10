@@ -76,6 +76,9 @@ public final class DocDrawProbe extends BroadcastReceiver {
     }
 
     private static void run(Context app, int w, int h, cc.joycreator.textlab.DocHeadingLooks looks) throws Exception {
+        StringBuilder shelf = new StringBuilder();
+        for (DocLookShelf.Item it : DocLookShelf.all(app, true)) shelf.append(it.key).append(it.refused.isEmpty() ? "" : " (refused " + it.refused.size() + ")").append("; ");
+        FLog.i(TAG, "PROBE doc shelf " + shelf);
         long t0 = SystemClock.elapsedRealtimeNanos();
         MdDoc doc = MarkDoc.parse(sample());
         long t1 = SystemClock.elapsedRealtimeNanos();

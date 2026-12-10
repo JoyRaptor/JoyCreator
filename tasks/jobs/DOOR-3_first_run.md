@@ -37,3 +37,6 @@ A stranger's first two minutes. Today the intro still carries FadCam's shape: pe
   full-width folder pills, the two stale strings. Permission steps and flow order unchanged.
 - Left as is: page 1 magenta glow (the design record's welcome glow), Joybot orb purple elsewhere, stock Android folder picker (system UI), English only.
 - DR3-b "What's New in the Joy Creator theme": `WhatsNewScreen` and `OnboardingActivity` already use `Theme.FadCam.JoyCreator` in the manifest; the audit's legacy-theme note was stale.
+
+## Landed 12-09 (project lead)
+DR3-b closed: emulator 48443145960 walked a fresh install on phone and tablet (intro page 2 promise rows aligned with the card text, ea0694eed; folder step; What's New). DR3-c stays 1 point, owed after the rush: a fresh install on a real phone (second app id on the Note 9).

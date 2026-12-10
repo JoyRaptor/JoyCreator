@@ -2884,6 +2884,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Pictures Joybot was asked to put ON TOP: the same path as Add → Image as new layer.
         if (project != null) {
             for (Uri u : com.fadcam.ui.faditor.ai.AIChatState.takeLayerInserts(project.getId())) {
+                // DR4-b: the same picture handed over again (a JoyBrush board re-sent unchanged) lands on the
+                // layer that already holds it, instead of a second layer and a second file.
+                String same = samePictureLayer(u);
+                if (same != null) {
+                    selectAndRevealNewObject(same);
+                    JoyToast.done(this, R.string.studio_toast_picture_already_here, Toast.LENGTH_SHORT).show();
+                    continue;
+                }
                 onImageAsNewLayerPicked(u);
             }
             // W1-P027: paintings of one picture layer, back from JoyBrush, take that picture's place.
@@ -29837,6 +29845,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * step covers track-creation + item-add (mirrors {@link
      * #stageCreateLayerAndMoveItem}'s create+assign+prune pattern).
      */
+    /** The id of a picture layer holding exactly the bytes of {@code incoming}, or null (DR4-b). */
+    @Nullable
+    private String samePictureLayer(@NonNull Uri incoming) {
+        if (project == null) return null;
+        java.util.List<String> links = new java.util.ArrayList<>();
+        java.util.Map<String, String> idOf = new java.util.HashMap<>();
+        for (com.fadcam.ui.faditor.model.TextOverlayItem t : project.getTimeline().getTextOverlays()) {
+            if (!t.isImage()) continue;
+            links.add(t.getImageUri());
+            idOf.put(t.getImageUri(), t.getId());
+        }
+        if (links.isEmpty()) return null;
+        String hit = SamePicture.match(s -> getContentResolver().openInputStream(Uri.parse(s)),
+                incoming.toString(), links);
+        return hit == null ? null : idOf.get(hit);
+    }
+
     private void onImageAsNewLayerPicked(@NonNull Uri pickedUri) {
         if (project == null) return;
         try {
@@ -30374,6 +30399,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         kf.getOrCreate(com.fadcam.ui.faditor.keyframe.KeyframeSet.SCALE).put(0L,
                 com.fadcam.ui.faditor.compositor.OverlayVideoPreviewView.DEFAULT_SCALE, lin);
         kf.getOrCreate(com.fadcam.ui.faditor.keyframe.KeyframeSet.ROTATION).put(0L, 0f, lin);
+        // P010: the object reset clears a bend too, as it does for a sprite (one undo step:
+        // the gesture snapshot holds the mesh).
+        clip.setMesh(null);
         refreshPipAfterHandleWrite();
     }
 
@@ -30733,15 +30761,57 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> overlayClockMs(lastPlayheadAbsoluteMs),
                 this::refreshPipAfterHandleWrite,
                 0.02f,
-                () -> resetPipGeometry(clip)), roles);
+                () -> resetPipGeometry(clip),
+                // No corner pin on a PiP: neither renderer draws one, so Tilt and Free stay grey.
+                null,
+                // P010: THE BEND, through the seam pictures, text and sprites use. Both renderers
+                // draw it for a video PiP (preview: FxPreviewTextureView via OesFrameCopy +
+                // MeshStampGl; export: GlPipFrameOverlay, the same two classes). Static bend only:
+                // isArmed is false, so a drag writes the static pose and never a pose track.
+                com.fadcam.ui.faditor.compositor.PipBend.canBend(clip)
+                        ? new com.fadcam.ui.faditor.transform.MeshBendSeam(
+                                pipBendOwner(clip),
+                                () -> overlayClockMs(lastPlayheadAbsoluteMs),
+                                this::refreshPipAfterHandleWrite)
+                        : null), roles);
         v.setAffineOnly(true);
-        // SPEC H — PiP stays bend-free: no pin/mesh render path in either surface.
-        v.setBendAvailable(false);
-        v.setBendVisible(false);
+        // SPEC H said PiP stays bend-free; P010 opens the bend for video PiPs (affine stays).
+        boolean pipBends = com.fadcam.ui.faditor.compositor.PipBend.canBend(clip);
+        // A keyed or matted PiP draws unbent on BOTH sides (PipBend.offReason); the grey slot
+        // says why when tapped instead of silently disagreeing.
+        com.fadcam.ui.faditor.compositor.PipBend.Off off =
+                com.fadcam.ui.faditor.compositor.PipBend.isVideoPip(clip)
+                        ? com.fadcam.ui.faditor.compositor.PipBend.offReason(clip)
+                        : com.fadcam.ui.faditor.compositor.PipBend.Off.NONE;
+        v.setBendAvailable(pipBends,
+                off == com.fadcam.ui.faditor.compositor.PipBend.Off.KEY
+                        ? getString(R.string.pip_bend_off_key)
+                        : off == com.fadcam.ui.faditor.compositor.PipBend.Off.MATTE
+                                ? getString(R.string.pip_bend_off_matte) : null);
+        v.setBendVisible(pipBends && clip.hasMesh());
         v.setOnDoubleTap(() -> doubleTapDrawer("pip:" + clip.getId(),
                 () -> showObjectMenuSheetForPipClip(clip)));   // the full drawer
         v.bringToFront();
         v.refresh();
+    }
+
+    /** P010: a PiP clip's bend, as the shared {@code MeshBendSeam} reads and writes it. */
+    @NonNull
+    private com.fadcam.ui.faditor.transform.MeshBendSeam.Owner pipBendOwner(@NonNull Clip clip) {
+        return new com.fadcam.ui.faditor.transform.MeshBendSeam.Owner() {
+            @Override public com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec getMesh() {
+                return clip.getMesh();
+            }
+            @Override public void setMesh(com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec m) {
+                clip.setMesh(m);
+            }
+            @Override public void installMeshCurve() { clip.installMeshCurve(); }
+            @Override public long meshLocalTime(long timelineMs) {
+                return com.fadcam.ui.faditor.compositor.PipBend.localMs(clip, timelineMs);
+            }
+            @Override public boolean hasMesh() { return clip.hasMesh(); }
+            @Override public boolean isArmed() { return false; }
+        };
     }
 
     // ── SPINE TRANSFORM: the same surface, on a MASTER clip ─────────────────────────────
@@ -32202,6 +32272,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @NonNull Clip c) {
         return new com.fadcam.ui.faditor.overlay.PreviewHandlesOverlay.Target() {
             @Nullable com.fadcam.ui.faditor.keyframe.KeyframeSet before;
+            @Nullable com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec meshBefore;
 
             private float read(@NonNull String prop, float fallback, long t) {
                 com.fadcam.ui.faditor.keyframe.KeyframeSet kf = c.getOverlayTransform();
@@ -32298,6 +32369,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 com.fadcam.ui.faditor.keyframe.KeyframeSet kf = c.getOverlayTransform();
                 before = kf != null ? kf.copy()
                         : new com.fadcam.ui.faditor.keyframe.KeyframeSet();
+                // P010: the bend rides the same undo step (deep copy; null = no bend).
+                meshBefore = c.getMesh() == null ? null : c.getMesh().copy();
             }
 
             @Override public void moveTo(float normCx, float normCy, long timeMs) {
@@ -32326,13 +32399,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             c.getOverlayTransform() != null
                                     ? c.getOverlayTransform().copy()
                                     : new com.fadcam.ui.faditor.keyframe.KeyframeSet();
+                    final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec meshUndo = meshBefore;
+                    final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec meshRedo =
+                            c.getMesh() == null ? null : c.getMesh().copy();
                     undoManager.recordAction(new EditActions.LambdaAction(what + " PiP",
                             () -> { restoreOverlayTransform(c, redo);
+                                    c.setMesh(meshRedo == null ? null : meshRedo.copy());
                                     refreshPipAfterHandleWrite(); },
                             () -> { restoreOverlayTransform(c, undo);
+                                    c.setMesh(meshUndo == null ? null : meshUndo.copy());
                                     refreshPipAfterHandleWrite(); }));
                 }
                 before = null;
+                meshBefore = null;
                 syncTimelineOverlays();
                 scheduleAutoSave();
             }

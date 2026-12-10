@@ -180,3 +180,6 @@ marquee words reading through the palette rows, so the rows now sit on a second 
 **Not proven:** on the Note 9 (real touch, stylus hover labels, haptics, Frost blur), with real projects in the
 palette (the emulator had none), the transcribe and AI strip pills (no model runs on the emulator), the wide (tablet)
 lobby. Owner's taste on the children chosen per floor word and on the palette's look.
+
+## 12-09 late (project lead)
+Chip labels: half-the-lean padding and an 8sp step-down; Recording clears its slant (emulator 48452486064). Tablet lobby with a project seen (emulator 48457327930): picture hero, Recent card, six chips, floor under the row. Look nit owed: the tablet Recent card cuts 'just now' to 'just no'. The earlier tablet run that stayed in the editor was a one-off (Close & Save worked on the re-run).

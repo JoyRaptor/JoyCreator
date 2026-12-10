@@ -92,6 +92,23 @@ public final class BlendModeGlEffect implements GlEffect {
         return new Program(context, clip, matteClip, editorTimeOffsetMs, pieceStartMs, motionPieceDurationMs);
     }
 
+    /** The vertex stage every PiP composite compiles (package-private for the emulator test). */
+    @NonNull
+    static String vertexSource() { return Program.VERTEX_SHADER; }
+
+    /**
+     * The fragment source this clip's composite compiles: the shipped string, plus the clip's FX
+     * when it has any, plus stamp sampling when it is bent (P010). Package-private so the
+     * emulator test compiles exactly what an export would.
+     */
+    @NonNull
+    static String fragmentSource(@NonNull Clip clip) {
+        String fragment = Program.fragmentFor(clip);
+        return com.fadcam.ui.faditor.compositor.PipBend.bends(clip)
+                ? Program.withStampSampling(fragment, MeshMaskUniforms.shapesFor(clip.getCompositing()))
+                : fragment;
+    }
+
     private static final class Program extends BaseGlShaderProgram {
 
         private static final String VERTEX_SHADER =
@@ -224,6 +241,37 @@ public final class BlendModeGlEffect implements GlEffect {
         @Nullable private final Clip matteClip;
         /** Editor time at this piece's presentation time 0; the FX keys read the editor clock. */
         private final long fxEditorTimeOffsetMs;
+        /** P010: this clip is bent, so its program can also sample a bottom-up mesh stamp. */
+        private final boolean bent;
+        /** Shapes the bent variant's mask arrays were compiled for (P010). */
+        private int bentMaskShapes = 1;
+        /** The output frame, for the bent variant's frame-space mask. */
+        private int frameW = 1, frameH = 1;
+
+        /**
+         * P010: the bent clip's variant. {@link GlPipFrameOverlay} hands back either its own
+         * top-down store (sampled V-flipped, as always) or a mesh STAMP, which is bottom-up like
+         * every GL target and is sampled unflipped. {@code uOverlayYUp} says which, per frame, so
+         * a frame whose stamp could not run still composites the right way up. The matte keeps
+         * its flip. An unbent clip never compiles this string.
+         *
+         * <p>The MASK of a bent clip is cut here, in frame space ({@link MeshMaskUniforms}, the
+         * bent picture's own mask block), because a mesh stamp cannot carry the Canvas mask the
+         * flat path bakes in. After the key and the FX, before the matte.</p>
+         */
+        @NonNull
+        static String withStampSampling(@NonNull String fragment, int maskShapes) {
+            return fragment
+                    .replace("uniform float uMatteOn;\n",
+                            "uniform float uMatteOn;\nuniform float uOverlayYUp;\n"
+                                    + MeshMaskUniforms.declarations(maskShapes)
+                                    + MeshMaskUniforms.GLSL_MASK_FN_ONCE)
+                    .replace("  vec4 src = texture2D(uOverlayTexSampler0, ovc);\n",
+                            "  vec4 src = texture2D(uOverlayTexSampler0,"
+                                    + " uOverlayYUp > 0.5 ? vTexSamplingCoord : ovc);\n")
+                    .replace("  if (uMatteOn > 0.5) {",
+                            MeshMaskUniforms.apply(maskShapes) + "  if (uMatteOn > 0.5) {");
+        }
 
         Program(@NonNull Context context, @NonNull Clip clip, @Nullable Clip matteClip,
                  long editorTimeOffsetMs, long pieceStartMs, long motionPieceDurationMs)
@@ -243,7 +291,10 @@ public final class BlendModeGlEffect implements GlEffect {
             this.matteOverlay = matteClip != null
                     ? new PipFrameOverlay(context, matteClip, editorTimeOffsetMs) : null;
             this.glMatteOverlay = matteClip != null
-                    ? new GlPipFrameOverlay(context, matteClip, editorTimeOffsetMs, 0L, 0L) : null;
+                    // A matte is read FLAT even when that clip is bent: the preview's matte
+                    // sampler reads the clip's unbent frame, and the CPU matte path is flat too.
+                    ? new GlPipFrameOverlay(context, matteClip, editorTimeOffsetMs, 0L, 0L)
+                            .withoutBend() : null;
             // The wire-value → shader-code mapping moved out with the equations it selects; a
             // mode string that means 3 here and 3 in the FX fold is the whole point of one table.
             this.fxClip = clip;
@@ -254,9 +305,12 @@ public final class BlendModeGlEffect implements GlEffect {
             CompositingSpec spec = clip.getCompositing();
             this.keyColor = com.fadcam.ui.faditor.model.ChromaKey.packColor(spec);
             this.keyParams = com.fadcam.ui.faditor.model.ChromaKey.packParams(spec);
+            this.bent = com.fadcam.ui.faditor.compositor.PipBend.bends(clip);
+            this.bentMaskShapes = MeshMaskUniforms.shapesFor(spec);
             try {
-                // Per-clip source: identical to FRAGMENT_SHADER unless this object carries FX.
-                this.glProgram = new GlProgram(VERTEX_SHADER, fragmentFor(clip));
+                // Per-clip source: identical to FRAGMENT_SHADER unless this object carries FX
+                // or a bend (P010).
+                this.glProgram = new GlProgram(VERTEX_SHADER, fragmentSource(clip));
                 this.glProgram.setBufferAttribute("aFramePosition",
                         GlUtil.getNormalizedCoordinateBounds(), 4);
             } catch (Exception e) {
@@ -268,6 +322,8 @@ public final class BlendModeGlEffect implements GlEffect {
         @Override
         public Size configure(int inputWidth, int inputHeight) {
             Size size = new Size(Math.max(1, inputWidth), Math.max(1, inputHeight));
+            frameW = size.getWidth();
+            frameH = size.getHeight();
             overlay.configure(size);
             glOverlay.configure(size);
             if (matteOverlay != null) matteOverlay.configure(size);
@@ -297,10 +353,22 @@ public final class BlendModeGlEffect implements GlEffect {
                 // §4 option 2: unmasked PiPs use the Surface → GL path; masked stay on Canvas.
                 // The GL texture is already full-frame positioned (FBO blit), so the shader
                 // keeps its plain full-frame UVs and v-flip handling unchanged.
-                boolean useGl = !PipFrameStats.isMasked(clip) && !glOverlay.isDegraded();
+                // P010: a BENT masked clip takes the GL path too, because only it can bend; its
+                // mask is cut in the composite (frame space, as the preview cuts it). If that
+                // frame's stamp fails, a masked clip falls back to the Canvas overlay, which bakes
+                // the mask in itself, never to the flat GL blit, which has no mask.
+                boolean masked = PipFrameStats.isMasked(clip);
+                boolean useGl = (!masked || bent) && !glOverlay.isDegraded();
                 int overlayTex = useGl ? glOverlay.getTextureId(presentationTimeUs) : 0;
+                boolean stamp = overlayTex != 0 && glOverlay.lastTextureYUp();
+                if (masked && !stamp) overlayTex = 0;
                 if (overlayTex == 0) overlayTex = overlay.getTextureId(presentationTimeUs);
                 glProgram.setSamplerTexIdUniform("uOverlayTexSampler0", overlayTex, 1);
+                if (bent) {
+                    glProgram.setFloatUniform("uOverlayYUp", stamp ? 1f : 0f);
+                    MeshMaskUniforms.setScalars(glProgram, stamp && masked,
+                            clip.getCompositing(), frameW, frameH);
+                }
                 boolean matteOn = false;
                 int matteTex = overlayTex; // placeholder
                 if (matteClip != null) {
@@ -336,6 +404,10 @@ public final class BlendModeGlEffect implements GlEffect {
                 GLES20.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
                 glProgram.use();
                 glProgram.bindAttributesAndUniforms();
+                if (bent && stamp && masked) {
+                    MeshMaskUniforms.uploadArrays(glProgram, clip.getCompositing(),
+                            frameW, frameH, bentMaskShapes);
+                }
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
                 GlUtil.checkGlError();
             } catch (Exception e) {

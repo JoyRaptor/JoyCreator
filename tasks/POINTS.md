@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 721 points**
+**Total open: 722 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 59 |
-| JoyBrush | 180 |
+| JoyBrush | 181 |
 | VisLab | 14 |
 | TextLab | 22 |
 | Avatar/puppets/SpriteLab | 52 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 54 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 133 |
-| **Total** | **721** |
+| **Total** | **722** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 638.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 637.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -80,7 +80,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1k | Keyframes for scroll, aspect, zoom | 3 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1s | Studio document: Outline tab of headings (tap jumps there) plus progress keyframes (owner addition 12-10) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (180)
+## JoyBrush (181)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -146,6 +146,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export | 8 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1i | Hidden-UI taps: play animation (per-board loop/hold), toggle tile, scroll documents | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1r | JoyBrush document board: Lock (locked scrolls, unlocked moves/resizes) and Collapse to a small icon a tap reopens (owner addition 12-10) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| JB-POPBACK | Back with a JoyBrush menu or panel open on Android 13+ ended JoyBrush (could lose an unsaved drawing): fixed 12-10 (BackWatch, PopoversBackTest fails first); left: tablet check, queue 95 | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 
 ## VisLab (14)
 
@@ -548,6 +549,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 STU-2a Note 9 look owed after the rush: +1
 - 2026-12-10 STU-7g part: sprites playing a frame preset draw in true order (landed d4b1f8f47; emulator failed first run 48610041989, passes run 48610049741: 14.06% vs old order, preview 0.0%; PC lane negative control): -1; STU-7m now also covers them: 0
 - 2026-12-10 STU-5n classic visualizer on a silent clip shows in the editor but not the export (found by STU-7g): +1
+12-10 jb-tools: new JB-POPBACK, Back with a JoyBrush menu open on Android 13+ ended JoyBrush (+3); fixed and cloud-tested (PopoversBackTest failed first on 9ad27e10d, jb-android 817/0 on e9760ad24), tablet check left (-2): +1 net
 12-10 jb-tools: JBR-d closed: Joybot's chat inside JoyBrush seen on the Note 9 (90: upright keeps his screen, Back to the drawing) and the tablet (93: panel inside JoyBrush, Back closes it, after the Android 13 back fix) -1
 12-10 jb-tools: W1-P037 8 -> 4 (look pictures in the chooser: the JB-TEXT Text tool has them; Joybot's Words row now opens it, the duplicate list removed) -4
 12-10 jb-tools: W1-P074 closed (Note 9 89: the AI answered German in German) -1; JBR-d built and cloud-tested, 3 -> 1 (device check, queue 90/91) -2

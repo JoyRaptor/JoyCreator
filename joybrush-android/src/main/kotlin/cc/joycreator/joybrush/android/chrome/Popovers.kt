@@ -35,6 +35,12 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
 
     val isOpen: Boolean get() = card != null
 
+    /**
+     * Told after a panel or sheet opens or closes (12-10): JoyBrush holds Back while one is open, so Back on Android 13+
+     * closes the panel instead of ending JoyBrush ([BackWatch]).
+     */
+    var onOpenChanged: (() -> Unit)? = null
+
     init {
         // The panels' soft shadow falls just outside them (UI-JBRAND "Lift"), so the host lets it show.
         host.clipChildren = false
@@ -78,6 +84,7 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         frame.visibility = View.INVISIBLE
         // Placed once it has a size: a panel measured before its first layout would land at 0 × 0.
         frame.doOnLayout { place(frame, anchor, side) }
+        onOpenChanged?.invoke()
     }
 
     /**
@@ -123,6 +130,7 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         sheet = frame
         frame.addOnLayoutChangeListener { _, _, top, _, _, _, oldTop, _, _ -> if (top != oldTop) onSheetMoved?.invoke() }
         grow(frame, 0.5f, 1f)
+        onOpenChanged?.invoke()
     }
 
     fun close() {
@@ -136,6 +144,7 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
             val done = onClosed
             onClosed = null
             done?.invoke()
+            onOpenChanged?.invoke()
         }
     }
 

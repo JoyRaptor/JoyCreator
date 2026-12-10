@@ -88,7 +88,20 @@ public final class RoomDoorActivity extends Activity {
             com.fadcam.ui.faditor.project.ProjectStorage st = new com.fadcam.ui.faditor.project.ProjectStorage(this);
             com.fadcam.ui.faditor.model.FaditorProject p = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder
                     .newProject(this, st.uniqueName("TEST " + (nm == null || nm.trim().isEmpty() ? "door" : nm.trim())));
-            if (st.save(p)) i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
+            String audio = getIntent() != null ? getIntent().getStringExtra("audio") : null;
+            String video = getIntent() != null ? getIntent().getStringExtra("video") : null;
+            if (audio != null || video != null) {
+                // --es audio / --es video <abs path, or several separated by commas, to files the app can read (e.g. under its own
+                // Android/data folder)>: start the project from those shared files (no picker; videos on the strip, sounds on the
+                // sound lane, in the order given), named "TEST <name>".
+                java.util.ArrayList<android.net.Uri> sh = new java.util.ArrayList<>();
+                for (String list : new String[] {video, audio}) {
+                    if (list == null) continue;
+                    for (String path : list.split(",")) { if (!path.trim().isEmpty()) sh.add(android.net.Uri.fromFile(new java.io.File(path.trim()))); }
+                }
+                i.putParcelableArrayListExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_SHARED, sh);
+                i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_NAME, "TEST " + (nm == null || nm.trim().isEmpty() ? "door" : nm.trim()));
+            } else if (st.save(p)) i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
             else { Log.w(TAG, "could not save the new TEST project"); return null; }
         }
         if ("studio".equals(room)) {

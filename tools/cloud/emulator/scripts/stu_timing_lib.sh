@@ -23,12 +23,15 @@ make_clip() {
 }
 
 # seed_project <id> <name> <durationMs> <layers> <fxId|none> <exportFileName>
+#   media go into the project as <exportFileName prefix up to the 3rd "_">clip.mp4 / pic.png (TEST_stu6a_clip.mp4), so a
+#   copy the app may make in the Joy Creator folder is found by name and removed at the end
 #   layers: that many overlays over the whole clip, alternating a title and a picture (3 = 2 titles + 1 picture)
 seed_project() {
     python3 - "$@" <<'PY'
 import json, sys
 pid, name, dur, layers, fx, outname = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5], sys.argv[6]
-clip = {"id": pid + "-clip", "sourceUri": "project://clip.mp4", "imageClip": False, "inPointMs": 0, "outPointMs": dur,
+mp = "_".join(outname.split("_")[:2]) + "_"
+clip = {"id": pid + "-clip", "sourceUri": "project://" + mp + "clip.mp4", "imageClip": False, "inPointMs": 0, "outPointMs": dur,
         "sourceDurationMs": dur, "speedMultiplier": 1.0, "audioMuted": False, "volumeLevel": 1.0, "rotationDegrees": 0,
         "flipHorizontal": False, "flipVertical": False, "cropPreset": "none", "cropLeft": 0.0, "cropTop": 0.0,
         "cropRight": 1.0, "cropBottom": 1.0, "captionsEnabled": False, "captionStyleId": "pop",
@@ -45,7 +48,7 @@ for i in range(layers):
                          "centerX": cx, "centerY": cy, "sizeFraction": 0.07, "startMs": 0, "endMs": dur, "layerId": None})
     else:
         overlays.append({"id": "%s-pic-%d" % (pid, i), "text": "pic", "colorInt": -1, "centerX": cx, "centerY": cy,
-                         "sizeFraction": 0.25, "imageUri": "project://pic.png", "imageAspect": 1.0,
+                         "sizeFraction": 0.25, "imageUri": "project://" + mp + "pic.png", "imageAspect": 1.0,
                          "startMs": 0, "endMs": dur})
 tl = {"clips": [clip], "rippleMode": "ripple", "textOverlays": overlays}
 p = {"schemaVersion": 7, "id": pid, "name": name, "createdAt": 1796689329454, "lastModified": 1796689706543,
@@ -55,8 +58,9 @@ p = {"schemaVersion": 7, "id": pid, "name": name, "createdAt": 1796689329454, "l
 json.dump(p, open("/tmp/%s.json" % pid, "w"))
 PY
     adb push "/tmp/$1.json" "/data/local/tmp/$1.json" >/dev/null
-    local d="files/faditor/projects/$1"
-    adb shell "run-as $PKG mkdir -p $d && run-as $PKG cp /data/local/tmp/$1.json $d/project.json && run-as $PKG cp /data/local/tmp/stu_clip.mp4 $d/clip.mp4 && run-as $PKG cp /data/local/tmp/stu_pic.png $d/pic.png"
+    local d="files/faditor/projects/$1" mp
+    mp="$(echo "$6" | cut -d_ -f1-2)_"
+    adb shell "run-as $PKG mkdir -p $d && run-as $PKG cp /data/local/tmp/$1.json $d/project.json && run-as $PKG cp /data/local/tmp/stu_clip.mp4 $d/${mp}clip.mp4 && run-as $PKG cp /data/local/tmp/stu_pic.png $d/${mp}pic.png"
     adb shell "run-as $PKG ls -l $d"
 }
 

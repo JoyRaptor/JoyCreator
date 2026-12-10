@@ -4483,7 +4483,11 @@ class JoyBrushActivity : Activity() {
                 applyTool()
             }
             sel.placePaint(clip)
-        }, { words -> selectUi.say(words) })
+        }, { words ->
+            // The app's banner: Select's own note only shows with a selection on screen, and a look that could not be
+            // drawn left no word at all (P037, owed-checks run 48602538765).
+            cc.joycreator.joybrush.android.chrome.JbPopups.note(this, words)
+        })
         if (tool.available) tool.open()
     }
 

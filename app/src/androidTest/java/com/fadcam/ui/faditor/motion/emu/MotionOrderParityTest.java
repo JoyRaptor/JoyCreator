@@ -424,8 +424,8 @@ public final class MotionOrderParityTest {
      * The film at {@code speed} (twice, with a 400 ms dissolve on the seam, when {@code transition}),
      * its pictures and the Invert layer covering the clips' editor span.
      */
-    private static FaditorProject project(File film, File green, File magenta, boolean trueOrder, float speed,
-                                          boolean transition) {
+    static FaditorProject project(File film, File green, File magenta, boolean trueOrder, float speed,
+                                  boolean transition) {
         return project(film, green, magenta, trueOrder, speed,
                 transition ? new Transition(Transition.Type.CROSS_DISSOLVE, 400, 0) : null);
     }

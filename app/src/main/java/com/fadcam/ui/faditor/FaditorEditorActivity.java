@@ -14409,10 +14409,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long sourceMs = previous.getInPointMs()
                     + Math.max(0L, Math.min(previous.getOutPointMs() - previous.getInPointMs(),
                     currentPos));
-            Bitmap from = decodeTransitionFrame(previous, sourceMs,
-                    previewWidth(), previewHeight(), true);
+            // STU-5l: letterbox onto the GL view's OWN shape. It is laid out to the canvas, and the
+            // quad fills it, so frames boxed into the taller player container came out squashed
+            // between black bars for the length of a paused shader transition.
+            int glW = glTransitionPreviewView != null && glTransitionPreviewView.getWidth() > 0
+                    ? glTransitionPreviewView.getWidth() : previewWidth();
+            int glH = glTransitionPreviewView != null && glTransitionPreviewView.getHeight() > 0
+                    ? glTransitionPreviewView.getHeight() : previewHeight();
+            Bitmap from = decodeTransitionFrame(previous, sourceMs, glW, glH, true);
             Bitmap to = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
-                    previewWidth(), previewHeight(), true);
+                    glW, glH, true);
             if (from != null && to != null && glTransitionPreviewView != null) {
                 glTransitionPreviewView.render(from, to, transition, progress);
             } else {

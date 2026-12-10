@@ -40,6 +40,7 @@ object JbMenuGroups {
         "files.open" to Group.FILES,
         "files.recent" to Group.FILES,
         "files.export" to Group.FILES,
+        "layers.words" to Group.LAYERS, // W1-P037: words in a TextLab look, on a new layer (only with the app's host)
         "layers.flatten" to Group.LAYERS,
         "layers.clear" to Group.LAYERS,
         "screen.paperAside" to Group.SCREEN,

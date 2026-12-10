@@ -619,10 +619,12 @@ public final class PuppetDrawerTabs {
 
         ImageView glyph = new ImageView(ctx);
         // OFF is grey, never a faded colour — the rule SpriteIcons states and this set keeps.
-        glyph.setImageDrawable(PuppetIcons.of(icon, on ? ON_FILL_INK : TXT_DIM, pad(d, 16)));
+        // STU-4b (audit fix 7): the ink on a hue fill is the kit's choice by contrast, as every drawer chip's is
+        int onInk = ObjectDrawer.Kit.inkOn(hue);
+        glyph.setImageDrawable(PuppetIcons.of(icon, on ? onInk : TXT_DIM, pad(d, 16)));
         cell.addView(glyph, new LinearLayout.LayoutParams(pad(d, 16), pad(d, 16)));
 
-        TextView text = text(ctx, d, 10f, on ? ON_FILL_INK : TXT_DIM);
+        TextView text = text(ctx, d, 10f, on ? onInk : TXT_DIM);
         com.fadcam.ui.type.Type.body(text, com.fadcam.ui.type.Type.SEMIBOLD);
         text.setText(label);
         text.setGravity(Gravity.CENTER);
@@ -924,7 +926,8 @@ public final class PuppetDrawerTabs {
             chip.setPadding(pad(d, 13), pad(d, 7) + inset, pad(d, 13), pad(d, 7) + inset);
             chip.setMinimumHeight(pad(d, 40));
 
-            TextView t = text(ctx, d, 11f, hot ? ON_FILL_INK : Studio.DRAWER_DIM);
+            int hotInk = ObjectDrawer.Kit.inkOn(hue);   // STU-4b (audit fix 7)
+            TextView t = text(ctx, d, 11f, hot ? hotInk : Studio.DRAWER_DIM);
             com.fadcam.ui.type.Type.body(t, hot ? com.fadcam.ui.type.Type.BOLD
                     : com.fadcam.ui.type.Type.SEMIBOLD);
             t.setText(p.name);
@@ -941,7 +944,7 @@ public final class PuppetDrawerTabs {
                 g.setShape(GradientDrawable.OVAL);
                 // On the filled chip the dot takes the chip's dark ink — a hue dot on its own
                 // hue fill would vanish, and it is information, not decoration.
-                int dotInk = hot ? ON_FILL_INK : hue;
+                int dotInk = hot ? hotInk : hue;
                 // A dangle pin is SIMULATED, so its dot is hollow: it has motion but no keys,
                 // and a solid dot beside a pin whose tape is empty would be a straight lie.
                 if (simulated) {
@@ -1474,6 +1477,11 @@ public final class PuppetDrawerTabs {
         return l;
     }
 
+    /**
+     * A plain horizontal container, full width. Not the drawer's {@code .dr} row ({@code Kit.row}, 46dp tall, centred):
+     * most callers here are cells, strips, title and fact lines that must stay their own height (STU-4b, audit fix 8:
+     * kept on purpose; the Audio tab's control rows do use Kit.row).
+     */
     @NonNull
     private static LinearLayout row(@NonNull Context ctx) {
         LinearLayout l = new LinearLayout(ctx);

@@ -114,6 +114,11 @@ the person's folder by this.
    settings in the drawing (as a title carries its whole look), not just a reference to the pack file.
 5. Papers that are pictures: read them through `JoyFs.open`, never by a file path (the folder is a SAF tree).
 No engine change is needed for any of this; it is shelf code only.
+**12-09 (jb-tools, W1-P036):** brushes from packs were already on the Imported shelf (`SuppliesBrushes.fromPacks`).
+Palettes now: `library/SuppliesPalettes` reads `Supplies/Palettes/*.palette.json` (`{"name":..., "colours":["#RRGGBB",...]}`)
+then packs' socket `palette`, shown as chip rows under JoyBrush's colour wheel (`chrome/PaletteRows`), tests in
+`SuppliesPalettesTest`. Papers from packs are NOT built: they need the paint engine's paper loader to read a
+`.paper.json` + picture through `JoyFs` (the JB paint engine session holds papers).
 
 **Owner decisions, not built:** signing (who counts as "ours"), the shop and paywall, which waves ship first.
 

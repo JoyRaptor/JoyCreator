@@ -333,7 +333,18 @@ public class AvatarFirstRunDoorTest {
     private void pickCard(AvatarRoomActivity a, String name) {
         View card = byDesc(layer(a, GuidedWalkView.LAYER_TAG), a.getString(R.string.avatar_walk_pick_hover, name));
         check(card != null, "the walk-through shows a card for " + name + " with its hover label");
-        if (card != null) Emu.tap(card);
+        if (card == null) return;
+        // a card past the row's edge (Sea is the fourth colour) is swiped into view first, as a person would
+        Emu.ins().runOnMainSync(() -> {
+            for (android.view.ViewParent p = card.getParent(); p != null; p = p.getParent())
+                if (p instanceof android.widget.HorizontalScrollView) {
+                    android.widget.HorizontalScrollView hs = (android.widget.HorizontalScrollView) p;
+                    hs.scrollTo(Math.max(0, card.getLeft() - hs.getWidth() / 3), 0);
+                    break;
+                }
+        });
+        Emu.sleep(400);
+        Emu.tap(card);
     }
 
     // ── views ──

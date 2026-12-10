@@ -2,6 +2,7 @@ package com.fadcam.ui.faditor.audio;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * P073: typed words cut into pieces the phone's speech engine takes in one go (it refuses input over its limit,
@@ -44,5 +45,22 @@ public final class SpeechChunks {
         if (s.length() <= maxChars) return s;
         int sp = s.lastIndexOf(' ', maxChars - 1);
         return (sp > maxChars / 2 ? s.substring(0, sp) : s.substring(0, maxChars - 1)).trim() + "…";
+    }
+
+    /**
+     * Which voice speaks: one that is installed and needs no network, in the phone's own language (same country
+     * first, then same language), else -1, and the caller says no offline voice is installed rather than sending the
+     * person's words to an online voice. Parallel arrays keep this free of Android's Voice class. (Rule from the
+     * "Studio Voice" session's first take on P073, 12-10.)
+     */
+    public static int bestOffline(Locale want, Locale[] locales, boolean[] needsNetwork, boolean[] installed) {
+        int sameLang = -1;
+        for (int i = 0; i < locales.length; i++) {
+            if (needsNetwork[i] || !installed[i] || locales[i] == null) continue;
+            if (!locales[i].getLanguage().equals(want.getLanguage())) continue;
+            if (locales[i].getCountry().equals(want.getCountry())) return i;
+            if (sameLang < 0) sameLang = i;
+        }
+        return sameLang;
     }
 }

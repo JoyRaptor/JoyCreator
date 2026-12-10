@@ -55,6 +55,19 @@ public class VoiceoverTest {
         String l = SpeechChunks.label("Welcome back to the channel, today we paint a dinosaur", 30);
         check("label cuts at a word with an ellipsis", l.length() <= 30 && l.endsWith("…") && !l.contains("chan…"), l);
 
+        // ── voice choice: offline only ──
+        java.util.Locale us = java.util.Locale.US, uk = java.util.Locale.UK, fr = java.util.Locale.FRANCE;
+        java.util.Locale[] loc = {us, uk, fr, us};
+        check("same language and country, offline and installed, wins",
+                SpeechChunks.bestOffline(uk, loc, new boolean[]{false, false, false, false}, new boolean[]{true, true, true, true}) == 1, "");
+        check("a network voice is never picked, even in the right country",
+                SpeechChunks.bestOffline(us, loc, new boolean[]{true, false, false, true}, new boolean[]{true, true, true, true}) == 1, "");
+        check("a voice not installed is never picked",
+                SpeechChunks.bestOffline(us, loc, new boolean[]{false, false, false, false}, new boolean[]{false, true, true, true}) == 3, "");
+        check("no offline voice in the language: -1, never an online one",
+                SpeechChunks.bestOffline(java.util.Locale.GERMANY, loc, new boolean[]{false, false, false, false}, new boolean[]{true, true, true, true}) == -1
+                && SpeechChunks.bestOffline(fr, loc, new boolean[]{false, false, true, false}, new boolean[]{true, true, true, true}) == -1, "");
+
         // ── wav ──
         File dir = Files.createTempDirectory("voiceover").toFile();
         try {

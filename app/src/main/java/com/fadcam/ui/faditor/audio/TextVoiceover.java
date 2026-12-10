@@ -79,6 +79,7 @@ public final class TextVoiceover {
                 throw new Failed(Reason.NO_VOICE, "This phone has no speech voice ready. Install one in Android's Settings ›"
                         + " Text-to-speech, then try again.");
             }
+            pickOfflineVoice(tts);
             tts.setSpeechRate(clamp(speed));
             tts.setPitch(clamp(pitch));
             int max = Math.max(200, TextToSpeech.getMaxSpeechInputLength() - 100);
@@ -110,6 +111,38 @@ public final class TextVoiceover {
                 tts.shutdown();
             } catch (RuntimeException ignored) {
             }
+        }
+    }
+
+    /** Only an installed voice that needs no network: the person's words never leave the phone. */
+    private static void pickOfflineVoice(TextToSpeech tts) throws Failed {
+        java.util.Set<android.speech.tts.Voice> all = null;
+        try {
+            all = tts.getVoices();
+        } catch (RuntimeException ignored) {
+        }
+        if (all == null || all.isEmpty()) {
+            throw new Failed(Reason.NO_VOICE, "This phone has no speech voice ready. Install one in Android's Settings"
+                    + " > Text-to-speech, then try again.");
+        }
+        List<android.speech.tts.Voice> voices = new ArrayList<>(all);
+        java.util.Locale[] loc = new java.util.Locale[voices.size()];
+        boolean[] net = new boolean[voices.size()];
+        boolean[] inst = new boolean[voices.size()];
+        for (int i = 0; i < voices.size(); i++) {
+            android.speech.tts.Voice v = voices.get(i);
+            loc[i] = v.getLocale();
+            net[i] = v.isNetworkConnectionRequired();
+            inst[i] = v.getFeatures() == null
+                    || !v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED);
+        }
+        int best = SpeechChunks.bestOffline(java.util.Locale.getDefault(), loc, net, inst);
+        if (best < 0) {
+            throw new Failed(Reason.NO_VOICE, "This phone has no offline speech voice in its language. Install one in"
+                    + " Android's Settings > Text-to-speech, then try again.");
+        }
+        if (tts.setVoice(voices.get(best)) != TextToSpeech.SUCCESS) {
+            throw new Failed(Reason.NO_VOICE, "The phone's offline voice wouldn't start.");
         }
     }
 

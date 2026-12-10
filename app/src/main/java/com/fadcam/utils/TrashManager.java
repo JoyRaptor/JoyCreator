@@ -32,6 +32,16 @@ import java.util.List;
 public class TrashManager {
 
     private static final String TAG = "TrashManager";
+    private static final String ENGINE_PREFS = "trash_engine", CLASSIC = "classic";
+
+    /** The old (FadCam) Trash code is chosen in Recently deleted > Options (REB-TRASH: kept until the rewrite passes on the Note 9). */
+    public static boolean classicEngine(Context context) {
+        return context != null && context.getSharedPreferences(ENGINE_PREFS, Context.MODE_PRIVATE).getBoolean(CLASSIC, false);
+    }
+
+    public static void setClassicEngine(Context context, boolean on) {
+        context.getSharedPreferences(ENGINE_PREFS, Context.MODE_PRIVATE).edit().putBoolean(CLASSIC, on).apply();
+    }
 
     public interface MoveToTrashProgressListener {
         void onProgress(@NonNull MoveToTrashProgress progress);
@@ -84,12 +94,14 @@ public class TrashManager {
     /** The Trash list (its backup when the list does not read: work-loss audit 2026-11-10); empty when there is none. */
     public static List<TrashItem> loadTrashMetadata(Context context) {
         if (context == null) return new ArrayList<>();
+        if (classicEngine(context)) return TrashManagerClassic.loadTrashMetadata(context);
         return new TrashStore(new File(context.getExternalFilesDir(null), Constants.TRASH_DIRECTORY_NAME), listFile(context)).load();
     }
 
     /** Saves the list (written beside it, the old one kept as the backup). */
     public static boolean saveTrashMetadata(Context context, List<TrashItem> items) {
         if (context == null) return false;
+        if (classicEngine(context)) return TrashManagerClassic.saveTrashMetadata(context, items);
         return new TrashStore(new File(context.getExternalFilesDir(null), Constants.TRASH_DIRECTORY_NAME), listFile(context)).save(items);
     }
 
@@ -117,6 +129,8 @@ public class TrashManager {
     public static boolean moveToTrash(Context context, Uri videoUri, String originalDisplayName, boolean isSafSource,
                                       String subDirectory, @Nullable MoveToTrashProgressListener progressListener) {
         if (context == null || videoUri == null || originalDisplayName == null) return false;
+        if (classicEngine(context))
+            return TrashManagerClassic.moveToTrash(context, videoUri, originalDisplayName, isSafSource, subDirectory, progressListener);
         TrashStore s = store(context);
         if (s == null) return false;
         String sub = subDirectory == null || subDirectory.trim().isEmpty() ? Constants.TRASH_SUBDIR_VIDEO_RECORDINGS : subDirectory.trim();
@@ -178,6 +192,7 @@ public class TrashManager {
     /** Deletes these items for good (files and rows). True when every file went and the list saved. */
     public static boolean permanentlyDeleteItems(Context context, List<TrashItem> itemsToDelete) {
         if (context == null || itemsToDelete == null || itemsToDelete.isEmpty()) return true;
+        if (classicEngine(context)) return TrashManagerClassic.permanentlyDeleteItems(context, itemsToDelete);
         TrashStore s = store(context);
         return s != null && s.delete(itemsToDelete);
     }
@@ -185,6 +200,7 @@ public class TrashManager {
     /** Deletes everything in the Trash folder and empties the list. True when the list saved empty. */
     public static boolean emptyAllTrash(Context context) {
         if (context == null) return false;
+        if (classicEngine(context)) return TrashManagerClassic.emptyAllTrash(context);
         TrashStore s = store(context);
         if (s == null) {                                         // no Trash folder: no files to delete, the list emptied all the same
             saveTrashMetadata(context, new ArrayList<>());
@@ -200,6 +216,7 @@ public class TrashManager {
     /** Puts these items back, under their old names (a taken name gets " (1)"), in the chosen place; their rows go. */
     public static boolean restoreItemsFromTrash(Context context, List<TrashItem> itemsToRestore, RestoreDestination destination) {
         if (context == null || itemsToRestore == null || itemsToRestore.isEmpty()) return true;
+        if (classicEngine(context)) return TrashManagerClassic.restoreItemsFromTrash(context, itemsToRestore, destination);
         TrashStore s = store(context);
         if (s == null) return false;
         if (destination == RestoreDestination.SAF_STORAGE) {
@@ -305,6 +322,7 @@ public class TrashManager {
      */
     public static synchronized int autoDeleteExpiredItems(Context context, int autoDeleteMinutes) {
         if (context == null) return 0;
+        if (classicEngine(context)) return TrashManagerClassic.autoDeleteExpiredItems(context, autoDeleteMinutes);
         TrashStore s = store(context);
         return s == null ? 0 : s.expire(System.currentTimeMillis(), autoDeleteMinutes, SharedPreferencesManager.TRASH_AUTO_DELETE_NEVER);
     }

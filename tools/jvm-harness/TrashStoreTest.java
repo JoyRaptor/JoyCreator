@@ -161,6 +161,45 @@ public class TrashStoreTest {
         check("a blank kind folder puts the file at the Trash's root", s.freeName("x.mp4", " ").equals("x.mp4"));
         check("names past 1000 clashes fall back to a random name with the extension", TrashStore.uniqueIn(fullDir(), "c.mp4", 3).endsWith(".mp4") && !TrashStore.uniqueIn(fullDir(), "c.mp4", 3).startsWith("c ("));
 
+        // ── a crash part-way loses nothing ──
+        home = fresh("crash");
+        src = new File(home, "take.mp4");
+        write(src, "TAKE-BYTES");
+        s = new TrashStore(new File(home, "Trash"), new File(home, "trash_metadata.json"));
+        s.moveByCopy = true;                                                // as across volumes: the copy route
+        String crashed = null;
+        try {
+            crashed = s.moveIn(src, "take.mp4", "VideoRecordings", (c, t) -> { throw new IllegalStateException("app killed mid-copy"); });
+        } catch (RuntimeException e) {
+            crashed = "threw";
+        }
+        check("a move killed mid-copy reports nothing moved", crashed == null);
+        check("...the original recording is untouched", "TAKE-BYTES".equals(text(src)));
+        File[] kind = new File(s.dir, "VideoRecordings").listFiles();
+        check("...and no half copy is left in the Trash", kind == null || kind.length == 0);
+        check("...and nothing is listed", s.load().isEmpty());
+        String whole = s.moveIn(src, "take.mp4", "VideoRecordings", null);
+        check("the copy route, run whole, moves it: original gone, Trash copy complete", whole != null && !src.exists() && "TAKE-BYTES".equals(text(new File(s.dir, whole))));
+
+        // the list cannot be saved (a full phone): the file stays in the Trash folder, unlisted but there
+        home = fresh("nosave");
+        File blocker = new File(home, "files");
+        write(blocker, "a file where the list's folder should be");
+        s = new TrashStore(new File(home, "Trash"), new File(blocker, "trash_metadata.json"));
+        src = new File(home, "rec2.mp4");
+        write(src, "REC2");
+        name = s.moveIn(src, "rec2.mp4", "VideoRecordings", null);
+        check("a row that will not save is reported", !s.add(new TrashItem(src.toURI().toString(), "rec2.mp4", name, NOW, false, 4)));
+        check("...and the moved file is NOT deleted (it is the only copy)", "REC2".equals(text(new File(s.dir, name))));
+
+        // a save killed part-way: a half-written .tmp beside the list, or the list already moved to .bak
+        s = oldTrash("savecrash", ages);
+        write(new File(s.list.getPath() + ".tmp"), "[{\"originalDisplayName\":\"half");
+        check("a half-written .tmp left by a crash is ignored: the list reads all four", s.load().size() == 4);
+        check("...and the next save replaces it", s.save(s.load()) && !new File(s.list.getPath() + ".tmp").exists() && s.load().size() == 4);
+        s.list.renameTo(new File(s.list.getPath() + ".bak"));               // killed between "old list to .bak" and ".tmp into place"
+        check("killed between the two renames: the backup holds the whole list", s.load().size() == 4);
+
         System.out.println(fail == 0 ? "TrashStoreTest: all " + pass + " passed" : "TrashStoreTest: " + fail + " FAILED of " + (pass + fail));
         System.exit(fail == 0 ? 0 : 1);
     }

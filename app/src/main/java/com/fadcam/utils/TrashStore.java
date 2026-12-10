@@ -55,6 +55,9 @@ public final class TrashStore {
     /** One lock for every list change in the app, whichever store object makes it (the app-start sweep and a screen may run together). */
     private static final Object LOCK = new Object();
 
+    /** Tests only: move as across volumes (rename refused), so the copy route and a crash in it can be checked. */
+    public boolean moveByCopy;
+
     public final File dir;
     public final File list;
 
@@ -171,10 +174,13 @@ public final class TrashStore {
         if (src == null || !src.isFile()) return null;
         String name = freeName(displayName, sub);
         File to = new File(dir, name);
-        if (src.renameTo(to)) return name;
+        if (!moveByCopy && src.renameTo(to)) return name;
         try {
-            copy(new FileInputStream(src), to, src.length(), p);
-        } catch (IOException e) {
+            copy(new FileInputStream(src), to, src.length(), p);         // the original is only touched once the copy is whole
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+        if (to.length() != src.length()) {
             to.delete();
             return null;
         }
@@ -193,7 +199,7 @@ public final class TrashStore {
                 n += len;
                 if (p != null) p.at(n, total);
             }
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException | Error e) {             // a crash part-way: no half file left looking like the recording
             to.delete();
             throw e;
         }

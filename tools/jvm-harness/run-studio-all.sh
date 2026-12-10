@@ -36,6 +36,7 @@ STUDIO_SUITES="$STUDIO_SUITES chatkeep classic-mouth" # P070 ChatKeepTest; class
 STUDIO_SUITES="$STUDIO_SUITES bonetap" # ANI-a: a tap on a bone's shaft is claimed on the DOWN (PuppetBoneTapTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES avatar-joybot-reach" # BOT4-f: character, pose and head-turn words for Joybot's Avatar tools (JoybotReachTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES markdoc" # DOC-1a: Markdown engine parse, layout, scroll (own line)
+STUDIO_SUITES="$STUDIO_SUITES trashstore" # REB-TRASH: the rewritten Trash store against a Trash the old app wrote (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

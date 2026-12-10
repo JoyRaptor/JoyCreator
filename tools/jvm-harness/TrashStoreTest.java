@@ -1,0 +1,183 @@
+import com.fadcam.model.TrashItem;
+import com.fadcam.utils.TrashStore;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * REB-TRASH: the rewritten Trash store against a Trash written by the old app (FadCam's TrashManager): the same folders, the same
+ * list file and the same field names. Old trash must still list and restore, a list that does not read falls back to its backup,
+ * and nothing is deleted before its time. Plain JVM: bash tools/jvm-harness/run-trashstore.sh
+ */
+public class TrashStoreTest {
+    static int pass, fail;
+    static final long DAY = 86_400_000L, NOW = 1_765_000_000_000L;
+    static final int NEVER = -1, THIRTY_DAYS = 30 * 24 * 60;
+
+    static void check(String what, boolean ok) {
+        if (ok) pass++;
+        else fail++;
+        System.out.println((ok ? "PASS  " : "FAIL  ") + what);
+    }
+
+    static File tmp;
+
+    static File fresh(String name) throws IOException {
+        File d = new File(tmp, name);
+        d.mkdirs();
+        return d;
+    }
+
+    static void write(File f, String s) throws IOException {
+        f.getParentFile().mkdirs();
+        try (FileOutputStream o = new FileOutputStream(f)) {
+            o.write(s.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    /** The file's text, or null when it is not there (a check then fails instead of the run stopping). */
+    static String text(File f) throws IOException {
+        if (!f.isFile()) return null;
+        return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+    }
+
+    /** A Trash as the old app left it: two recordings in VideoRecordings/, one old item at the root with no size, one evidence picture. */
+    static TrashStore oldTrash(String name, long[] ages) throws IOException {
+        File home = fresh(name), dir = new File(home, "ext/Trash"), list = new File(home, "files/trash_metadata.json");
+        write(new File(dir, "VideoRecordings/a.mp4"), "AAAA");
+        write(new File(dir, "VideoRecordings/a (1).mp4"), "BB");
+        write(new File(dir, "old.mp4"), "CCC");
+        write(new File(dir, "ForensicsEvidence/shot.jpg"), "D");
+        write(list, "[{\"originalUriString\":\"file:///sdcard/Android/data/x/files/FadCam/a.mp4\",\"originalDisplayName\":\"a.mp4\",\"trashFileName\":\"VideoRecordings/a.mp4\",\"dateTrashed\":" + (NOW - ages[0]) + ",\"isFromSaf\":false,\"sizeBytes\":4},"
+                + "{\"originalUriString\":\"content://tree/primary%3AMovies/a.mp4\",\"originalDisplayName\":\"a.mp4\",\"trashFileName\":\"VideoRecordings/a (1).mp4\",\"dateTrashed\":" + (NOW - ages[1]) + ",\"isFromSaf\":true,\"sizeBytes\":2},"
+                + "{\"originalUriString\":\"file:///sdcard/FadCam/old.mp4\",\"originalDisplayName\":\"old.mp4\",\"trashFileName\":\"old.mp4\",\"dateTrashed\":" + (NOW - ages[2]) + ",\"isFromSaf\":false},"
+                + "{\"originalUriString\":\"file:///x/shot.jpg\",\"originalDisplayName\":\"shot.jpg\",\"trashFileName\":\"ForensicsEvidence/shot.jpg\",\"dateTrashed\":" + (NOW - ages[3]) + ",\"isFromSaf\":false,\"sizeBytes\":1}]");
+        return new TrashStore(dir, list);
+    }
+
+    static TrashItem named(List<TrashItem> l, String trashName) {
+        for (TrashItem it : l) if (it.getTrashFileName().equals(trashName)) return it;
+        return null;
+    }
+
+    public static void main(String[] a) throws Exception {
+        tmp = Files.createTempDirectory("trashstore").toFile();
+        long[] ages = {DAY, 2 * DAY, 40 * DAY, 3 * DAY};
+
+        // ── an old Trash lists as it was ──
+        TrashStore s = oldTrash("lists", ages);
+        List<TrashItem> l = s.load();
+        check("an old Trash list reads: four items", l.size() == 4);
+        TrashItem old = named(l, "old.mp4");
+        check("an item from before sizes existed reads, size 0", old != null && old.getSizeBytes() == 0 && old.getOriginalDisplayName().equals("old.mp4"));
+        TrashItem saf = named(l, "VideoRecordings/a (1).mp4");
+        check("the SAF flag and the original address read back", saf != null && saf.isFromSaf() && saf.getOriginalUriString().startsWith("content://"));
+        check("each item's file is where the list says (kind folder and root)", s.fileOf(named(l, "VideoRecordings/a.mp4")).isFile() && s.fileOf(old).isFile());
+
+        // ── restore to a folder ──
+        File out = fresh("restored");
+        write(new File(out, "a.mp4"), "already here");
+        List<File> heard = new ArrayList<>();
+        boolean ok = s.restore(Arrays.asList(named(l, "VideoRecordings/a.mp4"), old), TrashStore.intoFolder(out, heard::add));
+        check("restore of two old items succeeds", ok);
+        check("a taken name restores beside it as a (1).mp4, its bytes intact", "AAAA".equals(text(new File(out, "a (1).mp4"))) && "already here".equals(text(new File(out, "a.mp4"))));
+        check("the old root-level item restores under its own name", "CCC".equals(text(new File(out, "old.mp4"))));
+        check("restored files leave the Trash folder", !new File(s.dir, "VideoRecordings/a.mp4").exists() && !new File(s.dir, "old.mp4").exists());
+        check("the folder sink tells about each restored file", heard.size() == 2);
+        List<TrashItem> after = s.load();
+        check("their rows are gone, the other two stay", after.size() == 2 && named(after, "VideoRecordings/a (1).mp4") != null && named(after, "ForensicsEvidence/shot.jpg") != null);
+
+        // a row whose file has gone: the row goes, nothing fails
+        new File(s.dir, "ForensicsEvidence/shot.jpg").delete();
+        check("restoring an item whose file is gone drops its row and is not a failure", s.restore(Arrays.asList(named(after, "ForensicsEvidence/shot.jpg")), TrashStore.intoFolder(out, null)) && s.load().size() == 1);
+
+        // a sink that refuses: the row stays, the call says so
+        TrashItem left = s.load().get(0);
+        check("a restore the sink refuses keeps the row and reports failure", !s.restore(Arrays.asList(left), (it, f) -> false) && s.load().size() == 1 && s.fileOf(left).isFile());
+        check("a sink that throws keeps the row too", !s.restore(Arrays.asList(left), (it, f) -> { throw new IOException("no room"); }) && s.load().size() == 1);
+
+        // ── a list that does not read never counts as an empty Trash ──
+        s = oldTrash("backup", ages);
+        check("saving keeps the list as it was as the backup", s.save(s.load().subList(0, 3)) && TrashStoreRead.count(new File(s.list.getPath() + ".bak")) == 4);
+        write(s.list, "");
+        check("a list cut to 0 bytes reads its backup (4 items)", s.load().size() == 4);
+        write(s.list, "[{\"originalDisplayName\":");
+        check("a half-written list reads its backup", s.load().size() == 4);
+        s.list.delete();
+        check("a missing list reads its backup", s.load().size() == 4);
+        check("a save over a list that did not read keeps the good backup", s.save(new ArrayList<>(s.load())) && TrashStoreRead.count(new File(s.list.getPath() + ".bak")) == 4);
+        File none = fresh("none");
+        check("no list and no backup: an empty Trash", new TrashStore(new File(none, "Trash"), new File(none, "trash_metadata.json")).load().isEmpty());
+
+        // ── the file names on disk are the old app's ──
+        s = oldTrash("names", ages);
+        s.save(s.load());
+        String saved = text(s.list);
+        boolean names = true;
+        for (String f : new String[]{"\"originalUriString\"", "\"originalDisplayName\"", "\"trashFileName\"", "\"dateTrashed\"", "\"isFromSaf\"", "\"sizeBytes\""})
+            names &= saved.contains(f);
+        check("a list saved now keeps the six field names the old app reads", names);
+        check("the save leaves no .tmp behind", !new File(s.list.getPath() + ".tmp").exists());
+
+        // ── nothing before its time ──
+        s = oldTrash("never", ages);
+        check("keep forever (-1) deletes nothing, even a 40-day-old item", s.expire(NOW, NEVER, NEVER) == 0 && s.load().size() == 4 && new File(s.dir, "old.mp4").isFile());
+        check("a negative rule other than forever deletes nothing either", s.expire(NOW, -5, NEVER) == 0 && s.load().size() == 4);
+        check("30 days deletes only the 40-day-old item", s.expire(NOW, THIRTY_DAYS, NEVER) == 1 && s.load().size() == 3 && !new File(s.dir, "old.mp4").exists());
+        check("...and the younger files are untouched", new File(s.dir, "VideoRecordings/a.mp4").isFile() && new File(s.dir, "ForensicsEvidence/shot.jpg").isFile());
+        s = oldTrash("edge", new long[]{DAY, DAY, DAY, DAY});
+        check("an item exactly one day old is kept by a one-day rule (strictly older goes)", s.expire(NOW, 24 * 60, NEVER) == 0 && s.load().size() == 4);
+        check("one millisecond older and it goes", s.expire(NOW + 1, 24 * 60, NEVER) == 4 && s.load().isEmpty());
+        s = oldTrash("atonce", ages);
+        check("delete at once (0) empties every row and file", s.expire(NOW, 0, NEVER) == 4 && s.load().isEmpty() && !new File(s.dir, "VideoRecordings/a.mp4").exists());
+
+        // ── delete and empty ──
+        s = oldTrash("delete", ages);
+        l = s.load();
+        check("delete forever removes the file and the row", s.delete(Arrays.asList(named(l, "VideoRecordings/a.mp4"))) && s.load().size() == 3 && !new File(s.dir, "VideoRecordings/a.mp4").exists());
+        check("...and leaves the others' files", new File(s.dir, "VideoRecordings/a (1).mp4").isFile());
+        write(new File(s.dir, "stray/unlisted.bin"), "x");
+        check("empty all clears every row", s.emptyAll() && s.load().isEmpty());
+        File[] left2 = s.dir.listFiles();
+        check("empty all clears the folder, unlisted files too", left2 == null || left2.length == 0);
+
+        // ── a file put in ──
+        File home = fresh("in"), src = new File(home, "rec.mp4");
+        write(src, "REC");
+        s = new TrashStore(new File(home, "Trash"), new File(home, "trash_metadata.json"));
+        write(new File(s.dir, "VideoRecordings/rec.mp4"), "older one");
+        long[] seen = {0};
+        String name = s.moveIn(src, "rec.mp4", "VideoRecordings", (c, t) -> seen[0] = c);
+        check("a file moved in takes a free name beside a namesake: VideoRecordings/rec (1).mp4", "VideoRecordings/rec (1).mp4".equals(name));
+        check("...the original is gone and the Trash copy holds its bytes", !src.exists() && "REC".equals(text(new File(s.dir, name))));
+        check("a missing source is refused, nothing listed", s.moveIn(new File(home, "nope.mp4"), "nope.mp4", "VideoRecordings", null) == null && s.load().isEmpty());
+        check("a row added after the move saves and lists", s.add(new TrashItem(src.toURI().toString(), "rec.mp4", name, NOW, false, 3)) && s.load().size() == 1);
+        check("a blank kind folder puts the file at the Trash's root", s.freeName("x.mp4", " ").equals("x.mp4"));
+        check("names past 1000 clashes fall back to a random name with the extension", TrashStore.uniqueIn(fullDir(), "c.mp4", 3).endsWith(".mp4") && !TrashStore.uniqueIn(fullDir(), "c.mp4", 3).startsWith("c ("));
+
+        System.out.println(fail == 0 ? "TrashStoreTest: all " + pass + " passed" : "TrashStoreTest: " + fail + " FAILED of " + (pass + fail));
+        System.exit(fail == 0 ? 0 : 1);
+    }
+
+    /** A folder holding c.mp4 and c (1..3).mp4. */
+    static File fullDir() throws IOException {
+        File d = fresh("full");
+        write(new File(d, "c.mp4"), "");
+        for (int i = 1; i <= 3; i++) write(new File(d, "c (" + i + ").mp4"), "");
+        return d;
+    }
+}
+
+/** How many rows a list file holds, read the store's own way. */
+class TrashStoreRead {
+    static int count(File f) {
+        List<TrashItem> l = new TrashStore(f.getParentFile(), f).load();
+        return l.size();
+    }
+}

@@ -18,35 +18,36 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 729 points**
+**Total open: 702 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 59 |
+| Studio | 60 |
 | JoyBrush | 180 |
 | VisLab | 14 |
 | TextLab | 24 |
-| Avatar/puppets/SpriteLab | 54 |
-| Joybot | 59 |
+| Avatar/puppets/SpriteLab | 47 |
+| Joybot | 56 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 83 |
 | Library/files/safety | 29 |
 | App-wide UI | 58 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 138 |
-| **Total** | **729** |
+| Wave 1 (owner picks, after the current list) | 120 |
+| **Total** | **702** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 649.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 622.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (59)
+## Studio (60)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
+| STU-UNDO-a | One Undo emptied a whole project: on the Note 9 a TEST project (image clip plus one text object) showed Undo "1" after a reopen; one press left no clips at all and Redo was gone after reopening (12-10, phone queue 251, before/after pictures there). Undo must remove only the last step (owner rule: one press, one step), and undo history after a reopen must not hold a step that wipes the project. Fix with a fail-first test, then re-prove on a TEST project the check makes itself | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing) | 1 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
@@ -61,7 +62,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5e | Export speed ("one tap, fast"). Measured 12-10 (queue 30 traces): layers are cheap (pictures uploaded once; 3 -> 6 layers +1.4 s per film minute), the encoder sets the pace (GL thread blocked on its input 52-54%, decoder idle 1%), so a one-pass GPU stage would save about 1.4 s and was not built; app start-up is 0.14 s (the 68 s was the queue script's waits). Landed 9aa824612: exports into the Joy Creator folder are written in place and moved in, no copy after (2.9-5.8 s, 9-32% of an export; falls back to the old copy on any failure); emulator: same frames, audio and size as the old route. Left: Note 9 re-time (queue 34), then the encoder-bound frame rate (next A/B: decoder operating rate) | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| STU-5l | Shader transitions (DefocusBlur and kin) in the paused editor are far from the export with or without a layer (emulator 12-09: 52% bare, 31% under a layer); emulator pictures show the one-frame export at 1700 ms has no transition at all (crisp, same bytes as a plain frame) while both previews blur, so first check whether a one-frame export inside a shader transition skips the shader (STU-4 saw the incoming clip wrong there too) before touching the preview; Note 9 look at wipes under a layer owed after the rush | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5l | Shader transitions (Defocus and kin) paused vs export: fixed 1d926e424 (a one-frame export started its transition at 0 while frames carried full-export times, so the shader read the blend as finished: FrameExportDirective.startCursorMs; the paused GL view's letterbox read a hidden view's 0 width). Emulator MotionOrderParityTest 9/9: export vs plain 0.21% -> 29.66% (now blurs), paused vs export 52.02% -> 0.35% bare, 31.93% -> 0.0% under a layer; frameclamp 27/0 (6 failed before); cloud 341/0. Left: Note 9 look at Defocus and wipe paused vs exported (owed after the rush) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5m | Paused editor WIPE shows no wipe at 1700 ms while the export is right (13% off); found by stu7-trails 12-15 while on STU-5l | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5n | A classic (non-VisLab) visualizer on a clip with no sound data: the editor draws flat bars, the export draws nothing (`ExportManager.buildWaveformSlots` skips it; a VisLab look exports). Found by STU-7g 12-10 (emulator run 48613252572 pictures) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6a | Effect playback: the live effect chain drew about twice per video frame (every playhead state push redrew it on top of each new frame: queue 31 had 54.5 GL draws/s on a 30 fps clip); fixed 2ed2ff14c (compositor/PreviewDrawPacer: during playback state changes ride the next video frame, paused draws at once; drawpacer 301 draws for 301 frames, was 625). Left: Note 9 re-time (queue 33) to confirm p50/janky fall toward the plain run | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
@@ -170,7 +171,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2): Fold 31.3 ms a frame, same picture (queue 72). **12-10 Note 9 (74): 56.6 ms a frame (old path 59.4), same picture; drip+splash 6.89 -> 4.11 ms, but shade alone is 19.0 ms of 35 ms GPU.** **12-10 shade fix landed (444f7b763; queue 76): unused ice/vessel code left out, flat relief in its own pass: shade 18.84 -> 12.5 ms, all 5 looks' pictures identical.** Frame still 55-61 ms against 34 ms GPU: next, a fair A/B (cooldown, alternating, timer off for one pair), then the CPU/GPU turn-taking or sync stall | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | TextLab looks on headings, VisLab look backgrounds | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (54)
+## Avatar/puppets/SpriteLab (47)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -198,9 +199,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | AVA-p | Stage side buttons vs the pilot (12-09): look, pick and onion now only where a selection shows, Flip added on Perform (built, JVM-proved, phone look owed). Still differs: the pilot's bend-mesh grid button has no phone equivalent (needs a mesh overlay in the stage GL); decide build or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
-| AVA-s | Export stays a centred card (owner 12-10); "What goes" becomes picture chips (a small picture of the character or stage over its name, lit cyan when included) | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 
-## Joybot (59)
+## Joybot (56)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -209,7 +209,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT2-a | Ask the 79 new / corrected help answers on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-c | Each room's idea buttons on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
-| BOT2-e | Joybot's constant animation keeps the screen from ever going idle: `uiautomator dump` returns nothing on the Library (found 12-10, queue 240), so tests and perhaps TalkBack get no snapshot there. He keeps animating (owner rule): draw him on his own surface or leave him out of accessibility updates | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
+| BOT2-e | Something on the Library keeps the screen from ever going idle (Joybot, or the looping sprite-sheet cards; Joybot lane's Note 9 diagnosis library-idle-note9 decides, then the owning lane fixes): `uiautomator dump` returns nothing on the Library (found 12-10, queue 240), so tests and perhaps TalkBack get no snapshot there. He keeps animating (owner rule): draw him on his own surface or leave him out of accessibility updates | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-d | Joybot buttons in the Avatar room, Capture and the Library: built and emulator-passed 12-10 (Library dock, Capture header; Avatar had one); phone look owed | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-f | Mouse / S Pen hover look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
@@ -344,7 +344,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (138)
+## Wave 1 (120)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -404,9 +404,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P053 | Avatar & puppets: Per-key easing override, built 12-09 (STATE; run-puppet.sh 16/16): the Note 9 look owed (ease picker stuck open after a pick fixed 12-10; AvatarWave1LookTest 14 shots) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P053 | worker |
 | W1-P054 | Avatar & puppets: Shareable character file. A character's sheet, data and rig in one file you can share or reuse. Built 12-09 (Share in the Menu and on a card, one file with pictures inside; e76d6cf28), cloud-tested; Note 9 check queued. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P054 | worker |
 | W1-P055 | Avatar & puppets: Live motion blur on puppets. Motion blur on puppets live in the Avatar room, only if it can be made cheap. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 (12-09: built, off by default, on `claude/w1-p055-puppet-blur-20261209`; decision unit-tested; Note 9 frame numbers and the owner's look owed, points stay) | worker |
-| W1-P057 | SpriteLab: Animated preview per clip. See each sprite clip as a small moving GIF/WebP preview. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P057 (12-09: built with P058 and P061 on `claude/spritelab-post-20261209`, not phone-seen; points stay until the Note 9 look) (12-09 also: the picked clip's **Send as GIF**, `ClipGifShare`, cloud-emulator proved 7/7, run 48391529656; VisLab + SpriteLab worker) | worker |
 | W1-P062 | SpriteLab: Web SpriteLab on the website. Build sprite sheets on a big screen at joycreator.cc and pick them up on the phone. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P062 (12-09: published as `docs/spritelab-app.html` + how-to `spritelab-web.html`, files proven to open through the phone's SpriteSheet parser; points left: the owner uses the downloaded pair on the Note 9 via Import .sprite.json, and the site goes live on joycreator.cc) | worker |
-| W1-P063 | SpriteLab: Reload after Joybot finishes a sheet. SpriteLab picks up a sheet Joybot changed while it was open, without losing your edits. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P063 (12-09: built on `claude/spritelab-p059-p060-p063`, rule host-tested and cloud-green, not phone-seen; points stay until a Joybot job finishing while SpriteLab is away is tried on the Note 9; P059 video sheet and P060 swipe panes are on the same branch, not in this table) | worker |
 | W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. Left: attach a video and a sound in the chat on a phone (save/read/share files proven on the emulator). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. Left: a check with a live model. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
 | W1-P086 | Library & files: look pictures travel (built 12-09): seen on a real phone after a reinstall, the look's sprite pictures back from the folder | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P086 | worker |
@@ -629,3 +627,9 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 DOC-1c built (front door + files): card words, New document, share-in of documents and words, plain editor writing only on change (46 DocTextTests, emulator library_doc all checks); left: rendered preview after DOC-1a/1b, Note 9 look: -3
 - 2026-12-10 REB-REMOTE owner additions: REM-pass (password stays, link on the sign-in page, set in Joybot's panel): +3; REM-trust (Trust this Wi-Fi, phone-only opt-in): +5
 - 2026-12-10 FR1-f: REB-TRASH TrashManager rewritten small over TrashStore (same files, crash-safe moves, old code selectable; JVM 48/0, emulator 14/14 old and new): -2
+- 2026-12-15 STU-5l fixed 1d926e424 (adopted 88aa78394 + b1dee24cc, finished: one-frame export clock and paused GL letterbox; paused vs export 52% -> 0.35%): 2 -> 1
+- 2026-12-10 AVA-s Export picture chips landed (176158b6a), emulator-proven with two planted faults: -2
+- 2026-12-10 W1-P057 clip previews move, seen on the Note 9 (queue 1005: chips and big preview change 56-60% between shots 0.3 s apart, still controls 0%): -2; W1-P063 SpriteLab reload after a Joybot job keeps your edits, seen on the Note 9 (queue 1006, both planted faults caught) and the sheet-name-not-saved bug it found fixed: -3
+- 2026-12-10 STU-UNDO-a one Undo press emptied a whole project (queue 251): +2. Totals +2 by hand (no totals script).
+- 2026-12-15 STU-UNDO-REOPEN: undo after reopen empties the project and saves it (Note 9 251/252): +3
+- 2026-12-15 STU-UNDO-REOPEN removed: duplicate of STU-UNDO-a (same Note 9 251/252 work-loss undo); stu4 fixing it under STU-UNDO-a: -3

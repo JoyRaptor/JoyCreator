@@ -37,6 +37,22 @@ function AccountPromptUp {
   $f = (& $adb -s $s shell dumpsys window 2>$null | Select-String 'mCurrentFocus|mFocusedApp') -join ' '
   return ($f -match 'com\.google\.android\.gms|com\.google\.android\.gsf|accounts|SignIn|signin')
 }
+# A stray picture-in-picture window (a stray tap once left a video app floating) spoils every screenshot as a green box.
+# Report only: the SUMMARY line gets "WARN stray pinned window: <package>"; nothing is closed.
+function Get-PinnedPkg {
+  $s = Serial; if (-not $s) { return $null }
+  $lines = @(& $adb -s $s shell dumpsys activity activities 2>$null)
+  for ($i = 0; $i -lt $lines.Count; $i++) {
+    if ($lines[$i] -match '(?i)\bmode=pinned\b|windowingMode=pinned|WINDOWING_MODE_PINNED') {
+      $blk = ($lines[$i..([Math]::Min($i + 6, $lines.Count - 1))] -join ' ')
+      if ($blk -match 'A=\d+:([A-Za-z0-9_.]+)') { return $Matches[1] }
+      if ($blk -match 'realActivity=([A-Za-z0-9_.]+)/') { return $Matches[1] }
+      if ($blk -match 'affinity=([A-Za-z0-9_.]+)') { return $Matches[1] }
+      return 'unknown app'
+    }
+  }
+  return $null
+}
 function Get-FocusPkg {
   $s = Serial; if (-not $s) { return 'none' }
   $f = (& $adb -s $s shell dumpsys window 2>$null | Select-String 'mCurrentFocus' | Select-Object -First 1)
@@ -217,6 +233,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   # wake the screen: devices doze while the queue is empty
   $s = Serial; if ($s) { & $adb -s $s shell input keyevent KEYCODE_WAKEUP 2>$null | Out-Null; & $adb -s $s shell wm dismiss-keyguard 2>$null | Out-Null; Start-Sleep -Seconds 2 }
   Log "running $($next.Name) (phone $temp C)"
+  $pinned = Get-PinnedPkg; if ($pinned -and $pinned -ne 'com.fadcam.beta') { Log "$base WARN stray pinned window: $pinned" } else { $pinned = $null }
   $s0 = Serial; $bootBefore = if ($s0) { ((& $adb -s $s0 shell cat /proc/sys/kernel/random/boot_id 2>$null) -join '').Trim() } else { '' }
   $env:JB_FOCUS_GUARD = 'com.fadcam.beta'; $focusLog = Join-Path $out 'focus-lost.txt'; Remove-Item $focusLog -Force -ErrorAction SilentlyContinue; $env:JB_FOCUS_LOG = $focusLog
   # adb shim: the entry's LOCALAPPDATA and PATH point at our adb.exe stand-in (tools\phone-queue\adbshim), which refuses a
@@ -277,6 +294,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   }
   # Setup failure (install failed, app not in front, device not ready, no APK) on an entry that came from the shared bucket:
   # give it back to pending-any ONCE so another free device tries it before the FAIL is recorded.
+  if ($pinned) { $res = "$res | WARN stray pinned window: $pinned (Look shots may show a floating box)" }
   $marker = Join-Path $retryDir ($base + '.txt')
   $setupFail = ($resFull -match 'FAIL (install|launch)|APK missing|not in front|not ready|device not|no launcher|not on adb') -or $deviceLost
   if (-not $ok -and $fromAny -and $setupFail -and -not (Test-Path $marker)) {

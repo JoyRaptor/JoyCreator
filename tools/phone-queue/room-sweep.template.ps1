@@ -4,7 +4,8 @@ param([string]$Out)
 # and reads logcat for crashes, ANRs and shader errors. One line per check in $Out\result.txt. Leaves the device on Home.
 # Rules kept: am start only (never monkey); no rotation change; no uninstall or clear data; never taps anything, so a
 # system or account prompt can never be answered (if one comes up it is written as FAIL and the sweep stops).
-# Tablet: TEST projects only, so the rooms that may reopen the last document (Studio, JoyBrush, Avatar) are skipped there.
+# Tablet: TEST projects only. Studio opens there only on a project named TEST (the door's test_only), Avatar opens the
+# built-in Topps; JoyBrush reopens its last drawing and autosaves it, so it is the one room skipped (a LOOK line).
 $ErrorActionPreference = "Continue"
 $Phone = "__PHONE__"
 $Apk = "__APK__"
@@ -33,19 +34,23 @@ $rooms = @(
     @{ name = "lobby";       cls = "MainActivity";          tablet = $true },
     @{ name = "library";     cls = "MainActivity";          tablet = $true },
     @{ name = "joybrush";    cls = "JoyBrushActivity";      tablet = $false },
-    @{ name = "studio";      cls = "FaditorEditorActivity"; tablet = $false },
+    @{ name = "studio";      cls = "FaditorEditorActivity"; tablet = $true },
     @{ name = "vislab";      cls = "VisLabActivity";        tablet = $true },
     @{ name = "textlab";     cls = "TextLabActivity";       tablet = $true },
-    @{ name = "avatar";      cls = "AvatarRoomActivity";    tablet = $false },
+    @{ name = "avatar";      cls = "AvatarRoomActivity";    tablet = $true },
     @{ name = "joybot-chat"; cls = "ChatAssistantActivity"; tablet = $true }
 )
 
 $i = 0
+$stopped = $false
 foreach ($r in $rooms) {
     $i++
     $tag = "{0:D2}_{1}" -f $i, $r.name
-    if ($slot -eq "tablet" -and -not $r.tablet) { Add-Result "LOOK $($r.name): skipped on the tablet (it may reopen an existing document; TEST projects only)"; continue }
-    $st = Invoke-Phone shell-write am start -W -n $door -e room $r.name
+    if ($stopped) { Add-Result "LOOK $($r.name): not run (the sweep stopped earlier)"; continue }
+    try {
+    if ($slot -eq "tablet" -and -not $r.tablet) { Add-Result "LOOK $($r.name): skipped on the tablet on purpose (it reopens its last drawing and autosaves it; tablet is TEST projects only)"; continue }
+    if ($slot -eq "tablet") { $st = Invoke-Phone shell-write am start -W -n $door -e room $r.name --ez test_only true }
+    else { $st = Invoke-Phone shell-write am start -W -n $door -e room $r.name }
     Set-Content -LiteralPath (Join-Path $Out "$tag-start.txt") -Value $st
     Start-Sleep -Seconds 6
     $shot = Join-Path $Out "$tag.png"
@@ -56,9 +61,12 @@ foreach ($r in $rooms) {
     $alive = (Invoke-Phone adb shell pidof $Pkg).Trim()
     if ($st -match 'Error|Exception|Permission Denial|REFUSED') {
         Add-Result "FAIL $($r.name): am start refused: $((($st -split "`r?`n") | Where-Object { $_ -match 'Error|Exception|Denial|REFUSED' } | Select-Object -First 1))"
-    } elseif ($resumed -and $resumed -notmatch [regex]::Escape($Pkg)) {
+    } elseif (-not $resumed) {
+        Add-Result "LOOK $($r.name): the front screen could not be read (dumpsys gave no resumed activity); judge $tag.png"
+    } elseif ($resumed -notmatch [regex]::Escape($Pkg)) {
         Add-Result "FAIL $($r.name): another app is in front ($resumed); see $tag.png. Sweep stopped, nothing tapped."
-        break
+        $stopped = $true
+        continue
     } elseif ($resumed -and $resumed -notmatch [regex]::Escape($r.cls)) {
         Add-Result "FAIL $($r.name): expected $($r.cls) in front, found: $resumed; see $tag.png"
     } elseif (-not $alive) {
@@ -68,6 +76,9 @@ foreach ($r in $rooms) {
     }
     Invoke-Phone key KEYCODE_BACK | Out-Null
     Start-Sleep -Seconds 2
+    } catch {
+        Add-Result "FAIL $($r.name): the check itself failed: $($_.Exception.Message)"   # never silence
+    }
 }
 
 # 2. Logcat: crashes, ANRs, shader errors (ours only where the line says so).

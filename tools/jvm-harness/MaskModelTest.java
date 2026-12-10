@@ -128,6 +128,62 @@ public class MaskModelTest {
         JSONObject sw = set.optJSONObject("face").optJSONObject("swapped").optJSONObject("smile");
         check("aFmo".equals(sw.optString("aFm")) && "aQmo".equals(sw.optString("aQm")), "poses: a swap carries to the other drawings' part of the same name");
 
+        // ── FACE2-c: what the phone's Adjust, Rename, Poses panel and Test call ──
+        MaskModel.setTurn(set, "aQ", null, SZ);
+        check(!set.optJSONObject("face").optJSONObject("turn").has("aQ") && Math.abs(set.optJSONObject("face").optJSONObject("fit").optJSONArray("aQ").optDouble(0) - yQ) < 15,
+                "Adjust: Use the worked-out turn forgets what you said and works it out from the points again");
+        int sn = idx(set, "snout");
+        MaskModel.rename(set, sn, "Snout tip");
+        check("Snout tip".equals(pts.optJSONObject(sn).optString("name")), "rename: a point takes the name you give it");
+        MaskModel.rename(set, sn, "");
+        check(("Point " + (sn + 1)).equals(pts.optJSONObject(sn).optString("name")), "rename: an empty name falls back to Point n");
+        int brow = idx(set, "browLo");
+        boolean wasBig = pts.optJSONObject(brow).optBoolean("handle", false);
+        MaskModel.setHandle(set, brow, !wasBig);
+        check(pts.optJSONObject(brow).optBoolean("handle", false) == !wasBig, "A big handle: the tick box turns a point into a big handle and back");
+        MaskModel.setHandle(set, brow, wasBig);
+
+        String nMouth = String.valueOf(idx(set, "mouthL") + 1), nChin = String.valueOf(idx(set, "chin") + 1);
+        check("you".equals(MaskPoses.statusOn(set, "smile", "aF")) && "carried".equals(MaskPoses.statusOn(set, "smile", "aP"))
+                && "none".equals(MaskPoses.statusOn(set, "brows", "aF")), "Poses: each drawing says posed by you, carried, or not posed (the strip's dot)");
+        double[] off = MaskPoses.offsetOf(set, "smile", "aF", nMouth);
+        check(off != null && off[0] == 6 && off[1] == -8, "Poses: a pose's move of a point on a drawing (where the layer draws it at See it at)");
+        Map<String, Double> lanes = new HashMap<>();
+        for (int i = 0; i < pts.length(); i++) {                       // a face with the jaw dropped: the face points the chin follows move down
+            JSONObject p = pts.optJSONObject(i);
+            JSONArray fc = p.optJSONArray("face");
+            for (int k = 0; fc != null && k < fc.length(); k++) {
+                lanes.put("pt." + fc.optInt(k) + ".x", 0.0);
+                lanes.put("pt." + fc.optInt(k) + ".y", "chin".equals(p.optString("key")) ? 0.12 : 0.0);
+            }
+        }
+        Map<String, double[]> raw = cc.joycreator.avatar.face.MaskDrive.raw(set, lanes, true, null);
+        check(raw != null && raw.get(nChin) != null && raw.get(nChin)[1] > 0.05 && Math.abs(raw.get(nMouth)[1]) < 1e-9,
+                "Test: how each mask point moves with your face now (what Make the face keeps): the chin down, the mouth still");
+        Map<String, Double> drv = new HashMap<>();
+        Map<String, double[]> back = cc.joycreator.avatar.face.MaskDrive.drive(set, lanes, true, null, drv);
+        check(back != null && back.get(nChin)[1] == raw.get(nChin)[1], "Test: driving the mask hands back the same movement (the room keeps it for Capture)");
+        check(MaskPoses.capture(set, "jaw", raw) && MaskPoses.get(set, "jaw").optJSONObject("face").optJSONArray(nChin).optDouble(1) == Math.round(raw.get(nChin)[1] * 1000) / 1000.0,
+                "Make the face: the face's points are kept for the pose (never a picture)");
+        Map<String, double[]> still = new HashMap<>();
+        for (String k : raw.keySet()) still.put(k, new double[]{0, 0});
+        check(!MaskPoses.capture(set, "brows", still), "Make the face: a face that did not move says no face was seen");
+        check(MaskPoses.guess(set, "jaw", "aF") && MaskPoses.get(set, "jaw").optJSONObject("at").optJSONObject("aF").optJSONArray(nChin).optDouble(1) > 0
+                && "you".equals(MaskPoses.statusOn(set, "jaw", "aF")), "Start from your face: the pose begins from the face you made, on this drawing");
+        MaskPoses.clearAngle(set, "jaw", "aF");
+        check(!"you".equals(MaskPoses.statusOn(set, "jaw", "aF")), "Clear here: the pose comes off this drawing");
+        String own = MaskPoses.add(set, null);
+        check(MaskPoses.get(set, own) != null && MaskPoses.list(set).length() == 6 && ("Pose 6").equals(MaskPoses.get(set, own).optString("name")), "Add your own: a sixth pose, named Pose 6");
+        MaskPoses.rename(set, own, "Sneer");
+        MaskPoses.rename(set, own, "");
+        check("Sneer".equals(MaskPoses.get(set, own).optString("name")), "Rename a pose: the name you give, an empty one ignored");
+        MaskPoses.remove(set, own);
+        check(MaskPoses.get(set, own) == null && MaskPoses.list(set).length() == 5 && !set.optJSONObject("face").optJSONObject("posed").has(own),
+                "Remove this pose: it and its carried moves go");
+        MaskPoses.swapSet(set, "smile", "aF", "aFm", null);
+        check(set.optJSONObject("face").optJSONObject("swapped").optJSONObject("smile").length() == 0, "Swap: As painted takes the swap away on every drawing");
+        check(MaskPoses.swappable(set.optJSONArray("kids").optJSONObject(0)).size() == 1, "Swap: the drawing's mouth set is the part that can swap");
+
         MaskModel.remove(set);
         check(!MaskModel.has(set) && !set.has("face"), "mask: taking it off removes its points and its data");
         check("about 25° toward Left Profile".equals(MaskModel.turnWords(new double[]{-25, 2}, true)) && "face on".equals(MaskModel.turnWords(new double[]{3, 0}, false)),
@@ -161,6 +217,17 @@ public class MaskModelTest {
         step.accept(new JSONArray().put("follow").put("aF").put(idx(h, "eyeL")));
         step.accept(new JSONArray().put("resetAngle").put("aQ"));
         step.accept(new JSONArray().put("setTurn").put("aQ").put(null));
+        // FACE2-c: Rename, A big handle, Make the face, Start from your face, Clear here, Rename / Remove a pose
+        step.accept(new JSONArray().put("rename").put(idx(h, "snout")).put("Snout tip"));
+        step.accept(new JSONArray().put("setHandle").put(idx(h, "browLo")).put(true));
+        JSONObject face = new JSONObject().put(String.valueOf(idx(h, "chin") + 1), new JSONArray().put(0.01234).put(0.1418))
+                .put(String.valueOf(idx(h, "mouthL") + 1), new JSONArray().put(-0.0213).put(0.0391));
+        step.accept(new JSONArray().put("posCapture").put("jaw").put(face));
+        step.accept(new JSONArray().put("posGuess").put("jaw").put("aQ"));
+        step.accept(new JSONArray().put("posGuess").put("jaw").put("aF"));
+        step.accept(new JSONArray().put("posClear").put("jaw").put("aF"));
+        step.accept(new JSONArray().put("posRename").put("smile").put("Grin"));
+        step.accept(new JSONArray().put("posRemove").put("puff"));
         JSONObject sizes = new JSONObject();
         for (Map.Entry<String, double[]> e : SIZES.entrySet()) sizes.put(e.getKey(), new JSONArray().put(e.getValue()[0]).put(e.getValue()[1]));
         JSONObject dump = new JSONObject().put("fixture", fx).put("sizes", sizes).put("steps", steps).put("after", after);
@@ -185,6 +252,22 @@ public class MaskModelTest {
             case "removePoint": MaskModel.removePoint(set, st.optInt(1), SZ); break;
             case "follow": MaskModel.follow(set, st.optString(1), st.optInt(2), SZ); break;
             case "resetAngle": MaskModel.resetAngle(set, st.optString(1), SZ); break;
+            case "rename": MaskModel.rename(set, st.optInt(1), st.optString(2)); break;
+            case "setHandle": MaskModel.setHandle(set, st.optInt(1), st.optBoolean(2)); break;
+            case "posCapture": {
+                Map<String, double[]> raw = new java.util.LinkedHashMap<>();
+                JSONObject fc = st.optJSONObject(2);
+                for (java.util.Iterator<String> it = fc.keys(); it.hasNext(); ) {
+                    String k = it.next();
+                    raw.put(k, new double[]{fc.optJSONArray(k).optDouble(0), fc.optJSONArray(k).optDouble(1)});
+                }
+                MaskPoses.capture(set, st.optString(1), raw);
+                break;
+            }
+            case "posGuess": MaskPoses.guess(set, st.optString(1), st.optString(2)); break;
+            case "posClear": MaskPoses.clearAngle(set, st.optString(1), st.optString(2)); break;
+            case "posRename": MaskPoses.rename(set, st.optString(1), st.optString(2)); break;
+            case "posRemove": MaskPoses.remove(set, st.optString(1)); break;
             default: throw new IllegalArgumentException(op);
         }
     }

@@ -3787,10 +3787,11 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             return;
         }
         AIChatState.signalModified(project.getId());
-        android.content.Intent i = new android.content.Intent(this,
-                com.fadcam.ui.faditor.avatar.AvatarStudioActivity.class);
-        i.putExtra(com.fadcam.ui.faditor.avatar.AvatarStudioActivity.EXTRA_PROJECT_ID, project.getId());
-        i.putExtra(com.fadcam.ui.faditor.avatar.AvatarStudioActivity.EXTRA_RIG_ID, rig.getId());
+        // The new Avatar room, on the rig just made: it is copied once into the folder there, its mouth one drawing per
+        // sound, so a voice take moves it (the project's rig stays as it is).
+        android.content.Intent i = new android.content.Intent(this, cc.joycreator.avatar.AvatarRoomActivity.class);
+        i.putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_PROJECT_ID, project.getId());
+        i.putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_RIG_ID, rig.getId());
         startActivity(i);
     }
 

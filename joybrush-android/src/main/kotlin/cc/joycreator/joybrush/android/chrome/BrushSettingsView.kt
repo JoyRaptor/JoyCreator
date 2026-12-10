@@ -44,7 +44,10 @@ class BrushSettingsView(
     private val onEditableLinesChanged: (Boolean) -> Unit = {},
     /** BRUSH-UI section K.3: draws a slider's end picture (null: words only). */
     endPicture: ((BrushPreset, Int, Int, cc.joycreator.joybrush.core.brush.TestStroke.Part, Float?, (android.graphics.Bitmap) -> Unit) -> (() -> Unit))? = null,
+    /** W1-P034/P035: the media tick boxes kept with the positions but not in the brush file (MediaChoices). */
+    private val mediaChoices: List<MediaChoices.Choice> = emptyList(),
 ) : LinearLayout(kit.context) {
+    private val mediaBoxes = ArrayList<Pair<MediaChoices.Choice, android.widget.CheckBox>>()
     private val endPictures = endPicture?.let { SliderEndPictures(it) }
     /** Each slider's two end pictures, redrawn when the settings settle. */
     private val endViews = ArrayList<Triple<BrushKnobs.Knob, android.widget.ImageView, android.widget.ImageView>>()
@@ -136,6 +139,7 @@ class BrushSettingsView(
                 setOnCheckedChangeListener { _, on -> onEditableLinesChanged(on) }
             }, LayoutParams(MATCH, WRAP))
         }
+        for (choice in mediaChoices) list.addView(mediaRow(choice), LayoutParams(MATCH, WRAP))
         // How the brush hears the pen, the row every brush editor shares (owner's mockup, BRUSH-UI §L 4-6): the pen
         // monitor, the footprints at 0 / 35 / 70 degrees, then the Pressure and Tilt curves.
         val hearing = PenHearingRow(kit, penDot, footprint, pressureCurve, tiltCurve)
@@ -196,6 +200,7 @@ class BrushSettingsView(
         footprint.show(p)
         refreshing = true
         for ((knob, box) in checks) box.isChecked = knob.get(p) >= 0.5f
+        for ((choice, box) in mediaBoxes) box.isChecked = MediaChoices.isOn(positions, choice)
         refreshing = false
         pressureCurve.setHandles(BrushKnobs.curveHandles(p, "pressure"))
         tiltCurve.setHandles(BrushKnobs.curveHandles(p, "tilt"))
@@ -282,6 +287,24 @@ class BrushSettingsView(
             onChange(positions, true)
         }
         checks.add(knob to this)
+    }
+
+    /** A media choice's tick box: kept in the positions under its own key, so Reset returns it to its default. */
+    private fun mediaRow(choice: MediaChoices.Choice): android.widget.CheckBox = android.widget.CheckBox(context).apply {
+        text = choice.label
+        textSize = 13f
+        setTextColor(kit.p.drawerInk)
+        buttonTintList = ColorStateList.valueOf(kit.p.drawerInk)
+        isChecked = MediaChoices.isOn(positions, choice)
+        minHeight = kit.dpi(ChromeKit.TOUCH_DP)
+        setPadding(kit.dpi(6f), 0, kit.dpi(6f), 0)
+        kit.label(this, choice.hint)
+        setOnCheckedChangeListener { _, on ->
+            if (refreshing) return@setOnCheckedChangeListener
+            positions = positions + (choice.key to if (on) 1f else 0f)
+            onChange(positions, true)
+        }
+        mediaBoxes.add(choice to this)
     }
 
     private fun text(s: String, sp: Float): TextView = TextView(context).apply {

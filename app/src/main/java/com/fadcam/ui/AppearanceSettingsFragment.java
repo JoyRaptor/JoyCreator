@@ -45,6 +45,8 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
     public static String themeLabel(android.content.Context c, String saved) {
         String id = com.fadcam.ui.theme.ThemeChoices.migrate(saved);
         if (com.fadcam.ui.theme.ThemeChoices.DARK.equals(id)) return c.getString(R.string.theme_fadednight);
+        String pack = com.fadcam.ui.theme.ThemePackRuntime.keptName(c, id); // P094: a theme pack's own name
+        if (pack != null) return pack;
         return c.getString(R.string.theme_joycreator);
     }
 
@@ -103,7 +105,26 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
         return themeLabel(requireContext(), id);
     }
 
+    /** P094: theme packs are read from the Joy Creator folder off the main thread, then the sheet opens. */
     private void showThemePicker(TextView value) {
+        final View root = getView();
+        if (root == null) return;
+        final android.content.Context app = requireContext().getApplicationContext();
+        new Thread(() -> {
+            com.fadcam.ui.theme.ThemeShelf shelf = null;
+            try {
+                shelf = com.fadcam.ui.theme.ThemeLibrary.load(app);
+            } catch (RuntimeException e) {
+                com.fadcam.FLog.w("Appearance", "theme packs not read", e);
+            }
+            final com.fadcam.ui.theme.ThemeShelf got = shelf;
+            root.post(() -> {
+                if (isAdded()) openThemeSheet(value, got);
+            });
+        }, "ThemePicker").start();
+    }
+
+    private void openThemeSheet(TextView value, @Nullable com.fadcam.ui.theme.ThemeShelf shelf) {
         final String resultKey = "picker_result_theme";
         getParentFragmentManager().setFragmentResultListener(
                 resultKey,
@@ -117,7 +138,14 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
                         String id = b.getString(
                             com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SELECTED_ID
                         );
-                        if (id != null) {
+                        if (id != null && com.fadcam.ui.theme.ThemeChoices.isPack(id)) {
+                            // P094: keep the pack theme's colours beside the choice (applied before the
+                            // next screen is made, without reading the folder).
+                            com.fadcam.ui.theme.ThemeShelf.Item pick = shelf == null ? null : shelf.find(id);
+                            if (pick == null) return;
+                            com.fadcam.ui.theme.ThemePackRuntime.choose(requireContext(), pick);
+                        }
+                        if (id != null && !id.startsWith(com.fadcam.ui.theme.ThemePickerItems.REFUSED_PREFIX)) {
                             // Persist immediately
                             sharedPreferencesManager.sharedPreferences
                                 .edit()
@@ -156,27 +184,12 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
                     }
                 }
             );
-        java.util.ArrayList<com.fadcam.ui.picker.OptionItem> items =
-            new java.util.ArrayList<>();
         // P101 (owner ask): Joy Creator, the product's own and the default, plus ONE dark
         // alternative. The seven other FadCam themes were cut; a saved one is moved to the
         // nearest kept theme on the next start (ThemeChoices.migrate, MainActivity.applyTheme).
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                com.fadcam.ui.theme.ThemeChoices.JOY,
-                getString(R.string.theme_joycreator),
-                getString(R.string.theme_joycreator_sub),
-                ContextCompat.getColor(requireContext(), R.color.s_go)
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                com.fadcam.ui.theme.ThemeChoices.DARK,
-                getString(R.string.theme_fadednight),
-                getString(R.string.theme_fadednight_sub),
-                ContextCompat.getColor(requireContext(), R.color.amoled_surface)
-            )
-        );
+        // P094: installed theme packs' themes beside them (refused ones greyed, with the reason).
+        java.util.ArrayList<com.fadcam.ui.picker.OptionItem> items =
+            com.fadcam.ui.theme.ThemePickerItems.build(requireContext(), shelf);
         String currentTheme = com.fadcam.ui.theme.ThemeChoices.migrate(
             sharedPreferencesManager.sharedPreferences.getString(
                 Constants.PREF_APP_THEME,

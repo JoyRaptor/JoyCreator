@@ -18,30 +18,30 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 620 points**
+**Total open: 601 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 49 |
+| Studio | 51 |
 | JoyBrush | 174 |
 | VisLab | 14 |
 | TextLab | 19 |
-| Avatar/puppets/SpriteLab | 50 |
-| Joybot | 61 |
+| Avatar/puppets/SpriteLab | 45 |
+| Joybot | 58 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 47 |
 | Library/files/safety | 27 |
 | App-wide UI | 48 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 100 |
-| **Total** | **620** |
+| Wave 1 (owner picks, after the current list) | 87 |
+| **Total** | **601** |
 
 **Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 542.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 523.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (49)
+## Studio (51)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -62,6 +62,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5l | Shader transitions (DefocusBlur and kin) in the paused editor are far from the export with or without a layer (emulator 12-09: 52% bare, 31% under a layer); emulator pictures show the one-frame export at 1700 ms has no transition at all (crisp, same bytes as a plain frame) while both previews blur, so first check whether a one-frame export inside a shader transition skips the shader (STU-4 saw the incoming clip wrong there too) before touching the preview; Note 9 look at wipes under a layer owed after the rush | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5m | Paused editor WIPE shows no wipe at 1700 ms while the export is right (13% off); found by stu7-trails 12-15 while on STU-5l | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6a | Effect playback frame times and fix the slow ones. Note 9 12-10 (queue 31, 1080p): plain p50 8 ms, 4% janky; Steamed Glass p50 19 ms, 70% janky (GL draw+swap only 8.8 ms); Caustics 18 ms, 63%; Stained Glass 14 ms, 40%: most of each frame is spent outside the effect's own GL draw | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7c | Motion blur 20-shot blind A/B (help topic, Joybot tip and STATE row are live: checked 12-09) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
@@ -163,7 +164,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2): Fold 31.3 ms a frame, same picture (queue 72). **12-10 Note 9 (74): 56.6 ms a frame (old path 59.4), same picture; drip+splash 6.89 -> 4.11 ms, but shade alone is 19.0 ms of 35 ms GPU.** **12-10 shade fix landed (444f7b763; queue 76): unused ice/vessel code left out, flat relief in its own pass: shade 18.84 -> 12.5 ms, all 5 looks' pictures identical.** Frame still 55-61 ms against 34 ms GPU: next, a fair A/B (cooldown, alternating, timer off for one pair), then the CPU/GPU turn-taking or sync stall | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
-## Avatar/puppets/SpriteLab (50)
+## Avatar/puppets/SpriteLab (45)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -192,7 +193,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (61)
+## Joybot (58)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -320,7 +321,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (100)
+## Wave 1 (87)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -567,3 +568,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 STU-5e/STU-6a Note 9 timing numbers in (queues 30/31): rows rewritten with the numbers, points unchanged
 - 2026-12-10 HYG5-a sweep of features since 10-01 (front door + files): 5 STATE rows added (STU-1n Retry, pen buttons, Quick sketch, Select brush swap, Joybot chat kept): -1
 - 2026-12-10 STU-7g part: titles with a letter animation draw in true order (emulator failed first run 48523438278, passes run 48527389127; PC lane negative control): -1; the rest (waveforms need a visualizer binding in both hosts, sprites with frame presets) re-scored: +1; STU-7m Note 9 look at styled and letter titles, owed after the rush: +1
+- 2026-12-15 STU-5m: paused editor wipe shows no wipe at 1700 ms, export right (13% off), found by stu7-trails: +2

@@ -37,7 +37,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | **Total** | **729** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 655.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 650.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -152,9 +152,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 |---|---|---|---|---|
 | VL-a | Owner tries R1-R16 and signs off | 3 | [VisLab roadmap](VISLAB_ROADMAP.md) | owner |
 | VL-c | V3 / V4 speed and V1 forced timeout on the phone with the merged build | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09: V1 forced timeout re-proved on the Note 9 with the merged build, queue 76: the export failed honestly, no crash; V3/V4 left) | worker |
-| VL-d | Phone checks of the 12-04 builds: a look's own key knobs, performing avatars in a look | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
+| VL-d | Phone checks of the 12-04 builds: a look's own key knobs, performing avatars in a look | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09: key knobs seen on the emulator, run 48458609396: Studio's visualiser on Sound City shows This look's own Density/Swell/Height/Flow, and a drag moves Density 100% -> 188%; left: the look reacting on a real GPU, and performing avatars in a look) | worker |
 | VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) | worker |
-| VL-g | R16 backdrop repeat seam check; Joybot bloom check on Wi-Fi | 1 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
+| VL-g | R16 backdrop repeat seam check; Joybot bloom check on Wi-Fi | 1 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09: R16 backdrop seen with no seam on the phone emulator; the art repeats down the screen with no cut; left: Joybot bloom on Wi-Fi) | worker |
 | VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | VL-k | Note 9 run of a VisLab pack element's turn-on test on a real GPU (W1-P038 landed emulator-proved) | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
@@ -166,7 +166,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-d | S24: the wing's real name | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
-| TX-f | Look quality: fire toward the photograph, water with splashes | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
+| TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2, device check 66 queued); shade 18.8 ms next if still over | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 

@@ -1099,6 +1099,8 @@ class JoyBrushActivity : Activity() {
             toast("Paint bucket: tap inside a closed shape to fill it. Drag to move the page.")
         }
 
+        override fun textTapped(anchor: View) = openText()
+
         override fun brushKind() = canvas.preset?.let { cc.joycreator.joybrush.core.chrome.BrushShelf.kindOf(it) }
         override fun sizeNow(): Float = tools.current?.sizePx ?: 12f
         override fun opacityNow(): Float = tools.current?.opacity ?: 1f
@@ -4128,6 +4130,27 @@ class JoyBrushActivity : Activity() {
         )
         strip.showSelect(shown = true, chosen = false)
         strip.showFill(shown = true, chosen = fillInHand)
+        strip.showText(cc.joycreator.joybrush.android.text.JbTextLooks.installed())
+    }
+
+    /**
+     * JB-TEXT (W1-P037): the Text button. The words TextLab draws land on the active layer as ONE undo step and become the
+     * selection, with Select in the hand so its box moves and sizes them.
+     */
+    private fun openText() {
+        popovers.close()
+        val tool = cc.joycreator.joybrush.android.text.TextTool(this, canvas, place@{ clip ->
+            val sel = selection ?: return@place false
+            leaveFill()
+            if (!selectInHand) {
+                selectInHand = true
+                sel.selectToolInHand = true
+                strip.showSelect(shown = true, chosen = true)
+                applyTool()
+            }
+            sel.placePaint(clip)
+        }, { words -> selectUi.say(words) })
+        if (tool.available) tool.open()
     }
 
     /** The "Whole lines" eraser is the tool in the hand: a stroke takes away whole editable lines, as one step. */

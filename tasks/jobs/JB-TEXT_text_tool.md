@@ -1,0 +1,51 @@
+# JB-TEXT: a text tool in JoyBrush (POSTSHIP W1-P037)
+
+**Milestone:** post-ship wave 1  ·  **State:** 🟡 built, not phone-proven  ·  **Owner:** JoyBrush text worker (Claude Sonnet 5.5, side session of the 12-09 orchestrator)  ·  **Checked:** 2026-12-09 against branch `claude/jb-text-tool-20261209`
+
+## Why it matters (for the user)
+Words on a drawing, dressed in the same TextLab looks Studio titles wear: type a few words, pick a look by its
+picture, and the lettering lands on the layer you are painting on, ready to move and size like any pasted paint.
+
+## Plan (smallest honest slice)
+Reuse, do not rebuild:
+- **Drawing the words:** TextLab's own engine through `StudioTextLab.renderBlocking` (the exact path Studio titles
+  use; `TextLabRenderer` is called, never edited: it is held by the TEXT-1 worker). Output `CLEAR`: see-through
+  letters with the look's finish, drawn at the look's settled moment (`LookExport.PICTURE_AT`, light still).
+- **Picking a look:** `TextLookShelf` (built-in packs, installed packs, own looks) shown as `LookChipRow` picture
+  chips with `TextLabPreviews` sheets, the same row the TextLab room uses.
+- **Putting it on the layer:** JoyBrush's G9 paint paste (`JbCanvasView.pastePaint` -> `PaintLift.paste`): written at
+  once as ONE undo step, floating in the Select box, so the existing handles move, scale, rotate, flip it.
+
+New, small pieces:
+1. `joybrush/core/.../text/TextStamp.kt` (pure, unit tested): picture pixels -> premultiplied tiles + coverage,
+   where to put it (centred on the view), what letter size to ask for.
+2. `joybrush-android/.../text/JbTextLooks.kt`: the bridge object (JoyBrush cannot reach the app's TextLab), the
+   app installs its host at start-up, as `JbPopups` already does.
+3. `joybrush-android/.../text/TextToolDialog.kt`: words field + look chips + Place, through the kit pop-up (`JbAsk`).
+4. `app/.../textlab/JoyBrushTextLooks.java`: the app side: shelf, chips, drawing.
+5. Wiring: a Text button in the tool strip (hover label + spoken name), `SelectController.placePaint`, one line in
+   `FadCamApplication`.
+
+## Done when
+- [x] A Text button in the JoyBrush strip opens a pop-up: type words, pick a look, Place.
+- [x] The words are drawn by TextLab's engine and land on the active layer as ONE undo step, in the Select box.
+- [x] Pure logic unit-tested on the JVM (`TextStampTest`).
+- [ ] Phone check on the Note 9 (steps below).
+- [x] STATE.md row added (proof level: built, cloud-tested, not phone-proven).
+
+## Where it stands
+Built on `claude/jb-text-tool-20261209` (see the commit log). Cloud tests and build results are in the hand-off report.
+
+## What is left
+- [ ] Note 9 check: open a drawing, tap Text (the "T" under the bucket), type "Hello", pick two different looks
+      in turn, Place: the lettering appears in the middle of the screen in the Select box; drag a corner to scale;
+      drag inside to move; tap a brush; Undo removes the move, Undo again removes the text; the layer is exactly as before.
+- [ ] Check a locked layer refuses in words, and a fire look (Flame) still reads as a still.
+- [ ] Later slices (not this job): editable text that stays text (re-open and retype), own colour/font knobs,
+      text along a path, live look preview at the canvas size.
+
+## Files and traps
+- `ToolStripView`, `JoyBrushActivity` (strip host only), `SelectController`, `CanvasSelectionHost`: shared JoyBrush
+  UI files; the edits are small additions, nothing removed.
+- `PaintFloat` refuses more than 128 tiles: the picture is capped at 2048 px a side (about 81 tiles at most).
+- TextLab draws on its own GL thread; the first look compiles shaders (a second or two on the Note 9).

@@ -75,10 +75,7 @@ public final class SpriteSpeedBenchActivity extends Activity {
             String run = Long.toString(SystemClock.uptimeMillis());
 
             int[] refs = calibrate(sheet, sound, run);
-            if (refs == null) {
-                Log.i(TAG, "done");
-                return;
-            }
+            if (refs == null) throw new IllegalStateException("no calibration: nothing compared");
             int[] order = V4BenchJudge.previewOrder(7);
             Object[][] cases = {
                     {"speed1.5", SpriteClock.OWN_SPEED, 1.5f},

@@ -113,6 +113,19 @@ a webcam on the other, a screen recording, then cropping the text out afterwards
 - Export a document board or Studio doc as PNG/PDF; Obsidian `[[wiki links]]` and callouts.
 - Landscape / Fold layouts beyond "it fits": a side column when the phone is sideways.
 
+## A0 built 12-10 (DOC-1a, room-sweep worker)
+- **Where:** pure Java in `studiokit/src/main/java/com/fadcam/markdoc/`, not JoyBrush core: `studiokit` is already a dependency of
+  both `:app` and `:joybrush-android`, so every host reaches it and JoyBrush's KMP engine files stay untouched. Files: `Span`,
+  `Inline` (bold/italic/code/strike/links/images, escapes, unclosed marks stay as typed), `Block`, `MdParser` (ATX + setext headings,
+  soft and kept breaks, nested bullet/ordered lists, task boxes, GFM tables with alignment and escaped pipes, fences, nested quotes,
+  rules, plain .txt, Windows line ends; never throws), `TextMeasurer` (the host's Paint, or a fake on the PC), `DocStyle` (sizes and
+  spacing; looks fill it in E1), `DocLayout` (line boxes with y, runs, markers, quote depth, table column edges; greedy wrap, long
+  words by character, tables at natural widths or shared by need with wrapping cells; headings listed for the Outline tab),
+  `DocScroll` (progress both ways for Studio keys, jump to heading, heading under a y, line under a y, by lines, visible window).
+- **Proof:** `MarkdocTest` 60/60 (`run-markdoc.sh`, in `run-studio-all.sh`; cloud Studio 340/1, the one red was exportsafe's Maven
+  429, run on `claude/doc1a-engine`); planted faults caught: table cell dropped (4 FAIL), wrong wrap (2), heading jump off by a px (1).
+- **Not yet:** the release-notes and Joybot-bubble parsers still use their own subsets (switch them when DOC-1b draws).
+
 ## Slices in build order (each: fail-first tests, then the phone)
 | # | Slice | Wing | Points | Acceptance (tests fail first on the old code or a planted fault) |
 |---|---|---|---|---|
@@ -212,3 +225,10 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
 ```
 - 2026-12-10 DOC-1 card (owner's Markdown document idea: Capture teleprompter, JoyBrush document board + hidden-UI taps, Studio doc object, looks/CSS): +72 (69 worker, 3 owner). Totals re-added by script.
 ```
+
+## 12-10 DOC-1c built (front door + files)
+- `DocText` (studiokit, pure, 46 tests): Library preview (first heading or file name, first lines, marks out, Obsidian front matter skipped), decode/encode keeping BOM and line endings, save only on change (atomic, earlier version kept), create, names for shared words.
+- Library: grid cards of .md/.txt show their words (`LibraryDocPreview`, first 4 KB read off the main thread, cached); tap opens `DocEditActivity`; the Documents chip's pill is **New document** (`LibraryNewDoc`, "Untitled.md" at the top).
+- Share-in: `.md`/`.markdown`/`.txt` (or text/plain with no ending) is `ShareInRoute.Home.DOCUMENT`, new work at the top; words shared with no file become "<first line>.md". The result offers "Open the document".
+- Debug door: `-e kind <chip>` picks a Library chip for scripts. Emulator `library_doc` run 48636221695: all checks pass.
+- Waiting on DOC-1a/1b for the rendered preview beside the editor; a Note 9 look is owed.

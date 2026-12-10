@@ -93,7 +93,9 @@ public class ShareInActivity extends AppCompatActivity {
         setContentView(scrim);
 
         List<Uri> shared = sharedUris(getIntent());
-        if (shared.isEmpty()) {
+        // DOC-1c: words shared with no file (a note app, a page's text) become a new document in the folder.
+        final String sharedText = shared.isEmpty() ? sharedText(getIntent()) : null;
+        if (shared.isEmpty() && sharedText == null) {
             show("Nothing to save", "That share didn't include a file Joy Creator can keep.", null);
             addButton("Close", true, v -> finish());
             return;
@@ -121,6 +123,11 @@ public class ShareInActivity extends AppCompatActivity {
                 finish();
             });
             addButton("Not now", false, v -> finish());
+            return;
+        }
+        if (sharedText != null) {
+            show("Saving…", "", null);
+            JoyFolderHome.io().execute(() -> saveText(sharedText));
             return;
         }
         show(shared.size() == 1 ? "Saving…" : "Saving " + shared.size() + " files…", "", null);
@@ -203,6 +210,49 @@ public class ShareInActivity extends AppCompatActivity {
     /** Which door a shared file goes through, from its name and declared type. */
     private ShareInRoute.Home homeOf(Uri u) {
         return ShareInRoute.of(displayName(u), getContentResolver().getType(u));
+    }
+
+    /** The shared words when a share carries text and no file; null when there are none. */
+    private static String sharedText(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return null;
+        CharSequence t = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if (t == null || t.toString().trim().isEmpty()) return null;
+        String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
+        String body = t.toString();
+        // A page shared with its title: the title heads the note, so the note says what the link was.
+        if (subject != null && !subject.trim().isEmpty() && !body.contains(subject.trim())) body = "# " + subject.trim() + "\n\n" + body;
+        return body;
+    }
+
+    /** DOC-1c: the shared words saved as a new {@code .md} document at the top of the folder, then the usual result. */
+    private void saveText(String text) {
+        List<Saved> saved = new ArrayList<>();
+        String problem = null;
+        String where = "your Joy Creator folder";
+        try {
+            JoyFolder jf = JoyFolderHome.open(this);
+            SafJoyFs saf = JoyFolderHome.fsOf(jf);
+            if (jf == null || saf == null) throw new java.io.IOException("the folder can't be reached");
+            String dir = jf.prepareDir(ShareInRoute.placementOf(ShareInRoute.Home.DOCUMENT), null, null,
+                    ShareInRoute.kindOf(ShareInRoute.Home.DOCUMENT));
+            if (!dir.isEmpty()) where = dir;
+            byte[] bytes = text.replace("\r\n", "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            String rel = jf.addFile(dir, com.fadcam.joyfolder.DocText.nameForText(text),
+                    new java.io.ByteArrayInputStream(bytes), "share-in");
+            jf.saveIndex();
+            Saved s = new Saved();
+            s.home = ShareInRoute.Home.DOCUMENT;
+            s.rel = rel;
+            s.name = Placement.nameOf(rel);
+            s.uri = saf.documentUri(rel);
+            s.mime = "text/markdown";
+            saved.add(s);
+        } catch (Exception e) {
+            problem = com.fadcam.joyfolder.SpaceErrors.plain(e);
+        }
+        final String err = problem;
+        final String w = where;
+        runOnUiThread(() -> showResult(saved, err, w, null, null));
     }
 
     private void save(List<Uri> shared, String source, BringInDialog.Choice large) {
@@ -313,7 +363,7 @@ public class ShareInActivity extends AppCompatActivity {
         }
         if (!skipped.isEmpty()) {
             problem = (problem == null ? "" : problem + ". ")
-                    + "Joy Creator keeps pictures, clips, sounds, drawings and looks, so these were left alone: "
+                    + "Joy Creator keeps pictures, clips, sounds, drawings, looks and documents (.md, .txt), so these were left alone: "
                     + android.text.TextUtils.join(", ", skipped);
         }
         // Move: the copy has landed and the index is saved; only now do the originals go.
@@ -406,10 +456,11 @@ public class ShareInActivity extends AppCompatActivity {
         if (saved.size() == 1) {
             final Saved only = saved.get(0);
             final com.fadcam.ui.library.LibraryItem item = libraryItemOf(only);
-            final String room = only.home == ShareInRoute.Home.DRAWING ? "Joy Brush" : openLookIn(only);
+            final String room = only.home == ShareInRoute.Home.DRAWING ? "Joy Brush"
+                    : only.home == ShareInRoute.Home.DOCUMENT ? "" : openLookIn(only);
             if (item != null && room != null) {
                 openOffered = true;
-                addButton("Open in " + room, true, v -> {
+                addButton(room.isEmpty() ? "Open the document" : "Open in " + room, true, v -> {
                     com.fadcam.ui.library.LibraryOpener.open(this, item);
                     finish();
                 });
@@ -471,6 +522,15 @@ public class ShareInActivity extends AppCompatActivity {
                     com.fadcam.ui.library.LibraryKind.DRAWINGS, FileKind.baseOf(s.name), now, -1, true);
             it.fileKind = FileKind.DRAWING;
             it.drawingFile = s.drawingFile;
+            return it;
+        }
+        if (s.home == ShareInRoute.Home.DOCUMENT && s.rel != null && s.name != null) {
+            com.fadcam.ui.library.LibraryItem it = new com.fadcam.ui.library.LibraryItem("folder:" + s.rel,
+                    com.fadcam.ui.library.LibraryKind.DOCUMENTS, FileKind.baseOf(s.name), now, -1, true);
+            it.fileKind = FileKind.DOCUMENT;
+            it.fileName = s.name;
+            it.folderPath = s.rel;
+            it.uri = s.uri == null ? null : s.uri.toString();
             return it;
         }
         if (s.home == ShareInRoute.Home.LOOK && s.rel != null && openLookIn(s) != null) {

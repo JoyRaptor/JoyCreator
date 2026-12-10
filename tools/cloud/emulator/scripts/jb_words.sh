@@ -13,7 +13,10 @@ tap_text "Gold Crown" >/dev/null 2>&1 || echo "no Gold Crown chip"
 settle 3; shot look_chosen; list look_chosen 14
 echo "== Place"
 tap_text "Place" >/dev/null 2>&1 || echo "no Place"
-settle 8; shot after_place; list after_place 20
+settle 6; shot after_place_text; list after_place_text 6
+echo "== Place again by position (button at 864..1029 x 1375..1458 with the keyboard up)"
+tap 946 1418; settle 8; shot after_place; list after_place 20
+adb logcat -d | grep -i -E "JoyBrush.*(text|words|place)|JbText|TextTool" | tail -8
 echo "== tap the canvas in case the words wait for a drop"
 tap 540 1000; settle 6; shot after_drop
 echo "== Undo state and layers"

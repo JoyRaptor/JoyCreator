@@ -63,7 +63,7 @@ shot cap_audio
 ok=1; for d in "Tape reels" "Choose the visualizer look" "Bookmark"; do has cap_audio "$d" || { ok=0; echo "missing voice part: $d"; }; done
 [ $ok = 1 ] && say "PASS the voice recorder shows (reels, look pill, bookmark)" || say "FAIL a voice recorder part is missing (cap_audio.png)"
 at cap_audio "| Record |"; settle 4
-at cap_audio "Bookmark"; settle 2
+at cap_audio "Bookmark (hold"; settle 2
 shot cap_audio_rec
 [ "$(svc VoiceRecordService)" != "0" ] && say "PASS a voice take records (its service runs)" || say "FAIL the voice take did not start (cap_audio_rec.png)"
 # Pause (the centre button), so the still screen can be read, then Stop and save.

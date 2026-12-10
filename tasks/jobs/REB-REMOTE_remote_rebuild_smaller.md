@@ -128,3 +128,11 @@ What that builds (owner's words condensed; the build follows this list, not the 
 - [ ] Not proven: the real stream and controls against the phone; Android build (cloud run owed); lens switching beyond front/back (the recorder only knows front and back, so ultra-wide/telephoto icons show but are not tappable, said in their hover text); "recordings untouched" by the quality picker (setStreamQuality was not audited); Trust this Wi-Fi on a real network (the Wi-Fi name needs the location permission); the owner's look.
 - [ ] Assumed: "trademark canvas wallpaper" = the studio backdrop picture (`studio_backdrop_graffiti.jpg`). Owner to confirm.
 - [ ] Phone Remote screen (K1, I1) and the floating overlay wait for free1-screens' `RecordButton` and `LensRow` to land on joy-creator (they are on `claude/capture-rebuild`, last seen 5ca1fa707, not cloud-built). Fleet view: REM-fleet, not built.
+
+## Progress 12-10, stages 3 and 4 (branch claude/reb-remote-phone)
+- [x] Stage 3 built: the phone Remote screen is one card (`ui/remote/RemoteCardFragment`, `RemoteRingView`, `RemoteRingArcs`), routed from `MainActivity` tab 2; the old `RemoteFragment` is no longer reached. Power ring, address + copy, pairing code + New code, the shared `LensRow` switched through `Lenses`, Trust this Wi-Fi tick box (location asked only at switch-on). Fleet not built (REM-fleet).
+- [x] Stage 4 built: the floating helper has the shared `RecordButton` and the webcam bubble the shared `LensRow`.
+- [x] Browser page: `/camera/list` and the lens tap go through `Lenses` (`POST /camera/switch {id}`).
+- [x] Proof: JVM `remotering` 12 checks, 5 planted faults caught; `remotelogin` 46; cloud debug build 48652439242 and Studio suite 48652472711 (349 passed, 0 failed) on 11c688713.
+- [ ] Emulator check `capture_remote_card.sh` (before shot on the old build, every assertion shown to FAIL there; after shot on the branch): see the run ids in the coordinator report; shots in `tasks/screens/remote/`.
+- [ ] Not proven: the real Remote card on a phone (Note 9 shots-only entry 320-reb-remote-card queued in pending-any), the helper overlay (no check yet), Trust on a real network, the owner's look.

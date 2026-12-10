@@ -44,9 +44,10 @@ if has remote_card_trust_ask "Android only shares the Wi-Fi"; then say "PASS the
 tap_text "Continue" >/dev/null 2>&1; settle 3
 shot remote_card_system_ask
 if adb shell dumpsys activity activities | grep -q "permissioncontroller\|GrantPermissions"; then say "PASS Continue raises the system location ask"; else say "FAIL no system location ask after Continue (remote_card_system_ask.png; front $(front))"; fi
-key 4; settle 3
+tap_text "Deny" >/dev/null 2>&1; settle 4
 shot remote_card_after_deny
-say "LOOK after backing out of the ask, Trust stays unticked: read remote_card_after_deny.png"
+if has remote_card_after_deny "Location was not allowed"; then say "PASS refusing location says Trust stays off"; else say "LOOK the refusal notice may have gone already: read remote_card_after_deny.png"; fi
+say "LOOK Trust stays unticked after Deny: read remote_card_after_deny.png"
 tap_text "Turn Remote off" >/dev/null 2>&1; settle 3
 shot remote_card_off_again
 if has remote_card_off_again "Turn Remote on"; then say "PASS the ring turns Remote off again"; else say "FAIL the ring did not turn Remote off"; fi

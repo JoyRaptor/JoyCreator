@@ -1,6 +1,6 @@
 # DOC-1: One Markdown document object, everywhere (teleprompter, JoyBrush board, Studio object)
 
-**Milestone:** M1 (cross-wing; owner idea 12-10)  ·  **State:** ⬜ spec  ·  **Owner:** open  ·  **Checked:** 2026-12-10 against `18002da90` (and `origin/claude/capture-rebuild` at `48ef9639e`)
+**Milestone:** M1 (cross-wing; owner idea 12-10)  ·  **State:** ⬜ spec, owner picks locked 12-10  ·  **Owner:** open  ·  **Checked:** 2026-12-10 against `18002da90` (and `origin/claude/capture-rebuild` at `48ef9639e`)
 
 ## Why it matters (for the user)
 Write words once as a plain `.md` or `.txt` file and use them anywhere in Joy Creator: read them off the screen
@@ -148,6 +148,26 @@ Options page (12-10, true-size phone pictures, one letter per question, copy-pic
 8. ~~Screen-mode recording with the prompter on~~ **Decided 12-10 (owner, in chat): the teleprompter is for Camera mode only.** It never appears in Screen mode, so there is no warning card (gap 1 and slice B4's Screen-mode rule reduce to "not offered in Screen mode").
 
 **Owner clarifications 12-10:** placement means the general area near the camera (near the top centre), not an exact punch-hole fit; the Note 9 and Note 20 lenses are a few mm apart. Style sheets are imported theme packs, files only, as Obsidian does.
+
+## Owner picks, locked 12-10
+His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H2`.
+
+| # | Pick | Meaning |
+|---|---|---|
+| A2 | Speed scrubber: right edge, short strip | Where the thumb rests. Long-press and drag moves the bar anywhere (addition below). |
+| B3 | Both shapes, column first | A switch on the panel flips column / top ticker; opens as the column. |
+| C | C1+C2+C3+C4+C5 | All five looks ship: Clean dark, Paper, Big prompter, Obsidian-like, Typewriter. |
+| D1 | Finger scrolls the document (web-page scroll chaining) | Vertical drags scroll the document until its end, then the page takes over; horizontal drags pan the page; off the document a finger pans in every direction. Same as his chat ruling (quoted above). |
+| E1 | Tap starts, tap stops | Default for an animation board with the UI hidden; each board can switch to play-while-held. |
+| F2 | Tile toggle is not an undo step | Like showing or hiding a layer today (JB-2.04 D7). |
+| G1 | Before a pen is seen, hidden-UI taps do nothing | The finger keeps drawing; board taps start working once a pen has been seen. |
+| H2 | Screen mode: warn, then he chooses | A glass card before recording: hide the words, or record them. **This replaces the earlier chat ruling "Camera mode only"**: he picked H2 on the page afterwards, so the page pick stands. Slice B4 builds the warning card. |
+
+**His additions with the picks (12-10), now part of the slices:**
+- **Capture (B1/B2):** long-press-and-drag moves the speed bar anywhere on screen. A finger scrubs the prompter text directly, with momentum: a fling keeps going at its speed, and that speed becomes the speed bar's setting, which he then fine-tunes on the bar.
+- **JoyBrush (C1/C2):** the document board's side options gain **Lock**: locked, it stays put and a finger scrolls it; unlocked, no scrolling, and it moves and resizes like a board. **Collapse** shrinks it to a small document icon; a tap on the icon opens it again (a document kept out of the way until he reaches it).
+- **Studio (D1/D2):** keyframe the document's **progress** (two keys = two scroll positions, eased between). The drawer gains an **Outline** tab listing the headings; a tap jumps there (for long documents), then he fine-tunes the key.
+- Clarifications kept: placement is the general area near the camera (top centre), not an exact punch-hole fit; style sheets are imported theme files, as Obsidian does.
 
 ## Files and traps
 - Capture: build only on `ui/capture/` from REB-CAM once landed; the recording engine is untouched (REB-CAM rule:

@@ -902,18 +902,13 @@ class JoyBrushActivity : Activity() {
         // DOOR-4: a Studio frame to paint on says, once, how it goes back.
         if (savedInstanceState == null && studioReturn != null) ui.postDelayed({
             if (!destroyed) cc.joycreator.joybrush.android.chrome.JbPopups.note(this,
-                if (studioReplace != null) "Your Studio picture is the bottom layer. Paint on it; then Joybot, Files, Export, Back to Studio puts it back in its place"
-                else "Your Studio frame is the bottom layer. Paint on top; then Joybot, Files, Export, Back to Studio")
+                "Your Studio frame is the bottom layer. Paint on top; then Joybot, Files, Export, Back to Studio")
         }, 1200L)
     }
 
     /** DOOR-4: the Studio project this drawing came from (Studio's "Paint on this frame in JoyBrush"), or null. */
     private val studioReturn: String?
         get() = intent?.getStringExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_PROJECT)?.takeIf { it.isNotEmpty() }
-
-    /** W1-P027: the Studio picture layer this drawing replaces on the way back ("Edit in JoyBrush"), or null. */
-    private val studioReplace: String?
-        get() = studioReturn?.let { intent?.getStringExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_REPLACE)?.takeIf { it.isNotEmpty() } }
 
     private var activeBench: cc.joycreator.joybrush.android.bench.BenchRunner? = null
 
@@ -4052,8 +4047,7 @@ class JoyBrushActivity : Activity() {
         val back = studioReturn != null
         val page = if (back) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
         if (back || (whole && !layered)) box.addView(menuRow(if (back) "Back to Studio  ›" else "Send to Studio  ›",
-            if (back && studioReplace != null) "Put this drawing back into your Studio project in place of the picture it came from"
-            else if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture") {
+            if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture") {
             popovers.close()
             startSendToStudio(doc, page, paper)?.let { toast(it) }
         })
@@ -4082,7 +4076,6 @@ class JoyBrushActivity : Activity() {
             .putExtra("joybrush_board_studio", true)
             .putExtra("joybrush_board_image", true)
             .putExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_PROJECT, studioReturn)
-            .putExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_REPLACE, studioReplace)
         if (cc.joycreator.joybrush.android.handoff.RoomShot.wanted(this))
             cc.joycreator.joybrush.android.handoff.RoomShot.capture(this, canvas, joybotBtn) {
                 if (destroyed) stage.deleteRecursively() else { startActivity(go); overridePendingTransition(0, 0) }

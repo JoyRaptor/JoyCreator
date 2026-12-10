@@ -1021,12 +1021,6 @@ public final class HelpBook {
                             + "above. Then tap Joybot: Files, Export, Back to Studio puts it in the same project "
                             + "as a new layer at the playhead, exactly over the frame (paint past the frame's edge stays "
                             + "in JoyBrush).", "studio", null),
-            new Topic("edit_picture_in_joybrush", "edit a picture in joybrush|paint on a picture|edit in joybrush"
-                    + "|touch up a picture|draw on my picture layer|fix a picture",
-                    "In Studio, select a picture layer and open its menu: Edit in JoyBrush opens that picture in "
-                            + "JoyBrush to paint on. Then tap Joybot: Files, Export, Back to Studio puts the painted "
-                            + "picture back in the same layer's place, with its size, turn, timing and keyframes kept "
-                            + "(one Undo takes it back).", "studio", null),
             new Topic("joybrush_line_erasers", "line eraser|erase a whole line|erase whole lines|whole lines eraser|whole lines"
                     + "|trim to crossing|trim a line|part of a line|erase part of a line|rub out part of a line|stroke eraser",
                     "In JoyBrush, the Erasers shelf has three that work on editable lines. Whole lines takes away every "

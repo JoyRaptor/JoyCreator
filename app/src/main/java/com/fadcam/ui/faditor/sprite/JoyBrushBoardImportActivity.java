@@ -41,15 +41,12 @@ public final class JoyBrushBoardImportActivity extends Activity {
     private static final long STILL_MS=5000L;
     /** DOOR-4: the project a drawing started from in Studio ("Paint on this frame in JoyBrush"), or null. */
     private String returnTo;
-    /** W1-P027: the picture layer the drawing was made from ("Edit in JoyBrush"); it goes back in that layer's place. */
-    private String replaceLayer;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         final String bundle=getIntent().getStringExtra("joybrush_board_bundle");
         final boolean studio=getIntent().getBooleanExtra("joybrush_board_studio",false);
         image=studio && getIntent().getBooleanExtra("joybrush_board_image",false);
         returnTo=image ? getIntent().getStringExtra("joybrush_board_return_project") : null;
-        replaceLayer=returnTo == null ? null : getIntent().getStringExtra("joybrush_board_return_replace");
         handoff=state == null ? cc.joycreator.handoff.HandoffHost.open(this,studio) : null;
         if(handoff == null) Toast.makeText(this,com.fadcam.R.string.board_opening,Toast.LENGTH_SHORT).show();
         new Thread(() -> choose(bundle,studio),"joybrush-board-import").start();
@@ -138,10 +135,7 @@ public final class JoyBrushBoardImportActivity extends Activity {
                 if(old != null) for(File f: old) if(System.currentTimeMillis()-f.lastModified() > 24L*60*60*1000) f.delete();
                 File keep=new File(getCacheDir(),"jb-board-image-"+UUID.randomUUID()+".png");
                 copySynced(png,keep);
-                // W1-P027: back to the picture it came from, in its place (the editor falls back to a new layer if it is gone).
-                if(replaceLayer != null && returnTo != null && returnTo.equals(existing.getId()))
-                    com.fadcam.ui.faditor.ai.AIChatState.putLayerReplace(existing.getId(),replaceLayer,Uri.fromFile(keep));
-                else com.fadcam.ui.faditor.ai.AIChatState.putLayerInsert(existing.getId(),Uri.fromFile(keep));
+                com.fadcam.ui.faditor.ai.AIChatState.putLayerInsert(existing.getId(),Uri.fromFile(keep));
                 projectId=existing.getId();
             } else {
                 FaditorProject project=StudioLayerOrder.newProject(this, name);

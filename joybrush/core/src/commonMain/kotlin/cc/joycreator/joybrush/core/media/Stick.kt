@@ -173,6 +173,8 @@ object Sticks {
         // pencil, one blended footprint, so tilting it gives broad edge shading from the side. Twins of stick.js.
         "Charcoal pencil" to Stick(0.28, 0.9, 4.5, 14.0, 1.4, 0.92, 0.003, blend = 1.0, build = 1.4),
         "Charcoal pencil thin" to Stick(0.14, 0.45, 3.0, 9.0, 0.9, 0.9, 0.004, blend = 1.0, build = 1.2),
+        // A broad soft shading pencil (Infinite Painter's Shaded, P033 12-10): wide even tone when laid on its side.
+        "Shaded" to Stick(0.35, 1.2, 6.0, 18.0, 1.8, 0.85, 0.003, blend = 0.8, build = 1.0),
     )
 }
 

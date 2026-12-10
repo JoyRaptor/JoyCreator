@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 672 points**
+**Total open: 669 points**
 
 | Wing | Points |
 |---|---|
@@ -27,17 +27,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 15 |
 | TextLab | 19 |
 | Avatar/puppets/SpriteLab | 58 |
-| Joybot | 65 |
+| Joybot | 63 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 51 |
 | Library/files/safety | 31 |
 | App-wide UI | 53 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **672** |
+| Wave 1 (owner picks, after the current list) | 113 |
+| **Total** | **669** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 593.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 590.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -197,7 +197,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (65)
+## Joybot (63)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -216,7 +216,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT4-i | Real-phone look at Joybot's JoyBrush hands (recolour shows the new colour, trace, radial guide; the emulator's software GPU proved the rest) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-c | Cross-wing jobs left: a phone check of a VisLab look on a Studio visualizer (set_visualizer_look vislabLook, built 12-09; region to picture to layer and board to Studio/SpriteLab are done) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-d | Placed reference images to picture models; picture jobs keep their starting revision (free SVG design_picture is done) | 3 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
-| BOT4-e | Sprite background bake and export (GIF export built as sprite_to_gif 12-09; needs a phone check) | 3 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-e | Sprite background bake and export: bake_sprite_sheet (SpriteLab's Bake) and sprite_to_gif both built and emulator-passed 12-10; phone check owed | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-f | Avatar: pose matrix, mic lip-sync, the character library | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-g | Naming: all built (12-04 b5ab52949, 6e4e02d1c: rename in every drawer, sprite bars use the sheet name, sounds their file, name chip on the main strip, named relink lists and care report); phone look of rename + name chip owed | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-h | S15: confirm paid-picture defaults (Klein, always ask, read-aloud) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -329,7 +329,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (114)
+## Wave 1 (113)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -386,7 +386,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P063 | SpriteLab: Reload after Joybot finishes a sheet. SpriteLab picks up a sheet Joybot changed while it was open, without losing your edits. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P063 (12-09: built on `claude/spritelab-p059-p060-p063`, rule host-tested and cloud-green, not phone-seen; points stay until a Joybot job finishing while SpriteLab is away is tried on the Note 9; P059 video sheet and P060 swipe panes are on the same branch, not in this table) | worker |
 | W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. Left: attach a video and a sound in the chat on a phone (save/read/share files proven on the emulator). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. Left: a check with a live model. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
-| W1-P067 | Joybot: Buttons to open other AI apps. Built (chat AI apps list: every service pickable by hand, add your own; Joybot open_ai_app proven on the emulator). Left: a phone look at the AI apps list. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P067 | worker |
 | W1-P086 | Library & files: look pictures travel (built 12-09): seen on a real phone after a reinstall, the look's sprite pictures back from the folder | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P086 | worker |
 | W1-P056 | Avatar: old avatars come with their poses and pins (built 12-10: classic pose cells become stances with buttons, resting pins become bend pins, project characters in the room's Menu; RoomDoorTest), cloud-built; phone look owed: open a classic character with poses, press each stance | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P056 | worker |
 | W1-P056b | Avatar: a classic character's talking mouth talks in the new room (built 12-10: one drawing per sound from the classic viseme map, voice-picked; SpriteLab's Build a rig now opens the new room; ClassicMouthTest), cloud-built; phone look owed: Build a rig from a sheet with mouths, record a voice take, the mouth moves | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P056 | worker |
@@ -546,3 +545,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 BOT4-g checked against the code: every PC item on the card is built (12-04 b5ab52949, 6e4e02d1c); long-press "Rename…" not built on purpose (holding a bar picks it up to move, bars have no long-press menu; rename opens from every drawer header); phone look owed: -1
 - 2026-12-10 JB paint engine (5): W1-P033 batch 4, Unibrush Square, Dodge and Creases (phone queue 109): -1
 - 2026-12-10 Avatar wave 1 P048, P049, P050, P053, P054 were built and tested on 12-09 (STATE rows 355-357, 473-474) but their rows still had full size: each now 1 (phone check owed): -10. Totals re-added by script.
+- 2026-12-10 BOT4-e bake_sprite_sheet built (SpriteLab's own Bake into a new sheet, original untouched, animations carried) and emulator-passed with sprite_to_gif, 12/12 (run 48505581059); phone check owed: -2
+- 2026-12-10 W1-P067 phone look done on the Note 9 (queue run p067-joybot-ai-apps-look-2: the AI apps sheet lists ChatGPT, Gemini, Claude, OpenArt, Copilot, Add your own): -1

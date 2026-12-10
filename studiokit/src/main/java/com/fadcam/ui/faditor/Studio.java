@@ -42,14 +42,14 @@ public final class Studio {
     // · Pressed · Line — #111114 · #1C1C22 · #26262E · #2C2C35. Sprite Lab's ramp,
     // untouched. Only the ground moved." The ground is the part that moved: the timeline
     // draws on true black so a lane can BE the ground rather than a fill over it.
-    public static final int GROUND  = 0xFF000000;   // the timeline's own ground
-    public static final int SURFACE = 0xFF0D0D10;   // the screen behind panels
-    public static final int PANEL   = 0xFF111114;   // a panel, a sheet, a drawer
-    public static final int SUNK    = 0xFF16161B;   // a well cut INTO a panel
-    public static final int RAISED  = 0xFF1C1C22;   // a control sitting on a panel
+    public static int GROUND = 0xFF000000;   // the timeline's own ground
+    public static int SURFACE = 0xFF0D0D10;   // the screen behind panels
+    public static int PANEL = 0xFF111114;   // a panel, a sheet, a drawer
+    public static int SUNK = 0xFF16161B;   // a well cut INTO a panel
+    public static int RAISED = 0xFF1C1C22;   // a control sitting on a panel
     /** A control being held down. The rung the first ladder skipped. */
-    public static final int PRESSED = 0xFF26262E;
-    public static final int LINE    = 0xFF2C2C35;   // a divider or a hairline
+    public static int PRESSED = 0xFF26262E;
+    public static int LINE = 0xFF2C2C35;   // a divider or a hairline
 
     // ══ INK — AND THERE ARE TWO RAMPS, NOT ONE ═════════════════════════════
     //
@@ -72,15 +72,15 @@ public final class Studio {
     // belongs to the drawer ramp only.
 
     /** Screen ink. Records 04 and 06, {@code --ink}. */
-    public static final int INK       = 0xFFE4E4E7;
+    public static int INK = 0xFFE4E4E7;
     /** {@code --dim}: secondary text on an opaque surface. */
-    public static final int INK_DIM   = 0xFFA1A1AA;
+    public static int INK_DIM = 0xFFA1A1AA;
     /** {@code --dimmer}: tertiary. Was 0xFF8A8A94, which is in neither record. */
-    public static final int INK_FAINT = 0xFF71717A;
+    public static int INK_FAINT = 0xFF71717A;
     /** {@code --dimmest}: a label that is present but not available. */
-    public static final int INK_OFF   = 0xFF4B4B55;
+    public static int INK_OFF = 0xFF4B4B55;
     /** A label on a control. {@code --dlabel}, and the one rung the two ramps share a use for. */
-    public static final int LABEL     = 0xFFC4C4CE;
+    public static int LABEL = 0xFFC4C4CE;
 
     // ── the drawer's own ink — ONLY for content over the scrim ──────────────────
     // Record 06, CRITICAL 01: blur softens but never darkens, so a drawer over a bright
@@ -89,11 +89,11 @@ public final class Studio {
     // mistake started; using anything else INSIDE a drawer is the contrast bug the record
     // measured at 1.09:1.
     /** {@code --dink}. */
-    public static final int DRAWER_INK   = 0xFFF2F2F5;
+    public static int DRAWER_INK = 0xFFF2F2F5;
     /** {@code --ddim}. */
-    public static final int DRAWER_DIM   = 0xFFC9C9D3;
+    public static int DRAWER_DIM = 0xFFC9C9D3;
     /** {@code --dlabel}: 4.86:1 over the dark scrim, measured, not estimated. */
-    public static final int DRAWER_LABEL = 0xFFC4C4CE;
+    public static int DRAWER_LABEL = 0xFFC4C4CE;
 
     // ── STATE ───────────────────────────────────────────────────────────────
     // What a control says about itself. Four, because the Studio has four; a fifth is a
@@ -113,7 +113,7 @@ public final class Studio {
      */
     public static final int LIVE    = 0xFFF43F8E;
     public static final int CAREFUL = 0xFFFBBF24;   // destructive, or a warning
-    public static final int OFF     = 0xFF33333C;   // unavailable — ONE grey, not eleven
+    public static int OFF = 0xFF33333C;   // unavailable — ONE grey, not eleven
     /**
      * Destructive, or a signal that has gone past its limit — delete, remove, audio clipping.
      *
@@ -223,9 +223,9 @@ public final class Studio {
     // constants no one had looked at. FILM_RAIL now equals RAISED and FILM_EDGE equals OFF by
     // VALUE, which is fine and is the point: they are different ROLES, so a later change to
     // what a raised control looks like will not silently restyle the film.
-    public static final int FILM_RAIL = 0xFF1C1C22;
-    public static final int FILM_EDGE = 0xFF33333C;
-    public static final int FILM_HOLE = 0xFF000000;
+    public static int FILM_RAIL = 0xFF1C1C22;
+    public static int FILM_EDGE = 0xFF33333C;
+    public static int FILM_HOLE = 0xFF000000;
 
     // ── LANES ───────────────────────────────────────────────────────────────
     // "one set can be fully black but the other should be a little brighter as it reads
@@ -242,7 +242,7 @@ public final class Studio {
      * simply wrong about what lane A is.
      */
     public static final int LANE_A = 0x00000000;
-    public static final int LANE_B = 0xFF17171C;
+    public static int LANE_B = 0xFF17171C;
 
     /*
      * ══ MEASURED HUE COLLISIONS, AND WHY EACH ONE IS ALLOWED ════════════════════════
@@ -279,6 +279,65 @@ public final class Studio {
      *                             spent a while pretending to be a room.
      * ═════════════════════════════════════════════════════════════════════════════
      */
+
+
+    // ══ P100 LIGHT MODE ═════════════════════════════════════════════════════
+    // Owner 12-10: light everywhere as a setting, dark the default. The ground, grey and ink tokens above are no longer
+    // compile-time constants: they are set ONCE, at app start, by use(), before any screen draws (a change of mode restarts the
+    // screens, so static fields computed from them when their class loads are right too). Room colours and the state FILLS
+    // stay final (G1 same room colours; E3 chosen chips keep the bright cyan fill). Only text and thin lines in a state colour
+    // take the deeper *_TEXT shade, which is the bright colour itself in dark.
+
+    /** P100: selected or armed, as text or a thin line (deep cyan on light, 4.7:1 on every light ground and panel); the same as {@link #ARMED} in dark. */
+    public static int ARMED_TEXT = ARMED;
+    /** P100: live, as text or a thin line (pink-700 on light); the same as {@link #LIVE} in dark. */
+    public static int LIVE_TEXT = LIVE;
+    /** P100: careful, as text or a thin line (deep amber on light, 4.7:1 on every light ground and panel); the same as {@link #CAREFUL} in dark. */
+    public static int CAREFUL_TEXT = CAREFUL;
+    /** P100: destroys, as text or a thin line (rose-700 on light); the same as {@link #DANGER} in dark. */
+    public static int DANGER_TEXT = DANGER;
+
+    private static boolean light, warm;
+
+    /** True while the light set is in use. */
+    public static boolean isLight() { return light; }
+
+    /** True while the light set uses the warm off-white ground (C2); paper white (C1) otherwise. */
+    public static boolean isWarm() { return warm; }
+
+    /**
+     * Choose the palette: dark (today's values, to the digit) or light on paper white or warm off-white. Call once at app
+     * start, before any screen, and again only just before the screens are rebuilt.
+     */
+    public static synchronized void use(boolean useLight, boolean useWarm) {
+        light = useLight;
+        warm = useLight && useWarm;
+        int w = warm ? 1 : 0;
+        GROUND = light ? (w == 0 ? 0xFFFFFFFF : 0xFFF7F6F2) : 0xFF000000;
+        SURFACE = light ? (w == 0 ? 0xFFF7F7F8 : 0xFFF1F0EB) : 0xFF0D0D10;
+        PANEL = light ? (w == 0 ? 0xFFF1F1F3 : 0xFFEBEAE4) : 0xFF111114;
+        SUNK = light ? (w == 0 ? 0xFFE9E9EC : 0xFFE3E2DC) : 0xFF16161B;
+        RAISED = light ? (w == 0 ? 0xFFE4E4E7 : 0xFFDEDDD6) : 0xFF1C1C22;
+        PRESSED = light ? (w == 0 ? 0xFFD4D4D8 : 0xFFCFCEC7) : 0xFF26262E;
+        LINE = light ? (w == 0 ? 0xFFD4D4D8 : 0xFFD2D1CA) : 0xFF2C2C35;
+        INK = light ? (w == 0 ? 0xFF18181B : 0xFF1C1B18) : 0xFFE4E4E7;
+        INK_DIM = light ? (w == 0 ? 0xFF52525B : 0xFF57554F) : 0xFFA1A1AA;
+        INK_FAINT = light ? (w == 0 ? 0xFF71717A : 0xFF75736C) : 0xFF71717A;
+        INK_OFF = light ? (w == 0 ? 0xFFA1A1AA : 0xFFA6A49C) : 0xFF4B4B55;
+        LABEL = light ? (w == 0 ? 0xFF3F3F46 : 0xFF44423C) : 0xFFC4C4CE;
+        DRAWER_INK = light ? (w == 0 ? 0xFF111114 : 0xFF16150F) : 0xFFF2F2F5;
+        DRAWER_DIM = light ? (w == 0 ? 0xFF3F3F46 : 0xFF44423C) : 0xFFC9C9D3;
+        DRAWER_LABEL = light ? (w == 0 ? 0xFF3F3F46 : 0xFF44423C) : 0xFFC4C4CE;
+        OFF = light ? (w == 0 ? 0xFFD4D4D8 : 0xFFD2D1CA) : 0xFF33333C;
+        FILM_RAIL = light ? (w == 0 ? 0xFFE4E4E7 : 0xFFDEDDD6) : 0xFF1C1C22;
+        FILM_EDGE = light ? (w == 0 ? 0xFFD4D4D8 : 0xFFD2D1CA) : 0xFF33333C;
+        FILM_HOLE = light ? (w == 0 ? 0xFFFFFFFF : 0xFFF7F6F2) : 0xFF000000;
+        LANE_B = light ? (w == 0 ? 0xFFF4F4F5 : 0xFFEFEEE8) : 0xFF17171C;
+        ARMED_TEXT = light ? 0xFF0D6F8A : ARMED;
+        LIVE_TEXT = light ? 0xFFBE185D : LIVE;
+        CAREFUL_TEXT = light ? 0xFFA54C08 : CAREFUL;
+        DANGER_TEXT = light ? 0xFFBE123C : DANGER;
+    }
 
     /** Apply an alpha to a token without re-typing the hex. */
     public static int alpha(int colour, int a) {

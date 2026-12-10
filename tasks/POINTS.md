@@ -172,7 +172,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
 | AVA-b | Phone check of the 14 built-not-phone-tried parity rows (lids, mouth, angles, shapes, round, map, stances, pins, hold, onion, body angles, show-off, menu) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-d | Phone look at Add another angle by picture on the body card (built 12-10, BodyViewsTest; chips and picker not seen on a screen) | 2 | [Avatar PARITY](avatar/PARITY.md) | worker |
-| AVA-e | Path tabs with the chair in a scene | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
+| AVA-e | Path tabs with the chair in a scene: built 12-10 (scene tab + the thing taken, tap backs out; emulator only), phone look owed; the character's parts after it (Meadow > Topps > Head) need a dive into a character in a scene, not built | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-f | Several characters / shots: steady the flaky `AvatarSceneTakeTest` | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-g | X6 audit: smaller items still open | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-h | Video with a key colour, phone run | 2 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |

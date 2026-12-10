@@ -55,12 +55,27 @@ public final class SheetCutterView extends FrameLayout {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float scale = 1, ox, oy;
 
+    /** The "Cut out parts" door (P051): every find offered biggest first and ticked; null when this is the plain sheet cutter. */
+    private final cc.joycreator.avatar.intake.AutoCutout.Ticks ticks;
+
     public SheetCutterView(Context c, SheetCutter.Sheet sheet, Bitmap picture, Listener l) {
+        this(c, sheet, picture, false, l);
+    }
+
+    public SheetCutterView(Context c, SheetCutter.Sheet sheet, Bitmap picture, boolean cutout, Listener l) {
         super(c);
         this.sheet = sheet;
         this.pic = picture;
         this.listener = l;
-        this.comps = sheet.found;
+        if (cutout) {
+            ticks = new cc.joycreator.avatar.intake.AutoCutout.Ticks(cc.joycreator.avatar.intake.AutoCutout.ranked(sheet));
+            comps = ticks.offered;
+            order.addAll(ticks.kept());
+            zone = "extra";
+        } else {
+            ticks = null;
+            this.comps = sheet.found;
+        }
         dp = c.getResources().getDisplayMetrics().density;
         setBackgroundColor(Studio.SURFACE);
         setClickable(true);
@@ -71,7 +86,7 @@ public final class SheetCutterView extends FrameLayout {
         col.setOrientation(LinearLayout.VERTICAL);
         addView(col, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         TextView title = new TextView(c);
-        title.setText(R.string.avatar_cutter_title);
+        title.setText(ticks != null ? R.string.avatar_cutout_title : R.string.avatar_cutter_title);
         title.setTextColor(Studio.INK);
         RoomType.heading(title);                                       // Studio's sheet title (display face, extra bold), as the room's headings
         title.setPadding(px(16), px(12), px(16), px(8));
@@ -155,8 +170,17 @@ public final class SheetCutterView extends FrameLayout {
         double px = ((x - ox) / scale) / sheet.f, py = ((y - oy) / scale) / sheet.f;
         SheetCutter.Comp hit = SheetCutter.hit(comps, px, py);
         if (hit == null) return;
-        if (!order.remove(hit)) order.add(hit);
+        if (ticks != null) flipTick(ticks.offered.indexOf(hit));
+        else if (!order.remove(hit)) order.add(hit);
         refresh();
+    }
+
+    /** Cut out door: flip one find's tick; the kept ones stay biggest first. */
+    private void flipTick(int i) {
+        if (i < 0) return;
+        ticks.flip(i);
+        order.clear();
+        order.addAll(ticks.kept());
     }
 
     private void setMode(boolean g) {
@@ -169,11 +193,16 @@ public final class SheetCutterView extends FrameLayout {
     private void refresh() {
         Context c = getContext();
         String how = cc.joycreator.avatar.intake.SheetParts.LOOP.equals(group) ? c.getString(R.string.avatar_cutter_how_loop) : cc.joycreator.avatar.intake.SheetParts.SWAP.equals(group) ? c.getString(R.string.avatar_cutter_how_swap) : c.getString(R.string.avatar_cutter_how_parts);
-        note.setText((grid ? c.getString(R.string.avatar_cutter_note_grid, comps.size()) : c.getString(R.string.avatar_cutter_note_found, comps.size())) + " " + how);
+        note.setText(ticks != null ? c.getString(R.string.avatar_cutout_note, comps.size()) + " " + how
+                : (grid ? c.getString(R.string.avatar_cutter_note_grid, comps.size()) : c.getString(R.string.avatar_cutter_note_found, comps.size())) + " " + how);
         tools.removeAllViews();
-        tools.addView(chip(c.getString(R.string.avatar_cutter_find), !grid, true, c.getString(R.string.avatar_hover_cutter_find), v -> setMode(false)));
-        tools.addView(chip(c.getString(R.string.avatar_cutter_grid), grid, true, c.getString(R.string.avatar_hover_cutter_grid), v -> setMode(true)));
-        if (grid) {
+        if (ticks != null) {
+            for (int i = 0; i < ticks.offered.size(); i++) tools.addView(tickThumb(i));
+        } else {
+            tools.addView(chip(c.getString(R.string.avatar_cutter_find), !grid, true, c.getString(R.string.avatar_hover_cutter_find), v -> setMode(false)));
+            tools.addView(chip(c.getString(R.string.avatar_cutter_grid), grid, true, c.getString(R.string.avatar_hover_cutter_grid), v -> setMode(true)));
+        }
+        if (grid && ticks == null) {
             tools.addView(label(c.getString(R.string.avatar_cutter_across, across)));
             tools.addView(iconChip("remove", across > 1, c.getString(R.string.avatar_hover_cutter_fewer), v -> {
                 across = Math.max(1, across - 1);
@@ -221,6 +250,31 @@ public final class SheetCutterView extends FrameLayout {
         bar.addView(chip(ok ? c.getString(R.string.avatar_cutter_make_n, order.size()) : c.getString(R.string.avatar_cutter_make), ok, ok,
                 c.getString(R.string.avatar_hover_cutter_make), v -> make()));
         canvas.invalidate();
+    }
+
+    /** One find as a small picture with a cyan frame while it is kept (the tick); tap flips it. */
+    private View tickThumb(int i) {
+        Context c = getContext();
+        SheetCutter.Piece p = SheetCutter.extract(sheet, ticks.offered.get(i));
+        android.widget.ImageView v = new android.widget.ImageView(c);
+        if (p != null) v.setImageBitmap(Bitmap.createBitmap(p.px, p.w, p.h, Bitmap.Config.ARGB_8888));
+        v.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        boolean on = ticks.isOn(i);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(8 * dp);
+        bg.setStroke(px(on ? 2.5f : 1f), on ? Studio.ARMED : 0x8CE4E4E7);
+        v.setBackground(bg);
+        v.setAlpha(on ? 1f : 0.4f);
+        v.setPadding(px(4), px(4), px(4), px(4));
+        v.setOnClickListener(x -> {
+            flipTick(i);
+            refresh();
+        });
+        TooltipCompat.setTooltipText(v, c.getString(R.string.avatar_hover_cutout_tick));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(64), px(64));
+        lp.rightMargin = px(8);
+        v.setLayoutParams(lp);
+        return v;
     }
 
     private void make() {

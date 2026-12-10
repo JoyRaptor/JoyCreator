@@ -178,7 +178,7 @@ object JoybotBrushMaker {
     private fun pct(f: Float) = "${(f * 100).roundToInt()}%"
 
     private val LINE = Regex("(.+?)\\s*[=:]?\\s*([+-]?\\d+(?:\\.\\d+)?\\s*%?|on|off|yes|no|true|false)\\s*$", RegexOption.IGNORE_CASE)
-    private val NUMBER = Regex("\\d+(?:\\.\\d+)?")
+    private val NUMBER = Regex("[+-]?\\d+(?:\\.\\d+)?")   // signed: "-10" nudges down
     private val ON = setOf("on", "yes", "true")
     private val OFF = setOf("off", "no", "false")
     private const val DIFF = 28

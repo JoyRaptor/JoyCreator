@@ -319,4 +319,4 @@ The full list (106 plans and ideas, 94 rulings) is in [`FUTURE_PLANS.md`](FUTURE
 
 | Job | State | Evidence |
 |---|---|---|
-| PERF-4 | 🟡 checked 12-05: of 20 findings 12 fixes landed (some Note 9 measured), 3 not worth doing, AUD-BAKE held until after launch; AUD-RAIN and AUD-LAYOUT wait; AV-SAVE and AV-IDLE unconfirmed | [Audit card](jobs/PERF-4_suite_audit.md) · [verdicts](audits/codex/ROUTING_ROUND4_20261120.md) |
+| PERF-4 | 🟡 checked 12-05: of 20 findings 12 fixes landed (some Note 9 measured), 3 not worth doing, AUD-BAKE held until after launch; AUD-RAIN and AUD-LAYOUT wait; AV-SAVE fixed (pilot) and already right in the phone room, AV-IDLE pilot-only and the phone room breathes at rest by design (12-10) | [Audit card](jobs/PERF-4_suite_audit.md) · [verdicts](audits/codex/ROUTING_ROUND4_20261120.md) |

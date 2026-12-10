@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 641 points**
+**Total open: 639 points**
 
 | Wing | Points |
 |---|---|
@@ -31,13 +31,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 21 |
 | FadCam freedom | 47 |
 | Library/files/safety | 31 |
-| App-wide UI | 53 |
+| App-wide UI | 51 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 102 |
-| **Total** | **641** |
+| **Total** | **639** |
 
 **Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 563.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 561.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -286,7 +286,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: the 26 rows still marked "~" need a device look or a test each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## App-wide UI (53)
+## App-wide UI (51)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -311,7 +311,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PRV-b | One phone look per room at part previews | 2 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) | worker |
 | PERF-a | AUD-RAIN fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | PERF-c | AUD-LAYOUT fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
-| PERF-b | Confirm AV-SAVE and AV-IDLE | 2 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 
 ## Play build (10)
@@ -557,3 +556,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 W1-P019 emulator proof (run 48514386087, script `surround_stems`): the 5.1 export of a stereo sound is a 6-channel AAC file (its mp4a box reads channels=6), and Audio only + Stems wrote one file for the one sound lane: 2 -> 1 (the Note 9 listen is queued, 67): -1
 - 2026-12-10 JB paint engine (6): OIL-b Impasto flat heaps ahead (coat 1.1 mm, was 1.3; lab oil_heap_check 1.09 -> 1.27; phone queue 111): -3
 - 2026-12-10 FLD-d: StoryBoardPins (pin by link for the player / Joybot, one-step undo) landed for free1-screens; 93 host checks, studio 334 pass: 0 (part of the same 8-point row)
+- 2026-12-10 PERF-b closed by code read: AV-SAVE fixed in the pilot (a failed write sets dirty again and shows "failed", al-app.js autosave) and already right in the phone room (unsaved cleared only for a returned path with an unchanged editStamp); AV-IDLE stays in the pilot only, which does not ship, and the phone room draws every frame on purpose (the character breathes at rest): -2. Totals re-added by script.

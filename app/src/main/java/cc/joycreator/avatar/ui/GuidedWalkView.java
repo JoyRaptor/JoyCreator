@@ -244,7 +244,7 @@ public final class GuidedWalkView {
         }
         final Context app = a.getApplicationContext();
         final int size = px(72);
-        JoyFolderHome.io().execute(() -> {
+        FirstRunDoor.PICTURES.execute(() -> {                                  // (its own thread: never behind the room's file work)
             Bitmap b = null;
             try {
                 CharacterDoc d = CharacterAssets.load(app, e.asset);

@@ -42,6 +42,16 @@ import cc.joycreator.avatar.file.FirstRunRule;
  * <p>The card lies over the room in the window's own content frame, so the stage behind it keeps playing and stays touchable.</p>
  */
 public final class FirstRunDoor {
+    /**
+     * The door's and the walk-through's card pictures are drawn on their own thread: on the shared file queue they waited behind the
+     * room opening Topps (about 40 s on the emulator), so the cards showed empty.
+     */
+    static final java.util.concurrent.ExecutorService PICTURES = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "avatar-starter-pictures");
+        t.setDaemon(true);
+        return t;
+    });
+
     private static final String TAG = "AvatarRoom";
     /** The card's layer is found by this tag (the emulator test too). */
     public static final String LAYER_TAG = "avatar_first_run_door";
@@ -261,7 +271,7 @@ public final class FirstRunDoor {
         pic.setLayoutParams(new FrameLayout.LayoutParams(px(dp, 56), px(dp, 56)));
         final int size = px(dp, 56);
         final Context app = c.getApplicationContext();
-        JoyFolderHome.io().execute(() -> {
+        PICTURES.execute(() -> {
             Bitmap b = null;
             try {
                 CharacterDoc d = CharacterAssets.load(app, CharacterAssets.TOPPS);

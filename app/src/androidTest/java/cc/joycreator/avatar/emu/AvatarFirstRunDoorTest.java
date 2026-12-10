@@ -172,7 +172,7 @@ public class AvatarFirstRunDoorTest {
                 int n0 = undoCount(a);
 
                 String pip = a.getString(R.string.avatar_starter_pip);
-                pickCard(a, pip);
+                pickCard(a, pip, true);
                 boolean bodied = until(() -> a.getString(R.string.avatar_step_walk_body, pip).equals(undoName(a)), 20_000);
                 Emu.sleep(1200);
                 shot("07-body-pip");
@@ -184,7 +184,7 @@ public class AvatarFirstRunDoorTest {
 
                 String face = a.getString(R.string.avatar_starter_topps_face);
                 String firstKidBefore = headKid(d1);
-                pickCard(a, face);
+                pickCard(a, face, true);
                 boolean faced = until(() -> a.getString(R.string.avatar_step_walk_face, face).equals(undoName(a)), 20_000);
                 Emu.sleep(1200);
                 shot("08-face-topps");
@@ -338,9 +338,15 @@ public class AvatarFirstRunDoorTest {
 
     /** Taps the walk-through's card for this choice (found by its hover label). */
     private void pickCard(AvatarRoomActivity a, String name) {
-        View card = byDesc(layer(a, GuidedWalkView.LAYER_TAG), a.getString(R.string.avatar_walk_pick_hover, name));
+        pickCard(a, name, false);
+    }
+
+    /** {@code pictured}: a body or face card, which must show the character's picture (drawn off the main thread). */
+    private void pickCard(AvatarRoomActivity a, String name, boolean pictured) {
+        final View card = byDesc(layer(a, GuidedWalkView.LAYER_TAG), a.getString(R.string.avatar_walk_pick_hover, name));
         check(card != null, "the walk-through shows a card for " + name + " with its hover label");
         if (card == null) return;
+        if (pictured) check(until(() -> picIn(card), 20_000), "...and its card shows " + name + "'s picture");
         // a card past the row's edge (Sea is the fourth colour) is swiped into view first, as a person would
         Emu.ins().runOnMainSync(() -> {
             for (android.view.ViewParent p = card.getParent(); p != null; p = p.getParent())

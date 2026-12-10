@@ -59,6 +59,14 @@ P020's later slices (groups/buses, per-object effects) belong in this drawer.
    *bake cards*: they sit first in the stack, show a progress ring while they render, and can be
    bypassed or removed (Revert = remove). Live cards follow them. (Part B offers the old Clean tab
    instead.)
+   **Signal order (decided 12-10, after the audio-fx-cards engine landed):** the live voice clean-up
+   chain (gate, de-ess) moves in front of the card stack as its first card. Today it runs after
+   volume, so a gate after a reverb chops the tail. The order is then clean-ups, then the live
+   cards in the person's order, then volume and fades (which shape the echoes too, as the engine
+   does now). Engine API for the drawer: `clip.getOrCreateAudioFx()` with add / move / remove /
+   setEnabled (bypass) / setParam, undo via copy() / copyFrom(), then refresh the player for that
+   kind of clip (lanes, spine, PiP). Known limit: about 0.1-0.2 s after a cut, the spine preview
+   still uses the previous clip's cards; export is exact.
 4. **Video gets parity.** Pan on `Clip` (and PiP), fades through the real clip, clean-up bakes for
    a clip's sound, the card stack, Move. Per-clip effects on main-track clips need
    `MasterPlaybackEngine` to stop treating the spine as one sink (known limit; engine side).

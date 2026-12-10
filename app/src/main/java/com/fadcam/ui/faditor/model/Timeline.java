@@ -51,6 +51,13 @@ public class Timeline {
      */
     @NonNull
     private final List<AudioCrossfade> audioCrossfades;
+    /**
+     * W1-P020 sound groups (buses) and what is routed to them. Never null; empty = none, and an
+     * empty one is not written to the project file.
+     */
+    @NonNull
+    private final com.fadcam.ui.faditor.audio.bus.AudioGroups audioGroups =
+            new com.fadcam.ui.faditor.audio.bus.AudioGroups();
 
     /** Text overlays rendered on top of the whole timeline. */
     @NonNull
@@ -1027,6 +1034,10 @@ public class Timeline {
     /** Live list — mutate through the add/remove helpers so callers stay undoable. */
     @NonNull
     public List<AudioCrossfade> getAudioCrossfades() { return audioCrossfades; }
+
+    /** W1-P020: the project's sound groups and routing (see {@code AudioGroups}). */
+    @NonNull
+    public com.fadcam.ui.faditor.audio.bus.AudioGroups getAudioGroups() { return audioGroups; }
 
     public void addAudioCrossfade(@NonNull AudioCrossfade x) { audioCrossfades.add(x); }
 

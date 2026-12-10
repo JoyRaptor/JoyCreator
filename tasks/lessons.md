@@ -1386,3 +1386,4 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
   studio, vislab, textlab, avatar, joybot-chat, packs).
 - The Note 9 (Android 10) `dumpsys activity activities` has no `topResumedActivity` line; match
   `topResumedActivity|mResumedActivity` when checking which app is in front.
+- 2026-12-10 (tween-finish lane): never `git commit -a` in a worktree where a subagent is editing: it swept an agent's unfinished AVA-k into a docs commit. Commit named paths only. And check BOARD **and** `git log origin/joy-creator --grep <row>` before starting a row: AVA-k had already landed from another lane.

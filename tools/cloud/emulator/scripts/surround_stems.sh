@@ -32,7 +32,10 @@ if ! python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "p019_stereo" | grep -qv '^0$'
     tap_text "=Downloads" >/dev/null 2>&1 || tap_text "Downloads" >/dev/null 2>&1; settle 3
 fi
 tap_text "p019_stereo" >/dev/null 2>&1 || { shot sound_not_found; echo "VERDICT FAIL setup: test sound not found"; exit 1; }
-settle 8; shot project_with_sound
+settle 6
+# the first sound added asks when to analyse waveforms; answer it so it does not cover the export sheet
+tap_text "=Lazily" >/dev/null 2>&1 || tap_text "Lazily" >/dev/null 2>&1; settle 3
+shot project_with_sound
 
 # Wait for one export to finish (the Done screen), then list the files written since the marker.
 wait_done() {

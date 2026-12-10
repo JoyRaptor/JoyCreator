@@ -104,7 +104,7 @@ final class SpriteBakeActions {
             case "art": case "content": case "": return SpriteBaker.Fit.CONTENT;
             case "cell": return SpriteBaker.Fit.CELL;
             case "fill": return SpriteBaker.Fit.FILL;
-            default: throw new ActionError("fit must be art, cell or fill.");
+            default: throw new ActionError("fit must be art, cell or fill.");   // the registry refuses other words first
         }
     }
 

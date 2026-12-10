@@ -6,7 +6,14 @@
 . "$HERE_LIB/lib_app.sh"
 A="$HERE_LIB/assets/sprite_fx"
 PID=emu-bake-0001
-through_intro
+# a Joy Creator folder, so sprite_to_gif's GIF has a home (as joybot_jb_hands.sh); projects stay in the app's storage
+adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
+adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 15
+launch_app; settle 10
+for label in "Start creating" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
+settle 3
+choose_folder || echo "choose_folder stopped early"
+settle 3
 adb shell am force-stop "$PKG"; settle 2
 python3 - "$A/project.json" /tmp/bake_project.json "$PID" <<'PY'
 import json, sys
@@ -52,7 +59,7 @@ rpc("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientI
 names = [t["name"] for t in rpc("tools/list").get("result", {}).get("tools", [])]
 for t in ["bake_sprite_sheet", "sprite_to_gif"]:
     results.append(("PASS" if t in names else "FAIL") + f" listed {t}")
-call("bake_sprite_sheet", {"sheet": "Stars", "fit": "sideways"}, ["fit must be art, cell or fill"])
+call("bake_sprite_sheet", {"sheet": "Stars", "fit": "sideways"}, ["fit must be one of", "sideways"])
 call("bake_sprite_sheet", {"sheet": "No such sheet zz"}, ["Stars"])
 call("bake_sprite_sheet", {"sheet": "Stars", "columns": 2}, ["Baked", "Stars baked", "2×", "1 animation", "original is unchanged"])
 call("sprite_to_gif", {"sheet": "Stars baked", "animation": "Walk", "name": "Joybot bake test"}, ["Made a GIF", "4 frames"])

@@ -1,6 +1,6 @@
 # DOC-1: One Markdown document object, everywhere (teleprompter, JoyBrush board, Studio object)
 
-**Milestone:** M1 (cross-wing; owner idea 12-10)  ·  **State:** ⬜ spec  ·  **Owner:** open  ·  **Checked:** 2026-12-10 against `18002da90` (and `origin/claude/capture-rebuild` at `48ef9639e`)
+**Milestone:** M1 (cross-wing; owner idea 12-10)  ·  **State:** 🟡 A0 engine underway  ·  **Owner:** TEXT-1 worker (core: A0, A1, E1, E2)  ·  **Checked:** 2026-12-10 against `18002da90` (and `origin/claude/capture-rebuild` at `48ef9639e`)
 
 ## Why it matters (for the user)
 Write words once as a plain `.md` or `.txt` file and use them anywhere in Joy Creator: read them off the screen
@@ -77,6 +77,41 @@ a webcam on the other, a screen recording, then cropping the text out afterwards
   document as horizontal strips (bitmap tiles) so scrolling only moves a window; Studio uploads the window as a
   texture. Same drawer in preview and export (parity by construction).
 - **Hosts:** Capture prompter overlay; JoyBrush DOCUMENT board; Studio doc object + drawer. Each is thin.
+
+## Engine API (A0, published early for the hosts; TEXT-1, 12-10)
+Package `cc.joycreator.joybrush.core.markdoc` in joybrush **core commonMain** (pure Kotlin, no Android). `:app` gets
+`implementation("cc.joycreator.joybrush:core")` (the composite build already substitutes it). PC tests:
+`bash tools/jvm-harness/run-markdoc.sh` (plain Kotlin compiler from the Gradle cache, `tools/jvm-harness/ktc.sh`;
+no Gradle). Names may still grow; nothing below is removed without a note here.
+
+```kotlin
+// 1. parse: the text is the source of truth; parsing never changes it
+val doc: MdDoc = MarkDoc.parse(text)          // CommonMark subset + GFM tables, task lists, fenced code, ~~strike~~
+doc.title                                     // first heading's words, else null (Library shows file name then)
+doc.blocks: List<MdBlock>                     // Heading(level, inlines) Paragraph Quote(blocks) ListBlock(ordered,
+                                              // start, items: ListItem(task: Boolean?, checked, blocks)) Code(lang,
+                                              // text) Table(aligns, header, rows) Rule
+doc.plainText()                               // words only, one line per block (ticker, text-only preview, search)
+
+// 2. style: every number in px at scale 1; colours ARGB Ints
+val style = DocStyle.DEFAULT                  // E1 adds DocStyle.fromCss(css) and the named default looks
+
+// 3. layout at a width, through the host's measurer (Android: Paint; PC tests: a fixed-advance fake)
+interface TextMeasurer { fun width(text: String, font: DocFont): Float; fun metrics(font: DocFont): FontMetrics }
+val lay: DocLayout = DocLayout.build(doc, style, widthPx, measurer)
+lay.height; lay.lines: List<DocLine>          // y, height, baseline, runs: List<DocRun>(x, text, font, colour, flags)
+lay.shapes: List<DocShape>                    // rects for code/quote/table/rule/checkbox, drawn under the runs
+lay.headings: List<DocAnchor>                 // y of each heading (scroll-by-heading, a contents list)
+lay.linesIn(top, bottom)                      // the lines a window shows (the drawer's strip cache asks this)
+
+// 4. scroll math (all hosts: Capture prompter, JoyBrush board, Studio keyed scroll)
+val sc = DocScroll(lay, viewportPx)
+sc.clamp(y); sc.maxScroll; sc.progress(y)     // 0..1
+sc.byLines(y, n); sc.nextHeading(y); sc.prevHeading(y); sc.lineAt(y)
+sc.speedFromScrubber(offset, halfRange, maxPxPerSec)   // B2's scrubber curve: centre stops, sign = direction
+```
+Drawing (A1): one Android class draws `lines` and `shapes` to a Canvas and caches strips; hosts never lay text out
+themselves, so preview, board and export agree by construction.
 
 ## Gaps the owner did not mention (must-have / nice-to-have)
 **Must-have**

@@ -667,6 +667,51 @@ public final class MotionOrderParityTest {
         return p;
     }
 
+    /**
+     * STU-7g, visualizers: the order project plus a large visualizer. Its row sits below every
+     * lane, so in true order the Invert layer above changes it; the old order drew it over the
+     * effect layers. The paused preview must match the true-order export.
+     *
+     * <p>Fails first on the rule that sent any project with a visualizer to the old order
+     * ("waveforms"): the true-order export then equalled the old one.</p>
+     */
+    @Test public void aVisualizerDrawsInTrueOrder() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-visualizer");
+        FaditorProject p = visualizerProject(film, green, magenta, true);
+        Bitmap export = small(MotionFootageTransitionTest.render(app, p, MS));
+        Bitmap old = small(MotionFootageTransitionTest.render(app, visualizerProject(film, green, magenta, false), MS));
+        Bitmap preview = pausedPreview(app, p, MS);
+        MotionEmu.save(export, new File(dir, "export-true.png"));
+        MotionEmu.save(old, new File(dir, "export-legacy.png"));
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        double orders = MotionFootageTransitionTest.differs(export, old);
+        double off = MotionFootageTransitionTest.differs(preview, export);
+        String line = "order-parity-visualizer at " + MS + " ms: true vs old export differ on " + pct(orders)
+                + "%; preview vs true export " + pct(off) + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("a visualizer: the export draws true order (it differs from the old order): " + line,
+                orders > 0.03);
+        assertTrue("a visualizer: the paused preview draws the true-order export: " + line, off < 0.03);
+    }
+
+    private static FaditorProject visualizerProject(File film, File green, File magenta, boolean trueOrder) {
+        FaditorProject p = project(film, green, magenta, trueOrder, 1f, false);
+        p.setName("motion-emu-order-visualizer-" + (trueOrder ? "true" : "old"));
+        com.fadcam.ui.faditor.model.WaveformOverlayInstance wf =
+                new com.fadcam.ui.faditor.model.WaveformOverlayInstance("motion-emu-viz", "joy_retro_grid");
+        wf.setAudioSourceRef(p.getTimeline().getClips().get(0).getId());
+        wf.setTimeRange(0, 1900);
+        wf.setCenter(0.5f, 0.5f);
+        wf.setSize(0.9f, 0.6f);
+        p.getTimeline().addWaveformOverlay(wf);
+        return p;
+    }
+
     private static FaditorProject styledTitleProject(File film, File green, File magenta, boolean trueOrder) {
         FaditorProject p = project(film, green, magenta, trueOrder, 1f, false);
         p.setName("motion-emu-order-styled-title-" + (trueOrder ? "true" : "old"));

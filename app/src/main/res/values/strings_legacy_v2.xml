@@ -4,7 +4,7 @@
     <!-- What's New -->
     <string name="legacyv2_whatsnew_title">What\'s New</string>
     <string name="legacyv2_whatsnew_intro">New features, improvements, and bug fixes in this version.</string>
-    <string name="legacyv2_whatsnew_reenable">Re-enable in Settings → \'Show Intro\' toggle</string>
+    <string name="legacyv2_whatsnew_reenable">To see the welcome again: Settings → Show the intro</string>
     <string name="legacyv2_whatsnew_got_it">Got it</string>
     <string name="legacyv2_whatsnew_progress_desc">How far through the notes you have scrolled</string>
 

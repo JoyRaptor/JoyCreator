@@ -101,4 +101,9 @@
     <string name="lobbyv2_ago_hours">%1$dh ago</string>
     <string name="lobbyv2_ago_days">%1$dd ago</string>
     <string name="lobbyv2_ago_months">%1$dmo ago</string>
+    <!-- DOOR-2 DR2-c: the New row's drawing and music visual chips (short labels; the spoken line says it whole). -->
+    <string name="lobby_new_drawing">Drawing</string>
+    <string name="lobby_new_visual">Music viz</string>
+    <string name="lobby_a11y_new_drawing">Start a new drawing in Joy Brush</string>
+    <string name="lobby_a11y_new_visual">Make a new music visual in Viz Lab</string>
 </resources>

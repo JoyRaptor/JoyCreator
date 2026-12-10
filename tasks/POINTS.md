@@ -26,10 +26,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 181 |
 | VisLab | 12 |
 | TextLab | 22 |
-| Avatar/puppets/SpriteLab | 52 |
+| Avatar/puppets/SpriteLab | 47 |
 | Joybot | 59 |
 | Lobby/first-run | 21 |
-| FadCam freedom | 83 |
+| FadCam freedom | 88 |
 | Library/files/safety | 29 |
 | App-wide UI | 54 |
 | Play build | 10 |
@@ -47,7 +47,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
-| STU-UNDO-a | One Undo emptied a whole project: on the Note 9 a TEST project (image clip plus one text object) showed Undo "1" after a reopen; one press left no clips at all and Redo was gone after reopening (12-10, phone queue 251, before/after pictures there). Undo must remove only the last step (owner rule: one press, one step), and undo history after a reopen must not hold a step that wipes the project. Fix with a fail-first test, then re-prove on a TEST project the check makes itself | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-UNDO-a | Redo steps were never saved with a project, only Undo steps: after an Undo and a reopen Redo read 0 and the undone edit could not come back (Note 9, 12-10, queue 251/252). Corrected 12-10: the single Undo itself was right (it removed only the stray text; the 5 s "clip" was Studio's blank filler, the project had no clips), my first report of "one Undo emptied a project" was wrong. Fixed on claude/stu-undo-reopen (Redo saved and loaded, UndoReopenTest 62/62), merging; re-prove with a Note 9 check that seeds its own TEST project | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing) | 1 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
@@ -170,7 +170,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | TextLab looks on headings, VisLab look backgrounds | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (52)
+## Avatar/puppets/SpriteLab (47)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -179,9 +179,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-d | Phone look at Add another angle by picture on the body card (built 12-10, BodyViewsTest; chips and picker not seen on a screen) | 2 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-e | Path tabs with the chair in a scene: built 12-10 (scene tab + the thing taken, tap backs out; emulator only), phone look owed; the character's parts after it (Meadow > Topps > Head) need a dive into a character in a scene, not built | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-h | Video with a key colour, phone run | 2 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
-| AVA-i | First-run door (owner 12-10: Topps first; three vertical cards Draw it in JoyBrush / Bring pictures or a PSD / Play with Topps) and Joybot's guided path (body, face, colours, stop any time) | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-i2 | A small starter set of bodies and faces for the guided path (art, Fable specialist or the owner's drawings; plus the picker Joybot shows) | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
-| AVA-j | Pose keys (owner 12-10: chips beside Record + a thin diamond line inline in the take card) and saved looks (the menu shelf, collapsed on the stage with a caret) | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-j2 | A saved look's card picture shows its layers and drawings but not its colour-set buttons (Coral): the card thumbnailer has no colour-set pass, which every character card shares | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-i3 | Joybot's walk-through colours keep every turned picture in the file after an undo or another colour (Topps: 147 pictures, about 2.8 MB): drop the unused ones at save | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-ij-ph | Phone looks at the first-run door, the walk-through, pose keys and saved looks (built 12-10, emulator only) | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-u | The Menu's built-in Topps card is blank right after the room opens (seen on the emulator 12-10): menu card pictures are drawn on the shared file queue, behind the room's own loading; give them their own thread as the first-run door's are | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-k | Send one part to JoyBrush and back (owner's idea). **12-10:** JoyBrush half landed (PartReturn, "Back to Avatar" row); the Avatar receiver is left | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker; Avatar half built 12-10, cloud-proven, branch claude/ava-k-avatar-half-20261210; points stay until the JoyBrush half and a Note 9 round trip |
 | AVA-l | Clipping layers from a PSD: phone check | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-m | One versioned rig through Studio import, save/reopen, preview, export on a device | 2 | [AVA-1A](jobs/AVA-1A_avatar_round10_review.md) | worker |
@@ -257,7 +259,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (83)
+## FadCam freedom (88)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -265,6 +267,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR1-l | Icon pickers still offered two FadCam icons: Minimal (FadCam's red-eyed mascot, home-screen name "FadCam") and Alternative (FadCam's detective-camera logo); four launcher entries were named "FadCam" / "FadCam ++". Retired and renamed 12-09 (AppIconChoicesTest 23/23, fails on the old code); picker seen on a phone | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 2 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
+| FR1-lens2 | Open lenses that phones expose only under the main back camera (Camera2 physical ids, API 28+) in the recorder engine, so every lens in the row can switch; needs the Note 9 recording-safety test before and after. Until then those lenses show dimmed with the reason | 3 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
@@ -275,9 +279,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-d2 | Story Board top bar: the ⋮ goes; Joybot rightmost opens his chat with the old ⋮ actions as buttons plus an offer to explain anything; Send to Studio (the Studio-with-arrow icon: send, or export from there) to his left; Search left of that (owner 12-10) | 3 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-e | Multi-camera (a remote phone as a second camera): design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | REM-fleet | Remote fleet view (owner 12-10, REB-REMOTE): several phones beside the one ring on the Remote screen (extra units pop up beside it, 2, 3, 4), each with its own battery/storage/memory arcs and camera row. NEW work, not built; shares the design with FLD-e (a remote phone as a second camera) | 5 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FLD-e](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| REM-overlay | Screen-recorder floating helper overlay (fadrec `FloatingControlsService` and its bubble) in the new style: camera-icons row for its webcam bubble and the shared record button (owner 12-10, REB-REMOTE) | 3 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
+| REM-overlay | Screen-recorder floating helper overlay (fadrec `FloatingControlsService` and its bubble) in the new style: camera-icons row for its webcam bubble and the shared record button (owner 12-10, REB-REMOTE). Built 12-10 (branch claude/reb-remote-phone), cloud-compiled only: not seen on a phone | 3 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
 | REM-pass | Remote: password stays available (owner 12-10): pairing code is the default, a small "Use password instead" link on the sign-in page; setting/changing the password lives in Joybot's panel (salted hash, constant-time compare, never logged); lock-out counts code AND password tries; an old password asks to be set again. Built + JVM-proven (remotelogin); browser/phone check owed | 3 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
-| REM-trust | Remote: "Trust this Wi-Fi" opt-in, settable on the PHONE ONLY (a browser can only see it; the server refuses /trust/* for browsers): OFF by default, tied to the network name (+ gateway when readable), plain-words warning that anyone on that Wi-Fi can watch, turns itself off on any other network; location permission asked only when it is switched on. Decision logic + browser refusal JVM-proven; the phone switch (stage 3), the permission ask and the phone + browser check are owed | 5 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
+| REM-trust | Remote: "Trust this Wi-Fi" opt-in, settable on the PHONE ONLY (a browser can only see it; the server refuses /trust/* for browsers): OFF by default, tied to the network name (+ gateway when readable), plain-words warning that anyone on that Wi-Fi can watch, turns itself off on any other network; location permission asked only when it is switched on. Decision logic + browser refusal JVM-proven; the phone switch and permission ask are built (12-10, branch claude/reb-remote-phone, emulator-checked only); the phone + browser check is owed | 5 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
 | FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -640,3 +644,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 ICON-a: search palette rooms/actions and Library room kinds wear the ICON-1 art (emulator seen): -2
 - 2026-12-10 AUD-1b split: pan, channel chips and pan keys for video/PiP sound built (model, save/load, export pieces/repeats/PiP, film + PiP preview, Sound tab; also fixed that tab's undo, which restored the edit it undid): 3 -> 1 (Note 9 listen); clean-up copies for video/PiP sound are the new AUD-1c +2. Proof: ClipPanTest 13/13 (7 FAIL on joy-creator), SoundDrawerTest 44/44, cloud Studio 346/0 (run 48647505222): 0
 - 2026-12-10 VL-c V3 and V4 on the Note 9: one video at 1x and 2x settles on 3 decoders in 300 frames (old reader 58 rebuilds in 60, queue 78r2); a sprite at 1.5x/0.7x/per beat/per kick shows the export's frame after 80 seeks, 0 mismatches, planted old clock 57-74 (queue 79); V1 was re-proved 12-09: -2
+- 2026-12-10 FR1-lens Capture lens row asked by the owner (shared with Remote): +2
+- 2026-12-10 FR1-lens2 physical-lens opening in the recorder engine (Remote rebuild follow-up): +3
+- 2026-12-10 AVA-i first-run door + Joybot's walk-through and AVA-j pose keys + saved looks landed, emulator-proven with planted faults: -10; new AVA-j2 look cards without colour sets (+2), AVA-i3 unused walk-through pictures (+1), AVA-ij-ph phone looks (+1), AVA-u blank built-in Topps card in the Menu (+1)

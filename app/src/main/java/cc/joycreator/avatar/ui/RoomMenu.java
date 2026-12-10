@@ -127,6 +127,11 @@ public final class RoomMenu {
         /** "Create new scene": which set it stands on, then it opens. */
         default void newScene() {
         }
+
+        /** AVA-j: the open character's saved looks as a shelf ({@code LooksShelf}); {@code close} closes the Menu. Null: none. */
+        default View looksShelf(Context c, Runnable close) {
+            return null;
+        }
     }
 
     private RoomMenu() {}
@@ -232,6 +237,11 @@ public final class RoomMenu {
         scroll.addView(row);
         box.addView(scroll);
         box.addView(rule(c, dp));
+        View looks = host.looksShelf(c, d::dismiss);                           // AVA-j: the open character's looks, "Save this look" first
+        if (looks != null) {
+            box.addView(looks);
+            box.addView(rule(c, dp));
+        }
 
         // Create new scene (the pilot's second gradient card)
         LinearLayout sceneRow = new LinearLayout(c);

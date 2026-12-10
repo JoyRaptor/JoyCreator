@@ -1,0 +1,15 @@
+PASS the Remote card opens from tab 2 and the ring says Turn Remote on
+PASS no location ask before Trust is ticked
+PASS the lens row draws (Cameras)
+PASS the Trust this Wi-Fi tick box is there
+PASS the ring turned Remote on (now says Turn Remote off)
+PASS the address shows
+PASS the pairing code shows
+LOOK the ring is three arcs (battery, storage, memory) around a cyan disc: read remote_card_on.png
+PASS ticking Trust asks 'Allow location?'
+PASS the plain reason is shown
+PASS Continue raises the system location ask
+LOOK the refusal notice may have gone already: read remote_card_after_deny.png
+LOOK Trust stays unticked after Deny: read remote_card_after_deny.png
+PASS the ring turns Remote off again
+PASS no crash

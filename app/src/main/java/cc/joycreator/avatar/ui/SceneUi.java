@@ -309,6 +309,22 @@ public final class SceneUi extends FrameLayout {
         strip.setLayoutParams(sp0);
         buttons.setLayoutParams(bp);
         menu.setLayoutParams(mp);
+        stripLift = up && !side ? px(28) + px(96) : 0;
+        if (onPlaced != null) onPlaced.run();
+    }
+
+    private int stripLift;
+    private Runnable onPlaced;
+
+    /** How far up from the stage's foot the strip reaches when it lies along the bottom (0 when it is gone or at the side). */
+    public int stripLift() {
+        return stripLift;
+    }
+
+    /** {@code r} runs each time the strip is placed, so things on the stage's foot move up out of its way (AVA-j: the looks pill). */
+    public void onPlaced(Runnable r) {
+        onPlaced = r;
+        if (r != null) r.run();
     }
 
     /** The chair's chips' icons, the pilot's al-scene-strip.js ICONS (sc image, ch person, sh cam). */

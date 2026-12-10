@@ -1002,6 +1002,16 @@ import fi.iki.elonen.NanoHTTPD;
             try { session.parseBody(files); } catch (Exception ignored) {}
             String body = files.get("postData");
 
+            // A lens id: the shared rule and switch (ui.capture.Lenses), the same one Capture uses.
+            if (body != null && !body.isEmpty()) {
+                try {
+                    String lensId = new org.json.JSONObject(body).optString("id", "");
+                    if (!lensId.isEmpty()) return switchLens(lensId, spManager);
+                } catch (Exception ignored) {
+                    // not JSON with an id: fall through to the front/back form
+                }
+            }
+
             com.fadcam.CameraType target;
             if (body != null && !body.isEmpty()) {
                 try {
@@ -1543,12 +1553,31 @@ import fi.iki.elonen.NanoHTTPD;
         }
     }
     
+    /** POST /camera/switch {"id": cameraId}: only a lens the recorder can open, and never back to back in a take. */
+    @NonNull
+    private Response switchLens(String lensId, com.fadcam.SharedPreferencesManager spManager) {
+        java.util.List<com.fadcam.ui.capture.LensRule.Lens> row = RemoteLensReader.row(context);
+        int i = com.fadcam.ui.capture.LensRule.indexOf(row, lensId);
+        if (i < 0) return jsonResponse(Response.Status.NOT_FOUND, "{\"status\":\"error\",\"reason\":\"no-such-lens\"}");
+        com.fadcam.ui.capture.LensRule.Lens lens = row.get(i);
+        if (!com.fadcam.ui.capture.Lenses.canSwitch(lens)) {
+            return jsonResponse(Response.Status.CONFLICT, "{\"status\":\"error\",\"reason\":\"not-switchable\"}");
+        }
+        boolean take = spManager.isRecordingInProgress();
+        if (take && !com.fadcam.ui.capture.Lenses.switchableDuringTake(
+                com.fadcam.ui.capture.Lenses.current(context, row), lens)) {
+            return jsonResponse(Response.Status.CONFLICT, "{\"status\":\"error\",\"reason\":\"not-during-a-take\"}");
+        }
+        com.fadcam.ui.capture.Lenses.switchTo(context, lens, false, take);
+        return jsonResponse(Response.Status.OK, "{\"status\":\"success\",\"lens\":\"" + lensId.replace("\"", "") + "\"}");
+    }
+
     /** GET /camera/list: the phone's lenses for the page's row of small camera icons. */
     @NonNull
     private Response serveLenses() {
-        com.fadcam.CameraType cam = com.fadcam.SharedPreferencesManager.getInstance(context).getCameraSelection();
-        String facing = cam == com.fadcam.CameraType.FRONT ? "front" : "back";
-        return jsonResponse(Response.Status.OK, RemoteLens.toJson(RemoteLensReader.read(context), facing));
+        java.util.List<com.fadcam.ui.capture.LensRule.Lens> row = RemoteLensReader.row(context);
+        return jsonResponse(Response.Status.OK,
+                RemoteLens.toJson(RemoteLensReader.read(context, row), RemoteLensReader.activeId(context, row)));
     }
 
     /**

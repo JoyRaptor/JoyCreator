@@ -169,8 +169,14 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   Log "running $($next.Name) (phone $temp C)"
   $s0 = Serial; $bootBefore = if ($s0) { ((& $adb -s $s0 shell cat /proc/sys/kernel/random/boot_id 2>$null) -join '').Trim() } else { '' }
   $env:JB_FOCUS_GUARD = 'com.fadcam.beta'; $focusLog = Join-Path $out 'focus-lost.txt'; Remove-Item $focusLog -Force -ErrorAction SilentlyContinue; $env:JB_FOCUS_LOG = $focusLog
+  # adb shim: the entry's LOCALAPPDATA and PATH point at our adb.exe stand-in (tools\phone-queue\adbshim), which refuses a
+  # tap/swipe/text unless the app is in front and passes everything else straight to the real adb. Restored right after.
+  $shimAdb = Join-Path $root 'shim-local\Android\Sdk\platform-tools\adb.exe'
+  $saveLocal = $env:LOCALAPPDATA; $savePath = $env:Path
+  if (Test-Path $shimAdb) { $env:JB_REAL_ADB = $adb; $env:LOCALAPPDATA = Join-Path $root 'shim-local'; $env:Path = (Join-Path $root 'shim-path') + ';' + $env:Path }
   $proc = Start-Process powershell -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File', $next.FullName, '-Out', $out) `
           -RedirectStandardOutput (Join-Path $out 'run.log') -RedirectStandardError (Join-Path $out 'run.err.log') -PassThru -WindowStyle Hidden
+  $env:LOCALAPPDATA = $saveLocal; $env:Path = $savePath
   $null = $proc.Handle   # cache the handle, or ExitCode comes back empty after WaitForExit(ms)
   # Focus watchdog (12-10): raw adb taps in an entry cannot be checked one by one, so watch the foreground while the entry
   # runs. Armed once the app has been in front (or after 90 s). Four checks in a row on some other app (home screen,

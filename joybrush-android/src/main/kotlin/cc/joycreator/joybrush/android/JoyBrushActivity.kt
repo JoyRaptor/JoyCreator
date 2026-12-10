@@ -1358,6 +1358,7 @@ class JoyBrushActivity : Activity() {
         // A brush from the person's folder brings its own tip pictures; any other lookup stays behind it.
         if (brushImports.owns(wanted)) canvas.brushPngs = brushImports.pngs(canvas.brushPngs)
         canvas.preset = wanted
+        applyMediaChoices()
         showWaterGauge()
         canvas.editableLines = BrushLinePreferences(prefs).enabled(canvas.preset)
         strip.showTools(tools.slots.keys, if (selectInHand || fillInHand) null else tools.active)
@@ -2033,7 +2034,8 @@ class JoyBrushActivity : Activity() {
                     cc.joycreator.joybrush.androidkit.preview.BrushPreviewStyle(ink = kit.p.drawerInk),
                     part = part, stripes = false, dabScalePx = dabScale), onReady)
                 ({ ask.cancel() })
-            }
+            },
+            mediaChoices = cc.joycreator.joybrush.android.chrome.MediaChoices.forBrush(brush),
         )
         // The pen dot and the curves' markers follow the pen on the drawing and on the preview alike.
         val reading: (Float, Float, Float) -> Unit = { p, t, o -> view.showReading(p, t, o) }
@@ -2223,6 +2225,8 @@ class JoyBrushActivity : Activity() {
                 applyTiltMode()
             }
             water.liveSource = { canvas.mediaLiveWater }
+            water.restingSource = { canvas.mediaRestingWater }
+            water.onRefill = { canvas.mediaRefillWater() }
             water.onStep = { step -> setWaterStep(step) }
         }
         paperTilt.onPhoneScreen = { tiltPad.phoneMoved(it) }
@@ -2230,6 +2234,7 @@ class JoyBrushActivity : Activity() {
         tiltPad.setWanted(prefs.getBoolean(PREF_TILT_PAD, false))
         paperTilt.flatIsLevel = prefs.getString(PREF_TILT_LEVEL, "flat") != "hold"
         applyTiltMode()
+        applyMediaChoices()
         showWaterGauge()
     }
 
@@ -2244,6 +2249,15 @@ class JoyBrushActivity : Activity() {
         paperTilt.phoneTilt = phone
         if (padShown) tiltPad.showPhoneMode(phone)
         lockRotationForTilt(phone)
+    }
+
+    /** W1-P034/P035: the brush in hand's own media choices (kept in its tuning, not its file) reach the engine. */
+    private fun applyMediaChoices() {
+        val p = canvas.preset
+        val mine = p?.id?.let { tuning[it] }
+        canvas.mediaKeepsWater = cc.joycreator.joybrush.android.chrome.MediaChoices.keepsWater(p, mine)
+        canvas.oilPicksUpUnderneath = cc.joycreator.joybrush.android.chrome.MediaChoices.oilPicksUp(p, mine)
+        if (::tiltPad.isInitialized) tiltPad.water.keepsWater = canvas.mediaKeepsWater
     }
 
     /** The water gauge shows on the tilt pad while a watercolour brush is in hand, at its Water step. */

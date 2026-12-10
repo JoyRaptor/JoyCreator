@@ -183,7 +183,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   # YouTube...) kill the entry's whole process tree and fail it as "FAIL focus lost: <package>". Pickers, permission
   # dialogs, the share sheet, the installer and system UI count as the app's own.
   $watchOk = @('com.fadcam.beta','com.android.documentsui','com.google.android.documentsui','com.google.android.permissioncontroller','com.android.permissioncontroller','com.android.systemui','com.android.intentresolver','com.google.android.packageinstaller','com.android.packageinstaller','android','none')
-  $t0 = Get-Date; $armed = $false; $miss = 0; $focusLost = $null; $finished = $false
+  $t0 = Get-Date; $armed = $false; $miss = 0; $focusLost = $null; $finished = $false; $noted = $false
   while ($true) {
     if ($proc.WaitForExit(1500)) { $finished = $true; break }
     if (((Get-Date) - $t0).TotalMinutes -ge $timeoutMin) { break }
@@ -193,9 +193,9 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
     elseif ($armed -or (((Get-Date) - $t0).TotalSeconds -gt 90)) {
       $miss++
       if ($miss -ge 4) {
-        $focusLost = $pkg
-        & taskkill /T /F /PID $proc.Id 2>&1 | Out-Null
-        break
+        # The adb shim and phone.ps1 now refuse every tap while another app is in front, so the watchdog only NOTES this
+        # (12-10: it failed 115-jbengine-connect after all its checks passed, because the entry went Home to finish).
+        if (-not $noted) { $noted = $true; Log "$base : $pkg in front for ${miss} checks (noted; taps are refused by the shim, entry keeps running)" }
       }
     }
   }

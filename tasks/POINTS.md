@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 734 points**
+**Total open: 726 points**
 
 | Wing | Points |
 |---|---|
@@ -31,13 +31,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 21 |
 | FadCam freedom | 77 |
 | Library/files/safety | 32 |
-| App-wide UI | 66 |
+| App-wide UI | 58 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 138 |
-| **Total** | **734** |
+| **Total** | **726** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 657.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 644.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -79,7 +79,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1k | Keyframes for scroll, aspect, zoom | 3 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1s | Studio document: Outline tab of headings (tap jumps there) plus progress keyframes (owner addition 12-10) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (182)
+## JoyBrush (180)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -303,7 +303,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object: pick/new/share-in, text-only Library preview, in-app editor | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (66)
+## App-wide UI (58)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -328,7 +328,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PRV-b | One phone look per room at part previews | 2 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) | worker |
 | PERF-a | AUD-RAIN fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
-| DOC-1a | Markdown engine: parse (tables, tasks, code), layout, scroll math, default style; :app reaches it | 8 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1b | Shared Android document drawer with strip cache (all hosts) | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads) | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
@@ -623,4 +622,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 AUD-1 sound drawer built from the owner's picks (A1 B1 C1 D3 E1 F1 G1 + empty list shows the picker): 13 -> 1 (Note 9 check), new AUD-1b +3 (pan/channel and clean-up copies for video and PiP sound); W1-P020 groups UI on the Sound tab: 2 -> 1 (Note 9). Proof: SoundDrawerTest 40/40 (fail-first), cloud Studio 341/0 (run 48622102923), emulator walk run 48596534635: -10
 - 2026-12-10 Ledger fix: the table's Total row read 749 while the header and every section summed to 744 (stale after another landing); set to 744 before the AUD-1 change above.
 - 2026-12-10 JB paint engine (7): W1-P033's last item (Elemental webs, chrome sketching) became its own job JB-CONNECT: -1; JB-CONNECT new row: +3; connected lines built (brush v19, Webs and Chrome, identity and fail-first tests, cloud green, Note 9 queues 115 and 117, speed on par with Sketchy): -2; OIL-e oil Covers / Carries / Leans receipts, each off then on with symmetry off (Note 9 queue 117, pictures in tasks/screens/oil-receipts-20261210): -2
-- 2026-12-10 Joybot animation blocks idle/accessibility snapshots on the Library (uiautomator dump empty, phone queue 240; Avatar room dumps fine): +2 (BOT2-e). Total 732 -> 734 by hand (no totals script found).
+- 2026-12-10 Joybot animation blocks idle/accessibility snapshots on the Library (uiautomator dump empty, phone queue 240; Avatar room dumps fine): +2 (BOT2-e). Total +2 by hand (no totals script found).
+- 2026-12-10 DOC-1a Markdown engine built (pure Java in studiokit/markdoc: parse, layout through a measurer, scroll math; MarkdocTest 60/0, three planted faults caught, cloud Studio 340/1 with only a Maven 429 elsewhere): -8

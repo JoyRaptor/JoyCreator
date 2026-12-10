@@ -24,6 +24,7 @@ row here when they touch anything outside `joybrush/`, `joybrush-android/` or `t
 old account's sessions is running. New sessions add their own row. Where each old session's work stopped (landed,
 or parked on a side branch with a resume note): [audits/MOVE_TRIAGE_20261206.md](audits/MOVE_TRIAGE_20261206.md),
 then the job's card. The old "Avatar only until 12-11" pause is lifted (owner, 12-06): resume parked work now.
+- 12-10 "Phone-check sweep" (Sonnet 5.5): **shared debug APK of joy-creator at 690b0a30f exists, reuse it, do not build your own** for phone queue checks. Files: `C:\Temp\phone-queue\apk\door-690b0a30f\app-default-arm64-v8a-debug.apk` (copy also in `C:\Temp\phone-queue-apk\door-690b0a30f\`). It has the debug RoomDoor (rooms, overlays, `studio --es project <name>`). Studio and Avatar screens dump fine over uiautomator; the Library does not (BOT2-e).
 
 One row per session. Update "Since" whenever you refresh the claim. A claim untouched for 24 hours with
 its session not running may be taken over: say so in Messages first.

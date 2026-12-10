@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P101 fewer themes: Joy Creator plus one dark alternative. -->
+<resources>
+    <string name="theme_fadednight" translatable="false">Faded Night</string>
+    <string name="theme_joycreator_sub">Black and zinc greys, colour where you act</string>
+    <string name="theme_fadednight_sub">Pure black, grey controls, no colour</string>
+    <!-- Shown once, on the first start after a retired theme is moved. %1$s old theme, %2$s new theme. -->
+    <string name="theme_retired_notice">The %1$s theme was retired. You are on %2$s now; change it in Settings, Appearance.</string>
+</resources>

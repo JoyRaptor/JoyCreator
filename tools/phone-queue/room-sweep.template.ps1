@@ -42,9 +42,12 @@ $rooms = @(
 )
 
 $i = 0
+$stopped = $false
 foreach ($r in $rooms) {
     $i++
     $tag = "{0:D2}_{1}" -f $i, $r.name
+    if ($stopped) { Add-Result "LOOK $($r.name): not run (the sweep stopped earlier)"; continue }
+    try {
     if ($slot -eq "tablet" -and -not $r.tablet) { Add-Result "LOOK $($r.name): skipped on the tablet on purpose (it reopens its last drawing and autosaves it; tablet is TEST projects only)"; continue }
     if ($slot -eq "tablet") { $st = Invoke-Phone shell-write am start -W -n $door -e room $r.name --ez test_only true }
     else { $st = Invoke-Phone shell-write am start -W -n $door -e room $r.name }
@@ -58,9 +61,12 @@ foreach ($r in $rooms) {
     $alive = (Invoke-Phone adb shell pidof $Pkg).Trim()
     if ($st -match 'Error|Exception|Permission Denial|REFUSED') {
         Add-Result "FAIL $($r.name): am start refused: $((($st -split "`r?`n") | Where-Object { $_ -match 'Error|Exception|Denial|REFUSED' } | Select-Object -First 1))"
-    } elseif ($resumed -and $resumed -notmatch [regex]::Escape($Pkg)) {
+    } elseif (-not $resumed) {
+        Add-Result "LOOK $($r.name): the front screen could not be read (dumpsys gave no resumed activity); judge $tag.png"
+    } elseif ($resumed -notmatch [regex]::Escape($Pkg)) {
         Add-Result "FAIL $($r.name): another app is in front ($resumed); see $tag.png. Sweep stopped, nothing tapped."
-        break
+        $stopped = $true
+        continue
     } elseif ($resumed -and $resumed -notmatch [regex]::Escape($r.cls)) {
         Add-Result "FAIL $($r.name): expected $($r.cls) in front, found: $resumed; see $tag.png"
     } elseif (-not $alive) {
@@ -70,6 +76,9 @@ foreach ($r in $rooms) {
     }
     Invoke-Phone key KEYCODE_BACK | Out-Null
     Start-Sleep -Seconds 2
+    } catch {
+        Add-Result "FAIL $($r.name): the check itself failed: $($_.Exception.Message)"   # never silence
+    }
 }
 
 # 2. Logcat: crashes, ANRs, shader errors (ours only where the line says so).

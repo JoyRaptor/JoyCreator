@@ -22,6 +22,7 @@ public enum SettingsKey {
     EDITOR(null),
     VIDEO_PLAYER("group_video_player_settings"),
     AI_JOYBOT(null),
+    JOYBOT_LANGUAGE(null),
     HANDOFF(null),
     LOBBY_PICTURES(null),
     LOBBY_RECENTS(null),

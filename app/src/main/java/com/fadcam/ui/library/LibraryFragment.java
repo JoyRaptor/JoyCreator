@@ -220,6 +220,7 @@ public class LibraryFragment extends BaseFragment {
             @Override public void onSharedCycle() { filter.setShared(filter.shared().next()); render(); }
             @Override public void onOptions() { options(); }
             @Override public void onNewProject() { startNewProject(); }
+            @Override public void onJoybot(@NonNull View from) { openJoybot(from); }
         });
         dockHost = v.findViewById(R.id.library_dock);
         batch = new LibraryBatchBar(v.findViewById(R.id.library_batch), new LibraryBatchBar.Listener() {
@@ -302,6 +303,17 @@ public class LibraryFragment extends BaseFragment {
         super.onDestroyView();
     }
 
+    /**
+     * BOT2-d: Joybot about the Library (its ideas: find, tidy, Space, open a sprite sheet), from his orb in the dock. On a
+     * wide window his chat stands beside the Library and it stays live (RoomChat, as the classic Records list does).
+     */
+    private void openJoybot(@NonNull View from) {
+        if (!isAdded()) return;
+        android.content.Intent i = new android.content.Intent(requireContext(), com.fadcam.ui.faditor.ai.ChatAssistantActivity.class);
+        i.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "LIBRARY");
+        com.fadcam.ui.faditor.ai.RoomChat.open(requireActivity(), from, i);
+        com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(from, false);
+    }
     /** Back while choosing stops choosing; with words in the search it clears them first. */
     @Override
     protected boolean onBackPressed() {

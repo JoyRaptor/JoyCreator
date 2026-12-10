@@ -3352,7 +3352,8 @@ public class ExportManager {
      * on the clip's own clock: after a transition's head, or past a jump, STU-5 D6 / STU-B3).
      */
     @NonNull
-    private EditedMediaItem masterAudioItem(@NonNull Clip clip, long clipInMs, long endMs) {
+    private EditedMediaItem masterAudioItem(@NonNull Clip clip, long clipInMs, long endMs,
+                                            int projectSampleRate) {
         float speed = clip.getSpeedMultiplier();
         long srcDurMs = Math.max(1L, endMs - clipInMs);
         long timelineDurMs = Math.max(1L, (long) (srcDurMs / Math.max(0.1f, speed)));
@@ -3370,33 +3371,10 @@ public class ExportManager {
         SonicAudioProcessor sap = speedAndFit(speed,
                 audioClockFit(resolveSeekableSourceUri(clip), clipInMs, endMs));
         if (sap != null) aps.add(sap);
-        // Audio effect cards, before volume (AudioFxChainFactory.addCardsTo says why).
-        AudioFxChainFactory.addCardsTo(aps, clip);
-        if (clip.hasVolumeKeyframes()) {
-            @SuppressWarnings("unchecked")
-            List<Clip.VolumeKeyframe> kfs = (List<Clip.VolumeKeyframe>) clip.getVolumeKeyframes();
-            long[] times = new long[kfs.size()];
-            float[] vols = new float[kfs.size()];
-            for (int i = 0; i < kfs.size(); i++) {
-                times[i] = kfs.get(i).timeMs;
-                vols[i] = kfs.get(i).volume;
-            }
-            VolumeAudioProcessor vp = new VolumeAudioProcessor();
-            // B1.Q: envelope values are MULTIPLIERS over the static level —
-            // without this the base stayed 1.0 and a boosted clip's fade
-            // capped its whole length at 100%.
-            vp.setVolume(clip.getVolumeLevel());
-            vp.setVolumeEnvelope(times, vols);
-            // Head-trimmed after a transition: read the curve from where the
-            // piece really starts (STU-5 D6), as the video pass does.
-            vp.setEnvelopeStartMs(
-                    com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, clipInMs));
-            aps.add(vp);
-        } else if (Math.abs(clip.getVolumeLevel() - 1.0f) >= 0.01f) {
-            VolumeAudioProcessor vp = new VolumeAudioProcessor();
-            vp.setVolume(clip.getVolumeLevel());
-            aps.add(vp);
-        }
+        // Cards, volume curve and fades, voice chain: the same helper as every other piece (E5;
+        // this pass had no voice chain, so a long or sound-only export lost it everywhere).
+        ClipPieceSound.addTo(aps, clip, com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, clipInMs),
+                fxBypassedSnapshot, projectSampleRate);
         if (!aps.isEmpty()) {
             eb.setEffects(new Effects(aps, Collections.emptyList()));
         }
@@ -3481,7 +3459,7 @@ public class ExportManager {
                     long pOut = Math.min(Math.min(clipOutMs, clip.getSourceDurationMs()),
                             clip.getInPointMs() + Math.round((kr[1] - passEditorStart) * rate));
                     if ((long) ((pOut - pIn) / rate) < MIN_EXPORT_SEGMENT_MS) continue;
-                    master.add(masterAudioItem(clip, pIn, pOut));
+                    master.add(masterAudioItem(clip, pIn, pOut, projectSampleRate));
                 }
             } else if (clip.isImageClip()) {
                 addSilence(master, silenceUri, Math.max(1L, clipOutMs - clipInMs));
@@ -3498,7 +3476,7 @@ public class ExportManager {
                 if (silent) {
                     addSilence(master, silenceUri, timelineDurMs);
                 } else {
-                    master.add(masterAudioItem(clip, clipInMs, endMs));
+                    master.add(masterAudioItem(clip, clipInMs, endMs, projectSampleRate));
                 }
             }
 
@@ -4691,7 +4669,8 @@ public class ExportManager {
                 if (transSiteEmits) {
                     // Transition item uses the first clip's source (clipped to overlap) with GL effect
                     EditedMediaItem transItem = buildTransitionItem(project, clip, transInMs, transOutMs,
-                            nextClip, trans, timelineCursorMs, outW, outH, canvasDims, waveformSlots);
+                            nextClip, trans, timelineCursorMs, outW, outH, canvasDims, waveformSlots,
+                            projectSampleRate);
                     if (transItem != null) {
                         if (frameDirective != null) {
                             frameDirective.noteItem(timelineCursorMs,
@@ -5555,7 +5534,6 @@ public class ExportManager {
         editedBuilder.setDurationUs(timelineDurationMs * 1000);
 
         List<AudioProcessor> audioProcessors = new ArrayList<>();
-        float volume = clip.getVolumeLevel();
 
         if (!dropAudio) {
             // A6: resample to project sample rate if needed (before speed/volume).
@@ -5567,44 +5545,9 @@ public class ExportManager {
             SonicAudioProcessor sonicProcessor = speedAndFit(speed, audioClockFit(
                     resolveSeekableSourceUri(clip), clipInMs, clipInMs + sourceDurationMs));
             if (sonicProcessor != null) audioProcessors.add(sonicProcessor);
-            VolumeAudioProcessor volumeProcessor = new VolumeAudioProcessor();
-            boolean volumeAdjusted = false;
-            if (clip.hasVolumeKeyframes()) {
-                @SuppressWarnings("unchecked")
-                List<Clip.VolumeKeyframe> kfs = (List<Clip.VolumeKeyframe>) clip.getVolumeKeyframes();
-                long[] times = new long[kfs.size()];
-                float[] vols = new float[kfs.size()];
-                for (int i = 0; i < kfs.size(); i++) {
-                    times[i] = kfs.get(i).timeMs;
-                    vols[i] = kfs.get(i).volume;
-                }
-                // B1.Q: multipliers need their base — see the master-sequence site.
-                volumeProcessor.setVolume(volume);
-                volumeProcessor.setVolumeEnvelope(times, vols);
-                volumeProcessor.setEnvelopeStartMs(clipLocalStartMs);
-                volumeAdjusted = true;
-            } else if (Math.abs(volume - 1.0f) >= 0.01f) {
-                volumeProcessor.setVolume(volume);
-                volumeAdjusted = true;
-            }
-            // NOTE: do NOT gate on volumeProcessor.isActive() here — BaseAudioProcessor
-            // only becomes "active" after the Transformer pipeline calls configure(),
-            // which has not happened at composition-build time. isActive() is therefore
-            // always false here, so the old gate silently dropped EVERY clip's volume
-            // (static and keyframed) from the export. Add based on whether we set work.
-            // Audio effect cards go in first, so volume and fades shape the effected sound
-            // (AudioFxChainFactory.addCardsTo). No switched-on card adds nothing.
-            AudioFxChainFactory.addCardsTo(audioProcessors, clip);
-            if (volumeAdjusted) {
-                audioProcessors.add(volumeProcessor);
-            }
-            // C1.E: real-time FX chain — same factory the preview uses, so what the
-            // user hears while editing is what lands in the file. The C7 bypass flag is
-            // SNAPSHOT here (once per composition build): export runs in a service, so
-            // it must never read a UI static mid-flight. The voice chain itself is
-            // PER-CLIP now: only a clip whose own toggle asks for it is processed.
-            AudioFxChainFactory.addTo(audioProcessors, clip, fxBypassedSnapshot,
-                    clip.isVoiceFxEnabled(), projectSampleRate);
+            // Cards, then volume curve and fades, then the voice chain: one helper for every piece of
+            // a clip, so the body, the piece under a transition and the sound-only pass agree (E5).
+            ClipPieceSound.addTo(audioProcessors, clip, clipLocalStartMs, fxBypassedSnapshot, projectSampleRate);
         }
 
         List<Effect> videoEffects = assembleClipVideoEffects(
@@ -5646,7 +5589,8 @@ public class ExportManager {
                                                  long timelineCursorMs,
                                                  int outW, int outH,
                                                  @Nullable int[] canvasDims,
-                                                 @NonNull List<CompositeExportOverlay.WaveformSlot> waveformSlots) {
+                                                 @NonNull List<CompositeExportOverlay.WaveformSlot> waveformSlots,
+                                                 int projectSampleRate) {
         long sourceDur = transOutMs - transInMs;
         if (sourceDur <= 0) return null;
 
@@ -5722,12 +5666,12 @@ public class ExportManager {
                     audioClockFit(resolveSeekableSourceUri(clip), transInMs,
                             Math.min(transOutMs, clip.getSourceDurationMs())));
             if (sap != null) aps.add(sap);
-            // STU-E3: the clip's volume curve and fades too, read from where this piece starts
-            // on the clip's own clock; the flat level alone let a fading clip return to full
-            // level under the blend.
-            VolumeAudioProcessor vp = VolumeAudioProcessor.forPiece(clip,
-                    com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, transInMs));
-            if (vp != null) aps.add(vp);
+            // STU-E3 + E5: the clip's effect cards, volume curve and fades, and voice chain, read
+            // from where this piece starts on the clip's own clock. The piece had only the volume,
+            // so an echo or the voice chain dropped out for the length of the blend.
+            ClipPieceSound.addTo(aps, clip,
+                    com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, transInMs),
+                    fxBypassedSnapshot, projectSampleRate);
         }
 
         if (!aps.isEmpty() || !videoEffects.isEmpty()) {

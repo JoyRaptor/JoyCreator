@@ -209,6 +209,7 @@ public class LibraryFragment extends BaseFragment {
             @Override public void onSave() { saveChosen(); }
             @Override public void onOpenInStudio() { studioChosen(); }
             @Override public void onTrash() { trashChosen(); }
+            @Override public void onChooseAll() { chooseAll(); }
         });
         // The view is rebuilt when Trash is opened over it and closed again; the filter is not.
         dock.setQuery(filter.query());
@@ -336,6 +337,14 @@ public class LibraryFragment extends BaseFragment {
             if (it != null) out.add(it);
         }
         return out;
+    }
+
+    /** Every card the list shows now (kind chip, search and Shared filter applied), added to the choice. */
+    private void chooseAll() {
+        List<String> keys = new ArrayList<>();
+        for (LibraryItem it : filter.apply(items)) keys.add(it.key);
+        selection.addAll(keys);
+        paintChoosing();
     }
 
     private void saveChosen() {

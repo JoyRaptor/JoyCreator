@@ -30,6 +30,8 @@ final class LibraryBatchBar {
         void onSave();
         void onOpenInStudio();
         void onTrash();
+        /** REB-REC 12-09: choose every card the list shows now (the classic Records had Select all). */
+        void onChooseAll();
     }
 
     private final LinearLayout bar;
@@ -61,6 +63,10 @@ final class LibraryBatchBar {
         count = LibraryViews.line(c, 12f, Studio.INK_DIM, true, Type.MEDIUM);
         count.setPadding(LibraryViews.dp(c, 10), 0, LibraryViews.dp(c, 6), 0);
         row.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView all = SheetKit.iconButton(c, "select_all", Studio.INK, c.getString(R.string.trash_opt_select_all));
+        all.setOnClickListener(v -> l.onChooseAll());
+        row.addView(all, button(c));
 
         save = SheetKit.iconButton(c, "file_download", Studio.INK, c.getString(R.string.library_action_save_gallery));
         save.setBackground(LibraryViews.pressable(Studio.RAISED, LibraryViews.dp(c, 99)));

@@ -85,13 +85,26 @@ plog | grep -q "tuned look=paper" && say "PASS the Paper look applies" || say "F
 shot pr_paper
 dump pr_paper
 
-# 3. Taps: a tap on the words is not a focus tap; a tap on the picture below them is (E3). The picture must be on.
-tap_text "Show the picture" >/dev/null 2>&1; settle 4
-WB=$(box pr_paper "Teleprompter: # Prompter test"); set -- $WB
-WX=$((($1 + $3) / 2)); WY=$((($2 + $4) / 2)); WBOT=$4
+
+# Every place is read now, from this still screen (the picture hidden, the words paused): with the live picture on, the
+# screen reader cannot read the screen, so later taps go by these places.
+mid() { set -- $1; [ $# = 4 ] && echo "$((($1 + $3) / 2)) $((($2 + $4) / 2))"; }
+WB=$(box pr_paper "Teleprompter: # Prompter test"); SB=$(box pr_paper "Speed: drag up or down")
 PB=$(python3 "$HERE_LIB/uia.py" find "$OUT/ui_pr_paper.xml" capture_picture | grep -o '([0-9]*, [0-9]*, [0-9]*, [0-9]*)' | head -1 | tr -d '(),')
-set -- $PB; PX=$(( ($1 + $3) / 3 )); PY=$(( (WBOT + $4) / 2 ))
-echo "words $WB  picture $PB  -> word tap $WX,$WY  picture tap $PX,$PY"
+EYE=$(mid "$(box pr_paper "Show the picture")"); REC=$(mid "$(box pr_paper "Start recording")")
+SCR=$(mid "$(box pr_paper "Record the screen")"); AUD=$(mid "$(box pr_paper "Record sound only")")
+CAM=$(mid "$(box pr_paper "Record with the camera")")
+echo "words [$WB] strip [$SB] picture [$PB] eye [$EYE] record [$REC] modes [$CAM] [$SCR] [$AUD]"
+if [ -z "$WB" ] || [ -z "$SB" ] || [ -z "$PB" ] || [ -z "$EYE" ] || [ -z "$REC" ] || [ -z "$SCR" ]; then
+    say "FAIL could not read the screen's places (ui_pr_paper.xml); the rest cannot run"; exit 0
+fi
+set -- $WB; WX=$((($1 + $3) / 2)); WY=$((($2 + $4) / 2)); WBOT=$4
+set -- $SB; SX=$((($1 + $3) / 2)); SY=$((($2 + $4) / 2)); SBOT=$4
+set -- $PB; PX=$(( $1 + ($3 - $1) / 3 )); PY=$(( (WBOT + $4) / 2 ))
+
+# 3. Taps: a tap on the words is not a focus tap; a tap on the picture below them is (E3). The picture must be on.
+tap $EYE; settle 4
+echo "word tap $WX,$WY  picture tap $PX,$PY"
 adb logcat -c
 tap $WX $WY; settle 2
 if adb logcat -d -s CapturePicture:I | grep -q "focus at"; then say "FAIL a tap on the words reached the picture (focus)"; else say "PASS a tap on the words does not focus the camera"; fi
@@ -116,23 +129,21 @@ key KEYCODE_VOLUME_UP; settle 1
 VOL1=$(adb shell settings get system volume_music_speaker 2>/dev/null | tr -d '\r')
 plog | grep "key " | tee -a "$OUT/keys.txt"
 if plog | grep -q "key KEYCODE_VOLUME_UP -> FASTER lps=1.5"; then say "PASS volume up twice: faster, 1.0 -> 1.5 lines/s"; else say "FAIL volume up did not change the speed"; fi
-if [ -n "$VOL0" ] && [ "$VOL0" != "null" ] && [ "$VOL0" = "$VOL1" ]; then say "PASS the phone's volume did not change ($VOL0)"; else say "LOOK volume setting not readable or changed ($VOL0 -> $VOL1)"; fi
+if [ -n "$VOL0" ] && [ "$VOL0" != "null" ] && [ "$VOL0" = "$VOL1" ]; then say "PASS the phone's volume did not change ($VOL0)"; else say "LOOK volume setting not readable here ($VOL0 -> $VOL1)"; fi
 key KEYCODE_PAGE_DOWN; settle 1
 plog | grep -q "key KEYCODE_PAGE_DOWN -> AHEAD" && say "PASS page down jumps ahead" || say "FAIL page down did nothing"
 key KEYCODE_MEDIA_PLAY_PAUSE; settle 1
 plog | grep -q "key KEYCODE_MEDIA_PLAY_PAUSE -> PLAY_PAUSE" && plog | grep -q "running=false" && say "PASS media play-pause stops the words" || say "FAIL media play-pause did nothing"
 shot pr_keys
 
-# 6. Finger: a fling up the words sets the speed.
+# 6. Finger: a fling up the words sets the speed and keeps them going.
 adb logcat -c
 swipe $WX $((WY + 150)) $WX $((WY - 150)) 120; settle 2
 F1=$(plog | grep -o 'fling lps=[-0-9.]*' | tail -1)
-[ -n "$F1" ] && say "PASS a fling on the words sets the speed ($F1)" || say "FAIL a fling did not set the speed"
+[ -n "$F1" ] && plog | grep -q "running=true" && say "PASS a fling on the words sets the speed and runs on ($F1)" || say "FAIL a fling did not set the speed"
 key KEYCODE_MEDIA_PAUSE; settle 2
 
 # 7. The strip: its knob sets the speed; long-press then drag moves it.
-SB=$(box pr_paper "Speed: drag up or down"); set -- $SB
-SX=$((($1 + $3) / 2)); SY=$((($2 + $4) / 2)); SBOT=$4
 adb logcat -c
 tap $SX $((SBOT - 8)); settle 2
 L=$(plog | grep -o 'speed lps=[-0-9.]*' | tail -1 | sed 's/speed lps=//')
@@ -141,25 +152,25 @@ if [ -n "$L" ] && python3 -c "import sys; sys.exit(0 if float('$L') > 4 else 1)"
 tap $SX $SY; settle 2
 L=$(plog | grep -o 'speed lps=[-0-9.]*' | tail -1 | sed 's/speed lps=//')
 [ "$L" = "0.0" ] && say "PASS the strip's middle stops" || say "FAIL the middle did not stop ($L)"
+# a press that stays inside the touch slop past the long-press time, then drifts: the strip itself moves
 adb logcat -c
-adb shell input motionevent DOWN $SX $SY >/dev/null 2>&1; sleep 1.2
-for k in 1 2 3 4 5; do adb shell input motionevent MOVE $((SX - k * 60)) $((SY + k * 30)) >/dev/null 2>&1; done
-adb shell input motionevent UP $((SX - 300)) $((SY + 150)) >/dev/null 2>&1; settle 2
-plog | grep -q "strip moved to" && say "PASS long-press then drag moves the strip ($(plog | grep -o 'strip moved to [0-9.,]*' | tail -1))" || say "LOOK the strip did not report a move (input motionevent may be missing here)"
+swipe $SX $SY $((SX - 14)) $SY 1800; settle 2
+plog | grep -q "strip moved to" && say "PASS long-press then drag moves the strip ($(plog | grep -o 'strip moved to [0-9.,]*' | tail -1))" || say "FAIL the strip did not move on long-press and drag"
+P2=$(adb shell "run-as $PKG cat shared_prefs/capture_prompter.xml" 2>/dev/null | tr -d '\r' | grep -o 'strip_x" value="[0-9.]*"')
+[ -n "$P2" ] && say "PASS the strip's place is remembered ($P2)" || say "FAIL the strip's place is not saved"
 shot pr_strip_moved
 
-# 8. A take with the prompter open: the words are not in the file.
-dump pr_before_take >/dev/null 2>&1
-adb shell touch /sdcard/Download/prompter_marker
-tap_text "Hide the picture" >/dev/null 2>&1; settle 2; dump pr_rec_find; tap_text "Show the picture" >/dev/null 2>&1; settle 3
-at pr_rec_find "Start recording"; settle 4
+# 8. A take with the prompter open (picture on): the words are not in the file.
+adb shell touch /sdcard/Download/prompter_marker; sleep 1
+tap $REC; settle 5
 adb shell screencap -p /sdcard/Download/prompter_screen.png
 shot pr_recording
 settle 4
-at pr_rec_find "Start recording"; settle 6
+tap $REC; settle 8
+shot pr_after_take
 TAKE=$(adb shell "find /sdcard -name '*.mp4' -newer /sdcard/Download/prompter_marker 2>/dev/null" | tr -d '\r' | grep -v '/\.' | tail -1)
 echo "take: $TAKE"
-if [ -z "$TAKE" ]; then say "FAIL no take was recorded with the prompter open"
+if [ -z "$TAKE" ]; then say "FAIL no take was recorded with the prompter open (pr_recording.png)"
 else
     say "PASS a take was recorded with the prompter open ($(basename "$TAKE"))"
     SCREEN=$(probe /sdcard/Download/prompter_screen.png)
@@ -174,12 +185,17 @@ else
 fi
 
 # 9. Screen and Audio hide it; Camera shows it again; remembered place.
-tap_text "Record the screen" >/dev/null; settle 3
-if has pr_screen "Speed: drag up or down" || has pr_screen "Teleprompter: #"; then say "FAIL the prompter shows in Screen mode"; else say "PASS Screen mode hides the prompter"; fi
-tap_text "Record sound only" >/dev/null; settle 3
-if has pr_audio "Speed: drag up or down" || has pr_audio "Hide the teleprompter"; then say "FAIL the prompter shows in Audio mode"; else say "PASS Audio mode hides the prompter"; fi
-tap_text "Record with the camera" >/dev/null; settle 3
-tap_text "Hide the picture" >/dev/null 2>&1; settle 3
+tap $EYE; settle 3                                     # the picture hidden again, so the screen can be read
+tap $SCR; settle 4
+if ! has_soon pr_screen "Records everything on your screen"; then say "FAIL Screen mode did not open (pr_screen.png)"
+elif has pr_screen "Speed: drag up or down" || has pr_screen "teleprompter"; then say "FAIL the prompter shows in Screen mode"
+else say "PASS Screen mode hides the prompter (words, strip, button)"; fi
+shot pr_screen
+tap $AUD; settle 4
+if ! has_soon pr_audio "Tape reels"; then say "FAIL Audio mode did not open (pr_audio.png)"
+elif has pr_audio "Speed: drag up or down" || has pr_audio "teleprompter"; then say "FAIL the prompter shows in Audio mode"
+else say "PASS Audio mode hides the prompter"; fi
+tap $CAM; settle 4
 if has_soon pr_back "Teleprompter: # Prompter test"; then say "PASS back in Camera the prompter shows again"; else say "FAIL the prompter did not come back in Camera (pr_back.png)"; fi
 shot pr_back
 P=$(adb shell "run-as $PKG cat shared_prefs/capture_prompter.xml" 2>/dev/null | tr -d '\r' | grep -o 'place:zzPROMPTER.md" value="[0-9.E-]*"')

@@ -171,8 +171,9 @@ public final class PrompterView extends View {
             pendingProgress = -1f;
         }
         motion.scroll = PrompterMotion.clampScroll(motion.scroll, maxScroll());
+        String said = text.replaceAll("\\s+", " ").trim();                  // one line: the screen reader's summary
         setContentDescription(getContext().getString(com.fadcam.R.string.capture_prompter_words,
-                text.length() > 120 ? text.substring(0, 120) : text));
+                said.length() > 120 ? said.substring(0, 120) : said));
         FLog.i(TAG, "shown look=" + lookId + " lines=" + page.layout.lines.size() + " height=" + Math.round(page.layout.height)
                 + " col=" + Math.round(colLeft) + "+" + Math.round(colW) + " line=" + Math.round(linePx));
         invalidate();

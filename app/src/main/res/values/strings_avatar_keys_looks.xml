@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AVA-j (the owner's decision of 12-10): pose keys beside Record and the diamond line in the take card; saved looks in the
+     Menu's shelf and folded on the stage. Its own file so the room's other strings files merge cleanly. -->
+<resources>
+    <!-- pose keys -->
+    <string name="avatar_kl_take_name">Take 1</string>
+    <string name="avatar_kl_standing">Standing</string>
+    <string name="avatar_kl_hover_drop">Drop %1$s into the take here: it holds a moment, then the performance carries on</string>
+    <string name="avatar_kl_need_take">Record a take first, then drop poses on it.</string>
+    <string name="avatar_kl_key_at">%1$s at %2$s s</string>
+    <string name="avatar_kl_hover_key">The pose dropped here: %1$s at %2$s s</string>
+    <string name="avatar_kl_hover_remove_key">Take %1$s off the take</string>
+    <string name="avatar_kl_step_drop">Drop %1$s on the take</string>
+    <string name="avatar_kl_step_remove">Take %1$s off the take</string>
+    <!-- saved looks -->
+    <string name="avatar_kl_looks">Looks</string>
+    <string name="avatar_kl_save_look">Save this look</string>
+    <string name="avatar_kl_hover_save_look">Keep the character as it is now (parts shown, colour set, mood, stance) as a look</string>
+    <string name="avatar_kl_look_base">Look</string>
+    <string name="avatar_kl_look_caption">Tap to wear</string>
+    <string name="avatar_kl_look_wearing">Wearing</string>
+    <string name="avatar_kl_hover_wear">Wear %1$s (hold for Rename and Remove)</string>
+    <string name="avatar_kl_hover_open_looks">Show the saved looks</string>
+    <string name="avatar_kl_hover_close_looks">Fold the saved looks away</string>
+    <string name="avatar_kl_look_saved">Saved as %1$s</string>
+    <string name="avatar_kl_look_rename">Rename</string>
+    <string name="avatar_kl_look_remove">Remove</string>
+    <string name="avatar_kl_step_save_look">Save the look %1$s</string>
+    <string name="avatar_kl_step_wear">Wear %1$s</string>
+    <string name="avatar_kl_step_rename_look">Rename the look %1$s</string>
+    <string name="avatar_kl_step_remove_look">Remove the look %1$s</string>
+</resources>

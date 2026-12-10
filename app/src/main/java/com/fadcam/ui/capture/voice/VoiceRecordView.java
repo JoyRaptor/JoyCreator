@@ -36,7 +36,7 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
     private static final long MIC_ASK_WINDOW_MS = 60_000;
 
     private final VoiceEngine engine;
-    private final TextView lookPill, newPill, clock, total;
+    private final TextView lookPill, newPill, playPill, clock, total;
     private final ImageButton undo, bookmark, stop;
     private final RecordButton record;
     private final VoiceReelView reels;
@@ -44,6 +44,7 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
     private final VoiceBookmarkStrip strip;
     private boolean shown;
     private long micAskedAt = -1;
+    @Nullable private Runnable onPlayback;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -70,6 +71,12 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
         top.addView(lookPill, wrap());
         View spacer = new View(c);
         top.addView(spacer, new LayoutParams(0, 1, 1f));
+        playPill = VoiceUi.pill(c, R.string.voice_play_show_tip);
+        playPill.setText(R.string.voice_play_show);
+        playPill.setOnClickListener(v -> { if (onPlayback != null) onPlayback.run(); });
+        LayoutParams pp = wrap();
+        pp.rightMargin = gap;
+        top.addView(playPill, pp);
         newPill = VoiceUi.pill(c, R.string.voice_new_tip);
         newPill.setText(R.string.voice_new);
         newPill.setOnClickListener(v -> {
@@ -148,6 +155,17 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
     }
 
     // ------------------------------------------------------------------ the pane's calls
+
+    /** The pane's way back to the saved view; shows a Play back pill while stopped with a take. */
+    public void setOnPlayback(@Nullable Runnable r) {
+        onPlayback = r;
+        onVoiceChanged();
+    }
+
+    /** The saved view's Record more: records (appending), asking for the microphone first if needed. */
+    public void recordMore() {
+        if (!engine.isRecording()) onRecordPressed();
+    }
 
     public void onShown() {
         if (shown) return;
@@ -238,6 +256,7 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
         undo.setEnabled(engine.canUndo());
         undo.setAlpha(engine.canUndo() ? 1f : 0.4f);
         newPill.setVisibility(!active && r != null && r.lengthMs() > 0 ? VISIBLE : GONE);
+        playPill.setVisibility(onPlayback != null && !active && r != null && r.lengthMs() > 0 ? VISIBLE : GONE);
         clock.setTextColor(recording ? Studio.LIVE : Studio.INK);
         reels.setTurning(recording && shown);
         visualizer.setRunning(recording && shown);   // drawn while a take runs; the bars then settle flat

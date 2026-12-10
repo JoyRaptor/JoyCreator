@@ -181,6 +181,36 @@ public final class VoiceEngine {
         return id;
     }
 
+    /** Drops a bookmark at a place in the take (the saved view, while playing back); id as {@link #dropBookmark}. */
+    public long dropBookmarkAt(long atMs) {
+        if (recording == null || state != STOPPED) return -1;
+        guard.otherAction();
+        long id = recording.drop(Math.min(Math.max(0, atMs), recording.lengthMs()));
+        saveAndCopy(false);
+        changed();
+        return id;
+    }
+
+    /**
+     * Opens a saved recording (its folder under {@code files/voice}) for the saved view; the next
+     * record press appends to it. False while recording, or when its save cannot be read.
+     */
+    public boolean open(@NonNull File dir) {
+        if (state != STOPPED) return false;
+        VoiceStore s = new VoiceStore(dir);
+        try {
+            VoiceState st = s.load();
+            store = s;
+            recording = new VoiceRecording(st);
+        } catch (IOException e) {
+            FLog.e(TAG, "could not open " + dir, e);
+            return false;
+        }
+        prefs().edit().putString(PREF_OPEN, dir.getAbsolutePath()).apply();
+        changed();
+        return true;
+    }
+
     public void rename(long id, @NonNull String name) {
         if (recording != null && recording.rename(id, name)) { saveAndCopy(false); changed(); }
     }

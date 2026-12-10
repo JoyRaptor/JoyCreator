@@ -180,6 +180,11 @@ public final class PerformPanel extends LinearLayout {
         /** Use it: bake the take to a sprite sheet for Sprite Lab, VisLab and Studio ({@link cc.joycreator.avatar.perform.TakeSheet}). */
         default void spriteSheet() {
         }
+
+        /** Pose keys (AVA-j): the pose chips under the red dot and the diamond line in the take card; null: none. */
+        default PoseKeyBar.Host poseKeys() {
+            return null;
+        }
     }
 
     private final Host host;
@@ -193,6 +198,7 @@ public final class PerformPanel extends LinearLayout {
     private RecordRing rec;
     private TextView play, back, clear;
     private TakeStrip strip;
+    private PoseKeyBar keyBar;                                      // AVA-j: the pose chips and the diamond line (null: none)
     private final List<TextView> buttonChips = new ArrayList<>();
     private final List<String> buttonIds = new ArrayList<>();
     private final List<TextView> moveChips = new ArrayList<>();                 // the behaviour buttons (P049) and what each is
@@ -283,6 +289,8 @@ public final class PerformPanel extends LinearLayout {
             strip = null;
             MotionSections.add(c, column, doc, host.inHandNode(), host.renderer(), host.motion());
         }
+        keyBar = takeBar && host.poseKeys() != null ? new PoseKeyBar(c, host.poseKeys(), doc, () -> { if (strip != null) strip.invalidate(); }) : null;
+        if (keyBar != null && keyBar.poseCount() > 0) barBox.addView(keyBar.view());   // (the take bar's second row: beside the red dot)
         barBox.setVisibility(takeBar ? VISIBLE : GONE);
 
         // the head pad; Hold to talk, the voice meter and the voice chips beside it; the joystick's pad at the right when open
@@ -685,6 +693,7 @@ public final class PerformPanel extends LinearLayout {
             }
         }
         if (rec != null) paintTakeBar();
+        if (keyBar != null) keyBar.tick();
         paintChips();
     }
 
@@ -697,7 +706,7 @@ public final class PerformPanel extends LinearLayout {
         boolean recording = in.recorder.recording();
         return new double[]{recording ? 1 : 0, in.recorder.playing() ? 1 : 0, in.recorder.duration(), in.recorder.clock(),
                 t == null ? -1 : System.identityHashCode(t), t == null ? 0 : t.n, strip == null ? 0 : strip.getWidth(),
-                recording ? TakeLanes.writing(in.owners(System.currentTimeMillis())).hashCode() : 0};
+                recording ? TakeLanes.writing(in.owners(System.currentTimeMillis())).hashCode() : 0, keyBar == null ? 0 : keyBar.look()};
     }
 
     /** Where the head is now (from the signals), so the pad's knob follows a take that is playing. */
@@ -908,6 +917,16 @@ public final class PerformPanel extends LinearLayout {
                 else for (int k = 0; k < lines.length; k++) c.drawText(lines[k], 10 * dp, h / 2 - 3 * dp + 15 * dp * k, p);
             } else {
                 String time = String.format(Locale.US, "%.1f / %.1f s", now, total);
+                if (keyBar != null) {                                     // AVA-j: "Take 1" (or what is being written), the diamond line, the timer
+                    String left = getContext().getString(R.string.avatar_kl_take_name);
+                    if (!writing.isEmpty()) {
+                        java.util.List<String> names = new java.util.ArrayList<>();
+                        for (String l : writing) names.add(getContext().getString(laneName(l)));
+                        left = getContext().getString(R.string.avatar_take_writing, names.size() > 1 ? names.get(0) + " +" + (names.size() - 1) : names.get(0));
+                    }
+                    keyBar.drawTopLine(c, p, w, 16 * dp, left, time, in.recorder.take(), total);
+                    return;
+                }
                 c.drawText(time, 10 * dp, 16 * dp, p);
                 if (!writing.isEmpty()) {                                 // the pilot's "writing: head, face" line, right of the time, grey like it
                     java.util.List<String> names = new java.util.ArrayList<>();
@@ -932,6 +951,7 @@ public final class PerformPanel extends LinearLayout {
             Inputs in = host.inputs();
             double dur = in.recorder.duration();
             if (dur <= 0 || in.recorder.recording()) return true;
+            if (keyBar != null && keyBar.touch(e)) return true;                  // a finger on a diamond picks it (AVA-j), it does not scrub
             getParent().requestDisallowInterceptTouchEvent(true);
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN || e.getActionMasked() == MotionEvent.ACTION_MOVE) {
                 double f = Math.max(0, Math.min(0.999, (e.getX() - 6 * dp) / (getWidth() - 12 * dp)));

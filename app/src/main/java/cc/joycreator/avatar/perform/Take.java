@@ -20,12 +20,15 @@ public final class Take {
     public int fps = FPS;
     public int n;
     public final Map<String, List<Object>> ch = new LinkedHashMap<>();
+    /** Poses dropped on top of the take (AVA-j): the diamonds, in time order ({@link PoseKeys}). Never written into {@link #ch}. */
+    public final List<PoseKeys.Key> keys = new ArrayList<>();
 
     public Take copy() {
         Take t = new Take();
         t.fps = fps;
         t.n = n;
         for (Map.Entry<String, List<Object>> e : ch.entrySet()) t.ch.put(e.getKey(), new ArrayList<>(e.getValue()));
+        for (PoseKeys.Key k : keys) t.keys.add(k.copy());
         return t;
     }
 
@@ -53,7 +56,9 @@ public final class Take {
             }
             lanes.put(e.getKey(), a);
         }
-        return new JSONObject().put("fps", fps).put("n", n).put("ch", lanes);
+        JSONObject j = new JSONObject().put("fps", fps).put("n", n).put("ch", lanes);
+        if (!keys.isEmpty()) j.put("keys", PoseKeys.toJson(keys));      // (AVA-j: only a take with keys carries the list)
+        return j;
     }
 
     public static Take fromJson(JSONObject j) {
@@ -75,6 +80,7 @@ public final class Take {
                 t.ch.put(k, l);
             }
         }
+        PoseKeys.read(j.optJSONArray("keys"), t.keys);
         return t;
     }
 
@@ -94,9 +100,9 @@ public final class Take {
         }
     }
 
-    /** True when both takes hold the same lanes, sample for sample. */
+    /** True when both takes hold the same lanes, sample for sample, and the same pose keys. */
     public boolean sameAs(Take o) {
-        if (o == null || n != o.n || fps != o.fps || !ch.keySet().equals(o.ch.keySet())) return false;
+        if (o == null || n != o.n || fps != o.fps || !ch.keySet().equals(o.ch.keySet()) || !PoseKeys.same(keys, o.keys)) return false;
         for (String k : ch.keySet()) {
             List<Object> a = ch.get(k), b = o.ch.get(k);
             if (a.size() != b.size()) return false;

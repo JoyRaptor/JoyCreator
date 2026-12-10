@@ -22,6 +22,12 @@ public final class SpriteClock {
     public static final int OWN_SPEED = 0, PER_BEAT = 1, PER_KICK = 2, LOUDNESS = 3, HOLD = 4;
     /** A bigger step than this between two frames is a jump, not playing. */
     private static final double JUMP_SEC = 0.25;
+    /**
+     * DEBUG benches only (the V4 device check's control, SpriteSpeedBenchActivity): the clock as it was before
+     * 2026-11-13, frames ticked from the step since the last frame and beats counted as heard, so the check can be
+     * seen to fail. The app never sets it.
+     */
+    public static volatile boolean benchFaultOldTicks;
 
     private double travelled;
     private double lastTime = Double.NaN;
@@ -78,14 +84,19 @@ public final class SpriteClock {
         switch (mode) {
             case LOUDNESS: return Math.round(clamp01(level) * (n - 1));
             case HOLD: return Math.round(clamp01(pick) * (n - 1));
-            case PER_BEAT: return wrap(exactBeats >= 0 ? exactBeats : beats, n, bounce);
-            case PER_KICK: return wrap(exactKicks >= 0 ? exactKicks : kicks, n, bounce);
+            case PER_BEAT: return wrap(exactBeats >= 0 && !benchFaultOldTicks ? exactBeats : beats, n, bounce);
+            case PER_KICK: return wrap(exactKicks >= 0 && !benchFaultOldTicks ? exactKicks : kicks, n, bounce);
             default: return wrap((long) Math.floor(travelled), n, bounce);
         }
     }
 
     private void travel(double time, float fps, float speed) {
         double moved = time - lastTime;
+        if (benchFaultOldTicks) {   // the old clock: the step since the last frame, as StudioVis clamps it
+            travelled += (Double.isNaN(moved) ? 1.0 / 30 : Math.max(0, Math.min(0.1, moved))) * fps * speed;
+            lastTime = time;
+            return;
+        }
         if (Float.isNaN(steadySpeed)) travelled = time * fps * speed;
         else if (moved >= 0 && moved <= JUMP_SEC) travelled += moved * fps * speed;   // false on NaN
         else travelled = time * fps * steadySpeed;

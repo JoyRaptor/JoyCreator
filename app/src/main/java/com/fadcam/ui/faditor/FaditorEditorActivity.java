@@ -147,6 +147,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * to reach a timeline.
      */
     public static final String EXTRA_START_BLANK_AUDIO = "faditor_start_blank_audio";
+    /** Optional name for a project started from shared files (the debug door names its TEST projects with it). */
+    public static final String EXTRA_START_NAME = "faditor_start_name";
 
     /**
      * When true, open the project from its {@code project.json.bak} backup instead of
@@ -2572,8 +2574,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void startSharedProject(@NonNull List<Uri> shared) {
         // No undo step: these clips are the new project's starting state, as with initProject.
         initViews();
+        String startName = getIntent().getStringExtra(EXTRA_START_NAME);
         project = StudioLayerOrder.newProject(this, new ProjectStorage(this).uniqueName(
-                getString(R.string.studio_opt_untitled)));
+                startName != null && !startName.trim().isEmpty() ? startName.trim() : getString(R.string.studio_opt_untitled)));
         java.util.List<com.fadcam.joyfolder.studio.SharedStart.Kind> kinds = new ArrayList<>();
         long[] lengths = new long[shared.size()];
         for (int i = 0; i < shared.size(); i++) {

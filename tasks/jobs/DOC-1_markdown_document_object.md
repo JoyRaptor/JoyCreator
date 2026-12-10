@@ -1,6 +1,6 @@
 # DOC-1: One Markdown document object, everywhere (teleprompter, JoyBrush board, Studio object)
 
-**Milestone:** M1 (cross-wing; owner idea 12-10)  ·  **State:** 🟡 A0 engine landed (studiokit/markdoc); drawer, looks, Obsidian CSS and heading looks being ported onto it (TEXT-1)  ·  **Owner:** A0 cloud-jobs-land; A1, E1, E2 TEXT-1  ·  **Checked:** 2026-12-10 against `18002da90` (and `origin/claude/capture-rebuild` at `48ef9639e`)
+**Milestone:** M1 (cross-wing; owner idea 12-10)  ·  **State:** 🟡 core landed d8d78f4d9: A0 engine (studiokit/markdoc), A1 drawer + strips, E1 five looks + Obsidian theme files, E2 TextLab heading looks; emulator DocDrawerTest 2/2 (strips = direct, 0 px, all five looks); Note 9 check 78 queued; hosts not built  ·  **Owner:** A0 cloud-jobs-land; A1, E1, E2 TEXT-1  ·  **Checked:** 2026-12-10 against `18002da90` (and `origin/claude/capture-rebuild` at `48ef9639e`)
 
 ## Why it matters (for the user)
 Write words once as a plain `.md` or `.txt` file and use them anywhere in Joy Creator: read them off the screen

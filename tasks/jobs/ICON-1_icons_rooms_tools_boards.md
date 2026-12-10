@@ -175,4 +175,12 @@ Claude's in `icons`), and [icons-build/preview.html](../design/icons-build/previ
   and a drawing card). Phone look owed.
 - Still owed: the floor fan and Settings rows that name a room, Library "Open in Studio" actions, `ic_room_capture_audio`
   (no audio-only Capture door yet), `ic_brush_settings` / `ic_tool_tools` in JoyBrush (JoyBrush lane).
+- **Note 9 look, lobby (12-10, phone-sweep queue 263, debug 13eed4f8a): PASS by the room-sweep worker.** The lobby's New row
+  (Recording, Project, Drawing, Music viz, Character, Import) wears the ICON-1 room art, crisp and punched out of each
+  coloured slant, no crash; picture `C:\Temp\phone-queue\results\263-lobby-room-icons\01_lobby.png` (not in git).
+- **Note 9 look, ICON-a (12-10, phone-sweep queue 272, debug 13eed4f8a): PASS by the room-sweep worker.** The search
+  palette (swipe down) lists Studio, Capture, Joy Brush, Sprite Lab, Avatar, Viz Lab, TextLab each with its room art; the
+  Library's chips (Projects, Drawings, Sprite sheets, Avatars) wear the room art, cut out on the chosen Drawings chip.
+  Every drawing there had its own picture, so a picture-less card was seen only on the emulator (run 48647658132).
+  Pictures under `C:\Temp\phone-queue\results\272-lobby-palette-library-chips\` (owner media: not in git).
 

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 701 points**
+**Total open: 702 points**
 
 | Wing | Points |
 |---|---|
@@ -33,11 +33,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 38 |
 | App-wide UI | 53 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 112 |
-| **Total** | **701** |
+| Wave 1 (owner picks, after the current list) | 127 |
+| **Total** | **702** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 622.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 623.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -331,7 +331,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (126)
+## Wave 1 (127)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -389,6 +389,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. Left: a check with a live model. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
 | W1-P067 | Joybot: Buttons to open other AI apps. Built (chat AI apps list: every service pickable by hand, add your own; Joybot open_ai_app proven on the emulator). Left: a phone look at the AI apps list. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P067 | worker |
 | W1-P086 | Library & files: look pictures travel (built 12-09): seen on a real phone after a reinstall, the look's sprite pictures back from the folder | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P086 | worker |
+| W1-P056 | Avatar: old avatars come with their poses and pins (built 12-10: classic pose cells become stances with buttons, resting pins become bend pins, project characters in the room's Menu; RoomDoorTest), cloud-built; phone look owed: open a classic character with poses, press each stance | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P056 | worker |
 
 ## Deferred (not counted)
 
@@ -525,4 +526,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 12-09 jb-tools: -16 SEL-f, SEL-g, SEL-h, JBR-e, L4a, FILL proven (Note 9 queue 72 all PASS; L4a host)
 - 2026-12-10 STU-5c D9 (a split of a sped clip keeps its length, SplitPointTest) and D11 (saved clip end held to its film on load, as the export does): 3 -> 1 (E5 left). STU-4b audit fixes 6-8 built: 3 -> 1 (Note 9 look). STU-2 code was already done: 2 -> 1 (Note 9 check queued). Cloud Studio 228/0: -5
 - 2026-12-10 Echo and Reverb sound effect cards engine landed (56d5d04dd: per-clip ordered stack on audio and video clips, preview + export, AudioFxCardsTest 50/50, cloud 227/0; no UI until the audio drawer pick): W1-P020 5 -> 4
+<<<<<<< HEAD
 - 2026-12-10 JB paint engine (3): W1-P033 Palette roller and four Unibrush pens (Note 9 queue 107): -2; P034 oil picks up the colour underneath and P035 keeps its water landed in the engine (queue 107); new row W1-P034-35 for their screen controls: +2
+=======
+- 2026-12-10 P056 old avatars keep poses and pins, project characters in the Avatar Menu: built and cloud-built, phone look owed: +1 (W1-P056). Totals re-added by script.
+>>>>>>> 02c00a43e (P056 done in the ideas list; POINTS W1-P056 (+1, phone look owed); totals re-added by script (the file's two totals disagreed: 685 vs 698, now 702))

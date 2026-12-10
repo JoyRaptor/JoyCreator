@@ -541,7 +541,8 @@
   "title": "Bring old avatars into the new room",
   "detail": "Open characters made in the old Avatar screen in the new Avatar Studio. Partly built already (cloud job 23, 12-03): a classic character is copied once into the Joy Creator folder as a character file (resting picture per part, back first) and the classic one is never touched. What a pick would still add: carry the poses and pins over, and list project characters in the room's Menu.",
   "size": 3,
-  "source": "tasks/avatar/AVA_PORT_MAP.md (a later job)"
+  "source": "tasks/avatar/AVA_PORT_MAP.md (a later job)",
+  "status": "done"
  },
  {
   "id": "P057",

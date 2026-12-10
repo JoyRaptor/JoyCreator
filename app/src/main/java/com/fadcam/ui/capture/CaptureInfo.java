@@ -60,9 +60,14 @@ final class CaptureInfo {
             if (body != null) w.setTypeface(body, Typeface.BOLD);
             w.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             w.setTextColor(ink);
-            w.setSingleLine(true);
+            // Narrow phones cut "Back · FHD 30" and "1h 34m left" to "Back ·…" (phone sweep 260): the words shrink to
+            // 10 sp and may take a second line before anything is cut.
+            w.setMaxLines(2);
             w.setEllipsize(TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            w.setGravity(Gravity.CENTER_VERTICAL);
+            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(w, 10, 13, 1,
+                    TypedValue.COMPLEX_UNIT_SP);
+            LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
             wl.setMarginStart(dp(c, 8));
             card.addView(w, wl);
 

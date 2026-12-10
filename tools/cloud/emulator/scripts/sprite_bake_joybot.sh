@@ -100,4 +100,7 @@ print(("PASS" if g[:6] == b"GIF89a" else "FAIL") + " the GIF kept in the Library
 PY
 shot end
 adb logcat -d -t 300 | grep -E "FATAL|AndroidRuntime" | head -20
-grep -c '^FAIL' "$OUT/result.txt" >/dev/null && echo "SPRITE_BAKE_JOYBOT: $(grep -c '^PASS' "$OUT/result.txt") passed, $(grep -c '^FAIL' "$OUT/result.txt") failed"
+# grep -c exits 1 when it counts nothing, so the tally never decides the exit: the fail count does
+fails=$(grep -c '^FAIL' "$OUT/result.txt" || true)
+echo "SPRITE_BAKE_JOYBOT: $(grep -c '^PASS' "$OUT/result.txt" || true) passed, $fails failed"
+[ "$fails" = "0" ]

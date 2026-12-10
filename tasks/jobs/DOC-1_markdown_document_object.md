@@ -137,6 +137,7 @@ a webcam on the other, a screen recording, then cropping the text out afterwards
 parallel lanes; E after D1. B waits for `claude/capture-rebuild` to land (do not build on the classic HomeFragment).
 
 ## Owner picks needed
+Options page (12-10, true-size phone pictures, one letter per question, copy-picks line): [DOC-1-document-options.html](../design/DOC-1-document-options.html). Row C takes 3-4 looks.
 1. **Speed scrubber position:** right edge (thumb side) or left; full height or a short strip.
 2. **Prompter shape:** a short column under the lens, the top ticker, or both available with one switch (default?).
 3. **Default looks:** which 3-4 document looks ship (e.g. Clean dark, Paper, Big prompter, Obsidian-like).

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 697 points**
+**Total open: 703 points**
 
 | Wing | Points |
 |---|---|
@@ -29,12 +29,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 54 |
 | Joybot | 57 |
 | Lobby/first-run | 21 |
-| FadCam freedom | 71 |
+| FadCam freedom | 77 |
 | Library/files/safety | 32 |
 | App-wide UI | 66 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 100 |
-| **Total** | **697** |
+| **Total** | **703** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 613.
@@ -259,7 +259,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (71)
+## FadCam freedom (77)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -272,7 +272,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
 | FLD-a | Note 9: motion-started take, Detect / loud marks, front and back as two files | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-c | On sound learns the room (built 12-09, 27/27 host checks): Note 9 check that it pauses in a quiet room and starts on talk | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| FLD-d | Story Board: design page and build. **12-10 (front door + files):** the parts that need no picks are built (board data + store, Pin to Story Board from the Library, pin mark; emulator 10/10). Left: the owner's picks, then the board screen, tags and notes UI, Send to Studio, the Detect door (free1-screens) | 6 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-d | Story Board: build to the owner's picks (locked 12-10: L1 A3 B2 C2 D2 E2 F2 G2 H3-inverted I3 J2). Built: board data + store, Pin to Story Board from the Library, pin mark (emulator 10/10, Note 9 queue 242). Left: the board screen (board + numbered story strip, drag order, your own tags, note cards, Send the board, both doors, a board per story) | 6 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-d1 | Story Board look: the pinboard (tape, binder clip, torn paper) is the default, kept tidy and legible (numbers, tags, pins readable on the paper colour); house cards are the alternative in Joybot's settings (owner, H3 inverted) | 3 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-d2 | Story Board top bar: the ⋮ goes; Joybot rightmost opens his chat with the old ⋮ actions as buttons plus an offer to explain anything; Send to Studio (the Studio-with-arrow icon: send, or export from there) to his left; Search left of that (owner 12-10) | 3 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-e | Multi-camera (a remote phone as a second camera): design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | REM-fleet | Remote fleet view (owner 12-10, REB-REMOTE): several phones beside the one ring on the Remote screen (extra units pop up beside it, 2, 3, 4), each with its own battery/storage/memory arcs and camera row. NEW work, not built; shares the design with FLD-e (a remote phone as a second camera) | 5 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FLD-e](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | REM-overlay | Screen-recorder floating helper overlay (fadrec `FloatingControlsService` and its bubble) in the new style: camera-icons row for its webcam bubble and the shared record button (owner 12-10, REB-REMOTE) | 3 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
@@ -603,3 +605,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 BOT4-f built (Joybot's Avatar room tools: avatar_characters, avatar_open, avatar_pose, avatar_mic; AvatarJoybotReachTest 18/0, fault reach caught; JoybotReachTest 33): 5 -> 1 (owner's real voice). P053: the ease picker never closed after a pick (dismiss posted on a rebuilt row), fixed; no point change.
 - 2026-12-10 FR1-r owner answered the REB-REMOTE keep/cut questions (picks on the card: mixed, A1 B1 C2 D2 E1 F2 G2 H2 I1 J2 K1): -1; REM-fleet (fleet view, links FLD-e): +5; REM-overlay (floating helper overlay in the new style): +3
 - 2026-12-10 Avatar decisions from the owner (AVA-i door C + path B, AVA-j keys B + looks A, AVA-s centred card with picture chips): AVA-i2 starter bodies and faces added (+3), AVA-s 1 -> 2 (picture chips, +1); no owner rows for these were on the list.
+- 2026-12-10 FLD-d owner picks locked on FOLD-1 (L1 A3 B2 C2 D2 E2 F2 G2 H3-inverted I3 J2; there was no separate owner row, FLD-d's text updated); FLD-d1 pinboard look as default (+3) and FLD-d2 top bar Joybot / Send to Studio / Search (+3): +6

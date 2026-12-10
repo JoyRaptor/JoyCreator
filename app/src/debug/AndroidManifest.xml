@@ -3,6 +3,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <application>
+        <!-- Room sweep (tools/queue-room-sweep.ps1): open any room over adb on a real phone, where the rooms are not
+             exported: adb shell am start -W -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio -->
+        <activity
+            android:name="com.fadcam.ui.RoomDoorActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- TAB-1 K7b: Joybot's writes without a model, a room staying in front (emulator scripts joybot_beside_*);
              adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.ai.joybot.JoybotWriteProbe -e do seed|sheetname|tool -->
         <receiver

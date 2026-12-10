@@ -51,11 +51,13 @@ final class VisualizerActions {
                         + " joy_laser_grid, joy_neon_stack, joy_pulse_ring, joy_retro_grid, joy_soft_glow,"
                         + " joy_velvet_pulse, line_glow, mirror_pulse, neon_bars, spectrum_mirror, spectrum_neon,"
                         + " sunset_spectrum. Mirrored bars: mirror_pulse or fire_mirror. Sizes are fractions of the"
-                        + " frame. Give at (a time) when the visualizer has keyframes.")
+                        + " frame. Give at (a time) when the visualizer has keyframes. vislabLook draws it with a look"
+                        + " made in VisLab instead (by name; \"classic\" goes back).")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
                 .where("Studio › double-tap a visualizer › Style")
                 .id("id", "visualizer", true, "Which visualizer: its id from the project")
                 .text("style", false, "The look, by id from the list (or its name)")
+                .text("vislabLook", false, "A VisLab look (made in VisLab; vislab_looks lists them) by name or id, drawn as this visualizer; \"classic\" goes back to the styles above")
                 .param("colors", Type.STRING_LIST, false,
                         "One colour (#RRGGBB) for solid, two (top, bottom) for a gradient, an empty list for"
                                 + " the look's own colours")
@@ -90,6 +92,10 @@ final class VisualizerActions {
 
         // Check everything first, so a bad value changes nothing.
         WaveformStyle look = a.has("style") ? look(ctx, a.str("style")) : null;
+        String[] vis = a.has("vislabLook") ? visLook(ctx, a.str("vislabLook")) : null;   // {id or null, name}
+        if (vis != null && wf.getVisKeys().hasLookKeys() && !a.has("at")) {
+            throw new ActionError("This visualizer changes VisLab look over time. Say the moment (at, in milliseconds on the timeline) for the change.");
+        }
         List<String> colours = null;
         if (a.has("colors")) {
             colours = new ArrayList<>();
@@ -121,6 +127,17 @@ final class VisualizerActions {
             wf.setStyleId(look.id);
             wf.setCustomStyleJson(null);
             said.add("uses the look \"" + look.displayName + "\"");
+        }
+        if (vis != null) {
+            // Editor: the VisLab tab's look chip (VisLabStyleTab.pick): a key at the moment when the look is keyed, else the look.
+            com.fadcam.ui.faditor.model.VisLabKeys k = wf.getVisKeys();
+            if (k.hasLookKeys()) {
+                long local = Math.max(0L, a.whole("at") - wf.getStartMs());
+                k.lookKeys().put(local, vis[0] == null ? com.fadcam.ui.faditor.model.VisLabKeys.CLASSIC : vis[0]);
+            } else {
+                wf.setVisLook(vis[0]);
+            }
+            said.add(vis[0] == null ? "draws with its classic style" : "is drawn by the VisLab look \"" + vis[1] + "\"");
         }
         if (colours != null) {
             // Editor: swatch click. A solid colour clears the gradient, a gradient clears the solid.
@@ -268,6 +285,28 @@ final class VisualizerActions {
      * A look by id or name: the built-in presets plus any saved in the project's pinned folder, the
      * same list the drawer's Style carousel shows.
      */
+    @NonNull
+    private static String[] visLook(@NonNull StudioCtx ctx, @NonNull String ref) throws ActionError {
+        String r = ref.trim();
+        if (r.equalsIgnoreCase("classic") || r.equalsIgnoreCase("none")) return new String[]{null, "classic"};
+        com.fadcam.vislab.room.VisLabSession s = com.fadcam.vislab.room.VisLabSession.get(ctx.app);
+        if (!s.isLoaded()) throw new ActionError("VisLab's looks are still loading. Try again in a moment.");
+        List<String> ids = s.lookIds(), names = s.lookNames();
+        for (int i = 0; i < ids.size(); i++) if (ids.get(i).equals(r)) return new String[]{ids.get(i), names.get(i)};
+        String want = r.toLowerCase(Locale.ROOT);
+        List<Integer> part = new ArrayList<>();
+        for (int i = 0; i < names.size(); i++) {
+            String n = names.get(i).toLowerCase(Locale.ROOT);
+            if (n.equals(want)) return new String[]{ids.get(i), names.get(i)};
+            if (n.contains(want)) part.add(i);
+        }
+        if (part.size() == 1) return new String[]{ids.get(part.get(0)), names.get(part.get(0))};
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < names.size() && i < 40; i++) sb.append(i > 0 ? ", " : "").append(names.get(i));
+        throw new ActionError((part.isEmpty() ? "No VisLab look is called \"" + r + "\"" : part.size() + " VisLab looks match \"" + r + "\"")
+                + ". VisLab looks: " + sb + ".");
+    }
+
     @NonNull
     private static WaveformStyle look(@NonNull StudioCtx ctx, @NonNull String name) throws ActionError {
         List<WaveformStyle> all = new ArrayList<>(WaveformStyleIO.loadBuiltins(ctx.app));

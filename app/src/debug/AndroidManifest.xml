@@ -38,6 +38,20 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- VL-k: a VisLab pack element's turn-on test on the real GPU (sample, plus a too-heavy and a broken planted fault);
+             results: adb logcat -s PackElementBench -->
+        <activity
+            android:name="com.fadcam.vislab.packs.PackElementBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- VL-c / review V3: one video at 1x and 2x through VideoHeads vs the old single restarting reader (a made test
+             video in the app's files); results: adb logcat -s V3Bench -->
+        <activity
+            android:name="com.fadcam.vislab.room.VideoHeadsBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Joybot benchmark, live runs with the app's own saved key (tools/jvm-harness/joybot-bench, -\-phone) -->
         <activity
             android:name="com.fadcam.ui.faditor.ai.joybot.JoybotBenchActivity"

@@ -71,7 +71,8 @@ void main() {
     int id = gl_VertexID / 6, c = gl_VertexID % 6;
     vec2 corner = vec2((c == 1 || c == 2 || c == 4) ? 1.0 : -1.0, (c == 2 || c == 4 || c == 5) ? 1.0 : -1.0);
     int kind = int(uPKind.x + 0.5);
-    bool rooted = kind == 6 || kind == 7 || kind == 8;       // leaves, blossoms and rivets stay where they are
+    // leaves, blossoms, rivets, mushrooms, grass tufts and frost crystals stay where they are
+    bool rooted = kind >= 6 && kind <= 11;
     bool atFront = uPFront > 0.5;
     float fi = float(id) + uPKind.w * 131.0;
     vec4 r0 = hash41(fi * 1.37 + 0.5);
@@ -158,17 +159,22 @@ void main() {
         float len = uPLife.y * (0.45 + 1.1 * r0.z);
         P = e.xy + (bd * (corner.x * 0.5 + 0.5) + vec2(-bd.y, bd.x) * corner.y * 0.4) * len * alive;
     }
-    if (rooted) {
+    if (rooted && kind != 8) {
         // a LEAF or a BLOSSOM grows where it is rooted and stays: out from the outline, splayed to one
         // side, drooping a little, stirring in the air. It opens once the front has passed it.
-        float grow = atFront ? smoothstep(kind == 7 ? 0.08 : 0.0, kind == 7 ? 0.22 : 0.12, past) : 1.0;
+        // P045: a MUSHROOM (9) or a GRASS TUFT (10) stands up from its foot instead (mostly skyward, leaning a
+        // little toward the edge's outward side; grass sways); a FROST crystal (11) sits centred, any way round.
+        bool upright = kind == 9 || kind == 10, centred = kind == 7 || kind == 11;
+        float g0 = kind == 7 ? 0.08 : kind == 9 ? 0.14 : 0.0, g1 = kind == 7 ? 0.22 : kind == 9 ? 0.3 : kind == 11 ? 0.2 : 0.12;
+        float grow = atFront ? smoothstep(g0, g1, past) : 1.0;
         vec2 out0 = (mode == 0 || mode == 3) ? e.zw : normalize(r.zw - 0.5 + vec2(1e-3, 0.0));
-        float flutter = sin(uTime * (1.1 + r0.x) + fi) * 0.09 * uPForce.y;
-        vec2 bd = normalize(rot((r.w - 0.5) * 2.4 + flutter) * out0 + vec2(1e-4, -0.3));
+        float flutter = sin(uTime * (1.1 + r0.x) + fi) * (kind == 10 ? 0.16 : kind == 9 ? 0.0 : 0.09) * uPForce.y;
+        vec2 bd = upright ? normalize(rot((r.w - 0.5) * 0.5 + flutter) * normalize(mix(out0, vec2(0.0, 1.0), 0.75)))
+                          : normalize(rot((r.w - 0.5) * (kind == 11 ? 6.28 : 2.4) + flutter) * out0 + vec2(1e-4, kind == 11 ? 0.0 : -0.3));
         vec2 by = vec2(-bd.y, bd.x);
         float len = max(uPLife.y * (0.5 + 1.0 * r0.z) * grow, 1e-4);
         vec2 cq = corner * 1.3;                                  // room round it for its shadow
-        P = born + (bd * (kind == 6 ? cq.x * 0.5 + 0.5 : cq.x * 0.5) + by * cq.y * 0.5) * len * alive * step(1e-3, grow);
+        P = born + (bd * (centred ? cq.x * 0.5 : cq.x * 0.5 + 0.5) + by * cq.y * 0.5) * len * alive * step(1e-3, grow);
         vec2 sh = vec2(0.011, -0.015) / len;                      // the shadow lies down and to the right
         vQ = cq; vAux = 2.0 * vec2(dot(sh, bd), dot(sh, by));
     }

@@ -54,6 +54,28 @@ public class ExportSettings {
     private String outputFileName = null;
 
     /**
+     * W1-P020 stems: which part of the mix this audio-only export keeps ({@code null} = the
+     * whole mix; see {@link com.fadcam.ui.faditor.export.StemPlan}) and the length every stem
+     * is padded to, so all stems line up. One-shot, set in the export process; never saved.
+     */
+    private transient String stemKey = null;
+    private transient long stemLengthMs = 0L;
+
+    /** The stem this export writes, or null for the normal mix. */
+    public String getStemKey() {
+        return stemKey;
+    }
+
+    public long getStemLengthMs() {
+        return stemLengthMs;
+    }
+
+    public void setStem(String key, long lengthMs) {
+        this.stemKey = key;
+        this.stemLengthMs = Math.max(0L, lengthMs);
+    }
+
+    /**
      * "5.1 surround sound" (W1-P019): the export writes 6-channel AAC (FL FR FC LFE BL BR)
      * instead of stereo. Off by default; the export falls back to stereo on a phone whose
      * AAC encoder cannot do six channels.

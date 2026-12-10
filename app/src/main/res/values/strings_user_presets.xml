@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P017: save a Studio drawer's settings as a preset and reuse them (PresetRow). -->
+<resources>
+    <string name="preset_row_label">Saved looks</string>
+    <string name="preset_row_save">＋ Save look</string>
+    <string name="preset_row_save_hint">Keep these settings as a look you can put on any other one</string>
+    <string name="preset_row_name_hint">Name this look</string>
+    <string name="preset_row_keep">Keep</string>
+    <string name="preset_row_saved">Saved “%1$s”</string>
+    <string name="preset_row_chip_desc">Put on the look “%1$s”. Hold to delete it.</string>
+    <string name="preset_row_delete_confirm">Delete the look “%1$s”?</string>
+    <string name="preset_row_cannot_read">Could not read the look “%1$s”</string>
+</resources>

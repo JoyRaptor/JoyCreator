@@ -104,5 +104,31 @@
       {"text": "Done, the late animation plays cells 6 to 9."}
     ],
     "expect": {"unchanged": true, "undoSteps": 0, "ok": false, "reply": {"mentions": ["nothing changed"]}}
+  },
+  {
+    "id": "sprite-animate-from-cell-words",
+    "title": "W1-P065: \"put Faces on the video smiling, then its mouth\": place_sprite with the cells' words (a name held twice, then the cells tagged mouth) makes and plays a new animation, one Undo",
+    "fixture": "studio-sprite",
+    "words": "put Faces on the video smiling for a moment, then moving its mouth",
+    "reference": [
+      {"calls": [{"name": "place_sprite", "args": {"sheet": "s-face", "animation": "smile x2, mouth"}}]},
+      {"text": "Faces is on the video: it holds the smile, then plays the mouth cell, saved as an animation you can reuse."}
+    ],
+    "expect": {"require": [{"path": "spriteSheets[s-face].presets[*].frames[*]", "count": 3},
+                           {"path": "spriteSheets[s-face].presets[*].name", "eq": "smile x2, mouth"}],
+               "allow": ["spriteSheets[s-face].presets.**", "timeline.**"],
+               "allowNew": ["spriteSheets[s-face].presets", "timeline.spriteOverlays", "timeline.layers.layers", "timeline.layers.trackDefs"],
+               "undoSteps": 1, "ok": true}
+  },
+  {
+    "id": "sprite-animate-unknown-word",
+    "title": "W1-P065: a word that names no animation and no cells (\"dance\") is refused, nothing changes",
+    "fixture": "studio-sprite",
+    "words": "put Faces on the video dancing",
+    "reference": [
+      {"calls": [{"name": "place_sprite", "args": {"sheet": "s-face", "animation": "dance"}}]},
+      {"text": "Faces has no dance; nothing changed."}
+    ],
+    "expect": {"unchanged": true, "undoSteps": 0, "reply": {"mentions": ["nothing changed"]}}
   }
 ]

@@ -165,6 +165,44 @@ public class TakeRecorderTest {
         for (int f = 0; f < (int) ((TakeRecorder.MAX_SECONDS + 1) / DT); f++) late.step(DT, live(0, 1.0, "Aa"), NAMES, owners("head"));
         ok(!late.recording(), "a pass still ends by itself after the longest take");
 
+        // W1-P004: a slow phone (frames of 70 ms, over two take frames) re-recording the head inside an old take must
+        // leave none of the OLD head between the pass's first and last frame (a skipped index kept the old pose: a pop)
+        TakeRecorder slow = new TakeRecorder();
+        Take old = new Take();
+        old.n = 300;
+        java.util.List<Object> oldTurn = new java.util.ArrayList<>();
+        for (int k = 0; k < 300; k++) oldTurn.add(-9.0);
+        old.ch.put("turnX", oldTurn);
+        slow.setTake(old);
+        slow.record();
+        slow.scrubTo(2.0);
+        for (int f = 0; f < 40; f++) slow.step(0.07, live(1.0 + f * 0.01, 1.0, "Aa"), NAMES, owners("head"));
+        int pFirst = 60, pLast = (int) Math.floor((2.0 + 39 * 0.07) * 30);
+        int oldLeft = 0;
+        for (int k = pFirst; k <= pLast; k++) if (lane(slow.take(), "turnX", k) == -9.0) oldLeft++;
+        ok(oldLeft == 0, "a slow-frame overdub leaves no old frames inside the pass (" + oldLeft + " left)");
+        double mid = lane(slow.take(), "turnX", pFirst + 1);
+        ok(mid > 1.0 && mid < 1.02, "a skipped frame is blended between its neighbours (" + mid + ")");
+        ok(lane(slow.take(), "turnX", pFirst - 1) == -9.0 && lane(slow.take(), "turnX", pLast + 10) == -9.0,
+                "the old take outside the pass is untouched");
+
+        // W1-P004: a pass that follows the picture's clock: the video started 300 ms late, the take still lines up
+        TakeRecorder fc = new TakeRecorder();
+        fc.record();
+        for (int f = 0; f < 10; f++) {          // 10 frames while the video is still loading: the playhead holds at 1.0 s
+            fc.followClock(1.0);
+            fc.step(DT, live(5.0, 1.0, "Aa"), NAMES, owners("head"));
+        }
+        for (int f = 0; f < 30; f++) {          // then it plays
+            fc.followClock(1.0 + f / 30.0);
+            fc.step(DT, live(6.0 + f, 1.0, "Aa"), NAMES, owners("head"));
+        }
+        ok(lane(fc.take(), "turnX", 30 + 15) == 21.0, "a gesture made 0.5 s into the picture is stored 0.5 s in, after a slow start ("
+                + lane(fc.take(), "turnX", 45) + ")");
+        TakeRecorder idle = new TakeRecorder();
+        idle.followClock(9.0);
+        ok(idle.clock() == 0, "followClock does nothing when not recording");
+
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);
     }

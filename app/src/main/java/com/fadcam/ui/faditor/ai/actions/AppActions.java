@@ -50,6 +50,7 @@ public final class AppActions {
         add(r, "joybot", JoybotActions::register);
         add(r, "pictures", PictureActions::register);
         add(r, "help", HelpActions::register);
+        add(r, "files", FileActions::register);
         return r;
     }
 

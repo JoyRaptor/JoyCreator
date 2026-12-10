@@ -360,7 +360,10 @@ public class AvatarFirstRunDoorTest {
     private static boolean picIn(View v) {
         if (v instanceof android.widget.ImageView) {
             android.graphics.drawable.Drawable d = ((android.widget.ImageView) v).getDrawable();
-            if (d != null && d.getIntrinsicWidth() > 0 && v.getWidth() > 0) return true;
+            if (d instanceof android.graphics.drawable.BitmapDrawable && v.getWidth() > 0) {
+                android.graphics.Bitmap bm = ((android.graphics.drawable.BitmapDrawable) d).getBitmap();
+                if (bm != null && FirstRunDoor.opaque(bm) > bm.getWidth() * bm.getHeight() / 20) return true;   // (something drawn, not a see-through square)
+            }
         }
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (picIn(((ViewGroup) v).getChildAt(i))) return true;
         return false;

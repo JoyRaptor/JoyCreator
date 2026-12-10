@@ -272,10 +272,20 @@ public final class FirstRunDoor {
                 Log.w(TAG, "first-run door: no little Topps", e);
             }
             if (b == null) Log.w(TAG, "first-run door: the little Topps drew nothing");
+            else Log.i(TAG, "first-run door: the little Topps is " + b.getWidth() + "x" + b.getHeight() + ", " + opaque(b) + " pixels showing");
             final Bitmap fb = b;
             if (fb != null) pic.post(() -> pic.setImageBitmap(fb));
         });
         return pic;
+    }
+
+    /** How many pixels of {@code b} show at all (a picture that drew nothing is all see-through). */
+    public static int opaque(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight(), n = 0;
+        int[] px = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        for (int p : px) if ((p >>> 24) > 16) n++;
+        return n;
     }
 
     static TextView ligature(Context c, String name, float sp, int colour) {

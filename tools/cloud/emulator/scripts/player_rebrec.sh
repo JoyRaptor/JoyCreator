@@ -10,13 +10,14 @@ count() { dump "$1" >/dev/null 2>&1; python3 "$HERE_LIB/uia.py" count /tmp/ui.xm
 has() { [ "$(count "$1" "$2")" != "0" ]; }
 for p in POST_NOTIFICATIONS READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done
 
-# A 60 s test recording (long enough that reopening lands mid-video) (a screen recording of the lobby), filed where the app's own recordings live.
+# A 30 s test recording (paused before Back, so reopening lands mid-video) (a screen recording of the lobby), filed where the app's own recordings live.
 through_intro
 settle 3
 REC="/sdcard/Android/data/$PKG/files/FadCam/Camera"
 NAME="FadCam_20261210_120000.mp4"
 adb shell mkdir -p "$REC"
-adb shell screenrecord --time-limit 60 /sdcard/rebrec_take.mp4 >/dev/null 2>&1
+# adb calls are cut off at 40 s here (lib.sh), which left a 60 s recording broken: record 30 s inside the limit.
+ADB_TIMEOUT=50 adb shell screenrecord --time-limit 30 /sdcard/rebrec_take.mp4 >/dev/null 2>&1
 adb shell cp /sdcard/rebrec_take.mp4 "$REC/$NAME"
 # Files made by the shell belong to the shell: hand this one to the app (a file it cannot read failed run 48517290458).
 APPUID=$(adb shell pm list packages -U "$PKG" | grep -o 'uid:[0-9]*' | head -1 | cut -d: -f2)
@@ -69,6 +70,10 @@ swipe $((WD / 4)) $((HT / 2)) $((WD * 3 / 4)) $((HT / 2)) 600; settle 2
 adb logcat -d -s PlayerHolder:* | tail -4
 shot player_seek
 say "LOOK sideways slide: compare player_tapped.png and player_seek.png time labels (media_session before: ${before:-n/a})"
+# Pause now, so the place is mid-video when Back is pressed later (the video is only 30 s).
+tap_text "=Pause" >/dev/null 2>&1 || { tap $((WD / 2)) $((HT / 2)); settle 1; tap_text "=Pause" >/dev/null 2>&1; }
+settle 2
+has player_paused "=Play" && say "PASS the big button pauses" || say "LOOK could not confirm the pause (player_paused.png)"
 
 # Joybot: his chat with the player's buttons. If the screen dump fails, his place: 40 dp in, 108 dp up from the bottom.
 DEN=$(adb shell wm density | grep -o '[0-9]*' | tail -1); DEN=${DEN:-420}

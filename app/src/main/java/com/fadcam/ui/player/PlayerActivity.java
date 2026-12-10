@@ -49,6 +49,8 @@ import com.fadcam.ui.library.LibraryItem;
 public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Host, RoomChat.Room {
 
     private static final String TAG = "PlayerActivity";
+    /** The player screen that holds the shared player now; a closing older one must leave it alone. */
+    @androidx.annotation.Nullable private static PlayerActivity holder;
     /** The Library's resume marks listen for this (the same broadcast the classic player sends). */
     static final String ACTION_POSITION = "com.fadcam.ACTION_PLAYBACK_POSITION_UPDATED";
     private static final long START_OVER_MS = 5_000L;
@@ -91,6 +93,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
         @Override public void onPlaybackStateChanged(int state) {
             if (state == Player.STATE_ENDED) {
+                FLog.i(TAG, "reached the end: remembers the top");
                 savePosition(0L);
                 showControls(false);
             }
@@ -167,6 +170,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         wireButtons();
         findViewById(R.id.player_touch).setOnTouchListener(new PlayerTouch(this, this));
 
+        holder = this;
         player = PlayerHolder.getInstance().getOrCreate(this);
         picture.setPlayer(player);
         player.addListener(listen);
@@ -177,12 +181,14 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
         long at = getIntent().getLongExtra(com.fadcam.forensics.ui.ForensicsEventsFragment.EXTRA_OPEN_AT_MS, -1L);
         if (at < 0) {
-            at = PlayerRule.resumeAt(prefs.getSavedPlaybackPositionMsWithFilenameFallback(uri.toString(), item.fileName),
-                    item.durationMs);
+            long saved = prefs.getSavedPlaybackPositionMsWithFilenameFallback(uri.toString(), item.fileName);
+            at = PlayerRule.resumeAt(saved, item.durationMs);
+            FLog.i(TAG, "remembered place " + saved + " ms of " + item.durationMs + " ms: opens at " + at + " ms");
             if (at > 0) {                                     // owner's pick I1: carry on, with a way back
                 startOver.setVisibility(View.VISIBLE);
                 startOver.setAlpha(1f);
                 main.postDelayed(hideStartOver, START_OVER_MS);
+                FLog.i(TAG, "carries on at " + at + " ms, with Start over");
             }
         }
         if (at > 0) PlayerHolder.getInstance().seekToPosition(at);
@@ -327,6 +333,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     @Override public void skip(boolean forward) {
         if (player == null) return;
         long to = PlayerRule.skip(player.getCurrentPosition(), forward, prefs.getPlayerSeekSeconds(), duration());
+        FLog.i(TAG, "skip " + (forward ? "forward" : "back") + " from " + player.getCurrentPosition() + " to " + to
+                + " ms (length " + duration() + " ms)");
         PlayerHolder.getInstance().seekToPosition(to);
         say((forward ? "+" : "−") + Math.max(1, prefs.getPlayerSeekSeconds()) + " s");
         savePosition(to);
@@ -514,6 +522,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         main.removeCallbacks(saver);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (player != null) {
+            FLog.i(TAG, "leaving at " + player.getCurrentPosition() + " ms (playing " + player.isPlaying() + ")");
             savePosition(player.getCurrentPosition());
             if (!video.handOffToScreenOff() && !chat.isOpen()) player.pause();
         }
@@ -524,11 +533,17 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         PlayerHands.detach(video);
         if (chat != null) chat.onDestroy();
         main.removeCallbacksAndMessages(null);
-        if (video != null) video.closing();
-        if (player != null) {
-            savePosition(player.getCurrentPosition());
-            player.removeListener(listen);
-            if (!video.playsWithScreenOff() || isFinishing()) player.pause();
+        boolean mine = holder == this;
+        if (mine) holder = null;
+        if (player != null) player.removeListener(listen);
+        // A video reopened quickly gets a new player screen before this one is gone; both share one player, so only
+        // the screen holding it may pause it or stop the screen-off service (it paused the new one, run 48632140822).
+        if (mine) {
+            if (video != null) video.closing();
+            if (player != null) {
+                savePosition(player.getCurrentPosition());
+                if (!video.playsWithScreenOff() || isFinishing()) player.pause();
+            }
         }
         if (wave != null) wave.cleanup();
         super.onDestroy();

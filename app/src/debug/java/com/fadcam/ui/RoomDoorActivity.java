@@ -62,6 +62,9 @@ public final class RoomDoorActivity extends Activity {
             case "library": cls = "com.fadcam.MainActivity"; action = com.fadcam.Constants.ACTION_SHOW_RECORDS; break;
             case "joybrush": cls = "cc.joycreator.joybrush.android.JoyBrushActivity"; break;
             case "studio": cls = "com.fadcam.ui.faditor.FaditorEditorActivity"; break;
+            // "studio-new": a fresh blank project the door makes itself, named "TEST <name extra>" (default "TEST door"), so a
+            // check never has to touch anyone else's project. Opens it in Studio.
+            case "studio-new": cls = "com.fadcam.ui.faditor.FaditorEditorActivity"; break;
             case "vislab": cls = "com.fadcam.vislab.room.VisLabActivity"; break;
             case "textlab": cls = "cc.joycreator.textlab.TextLabActivity"; break;
             case "avatar": cls = "cc.joycreator.avatar.AvatarRoomActivity"; break;
@@ -80,6 +83,27 @@ public final class RoomDoorActivity extends Activity {
         if (action != null) i.setAction(action);
         if ("library-new".equals(room)) i.putExtra("open_overlay", "library");
         if ("capture".equals(room)) i.putExtra("navigate_to_tab", 0);
+        if ("studio-new".equals(room)) {
+            String nm = getIntent() != null ? getIntent().getStringExtra("name") : null;
+            com.fadcam.ui.faditor.project.ProjectStorage st = new com.fadcam.ui.faditor.project.ProjectStorage(this);
+            com.fadcam.ui.faditor.model.FaditorProject p = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder
+                    .newProject(this, st.uniqueName("TEST " + (nm == null || nm.trim().isEmpty() ? "door" : nm.trim())));
+            String audio = getIntent() != null ? getIntent().getStringExtra("audio") : null;
+            String video = getIntent() != null ? getIntent().getStringExtra("video") : null;
+            if (audio != null || video != null) {
+                // --es audio / --es video <abs path, or several separated by commas, to files the app can read (e.g. under its own
+                // Android/data folder)>: start the project from those shared files (no picker; videos on the strip, sounds on the
+                // sound lane, in the order given), named "TEST <name>".
+                java.util.ArrayList<android.net.Uri> sh = new java.util.ArrayList<>();
+                for (String list : new String[] {video, audio}) {
+                    if (list == null) continue;
+                    for (String path : list.split(",")) { if (!path.trim().isEmpty()) sh.add(android.net.Uri.fromFile(new java.io.File(path.trim()))); }
+                }
+                i.putParcelableArrayListExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_SHARED, sh);
+                i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_NAME, "TEST " + (nm == null || nm.trim().isEmpty() ? "door" : nm.trim()));
+            } else if (st.save(p)) i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
+            else { Log.w(TAG, "could not save the new TEST project"); return null; }
+        }
         if ("studio".equals(room)) {
             // The editor needs a project (without one it closes back to the lobby): the one changed last, if any.
             // With --ez test_only true (the tablet: TEST projects only) only a project named TEST... counts, and

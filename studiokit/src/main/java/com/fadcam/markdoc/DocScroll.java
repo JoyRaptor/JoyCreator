@@ -1,5 +1,6 @@
 package com.fadcam.markdoc;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -75,5 +76,42 @@ public final class DocScroll {
         int to = from;
         while (to < d.lines.size() && d.lines.get(to).y < y + viewH) to++;
         return new int[]{from, to};
+    }
+
+    /** One row of Studio's Outline tab: a heading's title and level, the scroll that puts it at the top, and that as 0..1. */
+    public static final class OutlineEntry {
+        public final String title;
+        public final int level;
+        public final float scroll, progress;
+
+        OutlineEntry(String title, int level, float scroll, float progress) {
+            this.title = title;
+            this.level = level;
+            this.scroll = scroll;
+            this.progress = progress;
+        }
+    }
+
+    /** Every heading in order, for the Outline tab (owner, 12-10); a tap scrolls to {@code scroll}, a key stores {@code progress}. */
+    public static List<OutlineEntry> outline(DocLayout d, float viewH) {
+        List<OutlineEntry> out = new ArrayList<>();
+        for (int i = 0; i < d.headings.size(); i++) {
+            float s = toHeading(d, viewH, i);
+            out.add(new OutlineEntry(d.headings.get(i).text, d.headings.get(i).level, s, progress(d, viewH, s)));
+        }
+        return out;
+    }
+
+    /**
+     * The prompter's speed scrubber: {@code offset} from the strip's centre (px, down positive) over {@code halfRange} gives a
+     * speed in px a second, signed, with a dead zone round the centre and a squared ramp so small pushes stay slow.
+     */
+    public static float speedFromScrubber(float offset, float halfRange, float maxPxPerSec, float deadZone) {
+        if (halfRange <= 0f) return 0f;
+        float t = Math.max(-1f, Math.min(1f, offset / halfRange));
+        float a = Math.abs(t);
+        if (a <= deadZone) return 0f;
+        float k = (a - deadZone) / (1f - deadZone);
+        return Math.signum(t) * k * k * maxPxPerSec;
     }
 }

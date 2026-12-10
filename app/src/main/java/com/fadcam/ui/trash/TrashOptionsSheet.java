@@ -12,8 +12,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 /**
  * The options button's sheet: Select all, the Trash rule, Empty trash (careful amber; it asks
- * first), and, quiet at the bottom, the classic Trash screen, kept whole and one tap away until this
- * one is better in every way. Also the rule's own picker.
+ * first), and, quiet at the bottom, the classic Trash screen and the switch back to the old Trash code
+ * (both kept until the Note 9 pass is on record and the owner has seen it). Also the rule's own picker.
  */
 final class TrashOptionsSheet {
 

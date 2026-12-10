@@ -55,11 +55,19 @@ public class AvatarSceneExportTest {
             assertNotNull("the director's chair button", chair);
             Emu.tap(chair);
             Emu.sleep(600);
+            shot(out, "0a-chair-open");                        // (each setup step pictured: a failure here shows what was on screen)
             Emu.tap(byText(root, "Scene"));
             Emu.sleep(1200);
+            shot(out, "0b-scene-chip");
             Emu.tap(byDesc(root, "Make a new scene on a set"));
             Emu.sleep(900);
-            assertTrue("Night", click("Night"));
+            shot(out, "0c-the-sets");
+            boolean night = false;
+            for (int k = 0; k < 10 && !night; k++) {
+                night = click("Night");
+                if (!night) Emu.sleep(300);
+            }
+            assertTrue("Night (the sets' card row: see 0c-the-sets.png)", night);
             Emu.sleep(2500);
             Emu.tap(byText(root, "Arrange"));
             Emu.sleep(1000);

@@ -45,7 +45,7 @@ wait_done() {
     done
     return 1
 }
-new_files() { adb shell "find /sdcard -newer /sdcard/p019_marker -type f \( -name '*.mp4' -o -name '*.m4a' \) 2>/dev/null" | tr -d '\r'; }
+new_files() { adb shell "find /sdcard/ -newer /sdcard/p019_marker -type f \( -name '*.mp4' -o -name '*.m4a' \) 2>/dev/null" | tr -d '\r'; }
 
 # 1. 5.1 export
 adb shell touch /sdcard/p019_marker; sleep 1
@@ -93,7 +93,9 @@ else
         shot stems_done
         files=$(new_files); echo "stem files:"; echo "$files"
         n=$(echo "$files" | grep -c . )
-        for f in $files; do
+        # names have spaces ("Untitled audio - Lane 1.m4a"): one per line, never word-split
+        echo "$files" | while IFS= read -r f; do
+            [ -n "$f" ] || continue
             adb pull "$f" "/tmp/$(basename "$f")" >/dev/null
             echo "  $(basename "$f"): $(ffprobe -v error -show_entries format=duration -of default=nw=1 "/tmp/$(basename "$f")" 2>&1)"
         done

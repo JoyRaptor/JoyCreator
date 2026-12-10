@@ -33,9 +33,22 @@ public class TemplateBenchActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        final String id = getIntent().getStringExtra("template");
-        final boolean open = getIntent().getBooleanExtra("open", true);
+        handle(getIntent());
+    }
+
+    /** A second call reaching this activity while it is still open (its own task, see the manifest) runs too. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handle(intent);
+    }
+
+    private void handle(Intent intent) {
+        final String id = intent.getStringExtra("template");
+        final boolean open = intent.getBooleanExtra("open", true);
         final Context app = getApplicationContext();
+        Log.i(TAG, "start template=" + id);
         new Thread(() -> {
             String made = null;
             try {
@@ -46,7 +59,10 @@ public class TemplateBenchActivity extends Activity {
             final String pid = made;
             runOnUiThread(() -> {
                 if (pid != null && open) {
+                    // Studio goes to the app's own task (this bench runs in a task of its own), so the bench's task
+                    // never ends up holding Studio and swallowing the next call.
                     startActivity(new Intent(this, FaditorEditorActivity.class)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, pid));
                 }
                 Log.i(TAG, "done template=" + id);

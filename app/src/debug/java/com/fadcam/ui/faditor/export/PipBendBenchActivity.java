@@ -199,9 +199,10 @@ public class PipBendBenchActivity extends Activity {
             return;
         }
         Log.i(TAG, "result export=ok ms=" + exportMs + " path=" + exportPath);
-        Bitmap exp = frameAt(app, exportPath, AT_MS);
+        File local = localCopyOfExport(app, exportPath, saved.getId());
+        Bitmap exp = local == null ? null : frameAt(app, local.getAbsolutePath(), AT_MS);
         if (exp == null) {
-            Log.w(TAG, "result export=noframe");
+            Log.w(TAG, "result export=noframe (read from " + local + ")");
             return;
         }
         int w = exp.getWidth(), h = exp.getHeight();
@@ -267,6 +268,50 @@ public class PipBendBenchActivity extends Activity {
         Log.i(TAG, "export started for " + project.getId());
     }
 
+    /**
+     * The exported file as a plain file this bench can read. The completed broadcast's "path" is a file path, a
+     * content URI (a picked folder), or, for the Joy Creator folder, only the file's NAME: ExportManager's
+     * {@code copyTempToJoyFolder} puts it in the folder {@code prepareDir(EXPORT, StudioMirror.folderPathOf(id))}
+     * picks and deletes the temporary file. The same lookup finds it; it is copied into the bench's cache.
+     */
+    @Nullable
+    private static File localCopyOfExport(@NonNull Context app, @NonNull String path, @NonNull String projectId) {
+        try {
+            File f = new File(path.startsWith("file://") ? Uri.parse(path).getPath() : path);
+            if (f.isAbsolute() && f.isFile()) {
+                Log.i(TAG, "export read as a file: " + f);
+                return f;
+            }
+            java.io.InputStream in;
+            if (path.startsWith("content://")) {
+                in = app.getContentResolver().openInputStream(Uri.parse(path));
+                Log.i(TAG, "export read through its content URI");
+            } else {
+                com.fadcam.joyfolder.JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(app);
+                if (jf == null) {
+                    Log.w(TAG, "export path is a bare name and the Joy Creator folder is out of reach: " + path);
+                    return null;
+                }
+                String workRel = com.fadcam.joyfolder.studio.StudioMirror.folderPathOf(app, projectId);
+                String dir = jf.prepareDir(com.fadcam.joyfolder.Placement.What.EXPORT, workRel, null, null);
+                String rel = com.fadcam.joyfolder.Placement.join(dir, path);
+                in = jf.fs.open(rel);
+                Log.i(TAG, "export read from the Joy Creator folder: " + rel);
+            }
+            if (in == null) return null;
+            File out = new File(app.getCacheDir(), "pip_bend_export.mp4");
+            try (java.io.InputStream s = in; FileOutputStream o = new FileOutputStream(out)) {
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = s.read(buf)) > 0) o.write(buf, 0, n);
+            }
+            return out;
+        } catch (Exception e) {
+            Log.w(TAG, "the exported file could not be opened: " + path, e);
+            return null;
+        }
+    }
+
     @Nullable
     private static Bitmap frameAt(@NonNull Context c, @NonNull String path, long ms) {
         MediaMetadataRetriever r = new MediaMetadataRetriever();
@@ -275,6 +320,7 @@ public class PipBendBenchActivity extends Activity {
             else if (path.startsWith("file://")) r.setDataSource(Uri.parse(path).getPath());
             else r.setDataSource(path);
             Bitmap b = r.getFrameAtTime(ms * 1000L, MediaMetadataRetriever.OPTION_CLOSEST);
+            if (b == null) b = r.getFrameAtTime(ms * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
             if (b == null) return null;
             return b.getConfig() == Bitmap.Config.ARGB_8888 ? b : b.copy(Bitmap.Config.ARGB_8888, false);
         } catch (Exception e) {

@@ -11,6 +11,9 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 
+import com.fadcam.Constants;
+import com.fadcam.SharedPreferencesManager;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.Locale;
@@ -21,7 +24,8 @@ import java.util.Locale;
  * put the owner's choices back afterwards. Extras ({@code -e do ...}):
  * <ul>
  *   <li>{@code on} / {@code off}: every gadget on (or off). The first call remembers the values that were there
- *       (in its own prefs file), so a run that dies half way still restores the owner's real choices.</li>
+ *       (in its own prefs file), so a run that dies half way still restores the owner's real choices. Both also
+ *       put the home tab in camera mode (the owner's recording mode is remembered the same way).</li>
  *   <li>{@code restore}: writes the remembered values back and forgets them.</li>
  *   <li>{@code probe -e file <mp4>}: counts the recording's video frames and its frame rate, and saves the frame at
  *       5 s (or the middle of a shorter file) as a PNG under the app's external files ({@code bench/}).</li>
@@ -33,6 +37,8 @@ public class GadgetBenchActivity extends Activity {
     private static final String TAG = "GadgetBench";
     private static final String SAVED = "gadget_bench_saved";
     private static final String HELD = "held";
+    /** The owner's recording mode (camera or screen), remembered with the gadgets. */
+    private static final String MODE = "recording_mode";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -73,6 +79,7 @@ public class GadgetBenchActivity extends Activity {
         if (!saved.getBoolean(HELD, false)) {
             SharedPreferences.Editor e = saved.edit();
             for (String g : GadgetPrefs.ALL) e.putBoolean(g, GadgetPrefs.isOn(this, g));
+            e.putString(MODE, SharedPreferencesManager.getInstance(this).getCurrentRecordingMode());
             e.putBoolean(HELD, true);
             e.commit();
             Log.i(TAG, "remembered " + state());
@@ -80,6 +87,8 @@ public class GadgetBenchActivity extends Activity {
         SharedPreferences.Editor e = GadgetPrefs.prefs(this).edit();
         for (String g : GadgetPrefs.ALL) e.putBoolean(GadgetPrefs.key(g), on);
         e.commit();
+        // The gadgets ride on the CAMERA picture: the home tab must open in camera mode, not screen recording.
+        SharedPreferencesManager.getInstance(this).setCurrentRecordingMode(Constants.MODE_FADCAM);
     }
 
     private void restore() {
@@ -91,6 +100,8 @@ public class GadgetBenchActivity extends Activity {
         SharedPreferences.Editor e = GadgetPrefs.prefs(this).edit();
         for (String g : GadgetPrefs.ALL) e.putBoolean(GadgetPrefs.key(g), saved.getBoolean(g, false));
         e.commit();
+        String mode = saved.getString(MODE, null);
+        if (mode != null) SharedPreferencesManager.getInstance(this).setCurrentRecordingMode(mode);
         saved.edit().clear().commit();
         Log.i(TAG, "restored");
     }
@@ -99,7 +110,8 @@ public class GadgetBenchActivity extends Activity {
     private String state() {
         StringBuilder s = new StringBuilder();
         for (String g : GadgetPrefs.ALL) s.append(g).append('=').append(GadgetPrefs.isOn(this, g)).append(' ');
-        return s.toString().trim();
+        s.append("mode=").append(SharedPreferencesManager.getInstance(this).getCurrentRecordingMode());
+        return s.toString();
     }
 
     private void probe(String path) throws Exception {

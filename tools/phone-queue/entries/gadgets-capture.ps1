@@ -6,7 +6,8 @@ param([string]$Out)
 # started/stopped the way the home-screen shortcuts do (RecordingStartActivity / RecordingStopActivity, debug-exported),
 # gadgets off then on; each file's real frame rate is counted on the phone. PASS when the gadgets cost the recording
 # no more than ~10% of its frame rate, nothing crashed or hung, and the owner's gadget choices are restored.
-# Never taps a permission prompt: no camera permission = FAIL, nothing touched.
+# Never taps a permission prompt: no camera permission = FAIL, nothing touched. The bench also switches the home tab to
+# camera mode (the owner may have left it on Screen recording) and restores the owner's mode with the gadgets.
 $ErrorActionPreference = "Continue"
 $phone = "C:\+Projects\JoyCreator\tools\phone.ps1"
 $apk   = "__APK__"
@@ -63,11 +64,13 @@ function Get-Gfx([string]$name) {
     return ("{0}; {1}; {2}; {3}" -f "$tot".Trim(), "$jank".Trim(), "$p50".Trim(), "$p90".Trim())
 }
 function Get-NewMp4 {
-    $list = & $adb -s $ser shell "find $files /sdcard/DCIM /sdcard/Movies -name '*.mp4' -newer $marker 2>/dev/null"
+    # Recordings land in the owner's Joy Creator folder (e.g. "/sdcard/Joy Creator/Camera <date>.mp4") or the app's own
+    # files: search all of shared storage for an mp4 newer than the marker.
+    $list = & $adb -s $ser shell "find /sdcard/ -name '*.mp4' -newer $marker 2>/dev/null"
     $best = $null; $bestSize = -1
     foreach ($p in @($list)) {
         $p = "$p".Trim()
-        if (-not $p -or $p -match "/bench/") { continue }
+        if (-not $p -or $p -match "/bench/|/cache/") { continue }
         $s = "$(& $adb -s $ser shell "stat -c %s '$p'")".Trim()
         if ($s -match '^\d+$' -and [long]$s -gt $bestSize) { $best = $p; $bestSize = [long]$s }
     }
@@ -88,7 +91,12 @@ function Invoke-Recording([string]$label) {
 }
 function Get-Probe([string]$path) {
     if (-not $path) { return $null }
-    if (-not (Invoke-Gadget "probe" "-e file $path")) { return $null }
+    # The app may not read the owner's folder by file path (it is a picked folder): probe a copy in its own files.
+    $copy = "$files/bench/probe.mp4"
+    & $adb -s $ser shell "mkdir -p $files/bench && cp '$path' $copy" *>> (Join-Path $Out "probe-copy.txt")
+    $ok = Invoke-Gadget "probe" "-e file $copy"
+    & $adb -s $ser shell "rm -f $copy" | Out-Null
+    if (-not $ok) { return $null }
     $l = Get-BenchLines | Where-Object { $_ -match "probe frames=" } | Select-Object -Last 1
     return $l
 }
@@ -172,8 +180,15 @@ if ($recOn) {
 }
 Save-Log "probes"
 
-if (-not $recOff) { Add-Result "FAIL recording, gadgets off: no new mp4 found under $files, DCIM or Movies (a custom save folder is not searched)" }
-if (-not $recOn) { Add-Result "FAIL recording, gadgets on: no new mp4 found under $files, DCIM or Movies (a custom save folder is not searched)" }
+$recLog = Get-ChildItem $Out -Filter "logcat-*recordings*.txt" | Get-Content
+$camStarts = @($recLog | Where-Object { $_ -match "RecordingService.*\[NORMAL RECORDING\] Starting recording" }).Count
+$screenStarts = @($recLog | Where-Object { $_ -match "ScreenRecordingService.*[Ss]tart" }).Count
+if ($camStarts -ge 2 -and $screenStarts -eq 0) { Add-Result "PASS both recordings started in camera mode (RecordingService, $camStarts starts, no screen recording)" }
+else { Add-Result "FAIL camera-mode recording: $camStarts camera starts, $screenStarts screen-recording lines (logcat-*-recordings.txt)" }
+$modeLine = Get-Content (Join-Path $Out "gadget-bench-lines.txt") -ErrorAction SilentlyContinue | Where-Object { $_ -match "state .*mode=" } | Select-Object -First 1
+if ($modeLine) { Add-Content (Join-Path $Out "focus.txt") "first bench state: $modeLine" }
+if (-not $recOff) { Add-Result "FAIL recording, gadgets off: no new mp4 newer than the start anywhere under /sdcard (recordings.txt)" }
+if (-not $recOn) { Add-Result "FAIL recording, gadgets on: no new mp4 newer than the start anywhere under /sdcard (recordings.txt)" }
 $fpsOff = -1.0; $fpsOn = -1.0
 if ($pOff -match "fps=([\d.]+)") { $fpsOff = [double]$Matches[1] }
 if ($pOn -match "fps=([\d.]+)") { $fpsOn = [double]$Matches[1] }
@@ -195,7 +210,8 @@ if (Test-Path (Join-Path $Out "recording-gadgets-on-frame.png")) { Add-Result "L
 # 4. Put the owner's gadget choices back, then Home.
 if (Invoke-Gadget "restore") {
     $st = Get-BenchLines | Where-Object { $_ -match "restored|nothing remembered" } | Select-Object -Last 1
-    if ($st) { Add-Result "PASS gadget choices restored" } else { Add-Result "FAIL gadget restore: no 'restored' line (gadget-bench-lines.txt)" }
+    $after = Get-BenchLines | Where-Object { $_ -match "state .*mode=" } | Select-Object -Last 1
+    if ($st) { Add-Result ("PASS gadget choices and recording mode restored: " + ($after -replace '^.*GadgetBench\s*:\s*', '').Trim()) } else { Add-Result "FAIL gadget restore: no 'restored' line (gadget-bench-lines.txt)" }
 } else {
     Add-Result "FAIL gadget restore: GadgetBenchActivity did not answer; run 'am start -n $bench -e do restore' by hand"
 }

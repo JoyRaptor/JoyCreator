@@ -37,7 +37,8 @@ Write-Temp "start"
 $log = @()
 $projects = @()
 foreach ($t in @("slideshow", "vertical-short")) {
-    & $phone shell-write "am start -n $bench --es template $t" *>> (Join-Path $Out "start.txt")
+    # A fresh task every call: the first call's task must never swallow the second ("brought to the front").
+    & $phone shell-write "am start --activity-multiple-task -n $bench --es template $t" *>> (Join-Path $Out "start.txt")
     $done = $false
     for ($i = 0; $i -lt 90; $i++) {
         Start-Sleep 1

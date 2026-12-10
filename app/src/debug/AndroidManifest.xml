@@ -81,9 +81,11 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- P095: a project from a built-in template with its stand-ins, no picker, then Studio on it;
              adb shell am start -n com.fadcam.beta/com.fadcam.ui.studio.templates.TemplateBenchActivity -\-es template slideshow
-             results: adb logcat -s TemplateBench -->
+             results: adb logcat -s TemplateBench. Its own task (taskAffinity ""): a second call must not land on the
+             first call's task, which then holds Studio ("Activity not started, its current task has been brought to the front"). -->
         <activity
             android:name="com.fadcam.ui.studio.templates.TemplateBenchActivity"
+            android:taskAffinity=""
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"

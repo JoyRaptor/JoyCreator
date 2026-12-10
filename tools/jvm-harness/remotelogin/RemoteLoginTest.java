@@ -57,18 +57,16 @@ public class RemoteLoginTest {
         check(L2.attempt("2.2.2.2", now, "correct horse", true, "123456", h) == RemoteLogin.Result.WAIT, "locked: right password still waits");
         check(L2.attempt("2.2.2.3", now, "123456", false, "123456", h) == RemoteLogin.Result.OK, "another address is free");
         check(L2.attempt("2.2.2.2", now + 30_000L, "123456", false, "123456", h) == RemoteLogin.Result.OK, "after the wait it opens");
-        check("front".equals(RemoteLens.kind(true, 0f, 0f)), "front lens is front");
-        check("ultra".equals(RemoteLens.kind(false, 2.2f, 6.4f)), "short focal length is ultra-wide");
-        check("wide".equals(RemoteLens.kind(false, 5.4f, 7.0f)), "main lens is wide");
-        check("tele".equals(RemoteLens.kind(false, 12.0f, 5.6f)), "long focal length is telephoto");
-        check("unknown".equals(RemoteLens.kind(false, 0f, 6f)), "missing numbers are unknown");
         java.util.List<RemoteLens> ls = java.util.Arrays.asList(
             new RemoteLens("0", "back", "wide", true), new RemoteLens("2", "back", "ultra", false),
             new RemoteLens("1", "front", "front", true));
-        String j = RemoteLens.toJson(ls, "back");
-        check(j.contains("\"id\":\"0\",\"facing\":\"back\",\"kind\":\"wide\",\"switchable\":true,\"active\":true"), "main back lens active");
-        String j2 = RemoteLens.toJson(java.util.Arrays.asList(new RemoteLens("0", "back", "wide", true), new RemoteLens("4", "back", "wide", true)), "back"); check(j2.indexOf("\"active\":true") == j2.lastIndexOf("\"active\":true"), "only one lens is active"); check(j.contains("\"kind\":\"ultra\",\"switchable\":false,\"active\":false"), "ultra-wide marked not switchable, not active");
-        check(j.contains("\"facing\":\"front\",\"kind\":\"front\",\"switchable\":true,\"active\":false"), "front not active while back is");
+        String j = RemoteLens.toJson(ls, "0");
+        check(j.contains("\"id\":\"0\",\"facing\":\"back\",\"kind\":\"wide\",\"switchable\":true,\"active\":true"), "the lit lens is active");
+        check(j.contains("\"kind\":\"ultra\",\"switchable\":false,\"active\":false"), "ultra-wide not switchable, not active");
+        check(j.contains("\"facing\":\"front\",\"kind\":\"front\",\"switchable\":true,\"active\":false"), "front not active while 0 is");
+        String j2 = RemoteLens.toJson(java.util.Arrays.asList(new RemoteLens("0", "back", "wide", true), new RemoteLens("4", "back", "wide", true)), "4");
+        check(j2.indexOf("\"active\":true") == j2.lastIndexOf("\"active\":true") && j2.indexOf("\"id\":\"4\"") < j2.indexOf("\"active\":true"), "only the lit lens is active");
+        check(RemoteLens.toJson(ls, null).indexOf("\"active\":true") < 0, "no lit lens: none active");
         check(RemoteRoutes.isPhoneOnly("/trust/set"), "/trust/set is phone-only");
         check(!RemoteRoutes.isPhoneOnly("/status") && !RemoteRoutes.isPhoneOnly("/auth/login") && !RemoteRoutes.isPhoneOnly(null), "other routes are not phone-only");
         check(RemotePassword.isOldFormat("5e884898da28047151d0e56f8dc62927"), "old unsalted hash is found");

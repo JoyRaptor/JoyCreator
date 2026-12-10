@@ -1,38 +1,51 @@
 package com.fadcam.streaming;
 
 import android.content.Context;
-import android.hardware.camera2.CameraCharacteristics;
-import android.hardware.camera2.CameraManager;
-import android.util.SizeF;
+
+import com.fadcam.ui.capture.LensList;
+import com.fadcam.ui.capture.LensRule;
+import com.fadcam.ui.capture.LensRule.Lens;
+import com.fadcam.ui.capture.Lenses;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Reads the phone's lenses for {@link RemoteLens}. Only the main lens of each side can be switched to today. */
-final class RemoteLensReader {
+/** The phone's lenses for {@link RemoteLens}, read and ruled by the shared Capture classes (never a copy of them). */
+public final class RemoteLensReader {
 
     private RemoteLensReader() {}
 
-    static List<RemoteLens> read(Context c) {
-        List<RemoteLens> out = new ArrayList<>();
-        boolean backMain = false, frontMain = false;
+    /** The shared row, in its order. */
+    public static List<Lens> row(Context c) {
         try {
-            CameraManager m = (CameraManager) c.getSystemService(Context.CAMERA_SERVICE);
-            for (String id : m.getCameraIdList()) {
-                CameraCharacteristics ch = m.getCameraCharacteristics(id);
-                Integer facing = ch.get(CameraCharacteristics.LENS_FACING);
-                boolean front = facing != null && facing == CameraCharacteristics.LENS_FACING_FRONT;
-                float[] focal = ch.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS);
-                SizeF size = ch.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE);
-                String kind = RemoteLens.kind(front,
-                        focal != null && focal.length > 0 ? focal[0] : 0f, size != null ? size.getWidth() : 0f);
-                boolean first = front ? !frontMain : !backMain;
-                if (front) frontMain = true; else backMain = true;
-                out.add(new RemoteLens(id, front ? "front" : "back", kind, first));
-            }
-        } catch (Exception ignored) {
-            // No camera access: an empty row, the page hides it.
+            return LensList.read(c);
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
+    }
+
+    public static List<RemoteLens> read(Context c, List<Lens> row) {
+        List<RemoteLens> out = new ArrayList<>();
+        for (Lens l : row) {
+            out.add(new RemoteLens(l.id, l.facing == LensRule.FACING_FRONT ? "front" : "back", kindName(l.kind),
+                    Lenses.canSwitch(l)));
         }
         return out;
+    }
+
+    /** The lit lens's camera id, or null. */
+    public static String activeId(Context c, List<Lens> row) {
+        Lens cur = Lenses.current(c, row);
+        return cur == null ? null : cur.id;
+    }
+
+    static String kindName(LensRule.Kind k) {
+        switch (k) {
+            case FRONT: return RemoteLens.FRONT;
+            case ULTRA: return RemoteLens.ULTRA;
+            case TELE: return RemoteLens.TELE;
+            case WIDE: return RemoteLens.WIDE;
+            default: return RemoteLens.UNKNOWN;
+        }
     }
 }

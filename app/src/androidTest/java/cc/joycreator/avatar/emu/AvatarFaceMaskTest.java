@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -26,6 +27,7 @@ import java.util.Map;
 import cc.joycreator.avatar.AvatarRoomActivity;
 import cc.joycreator.avatar.face.FaceMaskRoom;
 import cc.joycreator.avatar.face.MaskModel;
+import cc.joycreator.avatar.face.MaskPoses;
 import cc.joycreator.avatar.file.CharacterDoc;
 import cc.joycreator.avatar.solve.MaskBend;
 import cc.joycreator.avatar.ui.RoomEdit;
@@ -34,7 +36,9 @@ import cc.joycreator.avatar.ui.StageView;
 /**
  * FACE-2 in the REAL room by real taps: Topps in Set up, his head in hand, Put a face mask on (20 points guessed on every drawing),
  * a big handle dragged (yours, one undo step), Hidden here, another drawing from the strip, Undo, Take the mask off and its Undo.
- * A screenshot at each step for the run's artifact. Moving it with your face needs the camera: that stays on the Note 9.
+ * FACE2-c: Rename a point, Adjust a drawing's turn, the Poses panel (Open, pose a mouth end by a drag, Clear here, Add your own,
+ * Remove). A screenshot at each step for the run's artifact. Moving it with your face (Test, Make the face) needs the camera:
+ * that stays on the Note 9.
  * Reads the room's fields by name (as AvatarFaceReplayTest does): no test hooks in the room.
  */
 @RunWith(AndroidJUnit4.class)
@@ -110,6 +114,83 @@ public class AvatarFaceMaskTest {
             set = head(a);
             JSONObject hidAfter = set.optJSONObject("face").optJSONObject("hid").optJSONObject(angle);
             check(hidAfter == null || !hidAfter.has(String.valueOf(snout)), "one Undo takes Hidden away again");
+
+            // FACE2-c: rename the picked point (the room's name box), then Adjust this drawing's turn
+            if (fm.maskSel() != snout) { final StageView.Dot nd = nose; Emu.ins().runOnMainSync(() -> fm.layer().picked(nd)); Emu.sleep(800); }
+            tapDesc(a, a.getString(R.string.face_mask_hover_rename));
+            Emu.sleep(1200);
+            Emu.ins().sendStringSync("Snout tip");
+            Emu.sleep(400);
+            Emu.tapText("=" + a.getString(android.R.string.ok), 5000);
+            Emu.sleep(1500);
+            set = head(a);
+            check("Snout tip".equals(set.optJSONObject("marks").optJSONObject("").optJSONArray("pts").optJSONObject(snout).optString("name"))
+                    && a.getString(R.string.avatar_step_mask_rename).equals(undoName(a)), "Rename: the picked point takes the typed name, one undo step");
+            tapDesc(a, a.getString(R.string.face_mask_hover_adjust));
+            Emu.sleep(1200);
+            View across = findStarts(a, a.getString(R.string.face_mask_across) + "  ");
+            assertNotNull("Adjust shows the Across slider", across);
+            View bar = ((ViewGroup) across.getParent()).getChildAt(1);
+            Emu.ins().runOnMainSync(() -> bar.requestRectangleOnScreen(new Rect(0, 0, bar.getWidth(), bar.getHeight()), true));
+            Emu.sleep(400);
+            int[] bat = new int[2];
+            Emu.ins().runOnMainSync(() -> bar.getLocationOnScreen(bat));
+            float by = bat[1] + bar.getHeight() / 2f;
+            Emu.drag(bat[0] + bar.getWidth() * 0.5f, by, bat[0] + bar.getWidth() * 0.8f, by, 500, 100);
+            Emu.sleep(1500);
+            set = head(a);
+            JSONObject said = set.optJSONObject("face").optJSONObject("turn");
+            check(said != null && said.has(angle) && a.getString(R.string.avatar_step_mask_turn).equals(undoName(a)),
+                    "Adjust: sliding Across says this drawing's real turn (" + (said == null ? null : said.opt(angle)) + "), one undo step");
+            tapDesc(a, a.getString(R.string.face_mask_hover_worked));
+            Emu.sleep(1500);
+            check(!head(a).optJSONObject("face").optJSONObject("turn").has(angle), "Use the worked-out turn: works it out from the points again");
+            shot(out, "03b-adjusted");
+
+            // FACE2-c: the Poses panel by real taps: the usual five, Open Smile, pose a mouth end, Clear here, Add your own, Remove
+            tapDesc(a, a.getString(R.string.face_mask_hover_tab_poses));
+            Emu.sleep(1800);
+            set = head(a);
+            check(fm.maskPoses() && MaskPoses.list(set).length() >= 5 && MaskPoses.get(set, "smile") != null, "Poses: the tab opens with the usual five");
+            String smile = MaskPoses.get(set, "smile").optString("name");
+            tapText(a, a.getString(R.string.face_poses_open, smile));
+            Emu.sleep(1800);
+            check("smile".equals(fm.maskPoseOpen()) && fm.stillLanes() != null && find(a, a.getString(R.string.face_poses_capture)) != null,
+                    "Open " + smile + ": its panel (Make the face, Pose him) and the head shows it at See it at");
+            shot(out, "06-pose-open");
+            StageView.Dot mouth = null;
+            int mi = -1;
+            JSONArray mp = set.optJSONObject("marks").optJSONObject("").optJSONArray("pts");
+            for (StageView.Dot d : fm.layer().dots()) {
+                int i = (Integer) d.tag;
+                if ("mouthL".equals(mp.optJSONObject(i).optString("key"))) { mouth = d; mi = i; }
+            }
+            assertNotNull("the mouth end shows while posing", mouth);
+            float[] m0 = toScreen(sv, mouth.x, mouth.y);
+            Emu.drag(m0[0], m0[1], m0[0] + 14, m0[1] - 18, 500, 200);
+            Emu.sleep(1800);
+            set = head(a);
+            String pa = fm.maskAngle();
+            check("you".equals(MaskPoses.statusOn(set, "smile", pa)) && MaskPoses.offsetOf(set, "smile", pa, String.valueOf(mp.optJSONObject(mi).optInt("n"))) != null
+                    && a.getString(R.string.avatar_step_mask_pose_move).equals(undoName(a)), "Pose him: a dragged mouth end is the pose's move on this drawing, one undo step");
+            shot(out, "07-posed");
+            tapText(a, a.getString(R.string.face_poses_clear));
+            Emu.sleep(1500);
+            check(!"you".equals(MaskPoses.statusOn(head(a), "smile", pa)) && a.getString(R.string.avatar_step_mask_pose_clear).equals(undoName(a)),
+                    "Clear here: the pose comes off this drawing, one undo step");
+            tapText(a, a.getString(R.string.face_poses_all));
+            Emu.sleep(1500);
+            int n0 = MaskPoses.list(head(a)).length();
+            tapText(a, a.getString(R.string.face_poses_add));
+            Emu.sleep(1800);
+            check(MaskPoses.list(head(a)).length() == n0 + 1 && fm.maskPoseOpen() != null && !usual(fm.maskPoseOpen())
+                    && a.getString(R.string.avatar_step_mask_pose_add).equals(undoName(a)), "Add your own: a new pose, opened, one undo step");
+            tapText(a, a.getString(R.string.face_poses_remove));
+            Emu.sleep(1800);
+            check(MaskPoses.list(head(a)).length() == n0 && fm.maskPoseOpen() == null, "Remove this pose: gone, back to the list");
+            tapDesc(a, a.getString(R.string.face_mask_hover_tab_mask));
+            Emu.sleep(1500);
+            check(!fm.maskPoses() && fm.stillLanes() == null, "Mask: back to placing the mask (the head holds still again)");
 
             // another drawing from the strip
             List<JSONObject> kids = MaskModel.angles(set);
@@ -195,6 +276,29 @@ public class AvatarFaceMaskTest {
         }
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
             View r = find(((ViewGroup) v).getChildAt(i), txt, starts);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    /** The usual five poses (only your own can be removed). */
+    private static boolean usual(String id) {
+        for (String[] d : MaskPoses.DEFAULTS) if (d[0].equals(id)) return true;
+        return false;
+    }
+
+    /** The chip whose hover label is {@code hover} (words such as Rename or Mask are on other cards too). */
+    private static void tapDesc(AvatarRoomActivity a, String hover) {
+        View[] hit = new View[1];
+        Emu.ins().runOnMainSync(() -> hit[0] = findDesc(a.getWindow().getDecorView(), hover));
+        assertNotNull("no chip on screen has the hover label \"" + hover + "\"", hit[0]);
+        tapInSight(hit[0]);
+    }
+
+    private static View findDesc(View v, String hover) {
+        if (v.isShown() && v.getContentDescription() != null && hover.contentEquals(v.getContentDescription())) return v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+            View r = findDesc(((ViewGroup) v).getChildAt(i), hover);
             if (r != null) return r;
         }
         return null;

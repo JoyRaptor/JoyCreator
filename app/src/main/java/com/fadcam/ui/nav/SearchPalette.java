@@ -168,6 +168,7 @@ public final class SearchPalette {
         });
         showing = dialog;
         dialog.show();
+        com.fadcam.ui.faditor.util.HoverLabels.watch(dialog);   // HOV-b: result rows (named "title, detail")
 
         // It drops in from the top, the way the swipe that opened it moved (swap, 170ms).
         if (!Motion.reduced(c)) column.setTranslationY(-dp(12));

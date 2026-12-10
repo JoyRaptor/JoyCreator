@@ -21635,6 +21635,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         androidx.appcompat.widget.TooltipCompat.setTooltipText(boldBox, getString(R.string.studio_word_bold_in_captions));
         boldRow.addView(boldBox);
         boldLabel.setOnClickListener(v -> boldBox.toggle());
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(boldLabel, getString(R.string.studio_word_bold_in_captions));   // HOV-b: the label is tappable too
         col.addView(boldRow);
 
         StudioDialog.builder(this)

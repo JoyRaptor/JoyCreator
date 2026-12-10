@@ -86,6 +86,8 @@ public final class HandoffEngine {
     private long lastNs;
     private float sincePick, blind, afterglow;
     private boolean picked;
+    /** The title the Banner Tow flies (null: its fallback). */
+    @Nullable private String word;
     private final int[] wh = new int[1];
     private int frames, slowGaps;
     private long gapNsMax, drawNsSum, drawNsMax;
@@ -124,6 +126,28 @@ public final class HandoffEngine {
     @MainThread
     public void setListener(@Nullable Listener l) { listener = l; }
 
+    /**
+     * The title the Banner Tow ({@link HandoffMoves#BANNER}) flies: its first twelve characters peel off the
+     * room and lie down on the new item. Null or blank: "TITLE". Call right after {@link #start}, before
+     * {@link #go}; every other move ignores it.
+     */
+    @MainThread
+    public void setWord(@Nullable String word) {
+        gl.post(() -> {
+            if (over) return;
+            this.word = word;
+            if (script != null) script.word(word);
+            HandoffRenderer r = renderer;
+            if (r == null) return;
+            try {
+                makeCurrent();
+                r.setWord(word);
+            } catch (RuntimeException | OutOfMemoryError e) {
+                Log.w(TAG, "the banner's letters", e);      // the show goes on with the plain title
+            }
+        });
+    }
+
     /** Lend a surface to draw on (the newest one wins). */
     @MainThread
     public void attach(@NonNull Surface s) {
@@ -154,6 +178,7 @@ public final class HandoffEngine {
             if (script != null || over) return;
             stage.hasSeat = true; stage.seatX = stage.mx(seatX); stage.seatY = seatY;
             script = new HandoffScript(mode, stage, true);
+            script.word(word);
         });
     }
 
@@ -162,7 +187,7 @@ public final class HandoffEngine {
     public void go() {
         gl.post(() -> {
             if (over) return;
-            if (script == null) script = new HandoffScript(mode, stage, false);
+            if (script == null) { script = new HandoffScript(mode, stage, false); script.word(word); }
             else script.pick(frame.him);
             picked = true;
         });

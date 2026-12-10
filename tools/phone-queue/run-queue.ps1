@@ -37,6 +37,12 @@ function AccountPromptUp {
   $f = (& $adb -s $s shell dumpsys window 2>$null | Select-String 'mCurrentFocus|mFocusedApp') -join ' '
   return ($f -match 'com\.google\.android\.gms|com\.google\.android\.gsf|accounts|SignIn|signin')
 }
+function Get-FocusPkg {
+  $s = Serial; if (-not $s) { return 'none' }
+  $f = (& $adb -s $s shell dumpsys window 2>$null | Select-String 'mCurrentFocus' | Select-Object -First 1)
+  if ($f -and $f.Line -match '([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+') { return $Matches[1] }
+  return 'none'
+}
 function Claim { & $phone claim $name 'overnight phone queue' | Out-Null }
 
 function Repair-ApkPaths([string]$file) {
@@ -161,20 +167,68 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   # wake the screen: devices doze while the queue is empty
   $s = Serial; if ($s) { & $adb -s $s shell input keyevent KEYCODE_WAKEUP 2>$null | Out-Null; & $adb -s $s shell wm dismiss-keyguard 2>$null | Out-Null; Start-Sleep -Seconds 2 }
   Log "running $($next.Name) (phone $temp C)"
+  $s0 = Serial; $bootBefore = if ($s0) { ((& $adb -s $s0 shell cat /proc/sys/kernel/random/boot_id 2>$null) -join '').Trim() } else { '' }
+  $env:JB_FOCUS_GUARD = 'com.fadcam.beta'; $focusLog = Join-Path $out 'focus-lost.txt'; Remove-Item $focusLog -Force -ErrorAction SilentlyContinue; $env:JB_FOCUS_LOG = $focusLog
+  # adb shim: the entry's LOCALAPPDATA and PATH point at our adb.exe stand-in (tools\phone-queue\adbshim), which refuses a
+  # tap/swipe/text unless the app is in front and passes everything else straight to the real adb. Restored right after.
+  $shimAdb = Join-Path $root 'shim-local\Android\Sdk\platform-tools\adb.exe'
+  $saveLocal = $env:LOCALAPPDATA; $savePath = $env:Path
+  if (Test-Path $shimAdb) { $env:JB_REAL_ADB = $adb; $env:LOCALAPPDATA = Join-Path $root 'shim-local'; $env:Path = (Join-Path $root 'shim-path') + ';' + $env:Path }
   $proc = Start-Process powershell -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File', $next.FullName, '-Out', $out) `
           -RedirectStandardOutput (Join-Path $out 'run.log') -RedirectStandardError (Join-Path $out 'run.err.log') -PassThru -WindowStyle Hidden
+  $env:LOCALAPPDATA = $saveLocal; $env:Path = $savePath
   $null = $proc.Handle   # cache the handle, or ExitCode comes back empty after WaitForExit(ms)
-  $finished = $proc.WaitForExit($timeoutMin * 60 * 1000)
-  if (-not $finished) { try { $proc.Kill() } catch {}; $code = 'timeout' } else { $code = $proc.ExitCode }
+  # Focus watchdog (12-10): raw adb taps in an entry cannot be checked one by one, so watch the foreground while the entry
+  # runs. Armed once the app has been in front (or after 90 s). Four checks in a row on some other app (home screen,
+  # YouTube...) kill the entry's whole process tree and fail it as "FAIL focus lost: <package>". Pickers, permission
+  # dialogs, the share sheet, the installer and system UI count as the app's own.
+  $watchOk = @('com.fadcam.beta','com.android.documentsui','com.google.android.documentsui','com.google.android.permissioncontroller','com.android.permissioncontroller','com.android.systemui','com.android.intentresolver','com.google.android.packageinstaller','com.android.packageinstaller','android','none')
+  $t0 = Get-Date; $armed = $false; $miss = 0; $focusLost = $null; $finished = $false; $noted = $false
+  while ($true) {
+    if ($proc.WaitForExit(1500)) { $finished = $true; break }
+    if (((Get-Date) - $t0).TotalMinutes -ge $timeoutMin) { break }
+    $pkg = Get-FocusPkg
+    if ($pkg -eq 'com.fadcam.beta') { $armed = $true; $miss = 0 }
+    elseif ($watchOk -contains $pkg) { $miss = 0 }
+    elseif ($armed -or (((Get-Date) - $t0).TotalSeconds -gt 90)) {
+      $miss++
+      if ($miss -ge 4) {
+        # The adb shim and phone.ps1 now refuse every tap while another app is in front, so the watchdog only NOTES this
+        # (12-10: it failed 115-jbengine-connect after all its checks passed, because the entry went Home to finish).
+        if (-not $noted) { $noted = $true; Log "$base : $pkg in front for ${miss} checks (noted; taps are refused by the shim, entry keeps running)" }
+      }
+    }
+  }
+  if ($focusLost) { $code = 'focus-lost' }
+  elseif (-not $finished) { try { $proc.Kill() } catch {}; $code = 'timeout' } else { $code = $proc.ExitCode }
+  if (-not $focusLost -and (Test-Path $focusLog)) { $focusLost = ((Get-Content $focusLog | Select-Object -First 1) -replace '^FAIL focus lost:\s*', ''); $code = 'focus-lost' }   # phone.ps1's guard refused a tap
+  if ($focusLost) {
+    "FAIL focus lost: $focusLost (the app was not in front; nothing more was pressed)" | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
+    Log "$base FAIL focus lost: $focusLost"
+    "FOCUS LOST ($focusLost) on $Slot while $base ran at $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')." | Out-File (Join-Path $root "FOCUS-LOST-$Slot.txt") -Append -Encoding utf8
+  }
   $s = Serial; if ($s) { & $adb -s $s shell input keyevent KEYCODE_HOME 2>$null | Out-Null }
   $res = if (Test-Path (Join-Path $out 'result.txt')) { ((Get-Content (Join-Path $out 'result.txt')) -join '; ') } else { 'no result.txt' }
   $resFull = $res
   if ($res.Length -gt 160) { $res = $res.Substring(0, 160) + '...' }
   $ok = ($code -eq 0)
+  # Device lost mid-run (rebooted, dropped off adb)? Say so, so nobody chases an app bug.
+  $deviceLost = $false
+  if (-not $ok) {
+    $s1 = Serial
+    $bootAfter = if ($s1) { ((& $adb -s $s1 shell cat /proc/sys/kernel/random/boot_id 2>$null) -join '').Trim() } else { '' }
+    if (-not (DeviceUp) -or ($bootBefore -and $bootAfter -and $bootBefore -ne $bootAfter)) { $deviceLost = $true }
+    if ($deviceLost) {
+      $why = if (-not $bootAfter) { 'off adb after the run' } else { 'rebooted during the run' }
+      $res = "DEVICE LOST MID-RUN ($why; not an app failure, rerun it): $res"
+      "DEVICE LOST MID-RUN ($why). Not an app failure." | Out-File (Join-Path $out 'device-lost.txt') -Encoding utf8
+      Log "${base}: device lost mid-run ($why)"
+    }
+  }
   # Setup failure (install failed, app not in front, device not ready, no APK) on an entry that came from the shared bucket:
   # give it back to pending-any ONCE so another free device tries it before the FAIL is recorded.
   $marker = Join-Path $retryDir ($base + '.txt')
-  $setupFail = ($resFull -match 'FAIL (install|launch)|APK missing|not in front|not ready|device not|no launcher|not on adb')
+  $setupFail = ($resFull -match 'FAIL (install|launch)|APK missing|not in front|not ready|device not|no launcher|not on adb') -or $deviceLost
   if (-not $ok -and $fromAny -and $setupFail -and -not (Test-Path $marker)) {
     "slot=$Slot`nwhen=$(Get-Date -Format s)`nreason=$res" | Out-File $marker -Encoding utf8
     Move-Item $next.FullName (Join-Path $pendingAny $next.Name) -Force

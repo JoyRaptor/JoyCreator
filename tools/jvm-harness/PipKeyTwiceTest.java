@@ -78,7 +78,7 @@ public class PipKeyTwiceTest {
         check(cps.contains("VolumeAudioProcessor.forPiece(clip, clipLocalStartMs)"),
                 "main clip sequence: base is the level (ClipPieceSound uses forPiece)");
         int uses = 0;
-        for (int at = em.indexOf("ClipPieceSound.addTo("); at >= 0; at = em.indexOf("ClipPieceSound.addTo(", at + 1)) uses++;
+        for (int cpsAt = em.indexOf("ClipPieceSound.addTo("); cpsAt >= 0; cpsAt = em.indexOf("ClipPieceSound.addTo(", cpsAt + 1)) uses++;
         check(uses == 3 && !em.contains("boolean volumeAdjusted"),
                 "main clip item: base is the level (body, transition piece and sound-only pass use ClipPieceSound, " + uses + ")");
         String lane = read(base + "audio/fx/AudioFxChainFactory.java");

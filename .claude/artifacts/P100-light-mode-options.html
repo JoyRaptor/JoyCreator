@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light mode picks</title>
+<meta name="claude:search" content="A mix-and-match design page for an optional light mode in Joy Creator, with dark staying the default. Pick where it applies, how the setting looks, the ground, cards, state colours, frosted glass, room colours and logo, and compare true-size Library, Settings and Studio previews in light and dark; a Copy picks line collects the choices.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0&display=block">
+<style>
+/* Shared mix-and-match shell (REB pages, 12-10): live true-size previews left, every option in one scrolling panel right.
+   Each option's thumbnail is the real preview with that option applied, cropped to the part it changes. */
+:root {
+  --ground: #050507; --panel: #111114; --raised: #1c1c22; --raised2: #26262e; --line: #2c2c35;
+  --ink: #e4e4e7; --dim: #a1a1aa; --faint: #71717a;
+  --armed: #22d3ee; --live: #f43f8e; --careful: #fbbf24; --destroys: #fa3d5d; --on-armed: #050507;
+  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--body); font-size: 14px; line-height: 1.45; }
+.ms { font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased; font-feature-settings: "liga"; }
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: 100vh; }
+.left { overflow: auto; padding: 18px 20px 120px; }
+.right { overflow: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 16px 16px 120px; }
+h1 { font-family: var(--display); font-size: 22px; margin: 0 0 4px; }
+.lede { color: var(--dim); margin: 0 0 12px; max-width: 70ch; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.tools button { all: unset; cursor: pointer; font-size: 12px; padding: 6px 12px; border-radius: 99px; background: var(--raised); color: var(--dim); }
+.tools button[aria-pressed="true"] { background: var(--armed); color: var(--on-armed); }
+.tools button:focus-visible, .opt:focus-visible, #copy:focus-visible { outline: 2px solid var(--armed); outline-offset: 2px; }
+.stages { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+.stagebox { display: grid; gap: 6px; }
+.stagebox .cap { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.stagefit { overflow: hidden; border-radius: 22px; outline: 1px solid var(--line); }
+.stage { position: relative; overflow: hidden; background: #000; transform-origin: 0 0; }
+.flash { animation: flash .6s ease-out; }
+@keyframes flash { 0% { box-shadow: 0 0 0 3px var(--armed); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
+.row { border-top: 1px solid var(--line); padding: 14px 0 10px; display: grid; gap: 8px; }
+.row:first-child { border-top: 0; padding-top: 0; }
+.row h2 { font-family: var(--display); font-size: 14px; margin: 0; display: flex; gap: 8px; align-items: baseline; }
+.row h2 .key { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.row .q { color: var(--dim); font-size: 12px; margin: 0; }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.opt { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 5px; align-content: start; padding: 6px; border-radius: 10px; background: var(--raised); border: 1px solid transparent; min-width: 0; }
+.opt[aria-pressed="true"] { border-color: var(--armed); box-shadow: inset 0 0 0 1px var(--armed); }
+.opt .mini { height: 74px; border-radius: 6px; overflow: hidden; position: relative; background: #000; }
+.opt .mini > div { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.opt .head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.opt .tag { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--raised2); color: var(--dim); }
+.opt[aria-pressed="true"] .tag { background: var(--armed); color: var(--on-armed); }
+.opt .name { font-size: 12px; font-weight: 500; }
+.opt .badge { font-size: 9px; font-family: var(--mono); padding: 1px 5px; border-radius: 99px; color: var(--armed); border: 1px solid var(--armed); }
+.opt .badge.today { color: var(--dim); border-color: var(--line); }
+.opt .badge.new { color: var(--live); border-color: var(--live); }
+.opt p { margin: 0; font-size: 11px; color: var(--dim); }
+.notes { color: var(--faint); font-size: 12px; margin: 16px 0 0; max-width: 70ch; }
+.notes b { color: var(--dim); font-weight: 500; }
+.foot { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 5; }
+.foot .r { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#picks { font-family: var(--mono); font-size: 13px; flex: 1 1 260px; min-width: 0; user-select: all; }
+#copy { all: unset; cursor: pointer; font-weight: 500; font-size: 13px; padding: 8px 16px; border-radius: 99px; background: var(--armed); color: var(--on-armed); }
+@media (max-width: 900px) {
+  .wrap { display: block; height: auto; }
+  .left { position: sticky; top: 0; z-index: 3; background: var(--ground); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .right { border-left: 0; }
+  .lede { display: none; }
+}
+/* ---------- preview parts (1 CSS px = 1 dp) ---------- */
+.frost { background: rgba(17,17,20,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.pill { border-radius: 99px; }
+.abs { position: absolute; }
+.ic { color: #e4e4e7; font-size: 24px; }
+.t { font-family: var(--body); color: #e4e4e7; }
+.mono { font-family: var(--mono); }
+.zone { position: absolute; border: 1.5px dashed rgba(34,211,238,.7); border-radius: 14px; color: #22d3ee; font: 500 11px var(--body); display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; background: rgba(34,211,238,.06); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="left">
+    <h1>Light mode: a setting, dark stays the default</h1>
+    <p class="lede">An optional light look, the inverse of today's house look: sharp whites and light greys where today has old black and zinc. The rule stays the same in both: greys fade a busy screen, colour only guides (selected cyan, live magenta, careful amber, destroys red). Dark stays the default for everyone; light is one choice in Settings. Pick the parts below; "Dark" above shows the same screens as they look today for comparing. Previews are true size on a Note 9 (1 px = 1 dp).</p>
+    <div class="tools" id="tools"></div>
+    <div class="stages" id="stages"></div>
+    <p class="notes"><b>What it takes:</b> colours are still written straight into about 520 places in the code and about 1,350 in layouts and drawings, so light mode first moves them into the one colour table (the same table that makes room colours swappable from one place). It lands after P101 "fewer themes" (being built by another session) and shares its colour sets with P094 theme packs, so a light pack and the light setting are the same thing. <b>Never changes:</b> your drawings, videos and Joybot's art; JoyBrush paper keeps its own colour.</p>
+  </div>
+  <div class="right" id="panel"></div>
+</div>
+<div class="foot"><div class="r"><span id="picks"></span><button id="copy" type="button">Copy picks</button></div></div>
+
+<script>
+var PAGE = { title: 'Light mode picks' };
+var SIZES = [
+  { id: 'lib', name: 'Library', w: 412, h: 846 },
+  { id: 'sheet', name: 'Settings sheet over the Library', w: 412, h: 846 },
+  { id: 'studio', name: 'Video Studio (a making room)', w: 412, h: 846 }
+];
+var VIEW = { mode: 'light', sizes: { lib: true, sheet: true, studio: true } };
+var ROWS = [
+  { key: 'L', title: 'Whole look', q: 'Sets every row below at once.', look: true, opts: [
+    { id: 'L1', name: 'Calm paper', lead: true, desc: 'Making rooms stay dark; warm off-white menus, deeper colours for text.', set: { A: 'A1', B: 'B1', C: 'C2', D: 'D1', E: 'E3', F: 'F1', G: 'G1', H: 'H1' } },
+    { id: 'L2', name: 'Bright white', desc: 'Everything light, paper white, deeper colours everywhere.', set: { A: 'A2', B: 'B1', C: 'C1', D: 'D2', E: 'E2', F: 'F1', G: 'G2', H: 'H2' } },
+    { id: 'L3', name: 'Soft grey', desc: 'A grey ground with white cards; dark glass for anything that floats.', set: { A: 'A1', B: 'B2', C: 'C3', D: 'D2', E: 'E3', F: 'F2', G: 'G1', H: 'H1' } }
+  ]},
+  { key: 'A', title: 'Where it applies', q: 'House rule: your art is the brightest thing on screen.', size: 'studio', focus: 'all', opts: [
+    { id: 'A1', name: 'Menus only', lead: true, desc: 'Lobby, Library, Settings, sheets and dialogs go light. Rooms where you make things (JoyBrush, Studio, VisLab, Capture) stay dark so the art stays brightest.' },
+    { id: 'A2', name: 'Everywhere', desc: 'Every screen, making rooms too.' },
+    { id: 'A3', name: 'Each room asks', desc: 'Menus go light; each making room gets its own Dark / Light choice in its settings.' }
+  ]},
+  { key: 'B', title: 'The setting', q: 'In Settings, under Look.', size: 'sheet', focus: 'setting', opts: [
+    { id: 'B1', name: 'Dark / Light / Phone', lead: true, desc: 'Three chips. "Phone" follows the phone\'s own dark setting.' },
+    { id: 'B2', name: 'Dark or Light switch', desc: 'Two equal choices, so a sliding switch.' },
+    { id: 'B3', name: 'A tick box', desc: '"Light mode", ticked or not.' }
+  ]},
+  { key: 'C', title: 'The ground', q: 'The colour behind everything.', focus: 'top', opts: [
+    { id: 'C1', name: 'Paper white', desc: '#FFFFFF, sharpest.' },
+    { id: 'C2', name: 'Warm off-white', lead: true, desc: '#F7F6F2, easier on the eyes at night with a baby asleep.' },
+    { id: 'C3', name: 'Soft grey', desc: '#EEEEF1, cards stand out white on it.' }
+  ]},
+  { key: 'D', title: 'Cards and panels', q: 'How greys separate things.', focus: 'grid', opts: [
+    { id: 'D1', name: 'Grey on light', lead: true, desc: 'Cards a step greyer than the ground, no borders (the dark rule turned over).' },
+    { id: 'D2', name: 'White on grey', desc: 'White cards; the ground is the grey step.' }
+  ]},
+  { key: 'E', title: 'State colours on white', q: 'Today\'s cyan is too pale to read as text on white.', focus: 'chips', opts: [
+    { id: 'E1', name: 'Same as dark', desc: 'Exactly the dark-mode colours; thin cyan text gets hard to read.' },
+    { id: 'E2', name: 'Deeper everywhere', desc: 'Deeper cyan, magenta, amber and red for fills and text.' },
+    { id: 'E3', name: 'Same fills, deeper text', lead: true, desc: 'Chosen chips keep the bright cyan fill with the icon cut out; text and thin lines use the deeper shade.' }
+  ]},
+  { key: 'F', title: 'Frosted glass', q: 'Sheets, dialogs, the export strip.', size: 'sheet', focus: 'sheet', opts: [
+    { id: 'F1', name: 'White frost', lead: true, desc: 'See-through white with blur; the screen behind stays visible, just muted.' },
+    { id: 'F2', name: 'Dark frost stays', desc: 'Anything that floats stays dark glass, even in light mode, so it reads as on top.' }
+  ]},
+  { key: 'G', title: 'Room colours', q: 'Studio\'s green, and every room\'s colour.', size: 'studio', focus: 'studiotop', opts: [
+    { id: 'G1', name: 'Same colours', lead: true, desc: 'The room gradients as they are (in making rooms they sit on dark anyway).' },
+    { id: 'G2', name: 'Deeper on light', desc: 'A deeper version of each room colour where it sits on white.' }
+  ]},
+  { key: 'H', title: 'The logo', q: 'The neon logo is drawn for black.', focus: 'top', opts: [
+    { id: 'H1', name: 'On a dark chip', lead: true, desc: 'The same logo inside a small dark pill.' },
+    { id: 'H2', name: 'A light version', badge: 'new', desc: 'A solid two-colour logo drawn for white (new art for the visual-assets lane).' }
+  ]}
+];
+
+function icon(n, sz, col) { return '<span class="ms" style="font-size:' + (sz || 24) + 'px;color:' + (col || '#e4e4e7') + '">' + n + '</span>'; }
+function el(x, y, w, h, html, st) { return '<div class="abs" style="left:' + x + 'px;top:' + y + 'px;' + (w != null ? 'width:' + w + 'px;' : '') + (h != null ? 'height:' + h + 'px;' : '') + (st || '') + '">' + (html || '') + '</div>'; }
+function txt(s, sz, col, wt, mono) { return '<span style="font:' + (wt || 400) + ' ' + sz + 'px ' + (mono ? 'var(--mono)' : 'var(--body)') + ';color:' + col + ';white-space:nowrap">' + s + '</span>'; }
+
+/* the palette both modes draw from */
+function pal(s, room) {
+  var dark = VIEW.mode === 'dark' || (room && s.A === 'A1') || (room && s.A === 'A3' && VIEW.roomDark);
+  if (dark) return { dark: true, ground: '#050507', card: '#111114', raised: '#1c1c22', line: '#2c2c35', ink: '#e4e4e7', dim: '#a1a1aa', faint: '#71717a',
+    fill: '#22d3ee', onFill: '#050507', text: '#22d3ee', live: '#f43f8e', careful: '#fbbf24', destroys: '#fa3d5d', frost: 'rgba(17,17,20,.55)', frostInk: '#e4e4e7', g0: '#35f6bf', g1: '#97fe8b' };
+  var ground = { C1: '#ffffff', C2: '#f7f6f2', C3: '#eeeef1' }[s.C];
+  var card = s.D === 'D1' ? { C1: '#f1f1f3', C2: '#ecebe6', C3: '#e3e3e8' }[s.C] : '#ffffff';
+  var deep = s.E === 'E2', mid = s.E === 'E3';
+  return { dark: false, ground: ground, card: card, raised: s.D === 'D1' ? { C1: '#e4e4e7', C2: '#e0ded8', C3: '#d8d8de' }[s.C] : (s.C === 'C1' ? '#f1f1f3' : ground),
+    line: '#d4d4d8', ink: '#18181b', dim: '#52525b', faint: '#71717a',
+    fill: deep ? '#0891b2' : '#22d3ee', onFill: deep ? '#ffffff' : '#050507', text: deep || mid ? '#0e7490' : '#22d3ee',
+    live: deep || mid ? '#db2777' : '#f43f8e', careful: deep || mid ? '#b45309' : '#fbbf24', destroys: deep || mid ? '#e11d48' : '#fa3d5d',
+    frost: s.F === 'F1' ? 'rgba(255,255,255,.62)' : 'rgba(17,17,20,.6)', frostInk: s.F === 'F1' ? '#18181b' : '#e4e4e7',
+    g0: s.G === 'G2' ? '#059669' : '#35f6bf', g1: s.G === 'G2' ? '#65a30d' : '#97fe8b' };
+}
+function status(p, w) { return el(0, 0, w, 24, txt('5:34', 12, p.dim, 500), 'padding:4px 16px;'); }
+function logo(s, p, x, y) {
+  if (p.dark || s.H === 'H1') return el(x, y, 150, 34, '<span style="font:italic 700 20px var(--display);color:#f43f8e;text-shadow:0 0 6px #f43f8e">Joy</span><span style="font:700 15px var(--display);color:#22d3ee;letter-spacing:.04em;margin-left:4px">CREATOR</span>', 'display:flex;align-items:center;justify-content:center;border-radius:99px;' + (p.dark ? '' : 'background:#050507;'));
+  return el(x, y, 150, 34, '<span style="font:italic 700 20px var(--display);color:#db2777">Joy</span><span style="font:700 15px var(--display);color:#0e7490;letter-spacing:.04em;margin-left:4px">CREATOR</span>', 'display:flex;align-items:center;justify-content:center;');
+}
+var ART = ['linear-gradient(135deg,#f97316,#facc15)', 'linear-gradient(135deg,#6366f1,#22d3ee)', 'linear-gradient(135deg,#16a34a,#a3e635)', 'linear-gradient(135deg,#ec4899,#f43f5e)', 'linear-gradient(135deg,#0ea5e9,#e0f2fe)', 'linear-gradient(135deg,#a855f7,#f0abfc)'];
+function library(s, p, w, h) {
+  var out = el(0, 0, w, h, '', 'background:' + p.ground) + status(p, w), pad = 14;
+  out += el(pad, 32, 32, 32, icon('arrow_back', 26, p.ink), '') + el(56, 34, 160, 30, txt('Library', 20, p.ink, 700), 'font-family:var(--display);') + logo(s, p, w - pad - 150, 32);
+  out += el(pad, 78, w - 2 * pad, 40, icon('search', 20, p.faint) + txt('Search your work', 14, p.faint), 'display:flex;gap:8px;align-items:center;padding:0 14px;border-radius:99px;background:' + p.card + ';' + (s.D === 'D2' && !p.dark && s.C === 'C1' ? 'box-shadow:inset 0 0 0 1px ' + p.line : ''));
+  var chips = ['All', 'Videos', 'Drawings', 'Sprites'], cx = pad;
+  chips.forEach(function (c, i) { var wd = 20 + c.length * 8; out += el(cx, 130, wd, 32, i ? txt(c, 13, p.dim, 500) : icon('check', 16, p.onFill) + txt(c, 13, p.onFill, 600), 'display:flex;gap:4px;align-items:center;justify-content:center;border-radius:99px;background:' + (i ? p.raised : p.fill) + ';'); cx += wd + 8; });
+  out += el(pad, 176, 200, 18, txt('TODAY', 11, p.faint, 500, true), '');
+  var cw = (w - 2 * pad - 10) / 2;
+  for (var i = 0; i < 6; i++) {
+    var x = pad + (i % 2) * (cw + 10), y = 198 + Math.floor(i / 2) * 176, sel = i === 1;
+    out += el(x, y, cw, 166, el(8, 8, cw - 16, 110, i === 0 ? el(cw - 70, 86, 46, 18, txt('4:12', 10, '#fff', 500, true), 'display:flex;align-items:center;justify-content:center;border-radius:99px;background:rgba(0,0,0,.55);') : '', 'border-radius:10px;background:' + ART[i] + ';') +
+      el(10, 124, cw - 20, 20, txt(['Back camera · Dec 9', 'Dragon wing', 'Garden walk', 'Birthday card', 'Sky sprite', 'Night glow'][i], 13, p.ink, 500), '') +
+      el(10, 142, cw - 20, 16, txt(['Video · 41 MB', 'Drawing', 'Video · 12 MB', 'Drawing', 'Sprite', 'VisLab look'][i], 11, p.faint, 400, true), ''),
+      'border-radius:14px;background:' + p.card + ';' + (sel ? 'box-shadow:inset 0 0 0 2px ' + p.fill + ';' : (s.D === 'D2' && !p.dark && s.C === 'C1' ? 'box-shadow:inset 0 0 0 1px ' + p.line + ';' : '')));
+    if (sel) out += el(x + cw - 34, y + 14, 22, 22, icon('check', 16, p.onFill), 'display:flex;align-items:center;justify-content:center;border-radius:50%;background:' + p.fill + ';');
+  }
+  out += el(pad, h - 70, w - 2 * pad, 52, txt('1 chosen', 14, p.ink, 500) + '<span style="display:flex;gap:18px">' + txt('Share', 14, p.text, 600) + txt('Delete', 14, p.destroys, 600) + '</span>', 'display:flex;justify-content:space-between;align-items:center;padding:0 18px;border-radius:99px;background:' + p.frost + ';backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);').replace(new RegExp(p.ink, 'g'), p.frostInk);
+  return out;
+}
+function sheet(s, p, w, h) {
+  var out = library(s, p, w, h);
+  out += el(0, 0, w, h, '', 'background:' + (p.dark ? 'rgba(0,0,0,.35)' : 'rgba(24,24,27,.18)'));
+  var fi = p.frostInk, fd = s.F === 'F1' || p.dark ? (p.dark ? p.dim : '#52525b') : '#a1a1aa', top = 330;
+  var onDarkGlass = !p.dark && s.F === 'F2';
+  var fill = onDarkGlass ? '#22d3ee' : p.fill, onFill = onDarkGlass ? '#050507' : p.onFill, rowBg = onDarkGlass ? 'rgba(28,28,34,.8)' : (p.dark ? '#1c1c22' : 'rgba(255,255,255,.7)');
+  out += el(0, top, w, h - top, '', 'border-radius:22px 22px 0 0;background:' + p.frost + ';backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);');
+  out += el(w / 2 - 20, top + 10, 40, 4, '', 'border-radius:2px;background:' + fd + ';');
+  out += el(20, top + 30, 300, 28, txt('Look', 20, fi, 700), 'font-family:var(--display);');
+  out += el(20, top + 70, 300, 18, txt('Colours', 12, fd, 500, true), '');
+  var y = top + 94;
+  var cur = VIEW.mode === 'dark' ? 0 : 1;
+  if (s.B === 'B1') {
+    var cw = (w - 56) / 3;
+    ['Dark', 'Light', 'Phone'].forEach(function (c, i) { var on = i === cur; out += el(20 + i * (cw + 8), y, cw, 42, (on ? icon('check', 18, onFill) : icon(['dark_mode', 'light_mode', 'smartphone'][i], 18, fd)) + txt(c, 14, on ? onFill : fi, on ? 600 : 500), 'display:flex;gap:6px;align-items:center;justify-content:center;border-radius:99px;background:' + (on ? fill : rowBg) + ';'); });
+    out += el(20, y + 52, w - 40, 18, txt('Phone: follows the phone\'s own dark setting.', 12, fd), '');
+  } else if (s.B === 'B2') {
+    out += el(20, y, w - 40, 46, txt('Light mode', 15, fi, 500) + '<span style="display:flex;padding:3px;border-radius:99px;background:' + rowBg + '"><span style="padding:6px 16px;border-radius:99px;font:600 13px var(--body);' + (cur ? 'color:' + fd : 'background:' + fill + ';color:' + onFill) + '">Dark</span><span style="padding:6px 16px;border-radius:99px;font:600 13px var(--body);' + (cur ? 'background:' + fill + ';color:' + onFill : 'color:' + fd) + '">Light</span></span>', 'display:flex;justify-content:space-between;align-items:center;');
+  } else {
+    out += el(20, y, w - 40, 46, '<span style="width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;background:' + (cur ? fill : 'transparent') + ';box-shadow:inset 0 0 0 2px ' + (cur ? fill : fd) + '">' + (cur ? icon('check', 18, onFill) : '') + '</span>' + txt('Light mode', 15, fi, 500), 'display:flex;gap:12px;align-items:center;');
+  }
+  y += 92;
+  var rows = [['Room colours', 'Studio green, JoyBrush magenta...'], ['Drawers', 'Frost (blur) or Clear'], ['Making rooms', s.A === 'A1' ? 'Stay dark' : s.A === 'A2' ? 'Follow the setting' : 'Each room chooses']];
+  rows.forEach(function (r, i) { out += el(20, y + i * 56, w - 40, 56, '<div style="display:grid">' + txt(r[0], 15, fi, 500) + txt(r[1], 12, fd) + '</div>' + icon('chevron_right', 22, fd), 'display:flex;justify-content:space-between;align-items:center;' + (i ? 'border-top:1px solid ' + (onDarkGlass || p.dark ? '#2c2c35' : 'rgba(24,24,27,.1)') + ';' : '')); });
+  return out;
+}
+function studio(s, p, w, h) {
+  var out = el(0, 0, w, h, '', 'background:' + p.ground) + status(p, w), pad = 12;
+  out += el(pad, 32, 32, 32, icon('arrow_back', 26, p.ink), '') + el(52, 34, 200, 30, '<span style="font:700 20px var(--display);background:linear-gradient(90deg,' + p.g0 + ',' + p.g1 + ');-webkit-background-clip:text;background-clip:text;color:transparent">Studio</span>', '');
+  out += el(w - pad - 96, 34, 96, 32, txt('Export', 14, p.dark ? '#050507' : '#ffffff', 600), 'display:flex;align-items:center;justify-content:center;border-radius:99px;background:linear-gradient(90deg,' + p.g0 + ',' + p.g1 + ');' + (p.dark ? '' : 'filter:saturate(1.1)'));
+  if (s.A === 'A3' && VIEW.mode === 'light') out += el(w - pad - 210, 38, 104, 26, txt(VIEW.roomDark ? 'Room: Dark' : 'Room: Light', 11, p.dim, 500), 'display:flex;align-items:center;justify-content:center;border-radius:99px;background:' + p.raised + ';');
+  var py = 76, ph = 300;
+  out += el(pad, py, w - 2 * pad, ph, el(0, 0, w - 2 * pad, ph, '', 'background:linear-gradient(180deg,#7dd3fc,#fef3c7 60%,#86efac 100%)') + el((w - 2 * pad) * .62, 40, 70, 70, '', 'border-radius:50%;background:#fde047;') + el(60, 150, 90, 110, '', 'border-radius:50% 50% 10px 10px;background:#f472b6;'), 'overflow:hidden;border-radius:12px;');
+  out += el(w / 2 - 28, py + ph + 14, 56, 56, icon('play_arrow', 34, p.dark ? '#050507' : '#ffffff'), 'display:flex;align-items:center;justify-content:center;border-radius:50%;background:' + (p.dark ? '#e4e4e7' : '#18181b') + ';');
+  out += el(pad, py + ph + 28, 90, 28, txt('0:12 / 0:40', 12, p.dim, 500, true), 'display:flex;align-items:center;');
+  var ty = py + ph + 90;
+  out += el(0, ty - 8, w, h - ty + 8, '', 'background:' + p.card + ';');
+  var tracks = [['Video', ART[1], 1], ['Text', p.raised, 0], ['Sound', p.raised, 0]];
+  tracks.forEach(function (t, i) {
+    var y = ty + 14 + i * 64;
+    out += el(pad, y, 52, 48, txt(t[0], 11, p.faint, 500, true), 'display:flex;align-items:center;');
+    out += el(pad + 58, y, 150, 48, '', 'border-radius:8px;background:' + (i === 0 ? 'linear-gradient(90deg,' + p.g0 + ',' + p.g1 + ')' : p.raised) + ';' + (i === 0 ? 'box-shadow:inset 0 0 0 2px ' + p.fill : ''));
+    out += el(pad + 214, y, 120, 48, '', 'border-radius:8px;background:' + (i === 1 ? p.raised : i === 2 ? p.raised : 'linear-gradient(90deg,' + p.g0 + ',' + p.g1 + ')') + ';opacity:' + (i === 0 ? '.75' : '1'));
+  });
+  out += el(pad + 150, ty + 4, 2, 200, '', 'background:' + p.live + ';');
+  out += el(pad + 143, ty, 16, 10, '', 'border-radius:3px;background:' + p.live + ';');
+  out += el(pad, h - 60, w - 2 * pad, 44, ['content_cut', 'title', 'music_note', 'auto_awesome', 'delete'].map(function (n) { return icon(n, 24, n === 'delete' ? p.destroys : p.dim); }).join(''), 'display:flex;justify-content:space-around;align-items:center;');
+  return out;
+}
+function draw(s, size) {
+  var p = pal(s, size.id === 'studio');
+  if (size.id === 'studio') return studio(s, p, size.w, size.h);
+  if (size.id === 'sheet') return sheet(s, p, size.w, size.h);
+  return library(s, p, size.w, size.h);
+}
+var FOCUS = { all: [0, 0, 412, 846], top: [0, 0, 412, 170], grid: [0, 120, 412, 420], chips: [0, 120, 412, 260], setting: [0, 400, 412, 200], sheet: [0, 300, 412, 546], studiotop: [0, 20, 412, 90] };
+</script>
+<script>
+/* ===== shared engine (same block on every REB options page) ===== */
+var state = {}, lookOf = {}, lastRow = null;
+ROWS.forEach(function (r) { if (!r.look) { var d = r.opts.filter(function (o) { return o.lead; })[0] || r.opts[0]; state[r.key] = d.id; } });
+var lookRow = ROWS.filter(function (r) { return r.look; })[0];
+if (lookRow) { var l0 = lookRow.opts.filter(function (o) { return o.lead; })[0]; Object.keys(l0.set).forEach(function (k) { state[k] = l0.set[k]; }); }
+function currentLook() {
+  if (!lookRow) return null;
+  for (var i = 0; i < lookRow.opts.length; i++) { var o = lookRow.opts[i], ok = true; for (var k in o.set) if (state[k] !== o.set[k]) ok = false; if (ok) return o.id; }
+  return null;
+}
+function drawStages(flash) {
+  var host = document.getElementById('stages'); host.innerHTML = '';
+  var avail = Math.max(260, host.clientWidth || 700);
+  SIZES.forEach(function (sz) {
+    if (VIEW.sizes && VIEW.sizes[sz.id] === false) return;
+    var scale = Math.min(1, (window.innerWidth <= 900 ? Math.min(avail, 420) * .62 : avail) / sz.w);
+    if (window.innerWidth <= 900 && sz.h > sz.w) scale = Math.min(scale, 300 / sz.h);
+    var box = document.createElement('div'); box.className = 'stagebox';
+    box.innerHTML = '<div class="cap">' + sz.name + ' · ' + sz.w + ' × ' + sz.h + ' dp' + (scale < 1 ? ' · shown at ' + Math.round(scale * 100) + '%' : ' · true size') + '</div>' +
+      '<div class="stagefit' + (flash ? ' flash' : '') + '" style="width:' + Math.round(sz.w * scale) + 'px;height:' + Math.round(sz.h * scale) + 'px"><div class="stage" style="width:' + sz.w + 'px;height:' + sz.h + 'px;transform:scale(' + scale + ')">' + draw(state, sz) + '</div></div>';
+    host.appendChild(box);
+  });
+}
+function miniFor(row, opt) {
+  var s = {}; for (var k in state) s[k] = state[k];
+  if (row.look) { for (var k2 in opt.set) s[k2] = opt.set[k2]; } else s[row.key] = opt.id;
+  var sz = SIZES.filter(function (x) { return x.id === row.size; })[0] || SIZES[0], f = (FOCUS[row.focus] || FOCUS.all || [0, 0, sz.w, sz.h]);
+  var zones = VIEW.zones; if (row.zones) VIEW.zones = true;
+  var html = draw(s, sz); VIEW.zones = zones;
+  var sc = Math.min(130 / f[2], 74 / f[3]);
+  var offX = Math.max(0, (130 - f[2] * sc) / 2);
+  return '<div style="width:' + sz.w + 'px;height:' + sz.h + 'px;transform:translate(' + (offX - f[0] * sc) + 'px,' + (-f[1] * sc) + 'px) scale(' + sc + ')"><div class="stage" style="width:' + sz.w + 'px;height:' + sz.h + 'px">' + html + '</div></div>';
+}
+function buildPanel() {
+  var p = document.getElementById('panel'); p.innerHTML = '';
+  ROWS.forEach(function (r) {
+    var sec = document.createElement('section'); sec.className = 'row'; sec.dataset.key = r.key;
+    sec.innerHTML = '<h2><span class="key">' + r.key + '</span>' + r.title + '</h2>' + (r.q ? '<p class="q">' + r.q + '</p>' : '');
+    var g = document.createElement('div'); g.className = 'opts';
+    r.opts.forEach(function (o) {
+      var b = document.createElement('button'); b.className = 'opt'; b.type = 'button'; b.dataset.id = o.id;
+      b.innerHTML = (o.nomini || r.nomini ? '' : '<div class="mini"></div>') + '<div class="head"><span class="tag">' + o.id + '</span><span class="name">' + o.name + '</span>' +
+        (o.lead ? '<span class="badge">lead\'s pick</span>' : '') + (o.today ? '<span class="badge today">today</span>' : '') + (o.badge === 'new' ? '<span class="badge new">new</span>' : '') + '</div>' + (o.desc ? '<p>' + o.desc + '</p>' : '');
+      b.addEventListener('click', function () {
+        if (r.look) { for (var k in o.set) state[k] = o.set[k]; } else state[r.key] = o.id;
+        lastRow = r; if (r.zones) { VIEW.zones = true; syncTools(); }
+        refresh(true);
+      });
+      g.appendChild(b);
+    });
+    sec.appendChild(g); p.appendChild(sec);
+  });
+}
+function refresh(flash) {
+  var look = currentLook();
+  document.querySelectorAll('.row').forEach(function (sec) {
+    var r = ROWS.filter(function (x) { return x.key === sec.dataset.key; })[0];
+    sec.querySelectorAll('.opt').forEach(function (b) {
+      var o = r.opts.filter(function (x) { return x.id === b.dataset.id; })[0];
+      b.setAttribute('aria-pressed', String(r.look ? look === o.id : state[r.key] === o.id));
+      var m = b.querySelector('.mini'); if (m) m.innerHTML = miniFor(r, o);
+    });
+  });
+  var keys = ROWS.filter(function (r) { return !r.look; }).map(function (r) { return state[r.key]; });
+  document.getElementById('picks').textContent = PAGE.title + ': ' + (lookRow ? (look || 'mixed') + ' · ' : '') + keys.join(' ');
+  drawStages(flash);
+}
+function syncTools() { document.querySelectorAll('#tools button').forEach(function (b) { b.setAttribute('aria-pressed', String(b._on())); }); }
+function tool(label, on, act) {
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b._on = on;
+  b.addEventListener('click', function () { act(); syncTools(); refresh(false); });
+  document.getElementById('tools').appendChild(b);
+}
+document.getElementById('copy').addEventListener('click', function () {
+  var line = document.getElementById('picks'), copy = this;
+  function done() { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy picks'; }, 1500); }
+  function sel() { var r = document.createRange(); r.selectNodeContents(line); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = 'Selected: copy it'; }
+  try { navigator.clipboard.writeText(line.textContent).then(done, sel); } catch (e) { sel(); }
+});
+window.addEventListener('resize', function () { drawStages(false); });
+</script>
+<script>
+tool('Light', function () { return VIEW.mode === 'light'; }, function () { VIEW.mode = 'light'; });
+tool('Dark (today)', function () { return VIEW.mode === 'dark'; }, function () { VIEW.mode = 'dark'; });
+tool('Library', function () { return VIEW.sizes.lib; }, function () { VIEW.sizes.lib = !VIEW.sizes.lib; });
+tool('Settings sheet', function () { return VIEW.sizes.sheet; }, function () { VIEW.sizes.sheet = !VIEW.sizes.sheet; });
+tool('Studio', function () { return VIEW.sizes.studio; }, function () { VIEW.sizes.studio = !VIEW.sizes.studio; });
+buildPanel(); syncTools(); refresh(false);
+</script>
+</body>
+</html>

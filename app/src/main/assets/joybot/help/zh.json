@@ -185,7 +185,7 @@
   "joybrush_peek": "在 JoyBrush 里，按住笔刷设置（或 Unibrush）里的任何滑块，除了那一行之外面板都会淡出，这样你调整时能看到画。松手后面板就回来了。",
   "joybot_language": "Settings 里的 Joybot's language：Automatic 在 Joybot 会说你手机语言时用那种语言回答，或者在二十种语言里选一种。你也可以直接用你的语言写给 Joybot，他会用同一种语言回答。按钮和菜单的名称保持英文，和屏幕上显示的一样。",
   "joybrush_palettes": "在 JoyBrush 里，点颜色按钮：你的颜色组会显示在色轮下面，每种颜色点一下。把你自己的放进你的 Joy Creator 文件夹的 Supplies、Palettes 下，作为一个 .palette.json 文件（一个名称和一串颜色，像 #B5442A）；带有调色板的 Joy pack 也会显示在那里，放在 pack 的名称下。",
-  "joybrush_words": "在 JoyBrush 里，点 Joybot、Layers，再点 Words：输入你的文字并选一个 TextLab look。它们会以颜料的形式放在一个新图层上，仍然处于选中状态，所以你可以移动或缩放，一次 Undo 就能收回。",
+  "joybrush_words": "在 JoyBrush 中，点工具条上的 Text 按钮（T），或点 Joybot、Layers、Words：输入文字，按动态预览图挑一个外观，然后点 Place。文字会作为颜料落在你正在画的图层上，并被 Select 框选中，你可以移动、缩放、旋转或翻转；一次 Undo 就能撤回。",
   "joybrush_pen_button": "在 JoyBrush 里，打开 Joybot 的菜单，选 Pen，再看 Pen buttons 那几行：点一行来改变 S Pen 侧键（笔悬停时）或它的遥控键的作用。选项包括让调色刀在平铺和刮之间翻转、换回你上一个颜色、undo、播放或暂停，以及洋葱皮。正在画线时它们什么都不会做。",
   "joybrush_brush_drag": "在 JoyBrush 里，在工具条上上下拖动笔刷按钮来改变大小。向旁边滑到画上，它就变成吸管：抬手就取得那个颜色。（选中线条时关闭。）Unibrush 笔刷一开始是可编辑线条；按住一支可以关闭 Editable lines。",
   "joybrush_zoom": "在 JoyBrush 里，捏合缩放时，底部会有一个小药丸显示缩放百分比。如果不是 100%，在它淡出之前点它就能回到 100%；页面保持原来转的方向。",

@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# DOC-1 (2026-12-10): the Markdown document engine (joybrush core, package markdoc): parse, layout, scroll, style.
-# Plain Kotlin compiler from the Gradle cache (ktc.sh), no Gradle.  Usage:  bash tools/jvm-harness/run-markdoc.sh
+# MarkdocTest: DOC-1a Markdown engine (parse, layout through a fixed fake measurer, scroll math). Pure Java.
 set -u
 cd "$(dirname "$0")/../.." || exit 1
-OUT=tools/jvm-harness/out-markdoc.$$
-trap 'rm -rf "$OUT"' EXIT
-T=joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/markdoc
-bash tools/jvm-harness/ktc.sh "$OUT" MarkDocMainKt joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/markdoc \
-  "$T/MarkDocParseTest.kt" "$T/DocLayoutTest.kt" "$T/DocCssTest.kt" tools/jvm-harness/markdoc
+OUT=tools/jvm-harness/out-markdoc
+rm -rf "$OUT"; mkdir -p "$OUT"
+javac -nowarn -encoding UTF-8 -d "$OUT" studiokit/src/main/java/com/fadcam/markdoc/*.java tools/jvm-harness/MarkdocTest.java || exit 1
+java -Dfile.encoding=UTF-8 -cp "$OUT" MarkdocTest

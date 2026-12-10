@@ -222,6 +222,7 @@ public class LibraryFragment extends BaseFragment {
             @Override public void onSharedCycle() { filter.setShared(filter.shared().next()); render(); }
             @Override public void onOptions() { options(); }
             @Override public void onNewProject() { startNewProject(); }
+            @Override public void onNewDocument() { LibraryNewDoc.start(LibraryFragment.this); }
             @Override public void onJoybot(@NonNull View from) { openJoybot(from); }
         });
         dockHost = v.findViewById(R.id.library_dock);
@@ -311,6 +312,7 @@ public class LibraryFragment extends BaseFragment {
             filter.setShared(LibraryFilter.Shared.ANY);
             chooseKind(null);
         }
+        if (r.kind != null) chooseKind(r.kind);
         if (r.query != null) {
             filter.setQuery(r.query);
             dock.setQuery(r.query);
@@ -492,7 +494,7 @@ public class LibraryFragment extends BaseFragment {
         dock.paintShared(filter.shared());
         // On the Projects chip, however it was chosen, New project shows and the grid's floor
         // rises by it, so the last cards still scroll clear.
-        int lift = dock.showNewProject(filter.kind() == LibraryKind.PROJECTS) + (recordings ? dock.sources.height() : 0)
+        int lift = dock.showNew(filter.kind()) + (recordings ? dock.sources.height() : 0)
                 + dock.subs.height();
         list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), gridFloor + lift);
 

@@ -15,6 +15,7 @@ EDITOR="$PKG/com.fadcam.ui.faditor.FaditorEditorActivity"
 
 # ── media: a black 720x1280 main video and a bright 640x360 test pattern for the PiP ─────────
 which ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1   # the runner has none by default (as marks_moments.sh)
+which ffmpeg >/dev/null || { sudo apt-get update -q >/dev/null 2>&1; sudo apt-get install -y -q ffmpeg >/dev/null 2>&1; }   # a stale package list fails the first try
 if ! command -v ffmpeg >/dev/null 2>&1; then result "ffmpeg on the runner (needed for the two videos)" 0; finish; fi
 ffmpeg -loglevel error -y -f lavfi -i color=c=black:s=720x1280:r=30:d=12 -c:v libx264 -pix_fmt yuv420p /tmp/main.mp4 \
   && ffmpeg -loglevel error -y -f lavfi -i smptebars=size=640x360:rate=30:duration=12 -c:v libx264 -pix_fmt yuv420p /tmp/pip.mp4 \

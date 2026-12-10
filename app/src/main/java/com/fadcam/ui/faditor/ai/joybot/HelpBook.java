@@ -1121,9 +1121,10 @@ public final class HelpBook {
                             + "the pack's name.", "joybrush", null),
             new Topic("joybrush_words", "text in joybrush|words in joybrush|type words|add text to my drawing|lettering"
                     + "|text tool|write words on my drawing|textlab look in joybrush",
-                    "In JoyBrush, tap Joybot, Layers, then Words: type your words and pick a TextLab look. They go "
-                            + "on a new layer as paint, still selected so you can move or scale them, and one Undo takes "
-                            + "them back.", "joybrush", null),
+                    "In JoyBrush, tap the Text button (T) in the tool strip, or Joybot, Layers, Words: type your "
+                            + "words, pick a look by its moving picture and tap Place. They land as paint on the layer you "
+                            + "are painting on, picked up in the Select box so you can move, size, turn or flip them, and "
+                            + "one Undo takes them back.", "joybrush", null),
             new Topic("joybrush_pen_button", "pen button|s pen button|side button|pen side button|button on the pen"
                     + "|remote button|knife scrape|flip the knife|swap colours|swap colors|pen buttons",
                     "In JoyBrush, open Joybot's menu, Pen, then the Pen buttons rows: tap a row to change what the S Pen's "

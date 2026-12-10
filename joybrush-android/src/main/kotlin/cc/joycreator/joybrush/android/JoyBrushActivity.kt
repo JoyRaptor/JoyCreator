@@ -1850,10 +1850,11 @@ class JoyBrushActivity : Activity() {
 
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.LAYERS) {
-            // W1-P037: words with a TextLab look, put down as paint on a new layer (one Undo, still selected to move or scale).
-            if (cc.joycreator.joybrush.android.chrome.JbTextLooks.installed()) {
-                box.addView(menuRow("Words…", "Type words, pick a TextLab look, and put them on a new layer as paint") {
-                    popovers.close(); addWords()
+            // W1-P037: the Text tool from Joybot's panel too (the same pop-up as the strip's Text button: one chooser,
+            // looks picked by their moving pictures).
+            if (cc.joycreator.joybrush.android.text.JbTextLooks.installed()) {
+                box.addView(menuRow("Words…", "Type words and pick a TextLab look by its picture; they land as paint you can move") {
+                    openText()
                 })
             }
             val flattenPref = prefs.getString(PREF_FLATTEN_HIDDEN, "ask") ?: "ask"
@@ -2175,26 +2176,6 @@ class JoyBrushActivity : Activity() {
         hsv[1] = maxOf(hsv[1], 0.55f)
         hsv[2] = if (hsv[2] > 0.6f) 0.45f else 0.85f
         return android.graphics.Color.HSVToColor(hsv)
-    }
-
-    /**
-     * W1-P037: the app's TextLab host asks for words and a look and draws them; they go down through Joybot's own
-     * picture path (a new layer named for the words, Select's Paste, one Undo, left selected), fitted to the page.
-     */
-    private fun addWords() {
-        val host = cc.joycreator.joybrush.android.chrome.JbTextLooks.host() ?: return
-        endSelection()
-        host.ask(this) { picture, name, why ->
-            if (destroyed) { picture?.recycle(); return@ask }
-            if (picture == null) { why?.let { toast(it) }; return@ask }
-            try {
-                JoybotHands.placePicture(picture, name?.takeIf { it.isNotBlank() } ?: "Words", null, null)
-            } catch (e: HandsException) {
-                toast(e.message ?: "The words could not be put down")
-            } finally {
-                picture.recycle()
-            }
-        }
     }
 
     private fun menuRow(text: String, label: String, dot: Int? = null, icon: Int? = null, on: Boolean = false,

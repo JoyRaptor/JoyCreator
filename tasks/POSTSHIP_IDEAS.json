@@ -13,7 +13,8 @@
   "title": "Lecture mode",
   "detail": "A mode built for recording and editing talks and lessons.",
   "size": 8,
-  "source": "tasks/ROADMAP.md After launch; tasks/jobs/BOT-4_joybot_reach.md (after launch)"
+  "source": "tasks/ROADMAP.md After launch; tasks/jobs/BOT-4_joybot_reach.md (after launch)",
+  "status": "underway"
  },
  {
   "id": "P003",

@@ -310,6 +310,9 @@ public class ExportManager {
     @Nullable
     private volatile DirectFolderOutput directOutput = null;
 
+    /** STU-5e timing runs only (ExportService's debug_copy_after extra): the next export copies, as before. */
+    static volatile boolean copyAfterForTiming = false;
+
     /** Staging path for a final output path (same dir → rename commit is atomic). */
     @NonNull
     private static String stagingPathFor(@NonNull String finalPath) {
@@ -962,7 +965,7 @@ public class ExportManager {
             directOutput = null;
             boolean loudnessPass = pendingLoudnessTarget.lufs != null
                     || (project.getExportSettings() != null && project.getExportSettings().isCleanAudio());
-            if (pendingSafCopy && safExportFileName != null && !loudnessPass
+            if (pendingSafCopy && safExportFileName != null && !loudnessPass && !copyAfterForTiming
                     && RecordingStoragePaths.isJoyFolder(context, prefsManager.getCustomStorageUri())) {
                 directOutput = DirectFolderOutput.forExport(context, stagingPath, safExportFileName, this::trace);
                 if (directOutput != null) builder.setMuxerFactory(directOutput);

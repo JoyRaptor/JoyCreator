@@ -48,6 +48,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import com.fadcam.ui.faditor.audio.VoiceoverFromTextDialog;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.res.ResourcesCompat;
@@ -52729,7 +52730,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override
             public void onVoiceoverFromTextSelected() {   // P073
                 if (project == null) return;
-                com.fadcam.ui.faditor.audio.VoiceoverFromTextDialog.show(FaditorEditorActivity.this,
+                VoiceoverFromTextDialog.show(FaditorEditorActivity.this,
                         editorTimeline.getPlayheadPositionMs(),
                         new java.io.File(projectStorage.projectDir(project.getId()), "assets"),
                         FaditorEditorActivity.this::addTextVoiceover);

@@ -9,6 +9,14 @@ package android.content;
 public class Intent {
     public static final int FLAG_ACTIVITY_NEW_TASK = 0x10000000;
     public static final int FLAG_ACTIVITY_NO_ANIMATION = 0x00010000;
+    public static final int FLAG_GRANT_READ_URI_PERMISSION = 1;
+    public static final int FLAG_GRANT_WRITE_URI_PERMISSION = 2;
+    public static final int FLAG_GRANT_PERSISTABLE_URI_PERMISSION = 0x40;
+    public static final int FLAG_GRANT_PREFIX_URI_PERMISSION = 0x80;
+    public static final String ACTION_OPEN_DOCUMENT_TREE = "android.intent.action.OPEN_DOCUMENT_TREE";
+
+    public Intent(String action) {}
+    public Intent putExtra(String k, android.net.Uri v) { return this; }
 
     public Intent() {}
 

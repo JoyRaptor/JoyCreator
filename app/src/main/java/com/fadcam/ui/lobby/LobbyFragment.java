@@ -1763,6 +1763,19 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         return card;
     }
 
+    /**
+     * A one-line, end-ellipsized label that would lose its end steps down half a point at a time, to {@code minSp},
+     * before the ellipsis is allowed to show. Only ever shrinks, so it settles.
+     */
+    private void fitOneLine(@NonNull TextView tv, float minSp) {
+        tv.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            android.text.Layout lay = tv.getLayout();
+            if (lay == null || lay.getEllipsisCount(0) == 0) return;
+            float sp = tv.getTextSize() / tv.getResources().getDisplayMetrics().scaledDensity;
+            if (sp > minSp + 0.05f) tv.post(() -> tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(minSp, sp - 0.5f)));
+        });
+    }
+
     private View recentCard(Recent item) {
         LinearLayout card = new LinearLayout(requireContext());
         card.setOrientation(LinearLayout.VERTICAL);
@@ -1838,8 +1851,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         Type.mono(meta, Type.MEDIUM);
         meta.setMaxLines(1);
         meta.setSingleLine(true);
+        meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
         meta.setPadding(dp(8), dp(1), dp(8), dp(8));
         card.addView(meta);
+        fitOneLine(meta, 6.5f);   // the tablet cut "just now" to "just no" (12-09 emulator)
 
         // The card is one control and its children are its description, not four
         // separate announcements. Name, what kind of thing it is, and how long ago.
@@ -2242,13 +2257,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         tlp.setMarginStart(dp(5));
         tv.setLayoutParams(tlp);
         cell.addView(tv);
-        // A label too long for a narrow chip steps down in size (to 8sp) rather than losing its end.
-        tv.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            android.text.Layout lay = tv.getLayout();
-            if (lay == null || lay.getEllipsisCount(0) == 0) return;
-            float sp = tv.getTextSize() / getResources().getDisplayMetrics().scaledDensity;
-            if (sp > 8.05f) tv.post(() -> tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(8f, sp - 0.5f)));
-        });
+        fitOneLine(tv, 8f);   // a label too long for a narrow chip steps down rather than losing its end
 
         // The chip is ONE control, so it speaks once, as itself. Without this the two
         // children are announced separately and the row reads as eight items, not four.

@@ -123,8 +123,18 @@ public final class StudioTextLab {
     @Nullable
     public Frame renderBlocking(@NonNull String key, @NonNull TitleLook look, @NonNull String words, long localMs,
                                 double em) {
+        return renderBlocking(key, look, words, localMs, em, 5_000);
+    }
+
+    /**
+     * As above, waiting up to {@code waitMs}: a caller that shows the person it is drawing (JoyBrush's Text tool) gives
+     * a look's first frame, which compiles its shaders, the time it needs.
+     */
+    @Nullable
+    public Frame renderBlocking(@NonNull String key, @NonNull TitleLook look, @NonNull String words, long localMs,
+                                double em, long waitMs) {
         LookTicket<Frame> t = post(key, look, words, localMs, em);
-        LookTicket.Outcome o = t.await(5_000, null);
+        LookTicket.Outcome o = t.await(waitMs, null);
         if (o != LookTicket.Outcome.READY) {
             Log.w(TAG, "title look " + o + " for " + key);
             return null;

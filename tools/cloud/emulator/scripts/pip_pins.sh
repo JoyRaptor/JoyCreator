@@ -192,10 +192,10 @@ grep -q "mesh rebuilt" /tmp/pp_log.txt && [ "$built" = 0 ] && built=1
 result "the pins build a mesh on the video (log: Puppet: mesh rebuilt)" "$built"
 tap_text "Let taps pass through" >/dev/null 2>&1; settle 1
 
-# ── drag the right pin: the frame must bend ──────────────────────────────────────────────────
+# ── drag the bottom pin (the only one below the tall Puppet drawer): the frame must bend ───────
 tap_text "Grab tool" >/dev/null 2>&1; settle 1
-DX=70; DY=-110
-swipe "$RX" "$PY_" $((RX + DX)) $((PY_ + DY)) 1500; settle 3
+DX=90; DY=160
+swipe "$MX" "$MY" $((MX + DX)) $((MY + DY)) 1500; settle 3
 shot bent
 tap_text "=Undo" >/dev/null 2>&1 || tap_text "Undo" >/dev/null 2>&1; settle 3
 shot undone
@@ -206,7 +206,7 @@ _, _, _, P = load(sys.argv[1]); w, h, bpp, B = load(sys.argv[2]); _, _, _, U = l
 x0, y0, x1, y1, rx, ry, dx, dy = map(int, sys.argv[4:12])
 def far(x, y):
     for (px, py) in ((rx, ry), (rx + dx, ry + dy)):
-        if (x - px) ** 2 + (y - py) ** 2 < 130 * 130: return False
+        if (x - px) ** 2 + (y - py) ** 2 < 90 * 90: return False
     return True
 bent = undo = n = 0
 for y in range(max(0, y0 - 80), min(h, y1 + 80), 2):
@@ -216,7 +216,7 @@ for y in range(max(0, y0 - 80), min(h, y1 + 80), 2):
         if max(abs(P[i+k] - B[i+k]) for k in range(3)) > 60: bent += 1
         if max(abs(P[i+k] - U[i+k]) for k in range(3)) > 60: undo += 1
 print('sampled %d; bent changed %d; after undo changed %d' % (n, bent, undo))
-" "$(last_shot pins)" "$(last_shot bent)" "$(last_shot undone)" "$X0" "$Y0" "$X1" "$Y1" "$RX" "$PY_" "$DX" "$DY" | tee /tmp/pp_px.txt
+" "$(last_shot pins)" "$(last_shot bent)" "$(last_shot undone)" "$X0" "$Y0" "$X1" "$Y1" "$MX" "$MY" "$DX" "$DY" | tee /tmp/pp_px.txt
 BENT=$(grep -o "bent changed [0-9]*" /tmp/pp_px.txt | grep -o "[0-9]*$")
 UNDO=$(grep -o "undo changed [0-9]*" /tmp/pp_px.txt | grep -o "[0-9]*$")
 if [ -n "$BENT" ] && [ -n "$UNDO" ]; then

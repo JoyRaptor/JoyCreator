@@ -1,22 +1,22 @@
 # JoyBrush Words (W1-P037): the Text tool on the tool strip: type words, pick a TextLab look, they land on a new layer as paint.
-# Starts JoyBrush directly (rooted shell; the activity is not exported). Every step dumps the screen's labels so the real
-# names can be read from the run log and a phone-queue copy can tap by them.
+# Starts JoyBrush directly (rooted shell; the activity is not exported). Dialog labels (read from the first runs): field
+# "Your words", look chips "Dark Steel" / "Chrome '84" / "Gold Crown" / "Neon Bar", buttons "Cancel" and "Place".
 list() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-40}; }
 adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null
 settle 10
 echo "== Text tool"
-tap 43 951; settle 3; shot words; list words 20
-adb shell input text "Hello"; settle 2; shot words_typed; list words_typed 12
-echo "== Pick a look"
-tap_text "Pick a look" >/dev/null 2>&1 || echo "no Pick a look"
-settle 4; shot looks; list looks 45
-echo "== choose the first look"
-dump looks2; first=$(python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -v "^ |\|Cancel\|Words\|look" | head -1); echo "first row: $first"
-tap 540 1100; settle 5; shot after_look; list after_look 30
-echo "== any placing step"
-for label in "Place" "Add" "Done" "Put on a layer" "Use"; do tap_text "$label" >/dev/null 2>&1 && { echo "tapped $label"; settle 4; break; }; done
-shot after_place; list after_place 30
-echo "== layers after"
+tap_text "Text: type words" >/dev/null 2>&1 || tap 43 951
+settle 3; shot words
+adb shell input text "Joy"; settle 2
+echo "== choose a look"
+tap_text "Gold Crown" >/dev/null 2>&1 || echo "no Gold Crown chip"
+settle 3; shot look_chosen; list look_chosen 14
+echo "== Place"
+tap_text "Place" >/dev/null 2>&1 || echo "no Place"
+settle 8; shot after_place; list after_place 20
+echo "== tap the canvas in case the words wait for a drop"
+tap 540 1000; settle 6; shot after_drop
+echo "== Undo state and layers"
 tap 950 51; settle 3; shot layers_after; list layers_after 30
-adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | head -5
+adb logcat -d | grep -E "FATAL EXCEPTION" | head -5
 echo "script done"

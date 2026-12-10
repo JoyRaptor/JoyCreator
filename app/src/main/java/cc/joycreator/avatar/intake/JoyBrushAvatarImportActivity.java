@@ -79,6 +79,9 @@ public final class JoyBrushAvatarImportActivity extends Activity {
             case NO_ART: return R.string.jb_avatar_no_art;
             case NOT_PUPPET: return R.string.jb_avatar_not_puppet;
             case BAD_SIZE: return R.string.jb_avatar_bad_size;
+            case BAD_DRAWING: return R.string.jb_avatar_bad_drawing;
+            case BAD_SLOT: return R.string.jb_avatar_bad_slot;
+            case SAME_SLOT: return R.string.jb_avatar_same_slot;
             default: return R.string.jb_avatar_not_made;
         }
     }

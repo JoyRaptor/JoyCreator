@@ -6,6 +6,9 @@
     <string name="jb_avatar_no_art">The picture did not come with it. Send it from JoyBrush again.</string>
     <string name="jb_avatar_not_puppet">This was not a puppet from JoyBrush, so nothing was made.</string>
     <string name="jb_avatar_bad_size">The picture and its pins do not match. Send it from JoyBrush again.</string>
+    <string name="jb_avatar_bad_drawing">A mouth shape or face board did not come through whole. Send it from JoyBrush again.</string>
+    <string name="jb_avatar_bad_slot">A board was given a mouth shape or face button Avatar Studio does not know. Choose it again in JoyBrush\'s puppet pins.</string>
+    <string name="jb_avatar_same_slot">Two boards were given the same mouth shape or face button. Give each its own in JoyBrush\'s puppet pins.</string>
     <string name="jb_avatar_not_made">The character could not be made from this drawing.</string>
     <string name="jb_avatar_not_saved">The character could not be saved in your Joy Creator folder.</string>
 </resources>

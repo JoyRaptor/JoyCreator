@@ -24,6 +24,8 @@ import cc.joycreator.joybrush.android.R
 import cc.joycreator.joybrush.android.chrome.ChromeKit
 import cc.joycreator.joybrush.android.handoff.AvatarExport
 import cc.joycreator.joybrush.androidkit.JbCanvasView
+import cc.joycreator.joybrush.core.puppet.PuppetBoardMath
+import cc.joycreator.joybrush.core.puppet.PuppetBoards
 import cc.joycreator.joybrush.core.puppet.PuppetJson
 import cc.joycreator.joybrush.core.puppet.PuppetPinMath
 import cc.joycreator.joybrush.core.puppet.PuppetPins
@@ -35,8 +37,11 @@ import java.io.File
  * cyan with its word cut out), Remove pin, Open in Avatar Studio and Done. A tap on the drawing puts the chosen part's
  * pin there (and moves on to the next part not yet pinned); a press on a pin drags it.
  *
- * The pins live beside the drawing, in `puppets/<drawing file>.json` next to it ([sidecar]), so the document format
- * (DOC_VERSION) is untouched. While the mode is open the drawing does not take strokes; Done closes it.
+ * Below, when the drawing has other boards, the character board ([PuppetBoardsBar]): each board can be a mouth shape or a
+ * face button of the character.
+ *
+ * The pins and the boards' parts live beside the drawing, in `puppets/<drawing file>.json` next to it ([sidecar]), so the
+ * document format (DOC_VERSION) is untouched. While the mode is open the drawing does not take strokes; Done closes it.
  */
 @SuppressLint("ViewConstructor")
 class PuppetPinsOverlay private constructor(
@@ -64,11 +69,13 @@ class PuppetPinsOverlay private constructor(
     }
 
     private var pins: PuppetPins = PuppetPins()
+    private var boards: PuppetBoards = PuppetBoards()
     private var chosen: String = PuppetRoles.ALL.first()
     private var dragging: String? = null
     private var busy = false
     private val chipRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private val pinField = PinField()
+    private val boardsBar = PuppetBoardsBar(activity, kit, ::chip) { next -> boards = next; save() }
 
     init {
         isClickable = true
@@ -94,6 +101,7 @@ class PuppetPinsOverlay private constructor(
             isHorizontalScrollBarEnabled = false
             addView(chipRow)
         })
+        bar.addView(boardsBar.view)
         val barParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.TOP).apply {
             val m = kit.dpi(8f); setMargins(m, m, m, m)
         }
@@ -107,21 +115,25 @@ class PuppetPinsOverlay private constructor(
         }
         load()
         rebuildChips()
+        val others = AvatarExport.otherBoards(canvas)
+        boardsBar.show(others, PuppetBoardMath.keep(boards, others.map { it.id }))
     }
 
     // ── the pins on disk ──
 
     private fun load() {
         val f = store ?: return
-        pins = try { if (f.isFile) PuppetJson.decode(f.readText(Charsets.UTF_8)) else PuppetPins() } catch (e: Exception) {
-            Log.w(TAG, "pins not read", e); PuppetPins()
+        val text = try { if (f.isFile) f.readText(Charsets.UTF_8) else null } catch (e: Exception) {
+            Log.w(TAG, "pins not read", e); null
         }
+        pins = PuppetJson.decode(text)
+        boards = PuppetJson.decodeBoards(text)
         chosen = PuppetRoles.ALL.firstOrNull { pins.of(it) == null } ?: chosen
     }
 
     private fun save() {
         val f = store ?: return
-        val text = PuppetJson.encodeSidecar(pins)
+        val text = PuppetJson.encodeSidecar(pins, boards)
         Thread({
             try {
                 f.parentFile?.mkdirs()
@@ -151,24 +163,24 @@ class PuppetPinsOverlay private constructor(
         for (role in PuppetRoles.ALL) {
             val word = roleName(role)
             val on = role == chosen
-            chip(if (pins.of(role) != null) "$word ✓" else word, on,
+            chip(chipRow, if (pins.of(role) != null) "$word ✓" else word, on,
                 activity.getString(if (on) R.string.jb_puppet_role_label_on else R.string.jb_puppet_role_label, word)) {
                 chosen = role; rebuildChips(); pinField.invalidate()
             }
         }
-        chip(activity.getString(R.string.jb_puppet_remove), false, activity.getString(R.string.jb_puppet_remove_label)) {
+        chip(chipRow, activity.getString(R.string.jb_puppet_remove), false, activity.getString(R.string.jb_puppet_remove_label)) {
             val next = PuppetPinMath.remove(pins, chosen)
             if (next != pins) { pins = next; save(); rebuildChips(); pinField.invalidate() }
         }
-        chip(activity.getString(R.string.jb_puppet_open), false, activity.getString(R.string.jb_puppet_open_label)) { openInAvatar() }
-        chip(activity.getString(R.string.jb_puppet_done), false, activity.getString(R.string.jb_puppet_done_label)) { close() }
+        chip(chipRow, activity.getString(R.string.jb_puppet_open), false, activity.getString(R.string.jb_puppet_open_label)) { openInAvatar() }
+        chip(chipRow, activity.getString(R.string.jb_puppet_done), false, activity.getString(R.string.jb_puppet_done_label)) { close() }
     }
 
-    private fun chip(text: String, on: Boolean, label: String, tap: () -> Unit) {
+    private fun chip(row: LinearLayout, text: String, on: Boolean, label: String, tap: () -> Unit) {
         val v = Chip(text, on)
         kit.label(v, label)
         v.setOnClickListener { tap() }
-        chipRow.addView(v, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, kit.dpi(32f)).apply {
+        row.addView(v, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, kit.dpi(32f)).apply {
             marginEnd = kit.dpi(6f)
         })
     }
@@ -177,7 +189,7 @@ class PuppetPinsOverlay private constructor(
         if (busy) return
         busy = true
         cc.joycreator.joybrush.android.chrome.JbPopups.note(activity, activity.getString(R.string.jb_puppet_preparing), cc.joycreator.joybrush.android.chrome.JbNoteKind.INFO, long = false)
-        AvatarExport.open(activity, canvas, name, pins) { problem ->
+        AvatarExport.open(activity, canvas, name, pins, PuppetBoardMath.keep(boards, AvatarExport.otherBoards(canvas).map { it.id })) { problem ->
             busy = false
             if (problem != null) cc.joycreator.joybrush.android.chrome.JbPopups.note(activity, problem, cc.joycreator.joybrush.android.chrome.JbNoteKind.ERROR) else close()
         }

@@ -181,23 +181,47 @@ result "the video PiP's drawer has the Puppet tab with the pin tools" "$on"
 [ "$on" = 1 ] || finish
 
 # ── place three pins on the video ────────────────────────────────────────────────────────────
+# The Puppet drawer grows once a pin is selected (its settings), down over the PiP; a tap on its
+# bottom grip closes it. Before every tap on the picture, drag that grip up out of the PiP's way.
+shrink_drawer() {
+    dump
+    local g
+    g=$(python3 - /tmp/ui.xml "$Y0" <<'PY'
+import re, sys
+s = open(sys.argv[1], encoding="utf-8", errors="replace").read(); top = int(sys.argv[2])
+m = re.search(r'content-desc="Drag to resize, tap to close"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s)
+if m:
+    x0, y0, x1, y1 = map(int, m.groups())
+    if y1 > top - 20: print((x0 + x1) // 2, (y0 + y1) // 2)
+PY
+)
+    [ -n "$g" ] || return 0
+    set -- $g
+    echo "drawer grip at $1,$2 is over the PiP: dragging it up"
+    swipe "$1" "$2" "$1" 260 900; settle 2
+}
 tap_text "Let taps pass through" >/dev/null 2>&1; settle 1
 tap_text "Pin tool" >/dev/null 2>&1; settle 1
-tap "$LX" "$PY_"; settle 2
-tap "$RX" "$PY_"; settle 2
-tap "$MX" "$MY"; settle 2
+for p in "$LX $PY_" "$RX $PY_" "$MX $MY"; do
+    shrink_drawer
+    set -- $p; tap "$1" "$2"; settle 2
+done
+shrink_drawer
 shot pins
 adb logcat -d | grep -i "Puppet: mesh rebuilt\|Puppet: no mesh" | tail -5 | tee /tmp/pp_log.txt
 built=0; grep -q "mesh rebuilt — 3 pins" /tmp/pp_log.txt && built=1
-grep -q "mesh rebuilt" /tmp/pp_log.txt && [ "$built" = 0 ] && built=1
-result "the pins build a mesh on the video (log: Puppet: mesh rebuilt)" "$built"
+result "three pins build a mesh on the video (log: Puppet: mesh rebuilt — 3 pins)" "$built"
 tap_text "Let taps pass through" >/dev/null 2>&1; settle 1
 
-# ── drag the bottom pin (the only one below the tall Puppet drawer): the frame must bend ───────
+# ── drag the bottom pin: the frame must bend (and the Puppet drawer must still be up) ─────────
 tap_text "Grab tool" >/dev/null 2>&1; settle 1
+shrink_drawer
 DX=90; DY=160
 swipe "$MX" "$MY" $((MX + DX)) $((MY + DY)) 1500; settle 3
 shot bent
+dump bent
+still=0; has "Grab tool" && still=1
+result "the Puppet drawer is still open after the drag (a drag that moved the whole PiP would not count)" "$still"
 tap_text "=Undo" >/dev/null 2>&1 || tap_text "Undo" >/dev/null 2>&1; settle 3
 shot undone
 

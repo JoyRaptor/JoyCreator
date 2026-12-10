@@ -118,6 +118,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                /** `jb_symmetry`: a radial symmetry of this many copies about the middle of the view (2 = a mirror), for the whole run;
                 *  0 = none for the run, whatever the drawing's own guide says (the canvas only: saved settings are never touched). */
                val symmetry: Int? = null,
+               /** `jb_keeps_water`: watercolour brushes keep their water between strokes for this run (P035). */
+               val keepsWater: Boolean = false,
                /** Strokes kept as editable lines on or off for this run (`jb_lines`); none = as the canvas has it. */
                val lines: Boolean? = null,
                /** lineParity: the shaped redraw at the lift fails, to prove the stroke survives it (`jb_lift_fail`). */
@@ -336,6 +338,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
 
     /** `jb_symmetry`: a radial symmetry of that many copies about the middle of the view, set on the canvas as the guide widget would. */
     private fun applySymmetry() {
+        if (spec.keepsWater && !canvas.mediaKeepsWater) { canvas.mediaKeepsWater = true; Log.i(TAG, "keeps its water: on for this run") }
         val n = spec.symmetry ?: return
         if (n == 0) { if (canvas.symmetryGuide != null) Log.i(TAG, "symmetry: none for this run"); canvas.symmetryGuide = null; return }
         val c = canvas.view.screenToDoc(canvas.width / 2f, canvas.height / 2f)
@@ -1361,6 +1364,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 pastePull = intent.getStringExtra("jb_paste_pull")?.toDoubleOrNull()?.coerceIn(0.0, 1.0),
                 pasteHeap = intent.getStringExtra("jb_paste_heap")?.toDoubleOrNull()?.coerceIn(0.0, 1.0),
                 symmetry = intent.getIntExtra("jb_symmetry", -1).takeIf { it == 0 || it in 2..16 },
+                keepsWater = intent.getBooleanExtra("jb_keeps_water", false),
                 lines = if (intent.hasExtra("jb_lines")) intent.getBooleanExtra("jb_lines", false) else null,
                 failLiftRedraw = intent.getBooleanExtra("jb_lift_fail", false),
                 lineStroke = intent.getStringExtra("jb_line_stroke") ?: "slowC",

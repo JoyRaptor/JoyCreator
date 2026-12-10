@@ -608,6 +608,17 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** The watercolour brush's water now while a stroke is going on, else null (the tilt pad's water gauge, UI-JBRAND). */
     val mediaLiveWater: Double? get() = mediaCanvas.liveWater
 
+    /** P035 "Keeps its water" for the brush in hand (off by default): the next watercolour stroke starts with what the last left. */
+    var mediaKeepsWater: Boolean
+        get() = mediaCanvas.keepsWater
+        set(v) { mediaCanvas.keepsWater = v }
+
+    /** With [mediaKeepsWater] on: the water the brush holds between strokes (the gauge at rest), or null when it starts full. */
+    val mediaRestingWater: Double? get() = mediaCanvas.restingWater
+
+    /** The jar: a brush that keeps its water starts its next stroke full. */
+    fun mediaRefillWater() = onGl { mediaCanvas.refillWater() }
+
     /** Debug A/B only: the media window's pre-2026-10-10 placement and write-back (see MediaCanvas.legacyWindow). */
     var mediaLegacyWindow: Boolean
         get() = mediaCanvas.legacyWindow

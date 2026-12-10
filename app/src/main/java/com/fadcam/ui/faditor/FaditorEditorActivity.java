@@ -5142,13 +5142,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // restoring them offers an undo stack that can only ever produce state the file
         // will not receive. Also stops any sidecar already written by a build that
         // predates the save-side guard above from resurfacing.
-        List<String> descriptions = new ArrayList<>();
-        List<String> snapshots = new ArrayList<>();
-        List<Boolean> aiFlags = new ArrayList<>();
-        if (!project.isLoadedFromNewerVersion()
-                && projectStorage.loadUndoHistory(project.getId(), descriptions, snapshots, aiFlags)) {
-            undoManager.loadHistory(descriptions, snapshots, aiFlags);
-            FLog.d(TAG, "Restored " + descriptions.size() + " undo history entries");
+        // Redo steps come back too (STU-UNDO-a): an Undo pressed before leaving stays redoable.
+        if (!project.isLoadedFromNewerVersion()) {
+            int restored = com.fadcam.ui.faditor.project.UndoHistorySidecar.load(
+                    projectStorage, project.getId(), undoManager);
+            if (restored > 0) {
+                FLog.d(TAG, "Restored undo history: undo " + undoManager.getUndoCount()
+                        + ", redo " + undoManager.getRedoCount());
+            }
         }
 
         // Transcript labels now name the trade-off ("Fast timing" / "Balanced" / "Best
@@ -51937,25 +51938,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // Persist-ready view: oldest-first, snapshot-bearing only, throttle-collapsed
                 // duplicates removed (audit 1.6) — so a burst of edits inside one baseline
                 // window becomes ONE honest cross-session undo step, not a step + no-ops.
-                List<UndoManager.HistoryEntry> history = undoManager.getUndoHistoryForPersist();
                 // Empty is saved too once the stack has changed: undoing every step and leaving
                 // used to keep the old file, so reopening offered the undone steps again. Not
                 // before a change, though, when empty can mean the history is not loaded yet.
-                if (!history.isEmpty() || undoManager.hasChangedSinceOpen()) {
-                    List<String> descriptions = new ArrayList<>();
-                    List<String> snapshots = new ArrayList<>();
-                    List<Boolean> aiFlags = new ArrayList<>();
-                    for (UndoManager.HistoryEntry entry : history) {
-                        descriptions.add(entry.getDescription());
-                        snapshots.add(entry.getSnapshotBefore());
-                        aiFlags.add(entry.isAiOrigin());
-                    }
-                    if (forceUndoHistory) {
-                        projectStorage.saveUndoHistory(project.getId(), descriptions, snapshots, aiFlags);
-                    } else {
-                        projectStorage.saveUndoHistoryAsync(project.getId(), descriptions, snapshots, aiFlags);
-                    }
-                }
+                // The redo steps go with it (STU-UNDO-a).
+                com.fadcam.ui.faditor.project.UndoHistorySidecar.save(
+                        projectStorage, project.getId(), undoManager, forceUndoHistory);
             }
             FLog.d(TAG, "Project saved: " + project.getId());
             if (forceUndoHistory) FLog.i(TAG, "E10 blocking save took " + (android.os.SystemClock.uptimeMillis() - saveT0) + " ms, undo steps " + undoManager.getUndoHistoryForPersist().size() + ": " + project.getId());

@@ -40,7 +40,7 @@ const STRINGS = {
     'lens.tele': 'Telephoto camera',
     'lens.ultra': 'Ultra-wide camera',
     'lens.unknown': 'Camera',
-    'lens.not_switchable': 'Coming: this lens',
+    'lens.not_switchable': 'This phone does not let apps switch to this lens yet',
     'video': 'Live picture. Pinch or drag up and down to zoom.',
     'zoom': 'Zoom {ratio}x',
     // Joybot's panel

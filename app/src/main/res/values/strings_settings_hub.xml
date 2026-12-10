@@ -99,6 +99,13 @@
     <string name="settingshub_lobby_pictures_classic_hint">The earlier small moving pictures and slow drift</string>
     <string name="settingshub_lobby_pictures_still">Still</string>
     <string name="settingshub_lobby_pictures_still_hint">A picture of your latest work that never moves</string>
+    <string name="settingshub_lobby_recents">Lobby recent work</string>
+    <string name="settingshub_lobby_recents_desc">Which ten things the lobby\'s recent work row shows.</string>
+    <string name="settingshub_lobby_recents_names">lobby, recent, recents, carry on, row, history, sheets, characters, looks, drawings, newest</string>
+    <string name="settingshub_lobby_recents_per_kind">One of each kind</string>
+    <string name="settingshub_lobby_recents_per_kind_hint">Your newest drawing, sheet, character, look and project always get a card; the rest are your newest things</string>
+    <string name="settingshub_lobby_recents_newest">Newest ten</string>
+    <string name="settingshub_lobby_recents_newest_hint">The ten newest things of any kind, as before</string>
     <string name="settingshub_handoff_names">hand-off, handoff, animation, carry, send, move between rooms, transition, joybot, motion</string>
 
     <!-- Recording -->

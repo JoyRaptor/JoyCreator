@@ -159,6 +159,8 @@ final class SettingsStatus {
         out.put(SettingsKey.HANDOFF, onOff(c, cc.joycreator.handoff.Handoff.enabled(c)));
         out.put(SettingsKey.LOBBY_PICTURES, line(c.getString(SettingsSwitchSheets.lobbyPicturesName(
                 com.fadcam.ui.lobby.hero.HeroPrefs.mode(c)))));
+        out.put(SettingsKey.LOBBY_RECENTS, line(c.getString(SettingsSwitchSheets.lobbyRecentsName(
+                com.fadcam.ui.lobby.RecentsPrefs.mode(c)))));
         out.put(SettingsKey.DEBUG_LOG, onOff(c, p.isDebugLoggingEnabled()));
     }
 

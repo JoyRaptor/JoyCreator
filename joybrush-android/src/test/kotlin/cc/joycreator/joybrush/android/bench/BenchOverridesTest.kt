@@ -24,7 +24,7 @@ class BenchOverridesTest {
     }
     @Test fun aUnibrushNameFindsThatModeAndEveryOtherNameIsLeftToTheOldLookup() {
         val modes=UnibrushModes.presets()
-        assertEquals(26,modes.size)
+        assertEquals(29,modes.size)
         for (mode in modes) assertEquals(mode,BenchUnibrush.resolve("unibrush:"+mode.id.removePrefix("unibrush.")))
         assertEquals("unibrush.texture",BenchUnibrush.resolve("Unibrush:TEXTURE")!!.id)
         for (other in listOf("ink","soft","unibrush.soft","unibrush","media:wet:Round","media:dry:Proto")) assertNull(other,BenchUnibrush.resolve(other))

@@ -20,7 +20,6 @@ STUDIO_SUITES="$STUDIO_SUITES playheadcatch" # W1-P013 (own line so the list abo
 STUDIO_SUITES="$STUDIO_SUITES timemove playheadclock splitpoint" # P011 move-in-time (TimeMoveControllerTest; had no runner entry since 12-03)
 STUDIO_SUITES="$STUDIO_SUITES presetblob" # P017 saved looks (own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES lookpictures samepicture" # W1-P086, DR4-b (own line so the list above merges cleanly)
-STUDIO_SUITES="$STUDIO_SUITES worksearch" # P108 find my work by describing it (own line)
 STUDIO_SUITES="$STUDIO_SUITES voiceover" # P073 voiceover from text (own line)
 STUDIO_SUITES="$STUDIO_SUITES versions" # P084 earlier versions kept in the folder (own line)
 STUDIO_SUITES="$STUDIO_SUITES ideas" # P002 lecture mode card + Joybot's suggestion tree (IdeaEngineTest; own line)

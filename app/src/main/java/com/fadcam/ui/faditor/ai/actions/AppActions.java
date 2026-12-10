@@ -41,7 +41,6 @@ public final class AppActions {
         ActionRegistry<AppCtx> r = new ActionRegistry<>();
         add(r, "navigate", NavigateActions::register);
         add(r, "library", LibraryActions::register);
-        add(r, "find work", FindWorkActions::register);   // P108
         add(r, "vislab", VisLabActions::register);
         add(r, "textlab", TextLabActions::register);
         add(r, "avatar", AvatarActions::register);

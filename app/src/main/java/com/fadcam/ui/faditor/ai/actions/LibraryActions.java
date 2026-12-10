@@ -163,7 +163,7 @@ final class LibraryActions {
 
     /** One readable line: name, kind, length or size, when. */
     @NonNull
-    static String line(@NonNull Context app, @NonNull LibraryItem it) {
+    private static String line(@NonNull Context app, @NonNull LibraryItem it) {
         List<String> parts = new ArrayList<>();
         parts.add(it.name.isEmpty() ? "Untitled" : it.name);
         parts.add(app.getString(LibraryKindStyle.label(it.kind)));

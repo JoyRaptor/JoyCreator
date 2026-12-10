@@ -53,7 +53,7 @@ public final class JoybotCues {
             {"reading-transcript", "get_transcript", "find_words", "merge_transcripts", "ai_merge_transcript",
                     "analyze_narrative_structure", "describe_sequence", "get_project_state", "get_item", "list_items",
                     "get_slide", "help_topic", "joybrush_describe", "textlab_describe", "vislab_describe", "avatar_describe"},
-            {"inspecting-files", "list_library", "find_work", "save_file", "read_file", "share_item", "open_ai_app", "open_library_item", "new_project_from", "list_media", "add_media",
+            {"inspecting-files", "list_library", "save_file", "read_file", "share_item", "open_ai_app", "open_library_item", "new_project_from", "list_media", "add_media",
                     "find_library_media", "joybrush_drawings", "joybrush_layers", "more_tools",
                     "describe_sprite_sheet", "set_sprite_grid", "align_sprite_cells", "vislab_save_as",
                     "textlab_save", "avatar_save"},

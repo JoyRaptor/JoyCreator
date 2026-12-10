@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 673 points**
+**Total open: 694 points**
 
 | Wing | Points |
 |---|---|
@@ -26,15 +26,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 187 |
 | VisLab | 14 |
 | TextLab | 24 |
-| Avatar/puppets/SpriteLab | 45 |
-| Joybot | 60 |
+| Avatar/puppets/SpriteLab | 50 |
+| Joybot | 63 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 62 |
 | Library/files/safety | 32 |
 | App-wide UI | 69 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 87 |
-| **Total** | **673** |
+| Wave 1 (owner picks, after the current list) | 100 |
+| **Total** | **694** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 592.
@@ -169,7 +169,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2): Fold 31.3 ms a frame, same picture (queue 72). **12-10 Note 9 (74): 56.6 ms a frame (old path 59.4), same picture; drip+splash 6.89 -> 4.11 ms, but shade alone is 19.0 ms of 35 ms GPU.** **12-10 shade fix landed (444f7b763; queue 76): unused ice/vessel code left out, flat relief in its own pass: shade 18.84 -> 12.5 ms, all 5 looks' pictures identical.** Frame still 55-61 ms against 34 ms GPU: next, a fair A/B (cooldown, alternating, timer off for one pair), then the CPU/GPU turn-taking or sync stall | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | TextLab looks on headings, VisLab look backgrounds | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (45)
+## Avatar/puppets/SpriteLab (50)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -198,7 +198,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (60)
+## Joybot (63)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -337,7 +337,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (87)
+## Wave 1 (100)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -586,3 +586,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 STU-7g part: titles with a letter animation draw in true order (emulator failed first run 48523438278, passes run 48527389127; PC lane negative control): -1; the rest (waveforms need a visualizer binding in both hosts, sprites with frame presets) re-scored: +1; STU-7m Note 9 look at styled and letter titles, owed after the rush: +1
 - 2026-12-15 STU-5m: paused editor wipe shows no wipe at 1700 ms, export right (13% off), found by stu7-trails: +2
 - 2026-12-10 DOC-1 card (owner's Markdown document idea: Capture teleprompter, JoyBrush document board + hidden-UI taps, Studio doc object, looks/CSS): +72 (69 worker, 3 owner).
+- 2026-12-10 Ledger fix (front door + files): 8efcc6cf3 (STU-5m) wrote stale headers over correct rows (Avatar 45, Joybot 58, Wave 1 87, total 601; the rows were 50, 61, 100, total 620 in its parent 1faadd7ee). No row changed; headers and table re-totalled from the rows by script: +0 points, total now matches the rows

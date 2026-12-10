@@ -132,8 +132,10 @@
     <string name="library_no_app">Nessuna app su questo telefono apre questo tipo di file.</string>
     <string name="library_restoring">Sto riportando il progetto dalla tua cartella…</string>
     <string name="library_restore_failed">Non sono riuscito a riportare il progetto dalla tua cartella.</string>
-    <string name="library_sort_cycle_newest">Ordinato dai più recenti. Tocca per nome, dalla A alla Z.</string>
+    <string name="library_sort_cycle_newest">Ordinato dai più recenti. Tocca per i meno recenti.</string>
     <string name="library_sort_cycle_name">Ordinato per nome, dalla A alla Z. Tocca per i più recenti.</string>
+    <string name="library_sort_cycle_oldest">Ordinato dai meno recenti. Tocca per i più grandi.</string>
+    <string name="library_sort_cycle_largest">Ordinato dai più grandi. Tocca per nome, dalla A alla Z.</string>
     <string name="library_view_cycle_grid">Vista a griglia. Tocca per l\'elenco.</string>
     <string name="library_view_cycle_list">Vista a elenco. Tocca per la griglia.</string>
     <string name="library_select_start">Scegline più d\'uno</string>

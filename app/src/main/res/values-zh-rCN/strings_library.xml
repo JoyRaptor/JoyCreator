@@ -130,8 +130,10 @@
     <string name="library_no_app">这部手机上没有能打开这类文件的应用。</string>
     <string name="library_restoring">正在从你的文件夹里找回项目…</string>
     <string name="library_restore_failed">无法从你的文件夹里找回项目。</string>
-    <string name="library_sort_cycle_newest">已按最新排序。点按改为按名称排序。</string>
+    <string name="library_sort_cycle_newest">已按最新排序。点按改为最旧的在前。</string>
     <string name="library_sort_cycle_name">已按名称排序。点按改为最新的在前。</string>
+    <string name="library_sort_cycle_oldest">已按最旧排序。点按改为最大的在前。</string>
+    <string name="library_sort_cycle_largest">已按大小排序。点按改为按名称排序。</string>
     <string name="library_view_cycle_grid">网格视图。点按切换为列表。</string>
     <string name="library_view_cycle_list">列表视图。点按切换为网格。</string>
     <string name="library_select_start">选择多项</string>

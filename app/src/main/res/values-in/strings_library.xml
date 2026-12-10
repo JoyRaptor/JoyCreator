@@ -130,8 +130,10 @@
     <string name="library_no_app">Tidak ada aplikasi di ponsel ini yang bisa membuka jenis file ini.</string>
     <string name="library_restoring">Mengembalikan proyek dari folder-mu…</string>
     <string name="library_restore_failed">Proyek tidak bisa dikembalikan dari folder-mu.</string>
-    <string name="library_sort_cycle_newest">Diurutkan terbaru dulu. Ketuk untuk nama, A ke Z.</string>
+    <string name="library_sort_cycle_newest">Diurutkan terbaru dulu. Ketuk untuk terlama dulu.</string>
     <string name="library_sort_cycle_name">Diurutkan menurut nama, A ke Z. Ketuk untuk terbaru dulu.</string>
+    <string name="library_sort_cycle_oldest">Diurutkan terlama dulu. Ketuk untuk terbesar dulu.</string>
+    <string name="library_sort_cycle_largest">Diurutkan terbesar dulu. Ketuk untuk nama, A ke Z.</string>
     <string name="library_view_cycle_grid">Tampilan kisi. Ketuk untuk daftar.</string>
     <string name="library_view_cycle_list">Tampilan daftar. Ketuk untuk kisi.</string>
     <string name="library_select_start">Pilih beberapa</string>

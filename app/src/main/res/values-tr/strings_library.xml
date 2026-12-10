@@ -132,8 +132,10 @@
     <string name="library_no_app">Bu telefonda bu tür dosyayı açan bir uygulama yok.</string>
     <string name="library_restoring">Proje klasöründen geri getiriliyor…</string>
     <string name="library_restore_failed">Proje klasöründen geri getirilemedi.</string>
-    <string name="library_sort_cycle_newest">Önce en yeni sıralı. Ada göre, A\'dan Z\'ye için dokun.</string>
+    <string name="library_sort_cycle_newest">Önce en yeni sıralı. Önce en eski için dokun.</string>
     <string name="library_sort_cycle_name">Ada göre sıralı, A\'dan Z\'ye. Önce en yeni için dokun.</string>
+    <string name="library_sort_cycle_oldest">Önce en eski sıralı. Önce en büyük için dokun.</string>
+    <string name="library_sort_cycle_largest">Önce en büyük sıralı. Ada göre, A\'dan Z\'ye için dokun.</string>
     <string name="library_view_cycle_grid">Izgara görünümü. Liste için dokun.</string>
     <string name="library_view_cycle_list">Liste görünümü. Izgara için dokun.</string>
     <string name="library_select_start">Birkaç tane seç</string>

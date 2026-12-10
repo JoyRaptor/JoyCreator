@@ -34,7 +34,8 @@ public final class LibraryFilter {
         }
     }
 
-    public enum Sort { NEWEST, NAME }
+    /** REB-REC (12-09): OLDEST and LARGEST bring back the classic Records sorts; names are saved, so only append. */
+    public enum Sort { NEWEST, NAME, OLDEST, LARGEST }
 
     private LibraryKind kind;
     private Shared shared = Shared.ANY;
@@ -157,7 +158,31 @@ public final class LibraryFilter {
 
     // ── ordering ────────────────────────────────────────────────────────────────
 
+    /** The header button's cycle: newest, oldest, largest, name, then newest again. */
+    public static Sort nextSort(Sort s) {
+        if (s == null) return Sort.NEWEST;
+        switch (s) {
+            case NEWEST:  return Sort.OLDEST;
+            case OLDEST:  return Sort.LARGEST;
+            case LARGEST: return Sort.NAME;
+            default:      return Sort.NEWEST;
+        }
+    }
+
     public static Comparator<LibraryItem> comparator(Sort sort) {
+        if (sort == Sort.OLDEST) {
+            return (a, b) -> {
+                int c = Long.compare(a.modified, b.modified);
+                return c != 0 ? c : naturalCompare(a.name, b.name);
+            };
+        }
+        if (sort == Sort.LARGEST) {
+            // Unknown sizes (-1: projects, drawings) go after every known one, newest first among themselves.
+            return (a, b) -> {
+                int c = Long.compare(Math.max(b.size, -1), Math.max(a.size, -1));
+                return c != 0 ? c : Long.compare(b.modified, a.modified);
+            };
+        }
         if (sort == Sort.NAME) {
             return (a, b) -> {
                 int c = naturalCompare(a.name, b.name);

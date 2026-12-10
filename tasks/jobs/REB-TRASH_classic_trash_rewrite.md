@@ -10,11 +10,13 @@ meant to keep.
 ## Done when
 - [ ] A parity check: everything the classic Trash screen does (list, restore, restore to Downloads, delete for good,
       auto-empty after N days) is in Recently deleted, phone-proven.
-- [ ] The hidden doors (long-press on the Lobby logo, the Classic row) open Recently deleted only.
+- [x] The hidden doors (long-press on the Lobby logo, the Classic row) open Recently deleted only (12-10: the Lobby hold already did; the
+      "Classic trash" row in Recently deleted's Options, the last way to `ui/TrashFragment`, is removed. TrashFragment's code is kept
+      until FR1-h. Emulator `trash_screen.sh` run 48651804483).
 - [x] `TrashManager` rewritten small with the same files on disk (12-10, see below): a JVM test proves old trash folders and their
       index still restore after the rewrite, and that nothing is deleted early.
 - [ ] Owner answer FR1-h for the classic Trash screen; then it is removed.
-- [ ] STATE.md Recently deleted row updated.
+- [x] STATE.md Recently deleted row updated (12-10).
 
 ## Where it stands
 - FREE-1 verdict ([FREE-1](FREE-1_fadcam_inventory.md)): "parity check of Recently deleted, then re-point the hidden
@@ -23,7 +25,12 @@ meant to keep.
 
 ## What is left
 - [x] Parity list (12-09, below).
-- [ ] Gaps built: auto-empty now also runs at app start, at most every 6 h, through the same two calls the screens make (`ui/trash/TrashSweep.java`, 12-09, compiled; phone check owed). Card meta shows each file's size again (TrashText.meta, 12-09). Still: Evidence chip, DELETE-typed confirm (owner call), Home stats after restore.
+- [ ] Gaps built: auto-empty now also runs at app start, at most every 6 h, through the same two calls the screens make (`ui/trash/TrashSweep.java`, 12-09, compiled; phone check owed). Card meta shows each file's size again (TrashText.meta, 12-09). 12-10 (`claude/trash-screen-wire`): the header shows the total size beside
+      the count ("2 items · 22 B"; while choosing, the chosen ones' size), and Home listens for `ACTION_FILES_RESTORED` and refreshes its stats
+      as Records does (`HomeFragment.registerFilesRestoredReceiver`). Proof: cloud compile 48645273079; emulator `trash_screen.sh` run
+      48651804483 **11/11** (logo hold lands on Recently deleted, header "2 ITEMS · 22 B" then "1 SELECTED · 13 B" then "1 ITEM · 9 B",
+      no Classic trash row, restore to Downloads byte-for-byte, Home logged its stats refresh, no crash). First run 48645624699 had the same
+      app result; the script's own header read was wrong (capitals). Still owner calls: Evidence chip, DELETE-typed confirm.
 - [x] Rewrite with the restore-old-trash test first (12-10, below).
 
 ## 12-10 rewrite landed (room-sweep worker)

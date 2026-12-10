@@ -36,10 +36,15 @@ class ConnectedLinesTest {
 
     private fun masks(images: List<String>) = images.map { assertNotNull(UnibrushModes.imageMask(it), it) }
 
+    /** One prepared tip set per brush and seed, shared by every dabber, as the engine shares it: dabs hold the set itself. */
+    private val prepared = HashMap<Pair<String, Long>, Pair<SampledTipSet?, DualMask?>>()
+
     private fun dabber(p: BrushPreset, seed: Long = SEED): BrushDabber {
-        val sampled = p.tip.sampled?.let { SampledTipSet(it.images, masks(it.images), it.coverage, it.invert) }
-        val dual = p.tip.dual?.let { d ->
-            DualTips.bake(d, seed, d.image?.sampledRecipe()?.let { SampledTipSet(it.images, masks(it.images), it.coverage, it.invert) })
+        val (sampled, dual) = prepared.getOrPut(p.id to seed) {
+            p.tip.sampled?.let { SampledTipSet(it.images, masks(it.images), it.coverage, it.invert) } to
+                p.tip.dual?.let { d ->
+                    DualTips.bake(d, seed, d.image?.sampledRecipe()?.let { SampledTipSet(it.images, masks(it.images), it.coverage, it.invert) })
+                }
         }
         return BrushDabber(p, seed, StrokeColors(0xFF336699.toInt(), 0xFFFFCC00.toInt()), sampled, dual)
     }

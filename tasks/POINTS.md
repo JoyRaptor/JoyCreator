@@ -532,8 +532,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 P107 Studio JVM suite runs on every Studio push and pull request (new workflow studio-tests.yml): 310 suites green on the cloud (97 never-run suites added, 33 compiled red from stub drift, fixed); a deliberate break was caught by exportrange; two Avatar suites it found red are left out: new row AVA-t +2
 - 2026-12-10 STU-2 proven on the emulator (StudioUndoPreviewTest: slide undo/redo, volume and colour undo keep the playhead; both cases fail first on the old code): -1
 - 2026-12-10 STU-2a Note 9 look owed after the rush: +1
-- - 2026-12-10 STU-7g part: sprites playing a frame preset draw in true order (landed d4b1f8f47; emulator failed first run 48610041989, passes run 48610049741: 14.06% vs old order, preview 0.0%; PC lane negative control): -1; STU-7m now also covers them: 0
-- - 2026-12-10 STU-5n classic visualizer on a silent clip shows in the editor but not the export (found by STU-7g): +1
+- 2026-12-10 STU-7g part: sprites playing a frame preset draw in true order (landed d4b1f8f47; emulator failed first run 48610041989, passes run 48610049741: 14.06% vs old order, preview 0.0%; PC lane negative control): -1; STU-7m now also covers them: 0
+- 2026-12-10 STU-5n classic visualizer on a silent clip shows in the editor but not the export (found by STU-7g): +1
 12-10 jb-tools: W1-P074 closed (Note 9 89: the AI answered German in German) -1; JBR-d built and cloud-tested, 3 -> 1 (device check, queue 90/91) -2
 12-10 jb-tools: W1-P074 slice 3 (offline help answers in 12 languages, joybot 4055/0 on the cloud): -1 (re-totalled by script)
 12-10 jb-tools: W1-P074 slice 2 (Joybot's own words in 12 languages): -2

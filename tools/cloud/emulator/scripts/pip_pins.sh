@@ -111,11 +111,11 @@ MY=$((Y0 + H * 85 / 100))
 TL=$(python3 -c "$PNG_LIB
 w, h, bpp, A = load(sys.argv[1])
 xs = []; ys = []
-for y in range(int(h * 0.78), int(h * 0.92), 3):
+for y in range(int(h * 0.83), int(h * 0.87), 3):   # the overlay track row only (not the overview bar above, nor the main clip below)
     for x in range(0, w, 3):
         i = (y * w + x) * bpp
         r, g, b = A[i], A[i+1], A[i+2]
-        if g > 140 and g - r > 60 and b < 200 and abs(g - b) > 20:
+        if max(r, g, b) > 120 and max(r, g, b) - min(r, g, b) > 70:   # a coloured bar or its picture strip
             xs.append(x); ys.append(y)
 if len(xs) < 100: print(''); sys.exit()
 xs.sort(); ys.sort()

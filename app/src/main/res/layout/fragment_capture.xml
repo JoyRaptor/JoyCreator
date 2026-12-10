@@ -224,6 +224,18 @@
                 android:text="visibility"
                 android:textColor="@color/s_ink"
                 android:textSize="22sp" />
+
+            <!-- DOC-1d (teleprompter, to come): the words near the top centre, toward the lens. Empty and gone until
+                 teleprompter mode is on; it takes no touches from the picture while gone (E3 owns those). -->
+            <FrameLayout
+                android:id="@+id/capture_prompter_slot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginStart="24dp"
+                android:layout_marginTop="44dp"
+                android:layout_marginEnd="24dp"
+                android:visibility="gone" />
         </FrameLayout>
 
         <!-- The side column (under the picture upright, beside it sideways) -->
@@ -247,6 +259,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp" />
+
+            <!-- DOC-1e (teleprompter, to come): its few controls pop out here, in the room under the picture. -->
+            <FrameLayout
+                android:id="@+id/capture_prompter_controls"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:visibility="gone" />
 
             <Space
                 android:id="@+id/capture_side_gap"

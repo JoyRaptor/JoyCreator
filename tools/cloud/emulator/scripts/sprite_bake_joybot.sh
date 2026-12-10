@@ -70,10 +70,10 @@ adb shell "run-as $PKG cat files/faditor/projects/$PID/project.json" > "$OUT/pro
 adb shell "run-as $PKG ls -l files/faditor/projects/$PID/assets" 2>&1 | tee "$OUT/assets.txt"
 BAKED=$(adb shell "run-as $PKG ls files/faditor/projects/$PID/assets" 2>/dev/null | tr -d '\r' | grep -m1 'baked.*\.png')
 [ -n "$BAKED" ] && adb shell "run-as $PKG cat files/faditor/projects/$PID/assets/$BAKED" > "$OUT/baked.png" 2>/dev/null
-GIF=$(adb shell "find /sdcard -name 'Joybot bake test*.gif' 2>/dev/null; run-as $PKG find files -name 'Joybot bake test*.gif' 2>/dev/null" | tr -d '\r' | head -1)
+GIF=$(adb shell "find /storage/emulated/0/Documents -name 'Joybot bake test*.gif' 2>/dev/null; run-as $PKG find files -name 'Joybot bake test*.gif' 2>/dev/null" | tr -d '\r' | head -1)
 echo "gif: $GIF"
 case "$GIF" in
-    /sdcard*) adb shell cat "\"$GIF\"" > "$OUT/bake_test.gif" 2>/dev/null ;;
+    /storage*) adb shell cat "\"$GIF\"" > "$OUT/bake_test.gif" 2>/dev/null ;;
     files*) adb shell "run-as $PKG cat '$GIF'" > "$OUT/bake_test.gif" 2>/dev/null ;;
 esac
 python3 - "$OUT" <<'PY' | tee -a "$OUT/result.txt"
@@ -100,4 +100,7 @@ print(("PASS" if g[:6] == b"GIF89a" else "FAIL") + " the GIF kept in the Library
 PY
 shot end
 adb logcat -d -t 300 | grep -E "FATAL|AndroidRuntime" | head -20
-grep -c '^FAIL' "$OUT/result.txt" >/dev/null && echo "SPRITE_BAKE_JOYBOT: $(grep -c '^PASS' "$OUT/result.txt") passed, $(grep -c '^FAIL' "$OUT/result.txt") failed"
+# grep -c exits 1 when it counts nothing, so the tally never decides the exit: the fail count does
+fails=$(grep -c '^FAIL' "$OUT/result.txt" || true)
+echo "SPRITE_BAKE_JOYBOT: $(grep -c '^PASS' "$OUT/result.txt" || true) passed, $fails failed"
+[ "$fails" = "0" ]

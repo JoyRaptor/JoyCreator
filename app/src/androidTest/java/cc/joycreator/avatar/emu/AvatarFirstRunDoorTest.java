@@ -79,7 +79,7 @@ public class AvatarFirstRunDoorTest {
                 if (doorCard != null) Emu.untilTouchable(doorCard, 15_000);     // (the first frame of a cold start: the shot waits for the screen)
                 Emu.sleep(2000);                                                 // (the card's rise)
                 final View toppsCard = byDesc(layer(a, FirstRunDoor.LAYER_TAG), a.getString(R.string.avatar_door_topps_hover));
-                boolean littleTopps = until(() -> hasPicture(toppsCard), 20_000);   // (drawn off the main thread)
+                boolean littleTopps = until(() -> toppsCard != null && picIn(toppsCard), 20_000);   // (drawn off the main thread)
                 shot("01-first-visit");
                 check(littleTopps, "...Play with Topps shows a little Topps");
                 check(shown, "first visit: the door's card is over the room");
@@ -356,14 +356,7 @@ public class AvatarFirstRunDoorTest {
 
     // ── views ──
 
-    /** An ImageView inside {@code v} that shows a picture. */
-    private static boolean hasPicture(View v) {
-        final boolean[] ok = {false};
-        if (v == null) return false;
-        Emu.ins().runOnMainSync(() -> ok[0] = picIn(v));
-        return ok[0];
-    }
-
+    /** An ImageView inside {@code v} that shows a picture (call on the main thread: {@link #until} does). */
     private static boolean picIn(View v) {
         if (v instanceof android.widget.ImageView) {
             android.graphics.drawable.Drawable d = ((android.widget.ImageView) v).getDrawable();

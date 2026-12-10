@@ -18,15 +18,15 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 767 points**
+**Total open: 764 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 56 |
+| Studio | 55 |
 | JoyBrush | 202 |
 | VisLab | 15 |
 | TextLab | 19 |
-| Avatar/puppets/SpriteLab | 67 |
+| Avatar/puppets/SpriteLab | 65 |
 | Joybot | 77 |
 | Lobby/first-run | 29 |
 | FadCam freedom | 51 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 53 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 148 |
-| **Total** | **767** |
+| **Total** | **764** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 681.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (56)
+## Studio (55)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -54,7 +54,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-3b | Owner tries timeline marks and regions | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
 | STU-4a | Sprite Lanes pills held sideways (tablet or owner, the phone may not be rotated) | 2 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8) | 3 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
-| STU-4c | Check `OverlayNavUtil.dismiss` (Library to Trash close path) still pops the wrong level | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5c | Time-authority edge cases (D9 rounding, D11, E5) | 3 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
@@ -172,7 +171,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 sped it to 32 ms in the look book only; port T13 to TextLabRenderer | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
-## Avatar/puppets/SpriteLab (67)
+## Avatar/puppets/SpriteLab (65)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -199,7 +198,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-a | A real shrug in the phone room on the Note 9, with the body model's cost | 2 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | ANI-a | Live swing take, tape drags, bone tap, replay of a moved keyed pin | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
-| ANI-b | Timeline grab bar (C1) | 2 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
 | ANI-c | Finish ledger C5 / C6 | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | AVA-p | Stage side buttons vs the pilot (12-09): look, pick and onion now only where a selection shows, Flip added on Perform (built, JVM-proved, phone look owed). Still differs: the pilot's bend-mesh grid button has no phone equivalent (needs a mesh overlay in the stage GL); decide build or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
@@ -339,7 +337,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 |---|---|---|---|---|
 | SH1-a | Play smoke test of today's build, every wing | 2 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | SH1-b | Live person, speech and face tracking in the Play build | 2 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
-| SH1-c | Ship-time step: trim papers (S21) + move the extras into a downloadable pack; base under 200 MB (12-09: bundle measured 293.6 MB, papers 210.9 MB; owner ruling: all papers stay in until ship) | 3 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker
+| SH1-c | Ship-time step: trim papers (S21) + move the extras into a downloadable pack; base under 200 MB (12-09: bundle measured 293.6 MB, papers 210.9 MB; owner ruling: all papers stay in until ship) | 3 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
@@ -506,3 +504,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 W1-P042 recorder visualiser uses VisLab looks and VL-e sprite particles, both proved on the Note 9 GPU (RecorderLookBenchActivity, queue 74): -10; W1-P038 and VL-j (the same work, counted twice) element packs landed, emulator-proved (run 48426251176): -13; VL-k Note 9 run of a pack element's turn-on test: +1
 - 2026-12-09 Studio wave 1 built and landed (01ddb2e61), cloud studio suite green, each row left at 1 for its Note 9 check: W1-P003 8 -> 1, W1-P005 3 -> 1, W1-P012 3 -> 1, W1-P016 3 -> 1: -13 (Wave 1 re-added by script: 161 -> 148)
 - 2026-12-09 STU-1e mesh warp (Bend) is shown: live on pictures, text and sprites (setBendAvailable true; top-right switch and ring slot), off on PiP/spine/visualizers on purpose (STU-G6); source check, card note: -1
+- 2026-12-09 STU-4c OverlayNavUtil.dismiss confirmed fixed in source (7ffd27e4b, 10-16): a child overlay pops back to its parent, only the last overlay hides the container (OverlayNavUtil.java:44); card ticked: -1
+- 2026-12-09 ANI-b timeline grab bar (finish ledger C1): already seen working on the test Fold and tablet on 11-15 (7b9f28227, 8befa6335; PUPPET_FINISH_LEDGER.md, device_checks_20261115.md); the 12-08 row was stale: -2
+- 2026-12-09 SH1-c row given its closing bar, so every re-total script counts it (Play build is 10, not 7): 0

@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 681 points**
+**Total open: 683 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 48 |
+| Studio | 50 |
 | JoyBrush | 185 |
 | VisLab | 15 |
 | TextLab | 19 |
@@ -34,17 +34,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 53 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 125 |
-| **Total** | **681** |
+| **Total** | **683** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 602.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 604.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (48)
+## Studio (50)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| STU-TAB-PREVIEW | Tablet landscape: Studio opens a project with no picture preview at all, still blank after 30 s (TEST Slideshow (agent); timeline and tools show, clip thumbnails are placeholders; the grab bar sits at the very top, so the tool panel may cover the picture). Shots: phone-queue results 226-roomsweep-studio-preview-probe (6/15/30 s), 221 sweep. Handed to studio-bugs | 2 | phone-queue 226 | worker |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -541,4 +542,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 HYG5-b desk pass of STATE's inherited ~ rows (front door + files): 19 rows upgraded on code + named tests, Word-level retiming corrected to Word Sync, the two Vosk rows back to yellow (not re-proven since the upgrade): -2
 - 2026-12-10 BOT2-d Joybot orbs in the Library dock and Capture header landed, emulator 4/4 (Avatar already had one); phone look owed: -2
 - 2026-12-10 BOT5-e closed as already done: AvatarToggleView retired 11-13 (28da8b869 JoybotSwitch on every screen, ca3b84e5c removed; STATE "JoyBot switch" row), the Capture mascot replaced by CameraJoybot 12-08 (FREE-1); the last leftover id (watch_avatar_toggle) is a JoybotSwitch: -3
+- 2026-12-10 STU-TAB-PREVIEW: tablet landscape Studio shows no picture preview after 30 s (queue 226): +2. Totals re-added by script.
 - 2026-12-10 BOT4-g checked against the code: every PC item on the card is built (12-04 b5ab52949, 6e4e02d1c); long-press "Rename…" not built on purpose (holding a bar picks it up to move, bars have no long-press menu; rename opens from every drawer header); phone look owed: -1

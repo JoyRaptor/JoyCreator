@@ -704,7 +704,8 @@
   "title": "Voiceovers from text and your cloned voice",
   "detail": "Type words and get a spoken voiceover, optionally in your own voice.",
   "size": 8,
-  "source": "tasks/FUTURE_PLANS.md 1.8 B-7; tasks/STATE.md section 10; tasks/audits/launch_triage_20261114.md BOT-A36"
+  "source": "tasks/FUTURE_PLANS.md 1.8 B-7; tasks/STATE.md section 10; tasks/audits/launch_triage_20261114.md BOT-A36",
+  "status": "underway"
  },
  {
   "id": "P074",

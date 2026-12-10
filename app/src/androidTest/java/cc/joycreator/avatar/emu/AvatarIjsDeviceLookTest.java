@@ -43,6 +43,8 @@ public class AvatarIjsDeviceLookTest {
         out = Emu.dir("ijsdevice");
         Context app = Emu.ins().getTargetContext();
         Emu.turn();
+        AvatarSendToStudioTest.chooseFolder(app, out, new StringBuilder());    // (a phone has its folder already: this returns at once)
+        check(com.fadcam.joyfolder.android.JoyFolderHome.isReachable(app), "the Joy Creator folder is there (the TEST scene is written and trashed in it)");
         boolean made = false;
         try (ActivityScenario<AvatarRoomActivity> sc = ActivityScenario.launch(new Intent(app, AvatarRoomActivity.class))) {
             AvatarRoomActivity a = Emu.resumed(AvatarRoomActivity.class, 60_000);
@@ -131,13 +133,13 @@ public class AvatarIjsDeviceLookTest {
         for (int i = 0; i < 30 && paths.isEmpty(); i++) {
             if (i > 0) Emu.sleep(1000);
             for (SceneStore.Entry e : com.fadcam.joyfolder.android.JoyFolderHome.io().submit(() -> SceneStore.list(app)).get())
-                if (SCENE.equals(e.name)) paths.add(e.path);
+                if (e.name.startsWith(SCENE)) paths.add(e.path);
         }
         Emu.sleep(2000);                                                     // (a save still landing on the same file)
         boolean all = !paths.isEmpty();
         for (String path : paths) all &= com.fadcam.joyfolder.android.JoyFolderHome.io().submit(() -> SceneStore.delete(app, path)).get();
         boolean left = false;
-        for (SceneStore.Entry e : com.fadcam.joyfolder.android.JoyFolderHome.io().submit(() -> SceneStore.list(app)).get()) if (SCENE.equals(e.name)) left = true;
+        for (SceneStore.Entry e : com.fadcam.joyfolder.android.JoyFolderHome.io().submit(() -> SceneStore.list(app)).get()) if (e.name.startsWith(SCENE)) left = true;
         check(all && !left, "the TEST scene is put in the folder's Trash (" + paths + ")");
     }
 

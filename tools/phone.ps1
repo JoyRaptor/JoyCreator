@@ -95,8 +95,9 @@ function Find-ByModel([string]$model) {
 $modelForbidden = "SM_N986U"
 function Test-Forbidden([string]$serial) {
     if (-not $serial) { return $false }
-    $line = @(& $adb devices -l | Select-String -SimpleMatch $serial | Select-Object -First 1)
-    return ($line.Count -ge 1 -and ($line[0].ToString() -match "\bmodel:$modelForbidden\b"))
+    $lines = @(& $adb devices -l | Select-String -SimpleMatch $serial)
+    $global:LASTEXITCODE = 0
+    return ($lines.Count -ge 1 -and ($lines[0].ToString() -match "\bmodel:$modelForbidden\b"))
 }
 
 # Never "the first device": with both phones on USB the first one may be the Note 20.
@@ -127,8 +128,9 @@ function Test-FocusOk {
                "com.android.permissioncontroller", "com.android.systemui", "com.android.intentresolver", "android")
     $last = "unknown"
     for ($i = 0; $i -lt 4; $i++) {
-        $f = (& $adb -s $Serial shell dumpsys window 2>$null | Select-String "mCurrentFocus" | Select-Object -First 1)
-        $line = if ($f) { $f.Line } else { "" }
+        $f = @(& $adb -s $Serial shell dumpsys window 2>$null | Select-String "mCurrentFocus")
+        $global:LASTEXITCODE = 0
+        $line = if ($f.Count -ge 1) { $f[0].Line } else { "" }
         if ($line -match '([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+') { $last = $Matches[1] }
         elseif ($line -match 'mCurrentFocus=null') { $last = "none" }
         if ($allow -contains $last) { return $true }

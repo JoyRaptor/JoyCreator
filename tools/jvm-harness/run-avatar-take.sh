@@ -12,6 +12,8 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   $(find app/src/main/java/cc/joycreator/avatar/solve -name '*.java' ! -name 'BitmapPics.java') \
   app/src/main/java/cc/joycreator/avatar/file/Js.java \
   app/src/main/java/cc/joycreator/avatar/perform/Take.java \
+  app/src/main/java/cc/joycreator/avatar/perform/PoseKeys.java \
+  app/src/main/java/cc/joycreator/avatar/perform/Moods.java \
   app/src/main/java/cc/joycreator/avatar/perform/TakeRecorder.java \
   app/src/main/java/cc/joycreator/avatar/perform/TakeLanes.java \
   app/src/main/java/cc/joycreator/avatar/perform/Inputs.java \

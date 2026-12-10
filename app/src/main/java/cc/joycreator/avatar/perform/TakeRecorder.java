@@ -92,6 +92,11 @@ public final class TakeRecorder {
         return ph;
     }
 
+    /** True while the take is laid on the character (playing, recording or scrubbed to a frame): its pose keys show then. */
+    public boolean showing() {
+        return take != null && (playing || recording || scrub);
+    }
+
     /** Moves the clock without playing (the take strip is dragged): the character shows that frame, silently. */
     public void scrubTo(double seconds) {
         ph = Math.max(0, seconds);

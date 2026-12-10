@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 785 points**
+**Total open: 781 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 202 |
 | VisLab | 15 |
 | TextLab | 19 |
-| Avatar/puppets/SpriteLab | 71 |
+| Avatar/puppets/SpriteLab | 67 |
 | Joybot | 77 |
 | Lobby/first-run | 29 |
 | FadCam freedom | 51 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 53 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 161 |
-| **Total** | **785** |
+| **Total** | **781** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 706.
@@ -173,7 +173,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 sped it to 32 ms in the look book only; port T13 to TextLabRenderer | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
-## Avatar/puppets/SpriteLab (71)
+## Avatar/puppets/SpriteLab (67)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -195,7 +195,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FACE1-c | Studio "From video" (`VideoFaceSweeper`) on the face stage: built 12-09, a clip with a face on the Note 9 owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
 | FACE1-d | Studio Record in passes (hold Record for the parts): built 12-09, the Note 9 try owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
 | FACE2-a | Owner's verdict on face masks and poses | 1 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | owner |
-| FACE2-b | Make and pose a face mask on the phone (pilot only today) | 8 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | worker |
+| FACE2-b | Make a face mask on the phone: built 12-09 (model parity 10,880 values, 12/12 plants, emulator 12/12 by real taps); the Note 9 look owed | 1 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | worker |
+| FACE2-c | The phone mask screen's Poses panel (Make the face, Pose him, Swap), Adjust turn, rename point, Test with your face (model already ported) | 3 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | worker |
 | SHR-a | A real shrug in the phone room on the Note 9, with the body model's cost | 2 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | ANI-a | Live swing take, tape drags, bone tap, replay of a moved keyed pin | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
@@ -466,6 +467,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 12-09 W1-P018 (Send a problem report from the phone: Send button on the export-failure details, share sheet, nothing uploaded), -3. Built and landed a64973415, Play bundle compiles in the cloud; phone check of the dialog owed after the rush (needs a failing export).
 - 2026-12-09 TWN-b tick box on the frame menu row (shared kit, emulator check), TWN-c Play-all export carries tweens (cloud green), TWN-d agent proof: -7
 - 2026-12-09 FACE1-b one-sided smile, FACE1-c From video on the face stage, FACE1-d Studio Record in passes: built and PC-proven (checks + plants + pilot parity), phone check left on each: 3 -> 1 each, -6; SHR-b one-ear tilt cause fixed (failing-first plant), real shrug left: 3 -> 1, -2
+- 2026-12-09 FACE2-b face mask made on the phone (MaskModel/MaskPoses ported with pilot parity, Face mask screen on the head's card, AvatarFaceMaskTest 12/12 on the cloud emulator): 8 -> 1, -7; FACE2-c poses/Adjust/Test screens on the phone split out: +3
 - 2026-12-09 FR1-k PIN dialog in the Joy Creator look seen on the Tab S8 (queue 40-free1ui1, 05_library_pin_dialog): -2; UI1-c first fit broke words mid-word in the tablet's narrow card (Alw/ays), pills now stack (5af68bd72), re-queued with FR1-j (the first run tapped the sort button, not Recently deleted)
 - 2026-12-09 STU-7j a playing blurred frame works at the gate's 720p size (emulator all, Studio CI 190/190): -2
 - 2026-12-09 STU-7k Note 9 playing timing for STU-7j, owed after the rush: +1

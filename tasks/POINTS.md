@@ -209,7 +209,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT2-a | Ask the 79 new / corrected help answers on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-c | Each room's idea buttons on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
-| BOT2-e | Joybot's constant animation keeps the screen from ever going idle: `uiautomator dump` returns nothing on the Library (found 12-10, queue 240), so tests and perhaps TalkBack get no snapshot there. He keeps animating (owner rule): draw him on his own surface or leave him out of accessibility updates | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
+| BOT2-e | Something on the Library keeps the screen from ever going idle (Joybot, or the looping sprite-sheet cards; Joybot lane's Note 9 diagnosis library-idle-note9 decides, then the owning lane fixes): `uiautomator dump` returns nothing on the Library (found 12-10, queue 240), so tests and perhaps TalkBack get no snapshot there. He keeps animating (owner rule): draw him on his own surface or leave him out of accessibility updates | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-d | Joybot buttons in the Avatar room, Capture and the Library: built and emulator-passed 12-10 (Library dock, Capture header; Avatar had one); phone look owed | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-f | Mouse / S Pen hover look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |

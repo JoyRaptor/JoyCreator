@@ -106,6 +106,13 @@ SpriteLab: grid, names, animations, sequences.
         the head turned left/right/up/down), `avatar_mic` (mic lip-sync on/off in Motion or Perform; says whether Lip
         match is set up; never grants the microphone permission itself: the person taps Mic once). Proof: JVM test of the
         name matching + an emulator test driving each tool against Topps.
+      - Built (12-10, uncommitted for the lead's review; not yet compiled by Gradle or run on an emulator): the four tools in
+        `AvatarActions` through `AvatarRoom` and `AvatarRoomActivity.joybot*`; the words in a pure class
+        (`perform/JoybotReach`, JVM `run-avatar-joybot-reach.sh` 33/33, in `run-studio-all.sh`); avatar_describe now names
+        the poses. "Face poses" became the Moods row: the face mask's poses only follow the camera, there is no button to press.
+        Opening, poses and the Mic make no undo step (tapping those buttons makes none either). Emulator
+        `AvatarJoybotReachTest` (fault `reach`) feeds the mic a recorded speech-like sound through a test seam
+        (`MicVisemeSource.useTestSource`); **owed:** the cloud run, and a real voice on his phone.
 - [~] **Recipes with triggers** (11-14, audit BOT-A33): a recipe can be switched to **For new recordings** in My recipes
       (solid cyan when on; saved as `"offerForNewRecordings": true` in its own readable file). When a Studio project
       holds a recording that recipe hasn't been offered for, Joybot asks once: "This project has a new recording. Run

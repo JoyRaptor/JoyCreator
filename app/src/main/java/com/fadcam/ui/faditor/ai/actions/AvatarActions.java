@@ -10,7 +10,9 @@ import java.util.Collections;
 
 /**
  * Avatar Studio, the character room (AVA-1), as actions (app-wide host). They act on the character the room shows,
- * through {@link AvatarRoom} on the room's own thread; each change is one named undo step there.
+ * through {@link AvatarRoom} on the room's own thread; each change is one named undo step there. Opening a character, a pose,
+ * a head turn and the Mic (BOT4-f) are taps on the room's own buttons, not changes to the character, so they make no undo step
+ * (a tap on those buttons makes none either).
  */
 final class AvatarActions {
     private AvatarActions() { }
@@ -61,6 +63,88 @@ final class AvatarActions {
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("Avatar Studio > Menu > Save")
                 .build(), AvatarActions::save);
+
+        r.add(ActionSpec.of("avatar_characters", "List the Avatar Studio characters")
+                .help("Lists the characters that come with the app and the person's own in the Joy Creator folder, and says which"
+                        + " one is on the stage.")
+                .wing("APP", FAMILY).effect(Effect.READ)
+                .where("Avatar Studio > Menu")
+                .build(), AvatarActions::characters);
+
+        r.add(ActionSpec.of("avatar_open", "Open an Avatar Studio character")
+                .help("Opens a character by name, built-in or the person's own, as the Menu does (the one on the stage is saved"
+                        + " first). When both are called the same, say built-in or my (built-in Topps, my Topps).")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Avatar Studio > Menu")
+                .text("name", true, "The character's name (avatar_characters lists them)")
+                .build(), AvatarActions::open);
+
+        r.add(ActionSpec.of("avatar_pose", "Pose the Avatar Studio character")
+                .help("In Motion or Perform: presses one of the character's stances, buttons, colour sets, quick moves (Wave,"
+                        + " Jump, Laugh) or moods by name, as tapping it does (a stance or button toggles); and/or holds the head"
+                        + " turned left, right, up, down or back to the centre. avatar_describe lists the names. Give pose, head or both.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Avatar Studio > Motion or Perform > Buttons, Quick moves, Moods, the head pad")
+                .text("pose", false, "A stance, button, colour set, quick move or mood (e.g. All fours, Laugh, Cheery)")
+                .text("head", false, "left, right, up, down, up and left ... or centre")
+                .build(), AvatarActions::pose);
+
+        r.add(ActionSpec.of("avatar_mic", "Mic lip-sync on or off")
+                .help("In Motion or Perform: switches the Mic on or off, so the character's mouth moves as the person talks."
+                        + " Says whether Lip match is set up. It never asks for the microphone itself: if Joy Creator may not use it"
+                        + " yet, the person taps Mic once.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Avatar Studio > Motion or Perform > Mic")
+                .flag("on", true, "true to switch it on, false to switch it off")
+                .build(), AvatarActions::mic);
+    }
+
+    @NonNull
+    private static ActionResult characters(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        try {
+            return ActionResult.unchanged(AvatarRoom.characters());
+        } catch (AvatarRoom.Refused e) {
+            throw new ActionError(e.getMessage());
+        }
+    }
+
+    @NonNull
+    private static ActionResult open(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        String name = a.str("name");
+        if (name == null || name.trim().isEmpty()) throw new ActionError("Which character? avatar_characters lists them.");
+        try {
+            return ActionResult.changed(AvatarRoom.open(name.trim()), Collections.emptyList());
+        } catch (AvatarRoom.Refused e) {
+            throw new ActionError(e.getMessage());
+        }
+    }
+
+    @NonNull
+    private static ActionResult pose(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        String pose = a.str("pose"), head = a.str("head");
+        boolean hasPose = pose != null && !pose.trim().isEmpty(), hasHead = head != null && !head.trim().isEmpty();
+        if (!hasPose && !hasHead) throw new ActionError("Give a pose (avatar_describe lists them), a head turn (left, right, up, down, centre), or both.");
+        if (hasHead && cc.joycreator.avatar.perform.JoybotReach.turn(head) == null)       // checked before anything is pressed
+            throw new ActionError("The head turns left, right, up, down (or two of those, like up and left) or back to the centre.");
+        try {
+            StringBuilder said = new StringBuilder();
+            if (hasPose) said.append(AvatarRoom.pose(pose.trim()));
+            if (hasHead) said.append(said.length() == 0 ? "" : " ").append(AvatarRoom.head(head.trim()));
+            return ActionResult.changed(said.toString(), Collections.emptyList());
+        } catch (AvatarRoom.Refused e) {
+            throw new ActionError(e.getMessage());
+        }
+    }
+
+    @NonNull
+    private static ActionResult mic(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        Boolean on = a.bool("on");
+        if (on == null) throw new ActionError("Say on true or false.");
+        try {
+            return ActionResult.changed(AvatarRoom.mic(on), Collections.emptyList());
+        } catch (AvatarRoom.Refused e) {
+            throw new ActionError(e.getMessage());
+        }
     }
 
     @NonNull

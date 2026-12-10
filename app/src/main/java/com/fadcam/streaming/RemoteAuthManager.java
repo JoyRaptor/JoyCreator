@@ -7,8 +7,6 @@ import android.content.SharedPreferences;
 import com.fadcam.Constants;
 import com.fadcam.streaming.model.SessionToken;
 
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Map;
 import java.util.UUID;
@@ -34,6 +32,7 @@ public class RemoteAuthManager {
         this.prefs = context.getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE);
         this.activeSessions = new ConcurrentHashMap<>();
         this.secureRandom = new SecureRandom();
+        this.trust = new RemoteTrustStore(context);
         loadSessionsFromStorage();
     }
     
@@ -73,16 +72,32 @@ public class RemoteAuthManager {
         return code;
     }
 
-    /** The code or the password the person set: either opens Remote Studio. */
-    public boolean verifyCodeOrPassword(String entered) {
-        if (entered == null) return false;
-        String e = entered.replace(" ", "").trim();
-        byte[] a = e.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        byte[] b = getPairingCode().getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        if (MessageDigest.isEqual(a, b)) return true;
-        return hasPassword() && verifyPassword(entered);
+    private final RemoteLogin gate = new RemoteLogin(new LoginThrottle());
+    private final RemoteTrustStore trust;
+
+    /** One sign-in try (code by default, the password when asked); both count in the same lock-out. */
+    public RemoteLogin.Result attemptLogin(String address, String entered, boolean viaPassword) {
+        return gate.attempt(address, System.currentTimeMillis(), entered, viaPassword, getPairingCode(),
+                prefs.getString(Constants.PREF_REMOTE_AUTH_PASSWORD_HASH, null));
     }
-    
+
+    /** Milliseconds this address must wait before another try. */
+    public long loginWaitMs(String address) {
+        return gate.waitMs(address, System.currentTimeMillis());
+    }
+
+    /** True when the phone trusts this request's network (opt-in on, same Wi-Fi, local address). */
+    public boolean trustsRequestFrom(String requestIp) {
+        return trust.trusts(requestIp);
+    }
+
+    public boolean isTrustOn() { return trust.isOn(); }
+
+    /** Switch trust on for the Wi-Fi the phone is on now; false when it cannot read the network's name. */
+    public boolean trustThisNetwork() { return trust.trustThisNetwork(); }
+
+    public void stopTrustingNetwork() { trust.turnOff(); }
+
     /**
      * Enable or disable authentication
      */
@@ -94,75 +109,25 @@ public class RemoteAuthManager {
         FLog.i(TAG, "Authentication " + (enabled ? "enabled" : "disabled"));
     }
     
-    /**
-     * Set password (stores SHA-256 hash)
-     */
+    /** Set the password (salted hash, 6 to 64 characters). False when it is not acceptable. */
     public boolean setPassword(String password) {
-        if (password == null) {
-            FLog.w(TAG, "Password is null");
-            return false;
-        }
-        
-        // Trim whitespace
-        password = password.trim();
-        
-        if (password.length() < Constants.REMOTE_AUTH_MIN_PASSWORD_LENGTH ||
-            password.length() > Constants.REMOTE_AUTH_MAX_PASSWORD_LENGTH) {
-            FLog.w(TAG, "Invalid password length: " + password.length());
-            return false;
-        }
-        
-        String hash = hashPassword(password);
-        if (hash == null) {
-            return false;
-        }
-        
-        prefs.edit().putString(Constants.PREF_REMOTE_AUTH_PASSWORD_HASH, hash).apply();
-        FLog.i(TAG, "Password updated successfully");
-        
-        // Invalidate all existing sessions when password changes
+        String stored = RemotePassword.make(password, secureRandom);
+        if (stored == null) return false;
+        prefs.edit().putString(Constants.PREF_REMOTE_AUTH_PASSWORD_HASH, stored).apply();
         clearAllSessions();
         return true;
     }
-    
-    /**
-     * Verify password against stored hash
-     */
+
+    /** Check a password without counting a try (the caller counts it through {@link #attemptLogin}). */
     public boolean verifyPassword(String password) {
-        if (password == null) {
-            FLog.w(TAG, "Password is null");
-            return false;
-        }
-        
-        // Trim whitespace
-        password = password.trim();
-        
-        String storedHash = prefs.getString(Constants.PREF_REMOTE_AUTH_PASSWORD_HASH, null);
-        if (storedHash == null) {
-            FLog.w(TAG, "No password set");
-            return false;
-        }
-        
-        String inputHash = hashPassword(password);
-        boolean isValid = inputHash != null && MessageDigest.isEqual(
-                storedHash.getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                inputHash.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        
-        if (!isValid) {
-            FLog.d(TAG, "Password verification failed: hash mismatch");
-        }
-        
-        return isValid;
+        return RemotePassword.verify(password, prefs.getString(Constants.PREF_REMOTE_AUTH_PASSWORD_HASH, null));
     }
-    
-    /**
-     * Check if password is set
-     */
+
     public boolean hasPassword() {
-        String storedHash = prefs.getString(Constants.PREF_REMOTE_AUTH_PASSWORD_HASH, null);
-        return storedHash != null && !storedHash.isEmpty();
+        String h = prefs.getString(Constants.PREF_REMOTE_AUTH_PASSWORD_HASH, null);
+        return h != null && !h.isEmpty();
     }
-    
+
     /**
      * Generate new session token
      */
@@ -263,28 +228,6 @@ public class RemoteAuthManager {
      */
     private String generateToken() {
         return UUID.randomUUID().toString().replace("-", "");
-    }
-    
-    /**
-     * Hash password using SHA-256
-     */
-    private String hashPassword(String password) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(password.getBytes());
-            
-            // Convert to hex string
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hash) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) hexString.append('0');
-                hexString.append(hex);
-            }
-            return hexString.toString();
-        } catch (NoSuchAlgorithmException e) {
-            FLog.e(TAG, "SHA-256 not available", e);
-            return null;
-        }
     }
     
     /**

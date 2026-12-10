@@ -1530,9 +1530,11 @@ public final class ChatPane extends android.content.ContextWrapper {
      * Joybot does it, or takes them there. True when it answered.
      */
     private boolean answerFromHelpBook(@NonNull String text) {
-        HelpBook.Topic t = HelpBook.find(text);
+        // P074: a question in Joybot's language finds its topic by that language's words too, and is answered in it.
+        com.fadcam.ui.faditor.ai.joybot.JoybotWords words = com.fadcam.ui.faditor.ai.joybot.JoybotWordsFiles.now(this);
+        HelpBook.Topic t = HelpBook.find(text, words);
         if (t == null) return false;
-        JoybotChatViews.Card card = JoybotChatViews.resultCard(this, t.answer, null);
+        JoybotChatViews.Card card = JoybotChatViews.resultCard(this, words.help(t), null);
         Idea doIt = null;
         if (t.doIt != null && currentOffer != null) {
             for (Idea i : currentOffer.ideas) if (i.key.equals(t.doIt)) { doIt = i; break; }

@@ -18,34 +18,33 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 625 points**
+**Total open: 692 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 49 |
-| JoyBrush | 176 |
+| Studio | 59 |
+| JoyBrush | 189 |
 | VisLab | 14 |
-| TextLab | 19 |
+| TextLab | 24 |
 | Avatar/puppets/SpriteLab | 50 |
-| Joybot | 61 |
+| Joybot | 63 |
 | Lobby/first-run | 21 |
-| FadCam freedom | 47 |
-| Library/files/safety | 28 |
-| App-wide UI | 48 |
+| FadCam freedom | 64 |
+| Library/files/safety | 32 |
+| App-wide UI | 66 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 102 |
-| **Total** | **625** |
+| Wave 1 (owner picks, after the current list) | 100 |
+| **Total** | **692** |
 
-**Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 550.
+**Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 585.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (49)
+## Studio (59)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| STU-TAB-PREVIEW | Tablet landscape blank Studio preview: fixed facf8e496 (the Opening-project cover sat inside the editor column at full height so the picture got 0 px; a picture first clip went to the video player, error 3003, so the cover never dropped). Cloud tablet emulator: picture 956 px landscape / 1716 px portrait, title visible; TabPreviewTest 16/0 (9 failed before). Left: tablet re-check queued (picture was black at 00:00 on the emulator, likely the template's 0.5 s fade-in). | 1 | phone-queue 226 | worker |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -59,22 +58,27 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5c | Time-authority edge cases (D9, D11 and E5 built 12-10; Note 9 listen left) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-5e | Export speed: the one-pass GPU stage ("one tap, fast") | 8 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5e | Export speed ("one tap, fast"). Measured 12-10 (queue 30 traces): layers are cheap (pictures uploaded once; 3 -> 6 layers +1.4 s per film minute), the encoder sets the pace (GL thread blocked on its input 52-54%, decoder idle 1%), so a one-pass GPU stage would save about 1.4 s and was not built; app start-up is 0.14 s (the 68 s was the queue script's waits). Landed 9aa824612: exports into the Joy Creator folder are written in place and moved in, no copy after (2.9-5.8 s, 9-32% of an export; falls back to the old copy on any failure); emulator: same frames, audio and size as the old route. Left: Note 9 re-time (queue 34), then the encoder-bound frame rate (next A/B: decoder operating rate) | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5l | Shader transitions (DefocusBlur and kin) in the paused editor are far from the export with or without a layer (emulator 12-09: 52% bare, 31% under a layer); emulator pictures show the one-frame export at 1700 ms has no transition at all (crisp, same bytes as a plain frame) while both previews blur, so first check whether a one-frame export inside a shader transition skips the shader (STU-4 saw the incoming clip wrong there too) before touching the preview; Note 9 look at wipes under a layer owed after the rush | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-6a | Effect playback frame times (Steamed Glass first) and fix any slow ones | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
+| STU-5m | Paused editor WIPE shows no wipe at 1700 ms while the export is right (13% off); found by stu7-trails 12-15 while on STU-5l | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-6a | Effect playback: the live effect chain drew about twice per video frame (every playhead state push redrew it on top of each new frame: queue 31 had 54.5 GL draws/s on a 30 fps clip); fixed 2ed2ff14c (compositor/PreviewDrawPacer: during playback state changes ride the next video frame, paused draws at once; drawpacer 301 draws for 301 frames, was 625). Left: Note 9 re-time (queue 33) to confirm p50/janky fall toward the plain run | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7c | Motion blur 20-shot blind A/B (help topic, Joybot tip and STATE row are live: checked 12-09) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | STU-7k | Owed after the rush: Note 9 playing timing of the 720p working size for a playing blurred 1080p clip (STU-7j) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7l | Owed after the rush: Note 9 look at two PiPs and a looped clip in true order (STU-7f); ping-pong and still loops still use the old order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
-| STU-7g | True layer order: per-letter animated titles, waveforms and sprites with presets still use the old order (styled titles done 12-09) | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7g | True layer order: waveforms and sprites with frame presets still use the old order (styled titles done 12-09, letter-animated titles 12-10) | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7m | Owed after the rush: Note 9 look at styled and letter-animated titles in true order (STU-7g parts) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| DOC-1j | Document object + drawer, preview/export parity | 8 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1k | Keyframes for scroll, aspect, zoom | 3 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1s | Studio document: Outline tab of headings (tap jumps there) plus progress keyframes (owner addition 12-10) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (176)
+## JoyBrush (189)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -118,7 +122,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JBR-a | Owner look at JoyBrush on brand, and the Look-sheet calls | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
 | JBR-b | Look-sheet trims from his calls | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | JBR-c | Real S Pen water stroke and real tilt; layer options cross/tick check | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
-| JBR-d | Chat inside Joybot's panel in JoyBrush | 3 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
+| JBR-d | Chat inside Joybot's panel in JoyBrush. **12-10 (jb-tools):** built, the app's RoomChat (a see-through panel over the drawing on a wide window; his own screen on an upright phone, K7). Left: device check (Note 9 upright + tablet panel, queue 90/91) | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | ART-a | Owner look at the JoyBrush art on a phone | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | owner |
 | ART-c | Selection row's brush icon | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | worker |
 | WC-a | Owner draws editable watercolour lines with the S Pen and judges the wash | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | owner |
@@ -139,6 +143,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BRD | Board residual acceptance (K / K10 / G7a visuals) | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | SET-b | A brush with a loaded texture. **Built 12-10, landed 507e5bbbc:** Sponge (joybrush/brushes/sponge, grain picture sponge_256.png, also a Unibrush grain choice); its phone look owed | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export | 8 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1i | Hidden-UI taps: play animation (per-board loop/hold), toggle tile, scroll documents | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1r | JoyBrush document board: Lock (locked scrolls, unlocked moves/resizes) and Collapse to a small icon a tap reopens (owner addition 12-10) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## VisLab (14)
 
@@ -152,7 +159,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 
-## TextLab (19)
+## TextLab (24)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -161,7 +168,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2): Fold 31.3 ms a frame, same picture (queue 72); Note 9 proof queued (74); shade next if still over | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
+| TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2): Fold 31.3 ms a frame, same picture (queue 72). **12-10 Note 9 (74): 56.6 ms a frame (old path 59.4), same picture; drip+splash 6.89 -> 4.11 ms, but shade alone is 19.0 ms of 35 ms GPU.** **12-10 shade fix landed (444f7b763; queue 76): unused ice/vessel code left out, flat relief in its own pass: shade 18.84 -> 12.5 ms, all 5 looks' pictures identical.** Frame still 55-61 ms against 34 ms GPU: next, a fair A/B (cooldown, alternating, timer off for one pair), then the CPU/GPU turn-taking or sync stall | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
+| DOC-1m | TextLab looks on headings, VisLab look backgrounds | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Avatar/puppets/SpriteLab (50)
 
@@ -192,7 +200,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (61)
+## Joybot (63)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -230,6 +238,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FX1-b | Carry show on tablet, landscape, unfolded Fold | 2 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
 | FX1-c | VisLab and TextLab Send to Studio: built to his picks 12-10, phone check owed | 2 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
 | CJ-8 | Phone check: Joybot re-reads when the project changed under it (cloud run 47243940307) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+| DOC-1n | Help topics, hover labels, STATE rows | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Lobby/first-run (21)
 
@@ -248,7 +257,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (47)
+## FadCam freedom (64)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -267,8 +276,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| DOC-1d | Teleprompter overlay near the lens: reading line, size, margins, mirror, remembered place; never in the recording | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1e | Prompter scrolling: thumb, auto, speed scrubber, buttons, Bluetooth remote keys | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1f | Top ticker under the punch-hole | 3 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1g | Countdown, rehearse, Screen-mode hide or warn | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (28)
+## Library/files/safety (32)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -280,11 +294,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | HYG1 | Land or record obsolete the tuft-tuning files and staged TWEEN review files | 2 | [HYG-1](jobs/HYG-1_main_folder_rescue.md) | worker |
 | HYG3-a | Rule on the unlanded backup branches; remove landed branches and idle worktrees | 3 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
-| HYG5-a | Whole-product STATE pass against the code. **12-10 code pass done** (84 old yellow/red rows: 62 hold, 6 corrected; header dated). Left: a sweep for features built since 10-01 with no row, and the 16 rows code cannot settle (HYG-5 card) | 2 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
+| HYG5-a | Whole-product STATE pass against the code. **12-10:** code pass done (84 old yellow/red rows: 62 hold, 6 corrected), sweep of features since 10-01 done (5 rows added). Left: the 16 rows code cannot settle (HYG-5 card) need a phone look | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: the 26 rows still marked "~" need a device look or a test each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| DOC-1c | Document object: pick/new/share-in, text-only Library preview, in-app editor | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (48)
+## App-wide UI (66)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -305,10 +320,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
 | HOV-a | Note 9 long-press label sample in each room; real mouse / S Pen hover | 2 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
 | HOV-b | Hover labels on plain pop-up windows, custom-drawn canvas controls, Avatar | 3 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
-| PRV-a | Previews: VisLab look strip pictures, text lanes, Unibrush tips, Avatar room tabs | 3 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) | worker |
+| PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) | worker |
 | PRV-b | One phone look per room at part previews | 2 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) | worker |
 | PERF-a | AUD-RAIN fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
+| DOC-1a | Markdown engine: parse (tables, tasks, code), layout, scroll math, default style; :app reaches it | 8 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1b | Shared Android document drawer with strip cache (all hosts) | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1l | Default document looks + Obsidian CSS subset (no remote loads) | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 
 ## Play build (10)
 
@@ -320,7 +339,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (102)
+## Wave 1 (100)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -361,7 +380,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P032 | JoyBrush: Quick sketch from the lock screen. Start a quick sketch straight from the lock screen with the pen. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 | built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |
 | W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. (12-09/10: 25 brushes landed in four batches; left: Elemental webs and chrome-style sketching, which need a connected-line brush that links to nearby earlier strokes) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
-| W1-P074 | Joybot in other languages. **12-10 (jb-tools):** slice 1, the chat answers in the chosen or phone's language (Settings › Joybot's language, 23 languages); slice 2, his own tips, first words and no-internet message in the app's 12 languages (assets/joybot/words). Left: offline help answers (HelpBook) in other languages (1), device check (1; Note 9 queue 86). | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P074 | worker |
 | W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. **12-09 first slice (jb-tools):** Joybot > Layers > Words, a TextLab look onto a new layer as paint; device check, look pictures in the chooser and hand-drawn letters owed. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
 | W1-P048 | Avatar & puppets: Lip calibration. Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better. Built 12-09 (Lip match chip: say Ah, Ee, Oo, Ss; e76d6cf28), cloud-tested; phone check owed: a real voice tried. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | worker |
 | W1-P049 | Avatar & puppets: Behaviour buttons while recording. A row of quick buttons (wave, jump, laugh) to trigger while performing. Built 12-09 (Wave / Jump / Laugh under Buttons in Perform; 3766cf567), JVM-tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P049 | worker |
@@ -512,6 +530,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 P107 Studio JVM suite runs on every Studio push and pull request (new workflow studio-tests.yml): 310 suites green on the cloud (97 never-run suites added, 33 compiled red from stub drift, fixed); a deliberate break was caught by exportrange; two Avatar suites it found red are left out: new row AVA-t +2
 - 2026-12-10 STU-2 proven on the emulator (StudioUndoPreviewTest: slide undo/redo, volume and colour undo keep the playhead; both cases fail first on the old code): -1
 - 2026-12-10 STU-2a Note 9 look owed after the rush: +1
+12-10 jb-tools: W1-P074 closed (Note 9 89: the AI answered German in German) -1; JBR-d built and cloud-tested, 3 -> 1 (device check, queue 90/91) -2
+12-10 jb-tools: W1-P074 slice 3 (offline help answers in 12 languages, joybot 4055/0 on the cloud): -1 (re-totalled by script)
 12-10 jb-tools: W1-P074 slice 2 (Joybot's own words in 12 languages): -2
 12-10 jb-tools: W1-P034-35 water/oil tick boxes built and tested (jb-android 813/0): -2
 12-10 jb-tools: +4 W1-P074 (Joybot chat language built; app's own Joybot words and device check left)
@@ -562,3 +582,15 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 BOT6-e pairing screen + plug badge built to the picks (bridge tests pass): 0; phone look owed
 - 2026-12-10 FX1-c VisLab/TextLab Send to Studio built (beat ball / banner tow; hand-off harness 408062 checks; room-send emulator pass): -1; phone check owed
 - 2026-12-10 HYG5-a code pass (front door + files): every yellow/red STATE row older than 10-27 checked against the code (62 hold, 6 corrected), header dated: -3
+- 2026-12-10 STU-TAB-PREVIEW proven on the tablet (queue 32: picture 618 px tall above the grab bar at 6/15/30 s, cover gone, no player errors): -1, row closed
+- 2026-12-10 STU-5e/STU-6a Note 9 timing numbers in (queues 30/31): rows rewritten with the numbers, points unchanged
+- 2026-12-10 HYG5-a sweep of features since 10-01 (front door + files): 5 STATE rows added (STU-1n Retry, pen buttons, Quick sketch, Select brush swap, Joybot chat kept): -1
+- 2026-12-10 STU-7g part: titles with a letter animation draw in true order (emulator failed first run 48523438278, passes run 48527389127; PC lane negative control): -1; the rest (waveforms need a visualizer binding in both hosts, sprites with frame presets) re-scored: +1; STU-7m Note 9 look at styled and letter titles, owed after the rush: +1
+- 2026-12-15 STU-5m: paused editor wipe shows no wipe at 1700 ms, export right (13% off), found by stu7-trails: +2
+- 2026-12-10 DOC-1 card (owner's Markdown document idea: Capture teleprompter, JoyBrush document board + hidden-UI taps, Studio doc object, looks/CSS): +72 (69 worker, 3 owner).
+- 2026-12-10 Ledger fix (front door + files): 8efcc6cf3 (STU-5m) wrote stale headers over correct rows (Avatar 45, Joybot 58, Wave 1 87, total 601; the rows were 50, 61, 100, total 620 in its parent 1faadd7ee). No row changed; headers and table re-totalled from the rows by script: +0 points, total now matches the rows
+- 2026-12-15 STU-6a fixed 2ed2ff14c (effect chain no longer drawn twice per video frame during playback); Note 9 re-time queued (33): 3 -> 1
+- 2026-12-10 PRV-a: Studio text lanes show the title's first letters in its font, VisLab look strip cards show a still of each look (emulator run 48612557738; first run 48606686261 caught a crash, fixed), Avatar stage tabs found already done; Unibrush tips + Note 9 look left: 3 -> 1. Re-total also corrected section headers other lanes left stale (rows added without the header).
+- 2026-12-15 STU-5e: export writes straight into the Joy Creator folder, no copy after (9aa824612); one-pass GPU stage dropped by the numbers (layers cost 1.4 s/min; the encoder sets the pace); Note 9 re-time queued (34): 8 -> 5
+- 2026-12-10 DOC-1o owner picks locked on the DOC-1 card (A2 B3 C1-C5 D1 E1 F2 G1 H2, plus his Capture/JoyBrush/Studio additions): -1
+- 2026-12-10 DOC-1q/r/s added (owner's additions with his DOC-1 picks: Capture speed-bar drag + momentum scrub, JoyBrush Lock/Collapse, Studio Outline + progress keys): +6

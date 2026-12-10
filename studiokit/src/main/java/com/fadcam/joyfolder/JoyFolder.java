@@ -291,6 +291,62 @@ public final class JoyFolder {
         return rel;
     }
 
+    // ── Files written in place (STU-5e) ──────────────────────────────────
+
+    /**
+     * Where a big file is written in place before it joins the folder. Not a {@code .joytmp}: every
+     * {@link #open} deletes those, and the Library opens the folder while an export is still writing.
+     */
+    public static final String WRITING = HIDDEN + "/Writing";
+
+    /** A leftover in {@link #WRITING} older than this is from a run that died; it is removed. */
+    static final long WRITING_STALE_MS = 24L * 60 * 60 * 1000;
+
+    /**
+     * Start a file that something else writes in place (an export's muxer): an empty file in
+     * {@link #WRITING}, under a free name there. Returns its path; write it through {@link #fs},
+     * then {@link #finishWrite} or {@link #dropWrite}. Leftovers a day old are cleared first.
+     */
+    public synchronized String beginWrite(String desiredName, long now) throws IOException {
+        fs.mkdirs(WRITING);
+        for (JoyFs.Entry e : fs.list(WRITING)) {
+            if (!e.dir && e.modified > 0 && now - e.modified > WRITING_STALE_MS) {
+                fs.delete(Placement.join(WRITING, e.name));
+            }
+        }
+        String rel = Placement.join(WRITING, freeName(WRITING, desiredName));
+        fs.create(rel).close();
+        return rel;
+    }
+
+    /**
+     * Move a finished {@link #beginWrite} file into {@code dir} under a free name and index it.
+     * A move, not a copy: the bytes are already on the disk the folder is on. Returns its path.
+     */
+    public synchronized String finishWrite(String writingRel, String dir, String desiredName, String origin)
+            throws IOException {
+        String name = freeName(dir, desiredName);
+        String staged = writingRel;
+        if (!Placement.nameOf(writingRel).equals(name)) {
+            if (!fs.rename(writingRel, name)) throw new IOException("Could not name " + writingRel);
+            staged = Placement.join(WRITING, name);
+        }
+        if (!fs.move(staged, dir)) {
+            if (!staged.equals(writingRel)) fs.rename(staged, Placement.nameOf(writingRel));   // still where the caller left it
+            throw new IOException("Could not move " + staged + " into " + dir);
+        }
+        String rel = Placement.join(dir, name);
+        JoyFs.Entry e = fs.stat(rel);
+        if (e == null) throw new IOException("Could not save " + rel);
+        index.put(rel, e.size, e.modified, Fingerprint.of(fs, rel), origin);
+        return rel;
+    }
+
+    /** Remove a {@link #beginWrite} file that will not be finished (a failed or stopped export). */
+    public synchronized void dropWrite(String writingRel) throws IOException {
+        if (fs.stat(writingRel) != null) fs.delete(writingRel);
+    }
+
     // ── Trash ────────────────────────────────────────────────────────────
 
     /** Move a file or folder to Trash. Returns its name in Trash. */

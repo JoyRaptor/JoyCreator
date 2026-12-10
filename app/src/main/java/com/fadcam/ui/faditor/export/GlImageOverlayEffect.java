@@ -140,6 +140,8 @@ final class GlImageOverlayEffect implements GlEffect {
             final MotionBreaks breaks;
             int texture;
             boolean uploadFailed;
+            /** The letter animation's picture the texture holds (STU-7g, RigidTitleRaster.letterFrame). */
+            long letterFrame = RigidTitleRaster.LETTERS_AT_REST;
 
             UprightTitle(RigidTitleRaster raster, TextOverlayItem item,
                          int layoutW, int layoutH, int frameW, int frameH, MotionBreaks breaks) {
@@ -367,10 +369,18 @@ final class GlImageOverlayEffect implements GlEffect {
             if (!title.raster.fits() || title.uploadFailed) {
                 throw new VideoFrameProcessingException("Ordered title raster unavailable");
             }
+            // STU-7g: a letter animation redraws the raster whenever its picture moves (the
+            // raster's size is fixed: letterReachPx leaves room for every letter's travel).
+            long letterFrame = RigidTitleRaster.letterFrame(item, timeMs, projectDurationMs);
+            if (title.texture != 0 && letterFrame != title.letterFrame) {
+                title.release();
+                title.texture = 0;
+            }
             if (title.texture == 0 && !uploadTitle(item, title, timeMs, opacity)) {
                 title.uploadFailed = true;
                 throw new VideoFrameProcessingException("Could not upload ordered title raster");
             }
+            title.letterFrame = letterFrame;
 
             float[] pose = new float[4];
             item.motionPlacementAt(timeMs, pose);

@@ -13,6 +13,10 @@
 // Variants (#define, picked by the look so the phone compiles only what it draws):
 //   MARCH_PASS / MARCH_READ  the engine's split of a marching look into two passes (it sets these, not the look)
 //   FLAT_FACE  the engine's build of a look seen straight on: no march code at all
+//   DETAIL_PASS / DETAIL_READ  the engine's split of a flat look's relief into its own pass (TX-n): the first writes
+//              detail() once per letter pixel, the painting pass reads it and its neighbours instead of three calls
+//   NO_ICE / NO_TANK  the engine's build of a see-through look whose ice or vessel knobs are all zero: that code
+//              is left out (on the Note 9 a program's size is its cost)
 //   TUBE     glass tubes that light up (neon), no solid
 //   REFRACT  see-through: bends what is behind (glass, water, ice)
 //   DETAIL   relief on the face (hammered, brushed, ripples, plate, engine-turned, gem-set)
@@ -115,6 +119,9 @@ uniform vec4  uIceB;         // more of what ice does: a fracture seen as a veil
 #ifdef DETAIL
 uniform vec4  uDetail;       // kind, bumps per em, strength, drift speed
 uniform float uDetailShade;  // the hollows of the relief are darker (dirt and shade collect there)
+#endif
+#ifdef DETAIL_READ
+uniform sampler2D uDetailTex; // the relief pass's answer: detail() at each pixel's own point (0 well outside a letter)
 #endif
 #ifdef PATTERN
 uniform vec4  uPattern;      // kind, cells per em, amount, dots shrink toward the top
@@ -403,6 +410,12 @@ float detail(vec2 q) {
 void main() {
     vec2 p0 = vUv * uField.xy;
     float aw = 1.0 / uField.z;
+#ifdef DETAIL_PASS
+    // the relief pass (flat looks only, so the painting pass's point is this pixel's own): worked out once per pixel
+    // on or near a letter; the painting pass takes its slope from the neighbours here
+    o = vec4(fieldD(p0) > -3.0 * aw ? detail(p0) : 0.0, 0.0, 0.0, 1.0);
+    return;
+#endif
     vec3 col = vec3(0.0), add = vec3(0.0);
     float a = 0.0;
 #ifdef HOLO
@@ -702,9 +715,18 @@ void main() {
             n = normalize(vec3(-slope * gn * min(gl, 1.5), 1.0));
             float relief = 1.0;
 #ifdef DETAIL
+#ifdef DETAIL_READ
+            ivec2 dpx = ivec2(gl_FragCoord.xy);
+            ivec2 dmax = textureSize(uDetailTex, 0) - 1;
+            float h0 = texelFetch(uDetailTex, dpx, 0).r;
+            vec2 dstep = uField.xy / vec2(textureSize(uDetailTex, 0));   // one pixel, in em (the old step was aw)
+            vec2 dg = vec2(texelFetch(uDetailTex, min(dpx + ivec2(1, 0), dmax), 0).r - h0,
+                           texelFetch(uDetailTex, min(dpx + ivec2(0, 1), dmax), 0).r - h0) / dstep;
+#else
             float h0 = detail(q);
-            relief = h0;
             vec2 dg = vec2(detail(q + vec2(aw, 0.0)) - h0, detail(q + vec2(0.0, aw)) - h0) / aw;
+#endif
+            relief = h0;
             n = normalize(vec3(n.xy - dg * uDetail.z * (1.0 - trim), n.z));
 #endif
 #ifdef STONE
@@ -995,10 +1017,12 @@ void main() {
             // ICE is made of crystals: each one bends the light on its own slant
             vec3 cr = vec3(1.0, 1.0, 0.5);
             vec2 slant = vec2(0.0);
+#ifndef NO_ICE
             if (uIce.y > 0.0) {
                 cr = voronoi(q * uChip.y);
                 slant = (hash22(vec2(cr.z * 91.0, cr.z * 17.0)) - 0.5) * 0.55 * uIce.y;
             }
+#endif
             vec2 off = (n.xy + slant) * uGlass.x * thick / uField.xy;
             vec3 bg = vec3(texture(uBack, vUv - off * (1.0 + uGlass.y)).r,
                            texture(uBack, vUv - off).g,
@@ -1016,6 +1040,7 @@ void main() {
             vec3 glassCol = bg * (1.0 - uGlass.w * rimw * smoothstep(-0.3, 0.9, side));
             glassCol += (uTint * 0.6 + 0.4) * uGather * pow(rimw, 1.4) * smoothstep(0.2, -0.9, side);
             glassCol = glassCol * (1.0 - F * uGloss * 0.5) + E * F * uGloss + sp;
+#ifndef NO_TANK
             if (uTank.x > 0.0) {
                 // A VESSEL: the letter is glass, part full. The liquid finds its level, leans as the phone
                 // tilts and never sits quite still; bubbles of every size rise through it and gather as
@@ -1041,6 +1066,8 @@ void main() {
                     glassCol = mix(glassCol, frothC, froth * 0.9);
                 }
             }
+#endif
+#ifndef NO_ICE
             if (uIce.x + uIce.y + uIce.z + uIce.w > 0.0) {
                 // Fissures run along the crystals' walls (the same walls the outline chips along, so a
                 // chip leads into a crack). Low down and deep inside the ice is milky and full of
@@ -1080,6 +1107,7 @@ void main() {
                 float snow = uIce.w * smoothstep(0.3, 0.8, -gn.y) * (1.0 - smoothstep(capDeep * 0.6, capDeep, d));
                 glassCol = mix(glassCol, vec3(0.93, 0.96, 1.0) * (0.55 + 0.6 * ndl), snow);
             }
+#endif
             float seeThrough = mix(sat(F * uGloss + sp + uGlass.z * 0.35), 1.0, uHasBack);
             col = mix(glassCol, col, trim);
             a = mix(seeThrough, 1.0, trim);

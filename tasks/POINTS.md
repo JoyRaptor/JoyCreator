@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 690 points**
+**Total open: 685 points**
 
 | Wing | Points |
 |---|---|
@@ -49,14 +49,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
-| STU-2 | Joybot title slide: Undo / Redo keeps the preview right; volume or colour undo leaves the playhead | 2 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
+| STU-2 | Joybot title slide: Undo / Redo keeps the preview right; volume or colour undo leaves the playhead (code done; Note 9 check queued 12-09) | 1 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
 | STU-3a | Phone re-check of marks after the 12-04 changes: loop, region export, rename, reopen, undo | 2 | [STU-3](jobs/STU-3_timeline_marks.md) | worker |
 | STU-3b | Owner tries timeline marks and regions | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
 | STU-4a | Sprite Lanes pills held sideways (tablet or owner, the phone may not be rotated) | 2 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
-| STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8) | 3 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
+| STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8): built 12-10, Note 9 look left | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-5c | Time-authority edge cases (D9 rounding, D11, E5) | 3 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5c | Time-authority edge cases (D9 and D11 done 12-10; E5 blend volume curve left) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5e | Export speed: the one-pass GPU stage ("one tap, fast") | 8 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -520,3 +520,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 12-09 jb-tools: +3 W1-P036 (palettes built; device check and pack papers left); W1-P037 first slice built
 12-09 jb-tools: DRG-b answered (refused, not slow) -2; DRG-e +5 engine row
 12-09 jb-tools: -16 SEL-f, SEL-g, SEL-h, JBR-e, L4a, FILL proven (Note 9 queue 72 all PASS; L4a host)
+- 2026-12-10 STU-5c D9 (a split of a sped clip keeps its length, SplitPointTest) and D11 (saved clip end held to its film on load, as the export does): 3 -> 1 (E5 left). STU-4b audit fixes 6-8 built: 3 -> 1 (Note 9 look). STU-2 code was already done: 2 -> 1 (Note 9 check queued). Cloud Studio 228/0: -5

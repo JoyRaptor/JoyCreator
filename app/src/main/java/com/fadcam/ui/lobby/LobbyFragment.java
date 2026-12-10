@@ -2210,8 +2210,11 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         // divisions rather than as four separate buttons that happen to lean the same way.
         lp.setMarginEnd(Math.round(3.5f * getResources().getDisplayMetrics().density));
         cell.setLayoutParams(lp);
-        // Symmetric padding, just enough to keep the content off the slanted ends.
-        cell.setPadding(dp(6), 0, dp(6), 0);
+        // Enough padding to keep the content off the slanted ends: half the lean on a leaning side (at the
+        // label's middle height the slant is already that far in), 6dp on the first chip's squared-off left.
+        // 6dp everywhere let "Recording" run into its slant with six chips on a phone (12-09 emulator).
+        int lean = Math.round(CHIP_SLANT / 2f) + 2;
+        cell.setPadding(dp(first ? 6 : lean), 0, dp(lean), 0);
 
         // The room's own icon (ICON-1, the owner's picks), punched out in the ground colour as the
         // letter-font glyph was. 14dp: the 13sp glyph's drawn size. The label beside it carries
@@ -2239,6 +2242,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         tlp.setMarginStart(dp(5));
         tv.setLayoutParams(tlp);
         cell.addView(tv);
+        // A label too long for a narrow chip steps down in size (to 8sp) rather than losing its end.
+        tv.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            android.text.Layout lay = tv.getLayout();
+            if (lay == null || lay.getEllipsisCount(0) == 0) return;
+            float sp = tv.getTextSize() / getResources().getDisplayMetrics().scaledDensity;
+            if (sp > 8.05f) tv.post(() -> tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(8f, sp - 0.5f)));
+        });
 
         // The chip is ONE control, so it speaks once, as itself. Without this the two
         // children are announced separately and the row reads as eight items, not four.

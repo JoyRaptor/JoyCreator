@@ -1,13 +1,15 @@
 # ANI-c (finish ledger C5 holes, C6 slivers): a ring-shaped picture with one thin arm, rigged as a puppet with the
 # Mesh view on. C5: the hole must show NO triangles across it (PuppetTriangulator.bridgeHoles). C6: the thin arm's
 # triangles should be even, not slivers (improveByFlipping). The checks are by eye on the screenshots, plus a pixel
-# test: the hole's centre must look the same with the mesh on as with it off (a mesh across the hole draws lines there).
+# test: the middle of the hole must stay dark with the mesh on (a mesh across the hole draws bright lines there).
 # Prints RESULT lines and "PUPPET_DONUT: n passed, m failed".
 . "$HERE_LIB/lib_app.sh"
 PASSN=0; FAILN=0
+has() { python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'; }
 result() { if [ "$2" = 1 ]; then PASSN=$((PASSN+1)); echo "RESULT PASS  $1"; else FAILN=$((FAILN+1)); echo "RESULT FAIL  $1"; fi; }
 
-# A ring (outer 0.42, inner 0.20 of the size) with a thin arm (14 px tall) out to the right edge.
+# A ring (outer 0.30, inner 0.14 of the size) with a thin arm (14 px wide) hanging down to the bottom edge (Studio fills a
+# portrait frame with the square picture, so the sides are cropped: the arm hangs down to stay in sight).
 make_test_png() {
     python3 - "$1" <<'PY'
 import struct, sys, zlib
@@ -18,8 +20,8 @@ for y in range(n):
     for x in range(n):
         dx, dy = x - n / 2, y - n / 2
         r = (dx * dx + dy * dy) ** 0.5
-        ring = n * 0.20 < r < n * 0.42
-        arm = x > n / 2 + n * 0.40 and abs(dy) < 7
+        ring = n * 0.14 < r < n * 0.30
+        arm = y > n / 2 + n * 0.28 and abs(dx) < 7
         a = 255 if (ring or arm) else 0
         row += bytes([int(80 + 150 * x / n), int(60 + 160 * y / n), 200, a])
     rows.append(bytes(row))
@@ -41,56 +43,48 @@ shot puppet_open
 dump puppet_open
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -80
 
-# where the picture sits: the largest image-ish view, else the frame centre used by puppet_proof
-read CX CY HALF <<EOF
-$(python3 - /tmp/ui.xml <<'PY'
-import re, sys
-x = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
-best = None
-for m in re.finditer(r'class="([^"]+)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x):
-    c, a, b, cc, d = m.group(1), *map(int, m.groups()[1:])
-    if "Texture" in c or "Surface" in c or "Preview" in c:
-        area = (cc - a) * (d - b)
-        if best is None or area > best[0]:
-            best = (area, (a + cc) // 2, (b + d) // 2, min(cc - a, d - b) // 2)
-print(*(best[1:] if best else (540, 1000, 300)))
-PY
-)
-EOF
-echo "picture box centre $CX,$CY half $HALF"
-
-# pins on the ring: left and right of the hole, a third one on the bottom of the ring
-tap_text "Pin tool" >/dev/null 2>&1; settle 1
-R=$((HALF * 30 / 100))
-tap $((CX - R)) $CY; settle 2
-tap $((CX + R)) $CY; settle 2
-tap $CX $((CY + R)); settle 2
+# The picture: on the 1080x2220 phone the square picture fills the frame's width at about 1.8x, centred near (540,880)
+# (seen in run 48444009930). Ring radius ~ 277 px outer, ~ 129 inner on screen; the arm runs from y ~ 1137 to ~ 1340.
+CX=540; CY=880; HALF=460
+# The drawer grows over the picture once a pin is chosen: "Let taps pass through" sends taps to the picture under it.
+tap_text "Let taps pass through" >/dev/null 2>&1; settle 1
+tap_text "Pin tool" >/dev/null 2>&1 || tap 275 140; settle 1
+tap 337 880; settle 2      # left side of the ring
+tap 743 880; settle 2      # right side of the ring
+tap 540 1300; settle 2     # the bottom of the thin arm
 shot pins
 dump pins
-python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -80
+python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40
+tap_text "Let taps pass through" >/dev/null 2>&1; settle 1
 
-# Mesh off picture (for the pixel test), then the Mesh view on (it may sit on another drawer tab: try the tabs by name)
-shot mesh_off
+# The Mesh switch is on the drawer's CHARACTER tab (PuppetDrawerTabs: Show Pins / Bones / Mesh); slide the drawer to it.
+tap_text "=CHARACTER" >/dev/null 2>&1 || tap_text "=Character" >/dev/null 2>&1; settle 2
 on=0
-for tab in "" "Rig" "Setup" "Set up" "Bones" "More"; do
-    if [ -n "$tab" ]; then tap_text "=$tab" >/dev/null 2>&1; settle 2; fi
-    if tap_text "=Mesh" >/dev/null 2>&1; then on=1; settle 3; break; fi
+for i in 1 2 3 4 5 6; do
+    dump mesh_find
+    if has "=Mesh"; then tap_text "=Mesh" >/dev/null 2>&1; on=1; settle 3; break; fi
+    swipe 540 1000 540 450 500; settle 2
 done
 result "found the Mesh view switch" $on
-shot mesh_on
+shot mesh_on_drawer
 dump mesh_on
-python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -80
-
+python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60
+# get the drawer off the picture: drag its handle up (the short bar under the panel), then close the drawer as a last try
+xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Drag to resize the drawer")
+echo "drawer handle: ${xy:-not named}"
+swipe 540 1155 540 260 700; settle 3
+shot mesh_on
 # bend it: drag the right pin up a little so the ring and arm deform
-swipe $((CX + R)) $CY $((CX + R)) $((CY - R / 2)) 1500; settle 3
+tap_text "Grab tool" >/dev/null 2>&1; settle 1
+swipe 743 880 800 760 1500; settle 3
 shot mesh_bent
 
-# pixel test: the hole's centre region, mesh off vs on (mesh lines across the hole would change it)
-python3 - "$(ls "$OUT"/*_mesh_off.png | head -1)" "$(ls "$OUT"/*_mesh_on.png | head -1)" "$CX" "$CY" "$HALF" <<'PY' > /tmp/donut_px.txt 2>&1 || true
+# pixel test: inside the hole the frame is black; mesh lines drawn across the hole would put bright pixels there.
+python3 - "$(ls "$OUT"/*_mesh_on.png | tail -1)" "$CX" "$CY" <<'PY' > /tmp/donut_px.txt 2>&1 || true
 import sys, zlib, struct
 def load(p):
     d = open(p, "rb").read()
-    w, h = struct.unpack(">II", d[16:24]); bd, ct = d[24], d[25]
+    w, h = struct.unpack(">II", d[16:24]); ct = d[25]
     i = 8; idat = b""
     while i < len(d):
         ln = struct.unpack(">I", d[i:i+4])[0]; t = d[i+4:i+8]
@@ -110,24 +104,26 @@ def load(p):
                 line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
         out += line; prev = line
     return w, h, bpp, out
-w, h, bpp, A = load(sys.argv[1]); _, _, _, B = load(sys.argv[2])
-cx, cy, half = int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
-r = max(4, half * 10 // 100)   # well inside the hole (inner radius is 20% of the picture)
-diff = n = 0
-for y in range(cy - r, cy + r):
-    for x in range(cx - r, cx + r):
-        i = (y * w + x) * bpp
-        diff += sum(abs(A[i+k] - B[i+k]) for k in range(3)) / 3; n += 1
-print("hole centre mean difference mesh off vs on: %.2f over %d px" % (diff / max(n, 1), n))
+w, h, bpp, A = load(sys.argv[1])
+cx, cy = int(sys.argv[2]), int(sys.argv[3])
+def bright(x0, y0, r):
+    n = k = 0
+    for y in range(y0 - r, y0 + r):
+        for x in range(x0 - r, x0 + r):
+            i = (y * w + x) * bpp
+            n += 1
+            if max(A[i], A[i+1], A[i+2]) > 90: k += 1
+    return k, n
+k, n = bright(cx, cy, 80)          # well inside the hole (inner radius ~ 129 px)
+print("hole bright pixels: %d of %d" % (k, n))
 PY
 cat /tmp/donut_px.txt
-D=$(grep -o "on: [0-9.]*" /tmp/donut_px.txt | grep -o "[0-9.]*$")
-if [ -n "$D" ] && [ "$on" = 1 ]; then
-    ok=$(python3 -c "print(1 if float('$D') < 3.0 else 0)")
-    result "C5: no mesh lines across the hole (difference $D < 3)" "$ok"
+K=$(grep -o "pixels: [0-9]*" /tmp/donut_px.txt | grep -o "[0-9]*$")
+if [ -n "$K" ] && [ "$on" = 1 ]; then
+    ok=$(python3 -c "print(1 if int('$K') < 60 else 0)")
+    result "C5: no mesh lines across the hole ($K bright pixels in the hole's middle)" "$ok"
 else
     result "C5: pixel test could not run" 0
-fi
-echo "LOOK mesh_on.png / mesh_bent.png: the thin arm's triangles (C6) and the empty hole (C5)"
+fiecho "LOOK mesh_on.png / mesh_bent.png: the thin arm's triangles (C6) and the empty hole (C5)"
 echo "PUPPET_DONUT: $PASSN passed, $FAILN failed"
 [ "$FAILN" = 0 ]

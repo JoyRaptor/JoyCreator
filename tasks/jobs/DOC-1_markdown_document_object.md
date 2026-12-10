@@ -113,6 +113,19 @@ a webcam on the other, a screen recording, then cropping the text out afterwards
 - Export a document board or Studio doc as PNG/PDF; Obsidian `[[wiki links]]` and callouts.
 - Landscape / Fold layouts beyond "it fits": a side column when the phone is sideways.
 
+## A0 built 12-10 (DOC-1a, room-sweep worker)
+- **Where:** pure Java in `studiokit/src/main/java/com/fadcam/markdoc/`, not JoyBrush core: `studiokit` is already a dependency of
+  both `:app` and `:joybrush-android`, so every host reaches it and JoyBrush's KMP engine files stay untouched. Files: `Span`,
+  `Inline` (bold/italic/code/strike/links/images, escapes, unclosed marks stay as typed), `Block`, `MdParser` (ATX + setext headings,
+  soft and kept breaks, nested bullet/ordered lists, task boxes, GFM tables with alignment and escaped pipes, fences, nested quotes,
+  rules, plain .txt, Windows line ends; never throws), `TextMeasurer` (the host's Paint, or a fake on the PC), `DocStyle` (sizes and
+  spacing; looks fill it in E1), `DocLayout` (line boxes with y, runs, markers, quote depth, table column edges; greedy wrap, long
+  words by character, tables at natural widths or shared by need with wrapping cells; headings listed for the Outline tab),
+  `DocScroll` (progress both ways for Studio keys, jump to heading, heading under a y, line under a y, by lines, visible window).
+- **Proof:** `MarkdocTest` 60/60 (`run-markdoc.sh`, in `run-studio-all.sh`; cloud Studio 340/1, the one red was exportsafe's Maven
+  429, run on `claude/doc1a-engine`); planted faults caught: table cell dropped (4 FAIL), wrong wrap (2), heading jump off by a px (1).
+- **Not yet:** the release-notes and Joybot-bubble parsers still use their own subsets (switch them when DOC-1b draws).
+
 ## Slices in build order (each: fail-first tests, then the phone)
 | # | Slice | Wing | Points | Acceptance (tests fail first on the old code or a planted fault) |
 |---|---|---|---|---|

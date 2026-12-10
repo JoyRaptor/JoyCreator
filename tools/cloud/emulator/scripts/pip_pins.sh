@@ -208,6 +208,7 @@ for p in "$LX $PY_" "$RX $PY_" "$MX $MY"; do
 done
 shrink_drawer
 shot pins
+dump pins
 adb logcat -d | grep -i "Puppet: mesh rebuilt\|Puppet: no mesh" | tail -5 | tee /tmp/pp_log.txt
 built=0; grep -q "mesh rebuilt — 3 pins" /tmp/pp_log.txt && built=1
 result "three pins build a mesh on the video (log: Puppet: mesh rebuilt — 3 pins)" "$built"
@@ -224,24 +225,39 @@ still=0; has "Grab tool" && still=1
 result "the Puppet drawer is still open after the drag (a drag that moved the whole PiP would not count)" "$still"
 tap_text "=Undo" >/dev/null 2>&1 || tap_text "Undo" >/dev/null 2>&1; settle 3
 shot undone
+dump undone
+# The see-through drawer grows after a drag (key and take rows) and darkens what it covers: compare
+# only the rows below its grip in every shot, so the drawer's own size never counts as a change.
+YMIN=$(python3 - "$OUT/ui_pins.xml" "$OUT/ui_bent.xml" "$OUT/ui_undone.xml" <<'PY'
+import re, sys
+low = 0
+for p in sys.argv[1:]:
+    try: s = open(p, encoding="utf-8", errors="replace").read()
+    except OSError: continue
+    m = re.search(r'content-desc="Drag to resize, tap to close"[^>]*bounds="\[\d+,\d+\]\[\d+,(\d+)\]"', s)
+    if m: low = max(low, int(m.group(1)))
+print(low + 12)
+PY
+)
+echo "comparing rows below y=$YMIN (under the drawer)"
 
 # changed pixels inside the PiP, away from both ends of the dragged pin's marker
 python3 -c "$PNG_LIB
 _, _, _, P = load(sys.argv[1]); w, h, bpp, B = load(sys.argv[2]); _, _, _, U = load(sys.argv[3])
-x0, y0, x1, y1, rx, ry, dx, dy = map(int, sys.argv[4:12])
+x0, y0, x1, y1, rx, ry, dx, dy, ymin = map(int, sys.argv[4:13])
 def far(x, y):
     for (px, py) in ((rx, ry), (rx + dx, ry + dy)):
         if (x - px) ** 2 + (y - py) ** 2 < 90 * 90: return False
     return True
 bent = undo = n = 0
-for y in range(max(0, y0 - 80), min(h, y1 + 80), 2):
+for y in range(max(0, y0 - 80, ymin), min(h, y1 + 80), 2):
     for x in range(max(0, x0 - 80), min(w, x1 + 80), 2):
         if not far(x, y): continue
         i = (y * w + x) * bpp; n += 1
         if max(abs(P[i+k] - B[i+k]) for k in range(3)) > 60: bent += 1
         if max(abs(P[i+k] - U[i+k]) for k in range(3)) > 60: undo += 1
 print('sampled %d; bent changed %d; after undo changed %d' % (n, bent, undo))
-" "$(last_shot pins)" "$(last_shot bent)" "$(last_shot undone)" "$X0" "$Y0" "$X1" "$Y1" "$MX" "$MY" "$DX" "$DY" | tee /tmp/pp_px.txt
+" "$(last_shot pins)" "$(last_shot bent)" "$(last_shot undone)" "$X0" "$Y0" "$X1" "$Y1" "$MX" "$MY" "$DX" "$DY" "$YMIN" | tee /tmp/pp_px.txt
 BENT=$(grep -o "bent changed [0-9]*" /tmp/pp_px.txt | grep -o "[0-9]*$")
 UNDO=$(grep -o "undo changed [0-9]*" /tmp/pp_px.txt | grep -o "[0-9]*$")
 if [ -n "$BENT" ] && [ -n "$UNDO" ]; then

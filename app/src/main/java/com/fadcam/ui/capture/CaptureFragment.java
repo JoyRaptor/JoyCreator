@@ -82,6 +82,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private TextView eye, hint, fullHint, timePill, torch, flip, pause, photo;
     private TextView[] modeButtons;
     private RecordButton record;
+    private LensRow lensRow;
     private CaptureInfo info;
     private CaptureWhen when;
     @Nullable private CameraJoybot joybot;
@@ -167,6 +168,9 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         pause = v.findViewById(R.id.capture_pause);
         photo = v.findViewById(R.id.capture_shot);
         record = v.findViewById(R.id.capture_record);
+        lensRow = v.findViewById(R.id.capture_lens_row);
+        lensRow.setLenses(LensList.read(c));
+        lensRow.setOnPick(this::pickLens);
 
         dress(c);
         buildModes(c);
@@ -680,6 +684,29 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         main.postDelayed(hideHints, HINT_MS);
     }
 
+    // ── lenses ─────────────────────────────────────────────────────────────
+
+    /** A lens picked on the row: save it and reopen the idle preview on it (between takes only). */
+    private void pickLens(@NonNull String id) {
+        Context c = getContext();
+        if (c == null || camera.live()) return;
+        boolean front = false;
+        for (LensRule.Lens l : lensRow.lenses()) {
+            if (l.id.equals(id)) front = l.kind == LensRule.Kind.FRONT;
+        }
+        if (camera.lens(c, id, front)) {
+            // The preview was stopped to let go of the old lens: start it again, as after a take. syncPreview
+            // also answers the recorder's "preview stopped"; these are the backstops past its minimum gap.
+            previewAsked = false;
+            main.removeCallbacks(previewAgain);
+            main.postDelayed(previewAgain, PREVIEW_AFTER_TAKE_MS);
+            main.postDelayed(previewAgain, PREVIEW_MIN_GAP_MS + PREVIEW_AFTER_TAKE_MS);
+        }
+        evRange = CaptureCamera.exposureRange(c);
+        zoomRange = CaptureCamera.zoomRange(c);
+        tick();
+    }
+
     // ── the recorder answered ──────────────────────────────────────────────────
 
     @Override
@@ -744,6 +771,15 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         pause.setText(paused ? "play_arrow" : "pause");
         SheetKit.label(pause, getString(paused ? R.string.capture_ui_resume : R.string.capture_ui_pause));
         flip.setVisibility(cam && !live ? View.VISIBLE : View.GONE);
+        // The lens row: camera mode with a choice of lenses; greyed during a take (no live lens change).
+        java.util.List<LensRule.Lens> lenses = lensRow.lenses();
+        boolean lensesShown = cam && LensRule.worthShowing(lenses) && !dualChosen();
+        lensRow.setVisibility(lensesShown ? View.VISIBLE : View.GONE);
+        if (lensesShown) {
+            lensRow.setEnabled(!live);
+            lensRow.setActive(LensRule.activeId(lenses, prefs.getCameraSelection() == CameraType.FRONT,
+                    prefs.getSelectedBackCameraId()));
+        }
         boolean torchLit = camera.torchOn;
         if (torchPainted == null || torchPainted != torchLit) {        // ON: solid cyan, the icon cut out
             torchPainted = torchLit;

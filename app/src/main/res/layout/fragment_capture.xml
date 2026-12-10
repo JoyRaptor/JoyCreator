@@ -273,6 +273,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp" />
 
+            <!-- Lens row (LensRow, shared with the Remote): one icon per lens, the lit one cyan. A slim row right
+                 above the record row: beside the flip button there is no room upright. Gone with one lens. -->
+            <com.fadcam.ui.capture.LensRow
+                android:id="@+id/capture_lens_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:visibility="gone" />
+
             <!-- F2 + G3: photo, torch, record, flip (pause while recording) -->
             <FrameLayout
                 android:id="@+id/capture_row"

@@ -1,0 +1,212 @@
+package com.fadcam.ui.capture;
+
+import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
+import android.util.AttributeSet;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.DrawableRes;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+import androidx.appcompat.widget.TooltipCompat;
+
+import com.fadcam.R;
+import com.fadcam.ui.capture.LensRule.Kind;
+import com.fadcam.ui.capture.LensRule.Lens;
+import com.fadcam.ui.faditor.Studio;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A row of small camera icons, one per lens (ultra-wide, wide, tele, front), each its own drawing. Greys fade, colour
+ * guides: the others are grey, the lit one is solid cyan with the icon cut out. Tap one to pick that lens.
+ * Self-contained: it knows nothing about Capture, so the Remote and the screen-recorder helper use it as is.
+ * Feed it {@link LensList#read}; {@code setEnabled(false)} greys it all while a take forbids switching.
+ */
+public class LensRow extends LinearLayout {
+
+    public interface Listener {
+        /** The user tapped a lens other than the lit one. */
+        void onPick(@NonNull String cameraId);
+    }
+
+    private static final int CHIP_DP = 32, ICON_DP = 20, GAP_DP = 6;
+
+    private final List<Lens> lenses = new ArrayList<>();
+    private final List<View> items = new ArrayList<>();
+    @Nullable private String activeId;
+    @Nullable private Listener listener;
+
+    public LensRow(Context c) {
+        this(c, null);
+    }
+
+    public LensRow(Context c, @Nullable AttributeSet attrs) {
+        super(c, attrs);
+        setOrientation(HORIZONTAL);
+        setGravity(Gravity.CENTER);
+    }
+
+    public void setOnPick(@Nullable Listener l) {
+        listener = l;
+    }
+
+    /** The lenses, in the order shown (LensList.read already arranges them). */
+    public void setLenses(@Nullable List<Lens> row) {
+        lenses.clear();
+        if (row != null) lenses.addAll(row);
+        removeAllViews();
+        items.clear();
+        for (int i = 0; i < lenses.size(); i++) {
+            View item = build(lenses.get(i), i);
+            items.add(item);
+            addView(item);
+        }
+        paint();
+    }
+
+    @NonNull
+    public List<Lens> lenses() {
+        return new ArrayList<>(lenses);
+    }
+
+    /** Light the lens with this camera id (null: none lit). Cheap when nothing changed. */
+    public void setActive(@Nullable String cameraId) {
+        if (cameraId == null ? activeId == null : cameraId.equals(activeId)) return;
+        activeId = cameraId;
+        paint();
+    }
+
+    @Nullable
+    public String active() {
+        return activeId;
+    }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        if (enabled == isEnabled()) return;
+        super.setEnabled(enabled);
+        paint();
+    }
+
+    // ── drawing ─────────────────────────────────────────────────────────────
+
+    @NonNull
+    private View build(@NonNull Lens l, int i) {
+        Context c = getContext();
+        LinearLayout item = new LinearLayout(c);
+        item.setOrientation(VERTICAL);
+        item.setGravity(Gravity.CENTER_HORIZONTAL);
+        LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        if (i > 0) lp.setMarginStart(dp(GAP_DP));
+        item.setLayoutParams(lp);
+
+        FrameLayout chip = new FrameLayout(c);
+        ImageView icon = new ImageView(c);
+        icon.setImageResource(icon(l.kind));
+        icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        chip.addView(icon, new FrameLayout.LayoutParams(dp(ICON_DP), dp(ICON_DP), Gravity.CENTER));
+        item.addView(chip, new LayoutParams(dp(CHIP_DP), dp(CHIP_DP)));
+
+        TextView word = new TextView(c);
+        String times = LensRule.multiplier(l);
+        word.setText(times.isEmpty() ? c.getString(word(l.kind)) : times);
+        word.setTextSize(9);
+        word.setGravity(Gravity.CENTER);
+        word.setIncludeFontPadding(false);
+        word.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LayoutParams wp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        wp.topMargin = dp(2);
+        item.addView(word, wp);
+
+        String hint = l.kind == Kind.PLAIN ? c.getString(R.string.capture_lens_plain_hint, l.id) : c.getString(hint(l.kind));
+        if (!times.isEmpty()) hint = c.getString(R.string.capture_lens_hint_times, hint, times);
+        item.setContentDescription(hint);
+        TooltipCompat.setTooltipText(item, hint);
+        item.setClickable(true);
+        item.setFocusable(true);
+        item.setOnClickListener(v -> {
+            if (!isEnabled() || listener == null || l.id.equals(activeId)) return;
+            listener.onPick(l.id);
+        });
+        return item;
+    }
+
+    private void paint() {
+        boolean on = isEnabled();
+        for (int i = 0; i < items.size(); i++) {
+            LinearLayout item = (LinearLayout) items.get(i);
+            FrameLayout chip = (FrameLayout) item.getChildAt(0);
+            ImageView icon = (ImageView) chip.getChildAt(0);
+            TextView word = (TextView) item.getChildAt(1);
+            boolean lit = lenses.get(i).id.equals(activeId);
+            item.setSelected(lit);
+            item.setEnabled(on);
+            int chipColor, iconColor, wordColor;
+            if (lit) {                                   // ON: solid cyan, the icon cut out; grey while locked
+                chipColor = on ? Studio.ARMED : Studio.OFF;
+                iconColor = on ? Studio.ON_GO : Studio.INK_FAINT;
+                wordColor = on ? Studio.ARMED : Studio.INK_FAINT;
+            } else {
+                chipColor = 0;
+                iconColor = on ? Studio.INK_FAINT : Studio.INK_OFF;
+                wordColor = iconColor;
+            }
+            chip.setBackground(chipColor == 0 ? null : oval(chipColor));
+            icon.setColorFilter(iconColor);
+            word.setTextColor(wordColor);
+        }
+    }
+
+    @DrawableRes
+    private static int icon(@NonNull Kind k) {
+        switch (k) {
+            case ULTRA: return R.drawable.capture_lens_ultra;
+            case WIDE: return R.drawable.capture_lens_wide;
+            case TELE: return R.drawable.capture_lens_tele;
+            case FRONT: return R.drawable.capture_lens_front;
+            default: return R.drawable.capture_lens_plain;
+        }
+    }
+
+    @StringRes
+    private static int word(@NonNull Kind k) {
+        switch (k) {
+            case ULTRA: return R.string.capture_lens_ultra;
+            case WIDE: return R.string.capture_lens_wide;
+            case TELE: return R.string.capture_lens_tele;
+            case FRONT: return R.string.capture_lens_front;
+            default: return R.string.capture_lens_plain;
+        }
+    }
+
+    @StringRes
+    private static int hint(@NonNull Kind k) {
+        switch (k) {
+            case ULTRA: return R.string.capture_lens_ultra_hint;
+            case WIDE: return R.string.capture_lens_wide_hint;
+            case TELE: return R.string.capture_lens_tele_hint;
+            case FRONT: return R.string.capture_lens_front_hint;
+            default: return R.string.capture_lens_plain_hint;
+        }
+    }
+
+    @NonNull
+    private static GradientDrawable oval(int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(color);
+        return g;
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+}

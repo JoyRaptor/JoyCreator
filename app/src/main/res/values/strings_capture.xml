@@ -40,4 +40,17 @@
 
     <string name="capture_ui_classic_title">Classic Capture screen</string>
     <string name="capture_ui_classic_sub">Open the old camera screen instead</string>
+    <!-- Lens row (LensRow, shared with the Remote): short word under each icon, and its hover label -->
+    <string name="capture_lens_front">Front</string>
+    <string name="capture_lens_wide">Wide</string>
+    <string name="capture_lens_tele">Tele</string>
+    <string name="capture_lens_ultra">Ultra</string>
+    <string name="capture_lens_plain">Lens</string>
+    <string name="capture_lens_front_hint">Front lens</string>
+    <string name="capture_lens_wide_hint">Wide lens</string>
+    <string name="capture_lens_tele_hint">Telephoto lens</string>
+    <string name="capture_lens_ultra_hint">Ultra-wide lens</string>
+    <string name="capture_lens_plain_hint">Camera %1$s</string>
+    <!-- "Telephoto lens, 3×" -->
+    <string name="capture_lens_hint_times">%1$s, %2$s</string>
 </resources>

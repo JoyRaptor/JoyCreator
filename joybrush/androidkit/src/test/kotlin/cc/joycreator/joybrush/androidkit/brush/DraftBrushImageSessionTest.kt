@@ -29,7 +29,7 @@ class DraftBrushImageSessionTest {
         BrushPngPickerLoader(verifier,limits,uuid={UUID.fromString("12345678-1234-1234-1234-123456789abc")})
 
     @Test fun packagedGrainCatalogUsesProductionNamesAndGuardsCloudSourceImageMetadataToo() {
-        assertEquals(listOf("cloud_256.png","cloud_fine_256.png","cloud_512.png"),PackagedBrushGrains.choices().map{it.fileName})
+        assertEquals(listOf("cloud_256.png","cloud_fine_256.png","cloud_512.png","sponge_256.png"),PackagedBrushGrains.choices().map{it.fileName})
         for(choice in PackagedBrushGrains.choices())for(source in listOf("cloud","image")){
             val p=pen().copy(tipTexture=GrainSpec(enabled=true,source=source,image=choice.fileName))
             assertTrue(DraftBrushImageSession(p,FrozenBrushPngs.empty()).current().resources.paths.isEmpty())

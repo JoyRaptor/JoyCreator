@@ -302,9 +302,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             if (sceneRoom != null) sceneRoom.open(door.where);
             return;
         }
+        final String backPng = i == null ? null : i.getStringExtra(cc.joycreator.avatar.intake.PartReturnSwap.EXTRA_ROOM_PNG);
+        final cc.joycreator.avatar.intake.PartReturnSwap.Token backToken = cc.joycreator.avatar.intake.PartReturnSwap.parse(
+                i == null ? null : i.getStringExtra(cc.joycreator.avatar.intake.PartReturnSwap.EXTRA_ROOM_TOKEN));   // AVA-k: a part painted in JoyBrush is on its way in
         JoyFolderHome.io().execute(() -> {
             String path = door.kind == RoomDoor.Kind.FOLDER ? door.where : cc.joycreator.avatar.file.ClassicImport.open(this, door);
             CharacterDoc d = path == null ? null : CharacterStore.read(this, path);
+            final byte[] back = backPng == null ? null : cc.joycreator.avatar.intake.PartJoyBrush.takeCacheFile(this, backPng);
             final boolean asShipped = cc.joycreator.avatar.file.FreshMark.of(this, d);   // lane F, checklist 8
             main.post(() -> {
                 if (isFinishing()) return;
@@ -316,6 +320,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 fresh = asShipped;                                 // never changed: the faint dot, as the pilot's demo
                 showCharacter();
                 if (door.kind != RoomDoor.Kind.FOLDER) setLayersShown(true);    // a classic character's parts are its layers: show them
+                if (backToken != null) {                                        // AVA-k: the painting goes in as one undo step
+                    i.removeExtra(cc.joycreator.avatar.intake.PartReturnSwap.EXTRA_ROOM_PNG);          // (a rebuilt room must not take it in twice)
+                    i.removeExtra(cc.joycreator.avatar.intake.PartReturnSwap.EXTRA_ROOM_TOKEN);
+                    partBack(backToken, back);
+                }
                 String scene = i.getStringExtra(RoomDoor.EXTRA_SCENE_PATH);     // the lobby's door: the character, back in the scene it was left in
                 if (scene != null && !scene.trim().isEmpty() && sceneRoom != null) sceneRoom.open(scene.trim());
             });
@@ -2010,6 +2019,46 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         CharacterDoc.Node n = character == null ? null : character.find(nodeId);
         if (n == null) return;
         promptText(getString(R.string.avatar_rename_title), n.name, name -> edit.apply(getString(R.string.avatar_step_rename_part), d -> d.find(nodeId).json.put("name", name)));
+    }
+
+    /** AVA-k "Edit in JoyBrush": the character is saved first (JoyBrush may be a long visit), then the part's own drawing goes out. */
+    @Override
+    public void editInJoyBrush(final String nodeId) {
+        final CharacterDoc d = character;
+        if (d == null || nodeId == null) return;
+        final String img = cc.joycreator.avatar.intake.PartReturnSwap.imgOf(d.json, nodeId);
+        final byte[] png = img == null ? null : cc.joycreator.avatar.intake.PartReturnSwap.pictureBytes(d.json, img, cc.joycreator.avatar.intake.PartJoyBrush.CODEC);
+        if (png == null) {
+            JoyToast.warn(this, R.string.avatar_edit_jb_no_picture, Toast.LENGTH_LONG).show();
+            return;
+        }
+        final CharacterDoc.Node n = d.find(nodeId);
+        final String name = n == null || n.name.isEmpty() ? d.name : n.name;
+        saveCurrent(rel -> {
+            if (rel == null || isFinishing()) {
+                if (rel == null) JoyToast.error(this, R.string.avatar_edit_jb_not_saved, Toast.LENGTH_LONG).show();
+                return;
+            }
+            cc.joycreator.avatar.intake.PartJoyBrush.send(this, rel, nodeId, img, name, png);
+        });
+    }
+
+    /** AVA-k: the painting JoyBrush sent back, put in as ONE named undo step; a picture that cannot be a part changes nothing and says why. */
+    private void partBack(cc.joycreator.avatar.intake.PartReturnSwap.Token token, byte[] png) {
+        if (png == null || character == null || edit == null) {
+            JoyToast.error(this, R.string.avatar_back_nothing, Toast.LENGTH_LONG).show();
+            return;
+        }
+        final CharacterDoc.Node n = character.find(token.part);
+        final String label = n == null || n.name.isEmpty() ? token.part : n.name;
+        cc.joycreator.avatar.intake.PartReturnSwap.Problem p = cc.joycreator.avatar.intake.PartReturnSwap.applyStep(edit,
+                getString(R.string.avatar_step_part_back), token, png, cc.joycreator.avatar.intake.PartJoyBrush.CODEC, new java.util.Random());
+        if (p == cc.joycreator.avatar.intake.PartReturnSwap.Problem.NONE) {
+            afterLimbEdit();
+            JoyToast.done(this, getString(R.string.avatar_back_done, label), Toast.LENGTH_LONG).show();
+        } else {
+            JoyToast.error(this, cc.joycreator.avatar.intake.PartJoyBrush.words(p), Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override

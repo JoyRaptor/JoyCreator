@@ -923,3 +923,10 @@ Not fixed here.
 ## 12-09: 12-03 cloud job proved (cloud-verify)
 
 - Turn right round slider (cloud run 47245440438) passed on the test Fold 12-09; the extra turn pads stay host-tested only. Evidence: [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md#test-fold-pass-5-12-09-1020-1045-build-45272e864).
+
+## 12-10: AVA-k, send one part to JoyBrush and back (Avatar half)
+
+- Part card (Set up, What it is row): **Edit in JoyBrush** (hover label). It saves the character, hands the part's own drawing to JoyBrush as a new drawing, and asks for a return (`joybrush_return_receiver/token/label`, JoyBrush's `PartReturn`). The token holds the character file, the part and the picture that went out.
+- Back: JoyBrush starts `JoyBrushPartReturnActivity` with `joybrush_return_png` + the token. It copies the PNG, deletes JoyBrush's `jb-part-return-<uuid>` folder and reopens the room on the character; the room checks the picture (PNG, within 4096, has transparency, not blank, same shape within 3 percent) and swaps it in as ONE undo step under a NEW picture id (the room's undo keeps the tree, not the pictures), keeping the size the part took up (`fine`).
+- Proof: `run-avatar-partreturn.sh` (PartReturnSwapTest 69 checks, `--proof` 18 planted faults all caught: blank accepted, wrong part swapped, two undo steps...); emulator `AvatarPartReturnTest` (out, a blank return changes nothing, painting in, one Undo restores, no second step); faults `blank` and `wrongpart` make it fail.
+- Owed: JoyBrush half landed together (merge and re-run), Note 9 round trip with the real JoyBrush.

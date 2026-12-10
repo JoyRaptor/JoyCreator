@@ -45,7 +45,7 @@ object JoybotBrushMaker {
             val name = m.groupValues[1].trim().trimEnd('=', ':').trim()
             val value = m.groupValues[2].trim().lowercase(Locale.US)
             val k = find(knobs, name)
-                ?: throw HandsException("“${p.name}” has no setting called “$name”. Its settings: ${knobs.joinToString { it.label }}.")
+                ?: throw HandsException("“${p.name}” has no setting called “$name”. Its settings: ${knobs.map { it.label }.distinct().joinToString()}.")
             val now = (out[k.key] ?: k.get(p)).coerceIn(0f, 1f)
             val pos = when {
                 value in ON -> 1f

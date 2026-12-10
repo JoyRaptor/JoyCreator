@@ -238,6 +238,8 @@ jobs:
           [ -s emu-out/avatar-log.txt ] || grep -E ' (I|W|E)/(AvatarEmu|TestRunner|AndroidRuntime)' emu-out/logcat-live.txt > emu-out/avatar-log.txt || true
           # the pictures the tests saved in the app's own files
           timeout 120 adb -e exec-out run-as "$PKG" tar -cf - files/avatar-emu > "$RUNNER_TEMP/emu.tar" && tar -xf "$RUNNER_TEMP/emu.tar" -C emu-out || true
+          # Studio's motion tests (com.fadcam.ui.faditor.motion.emu) save theirs in files/motion-emu (STU-5l)
+          mkdir -p "$RUNNER_TEMP/motion" && timeout 120 adb -e exec-out run-as "$PKG" tar -cf - files/motion-emu > "$RUNNER_TEMP/motion.tar" && tar -xf "$RUNNER_TEMP/motion.tar" -C "$RUNNER_TEMP/motion" && mv "$RUNNER_TEMP/motion/files/motion-emu" emu-out/motion-pictures || true
           kill %1 2>/dev/null || true
           cp "$RUNNER_TEMP/emulator.log" emu-out/ 2>/dev/null || true
           [ -d emu-out/files/avatar-emu ] && mv emu-out/files/avatar-emu emu-out/pictures && rmdir emu-out/files || true

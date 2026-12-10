@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 705 points**
+**Total open: 702 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 63 |
+| Studio | 60 |
 | JoyBrush | 180 |
 | VisLab | 14 |
 | TextLab | 24 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 58 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 120 |
-| **Total** | **705** |
+| **Total** | **702** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 625.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 622.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (63)
+## Studio (60)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -64,7 +64,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5l | Shader transitions (Defocus and kin) paused vs export: fixed 1d926e424 (a one-frame export started its transition at 0 while frames carried full-export times, so the shader read the blend as finished: FrameExportDirective.startCursorMs; the paused GL view's letterbox read a hidden view's 0 width). Emulator MotionOrderParityTest 9/9: export vs plain 0.21% -> 29.66% (now blurs), paused vs export 52.02% -> 0.35% bare, 31.93% -> 0.0% under a layer; frameclamp 27/0 (6 failed before); cloud 341/0. Left: Note 9 look at Defocus and wipe paused vs exported (owed after the rush) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5m | Paused editor WIPE shows no wipe at 1700 ms while the export is right (13% off); found by stu7-trails 12-15 while on STU-5l | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-UNDO-REOPEN | WORK LOSS: after reopening, the only saved undo step (a text added last session) emptied the whole project and the empty project was saved (Note 9 queue 251/252); undo must remove only that object, redo bring it back. stu4 on it (claude/stu-undo-reopen) | 3 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5n | A classic (non-VisLab) visualizer on a clip with no sound data: the editor draws flat bars, the export draws nothing (`ExportManager.buildWaveformSlots` skips it; a VisLab look exports). Found by STU-7g 12-10 (emulator run 48613252572 pictures) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6a | Effect playback: the live effect chain drew about twice per video frame (every playhead state push redrew it on top of each new frame: queue 31 had 54.5 GL draws/s on a 30 fps clip); fixed 2ed2ff14c (compositor/PreviewDrawPacer: during playback state changes ride the next video frame, paused draws at once; drawpacer 301 draws for 301 frames, was 625). Left: Note 9 re-time (queue 33) to confirm p50/janky fall toward the plain run | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
@@ -633,3 +632,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 W1-P057 clip previews move, seen on the Note 9 (queue 1005: chips and big preview change 56-60% between shots 0.3 s apart, still controls 0%): -2; W1-P063 SpriteLab reload after a Joybot job keeps your edits, seen on the Note 9 (queue 1006, both planted faults caught) and the sheet-name-not-saved bug it found fixed: -3
 - 2026-12-10 STU-UNDO-a one Undo press emptied a whole project (queue 251): +2. Totals +2 by hand (no totals script).
 - 2026-12-15 STU-UNDO-REOPEN: undo after reopen empties the project and saves it (Note 9 251/252): +3
+- 2026-12-15 STU-UNDO-REOPEN removed: duplicate of STU-UNDO-a (same Note 9 251/252 work-loss undo); stu4 fixing it under STU-UNDO-a: -3

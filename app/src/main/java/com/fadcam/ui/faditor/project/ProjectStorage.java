@@ -1939,6 +1939,14 @@ public class ProjectStorage {
                 // A bend that cannot serialize costs the bend, never the clip.
             }
         }
+        // P010 stage 2: a video PiP's pin rig ("puppet"), the picture overlay's own codec and
+        // omit-empty rule (null for a rig with no pins), so an unrigged clip adds no byte.
+        try {
+            JsonObject pj = com.fadcam.ui.faditor.puppet.PuppetRigJson.toJson(clip.getPuppet());
+            if (pj != null) clipJson.add("puppet", pj);
+        } catch (Exception ignored) {
+            // A rig that cannot serialize costs the rig, never the clip.
+        }
         // Per-object FX (M7). Additive: written only when the clip actually has effects, so
         // every clip authored before them stays byte-identical.
         if (clip.hasActiveFx() || (clip.getFx() != null && !clip.getFx().isEmpty())) {
@@ -2485,6 +2493,19 @@ public class ProjectStorage {
                 if (ms != null) clip.setMesh(ms);
             } catch (Exception ignored) {
                 // Tolerant: lose the bend, keep the clip.
+            }
+        }
+        // P010 stage 2: the pin rig, same tolerance (lose the rig, keep the clip).
+        if (hasValue(clipObj, "puppet")) {
+            try {
+                if (clipObj.get("puppet").isJsonObject()) {
+                    com.fadcam.ui.faditor.puppet.PuppetRig pr =
+                            com.fadcam.ui.faditor.puppet.PuppetRigJson.fromJson(
+                                    clipObj.getAsJsonObject("puppet"));
+                    if (pr != null) clip.setPuppet(pr);
+                }
+            } catch (Exception ignored) {
+                // Tolerant: lose the rig, keep the clip.
             }
         }
         // ── Floating overlay-video fields (M-COMP-2) — absent on master clips. ──

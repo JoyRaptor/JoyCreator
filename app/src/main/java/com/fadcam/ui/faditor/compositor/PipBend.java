@@ -50,6 +50,18 @@ public final class PipBend {
         return isVideoPip(clip) && offReason(clip) == Off.NONE;
     }
 
+    /**
+     * P010 stage 2: is the clip's mesh a PIN puppet rather than a hand bend? One mesh field, two
+     * tools, as on a picture ({@code CornerPinTransformHost.meshIsPuppet}): while pins own it the
+     * ring's Bend slot stays off, so a stray drag cannot overwrite a rig. Renderers do not care
+     * which tool wrote it; both draw any mesh the same way.
+     */
+    public static boolean meshIsPuppet(@Nullable Clip clip) {
+        MeshWarpSpec m = clip == null ? null : clip.getMesh();
+        return m != null && m.topology()
+                instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology;
+    }
+
     /** Is this clip drawn bent? The gate every renderer checks before any GL object exists. */
     public static boolean bends(@Nullable Clip clip) {
         return canBend(clip) && clip.hasMesh();

@@ -3086,6 +3086,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Camera single-owner: a rolling performance take must not outlive the
         // visible editor (the studio's onPause stopTracking rule).
         stopPerformanceRecording();
+        // A puppet take cut off by leaving (a call, a turn of the phone) is closed and kept like a lift, so its old
+        // keys are replaced and thinned and its undo step exists before the save below (W1-P004).
+        puppetEndPose(true);
         if (voiceoverRecorder != null && voiceoverRecorder.isRecording()) stopVoiceoverRecording();
         hideTransitionPreview();
         // M-COMP-2: park the overlay decoder while backgrounded.
@@ -28911,6 +28914,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Nullable private com.fadcam.ui.faditor.avatar.AvatarParamTrack perfRecordBefore;
     /** FACE-1: the take is written as a pass: only the stretch recorded, only {@link #perfLanes}; the rest is kept. */
     @Nullable private com.fadcam.ui.faditor.avatar.face.FacePass perfRecordPass;
+    /** This face take started playback (so its Stop stops it again, through the play button). */
+    private boolean perfRolledForTake;
+    /** This face take saw the transport rolling (its stopping then ends the take). */
+    private boolean perfSawRolling;
+    /** The last item-local time a face sample was written at (one sample per playhead time, W1-P004). */
+    private long perfLastLocalMs = Long.MIN_VALUE;
+
+    /** The smooth playhead live takes are written against (W1-P004, {@link PlayheadClock}). */
+    private final PlayheadClock playheadClock = new PlayheadClock();
+
+    /** The playhead now, smoothed between the 50 ms ticks while the transport rolls; the raw value at rest. */
+    private long playheadNowMs() {
+        return Math.max(0, playheadClock.now(lastPlayheadAbsoluteMs, android.os.SystemClock.uptimeMillis(),
+                puppetTransportRolling()));
+    }
     /** The parts a take records (hold Record to choose); all of them by default. */
     @NonNull private final java.util.Set<String> perfLanes = new java.util.LinkedHashSet<>(PERF_LANES);
     private static final java.util.List<String> PERF_LANES = java.util.Arrays.asList(
@@ -28955,15 +28973,27 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (perfRecordBus == null || perfRecordItem == null || perfRecordTrack == null) {
                 return;
             }
+            long nowMs = playheadNowMs();
             // Playhead ran past the item's end: the take is over.
             if (perfRecordItem.getEndMs() != Long.MAX_VALUE
-                    && lastPlayheadAbsoluteMs > perfRecordItem.getEndMs()) {
+                    && nowMs > perfRecordItem.getEndMs()) {
+                stopPerformanceRecording();
+                return;
+            }
+            // W1-P004: Studio stopped after rolling (its pause, the end of the timeline), or the playhead was scrubbed
+            // back: the take ends there, instead of stamping minutes of face 1 ms apart over the old take.
+            boolean rolling = puppetTransportRolling();
+            if (rolling) perfSawRolling = true;
+            if ((perfSawRolling && !rolling) || playheadClock.takeJump()) {
                 stopPerformanceRecording();
                 return;
             }
             java.util.Map<String, Float> p = perfRecordBus.latest();
-            long localMs = perfRecordItem.toLocalMs(lastPlayheadAbsoluteMs);
-            if (p != null && localMs >= 0) {
+            long localMs = perfRecordItem.toLocalMs(nowMs);
+            // one sample per playhead time: a fast screen draws several frames per playhead step, and the track
+            // nudged each repeat 1 ms later, so replay rushed then held (a 20 Hz stutter)
+            if (p != null && localMs >= 0 && localMs > perfLastLocalMs) {
+                perfLastLocalMs = localMs;
                 perfRecordTrack.add(localMs, p);
                 if (perfRecordPass != null) perfRecordPass.add(localMs, p);
                 if (spriteOverlayView != null) spriteOverlayView.invalidate();
@@ -29022,8 +29052,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (spriteOverlayView != null) spriteOverlayView.resetAvatarPuppet(item.getId());
         perfRecordBus = new com.fadcam.ui.faditor.avatar.TrackingDriverBus();
         perfRecordBus.start(source, 20260711L);
-        // Roll playback so the performance lines up with the video under it.
-        if (playerManager != null && !playerManager.isPlaying()) playerManager.play();
+        // Roll playback so the performance lines up with the video under it: the play button's own path (it rewinds
+        // from the end, starts image clips and the sound players), and only stopped again if this take started it.
+        playheadClock.reset();
+        perfLastLocalMs = Long.MIN_VALUE;
+        perfSawRolling = false;
+        perfRolledForTake = puppetStartRolling();
         if (spriteOverlayView != null) spriteOverlayView.postOnAnimation(perfRecordTick);
         JoyToast.makeText(this, face
                 ? getString(R.string.studio_opt_recording_performance_tap_stop_to) : getString(R.string.studio_opt_recording_synthetic_tap_stop_to),
@@ -29037,7 +29071,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         perfRecordBus.stop();
         perfRecordBus = null;
         if (spriteOverlayView != null) spriteOverlayView.removeCallbacks(perfRecordTick);
-        if (playerManager != null && playerManager.isPlaying()) playerManager.pause();
+        if (perfRolledForTake && puppetTransportRolling() && btnPlayPause != null) btnPlayPause.performClick();
+        perfRolledForTake = false;
+        perfSawRolling = false;
         final com.fadcam.ui.faditor.sprite.SpriteOverlayItem item = perfRecordItem;
         final com.fadcam.ui.faditor.avatar.AvatarParamTrack before = perfRecordBefore;
         final com.fadcam.ui.faditor.avatar.face.FacePass pass = perfRecordPass;
@@ -37956,7 +37992,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private long puppetClockMs() {
         com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
-        long abs = Math.max(0, lastPlayheadAbsoluteMs);
+        long abs = playheadNowMs();   // smoothed: keys land every take step, each with its own pose (W1-P004)
         return it == null ? abs : it.meshLocalTime(abs);
     }
 
@@ -48194,12 +48230,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 return Math.max(0, lastPlayheadAbsoluteMs);
             }
 
+            @Override public long takeClockMs(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem it) {
+                return Math.max(0, playheadNowMs() - it.getStartMs()) + it.getCharacterTakeOffsetMs();
+            }
+
+            // W1-P004: "playing" is the whole transport (an image clip, the sound-only tail, a buffering start), not
+            // only the video player, or a pass over a still picture never paused and a tap while buffering stopped it
             @Override public void play() {
-                if (playerManager != null && !playerManager.isPlaying()) btnPlayPause.performClick();
+                if (btnPlayPause != null && !puppetTransportRolling()) btnPlayPause.performClick();
             }
 
             @Override public void pause() {
-                if (playerManager != null && playerManager.isPlaying()) btnPlayPause.performClick();
+                if (btnPlayPause != null && puppetTransportRolling()) btnPlayPause.performClick();
             }
 
             @Override public void passDone(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem it, @NonNull String takeJson,
@@ -48208,7 +48250,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override public boolean isPlaying() {
-                return playerManager != null && playerManager.isPlaying();
+                return puppetTransportRolling();
             }
 
             @Override public boolean takeBackPass(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem it) {

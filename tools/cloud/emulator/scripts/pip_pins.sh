@@ -30,8 +30,8 @@ def clip(cid, uri):
             "speedMultiplier": 1.0, "audioMuted": True, "volumeLevel": 1.0, "rotationDegrees": 0,
             "flipHorizontal": False, "flipVertical": False, "cropPreset": "none", "cropLeft": 0.0, "cropTop": 0.0,
             "cropRight": 1.0, "cropBottom": 1.0}
-main = clip("pp-main", "project://main.mp4")
-pip = clip("pp-pip", "project://pip.mp4")
+main = clip("pp-main-0000-4000-8000-000000000001", "project://main.mp4")
+pip = clip("pp-pip-0000-4000-8000-000000000002", "project://pip.mp4")
 key = lambda v: [{"t": 0, "v": v, "e": "LINEAR"}]
 pip.update({"layerId": "video", "overlayStartMs": 0,
             "overlayTransform": {"x": key(0.5), "y": key(0.62), "scale": key(0.9), "rotation": key(0.0)}})

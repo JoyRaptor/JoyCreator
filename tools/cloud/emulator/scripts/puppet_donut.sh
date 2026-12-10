@@ -114,16 +114,18 @@ def bright(x0, y0, r):
             n += 1
             if max(A[i], A[i+1], A[i+2]) > 90: k += 1
     return k, n
-k, n = bright(cx, cy, 80)          # well inside the hole (inner radius ~ 129 px)
+# the drawer's see-through sliders and labels cross the hole's top half (y 820-930); sample the clear band under them
+k, n = bright(cx, cy + 90, 30)     # x 510-570, y 940-1000: inside the hole (its bottom edge is ~ 1020)
 print("hole bright pixels: %d of %d" % (k, n))
 PY
 cat /tmp/donut_px.txt
 K=$(grep -o "pixels: [0-9]*" /tmp/donut_px.txt | grep -o "[0-9]*$")
 if [ -n "$K" ] && [ "$on" = 1 ]; then
-    ok=$(python3 -c "print(1 if int('$K') < 60 else 0)")
+    ok=$(python3 -c "print(1 if int('$K') < 20 else 0)")
     result "C5: no mesh lines across the hole ($K bright pixels in the hole's middle)" "$ok"
 else
     result "C5: pixel test could not run" 0
-fiecho "LOOK mesh_on.png / mesh_bent.png: the thin arm's triangles (C6) and the empty hole (C5)"
+fi
+echo "LOOK mesh_on.png / mesh_bent.png: the thin arm's triangles (C6) and the empty hole (C5)"
 echo "PUPPET_DONUT: $PASSN passed, $FAILN failed"
 [ "$FAILN" = 0 ]

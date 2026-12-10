@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 688 points**
+**Total open: 686 points**
 
 | Wing | Points |
 |---|---|
@@ -27,17 +27,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 14 |
 | TextLab | 24 |
 | Avatar/puppets/SpriteLab | 50 |
-| Joybot | 59 |
+| Joybot | 57 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 64 |
 | Library/files/safety | 32 |
 | App-wide UI | 66 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 100 |
-| **Total** | **688** |
+| **Total** | **686** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 585.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 610.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -200,7 +200,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (59)
+## Joybot (57)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -218,7 +218,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT4-a | Phone checks of the new reach (naming, Capture, routes, recipes) | 2 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-i | Real-phone look at Joybot's JoyBrush hands (recolour shows the new colour, trace, radial guide; the emulator's software GPU proved the rest) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-c | Cross-wing jobs left: a phone check of a VisLab look on a Studio visualizer (set_visualizer_look vislabLook, built 12-09; region to picture to layer and board to Studio/SpriteLab are done) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
-| BOT4-d | Placed reference images to picture models; picture jobs keep their starting revision (free SVG design_picture is done) | 3 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-d | Placed reference pictures: the open drawing goes to the picture model, result on its own layer (built 12-10); a live-model check owed | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-e | Sprite background bake and export: bake_sprite_sheet (SpriteLab's Bake) and sprite_to_gif both built and emulator-passed 12-10; phone check owed | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-f | Avatar: Joybot's four room tools built 12-10 (characters, open, pose/head, mic; emulator 18 checks + fault): a real voice on his phone with avatar_mic, and the mic-refusal wording seen | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | owner |
 | BOT4-g | Naming: all built (12-04 b5ab52949, 6e4e02d1c: rename in every drawer, sprite bars use the sheet name, sounds their file, name chip on the main strip, named relink lists and care report); phone look of rename + name chip owed | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
@@ -594,4 +594,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-15 STU-5e: export writes straight into the Joy Creator folder, no copy after (9aa824612); one-pass GPU stage dropped by the numbers (layers cost 1.4 s/min; the encoder sets the pace); Note 9 re-time queued (34): 8 -> 5
 - 2026-12-10 DOC-1o owner picks locked on the DOC-1 card (A2 B3 C1-C5 D1 E1 F2 G1 H2, plus his Capture/JoyBrush/Studio additions): -1
 - 2026-12-10 DOC-1q/r/s added (owner's additions with his DOC-1 picks: Capture speed-bar drag + momentum scrub, JoyBrush Lock/Collapse, Studio Outline + progress keys): +6
+- 2026-12-10 BOT4-d drawing as picture reference + starting-revision guard built (PictureRefsTest 34; joybot_jb_hands emulator 86 pass): -2; live-model check owed
 - 2026-12-10 BOT4-f built (Joybot's Avatar room tools: avatar_characters, avatar_open, avatar_pose, avatar_mic; AvatarJoybotReachTest 18/0, fault reach caught; JoybotReachTest 33): 5 -> 1 (owner's real voice). P053: the ease picker never closed after a pick (dismiss posted on a rebuilt row), fixed; no point change.

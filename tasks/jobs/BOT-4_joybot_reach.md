@@ -77,7 +77,7 @@ SpriteLab: grid, names, animations, sequences.
       - [x] **Design a picture** (12-09): `design_picture` takes SVG the AI writes and draws it in the app (`joybot/SvgPicture`:
             shapes, paths, text, transforms; a gradient as its first colour; skipped parts named) into a see-through Library PNG,
             optional .svg beside it. Emulator 68/0 (run 48451353755).
-      - [ ] Placed reference images to picture models; picture jobs keep their starting revision.
+      - [~] Placed reference images to picture models; picture jobs keep their starting revision. 12-10 built: the open drawing (or selection) goes as the reference, Put it in the drawing adds its own layer and never replaces strokes made meanwhile (JoybotHands.revision). PictureRefsTest 34, jb-hands emulator pass; live-model check owed.
       - [~] **Sprite clip as GIF** (BOT4-e, 12-09): `sprite_to_gif` (SpriteLab's encoder, now `SpriteClipGif`). Built; **owed after the rush:** a phone check.
       - [~] **Bake** (BOT4-e, 12-10): `bake_sprite_sheet` flattens a sheet into a NEW sheet through `SpriteBaker` (SpriteLab's
             own Bake: key see-through, alignment drawn in, hidden cells left out, animations carried; original untouched).

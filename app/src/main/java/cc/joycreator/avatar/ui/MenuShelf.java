@@ -39,6 +39,15 @@ final class MenuShelf {
 
     /** A character's card: {@code load} reads it (off the main thread) to draw its picture; {@code key} names the picture in the cache. */
     static View character(Context c, String name, String caption, boolean open, String hover, String key, Supplier<CharacterDoc> load, View.OnClickListener tap) {
+        return character(c, name, caption, open, hover, key, load, false, tap);
+    }
+
+    /**
+     * {@code offFolder}: {@code load} never reads the folder (a built-in character, a look worn on a copy), so the picture is drawn on
+     * {@link CardPictures}' own thread and never waits behind the room's file work (AVA-u: Topps's card was empty after the room opened).
+     */
+    static View character(Context c, String name, String caption, boolean open, String hover, String key, Supplier<CharacterDoc> load, boolean offFolder,
+            View.OnClickListener tap) {
         FrameLayout card = shell(c, open ? Studio.ARMED : 0);
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -72,7 +81,7 @@ final class MenuShelf {
         finish(card, hover, tap);
         Bitmap have = key == null ? null : PICS.get(key);
         if (have != null) pic.setImageBitmap(have);
-        else if (key != null && load != null) com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
+        else if (key != null && load != null) (offFolder ? CardPictures.RUN : com.fadcam.joyfolder.android.JoyFolderHome.io()).execute(() -> {
             Bitmap b = null;
             try {
                 CharacterDoc d = load.get();

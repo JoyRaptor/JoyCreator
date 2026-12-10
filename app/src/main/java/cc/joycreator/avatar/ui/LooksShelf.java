@@ -165,7 +165,7 @@ public final class LooksShelf extends LinearLayout {
             final String id = look.optString("id"), name = look.optString("name", id);
             boolean worn = Looks.wearing(doc.json, look, on, mood);
             View card = MenuShelf.character(c, name, c.getString(worn ? R.string.avatar_kl_look_wearing : R.string.avatar_kl_look_caption), worn,
-                    c.getString(R.string.avatar_kl_hover_wear, name), "look:" + art + ":" + look.toString().hashCode(), () -> wornPicture(base, look),
+                    c.getString(R.string.avatar_kl_hover_wear, name), "look:" + art + ":" + look.toString().hashCode(), () -> wornPicture(base, look), true,
                     v -> {
                         host.wear(id);
                         if (afterWear != null) afterWear.run();

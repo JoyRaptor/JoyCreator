@@ -190,7 +190,7 @@ public final class RoomMenu {
                         } catch (Exception ex) {
                             return null;
                         }
-                    }, v -> { d.dismiss(); host.openBuiltIn(b[1]); }));
+                    }, true, v -> { d.dismiss(); host.openBuiltIn(b[1]); }));
         }
         for (CharacterStore.Entry e : mine) {
             boolean open = nowPath != null && nowPath.equals(e.path);

@@ -197,6 +197,13 @@ public class AvatarPoseKeysLooksTest {
                 Emu.sleep(2000);
                 check(Emu.find(a.getString(R.string.avatar_kl_save_look), 4000) != null && Emu.find("Look 1", 4000) != null, "the Menu shows the looks shelf: Save this look, Look 1");
                 shot(out, "10-menu-looks");
+                // AVA-u: the built-in Topps card shows his picture soon after the Menu opens (it waited ~40 s behind the room's file work)
+                int toppsColours = 0;
+                for (int k = 0; k < 20 && toppsColours < 40; k++) {
+                    toppsColours = cardColours(a.getString(R.string.avatar_hover_open_one, a.getString(R.string.avatar_topps)));
+                    if (toppsColours < 40) Emu.sleep(500);
+                }
+                check(toppsColours >= 40, "the Menu's Topps card shows his picture within 10 s (" + toppsColours + " colours in its top half)");
                 Emu.shell("input keyevent 4");
                 Emu.sleep(1500);
 
@@ -393,6 +400,19 @@ public class AvatarPoseKeysLooksTest {
     }
 
     /** The shown view whose hover label is {@code hover}, brought into sight, or null. */
+    /** How many distinct colours the top half of a Menu card (found by its hover label, in whatever window is in front) shows. */
+    private static int cardColours(String hover) {
+        android.view.accessibility.AccessibilityNodeInfo n = Emu.find(hover, 1000);
+        if (n == null) return 0;
+        android.graphics.Rect r = new android.graphics.Rect();
+        n.getBoundsInScreen(r);
+        android.graphics.Bitmap sc = Emu.screen();
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int y = r.top + 4; y < r.top + r.height() / 2 && y < sc.getHeight(); y += 2)
+            for (int x = r.left + 4; x < r.right - 4 && x < sc.getWidth(); x += 2) seen.add(sc.getPixel(x, y) & 0xF0F0F0);
+        return seen.size();
+    }
+
     private static View byDesc(AvatarRoomActivity a, String hover) {
         View[] hit = new View[1];
         Emu.ins().runOnMainSync(() -> hit[0] = findDesc(a.getWindow().getDecorView(), hover));

@@ -461,6 +461,12 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
 
         // Load and apply the saved language preference before anything else
         SharedPreferences prefs = getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE);
+        // Debug builds only (UI1-g 12-10): adb-only device checks set the app's language at launch, the same
+        // preference Appearance > Language writes, instead of tapping through menus by position.
+        String debugLanguage = BuildConfig.DEBUG && getIntent() != null ? getIntent().getStringExtra("debug_language") : null;
+        if (debugLanguage != null && debugLanguage.matches("[a-z]{2}(-r?[A-Z]{2})?")) {
+            prefs.edit().putString(Constants.LANGUAGE_KEY, debugLanguage).commit();
+        }
         String savedLanguageCode = prefs.getString(Constants.LANGUAGE_KEY, Locale.getDefault().getLanguage());
 
         applyLanguage(savedLanguageCode); // Apply the language preference
@@ -1128,6 +1134,13 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                             break;
                         case "space":
                             startActivity(com.fadcam.joyfolder.studio.SpaceActivity.intent(this));
+                            break;
+                        case "security":   // debug builds export this activity; Settings, then Security over it
+                            com.fadcam.ui.settingshub.SettingsHubFragment.open(this, false);
+                            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                                if (!isFinishing()) OverlayNavUtil.show(this,
+                                        new com.fadcam.ui.SecuritySettingsFragment(), "SecuritySettingsFragment");
+                            }, 250);
                             break;
                         default:
                             break;

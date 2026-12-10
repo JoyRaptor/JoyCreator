@@ -621,7 +621,7 @@
   "detail": "Joybot builds new JoyBrush brushes and tunes yours like a pro, trying each one before handing it over.",
   "size": 13,
   "source": "tasks/ROADMAP.md After launch (owner 11-11); tasks/audits/launch_triage_20261114.md JBX-52, BOT-A36",
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P065",

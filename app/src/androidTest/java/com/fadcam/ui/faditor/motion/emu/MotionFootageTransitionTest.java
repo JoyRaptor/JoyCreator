@@ -138,8 +138,8 @@ public final class MotionFootageTransitionTest {
         return hit / (double) pa.length;
     }
 
-    /** Two seconds of H.264: still grey stripes, a checkered block sliding 8 px a frame. */
-    static void film(File out) throws Exception {
+    /** Two seconds of H.264 (640x360, 30 fps): still grey stripes, a checkered block sliding 8 px a frame. */
+    public static void film(File out) throws Exception {
         MediaFormat format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, W, H);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
         format.setInteger(MediaFormat.KEY_BIT_RATE, 6_000_000);

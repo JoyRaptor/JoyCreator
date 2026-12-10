@@ -1,0 +1,15 @@
+{
+  "format": "joy.theme/1",
+  "id": "ember",
+  "name": "Ember",
+  "colors": {
+    "ground": "#0E0A08",
+    "surface": "#17110D",
+    "panel": "#1E1612",
+    "ink": "#F2E6DC",
+    "inkDim": "#A8968A",
+    "heading": "#FFD9B8",
+    "accent": "#FF8A3D",
+    "onAccent": "#1A0E05"
+  }
+}

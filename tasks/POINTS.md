@@ -18,30 +18,30 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 685 points**
+**Total open: 699 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 53 |
+| Studio | 48 |
 | JoyBrush | 185 |
 | VisLab | 15 |
 | TextLab | 19 |
-| Avatar/puppets/SpriteLab | 64 |
-| Joybot | 68 |
+| Avatar/puppets/SpriteLab | 60 |
+| Joybot | 71 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 51 |
 | Library/files/safety | 38 |
 | App-wide UI | 53 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 113 |
-| **Total** | **698** |
+| Wave 1 (owner picks, after the current list) | 128 |
+| **Total** | **699** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 619.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 620.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (53)
+## Studio (48)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -164,15 +164,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2, device check 66 queued); shade 18.8 ms next if still over | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
-## Avatar/puppets/SpriteLab (64)
+## Avatar/puppets/SpriteLab (60)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | AVA-t | Two Avatar harness suites fail on the cloud and are off the Studio list until fixed: avatar-face (FaceMaskLayer.java writes a grey the Studio palette does not name: Studio.INK, INK_DIM, INK_FAINT) and avatar-doors (RoomDoorTest: the ChatAssistantActivity door does not open the new room; the classic room is opened from more than the new room menu). Add each back to run-studio-all.sh when it passes. Also never wired: bakedparse (needs two log paths) and exportsafe (needs org.json and androidx.annotation jars the cloud has not) | 2 | [P107 run 48461385067](https://github.com/JoyRaptor/JoyCreator/actions/runs/48461385067) | worker |
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
 | AVA-b | Phone check of the 14 built-not-phone-tried parity rows (lids, mouth, angles, shapes, round, map, stances, pins, hold, onion, body angles, show-off, menu) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
-| AVA-c | Mouth shapes (PARITY row 4) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
-| AVA-d | Add further body angles by picture | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
+| AVA-d | Phone look at Add another angle by picture on the body card (built 12-10, BodyViewsTest; chips and picker not seen on a screen) | 2 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-e | Path tabs with the chair in a scene | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-f | Several characters / shots: steady the flaky `AvatarSceneTakeTest` | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-g | X6 audit: smaller items still open | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
@@ -197,7 +196,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (68)
+## Joybot (71)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -331,7 +330,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (113)
+## Wave 1 (128)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -355,12 +354,13 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P011 | Studio: Move-in-time scrubber for every object. Built 12-03 by cloud job 20 (sprites, visualizers: object sheet; sound, picture-in-picture: Move tab); its test now runs in the studio suite (12-09); Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P011 | worker |
 | W1-P004 | Studio: Live-performance polish. Built 12-09 (118e62c9c: takes follow the picture, no old frames left by a slow frame, a pass ends when Studio stops, voice lands where the Mic began, a puppet take closes on leaving), cloud-tested; Note 9 check owed (feel). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P004 | worker |
 | W1-P019 | Studio: True surround sound export. Export 5.1 surround sound, not just stereo. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P019 | worker |
-| W1-P020 | Studio: Sound mixer: effects per object, routing, stems. A proper mixer: effects on each sound, send sounds to groups, and export separate stems. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P020 | worker |
+| W1-P020 | Studio: Sound mixer: effects per object, routing, stems. A proper mixer: effects on each sound, send sounds to groups, and export separate stems. | 4 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P020 | worker |
 | W1-P022 | Studio: Same landing feel for trims and moves. Built 12-09 (purple landing seam on reorder drops and clip/object trim edges), cloud-tested; Note 9 check owed. Lanes move by menu only. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P022 | worker |
 | W1-P023 | Studio: AI-made slide object. Built 12-09 (import sheet "Place it as" > object on top, validated EditScript, one undo); Note 9 check owed. SlideDeck spec not built. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P023 | worker |
 | W1-P024 | Studio: Media browser pin. Built 12-09 (folder star + chips, file pin badges sort first), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P024 | worker |
 | W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
 | W1-P017 | Studio: Save as preset, everywhere. Built 12-09 (shared preset store + 'Saved looks' row; first on the text drawer's whole box look), cloud-tested; Note 9 check owed. Other drawers add theirs on the same row. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P017 | worker |
+| W1-P064 | JoyBrush: Joybot the brush maker. Built 12-10 (joybrush_brush_knobs / tune_brush / make_brush: tunes through the settings sheet's own sliders, makes new brushes into Supplies/Brushes, each tried with an offscreen trial stroke and refused if it draws nothing or breaks apart), cloud-tested; emulator joybot_jb_hands 83/0 (run 48484692134: tuned Ink, refused Flow 0, made and drew with a new brush); device check queued (pending-any 80). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P064 | worker |
 | AUD-1 | Studio: one sound drawer for every clip that makes sound (sound clip, video clip, picture-in-picture): level, pan + channel, fades, clean-ups and effect cards on the FxPanel card UI, video parity, doors rewired. Build the owner's picks from [SPEC_AUDIO_DRAWER_20261209](design/SPEC_AUDIO_DRAWER_20261209.md) after the audio-fx-cards engine lands. | 13 | [spec](design/SPEC_AUDIO_DRAWER_20261209.md) | worker |
 | W1-P026 | JoyBrush: Puppet and character boards, what is left: test the rig inside JoyBrush before export, and the character board of expressions and mouths (pins, Open in Avatar Studio and the receiver built 12-09, see W1-P026c) | 6 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
 | W1-P026c | Note 9 look: File menu, Pin parts for Avatar Studio, place and drag pins, Open in Avatar Studio lands in the Avatar room with the character pinned | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
@@ -370,7 +370,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P030 | JoyBrush: S Pen side button does brush tricks. Press the pen's button to switch a knife between laying and scraping, or load a new colour pair. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 | built, cloud-green, pen check owed (12-09, Pen group in Joybot's menu; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P032 | JoyBrush: Quick sketch from the lock screen. Start a quick sketch straight from the lock screen with the pen. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 | built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |
-| W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. (12-09: Light wash, Wet paper, Old oil, Wet bristles, Charcoal pencil and thin landed; ~18 names left) | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
+| W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. (12-09/10: Light wash, Wet paper, Old oil, Wet bristles, Charcoal pencil and thin, Palette roller, Unibrush Pen, Nib, Flat and Sketchy landed; ~13 names left) | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
+| W1-P034-35 | JoyBrush: screen controls for two engine options landed 12-10: oil picks up colour underneath (on by default, needs an off switch in brush settings) and keeps its water (a switch per watercolour brush and the resting water gauge; `JbCanvasView.mediaKeepsWater`/`mediaRestingWater`/`mediaRefillWater`) | 2 | [STATE](STATE.md) | jb-tools |
 | W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. **12-09 first slice (jb-tools):** Joybot > Layers > Words, a TextLab look onto a new layer as paint; device check, look pictures in the chooser and hand-drawn letters owed. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
 | W1-P036 | JoyBrush: brushes, papers and palettes from Joy packs. **12-09 (jb-tools):** brushes were already in; palettes built (colour wheel chip rows, own + packs). Left: device check of the palette rows (1) and papers from packs (2: the paint engine's paper loader reading through JoyFs, paint session). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P036 | worker |
 | W1-P045 | TextLab: Vines, fur and things that grow along letters. Living elements that grow along the letters (more kinds than today). | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P045 | worker |
@@ -386,7 +387,9 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P063 | SpriteLab: Reload after Joybot finishes a sheet. SpriteLab picks up a sheet Joybot changed while it was open, without losing your edits. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P063 (12-09: built on `claude/spritelab-p059-p060-p063`, rule host-tested and cloud-green, not phone-seen; points stay until a Joybot job finishing while SpriteLab is away is tried on the Note 9; P059 video sheet and P060 swipe panes are on the same branch, not in this table) | worker |
 | W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. Left: attach a video and a sound in the chat on a phone (save/read/share files proven on the emulator). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. Left: a check with a live model. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
+| W1-P067 | Joybot: Buttons to open other AI apps. Built (chat AI apps list: every service pickable by hand, add your own; Joybot open_ai_app proven on the emulator). Left: a phone look at the AI apps list. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P067 | worker |
 | W1-P086 | Library & files: look pictures travel (built 12-09): seen on a real phone after a reinstall, the look's sprite pictures back from the folder | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P086 | worker |
+| W1-P056 | Avatar: old avatars come with their poses and pins (built 12-10: classic pose cells become stances with buttons, resting pins become bend pins, project characters in the room's Menu; RoomDoorTest), cloud-built; phone look owed: open a classic character with poses, press each stance | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P056 | worker |
 
 ## Deferred (not counted)
 
@@ -489,6 +492,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 DR4-c share-in of drawings, looks, grades and packs (cloud emulator run 48418482916: saved by name, Library lists them, Open in VisLab works, PDF refused plainly): -2, 1 left to open a real shared drawing
 - 2026-12-09 DR4-d a picture-only project now exports in the picture's shape like the preview (NoFilmCanvas.fitPicture, 37 host checks; build 48424993651): -1, 1 left for an exported file checked
 - 2026-12-09 BOT4-b deeper JoyBrush landed (undo/redo, guides incl. radial symmetry, paper, Select move/scale/rotate/recolour/group/delete, trace to editable lines, Send to Studio; plus cut_out_picture): cloud emulator bridge check 38/38 in the real app: -5; BOT4-i real-phone look at it: +1
+- 2026-12-10 Joybot lane: W1-P067 AI-app buttons (3) and W1-P068 ready-made prompts (2) picked up; built and proven (AiAppsTest 36/0, emulator 71/0 opens ChatGPT's site with the prompt copied): P068 done, P067 left at 1 for a phone look: net +1.
 - 2026-12-09 Joybot lane landed: W1-P065 cell words in Joybot's sprite tools (harness 30/0, bench 73/73): -5; W1-P071 save_file/read_file/share_item + chat attach video/sound (emulator 68/0): -4; W1-P072 before/after pictures: -1 (live-model check left); BOT4-c joybrush_send_board + region to picture to layer: -3; BOT4-d design_picture (SVG drawn by the app, no picture model): -2; BOT4-c VisLab look on a Studio visualizer built (tests green, phone check left): -1.
 - 2026-12-09 BOT2-b landed (Joybot sends only the help that fits the question: about 4,000 characters a request instead of 56,749; `help_topic` reads one topic in full): HelpPickTest 32 + 7, bench 71/71 in cloud run 48418209149. -3.
 - 12-09 W1-P028 JPEG and WebP chips beside PNG in the board export sheet (image board and a single animation frame; flattened on white, greyed with a plain reason elsewhere; Send to Studio stays PNG), built and cloud-green; phone check owed, so the 2 points stay: 0
@@ -521,3 +525,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 12-09 jb-tools: DRG-b answered (refused, not slow) -2; DRG-e +5 engine row
 12-09 jb-tools: -16 SEL-f, SEL-g, SEL-h, JBR-e, L4a, FILL proven (Note 9 queue 72 all PASS; L4a host)
 - 2026-12-10 STU-5c D9 (a split of a sped clip keeps its length, SplitPointTest) and D11 (saved clip end held to its film on load, as the export does): 3 -> 1 (E5 left). STU-4b audit fixes 6-8 built: 3 -> 1 (Note 9 look). STU-2 code was already done: 2 -> 1 (Note 9 check queued). Cloud Studio 228/0: -5
+- 2026-12-10 Echo and Reverb sound effect cards engine landed (56d5d04dd: per-clip ordered stack on audio and video clips, preview + export, AudioFxCardsTest 50/50, cloud 227/0; no UI until the audio drawer pick): W1-P020 5 -> 4
+- 2026-12-10 JB paint engine (3): W1-P033 Palette roller and four Unibrush pens (Note 9 queue 107): -2; P034 oil picks up the colour underneath and P035 keeps its water landed in the engine (queue 107); new row W1-P034-35 for their screen controls: +2
+- 2026-12-10 P056 old avatars keep poses and pins, project characters in the Avatar Menu: built and cloud-built, phone look owed: +1 (W1-P056). Totals re-added by script.
+2026-12-10 AVA-c (mouth shapes, PARITY row 4) is built and picture-checked since 12-05 (AvatarCardsTest step parity-04-mouth, row marked done; its phone look is inside AVA-b): -3. AVA-d (further body angles by picture) built (file/BodyViews, BodyViewsTest 45 checks, 17 planted faults caught, cloud Studio 322/0); its look on a screen stays: 3 -> 2, -1. AVA-e, AVA-i, AVA-j, AVA-k checked against the code: still open, unchanged
+- 2026-12-10 W1-P064 Joybot the brush maker built (three JoyBrush actions, trial stroke before hand-over, JoybotBrushMakerTest; cloud jb-android 807/0, joybot green but helppick, which P107 broke): new row at 1: +1

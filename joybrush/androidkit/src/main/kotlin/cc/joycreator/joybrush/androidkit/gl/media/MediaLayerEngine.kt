@@ -1224,6 +1224,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         }
         MediaUniforms.paste(bu, st, b, cap, t, pxPerMm, seed, bakeTex, src.p0, src.p1)
         MediaUniforms.pasteBrush(bu, cur.b0, cur.b1, b.wick, w, h, PASTE_LANES, PASTE_DEPTH)
+        // P034: bare ground (the layer's own pixels) dirties the hairs; the wet sheet's engine has no ground to read.
+        bu.tex("u_ground", groundTex); bu.f1("u_groundPick", if (lookPaintOnly) 0f else groundPick)
         bu.tex("u_pasteNoise", pasteNoise)
         stepPart("JB.media.paste.brush") { GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4) }
         // Canvas side, from the same (old) brush cells. The dab shader hands back its input untouched wherever the brush
@@ -2489,6 +2491,11 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
          * the owner preferred and, once the look was drawn once per tile, was not reliably faster. Kept for a later choice.
          */
         @Volatile @JvmStatic var coarseWaterDefault = false
+        /**
+         * P034: how readily oil hairs pick up the colour of the layer's own pixels they cross (ink, stamp paint, set paint),
+         * times the brush's `mix`. 1 = on (the owner's wish: "picking up bits of colour from beneath"), 0 = as before 12-09.
+         */
+        @Volatile @JvmStatic var groundPick = 1f
         /** The bench's `jb_paste_detail`. */
         @Volatile @JvmStatic var pasteDetail = false
         /**

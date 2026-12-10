@@ -82,6 +82,9 @@ public class Clip implements AudioParams, MotionBlurItem {
      */
     private boolean voiceFxEnabled = false;
 
+    /** Audio effect cards ({@link AudioParams#getAudioFx}). Null until the first card. */
+    @Nullable private com.fadcam.ui.faditor.audio.fx.AudioFxStack audioFx;
+
     /**
      * OVERLAY (PiP) clips only: whether this clip contributes its audio to preview/export.
      * Defaults to {@code false} — a PiP has always been pixels-only, and simply making every
@@ -671,6 +674,8 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.audioMuted = other.audioMuted;
         this.overlayAudioEnabled = other.overlayAudioEnabled;
         this.voiceFxEnabled = other.voiceFxEnabled;
+        // Audio effect cards travel with a copy (split, duplicate), DEEP, for the fx reason above.
+        this.audioFx = other.audioFx == null ? null : other.audioFx.copy();
         this.volumeLevel = other.volumeLevel;
         this.rotationDegrees = other.rotationDegrees;
         this.flipHorizontal = other.flipHorizontal;
@@ -797,6 +802,7 @@ public class Clip implements AudioParams, MotionBlurItem {
         c.passThrough = passThrough;
         c.voiceFxEnabled = voiceFxEnabled;
         c.fx = fx == null ? null : fx.copy();
+        c.audioFx = audioFx == null ? null : audioFx.copy();
         c.imageClip = imageClip;
         c.removedSpans.addAll(removedSpans);
         c.transcripts.addAll(transcripts); // shared, not forked — see the copy constructor
@@ -1897,6 +1903,22 @@ public class Clip implements AudioParams, MotionBlurItem {
     @Override
     public void setVoiceFxEnabled(boolean enabled) {
         this.voiceFxEnabled = enabled;
+    }
+
+    @Override
+    @Nullable
+    public com.fadcam.ui.faditor.audio.fx.AudioFxStack getAudioFx() { return audioFx; }
+
+    @Override
+    @NonNull
+    public com.fadcam.ui.faditor.audio.fx.AudioFxStack getOrCreateAudioFx() {
+        if (audioFx == null) audioFx = new com.fadcam.ui.faditor.audio.fx.AudioFxStack();
+        return audioFx;
+    }
+
+    @Override
+    public void setAudioFx(@Nullable com.fadcam.ui.faditor.audio.fx.AudioFxStack stack) {
+        audioFx = stack;
     }
 
     // ── A7 shared audio carrier ───────────────────────────────────────

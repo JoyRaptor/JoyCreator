@@ -70,6 +70,31 @@ public final class AiApps {
         return out;
     }
 
+    /** P067: the catalog services not kept yet, in catalog order, so any of them can be added by hand. */
+    @NonNull
+    public static List<App> notKept(@Nullable String stored) {
+        List<App> kept = kept(stored), out = new ArrayList<>();
+        for (App a : CATALOG) {
+            boolean has = false;
+            for (App k : kept) if (k.id.equals(a.id)) { has = true; break; }
+            if (!has) out.add(a);
+        }
+        return out;
+    }
+
+    /**
+     * The service called {@code name} (catalog name or id, or a kept own button's name), case and spaces ignored;
+     * null when none. Catalog services are found whether kept or not.
+     */
+    @Nullable
+    public static App find(@Nullable String name, @Nullable String stored) {
+        String n = name == null ? "" : name.replaceAll("\\s+", "").toLowerCase(Locale.US);
+        if (n.isEmpty()) return null;
+        for (App a : CATALOG) if (a.id.equals(n) || a.name.replaceAll("\\s+", "").toLowerCase(Locale.US).equals(n)) return a;
+        for (App a : kept(stored)) if (a.name.replaceAll("\\s+", "").toLowerCase(Locale.US).equals(n)) return a;
+        return null;
+    }
+
     /** {@code stored} with the catalog service {@code id} kept (once). */
     @NonNull
     public static String keep(@Nullable String stored, @NonNull String id) {

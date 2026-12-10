@@ -3,6 +3,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <application>
+        <!-- Room sweep (tools/queue-room-sweep.ps1): open any room over adb on a real phone, where the rooms are not
+             exported: adb shell am start -W -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio -->
+        <activity
+            android:name="com.fadcam.ui.RoomDoorActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- TAB-1 K7b: Joybot's writes without a model, a room staying in front (emulator scripts joybot_beside_*);
              adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.ai.joybot.JoybotWriteProbe -e do seed|sheetname|tool -->
         <receiver
@@ -37,6 +46,20 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- VL-k: a VisLab pack element's turn-on test on the real GPU (sample, plus a too-heavy and a broken planted fault);
+             results: adb logcat -s PackElementBench -->
+        <activity
+            android:name="com.fadcam.vislab.packs.PackElementBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- VL-c / review V3: one video at 1x and 2x through VideoHeads vs the old single restarting reader (a made test
+             video in the app's files); results: adb logcat -s V3Bench -->
+        <activity
+            android:name="com.fadcam.vislab.room.VideoHeadsBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Joybot benchmark, live runs with the app's own saved key (tools/jvm-harness/joybot-bench, -\-phone) -->
         <activity
@@ -79,6 +102,23 @@
              Debug builds only; the release keeps it private. -->
         <activity
             android:name="com.fadcam.vislab.room.VisLabActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+        <!-- FREE-1 / REB-CAM worker (12-09): adb-only device checks (the broken-screen Fold cannot be tapped) open a
+             screen by name and start/stop a recording the way the home-screen shortcuts do:
+             adb shell am start -n com.fadcam.beta/com.fadcam.MainActivity -\-es open_overlay library|trash|settings|projects
+             adb shell am start -n com.fadcam.beta/com.fadcam.RecordingStartActivity   (and RecordingStopActivity)
+             Debug builds only; the release keeps them private. -->
+        <activity
+            android:name="com.fadcam.MainActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+        <activity
+            android:name="com.fadcam.RecordingStartActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+        <activity
+            android:name="com.fadcam.RecordingStopActivity"
             android:exported="true"
             tools:replace="android:exported" />
     </application>

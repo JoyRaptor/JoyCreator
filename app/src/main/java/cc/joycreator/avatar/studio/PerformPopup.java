@@ -70,6 +70,14 @@ public final class PerformPopup implements PerformPanel.Host {
         }
 
         /**
+         * The playhead in the item's take, ms, smoothed between Studio's 50 ms ticks and never moving back while it
+         * rolls: what a pass is written against, so each gesture lands under the picture it was made to (W1-P004).
+         */
+        default long takeClockMs(@NonNull SpriteOverlayItem item) {
+            return playheadInTakeMs(item);
+        }
+
+        /**
          * Take back: Studio undoes the last pass on this item when that pass is its last step (X6 M14), and says
          * whether it did. The pop-up then shows the take as it is now.
          */
@@ -97,6 +105,9 @@ public final class PerformPopup implements PerformPanel.Host {
     private volatile float micOpen;
     private volatile String micVis = "Neutral";
     private long passAtMs;
+    private long voiceAtMs;                 // where on the timeline the voice now being heard began
+    private boolean passRolled;             // Studio was seen playing during this pass (its stopping then ends the pass)
+    @Nullable private File keptVoice;       // heard during this pass before the Mic was turned off: kept with the pass
     @Nullable private com.fadcam.ui.faditor.avatar.face.FaceCapture face;
 
     private PerformPopup(Activity a, SpriteOverlayItem item, CharacterDoc doc, CharacterPictures.Beside beside, Host host) {
@@ -219,7 +230,15 @@ public final class PerformPopup implements PerformPanel.Host {
         if (inputs.faceOn() && face != null) inputs.faceSaw(face.sample(System.nanoTime()));
         // the recorder can end a pass by itself (its longest take): the pass is ended and kept, never dropped (X6 M1)
         if (passOn && !inputs.recorder.recording()) endPass();
+        // Studio stopped (the end of the timeline, or its own pause) after rolling: the pass ends with the picture,
+        // instead of writing on past it (W1-P004)
+        if (passOn) {
+            boolean rolling = host.isPlaying();
+            if (rolling) passRolled = true;
+            else if (passRolled) endPass();
+        }
         if (!inputs.recorder.recording()) inputs.recorder.scrubTo(host.playheadInTakeMs(item) / 1000.0);
+        else inputs.recorder.followClock(host.takeClockMs(item) / 1000.0);   // written against the picture, not wall time
         Map<String, Object> sig = inputs.frame(dt, System.currentTimeMillis());
         stage.setSignals(sig);
         Object tx = sig.get("turnX"), ty = sig.get("turnY");
@@ -241,6 +260,8 @@ public final class PerformPopup implements PerformPanel.Host {
         inputs.recorder.scrubTo(host.playheadInTakeMs(item) / 1000.0);
         passAtMs = host.playheadMs();
         passOn = true;
+        passRolled = false;
+        dropKeptVoice();
         if (inputs.micOn()) restartVoice();   // the voice kept with the pass starts with it
         host.play();
         panel.tick();
@@ -251,13 +272,22 @@ public final class PerformPopup implements PerformPanel.Host {
         inputs.recorder.stop();
         host.pause();
         File heard = null;
+        long heardAt = voiceAtMs;
         if (inputs.micOn() && voice != null) {
             heard = voice.stop();
             voice = null;
+            if (heard != null) dropKeptVoice();   // (Mic off then on in one pass: the later voice is the one kept)
             startVoice();   // the Mic stays on for the next pass
         }
+        if (heard == null && keptVoice != null) {
+            heard = keptVoice;
+            heardAt = keptVoiceAt;
+        }
+        keptVoice = null;
         Take t = inputs.recorder.take();
-        if (t != null) host.passDone(item, StudioCharacter.json(t), heard, passAtMs);
+        if (t != null) host.passDone(item, StudioCharacter.json(t), heard, heard != null ? heardAt : passAtMs);
+        else if (heard != null) //noinspection ResultOfMethodCallIgnored
+            heard.delete();
         panel.tick();
     }
 
@@ -306,7 +336,18 @@ public final class PerformPopup implements PerformPanel.Host {
     @Override
     public void toggleMic() {
         if (inputs.micOn()) {
-            stopVoice();
+            if (passOn && voice != null) {
+                // the mouth this pass already took from the voice stays, so the voice heard so far stays with it
+                File f = voice.stop();
+                voice = null;
+                if (f != null) {
+                    dropKeptVoice();
+                    keptVoice = f;
+                    keptVoiceAt = voiceAtMs;
+                }
+            } else {
+                stopVoice();
+            }
             inputs.mic(false);
             panel.tick();
             return;
@@ -345,8 +386,10 @@ public final class PerformPopup implements PerformPanel.Host {
             micOpen = m.open < 0.015f ? 0f : m.open;
             micVis = m.vis;
         });
-        boolean ok = voice.start(a, host.playheadMs());
+        long at = host.playheadMs();
+        boolean ok = voice.start(a, at);
         if (!ok) voice = null;
+        else voiceAtMs = at;
         return ok;
     }
 
@@ -357,6 +400,14 @@ public final class PerformPopup implements PerformPanel.Host {
                 old.delete();   // heard before the pass: not kept
         }
         startVoice();
+    }
+
+    private long keptVoiceAt;
+
+    private void dropKeptVoice() {
+        if (keptVoice != null) //noinspection ResultOfMethodCallIgnored
+            keptVoice.delete();
+        keptVoice = null;
     }
 
     private void stopVoice() {

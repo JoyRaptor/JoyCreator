@@ -16,10 +16,25 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         com.fadcam.ui.faditor.util.HoverLabels.installEverywhere(this);
         com.fadcam.ui.lobby.arrival.DialogFlight.install();      // Joybot flies out of his button into big pop-ups
         com.fadcam.ui.dialogkit.JoyBrushPopups.install();        // JoyBrush's messages and questions draw through the kit
+        cc.joycreator.textlab.JoyBrushWordsHost.install();       // W1-P037: JoyBrush's Words row draws with TextLab's looks
         com.fadcam.ui.dialogkit.KitSheet.install(this);          // every slide-up sheet wears the kit's card
+        // FILE-b: a caption style saved in Studio gets its copy in the Joy Creator folder (hook, so the JVM suite stays Android-free)
+        com.fadcam.ui.faditor.transcript.CaptionStyleStore.setFolderMirror(
+                new com.fadcam.ui.faditor.transcript.CaptionStyleStore.FolderMirror() {
+                    @Override public void saved(@androidx.annotation.NonNull android.content.Context app,
+                                                @androidx.annotation.NonNull String id, String label,
+                                                @androidx.annotation.NonNull String json) {
+                        com.fadcam.joyfolder.studio.SuppliesFolderCopy.captionStyleSaved(app, id, label, json);
+                    }
+                    @Override public void deleted(@androidx.annotation.NonNull android.content.Context app,
+                                                  @androidx.annotation.NonNull String id) {
+                        com.fadcam.joyfolder.studio.SuppliesFolderCopy.captionStyleDeleted(app, id);
+                    }
+                });
         cc.joycreator.textlab.JoyBrushTextLooks.install();       // JoyBrush's Text tool draws with TextLab's looks
         com.fadcam.streaming.StreamingModeMigration.run(this);
         com.fadcam.ui.trash.TrashSweep.onAppStart(this);         // the Trash rule runs even if nobody opens the Trash
+        com.fadcam.joyfolder.android.PresetMirror.onAppStart(this); // P084: presets meet the folder's; missing settings come back
         ProcessLifecycleOwner.get().getLifecycle().addObserver(this);
     }
 
@@ -39,6 +54,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
 
     @OnLifecycleEvent(Lifecycle.Event.ON_STOP)
     public void onAppBackgrounded() {
+        com.fadcam.joyfolder.android.PresetMirror.onAppBackground(this); // P084: settings (allow-list only) into the folder
         // App is in background, reset AppLock session
         SharedPreferencesManager.getInstance(this).setAppLockSessionUnlocked(false);
         Intent intent = new Intent(this, com.fadcam.services.RecordingService.class);

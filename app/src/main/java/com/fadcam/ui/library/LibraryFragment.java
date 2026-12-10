@@ -227,6 +227,7 @@ public class LibraryFragment extends BaseFragment {
             @Override public void onSave() { saveChosen(); }
             @Override public void onOpenInStudio() { studioChosen(); }
             @Override public void onTrash() { trashChosen(); }
+            @Override public void onChooseAll() { chooseAll(); }
         });
         // The view is rebuilt when Trash is opened over it and closed again; the filter is not.
         dock.setQuery(filter.query());
@@ -356,6 +357,14 @@ public class LibraryFragment extends BaseFragment {
         return out;
     }
 
+    /** Every card the list shows now (kind chip, search and Shared filter applied), added to the choice. */
+    private void chooseAll() {
+        List<String> keys = new ArrayList<>();
+        for (LibraryItem it : filter.apply(items)) keys.add(it.key);
+        selection.addAll(keys);
+        paintChoosing();
+    }
+
     private void saveChosen() {
         LibraryActions.saveAllToGallery(requireContext(), chosenItems(), this::batchDone);
     }
@@ -426,7 +435,7 @@ public class LibraryFragment extends BaseFragment {
         }
         List<LibraryItem> shown = filter.apply(items);
         adapter.submit(LibrarySections.rows(shown, filter.sort() == LibraryFilter.Sort.NEWEST,
-                LibraryFormat.startOfToday()), dense);
+                LibraryFormat.startOfToday()), dense, filter.sort() == LibraryFilter.Sort.SIZE);
         Map<LibraryKind, Integer> counts = filter.counts(items);
         Set<LibraryKind> present = EnumSet.noneOf(LibraryKind.class);
         for (LibraryItem it : items) present.add(it.kind);
@@ -572,16 +581,18 @@ public class LibraryFragment extends BaseFragment {
 
     /** Sort and view are always one tap away in the header, each a cycle that shows what it is now. */
     private void paintHeaderCycles() {
-        boolean newest = filter.sort() == LibraryFilter.Sort.NEWEST;
-        sortBtn.setText(newest ? "schedule" : "sort_by_alpha");
-        SheetKit.label(sortBtn, getString(newest ? R.string.library_sort_cycle_newest : R.string.library_sort_cycle_name));
+        LibraryFilter.Sort s = filter.sort();
+        sortBtn.setText(s == LibraryFilter.Sort.NEWEST ? "schedule" : s == LibraryFilter.Sort.NAME ? "sort_by_alpha"
+                : s == LibraryFilter.Sort.OLDEST ? "history" : "data_usage");
+        SheetKit.label(sortBtn, getString(s == LibraryFilter.Sort.NEWEST ? R.string.library_sort_cycle_newest
+                : s == LibraryFilter.Sort.NAME ? R.string.library_sort_cycle_name
+                : s == LibraryFilter.Sort.OLDEST ? R.string.library_sort_cycle_oldest : R.string.library_sort_cycle_size));
         viewBtn.setText(dense ? "view_list" : "grid_view");
         SheetKit.label(viewBtn, getString(dense ? R.string.library_view_cycle_list : R.string.library_view_cycle_grid));
     }
 
     private void cycleSort() {
-        LibraryFilter.Sort next = filter.sort() == LibraryFilter.Sort.NEWEST
-                ? LibraryFilter.Sort.NAME : LibraryFilter.Sort.NEWEST;
+        LibraryFilter.Sort next = filter.sort().next();
         filter.setSort(next);
         LibraryPrefs.setSort(requireContext(), next);
         paintHeaderCycles();

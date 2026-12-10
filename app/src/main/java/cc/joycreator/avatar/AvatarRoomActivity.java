@@ -63,6 +63,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private static final int REQ_SHEET = 48;
     private static final int REQ_RIDER = 50;
     private static final int REQ_LOOK = 51;
+    private static final int REQ_BODY = 52;
     private static final int REQ_TONE = 52;
     private static final int REQ_ADD_PICTURES = 53;
     private static final int REQ_VOICE = 49;
@@ -204,6 +205,29 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         @Override
         public void say(String s) {
             JoyToast.makeText(AvatarRoomActivity.this, s, Toast.LENGTH_SHORT).show();
+        }
+
+        @Override
+        public void repaint() {
+            stage.invalidate();
+        }
+
+        @Override
+        public boolean cameraOn() {
+            return inputs.faceOn();
+        }
+
+        @Override
+        public void camera(boolean on) {                          // Test with your face: the room's own face camera, in Set up too
+            if (!on) faceOff();
+            else if (androidx.core.content.ContextCompat.checkSelfPermission(AvatarRoomActivity.this, android.Manifest.permission.CAMERA)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{android.Manifest.permission.CAMERA}, REQ_CAMERA);
+            else faceOn();
+        }
+
+        @Override
+        public java.util.Map<String, double[]> faceRaw() {
+            return inputs.faceOn() ? inputs.faceDrive().maskRaw() : null;
         }
     });
     private cc.joycreator.avatar.face.WalkerLegs legs;
@@ -384,6 +408,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             @Override
             public void stageChosen(int idx) {
                 if (idx != stageIndex) selectStage(idx);
+            }
+
+            @Override
+            public void selectionChanged() {
+                paintTopName();                                      // (the path tabs: the scene, then what is taken)
             }
 
             @Override
@@ -674,7 +703,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         // in a scene: the scene's name, and who is in hand after a dot (the pilot's "Meadow · Topps")
         String scene = inScene && sceneRoom.scene() != null ? sceneRoom.scene().name() : null;
         topName.setText(scene == null ? characterName() : sceneRoom.hand() != null ? scene + " · " + characterName() : scene);
-        if (headMap != null) headMap.scene(scene);                       // a scene in hand: its name with the director's chair in the panel head, not the character's (item 39)
+        if (headMap != null) headMap.scene(scene, scene == null ? null : sceneRoom.selectedName(), scene != null && sceneRoom.selected() != null, scene == null ? null : sceneRoom::putDown);                      // a scene in hand: its name with the director's chair in the panel head, not the character's (item 39)
         if (headMap != null && scene == null && parts != null && character != null) parts.show(character, inHand, stageIndex);   // (the path's first tab follows a rename)
         String s = getString(R.string.avatar_hover_rename_character);
         TooltipCompat.setTooltipText(topNameBox, s);
@@ -1090,6 +1119,93 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             startActivityForResult(i, REQ_RIDER);
         } catch (Exception e) {
             Log.w(TAG, "no file picker", e);
+        }
+    }
+
+    private String bodyFor, bodyView;
+
+    /** AVA-d: the body's further angle by picture. Asks for the picture; {@link #bodyDoor} puts it in. */
+    @Override
+    public void addBodyAngle(String setId, String view) {
+        bodyFor = setId;
+        bodyView = view;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+        try {
+            startActivityForResult(i, REQ_BODY);
+        } catch (Exception e) {
+            Log.w(TAG, "no file picker", e);
+        }
+    }
+
+    /** Reads the body picture (kept up to 1024 px: a body is big), then adds it as an angle in ONE undo step; BodyViews places it. */
+    private void bodyDoor(final Uri uri) {
+        final String setId = bodyFor, view = bodyView;
+        if (setId == null || view == null) return;
+        JoyFolderHome.io().execute(() -> {
+            String url = null;
+            int w = 0, h = 0;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in != null) {
+                    byte[] raw = readAll(in);
+                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                    int sample = 1;
+                    while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 1024) sample *= 2;
+                    o.inJustDecodeBounds = false;
+                    o.inSampleSize = sample;
+                    android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                    if (b != null) {
+                        ByteArrayOutputStream png = new ByteArrayOutputStream();
+                        b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
+                        url = "data:image/png;base64," + android.util.Base64.encodeToString(png.toByteArray(), android.util.Base64.NO_WRAP);
+                        w = b.getWidth();
+                        h = b.getHeight();
+                        b.recycle();
+                    }
+                }
+            } catch (Exception | OutOfMemoryError e) {
+                Log.w(TAG, "body picture not read", e);
+            }
+            final String dataUrl = url;
+            final int fw = w, fh = h;
+            main.post(() -> {
+                if (isFinishing() || character == null) return;
+                if (dataUrl == null) {
+                    JoyToast.error(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                final String[] made = {null};
+                boolean ok = edit.apply(getString(R.string.avatar_step_body_add), d -> {
+                    double[] ref = cc.joycreator.avatar.file.BodyViews.restingSize(d.json, setId);
+                    if (ref == null) ref = pictureSize(d.json, cc.joycreator.avatar.file.BodyViews.restingPicture(d.json, setId));
+                    made[0] = cc.joycreator.avatar.file.BodyViews.addAngle(d.json, setId, view, null, fw, fh, dataUrl, ref, new java.util.Random());
+                    if (made[0] == null) throw new org.json.JSONException("that way already has a drawing");
+                });
+                if (ok && made[0] != null) {
+                    afterLimbEdit();
+                    JoyToast.makeText(this, R.string.avatar_body_added, Toast.LENGTH_LONG).show();
+                } else {
+                    JoyToast.warn(this, R.string.avatar_body_add_taken, Toast.LENGTH_LONG).show();
+                }
+            });
+        });
+    }
+
+    /** The pixel size of a picture kept in the file as a data URL, or null (a path, or not readable). */
+    private static double[] pictureSize(org.json.JSONObject doc, String img) {
+        org.json.JSONObject pics = doc.optJSONObject("pictures");
+        String u = pics == null || img == null ? null : pics.optString(img, null);
+        int comma = u == null || !u.startsWith("data:") ? -1 : u.indexOf(',');
+        if (comma < 0) return null;
+        try {
+            byte[] raw = android.util.Base64.decode(u.substring(comma + 1), android.util.Base64.DEFAULT);
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+            return o.outWidth > 0 && o.outHeight > 0 ? new double[]{o.outWidth, o.outHeight} : null;
+        } catch (Exception e) {
+            return null;
         }
     }
 
@@ -3227,7 +3343,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         super.onRequestPermissionsResult(req, perms, results);
         roomChat.onRequestPermissionsResult(req, perms, results);
         if (req == REQ_CAMERA && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()
-                && stageIndex >= 2) faceOn();
+                && (stageIndex >= 2 || faceMask.testing())) faceOn();   // (FACE-2: the face mask's Test asked for it in Set up)
         if (req == REQ_LIPCAL && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()) lipCalibrate();
         if (req == REQ_MIC && results.length > 0&& results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()
                 && stageIndex >= 2) micOn();            // a permission granted late never starts capture outside Perform
@@ -3553,8 +3669,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             glStage.frame(heldPose, false, dt, stage.viewScale(), stage.viewX(), stage.viewY());
             return;
         }
-        if (stageIndex < 2) {                                   // building: the still pose, nothing moving (but Try: talk)
+        if (stageIndex < 2 && !faceMask.testing()) {            // building: the still pose, nothing moving (but Try: talk; the face mask's Test runs live)
             stage.setSignals(null);
+            java.util.Map<String, Object> posed = faceMask.stillLanes();   // FACE-2: a pose open on the mask shows at See it at
+            if (posed != null) {
+                glStage.frame(cc.joycreator.avatar.ui.SignalMap.toSignals(posed, inputs.time(), 0), true, dt, stage.viewScale(), stage.viewX(), stage.viewY());
+                return;
+            }
             if (testMouth > 0.001 || testLid[0] != 0 || testLid[1] != 0 || testLid[2] != 0) {
                 java.util.Map<String, Object> m = new java.util.HashMap<>();
                 if (testMouth > 0.001) m.put("mouth", testMouth);
@@ -3984,6 +4105,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         openDoor(new Intent().putExtra(RoomDoor.EXTRA_LIBRARY_DIR, libraryDir));
     }
 
+    @Override
+    public void openClassicProject(String projectId, String rigId) {
+        openDoor(new Intent().putExtra(RoomDoor.EXTRA_PROJECT_ID, projectId).putExtra(RoomDoor.EXTRA_RIG_ID, rigId));
+    }
+
     /** The face test bench (FACE-1), until now only behind the classic room. Leaving here turns the room's camera off (onPause). */
     @Override
     public void openFaceTest() {
@@ -4029,6 +4155,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void newFromSheet() {
+        cutoutMode = false;
+        pickSheet();
+    }
+
+    private void pickSheet() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
         try {
             startActivityForResult(i, REQ_SHEET);
@@ -4036,6 +4167,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             Log.w(TAG, "no file picker", e);
         }
     }
+
+    /** The "Cut out parts" door: the same picker and reading as the sheet door, but the cutter opens with every find ticked, biggest first. */
+    @Override
+    public void newFromCutout() {
+        cutoutMode = true;
+        pickSheet();
+    }
+
+    private boolean cutoutMode;
 
     /** The sheet is read (down to a size the phone can work on), its plain background taken away, its drawings found; the cutter opens over the room. */
     private void sheetDoor(final Uri uri) {
@@ -4081,7 +4221,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     private void openCutter(final cc.joycreator.avatar.intake.SheetCutter.Sheet sheet, final android.graphics.Bitmap pic) {
         final cc.joycreator.avatar.ui.SheetCutterView[] cv = new cc.joycreator.avatar.ui.SheetCutterView[1];
-        cv[0] = new cc.joycreator.avatar.ui.SheetCutterView(this, sheet, pic, new cc.joycreator.avatar.ui.SheetCutterView.Listener() {
+        cv[0] = new cc.joycreator.avatar.ui.SheetCutterView(this, sheet, pic, cutoutMode, new cc.joycreator.avatar.ui.SheetCutterView.Listener() {
             @Override
             public void make(java.util.List<cc.joycreator.avatar.intake.SheetCutter.Piece> pieces, String zone, String group) {
                 ((ViewGroup) cv[0].getParent()).removeView(cv[0]);
@@ -4590,6 +4730,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         if (req == REQ_RIDER && res == RESULT_OK && data != null && data.getData() != null) {
             riderDoor(data.getData());
+            return;
+        }
+        if (req == REQ_BODY && res == RESULT_OK && data != null && data.getData() != null) {
+            bodyDoor(data.getData());
             return;
         }
         if (req == REQ_SHEET && res == RESULT_OK && data != null && data.getData() != null) {

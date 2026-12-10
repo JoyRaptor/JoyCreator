@@ -946,23 +946,35 @@ public class ProjectStorage {
 
                 // Get video URI from first clip (for thumbnail in future)
                 String videoUri = null;
+                // DR2-d (12-09): the cover is the first clip that is not the generated black spacer, else the
+                // first picture layer (ProjectCover), so a blank audio project with a picture shows the picture.
+                List<String> clipUris = new ArrayList<>();
+                List<String> pictureUris = new ArrayList<>();
                 if (hasValue(json, "timeline")) {
                     JsonObject timeline = json.getAsJsonObject("timeline");
                     if (hasValue(timeline, "clips")) {
                         JsonArray clips = timeline.getAsJsonArray("clips");
-                        if (clips.size() > 0) {
-                            JsonObject firstClip = clips.get(0).getAsJsonObject();
-                            if (firstClip.has("sourceUri")) {
-                                // Resolve schema-v6 project://<relative> back to an absolute
-                                // file:// path so the thumbnail extractor can read it.
-                                videoUri = fromStorageUri(dir,
-                                        firstClip.get("sourceUri").getAsString()).toString();
-                            }
+                        for (int i = 0; i < clips.size(); i++) {
+                            JsonObject clip = clips.get(i).getAsJsonObject();
+                            if (!hasValue(clip, "sourceUri")) continue;
+                            // Resolve schema-v6 project://<relative> back to an absolute
+                            // file:// path so the thumbnail extractor can read it.
+                            String uri = fromStorageUri(dir, clip.get("sourceUri").getAsString()).toString();
+                            if (i == 0) videoUri = uri;
+                            clipUris.add(uri);
+                        }
+                    }
+                    if (hasValue(timeline, "textOverlays")) {
+                        for (JsonElement e : timeline.getAsJsonArray("textOverlays")) {
+                            if (!e.isJsonObject() || !hasValue(e.getAsJsonObject(), "imageUri")) continue;
+                            pictureUris.add(fromStorageUri(dir,
+                                    e.getAsJsonObject().get("imageUri").getAsString()).toString());
                         }
                     }
                 }
 
-                result.add(new ProjectSummary(id, name, createdAt, lastModified, videoUri));
+                result.add(new ProjectSummary(id, name, createdAt, lastModified, videoUri,
+                        ProjectCover.pick(clipUris, pictureUris)));
             } catch (Exception e) {
                 FLog.w(TAG, "Skipping corrupt project: " + dir.getName(), e);
             }
@@ -1343,6 +1355,12 @@ public class ProjectStorage {
     @NonNull
     private File getProjectDir(@NonNull String projectId) {
         return new File(projectsRoot, projectId);
+    }
+
+    /** A project's own folder (P070: Joybot's kept chat sits there, so it goes wherever the project goes). */
+    @NonNull
+    public File projectFolder(@NonNull String projectId) {
+        return getProjectDir(projectId);
     }
 
     /**
@@ -1954,6 +1972,12 @@ public class ProjectStorage {
             if (clip.isVoiceFxEnabled()) {
                 clipJson.addProperty("voiceFx", true);
             }
+            // Audio effect cards (echo, reverb, ...), spine and PiP alike. Omit-when-empty, so a
+            // project without them stays byte-identical. Same {"cards":[...],"nextSlot":N} shape
+            // as the visual "fx" stack.
+            if (clip.getAudioFx() != null && !clip.getAudioFx().isEmpty()) {
+                clipJson.add("audioFx", clip.getAudioFx().toJson());
+            }
             if (!"NORMAL".equals(clip.getOverlayBlendMode())) {
                 clipJson.addProperty("overlayBlendMode", clip.getOverlayBlendMode());
             }
@@ -2199,6 +2223,12 @@ public class ProjectStorage {
                 cropL, cropT, cropR, cropB);
         if (hasValue(clipObj, "imageClip")) {
             clip.setImageClip(clipObj.get("imageClip").getAsBoolean());
+        }
+        // STU-5c (code review D11): a saved end past the film's real length (an older save, a source that turned out
+        // shorter) played that extra stretch in the editor while the export cut the clip at the film's end, so
+        // everything after it ran early in the file. Hold the end to the film here, exactly as the export does.
+        if (!clip.isImageClip() && sourceDurationMs > 0 && outPointMs > sourceDurationMs) {
+            clip.setOutPointMs(sourceDurationMs);
         }
         // FADE_KNOBS §2.5 (tolerant, absent = 0)
         if (hasValue(clipObj, "masterFadeInMs")) clip.setMasterFadeInMs(clipObj.get("masterFadeInMs").getAsLong());
@@ -2464,6 +2494,12 @@ public class ProjectStorage {
         // Per-clip voice-chain opt-in — tolerant absence = false.
         if (hasValue(clipObj, "voiceFx")) {
             clip.setVoiceFxEnabled(clipObj.get("voiceFx").getAsBoolean());
+        }
+        if (hasValue(clipObj, "audioFx") && clipObj.get("audioFx").isJsonObject()) {
+            com.fadcam.ui.faditor.audio.fx.AudioFxStack afx =
+                    com.fadcam.ui.faditor.audio.fx.AudioFxStack.fromJson(
+                            clipObj.getAsJsonObject("audioFx"));
+            if (!afx.isEmpty()) clip.setAudioFx(afx);
         }
         // Audit 1.3: `.has()` alone is not an optional-field guard — an EXPLICIT
         // `"layerId": null` satisfies it and then JsonNull.getAsString() throws. Here that
@@ -2816,6 +2852,10 @@ public class ProjectStorage {
                 // a model field that is not added HERE simply does not exist tomorrow.)
                 if (ac.isVoiceFxEnabled()) {
                     acJson.addProperty("voiceFx", true);
+                }
+                // Audio effect cards. Omit-when-empty: projects without them stay byte-identical.
+                if (ac.getAudioFx() != null && !ac.getAudioFx().isEmpty()) {
+                    acJson.add("audioFx", ac.getAudioFx().toJson());
                 }
                 acJson.addProperty("label", ac.getLabel());
                 // Serialize waveform as int array
@@ -3814,6 +3854,12 @@ public class ProjectStorage {
                         // Per-clip voice-chain opt-in — tolerant absence = false.
                         if (hasValue(acObj, "voiceFx")) {
                             ac.setVoiceFxEnabled(acObj.get("voiceFx").getAsBoolean());
+                        }
+                        if (hasValue(acObj, "audioFx") && acObj.get("audioFx").isJsonObject()) {
+                            com.fadcam.ui.faditor.audio.fx.AudioFxStack afx =
+                                    com.fadcam.ui.faditor.audio.fx.AudioFxStack.fromJson(
+                                            acObj.getAsJsonObject("audioFx"));
+                            if (!afx.isEmpty()) ac.setAudioFx(afx);
                         }
                         if (hasValue(acObj, "label")) {
                             ac.setLabel(acObj.get("label").getAsString());
@@ -4837,14 +4883,28 @@ public class ProjectStorage {
         @Nullable
         public final String videoUri;
 
+        /**
+         * The picture that stands for the project on the lobby and in the Library (can be null): the first clip
+         * that is not the generated black spacer, else the first picture layer ({@link ProjectCover}).
+         */
+        @Nullable
+        public final String coverUri;
+
         public ProjectSummary(@NonNull String id, @NonNull String name,
                               long createdAt, long lastModified,
                               @Nullable String videoUri) {
+            this(id, name, createdAt, lastModified, videoUri, videoUri);
+        }
+
+        public ProjectSummary(@NonNull String id, @NonNull String name,
+                              long createdAt, long lastModified,
+                              @Nullable String videoUri, @Nullable String coverUri) {
             this.id = id;
             this.name = name;
             this.createdAt = createdAt;
             this.lastModified = lastModified;
             this.videoUri = videoUri;
+            this.coverUri = coverUri;
         }
     }
 }

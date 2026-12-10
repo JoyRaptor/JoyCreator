@@ -168,6 +168,9 @@ public final class DirectRunner {
             case "cut_all_fillers": verb = "Cutting the ums in"; break;
             case "detect_silence": verb = "Listening for quiet parts in"; break;
             case "remove_silence": verb = "Cutting silences in"; break;
+            case "set_caption_style": verb = "Styling the captions for"; break;
+            case "auto_chapters": verb = "Making chapters for"; break;
+            case "ai_enhance": return n > 1 ? "Finding the ums (" + (i + 1) + " of " + n + ")" : "Finding the ums";
             default: verb = "Working on"; break;
         }
         if (name == null) return n > 1 ? "Step " + (i + 1) + " of " + n : "";

@@ -46,6 +46,13 @@ interface JoybotEnv {
     fun paperChanged() {}
     /** Starts "Send to Studio" for the whole drawing as the Export menu does; null = started, else why not. */
     fun sendToStudio(): String? = "Send to Studio isn't available here."
+    /**
+     * Starts the board export sheet's own "Send to Studio" / "Open in SpriteLab" for one board (an animation goes as a sprite
+     * sheet with its frames and speed); [board] = its name, null = the board open now or the only animation. Answers what was
+     * sent, or throws why not.
+     */
+    @Throws(HandsException::class)
+    fun sendBoard(board: String?, spriteLab: Boolean): String = throw HandsException("Boards can't be sent from here.")
     /** The Select tool (its row's own one-step actions), or null before the screen made it. */
     fun selectTool(): cc.joycreator.joybrush.androidkit.select.SelectTool? = null
     /** A fresh line id (Duplicate), as the Select row makes them. */
@@ -60,6 +67,19 @@ interface JoybotEnv {
     }
     /** Select's own Paste for a picture Joybot made into paint; null = it went down, else why not. */
     fun pastePicture(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): String? = "Pictures can't be put on this canvas."
+
+    // P064 (12-10): the brush maker. Defaults say "not here" so another screen can lend hands without them.
+    /** The slider positions saved for brush [id] (the settings sheet's tuning), empty when it is as shipped. */
+    fun tuningOf(id: String): Map<String, Float> = emptyMap()
+    /** Saves brush [id]'s slider positions exactly as the settings sheet does (the tool in hand redraws with them). */
+    fun setTuning(id: String, positions: Map<String, Float>) { throw HandsException("Brushes can't be tuned here.") }
+    /** The tip pictures [p] needs to be drawn, or null when it needs none. */
+    fun brushImages(p: BrushPreset): cc.joycreator.joybrush.core.brush.FrozenBrushPngs? =
+        if (cc.joycreator.joybrush.core.brush.BrushAssetPaths.required(p).isNotEmpty()) canvas.brushPngs?.invoke(p) else null
+    /** Saves [p] as a new brush of the person's own with tip [images]; [done] answers the brush as saved, or null and why. */
+    fun saveBrush(p: BrushPreset, images: cc.joycreator.joybrush.core.brush.FrozenBrushPngs?, done: (BrushPreset?, String?) -> Unit) {
+        done(null, "New brushes can't be saved here.")
+    }
 }
 
 /** Joybot said something the person's screen could not do; [message] is the sentence to say back. */
@@ -218,6 +238,13 @@ object JoybotHands {
         "Sending the whole drawing to Studio as a picture; Studio opens and asks where it goes."
     }
 
+    /** BOT4-c: one board (an animation as a sprite sheet) to Studio or SpriteLab, the board export sheet's own way. */
+    @JvmStatic @Throws(HandsException::class)
+    fun sendBoard(board: String?, spriteLab: Boolean): String = onUi(group = false) { e ->
+        if (e.canvas.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+        e.sendBoard(board, spriteLab)
+    }
+
     /**
      * Select commands, one per line, on the editable LINES of the layer being painted on (the Select tool's own actions, each
      * the one step its row button makes; the whole request is one Undo). See [JoybotSelect].
@@ -264,6 +291,117 @@ object JoybotHands {
         return Picture(png, name, size[0], size[1])
     }
 
+    // ------------------------------------------------------------------ P064: the brush maker
+
+    /** What a brush-maker request answers: the sentence, and the trial stroke as a PNG (null when it could not be drawn). */
+    class BrushMade(val said: String, val trialPng: ByteArray?)
+
+    /** A brush's advanced settings as lines Joybot can read and send back ([brush] null = the one in hand). Changes nothing. */
+    @JvmStatic @Throws(HandsException::class)
+    fun brushKnobs(brush: String?): String = onUi(group = false) { e ->
+        val p = findBrush(e, brush)
+        "“${p.name}” (${p.engine} brush) settings, each a slider 0-100% (key: label = position):\n" +
+            JoybotBrushMaker.knobLines(p).joinToString("\n")
+    }
+
+    /**
+     * Tunes [brush] (null = the one in hand) with settings lines, through the same saved slider positions the settings
+     * sheet keeps, so the sheet's Reset to factory undoes it. Tried with a trial stroke first: a tuning that draws nothing
+     * or breaks the stroke apart is refused and nothing changes.
+     */
+    @JvmStatic @Throws(HandsException::class)
+    fun tuneBrush(brush: String?, lines: List<String>): BrushMade {
+        class Plan(val p: BrushPreset, val tuned: BrushPreset, val positions: Map<String, Float>, val said: List<String>, val images: cc.joycreator.joybrush.core.brush.FrozenBrushPngs?)
+        val plan = onUi(group = false) { e ->
+            val p = findBrush(e, brush)
+            val s = JoybotBrushMaker.settings(p, lines)
+            Plan(p, JoybotBrushMaker.apply(p, s.positions), e.tuningOf(p.id) + s.positions, s.said, e.brushImages(p))
+        }
+        val trial = tryOut(plan.tuned, plan.p, plan.images)
+        onUi(group = false) { e -> e.setTuning(plan.p.id, plan.positions) }
+        return BrushMade("Tuned “${plan.p.name}”: ${plan.said.joinToString(", ")}. I tried it first: ${trial.words}. " +
+            "Its settings sheet shows the new positions; Reset to factory there puts it back.", trial.png)
+    }
+
+    /**
+     * A new brush from [base] (null = the one in hand) with settings [lines] (may be empty: a copy), saved as [name] in the
+     * person's brushes (Supplies/Brushes in their Joy Creator folder), tried with a trial stroke first, then put in hand.
+     */
+    @JvmStatic @Throws(HandsException::class)
+    fun makeBrush(base: String?, lines: List<String>, name: String): BrushMade {
+        class Plan(val base: BrushPreset, val made: BrushPreset, val said: List<String>, val images: cc.joycreator.joybrush.core.brush.FrozenBrushPngs?)
+        val plan = onUi(group = false) { e ->
+            val b = findBrush(e, base)
+            if (e.brushes().any { it.name.equals(name.trim(), true) }) throw HandsException("There is already a brush called “${name.trim()}”; pick another name.")
+            val s = if (lines.any { it.isNotBlank() }) JoybotBrushMaker.settings(b, lines) else JoybotBrushMaker.Settings(emptyMap(), emptyList())
+            Plan(b, JoybotBrushMaker.make(b, s.positions, name), s.said, e.brushImages(b))
+        }
+        val trial = tryOut(plan.made, plan.base, plan.images)
+        val answer = AtomicReference<Pair<BrushPreset?, String?>?>(null)
+        val done = CountDownLatch(1)
+        onUi(group = false) { e -> e.saveBrush(plan.made, plan.images) { saved, why -> answer.set(saved to why); done.countDown() } }
+        if (!done.await(30, TimeUnit.SECONDS)) throw HandsException("Saving the brush is taking long; look in the brush drawer in a moment.")
+        val (saved, why) = answer.get() ?: throw HandsException("The brush didn't save.")
+        if (saved == null) throw HandsException(why ?: "The brush couldn't be saved.")
+        val inHand = onUi(group = false) { e ->
+            val hit = e.brushes().firstOrNull { it.id == saved.id } ?: return@onUi false
+            e.setTools(e.tools().pick(hit)); true
+        }
+        val changes = if (plan.said.isEmpty()) "a copy of “${plan.base.name}”" else "“${plan.base.name}” with ${plan.said.joinToString(", ")}"
+        return BrushMade("Made the brush “${saved.name}”: $changes. I tried it first: ${trial.words}. It is saved with your brushes" +
+            (if (inHand) " and is in hand now." else "; it appears in the brush drawer once your folder's brushes load."), trial.png)
+    }
+
+    private class Tried(val words: String, val png: ByteArray?)
+
+    /** Draws the trial stroke for [made] (and [before], to compare; both with [images], the base brush's tip pictures), refuses a brush that fails, and keeps the picture. */
+    private fun tryOut(made: BrushPreset, before: BrushPreset, images: cc.joycreator.joybrush.core.brush.FrozenBrushPngs?): Tried {
+        val (madeBmp, madeScore) = trialStroke(made, images) ?: throw HandsException("I couldn't draw a trial stroke with it, so I didn't hand it over. Try again in a moment.")
+        val judged = JoybotBrushMaker.judged(made)
+        val beforeScore = if (judged) trialStroke(before, images)?.let { (b, s) -> b.recycle(); s } else null
+        try {
+            if (judged) JoybotBrushMaker.refusal(madeScore, beforeScore)?.let { throw HandsException(it) }
+            val out = java.io.ByteArrayOutputStream()
+            madeBmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+            return Tried(if (judged) madeScore.words() else JoybotBrushMaker.UNJUDGED, out.toByteArray())
+        } finally { madeBmp.recycle() }
+    }
+
+    /** One offscreen trial stroke (the drawer preview's own renderer: never the drawing or its Undo), scored. */
+    private fun trialStroke(p: BrushPreset, images: cc.joycreator.joybrush.core.brush.FrozenBrushPngs?): Pair<android.graphics.Bitmap, JoybotBrushMaker.Trial>? {
+        val got = AtomicReference<android.graphics.Bitmap?>(null)
+        val done = CountDownLatch(1)
+        onUi(group = false) { e ->
+            val request = cc.joycreator.joybrush.androidkit.preview.BrushPreviewRequest.snapshot(p, TRIAL_W, TRIAL_H,
+                cc.joycreator.joybrush.androidkit.preview.BrushPreviewStyle(), pngs = images)
+            e.canvas.renderBrushPreview(request) { bmp -> got.set(bmp); done.countDown() }
+        }
+        if (!done.await(15, TimeUnit.SECONDS)) return null
+        val bmp = got.get() ?: return null
+        val px = IntArray(bmp.width * bmp.height)
+        bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+        return bmp to JoybotBrushMaker.score(px, bmp.width, bmp.height)
+    }
+
+    private const val TRIAL_W = 480
+    private const val TRIAL_H = 160
+
+    /** A brush by id, name or a part of its name only it has; null or blank = the brush in hand. */
+    private fun findBrush(e: JoybotEnv, brush: String?): BrushPreset {
+        val all = e.brushes()
+        if (brush.isNullOrBlank()) {
+            val id = e.tools().current?.brushId
+            return all.firstOrNull { it.id == id } ?: throw HandsException("No brush is in hand; name one.")
+        }
+        val r = brush.trim().lowercase(Locale.US)
+        return all.firstOrNull { it.id.lowercase(Locale.US) == r || it.name.lowercase(Locale.US) == r }
+            ?: all.filter { it.name.lowercase(Locale.US).contains(r) }.let { m ->
+                if (m.size > 1) throw HandsException("Several brushes match “$brush”: ${m.joinToString { it.name }}.")
+                m.firstOrNull()
+            }
+            ?: throw HandsException("No brush is called “$brush”. Brushes: ${all.joinToString { it.name }}.")
+    }
+
     /**
      * A picture (from the Library) into the drawing (BOT4-c): on a NEW layer named [name], fitted inside [box] ("x,y w,h",
      * percent of the page; null = the whole page) without stretching, never enlarged, put down by Select's own Paste: it
@@ -292,10 +430,11 @@ object JoybotHands {
         if (!c.addLayer()) throw HandsException("No room for another layer.")
         c.renameLayer(c.activeLayerId, name)
         e.pastePicture(clip)?.let { throw HandsException(it) }
+        e.selectTool()?.end()   // settled where it was put: joybrush_select works on lines, not on pasted paint
         val pct = { v: Int, of: Int -> Math.round(v * 100f / of) }
         "Put the picture on a new layer “$name”, ${at.w}×${at.h} px at ${pct(at.x, pw)},${pct(at.y, ph)}% of the page" +
             (if (at.w < picture.width) " (made smaller to fit)" else "") +
-            ". It is still selected: joybrush_select can move or scale it; \"none\" settles it."
+            ". To put it somewhere else, Undo and place it again with another place."
     }
 
     /**

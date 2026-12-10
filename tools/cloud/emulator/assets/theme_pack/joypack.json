@@ -1,0 +1,12 @@
+{
+  "format": "joy.pack/1",
+  "id": "agent.ember-themes",
+  "name": "TEST ember themes",
+  "author": "agent",
+  "version": "1.0",
+  "about": "A sample pack with two app themes (P094 emulator check): Ember, which reads well, and Murky, whose text is too dark to read, so the picker refuses it with a plain reason.",
+  "contents": [
+    {"socket": "theme", "file": "themes/ember.theme.json"},
+    {"socket": "theme", "file": "themes/murky.theme.json"}
+  ]
+}

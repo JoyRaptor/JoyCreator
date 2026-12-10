@@ -1,0 +1,23 @@
+{
+  "format": "joy.template/1",
+  "id": "slideshow",
+  "name": "@string/template_slideshow_name",
+  "about": "@string/template_slideshow_about",
+  "canvas": "16:9",
+  "slots": [
+    { "id": "pic1", "kind": "picture", "label": "@string/template_slot_picture_1", "standIn": "templates/media/picture_1.jpg", "seconds": 3.5 },
+    { "id": "pic2", "kind": "picture", "label": "@string/template_slot_picture_2", "standIn": "templates/media/picture_2.jpg", "seconds": 3.5 },
+    { "id": "pic3", "kind": "picture", "label": "@string/template_slot_picture_3", "standIn": "templates/media/picture_3.jpg", "seconds": 3.5 },
+    { "id": "pic4", "kind": "picture", "label": "@string/template_slot_picture_4", "standIn": "templates/media/picture_4.jpg", "seconds": 3.5 },
+    { "id": "song", "kind": "song", "label": "@string/template_slot_song", "standIn": "vislab/demo/vislab_demo.m4a" }
+  ],
+  "track": ["pic1", "pic2", "pic3", "pic4"],
+  "between": { "type": "CROSS_DISSOLVE", "ms": 700 },
+  "fadeInMs": 500,
+  "fadeOutMs": 800,
+  "music": { "slot": "song", "fadeInMs": 300, "fadeOutMs": 1500 },
+  "texts": [
+    { "text": "@string/template_text_title", "field": "@string/template_field_title",
+      "x": 0.5, "y": 0.84, "size": 0.08, "color": "#FFFFFF", "bold": true, "fromMs": 0, "toMs": 3000 }
+  ]
+}

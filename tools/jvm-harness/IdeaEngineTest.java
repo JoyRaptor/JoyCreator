@@ -1,3 +1,4 @@
+import com.fadcam.ui.faditor.ai.joybot.ChapterTitles;
 import com.fadcam.ui.faditor.ai.joybot.Idea;
 import com.fadcam.ui.faditor.ai.joybot.IdeaEngine;
 import com.fadcam.ui.faditor.ai.joybot.Outcome;
@@ -125,7 +126,7 @@ public class IdeaEngineTest {
             f.titleAtStart = false; f.online = true; f.brollAssets = 2;
             IdeaEngine.Offer o = IdeaEngine.offer(f, IdeaEngine.Room.STUDIO, FLOWS, NONE);
             eq("busy project: capped at three + something else", 4, o.ideas.size());
-            eq("busy project: best first", "Transcribe all 2", o.ideas.get(0).label);
+            eq("busy project: best first (a 10-minute untidied talk leads, P002)", "Edit this as a talk", o.ideas.get(0).label);
             eq("busy project: something else last", "Something else?", last(o));
         }
 
@@ -167,7 +168,58 @@ public class IdeaEngineTest {
             o = IdeaEngine.offer(facts(c), IdeaEngine.Room.STUDIO, FLOWS, NONE);
             check("no silences found yet, long talk: tighten offered", labels(o).contains("Tighten the pauses"), labels(o));
             int ti = indexOf(o, "Tighten the pauses");
-            eq("tighten = detect then remove", 2, ti < 0 ? -1 : o.ideas.get(ti).steps.size());
+            eq("tighten = find and cut in one step (found spans are not saved between calls)",
+                    "detect_silence{clipId=c1, sensitivity=0.5, cut=true}", ti < 0 ? "-" : String.valueOf(o.ideas.get(ti).steps.get(0)));
+            eq("tighten: one step", 1, ti < 0 ? -1 : o.ideas.get(ti).steps.size());
+        }
+
+        // ── P002 lecture mode: one card runs the whole edit of a talk ──────
+        {
+            ProjectFacts.ClipFacts raw = video("c1", "Week 3 lecture", 48 * 60_000);
+            IdeaEngine.Offer o = IdeaEngine.offer(facts(raw), IdeaEngine.Room.STUDIO, FLOWS, NONE);
+            eq("lecture: a raw 48-minute clip leads with the talk card", "Edit this as a talk", o.ideas.get(0).label);
+            eq("lecture: opener says what it will do",
+                    "“Week 3 lecture” is a 48-minute talk. Want me to edit it in one go? I'll cut the ums and the dead air,"
+                    + " put readable captions on and add chapter titles. One undo takes it all back.", o.opener);
+            Idea l = o.ideas.get(0);
+            eq("lecture: direct (no model, no key)", Idea.Kind.DIRECT, l.kind);
+            eq("lecture: one undo step, named", "Edit Week 3 lecture as a talk", l.undoLabel);
+            eq("lecture: steps", "[ai_enhance{}, detect_silence{clipId=c1, sensitivity=0.4, cut=true},"
+                    + " set_caption_style{clipId=c1, style=boxed}, auto_chapters{clipId=c1, titles=true}]", String.valueOf(l.steps));
+            check("lecture: transcribe still offered beside it", labels(o).contains("Transcribe this"), labels(o));
+
+            IdeaEngine.Offer shortClip = IdeaEngine.offer(facts(video("c1", "Take 2", 4 * 60_000)), IdeaEngine.Room.STUDIO, FLOWS, NONE);
+            check("lecture: not for a four-minute clip", !labels(shortClip).contains("as a talk"), labels(shortClip));
+
+            ProjectFacts.ClipFacts done = transcribed("c1", "Week 3 lecture", 48 * 60_000, 6000);
+            IdeaEngine.Offer tidy = IdeaEngine.offer(facts(done), IdeaEngine.Room.STUDIO, FLOWS, NONE);
+            check("lecture: gone once tidied (best-of-both words, captions on)", !labels(tidy).contains("as a talk"), labels(tidy));
+
+            ProjectFacts.ClipFacts muted = video("m", "Silent film", 30 * 60_000); muted.muted = true;
+            IdeaEngine.Offer m = IdeaEngine.offer(facts(muted), IdeaEngine.Room.STUDIO, FLOWS, NONE);
+            check("lecture: not for a muted clip", !labels(m).contains("as a talk"), labels(m));
+
+            IdeaEngine.Offer two = IdeaEngine.offer(facts(video("a", "Part 1", 20 * 60_000), video("b", "Part 2", 25 * 60_000)),
+                    IdeaEngine.Room.STUDIO, FLOWS, NONE);
+            Idea t2 = two.ideas.get(0);
+            eq("lecture: two talks, one card", "Edit this as a talk", t2.label);
+            eq("lecture: two talks, ai_enhance once then three steps each", 7, t2.steps.size());
+            eq("lecture: two talks, undo", "Edit 2 talks", t2.undoLabel);
+
+            ProjectFacts.ClipFacts hour = video("h", "Seminar", 65 * 60_000);
+            check("lecture: an hour reads as hours", IdeaEngine.offer(facts(hour), IdeaEngine.Room.STUDIO, FLOWS, NONE)
+                    .opener.contains("a 1 h 5 min talk"), "");
+
+            // the chapter title card's words and place (ChapterTitles)
+            eq("title: first words, ums dropped, capital, stops at sentence end",
+                    "Now the second law says", ChapterTitles.titleFrom(Arrays.asList("um", "now", "the", "second", "law", "says", "that", "heat")));
+            eq("title: sentence end", "Right", ChapterTitles.titleFrom(Arrays.asList("right.", "So", "next")));
+            eq("title: trailing comma trimmed", "So entropy", ChapterTitles.titleFrom(Arrays.asList("so", "entropy,")));
+            eq("title: only ums = none", "", ChapterTitles.titleFrom(Arrays.asList("um", "uh")));
+            eq("timeline: start + loop + (src - in) / speed", 10_000 + 500 + 4_000L,
+                    ChapterTitles.toTimeline(10_000, 500, 2_000, 60_000, 2f, 10_000));
+            eq("timeline: before the in point = -1", -1L, ChapterTitles.toTimeline(0, 0, 2_000, 60_000, 1f, 1_000));
+            eq("timeline: after the out point = -1", -1L, ChapterTitles.toTimeline(0, 0, 2_000, 60_000, 1f, 60_000));
         }
 
         // ── long talk: chapters; best-60 only online ─────────────────────

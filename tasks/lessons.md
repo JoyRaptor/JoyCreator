@@ -1372,3 +1372,9 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
 
 ## Auto-resolving rebase conflicts (2026-12-09)
 - A retry loop that resolves conflicts with a helper must STOP when the helper refuses, never `git add` the file anyway. Mine did and pushed conflict markers in `run-studio-all.sh` to joy-creator (repaired 6b67fd194 minutes later). Check `grep -c '<<<<<<<'` on every resolved file before `git add`, and again on the pushed tree.
+
+## 2026-12-09 Cloud emulator runs use joy-creator's scripts (Joybot lane)
+- `tools/cloud-build.ps1 emulator <branch> <script>` builds the branch's APK but takes the workflow, and with it
+  `tools/cloud/emulator/scripts/<script>.sh`, from **joy-creator**. A script edited on a branch is ignored until it lands:
+  three runs checked old expectations against new code. Set `$env:CLOUD_BUILD_WORKFLOW_REF=<your pushed branch>` first.
+  Tell-tale: a step you just added is missing from the `mcp_*.json` files.

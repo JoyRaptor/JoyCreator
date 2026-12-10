@@ -91,10 +91,8 @@ public final class GradientRampEditorView extends LinearLayout {
     private static CheckBox checkRow(@NonNull Context ctx, @NonNull LinearLayout row,
                                      @NonNull String label, float d) {
         CheckBox box = new CheckBox(ctx);
-        ObjectDrawer.Kit.styleCheck(box);
+        ObjectDrawer.Kit.styleCheck(box);   // its ink and size are the kit's (STU-4b, audit fix 8)
         box.setText(label);
-        box.setTextColor(Studio.INK_DIM);
-        box.setTextSize(11.5f);
         LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         lp.rightMargin = Math.round(10 * d);
         row.addView(box, lp);

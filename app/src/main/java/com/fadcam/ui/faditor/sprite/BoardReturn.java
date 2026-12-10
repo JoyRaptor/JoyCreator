@@ -14,4 +14,13 @@ public final class BoardReturn {
         if (returnId == null || returnId.isEmpty() || projectIds == null) return null;
         return projectIds.contains(returnId) ? returnId : null;
     }
+
+    /**
+     * W1-P027: the picture layer a drawing painted from it replaces, or null to add it as a new layer instead (none named,
+     * or that picture was deleted meanwhile: the painting is never lost).
+     */
+    public static String replaceTarget(String itemId, List<String> pictureIds) {
+        if (itemId == null || itemId.isEmpty() || pictureIds == null) return null;
+        return pictureIds.contains(itemId) ? itemId : null;
+    }
 }

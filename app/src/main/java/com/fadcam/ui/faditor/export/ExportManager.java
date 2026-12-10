@@ -3370,6 +3370,8 @@ public class ExportManager {
         SonicAudioProcessor sap = speedAndFit(speed,
                 audioClockFit(resolveSeekableSourceUri(clip), clipInMs, endMs));
         if (sap != null) aps.add(sap);
+        // Audio effect cards, before volume (AudioFxChainFactory.addCardsTo says why).
+        AudioFxChainFactory.addCardsTo(aps, clip);
         if (clip.hasVolumeKeyframes()) {
             @SuppressWarnings("unchecked")
             List<Clip.VolumeKeyframe> kfs = (List<Clip.VolumeKeyframe>) clip.getVolumeKeyframes();
@@ -3506,6 +3508,25 @@ public class ExportManager {
         }
 
         List<EditedMediaItemSequence> sequences = new ArrayList<>();
+        // W1-P020 stems: null = the normal mix. A stem keeps only its part of the mix (the film's
+        // own sound, or one sound lane, each with its own volume/fades/effects) and is padded to the
+        // whole timeline with silence so every stem lines up and they add back up to the mix.
+        final String stem = project.getExportSettings() != null
+                ? project.getExportSettings().getStemKey() : null;
+        final boolean takesFilm = StemPlan.takesFilm(stem);
+        if (stem != null) {
+            long stemLengthMs = project.getExportSettings().getStemLengthMs();
+            if (stemLengthMs <= 0L) stemLengthMs = timeline.getTotalDurationMs();
+            List<EditedMediaItem> stemSpan = new ArrayList<>();
+            addSilence(stemSpan, silenceUri, stemLengthMs);
+            if (stemSpan.isEmpty()) {
+                throw new IllegalStateException("Stem export requires a silence source to keep the timeline length");
+            }
+            sequences.add(new EditedMediaItemSequence.Builder(stemSpan)
+                    .experimentalSetForceAudioTrack(true)
+                    .build());
+            FLog.d(TAG, "Stem export: " + stem + " (" + stemLengthMs + " ms)");
+        }
         AudioOnlyRangeRun activeRange = audioOnlyRangeRun;
         if (timeline.getClipCount() == 0 && activeRange != null && activeRange.mixing) {
             // Audio-first ranges are clipped from a single mixed file after this composition
@@ -3530,7 +3551,7 @@ public class ExportManager {
                         .build());
             }
         }
-        if (!master.isEmpty()) {
+        if (takesFilm && !master.isEmpty()) {
             // Same reason as the video spine below: this list interleaves addSilence() items,
             // which carry audio and no video, with real clips. Force the audio track so a
             // leading item without one cannot abort the export.
@@ -3538,12 +3559,12 @@ public class ExportManager {
                     .experimentalSetForceAudioTrack(true)
                     .build());
         }
-        if (timeline.hasAudioClips()) {
+        if (timeline.hasAudioClips() && !StemPlan.FILM.equals(stem)) {
             // A8: one sequence PER AUDIO LANE, mixed in parallel by the Composition.
-            sequences.addAll(buildAudioSequences(timeline));
+            sequences.addAll(buildAudioSequences(timeline, stem));
         }
         // SPEC_PIP_AUDIO: an opted-in PiP contributes audio to the audio-only export too.
-        sequences.addAll(buildOverlayAudioSequences(timeline, projectSampleRate));
+        if (takesFilm) sequences.addAll(buildOverlayAudioSequences(timeline, projectSampleRate));
         if (sequences.isEmpty()) {
             // Nothing audible at all — emit a short silence so the Transformer has valid input.
             List<EditedMediaItem> tiny = new ArrayList<>();
@@ -5571,6 +5592,9 @@ public class ExportManager {
             // which has not happened at composition-build time. isActive() is therefore
             // always false here, so the old gate silently dropped EVERY clip's volume
             // (static and keyframed) from the export. Add based on whether we set work.
+            // Audio effect cards go in first, so volume and fades shape the effected sound
+            // (AudioFxChainFactory.addCardsTo). No switched-on card adds nothing.
+            AudioFxChainFactory.addCardsTo(audioProcessors, clip);
             if (volumeAdjusted) {
                 audioProcessors.add(volumeProcessor);
             }
@@ -5791,6 +5815,8 @@ public class ExportManager {
         if (!clip.isAudioMuted()) {
             SonicAudioProcessor sap = speedAndFit(speed, audioClockFit(itemUri, startMs, endMs));
             if (sap != null) audioProcessors.add(sap);
+            // The clip's effect cards ride every repeat, as its volume does.
+            AudioFxChainFactory.addCardsTo(audioProcessors, clip);
             // The clip's own volume, as the transition item gets it. A repeat had none: a clip
             // turned down to 30% played quietly and then looped at full volume in the file
             // (code review 2026-11-11). A volume curve belongs to the clip's first pass and is
@@ -6604,6 +6630,13 @@ public class ExportManager {
 
     @NonNull
     private List<EditedMediaItemSequence> buildAudioSequences(@NonNull Timeline timeline) {
+        return buildAudioSequences(timeline, null);
+    }
+
+    /** As above, keeping only the lanes a stem takes ({@code stem} null = every lane). */
+    @NonNull
+    private List<EditedMediaItemSequence> buildAudioSequences(@NonNull Timeline timeline,
+                                                              @Nullable String stem) {
         List<AudioClip> clips = new ArrayList<>(timeline.getAudioClips());
         FLog.d(TAG, "buildAudioSequences: audioClipCount=" + clips.size());
         if (clips.isEmpty()) return Collections.emptyList();
@@ -6632,6 +6665,7 @@ public class ExportManager {
         com.fadcam.ui.faditor.model.TimeMap timeMap = com.fadcam.ui.faditor.model.TimeMap.of(timeline);
         List<EditedMediaItemSequence> sequences = new ArrayList<>();
         for (Map.Entry<String, List<AudioClip>> e : byLane.entrySet()) {
+            if (!StemPlan.takesLane(stem, e.getKey())) continue;   // W1-P020: another stem's lane
             EditedMediaItemSequence seq = buildLaneAudioSequence(timeline, timeMap, e.getKey(), e.getValue(), silenceUri, projectSampleRate);
             if (seq != null) sequences.add(seq);
         }
@@ -6913,6 +6947,8 @@ public class ExportManager {
                 processors.add(new ResamplingAudioProcessor(clipSampleRate, projectSampleRate));
                 FLog.d(TAG, "A6: PiP clip " + c.getId() + " resampled " + clipSampleRate + " → " + projectSampleRate + " Hz");
             }
+            // PiP audio effect cards, before volume (AudioFxChainFactory.addCardsTo).
+            AudioFxChainFactory.addCardsTo(processors, c);
             // W1-P015: the fade handles ramp the sound too (they already faded the picture),
             // multiplied with the curve and offset for a cut piece the same way.
             if (c.hasVolumeKeyframes() || c.hasMasterFade()

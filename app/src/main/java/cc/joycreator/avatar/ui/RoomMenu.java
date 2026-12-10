@@ -51,6 +51,10 @@ public final class RoomMenu {
         default void openClassic(String libraryDir) {
         }
 
+        /** A classic character inside a Studio project (P056): copied once into the folder, then opened; the project stays. */
+        default void openClassicProject(String projectId, String rigId) {
+        }
+
         /** The face test bench (FACE-1): every expression the camera reads and the direction check, on a test face. */
         default void openFaceTest() {
         }
@@ -71,6 +75,10 @@ public final class RoomMenu {
 
         /** "Cut parts from a sheet": one picture with the parts laid out; tap each one. */
         default void newFromSheet() {
+        }
+
+        /** "Cut out parts": one picture on a plain background; every drawing on it is found and ticked, keep or drop each. */
+        default void newFromCutout() {
         }
 
         /** A character in the folder: "rename" (with the new name), "copy" or "remove". The room does it, says so, and opens the menu again. */
@@ -216,7 +224,10 @@ public final class RoomMenu {
         }
         for (cc.joycreator.avatar.file.ClassicImport.Item it : classic) {        // the classic room's characters, until they are copied
             row.addView(MenuShelf.character(c, it.name, c.getString(R.string.avatar_card_classic), false, c.getString(R.string.avatar_hover_open_classic, it.name),
-                    null, null, v -> { d.dismiss(); host.openClassic(it.dir); }));
+                    null, null, v -> {
+                        d.dismiss();
+                        if (it.project != null) host.openClassicProject(it.project, it.rig); else host.openClassic(it.dir);
+                    }));
         }
         scroll.addView(row);
         box.addView(scroll);
@@ -273,6 +284,7 @@ public final class RoomMenu {
         box.addView(door(c, dp, "note_add", c.getString(R.string.avatar_new_blank), c.getString(R.string.avatar_card_blank), c.getString(R.string.avatar_hover_new_blank), v -> { d.dismiss(); host.newBlank(); }));
         box.addView(door(c, dp, "layers", c.getString(R.string.avatar_new_from_psd), c.getString(R.string.avatar_door_psd), c.getString(R.string.avatar_hover_new_from_psd), v -> { d.dismiss(); host.newFromLayeredFile(); }));
         box.addView(door(c, dp, "grid_view", c.getString(R.string.avatar_new_sheet), c.getString(R.string.avatar_door_sheet), c.getString(R.string.avatar_hover_new_sheet), v -> { d.dismiss(); host.newFromSheet(); }));
+        box.addView(door(c, dp, "content_cut", c.getString(R.string.avatar_new_cutout), c.getString(R.string.avatar_door_cutout), c.getString(R.string.avatar_hover_new_cutout), v -> { d.dismiss(); host.newFromCutout(); }));
         box.addView(door(c, dp, "accessibility_new", c.getString(R.string.avatar_new_whole), c.getString(R.string.avatar_door_whole), c.getString(R.string.avatar_hover_new_whole), v -> { d.dismiss(); host.newFromWholeDrawing(); }));
         box.addView(door(c, dp, "collections", c.getString(R.string.avatar_new_from_pictures), c.getString(R.string.avatar_door_pictures), c.getString(R.string.avatar_hover_new_from_pictures), v -> { d.dismiss(); host.newFromPictures(); }));
         android.widget.ScrollView sheet = new android.widget.ScrollView(c);

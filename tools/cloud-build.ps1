@@ -296,7 +296,7 @@ function Get-ArtifactZip($a, [string] $zip, [string] $dest) {
 # One copy of each debug build for the whole PC: no commit is downloaded twice, and the parts a new build shares with
 # an old one (papers, native libraries, assets: most of it) are copied from disk instead of downloaded.
 # Lives on D: when there is one (12-09: C: filled up and everything stopped); JOY_CLOUD_CACHE overrides.
-$cacheDir = if ($env:JOY_CLOUD_CACHE) { $env:JOY_CLOUD_CACHE } elseif (Test-Path "D:\") { "D:\jc-cloud-cache" } else { "C:\Temp\jc-cloud-cache" }
+$cacheDir = if ($env:JOY_CLOUD_CACHE) { $env:JOY_CLOUD_CACHE } else { "C:\Temp\jc-cloud-cache" }   # not D: (exFAT on removable media: fetches and apksigner hang there)
 
 # Builds that a queued phone check still points at must never be evicted (12-09: "APK missing" after an eviction).
 function Get-QueuedApkText {
@@ -366,7 +366,8 @@ function Get-CachedDebug([string] $id, $a) {
             Get-ArtifactZip $a "$final.zip" $tmp
             Remove-Item (Join-Path $tmp "*.map") -ErrorAction SilentlyContinue
         }
-        Get-ChildItem $tmp -Filter *debug*.apk | ForEach-Object { Resign-Debug $_.FullName }
+        # Listed first, then signed: apksigner rewrites each file, and a live listing would meet it again (12-09: it looped)
+        @(Get-ChildItem $tmp -Filter *debug*.apk) | ForEach-Object { Resign-Debug $_.FullName }
         (@{ run_id = $id; artifact = $a.id } | ConvertTo-Json) | Set-Content -Encoding utf8 (Join-Path $tmp ".complete")
         if (Test-Path $final) { Remove-Item -Recurse -Force $final }
         Move-Item $tmp $final
@@ -415,7 +416,7 @@ function Get-Build([string] $id, $art = $null, [string] $root = "") {
     Get-ChildItem $dest | ForEach-Object { Write-Host ("  {0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB)) }
     $apk = Get-ChildItem $dest -Filter *.apk | Select-Object -First 1
     # The debug app was re-signed in the cache; anything else with a debug APK is re-signed here.
-    if (-not $isDebugApp) { Get-ChildItem $dest -Filter *debug*.apk | ForEach-Object { Resign-Debug $_.FullName } }
+    if (-not $isDebugApp) { @(Get-ChildItem $dest -Filter *debug*.apk) | ForEach-Object { Resign-Debug $_.FullName } }
     if ($apk) { Write-Host "install: .\tools\phone.ps1 install build\cloud\$($a.name)\$($apk.Name)" }
     $aab = Get-ChildItem $dest -Filter *.aab | Select-Object -First 1
     if ($aab) { Write-Host "unsigned bundle; sign it here: .\tools\cloud-build.ps1 sign build\cloud\$($a.name)\$($aab.Name)" }

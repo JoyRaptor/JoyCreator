@@ -133,7 +133,9 @@
     <string name="library_restoring">پروژه ستاسو له پوښۍ راګرځول کېږي…</string>
     <string name="library_restore_failed">پروژه ستاسو له پوښۍ نه راګرځول نه شوه.</string>
     <string name="library_sort_cycle_newest">نوي لومړی ترتیب شو. د نوم لپاره کېکاږئ، له الف نه.</string>
-    <string name="library_sort_cycle_name">په نوم ترتیب شو، له الف نه. د نویو لومړی لپاره کېکاږئ.</string>
+    <string name="library_sort_cycle_name">په نوم ترتیب شو، له الف نه. د لویو لومړی لپاره کېکاږئ.</string>
+    <string name="library_sort_cycle_size">لوی لومړی، د ځای خالي کولو لپاره. د زړو لومړی لپاره کېکاږئ.</string>
+    <string name="library_sort_cycle_oldest">زاړه لومړی ترتیب شول. د نویو لومړی لپاره کېکاږئ.</string>
     <string name="library_view_cycle_grid">د جال لید. د لیست لپاره کېکاږئ.</string>
     <string name="library_view_cycle_list">د لیست لید. د جال لپاره کېکاږئ.</string>
     <string name="library_select_start">څو غوره کړئ</string>

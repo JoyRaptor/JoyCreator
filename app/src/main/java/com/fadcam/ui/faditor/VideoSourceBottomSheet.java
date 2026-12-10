@@ -70,6 +70,9 @@ public class VideoSourceBottomSheet extends BottomSheetDialogFragment {
          * imported audio. Default no-op so relink-mode users of this sheet are untouched.
          */
         default void onStartBlankAudioProject() { }
+
+        /** P095: open the template gallery. Default no-op, like the blank audio row. */
+        default void onStartFromTemplate() { }
     }
 
     @Nullable
@@ -171,6 +174,7 @@ public class VideoSourceBottomSheet extends BottomSheetDialogFragment {
         // timeline. Not offered in relink mode — that sheet is hunting one specific file.
         if (!relinkMode && addTitle == null) {
             root.addView(createBlankAudioRow(materialIcons, dp));
+            root.addView(createTemplateRow());
         }
 
         // ── Divider ─────────────────────────────────────────────
@@ -223,6 +227,20 @@ public class VideoSourceBottomSheet extends BottomSheetDialogFragment {
         row.setOnClickListener(v -> {
             dismiss();
             if (callback != null) callback.onStartBlankAudioProject();
+        });
+        return row;
+    }
+
+    /** P095 "Start from a template": opens the gallery of ready-made projects. */
+    @NonNull
+    private View createTemplateRow() {
+        LinearLayout row = SheetKit.detailRow(requireContext(), "dashboard", Studio.ARMED,
+                getString(R.string.template_source_row_title), getString(R.string.template_source_row_sub),
+                SheetKit.chevron(requireContext()), true);
+        SheetKit.label(row, getString(R.string.template_source_row_title));
+        row.setOnClickListener(v -> {
+            dismiss();
+            if (callback != null) callback.onStartFromTemplate();
         });
         return row;
     }

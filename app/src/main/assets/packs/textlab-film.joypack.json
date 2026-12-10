@@ -46,6 +46,10 @@
     },
     {
       "socket": "text-look",
+      "file": "textlab/looks/hoarfrost.text.json"
+    },
+    {
+      "socket": "text-look",
       "file": "textlab/looks/carved-stone.text.json"
     },
     {

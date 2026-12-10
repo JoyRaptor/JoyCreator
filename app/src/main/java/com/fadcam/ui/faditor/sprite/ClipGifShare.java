@@ -55,33 +55,14 @@ final class ClipGifShare {
     private static File write(@NonNull Activity a, @NonNull SpriteSheetRenderer renderer,
                               @NonNull ClipGifPlan plan, @NonNull String name) throws Exception {
         if (plan.cells.length == 0) return null;
-        int[] wh = ClipGifPlan.size(renderer.cellAspect(), ClipGifPlan.MAX_SIDE);
-        int w = wh[0], h = wh[1];
-        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        try {
-            Canvas c = new Canvas(bmp);
-            RectF box = new RectF(0, 0, w, h);
-            List<int[]> frames = new ArrayList<>(plan.cells.length);
-            List<Integer> delays = new ArrayList<>(plan.cells.length);
-            for (int k = 0; k < plan.cells.length; k++) {
-                bmp.eraseColor(Color.TRANSPARENT);
-                renderer.drawCellFitted(c, plan.cells[k], box, null);
-                int[] px = new int[w * h];
-                bmp.getPixels(px, 0, w, 0, 0, w, h);
-                frames.add(px);
-                delays.add(plan.delaysMs[k]);
-            }
-            byte[] gif = GifEncoder.encode(frames, delays, w, h, plan.loopCount);
-            File dir = new File(a.getCacheDir(), "clip-gif");
-            if (!dir.isDirectory() && !dir.mkdirs()) return null;
-            File f = new File(dir, name);
-            try (FileOutputStream o = new FileOutputStream(f)) {
-                o.write(gif);
-            }
-            return f;
-        } finally {
-            bmp.recycle();
+        byte[] gif = SpriteClipGif.encode(renderer, plan);
+        File dir = new File(a.getCacheDir(), "clip-gif");
+        if (!dir.isDirectory() && !dir.mkdirs()) return null;
+        File f = new File(dir, name);
+        try (FileOutputStream o = new FileOutputStream(f)) {
+            o.write(gif);
         }
+        return f;
     }
 
     private static void open(@NonNull Activity a, @Nullable File f) {

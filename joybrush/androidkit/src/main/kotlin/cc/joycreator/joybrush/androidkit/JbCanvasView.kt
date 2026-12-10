@@ -608,6 +608,22 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** The watercolour brush's water now while a stroke is going on, else null (the tilt pad's water gauge, UI-JBRAND). */
     val mediaLiveWater: Double? get() = mediaCanvas.liveWater
 
+    /** P035 "Keeps its water" for the brush in hand (off by default): the next watercolour stroke starts with what the last left. */
+    var mediaKeepsWater: Boolean
+        get() = mediaCanvas.keepsWater
+        set(v) { mediaCanvas.keepsWater = v }
+
+    /** With [mediaKeepsWater] on: the water the brush holds between strokes (the gauge at rest), or null when it starts full. */
+    val mediaRestingWater: Double? get() = mediaCanvas.restingWater
+
+    /** P034: oil picks up the colour of the layer's own pixels it crosses (on by default; off = as before 12-09). */
+    var oilPicksUpUnderneath: Boolean
+        get() = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.groundPick > 0f
+        set(v) { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.groundPick = if (v) 1f else 0f }
+
+    /** The jar: a brush that keeps its water starts its next stroke full. */
+    fun mediaRefillWater() = onGl { mediaCanvas.refillWater() }
+
     /** Debug A/B only: the media window's pre-2026-10-10 placement and write-back (see MediaCanvas.legacyWindow). */
     var mediaLegacyWindow: Boolean
         get() = mediaCanvas.legacyWindow
@@ -4756,6 +4772,33 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 }
             }
             val report = checkNotNull(value).toString()
+            post { ready(report) }
+        }
+    }
+
+    /** SEL-g phone proof (debug only): a paint lift on a frame/board layer leaves its place while it floats; fresh engine. */
+    fun runPaintLiftRegionProbe(ready: (String) -> Unit) {
+        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {
+            ready("{\"passed\":false,\"failure\":\"Paint lift probe is debug only\"}")
+            return
+        }
+        val paper = documentPaperState
+        onGl {
+            val probe = GlPaintEngine()
+            val value = try {
+                probe.init()
+                probe.setDocumentPaper(paper)
+                probe.addLayer("lift-probe")
+                cc.joycreator.joybrush.androidkit.gl.PaintLiftRegionProbe.run(context, probe, "lift-probe")
+            } catch (error: Exception) {
+                org.json.JSONObject().put("passed", false).put("failure", error.message ?: error.javaClass.simpleName)
+            } finally {
+                try { probe.release() } catch (_: Exception) { }
+            }
+            val error = android.opengl.GLES30.glGetError()
+            value.put("engineReleaseGlError", error)
+            if (error != android.opengl.GLES30.GL_NO_ERROR) value.put("passed", false)
+            val report = value.toString()
             post { ready(report) }
         }
     }

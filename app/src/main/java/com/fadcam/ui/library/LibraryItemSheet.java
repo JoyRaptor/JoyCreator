@@ -78,6 +78,11 @@ final class LibraryItemSheet {
             actions.addView(SheetKit.row(c, "file_download", c.getString(R.string.library_action_save_gallery), false,
                     SheetKit.Trail.NONE, v -> { d.dismiss(); LibraryActions.saveToGallery(c, it, l::onDone); }).view);
         }
+        // REB-REC 12-09: the classic Records' "Open with...": hand a video or picture to another app (always the chooser).
+        if (LibraryActions.canOpenWith(it)) {
+            actions.addView(SheetKit.row(c, "open_in_browser", c.getString(R.string.video_menu_open_with), false,
+                    SheetKit.Trail.NONE, v -> { d.dismiss(); LibraryOpener.openWithChooser(c, it); }).view);
+        }
         if (LibraryActions.canOpenInStudio(it)) {
             actions.addView(SheetKit.row(c, "movie_edit", c.getString(R.string.library_action_open_studio), false,
                     SheetKit.Trail.NONE, v -> { d.dismiss(); LibraryActions.openInStudio(c, it); }).view);
@@ -107,6 +112,12 @@ final class LibraryItemSheet {
         if (KeptCopiesSheet.hasAny(c, it)) {
             actions.addView(SheetKit.row(c, "history", c.getString(R.string.kept_copies_row), false,
                     SheetKit.Trail.NONE, v -> { d.dismiss(); KeptCopiesSheet.show(c, it, l::onDone); }).view);
+        }
+        // P084: the copies the folder kept each time this was saved over (looked up when tapped: listing the folder
+        // here would hold up the sheet)
+        if (EarlierVersionsSheet.applies(it)) {
+            actions.addView(SheetKit.row(c, "history", c.getString(R.string.versions_row), false,
+                    SheetKit.Trail.NONE, v -> { d.dismiss(); EarlierVersionsSheet.show(c, it, l::onDone); }).view);
         }
         if (LibraryActions.canTrash(it)) {
             final boolean[] armed = {false};

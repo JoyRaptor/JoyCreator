@@ -423,7 +423,7 @@
         </HorizontalScrollView>
 
         <!-- ── NEW ────────────────────────────────────────────────────
-             Four sheared chips filled with their room's gradient, glyph punched out in pure
+             Six sheared chips (DR2-c added Drawing and Music viz) filled with their room's gradient, glyph punched out in pure
              black. Built in code — see addNewChip — because the shear is a custom path and
              not something a shape drawable can describe.
 

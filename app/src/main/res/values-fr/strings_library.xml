@@ -133,7 +133,9 @@
     <string name="library_restoring">Récupération du projet depuis ton dossier…</string>
     <string name="library_restore_failed">Impossible de récupérer le projet depuis ton dossier.</string>
     <string name="library_sort_cycle_newest">Trié du plus récent au plus ancien. Touche pour trier par nom, de A à Z.</string>
-    <string name="library_sort_cycle_name">Trié par nom, de A à Z. Touche pour trier du plus récent au plus ancien.</string>
+    <string name="library_sort_cycle_name">Trié par nom, de A à Z. Touche pour trier du plus lourd au plus léger.</string>
+    <string name="library_sort_cycle_size">Du plus lourd au plus léger, pour libérer de la place. Touche pour trier du plus ancien au plus récent.</string>
+    <string name="library_sort_cycle_oldest">Trié du plus ancien au plus récent. Touche pour trier du plus récent au plus ancien.</string>
     <string name="library_view_cycle_grid">Affichage en grille. Touche pour la liste.</string>
     <string name="library_view_cycle_list">Affichage en liste. Touche pour la grille.</string>
     <string name="library_select_start">En choisir plusieurs</string>

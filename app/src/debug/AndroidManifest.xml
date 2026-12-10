@@ -66,6 +66,14 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- VL-c / review V4: a TEST sprite at own speed 1.5x and 0.7x, per beat and per kick, through Studio's real
+             preview call (random seeks) and export call (frame by frame); frames read back and compared, plus a
+             planted old-clock control that must mismatch; results: adb logcat -s V4Bench -->
+        <activity
+            android:name="com.fadcam.vislab.studio.SpriteSpeedBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- W1-P057 / W1-P063 device checks (tools/phone-queue/entries/spritelab-*.ps1): a TEST sprite project, SpriteLab
              opened on it in this bench's own task; clip previews' places, or reload after a Joybot job with the edit kept;
              adb shell am start -\-activity-multiple-task -n com.fadcam.beta/com.fadcam.ui.faditor.sprite.SpriteLabBenchActivity

@@ -18,13 +18,13 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 722 points**
+**Total open: 720 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 59 |
 | JoyBrush | 181 |
-| VisLab | 14 |
+| VisLab | 12 |
 | TextLab | 22 |
 | Avatar/puppets/SpriteLab | 52 |
 | Joybot | 59 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 54 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 133 |
-| **Total** | **722** |
+| **Total** | **720** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 637.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 635.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -148,12 +148,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1r | JoyBrush document board: Lock (locked scrolls, unlocked moves/resizes) and Collapse to a small icon a tap reopens (owner addition 12-10) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | JB-POPBACK | Back with a JoyBrush menu or panel open on Android 13+ ended JoyBrush (could lose an unsaved drawing): fixed 12-10 (BackWatch, PopoversBackTest fails first); left: tablet check, queue 95 | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 
-## VisLab (14)
+## VisLab (12)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | VL-a | Owner tries R1-R16 and signs off | 3 | [VisLab roadmap](VISLAB_ROADMAP.md) | owner |
-| VL-c | V3 / V4 speed and V1 forced timeout on the phone with the merged build | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09: V1 forced timeout re-proved on the Note 9 with the merged build, queue 76: the export failed honestly, no crash; V3/V4 left) | worker |
 | VL-d | Phone checks of the 12-04 builds: a look's own key knobs, performing avatars in a look | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09: key knobs seen on the emulator, run 48458609396: Studio's visualiser on Sound City shows This look's own Density/Swell/Height/Flow, and a drag moves Density 100% -> 188%; left: the look reacting on a real GPU, and performing avatars in a look) | worker |
 | VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) 12-10 R1 scripted entry (queue 1001, Note 9): stopped at its precondition, Android asks 'Start now' before a screen recording (PROJECT_MEDIA not allowed) and the queue never taps it; R1 needs the owner to tap Start now, or his call to allow capture without asking. R2 stays owed to a real finger (adb input bypasses obscured-touch filtering). | worker |
 | VL-g | R16 backdrop repeat seam check; Joybot bloom check on Wi-Fi | 1 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09: R16 backdrop seen with no seam on the phone emulator; the art repeats down the screen with no cut; left: Joybot bloom on Wi-Fi) | worker |
@@ -642,5 +641,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 HOV-b: red hover gate fixed; 49 unnamed icon-glyph buttons named (drawing toolbar, webcam, panels) and the check now catches them; overlay windows and pop-ups watched: -2
 - 2026-12-10 ICON-a: search palette rooms/actions and Library room kinds wear the ICON-1 art (emulator seen): -2
 - 2026-12-10 AUD-1b split: pan, channel chips and pan keys for video/PiP sound built (model, save/load, export pieces/repeats/PiP, film + PiP preview, Sound tab; also fixed that tab's undo, which restored the edit it undid): 3 -> 1 (Note 9 listen); clean-up copies for video/PiP sound are the new AUD-1c +2. Proof: ClipPanTest 13/13 (7 FAIL on joy-creator), SoundDrawerTest 44/44, cloud Studio 346/0 (run 48647505222): 0
+- 2026-12-10 VL-c V3 and V4 on the Note 9: one video at 1x and 2x settles on 3 decoders in 300 frames (old reader 58 rebuilds in 60, queue 78r2); a sprite at 1.5x/0.7x/per beat/per kick shows the export's frame after 80 seeks, 0 mismatches, planted old clock 57-74 (queue 79); V1 was re-proved 12-09: -2
 - 2026-12-10 FR1-lens Capture lens row asked by the owner (shared with Remote): +2
 - 2026-12-10 FR1-lens2 physical-lens opening in the recorder engine (Remote rebuild follow-up): +3

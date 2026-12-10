@@ -1,6 +1,6 @@
 # Studio sound drawer: one place for a clip's sound (design spec, 2026-12-09)
 
-Status: **design, waiting on the owner's picks** (options page: `.claude/artifacts/UI-Audio-drawer-options.html`,
+Status: **picked 12-10: "A1 B1 C1 D3 E1 F1 G1"** (plus an empty Effects tab shows the picker); build tracked on [AUD-1](../jobs/AUD-1_sound_drawer.md). Was: design, waiting on the owner's picks (options page: `.claude/artifacts/UI-Audio-drawer-options.html`,
 published by the orchestrator). No app code changes with this spec. The audio worker
 (stu4-phonecheck) keeps building the engine (`claude/audio-fx-cards`) and holds drawer UI until he picks.
 

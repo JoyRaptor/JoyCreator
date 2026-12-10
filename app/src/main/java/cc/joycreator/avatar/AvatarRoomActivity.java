@@ -3484,7 +3484,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void toggleRecord() {
         if (inputs.recorder.recording()) endRecord();
-        else {
+        else if (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.hand() == null) {
+            // AVA-f: in a scene nobody is in hand until a character has come in; a pass started then was dropped
+            // when the hand arrived mid-pass, without a word. Say so and record nothing yet.
+            JoyToast.makeText(this, R.string.avatar_scene_record_wait, Toast.LENGTH_SHORT).show();
+        } else {
             inputs.recorder.stop();
             Take had = inputs.recorder.take();
             passFresh = had == null || had.n == 0;

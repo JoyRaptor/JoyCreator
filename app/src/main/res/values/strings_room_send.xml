@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FX1-c (owner's picks 12-10): VisLab's and TextLab's Send to Studio. -->
+<resources>
+    <string name="room_send_new_project">New project</string>
+    <string name="room_send_untitled">Untitled</string>
+    <string name="room_send_ask_joybot">Which project should I take it to?</string>
+    <string name="room_send_ask_plain">Send to Studio</string>
+    <string name="room_send_failed">Couldn\'t send it to Studio. Nothing was changed.</string>
+    <string name="room_send_button">Send to Studio</string>
+    <string name="room_send_vislab_tip">Send to Studio: this look as a visualiser on a project\'s music (Joybot asks which)</string>
+    <string name="room_send_textlab_tip">Send to Studio: these words as a title at a project\'s playhead (Joybot asks which)</string>
+    <string name="room_send_use_in_studio">Use in Studio</string>
+    <string name="room_send_use_in_studio_tip">Put this look into a Studio project as a visualiser on its music</string>
+    <string name="room_send_demo_song">VisLab demo song</string>
+    <string name="room_send_your_song">Your song</string>
+</resources>

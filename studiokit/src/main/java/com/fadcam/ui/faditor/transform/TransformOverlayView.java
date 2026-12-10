@@ -1501,6 +1501,17 @@ public class TransformOverlayView extends View {
     }
 
     public void setBendAvailable(boolean on) {
+        setBendAvailable(on, null);
+    }
+
+    /**
+     * Why the Bend slot is off, said on the chip when the grey slot is tapped (P010: "Bend is off
+     * while a colour key is on"), or null to stay quietly grey as before. Cleared by every call.
+     */
+    @Nullable private String bendOffReason;
+
+    public void setBendAvailable(boolean on, @Nullable String offReason) {
+        bendOffReason = on ? null : offReason;
         ringBendEnabled = on;
         if (!on) {
             bendMode = false;
@@ -1749,7 +1760,21 @@ public class TransformOverlayView extends View {
                     // SPEC H — the bend slot toggles the net OVER the top; structural handles
                     // keep working underneath. Inert (grey) until the lane lands — and inert
                     // LOUDLY, by staying grey rather than silently doing nothing.
-                    if (!ringBendEnabled) return true;
+                    if (!ringBendEnabled) {
+                        if (bendOffReason != null) {
+                            // Held long enough to read, then the chip's own fade.
+                            final String said = bendOffReason;
+                            setHud(said, x, y);
+                            invalidate();
+                            postDelayed(() -> {
+                                if (said.equals(hudText) && hudEndedAtMs == 0L) {
+                                    hudEndedAtMs = SystemClock.uptimeMillis();
+                                    invalidate();
+                                }
+                            }, 2000L);
+                        }
+                        return true;
+                    }
                     Host hh = host;
                     if (hh != null && hh.supportsBend()) {
                         bendMode = !bendMode;

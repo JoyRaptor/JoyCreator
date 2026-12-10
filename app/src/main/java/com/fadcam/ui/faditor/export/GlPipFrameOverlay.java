@@ -74,6 +74,14 @@ final class GlPipFrameOverlay {
     @androidx.annotation.Nullable private MeshStampGl meshStamp;
     private boolean meshDegraded;
     private boolean lastTextureYUp;
+    /** False for a clip read only as another clip's track matte: the preview's matte is unbent. */
+    private boolean bendAllowed = true;
+
+    /** Draw this clip flat even if it holds a bend (it is serving as a track matte). */
+    GlPipFrameOverlay withoutBend() {
+        bendAllowed = false;
+        return this;
+    }
 
     GlPipFrameOverlay(@NonNull Context context, @NonNull Clip clip, long editorTimeOffsetMs,
                       long pieceStartMs, long motionPieceDurationMs) {
@@ -165,8 +173,9 @@ final class GlPipFrameOverlay {
      * of the decoder by {@link OesFrameCopy}, the preview's copy. Returns the stamp or 0.
      */
     private int drawBent(long timelineMs, float opacity) {
+        if (!bendAllowed || meshDegraded) return 0;
         com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec = PipBend.frameSpec(clip);
-        if (spec == null || meshDegraded) return 0;
+        if (spec == null) return 0;
         int srcW = surfaceReader.getDisplayWidth();
         int srcH = surfaceReader.getDisplayHeight();
         if (srcW <= 0 || srcH <= 0) return 0;

@@ -271,6 +271,180 @@ public final class PipBendGlTest {
         assertEquals("compiled without a GL error", GLES20.GL_NO_ERROR, GLES20.glGetError());
     }
 
+    /**
+     * A MASKED bent PiP, through the export's own bent composite ({@code fragmentSource} and
+     * {@link MeshMaskUniforms}), against the masked picture stamp: the bent picture with the
+     * mask's hole cut by hand in frame space, which is what the preview's Pip composite draws.
+     * The hole is the frame's TOP-LEFT quadrant (authored Y-down), so a mask that sat flipped
+     * would fail as surely as one ignored.
+     *
+     * <p>First-fail: the same composite with the mask switched off (the fault this closes: the
+     * export used to keep a masked PiP on its flat Canvas path) must be caught.</p>
+     */
+    @Test public void aMaskedBentFrameMatchesTheMaskedPictureStamp() throws Exception {
+        Clip clip = new Clip(Uri.parse("file:///nowhere/pip.mp4"), 4_000L);
+        clip.setLayerId("pip-lane");
+        clip.setMesh(bend(0.18f, 0.12f));
+        com.fadcam.ui.faditor.model.CompositingSpec cs =
+                new com.fadcam.ui.faditor.model.CompositingSpec();
+        com.fadcam.ui.faditor.model.CompositingSpec.MaskShape m = cs.addShape();
+        m.cx = 0.25f; m.cy = 0.25f; m.w = 0.5f; m.h = 0.5f;
+        m.corner = 0f; m.rotationDeg = 0f; m.feather = 0f;
+        m.mode = com.fadcam.ui.faditor.model.CompositingSpec.MODE_ADD;
+        clip.setCompositing(cs);
+        assertTrue("a masked video PiP still bends", PipBend.bends(clip));
+
+        OesFrameCopy copy = new OesFrameCopy();
+        MeshStampGl videoStamp = new MeshStampGl();
+        MeshStampGl pictureStamp = new MeshStampGl();
+        GlProgram program = new GlProgram(BlendModeGlEffect.vertexSource(),
+                BlendModeGlEffect.fragmentSource(clip));
+        int[] tex = new int[2];
+        GLES20.glGenTextures(2, tex, 0);
+        int black = tex[0], out = tex[1];
+        try {
+            pictureStamp.configure(W, H);
+            int[] pic = read(pictureStamp.renderToStamp(picture, clip.getMesh().copy(), 0L, CX, CY,
+                    WN, HN, 0f, 0f, false, ROT, 1f, 1f, 0f, 0f, 1f, 1f, null, 1f, 1f), "picture");
+            int[] size = OesFrameCopy.sizeFor(WN, HN, W, H);
+            int frameTex = copy.copy(oesTex, texMatrix, size[0], size[1]);
+            assertNotEquals("the frame copy ran", 0, frameTex);
+            videoStamp.configure(W, H);
+            int stampTex = videoStamp.renderTextureToStamp(frameTex, clip.getMesh().copy(), 0L,
+                    CX, CY, WN, HN, ROT, 1f, 1f, 1f);
+            assertNotEquals("the video stamp ran", 0, stampTex);
+            solid(black, 0xFF000000);
+            solid(out, 0);
+
+            // Expected: the bent picture, with the hole (top-left quadrant) back to the black base.
+            // Readback rows are bottom-up, so the top of the frame is rows >= H/2.
+            int[] expected = pic.clone();
+            int hole = 0;
+            for (int y = 0; y < H; y++) {
+                for (int x = 0; x < W; x++) {
+                    int i = (y * W + x) * 4;
+                    if (x < W / 2 && y >= H / 2) {
+                        if (pic[i + 3] > 128) hole++;
+                        expected[i] = 0; expected[i + 1] = 0; expected[i + 2] = 0;
+                    }
+                    expected[i + 3] = 255;
+                }
+            }
+            assertTrue("the hole cuts into the PiP (" + hole + " px)", hole > 500);
+
+            int area = covered(pic);
+            int[] masked = composite(program, clip, black, stampTex, out, true);
+            int off = countDiffAwayFromEdges(masked, expected, 64);
+            Log.i(TAG, "masked bent composite vs masked picture stamp: " + off
+                    + " px differ; hole " + hole + " of " + area + " px");
+            // The same allowance as the unmasked match (video vs picture resampling at the edges).
+            assertTrue("the masked bent export matches the masked picture: " + off
+                    + " pixels differ by more than 64", off <= area / 20);
+            assertTrue("the allowance is far below what a missing mask costs",
+                    area / 20 < hole / 2);
+
+            // FIRST-FAIL: the mask ignored is caught.
+            int[] unmasked = composite(program, clip, black, stampTex, out, false);
+            int caught = countDiffAwayFromEdges(unmasked, expected, 64);
+            Log.i(TAG, "planted mask-ignored composite differs at " + caught + " px");
+            assertTrue("the comparison catches a mask that is ignored (" + caught + " px)",
+                    caught > hole / 2);
+        } finally {
+            program.delete();
+            GLES20.glDeleteTextures(2, tex, 0);
+            copy.release();
+            videoStamp.release();
+            pictureStamp.release();
+        }
+    }
+
+    /** The bent composite as BlendModeGlEffect.drawFrame runs it for a stamp frame. */
+    private int[] composite(GlProgram program, Clip clip, int base, int stampTex, int out,
+                            boolean maskOn) throws Exception {
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, readFbo);
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0,
+                GLES20.GL_TEXTURE_2D, out, 0);
+        GLES20.glViewport(0, 0, W, H);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        program.use();
+        program.setBufferAttribute("aFramePosition",
+                androidx.media3.common.util.GlUtil.getNormalizedCoordinateBounds(), 4);
+        program.setSamplerTexIdUniform("uVideoTexSampler0", base, 0);
+        program.setSamplerTexIdUniform("uOverlayTexSampler0", stampTex, 1);
+        program.setSamplerTexIdUniform("uMatteTexSampler0", stampTex, 2);
+        program.setFloatUniform("uOverlayYUp", 1f);
+        program.setFloatUniform("uBlendMode",
+                com.fadcam.ui.faditor.model.BlendModes.modeCode(clip.getOverlayBlendMode()));
+        program.setFloatsUniform("uKeyColor",
+                com.fadcam.ui.faditor.model.ChromaKey.packColor(clip.getCompositing()));
+        program.setFloatsUniform("uKeyParams",
+                com.fadcam.ui.faditor.model.ChromaKey.packParams(clip.getCompositing()));
+        program.setFloatUniform("uMatteOn", 0f);
+        MeshMaskUniforms.setScalars(program, maskOn, clip.getCompositing(), W, H);
+        program.bindAttributesAndUniforms();
+        if (maskOn) {
+            MeshMaskUniforms.uploadArrays(program, clip.getCompositing(), W, H,
+                    MeshMaskUniforms.shapesFor(clip.getCompositing()));
+        }
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        assertEquals("no GL error compositing", GLES20.GL_NO_ERROR, GLES20.glGetError());
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        return read(out, maskOn ? "masked composite" : "unmasked composite");
+    }
+
+    /** A W x H texture of one colour (ARGB). */
+    private static void solid(int tex, int argb) {
+        Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        b.eraseColor(argb);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0);
+        b.recycle();
+    }
+
+    /** RGB differences over {@code over}, skipping a 2 px band along the mask's edges. */
+    private static int countDiffAwayFromEdges(int[] a, int[] b, int over) {
+        int n = 0;
+        for (int y = 0; y < H; y++) {
+            if (Math.abs(y - H / 2) <= 2) continue;
+            for (int x = 0; x < W; x++) {
+                if (Math.abs(x - W / 2) <= 2) continue;
+                int i = (y * W + x) * 4;
+                int d = 0;
+                for (int k = 0; k < 3; k++) d = Math.max(d, Math.abs(a[i + k] - b[i + k]));
+                if (d > over) n++;
+            }
+        }
+        return n;
+    }
+
+    @Test public void aKeyedOrMattedPipDrawsUnbentOnBothSides() {
+        Clip clip = new Clip(Uri.parse("file:///nowhere/pip.mp4"), 4_000L);
+        clip.setLayerId("pip-lane");
+        clip.setMesh(bend(0.1f, 0.05f));
+        assertTrue("bent without a key", PipBend.bends(clip));
+        com.fadcam.ui.faditor.model.CompositingSpec cs =
+                new com.fadcam.ui.faditor.model.CompositingSpec();
+        cs.keyEnabled = true;
+        clip.setCompositing(cs);
+        assertEquals(PipBend.Off.KEY, PipBend.offReason(clip));
+        assertFalse("a keyed PiP does not bend", PipBend.bends(clip));
+        assertEquals("nor does any renderer see a bend", null, PipBend.frameSpec(clip));
+        assertFalse("its export composite is the unbent one",
+                BlendModeGlEffect.fragmentSource(clip).contains("uOverlayYUp"));
+        cs.keyEnabled = false;
+        cs.mattePeerId = "matte-source";
+        clip.setCompositing(cs);
+        assertEquals(PipBend.Off.MATTE, PipBend.offReason(clip));
+        assertFalse("a matted PiP does not bend", PipBend.bends(clip));
+        cs.mattePeerId = null;
+        clip.setCompositing(cs);
+        assertTrue("the stored bend comes back when both are off", PipBend.bends(clip));
+    }
+
     @Test public void previewAndExportPlaceTheBentPipAlike() {
         Clip clip = new Clip(Uri.parse("file:///nowhere/pip.mp4"), 4_000L);
         clip.setLayerId("pip-lane");

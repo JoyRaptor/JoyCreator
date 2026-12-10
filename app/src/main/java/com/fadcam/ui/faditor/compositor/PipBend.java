@@ -23,9 +23,31 @@ public final class PipBend {
 
     private PipBend() { }
 
-    /** Can the bend tool be offered on this clip? Video PiP clips only. */
-    public static boolean canBend(@Nullable Clip clip) {
+    /** Is this a clip the bend belongs to at all? Video PiP clips only. */
+    public static boolean isVideoPip(@Nullable Clip clip) {
         return clip != null && clip.isOverlayClip() && !clip.isImageClip();
+    }
+
+    /** Why a video PiP cannot bend right now; {@link #NONE} when it can. */
+    public enum Off { NONE, KEY, MATTE }
+
+    /**
+     * A KEYED PiP keeps its own preview tier ({@code ChromaKeyTextureView}), a rectangle, and a
+     * track-matte recipient's preview composite carries no matte once stamped. Rather than let
+     * the preview and the export disagree, a bend is OFF on both while a key or a matte is on:
+     * the bend stays stored and comes back when the key or matte goes.
+     */
+    @NonNull
+    public static Off offReason(@NonNull Clip clip) {
+        com.fadcam.ui.faditor.model.CompositingSpec cs = clip.getCompositing();
+        if (com.fadcam.ui.faditor.model.ChromaKey.isActive(cs)) return Off.KEY;
+        if (cs != null && cs.mattePeerId != null) return Off.MATTE;
+        return Off.NONE;
+    }
+
+    /** Can the bend tool be used on this clip now? A video PiP with no key and no matte. */
+    public static boolean canBend(@Nullable Clip clip) {
+        return isVideoPip(clip) && offReason(clip) == Off.NONE;
     }
 
     /** Is this clip drawn bent? The gate every renderer checks before any GL object exists. */

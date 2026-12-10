@@ -30515,7 +30515,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
         v.setAffineOnly(true);
         // SPEC H said PiP stays bend-free; P010 opens the bend for video PiPs (affine stays).
         boolean pipBends = com.fadcam.ui.faditor.compositor.PipBend.canBend(clip);
-        v.setBendAvailable(pipBends);
+        // A keyed or matted PiP draws unbent on BOTH sides (PipBend.offReason); the grey slot
+        // says why when tapped instead of silently disagreeing.
+        com.fadcam.ui.faditor.compositor.PipBend.Off off =
+                com.fadcam.ui.faditor.compositor.PipBend.isVideoPip(clip)
+                        ? com.fadcam.ui.faditor.compositor.PipBend.offReason(clip)
+                        : com.fadcam.ui.faditor.compositor.PipBend.Off.NONE;
+        v.setBendAvailable(pipBends,
+                off == com.fadcam.ui.faditor.compositor.PipBend.Off.KEY
+                        ? getString(R.string.pip_bend_off_key)
+                        : off == com.fadcam.ui.faditor.compositor.PipBend.Off.MATTE
+                                ? getString(R.string.pip_bend_off_matte) : null);
         v.setBendVisible(pipBends && clip.hasMesh());
         v.setOnDoubleTap(() -> doubleTapDrawer("pip:" + clip.getId(),
                 () -> showObjectMenuSheetForPipClip(clip)));   // the full drawer

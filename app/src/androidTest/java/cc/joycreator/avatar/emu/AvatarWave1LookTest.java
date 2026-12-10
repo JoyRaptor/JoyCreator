@@ -201,13 +201,23 @@ public class AvatarWave1LookTest {
             if (jumpChip != null) {
                 Emu.sleep(800);
                 Bitmap before = Emu.screen();
+                // Stick.run("jump"): the body is pulled up for 230 ms, let go, and falls by itself, so the height comes and goes
+                // within about a second: sample the whole of it and keep the frame furthest from standing
+                long t0 = android.os.SystemClock.uptimeMillis();
                 Emu.tap(jumpChip);
-                Emu.sleep(300);
-                Bitmap mid = Emu.screen();
-                Emu.save(mid, new File(out, "06-jump-mid.png"));
-                double d = stageDiff(a, before, mid);
-                check(moved(d, idle), String.format(Locale.ROOT, "Jump: the character leaves the ground (%.4f of the stage changed, idle %.4f)", d, idle));
-                Emu.sleep(2000);
+                Bitmap best = null;
+                double d = -1;
+                long bestAt = 0;
+                for (int k = 1; k <= 12; k++) {
+                    long due = t0 + k * 100L, now = android.os.SystemClock.uptimeMillis();
+                    if (due > now) Emu.sleep(due - now);
+                    Bitmap f = Emu.screen();
+                    double fd = stageDiff(a, before, f);
+                    if (fd > d) { d = fd; best = f; bestAt = android.os.SystemClock.uptimeMillis() - t0; }
+                }
+                if (best != null) Emu.save(best, new File(out, "06-jump-mid.png"));
+                check(moved(d, idle), String.format(Locale.ROOT, "Jump: the character leaves the ground (%.4f of the stage changed at its highest change, %d ms after the tap; idle %.4f)", d, bestAt, idle));
+                Emu.sleep(1500);
             }
             if (laughChip != null) {
                 String moodBefore = in.moodName();
@@ -300,10 +310,7 @@ public class AvatarWave1LookTest {
             Emu.sleep(2500);
 
             // pick the swinging pin from the chips, then drop a key at 0 and at 1 s with the diamond
-            View chip = find(a, PIN_B);
-            assertNotNull("the Puppet tab shows the pin chips (" + PIN_B + ")", chip);
-            tapInSightView(chip);
-            Emu.sleep(1500);
+            check(selectPin(a, PIN_B, 1), "the " + PIN_B + " chip picks the moving pin (" + field(a, "puppetSelectedPin") + ")");
             String diamondWords = a.getString(R.string.desc_keyframe_toggle);
             View diamond = findDesc(a, diamondWords);
             assertNotNull("the picked pin's row has the key diamond", diamond);
@@ -311,12 +318,18 @@ public class AvatarWave1LookTest {
             Emu.sleep(1200);
             onMain(() -> call(a, "seekMarkerPosition", new Class<?>[] {long.class}, 1000L));
             Emu.sleep(1200);
+            selectPin(a, PIN_B, 1);                                      // (still the moving pin)
             diamond = findDesc(a, diamondWords);
             if (diamond != null) tapInSightView(diamond);
             Emu.sleep(1200);
             MeshWarpSpec spec = pic[0].getMesh();
             long[] keys = PuppetKeys.keyTimes(spec, 1);
-            check(spec != null && keys.length >= 2, "the diamond drops keys on the pin at 0 and 1 s (" + keys.length + " keys)");
+            boolean at0 = false, at1 = false;
+            for (long k : keys) {
+                if (Math.abs(k) <= PuppetKeys.TIME_TOLERANCE_MS) at0 = true;
+                if (Math.abs(k - 1000) <= PuppetKeys.TIME_TOLERANCE_MS) at1 = true;
+            }
+            check(spec != null && at0 && at1, "the diamond drops keys on " + PIN_B + " at 0 and 1 s (" + java.util.Arrays.toString(keys) + ")");
             // the pin moved at the second key: the write a drag of the pin makes there (a key that holds still is not an animation, and
             // the drawer shows the ease row only for a pin that moves)
             if (spec != null && spec.track() != null) {
@@ -330,7 +343,10 @@ public class AvatarWave1LookTest {
             Emu.sleep(1000);
             onMain(() -> call(a, "showImageOverlayDrawer", new Class<?>[] {TextOverlayItem.class}, pic[0]));   // its rows drawn again
             Emu.sleep(2000);
+            // reopening the drawer forgets the picked pin (showImageOverlayDrawer sets puppetSelectedPin = -1): pick the moving one again
+            check(selectPin(a, PIN_B, 1), "after the drawer reopens, " + PIN_B + " is picked again (" + field(a, "puppetSelectedPin") + ")");
             spec = pic[0].getMesh();
+            check(PuppetKeys.displayKeyCount(spec, 1) >= 2, PIN_B + " moves between its keys, so it is an animation (" + PuppetKeys.displayKeyCount(spec, 1) + " keys shown)");
             String auto = PuppetKeys.easingAt(spec, 0);
             check(auto != null && !PuppetKeys.easingOverriddenAt(spec, 0), "the key at 0 eases automatically (" + auto + ")");
             View pill = findStarts(a, a.getString(R.string.puppet_ease_automatic_named, ""));
@@ -513,6 +529,32 @@ public class AvatarWave1LookTest {
         if (v.isShown() && v.getContentDescription() != null && hover.contentEquals(v.getContentDescription())) return v;
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
             View r = findDesc(((ViewGroup) v).getChildAt(i), hover);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    /**
+     * Picks the puppet pin named {@code name} (index {@code index}) by a tap on its chip in the Puppet tab, unless it is picked already;
+     * a second tap if the first did not take. True when Studio's picked pin is that one.
+     */
+    private static boolean selectPin(FaditorEditorActivity a, String name, int index) throws Exception {
+        for (int tries = 0; tries < 2; tries++) {
+            if ((Integer) field(a, "puppetSelectedPin") == index) return true;
+            View[] hit = new View[1];
+            Emu.ins().runOnMainSync(() -> hit[0] = findChip(a.getWindow().getDecorView(), name));
+            assertNotNull("the Puppet tab shows the pin chip " + name, hit[0]);
+            tapInSightView(hit[0]);
+            Emu.sleep(1500);
+        }
+        return (Integer) field(a, "puppetSelectedPin") == index;
+    }
+
+    /** A chip's words: a TextView saying exactly {@code txt} that is not the picked pin's name box (an EditText). */
+    private static View findChip(View v, String txt) {
+        if (v instanceof TextView && !(v instanceof android.widget.EditText) && v.isShown() && txt.equals(((TextView) v).getText().toString())) return v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+            View r = findChip(((ViewGroup) v).getChildAt(i), txt);
             if (r != null) return r;
         }
         return null;

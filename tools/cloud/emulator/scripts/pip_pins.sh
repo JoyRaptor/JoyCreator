@@ -85,7 +85,8 @@ last_shot() { ls "$OUT"/*_"$1".png 2>/dev/null | tail -1; }
 BOX=$(python3 -c "$PNG_LIB
 w, h, bpp, A = load(sys.argv[1])
 xs = []; ys = []
-for y in range(300, min(h, 1900), 4):
+# the preview only: the timeline below it has a bright green PiP bar that would stretch the box
+for y in range(150, int(h * 0.70), 4):
     for x in range(0, w, 4):
         i = (y * w + x) * bpp
         if max(A[i], A[i+1], A[i+2]) > 70 and (max(A[i], A[i+1], A[i+2]) - min(A[i], A[i+1], A[i+2])) > 40:
@@ -105,25 +106,62 @@ LX=$((X0 + W * 18 / 100)); MX=$CX; RX=$((X0 + W * 80 / 100))
 MY=$((Y0 + H * 85 / 100))
 
 # ── the PiP's drawer, Puppet tab ─────────────────────────────────────────────────────────────
-hold "$CX" "$CY" 1100; settle 3
-dump pip_held
-on=0
-if tap_text "=Puppet" >/dev/null 2>&1; then settle 2; dump; has "Pin tool" && on=1; fi
-if [ "$on" = 0 ]; then
-    # the tab strip is drawn (no text node): the person icon is the LAST tab; try along the strip
-    for x in 718 1000 940 880 820 760 660 600; do
-        tap "$x" 39; settle 2; dump
-        if has "Pin tool"; then on=1; echo "Puppet tab at x=$x"; break; fi
-    done
-fi
-if [ "$on" = 0 ]; then
-    # maybe the hold only selected it: double-tap opens the full drawer
+# The PiP's item on the timeline: the green bar on the overlay track, above the main clip.
+TL=$(python3 -c "$PNG_LIB
+w, h, bpp, A = load(sys.argv[1])
+xs = []; ys = []
+for y in range(int(h * 0.78), int(h * 0.92), 3):
+    for x in range(0, w, 3):
+        i = (y * w + x) * bpp
+        r, g, b = A[i], A[i+1], A[i+2]
+        if g > 140 and g - r > 60 and b < 200 and abs(g - b) > 20:
+            xs.append(x); ys.append(y)
+if len(xs) < 100: print(''); sys.exit()
+xs.sort(); ys.sort()
+print(xs[len(xs) * 3 // 5], ys[len(ys) // 2])
+" "$(last_shot pip_open)")
+[ -n "$TL" ] || TL="800 1893"
+set -- $TL; TX=$1; TY=$2
+echo "PiP timeline item at $TX,$TY"
+
+# drawer_open: the PiP's drawer is up when its tab row (labelled pills) is in the dump
+drawer_open() { dump; has "=Puppet" || has "=Mask" || has "=Blend"; }
+on_puppet() { dump; has "Pin tool"; }
+opened=0
+# 1. long-press the timeline item (opens the PiP's drawer); 2. double-tap the PiP in the preview;
+# 3. tap the timeline item to select it, then double-tap it.
+hold "$TX" "$TY" 1100; settle 3
+if drawer_open; then opened=1; echo "drawer opened by holding the timeline item"; fi
+if [ "$opened" = 0 ]; then
     adb shell "input tap $CX $CY; input tap $CX $CY"; settle 3
-    for x in 718 1000 940 880 820 760 660 600; do
-        tap "$x" 39; settle 2; dump
-        if has "Pin tool"; then on=1; echo "Puppet tab at x=$x (after double tap)"; break; fi
-    done
+    if drawer_open; then opened=1; echo "drawer opened by double-tapping the PiP"; fi
 fi
+if [ "$opened" = 0 ]; then
+    tap "$TX" "$TY"; settle 2
+    adb shell "input tap $TX $TY; input tap $TX $TY"; settle 3
+    if drawer_open; then opened=1; echo "drawer opened by double-tapping the timeline item"; fi
+fi
+dump pip_drawer
+shot pip_drawer
+result "the video PiP's drawer opens" "$opened"
+[ "$opened" = 1 ] || finish
+
+# the Puppet tab: a labelled pill, the last one; scroll the tab row left until it shows
+on=0
+for i in 1 2 3 4; do
+    if tap_text "=Puppet" >/dev/null 2>&1; then settle 2; on_puppet && { on=1; break; }; fi
+    ROW=$(python3 - /tmp/ui.xml <<'PY'
+import re, sys
+s = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+for d in ("Mask", "Blend", "Move", "Effects", "Puppet"):
+    m = re.search(r'content-desc="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % d, s)
+    if m:
+        print((int(m.group(2)) + int(m.group(4))) // 2); break
+PY
+)
+    [ -n "$ROW" ] || break
+    swipe 900 "$ROW" 200 "$ROW" 400; settle 1
+done
 shot puppet_tab
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60
 result "the video PiP's drawer has the Puppet tab with the pin tools" "$on"

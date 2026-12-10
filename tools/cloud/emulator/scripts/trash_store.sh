@@ -64,7 +64,8 @@ tap_text "Restore" >/dev/null 2>&1 || tap_text "restore" >/dev/null 2>&1 || say 
 settle 3; shot restore_sheet; texts restore_sheet 40 > "$OUT/restore_sheet.txt"
 tap_text "Downloads Folder" >/dev/null 2>&1 || say "LOOK no Downloads Folder row"
 settle 6; shot after_restore
-GOT=$(adb shell cat "/sdcard/Download/Joy Creator/old_rec.mp4" 2>/dev/null | tr -d '\r')
+say "Downloads now: $(adb shell "ls -R '/sdcard/Download'" 2>/dev/null | tr -d '\r' | tr '\n' ' ' | head -c 300)"
+GOT=$(adb shell "cat '/sdcard/Download/Joy Creator/old_rec.mp4'" 2>/dev/null | tr -d '\r')   # quoted twice: adb shell splits on the space
 if [ "$GOT" = "OLDTRASHBYTES" ]; then say "PASS old_rec.mp4 restored to Downloads/Joy Creator with its bytes"; else say "FAIL restored file missing or changed: '$GOT'"; fi
 L=$(asapp cat files/trash_metadata.json | tr -d '\r')
 case "$L" in *old_rec*) say "FAIL old_rec row still in the list after restore";; *) say "PASS old_rec row gone after restore";; esac

@@ -225,7 +225,13 @@ public final class DocEditActivity extends AppCompatActivity {
         it.folderPath = rel;
         JoyFolderHome.io().execute(() -> {   // the folder opens off the main thread
             com.fadcam.joyfolder.android.SafJoyFs fs = JoyFolderHome.fsOf(JoyFolderHome.open(this));
-            android.net.Uri u = fs == null ? null : fs.documentUri(rel);
+            android.net.Uri found = null;
+            try {
+                found = fs == null ? null : fs.documentUri(rel);
+            } catch (java.io.IOException e) {
+                FLog.w("DocEdit", "no link for " + rel, e);
+            }
+            final android.net.Uri u = found;
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (u == null) { JoyToast.error(this, R.string.library_file_gone, Toast.LENGTH_LONG).show(); return; }

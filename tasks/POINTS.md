@@ -37,7 +37,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | **Total** | **687** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 614.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 608.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -172,7 +172,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
 | AVA-b | Phone check of the 14 built-not-phone-tried parity rows (lids, mouth, angles, shapes, round, map, stances, pins, hold, onion, body angles, show-off, menu) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-d | Phone look at Add another angle by picture on the body card (built 12-10, BodyViewsTest; chips and picker not seen on a screen) | 2 | [Avatar PARITY](avatar/PARITY.md) | worker |
-| AVA-e | Path tabs with the chair in a scene | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
+| AVA-e | Path tabs with the chair in a scene: built 12-10 (scene tab + the thing taken, tap backs out; emulator only), phone look owed; the character's parts after it (Meadow > Topps > Head) need a dive into a character in a scene, not built | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-f | Several characters / shots: steady the flaky `AvatarSceneTakeTest` | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-g | X6 audit: smaller items still open | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-h | Video with a key colour, phone run | 2 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
@@ -329,7 +329,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (123)
+## Wave 1 (124)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -369,7 +369,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P030 | JoyBrush: S Pen side button does brush tricks. Press the pen's button to switch a knife between laying and scraping, or load a new colour pair. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 | built, cloud-green, pen check owed (12-09, Pen group in Joybot's menu; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P032 | JoyBrush: Quick sketch from the lock screen. Start a quick sketch straight from the lock screen with the pen. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 | built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |
-| W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. (12-09/10: Light wash, Wet paper, Old oil, Wet bristles, Charcoal pencil and thin, Palette roller, Unibrush Pen, Nib, Flat and Sketchy landed; ~13 names left) | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
+| W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. (12-09/10: 22 brushes landed in three batches; left: dry textured creases, adjust dodge, Shapes square, Elemental webs, chrome-style sketching, which need stamp or connected-line work, not the paint engine) | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
 | W1-P034-35 | JoyBrush: screen controls for two engine options landed 12-10: oil picks up colour underneath (on by default, needs an off switch in brush settings) and keeps its water (a switch per watercolour brush and the resting water gauge; `JbCanvasView.mediaKeepsWater`/`mediaRestingWater`/`mediaRefillWater`) | 2 | [STATE](STATE.md) | jb-tools |
 | W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. **12-09 first slice (jb-tools):** Joybot > Layers > Words, a TextLab look onto a new layer as paint; device check, look pictures in the chooser and hand-drawn letters owed. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
 | W1-P036 | JoyBrush: brushes, papers and palettes from Joy packs. **12-09 (jb-tools):** brushes were already in; palettes built (colour wheel chip rows, own + packs). **12-10 (front door + files):** papers from the folder and packs built (`.paper.json`, Paper sheet after the shipped ones, engine reads their pictures through the folder; emulator run 48486889466), palettes in the shared full colour picker too. Left: a real phone with a pack's palette and papers (1). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P036 | worker |
@@ -389,6 +389,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P067 | Joybot: Buttons to open other AI apps. Built (chat AI apps list: every service pickable by hand, add your own; Joybot open_ai_app proven on the emulator). Left: a phone look at the AI apps list. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P067 | worker |
 | W1-P086 | Library & files: look pictures travel (built 12-09): seen on a real phone after a reinstall, the look's sprite pictures back from the folder | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P086 | worker |
 | W1-P056 | Avatar: old avatars come with their poses and pins (built 12-10: classic pose cells become stances with buttons, resting pins become bend pins, project characters in the room's Menu; RoomDoorTest), cloud-built; phone look owed: open a classic character with poses, press each stance | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P056 | worker |
+| W1-P056b | Avatar: a classic character's talking mouth talks in the new room (built 12-10: one drawing per sound from the classic viseme map, voice-picked; SpriteLab's Build a rig now opens the new room; ClassicMouthTest), cloud-built; phone look owed: Build a rig from a sheet with mouths, record a voice take, the mouth moves | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P056 | worker |
 | W1-P070 | Joybot: chat history kept with each project (built 12-10: the chat is saved in the project's folder when it is left and comes back when that project's chat opens, after an app restart too; ChatKeepTest), cloud-built; phone look owed: chat in a project, close the app fully, reopen that project's chat | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P070 | worker |
 
 ## Deferred (not counted)
@@ -533,3 +534,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 W1-P036 pack papers built (PaperFiles/PaperExtras/SuppliesPapers: own Supplies/Papers then packs, after the shipped papers; jb-core PaperFilesTest proven by a deliberate break; emulator run 48486889466 shows a pack's flat and pictured paper in the sheet and on the drawing) and palettes in the shared colour picker (PaletteFile, 28 host checks): -2; PACK-b closed as the same work counted twice (W1-P036): -5
 - 2026-12-10 P070 Joybot chat kept with each project: built and cloud-built, phone look owed: +1 (W1-P070). Totals re-added by script.
 - 2026-12-10 W1-P026 character board built (a drawing's other boards become the character's 14 mouth sounds and face buttons; JoyBrushDoorTest 43/0 with two planted faults, PuppetBoardsTest; cloud 45683725d all suites pass but P107's helppick stub): 6 -> 2, -4; FACE2-c poses screens (Poses tab, Adjust turn, rename point, Test with your face; MaskModelTest 35/0, pilot parity 28 edits, AvatarFaceMaskTest 22 steps on the cloud emulator run 48488566664): 3 -> 1 (real-face Note 9 check), -2
+- 2026-12-10 Classic mouths talk in the new Avatar room; job 20's Build a rig opens the new room: built and cloud-built, phone look owed: +1 (W1-P056b). Totals re-added by script.
+- 2026-12-10 JB paint engine (4): W1-P033 batch 3, eight wish-list brushes (Thick paint, Thick dry, Wet bristles rough, Wet paint plus, Rock, Impressionism, Wet textured soft, Shaded; phone queue 108): -1

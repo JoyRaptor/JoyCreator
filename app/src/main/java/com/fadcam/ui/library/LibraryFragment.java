@@ -76,6 +76,18 @@ public class LibraryFragment extends BaseFragment {
         show(activity, b);
     }
 
+    /**
+     * Debug builds only (so a phone script can reach the pack manager without a tap): the Library with the Joy packs
+     * sheet already open over it. Release builds just open the Library.
+     */
+    public static void openPacks(@NonNull FragmentActivity activity) {
+        Bundle b = new Bundle();
+        b.putBoolean(ARG_PACKS, com.fadcam.BuildConfig.DEBUG);
+        show(activity, b);
+    }
+
+    private static final String ARG_PACKS = "open_packs";
+
     private static void show(@NonNull FragmentActivity activity, @NonNull Bundle args) {
         if (!com.fadcam.ui.OverlayDoor.admit(activity, TAG)) return;
         LibraryFragment f = new LibraryFragment();
@@ -135,6 +147,12 @@ public class LibraryFragment extends BaseFragment {
     @Override
     public void onViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(v, savedInstanceState);
+        if (com.fadcam.BuildConfig.DEBUG && savedInstanceState == null && getArguments() != null
+                && getArguments().getBoolean(ARG_PACKS, false)) {
+            v.post(() -> {
+                if (isAdded()) PackManagerSheet.show(requireContext(), () -> packPicker.launch(new String[]{"*/*"}));
+            });
+        }
         source = new LibrarySource(requireContext());
         dense = LibraryPrefs.list(requireContext());
         filter.setSort(LibraryPrefs.sort(requireContext()));

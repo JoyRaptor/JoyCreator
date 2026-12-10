@@ -76,6 +76,9 @@ public final class SceneRoom {
         /** The scene's own undo history changed (the room's Undo and Redo buttons follow it). */
         void historyChanged();
 
+        /** What is taken on the stage changed (or was put down): the path tabs follow it. */
+        void selectionChanged();
+
         /** Ask for pictures from a file (the system picker); the answer comes to {@link SceneRoom#picturesChosen}. */
         void pickPictures(String kind);
 
@@ -959,6 +962,23 @@ public final class SceneRoom {
         card.removeAllViews();
         if (scene == null) return;
         new SceneCards(this, c).fill(card, stage);
+        if (!java.util.Objects.equals(sel, selShown)) {
+            selShown = sel;
+            host.selectionChanged();                                // (the path tabs: Meadow, then what is taken)
+        }
+    }
+
+    private String selShown;
+
+    /** The path tabs' way back: put down what is taken, the scene in hand. */
+    public void putDown() {
+        select(null);
+    }
+
+    /** The name of the thing taken on the stage, or null. */
+    public String selectedName() {
+        JSONObject it = sel == null || scene == null ? null : scene.item(sel);
+        return it == null ? null : it.optString("name");
     }
 
     void refresh() {

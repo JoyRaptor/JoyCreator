@@ -284,7 +284,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         top.addView(pauseBtn, new LinearLayout.LayoutParams(Ui.dp(this, 38), Ui.dp(this, 38)));
         // FX1-c (owner's pick C1 "both", 12-10): Send to Studio in the top bar, with Studio's icon and an arrow into it.
         ImageView send = new ImageView(this);
-        send.setImageResource(R.drawable.ic_send_to_studio);
+        send.setImageResource(com.fadcam.studiokit.R.drawable.ic_send_to_studio);
         send.setImageTintList(android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(this, R.color.s_room_studio)));
         int sp = Ui.dp(this, 8);
         send.setPadding(sp, sp, sp, sp);

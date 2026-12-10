@@ -270,7 +270,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         // FX1-c (owner's pick C3 "top", 12-10): Send to Studio, Studio's icon with an arrow into it. Hidden when Studio
         // opened the room (title mode): its way back there is "Use on the title", as today.
         sendBtn = new ImageView(this);
-        sendBtn.setImageResource(R.drawable.ic_send_to_studio);
+        sendBtn.setImageResource(com.fadcam.studiokit.R.drawable.ic_send_to_studio);
         sendBtn.setImageTintList(android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(this, R.color.s_room_studio)));
         sendBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
         label(sendBtn, getString(R.string.room_send_textlab_tip));

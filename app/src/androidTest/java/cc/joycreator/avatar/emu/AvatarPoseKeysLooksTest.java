@@ -169,6 +169,7 @@ public class AvatarPoseKeysLooksTest {
                     if (gr[0] == 0) Emu.sleep(500);
                 }
                 check(gr[0] > 50 && gr[1] * 10 < gr[0], "Look 1's card shows its Coral colours (" + gr[1] + " green of " + gr[0] + " coloured pixels)");
+                shot(out, "07b-look-card-coral");
                 // change the character (a layer's eye shut, the room's own step), then wear the look back
                 CharacterDoc.Node layer = firstShown(doc);
                 assertNotNull("Topps has a layer to hide", layer);
@@ -211,6 +212,7 @@ public class AvatarPoseKeysLooksTest {
                     if (toppsColours < 40) Emu.sleep(500);
                 }
                 check(toppsColours >= 40, "the Menu's Topps card shows his picture within 10 s (" + toppsColours + " colours in its top half)");
+                shot(out, "10b-menu-topps-card");
                 Emu.shell("input keyevent 4");
                 Emu.sleep(1500);
 

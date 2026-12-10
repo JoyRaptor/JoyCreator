@@ -13,7 +13,8 @@ import android.util.Log;
  *
  * <pre>adb shell am start -W -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio</pre>
  *
- * Rooms: lobby, library, joybrush, studio, vislab, textlab, avatar, joybot-chat. An unknown room logs and does nothing
+ * Rooms: lobby, library, joybrush, studio, vislab, textlab, avatar, joybot-chat; and the overlays packs (the Library with
+ * the Joy packs sheet open), trash, settings, projects, supplies. An unknown room logs and does nothing
  * (logcat tag RoomDoor).
  */
 public final class RoomDoorActivity extends Activity {
@@ -44,6 +45,7 @@ public final class RoomDoorActivity extends Activity {
         if (room == null) return null;
         String cls;
         String action = null;
+        String overlay = null;
         switch (room) {
             case "lobby": cls = "com.fadcam.MainActivity"; break;
             case "library": cls = "com.fadcam.MainActivity"; action = com.fadcam.Constants.ACTION_SHOW_RECORDS; break;
@@ -53,9 +55,14 @@ public final class RoomDoorActivity extends Activity {
             case "textlab": cls = "cc.joycreator.textlab.TextLabActivity"; break;
             case "avatar": cls = "cc.joycreator.avatar.AvatarRoomActivity"; break;
             case "joybot-chat": cls = "com.fadcam.ui.faditor.ai.ChatAssistantActivity"; break;
+            // Screens that live inside the main screen as overlays: MainActivity's open_overlay hook opens them.
+            // "packs" is the Library with the Joy packs sheet already open (P092's Update button).
+            case "packs": case "trash": case "settings": case "projects": case "supplies":
+                cls = "com.fadcam.MainActivity"; overlay = room; break;
             default: return null;
         }
         Intent i = new Intent().setClassName(this, cls);
+        if (overlay != null) i.putExtra("open_overlay", overlay);
         if (action != null) i.setAction(action);
         if ("studio".equals(room)) {
             // The editor needs a project (without one it closes back to the lobby): the one changed last, if any.

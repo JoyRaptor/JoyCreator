@@ -15,12 +15,16 @@ import kotlin.math.min
  *
  * Equality is by content, because a [Piece] set computed from one copy of a line has to be
  * comparable with the set computed from an identical copy.
+ *
+ * [filled] (DRG-c): the line is a fill pen's shape. Its points are the shape's outline, closed back to the first, and a
+ * tap anywhere inside it is on the line ([StrokePicker]). The eraser's centreline maths does not read it.
  */
 data class InkLine(
     val id: String,
     val xs: DoubleArray,
     val ys: DoubleArray,
     val halfWidths: DoubleArray,
+    val filled: Boolean = false,
 ) {
     init {
         require(xs.size == ys.size && xs.size == halfWidths.size) {
@@ -34,7 +38,7 @@ data class InkLine(
         if (this === other) return true
         val o = other as? InkLine ?: return false
         return id == o.id && xs.contentEquals(o.xs) && ys.contentEquals(o.ys) &&
-            halfWidths.contentEquals(o.halfWidths)
+            halfWidths.contentEquals(o.halfWidths) && filled == o.filled
     }
 
     override fun hashCode(): Int {
@@ -42,6 +46,7 @@ data class InkLine(
         h = 31 * h + xs.contentHashCode()
         h = 31 * h + ys.contentHashCode()
         h = 31 * h + halfWidths.contentHashCode()
+        h = 31 * h + filled.hashCode()
         return h
     }
 }

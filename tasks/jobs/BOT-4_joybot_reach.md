@@ -97,7 +97,22 @@ SpriteLab: grid, names, animations, sequences.
             it twice may move cells again (told to the animation lane on the BOARD, not changed: their file). Compiles;
             not run end to end (the bench can't decode pictures) and not on a device.
             Left of this row: dope sheet (background bake and GIF export built 12-10, above).
-- [ ] **Avatar**: pose matrix, mic lip-sync, the .avatar library (Avatar is hidden for launch).
+- [~] **Avatar**: pose matrix, mic lip-sync, the .avatar library (Avatar is hidden for launch).
+      - Plan (BOT4-f, 12-10, tween-finish lane). The old .avatar studio (`faditor/avatar`, PoseMatrixView) is replaced by the
+        Avatar room; its pose matrix is now the room's head turns, stances, buttons and face poses. New tools beside the six
+        `AvatarActions` (all through `AvatarRoom` on the room's thread, the room's own write, one undo step per change):
+        `avatar_characters` (read: built-ins and the person's own in the folder), `avatar_open` (open one by name, the
+        current one saved first as the Menu does), `avatar_pose` (press a stance / button / face pose by name, or hold
+        the head turned left/right/up/down), `avatar_mic` (mic lip-sync on/off in Motion or Perform; says whether Lip
+        match is set up; never grants the microphone permission itself: the person taps Mic once). Proof: JVM test of the
+        name matching + an emulator test driving each tool against Topps.
+      - Built (12-10, uncommitted for the lead's review; not yet compiled by Gradle or run on an emulator): the four tools in
+        `AvatarActions` through `AvatarRoom` and `AvatarRoomActivity.joybot*`; the words in a pure class
+        (`perform/JoybotReach`, JVM `run-avatar-joybot-reach.sh` 33/33, in `run-studio-all.sh`); avatar_describe now names
+        the poses. "Face poses" became the Moods row: the face mask's poses only follow the camera, there is no button to press.
+        Opening, poses and the Mic make no undo step (tapping those buttons makes none either). Emulator
+        `AvatarJoybotReachTest` (fault `reach`) feeds the mic a recorded speech-like sound through a test seam
+        (`MicVisemeSource.useTestSource`); **owed:** the cloud run, and a real voice on his phone.
 - [~] **Recipes with triggers** (11-14, audit BOT-A33): a recipe can be switched to **For new recordings** in My recipes
       (solid cyan when on; saved as `"offerForNewRecordings": true` in its own readable file). When a Studio project
       holds a recording that recipe hasn't been offered for, Joybot asks once: "This project has a new recording. Run

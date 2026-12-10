@@ -941,8 +941,7 @@
   "title": "Light mode",
   "detail": "An optional light colour theme.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.11 O2; tasks/DESIGN_JOY_CREATOR.md"
- },
+  "source": "tasks/FUTURE_PLANS.md 1.11 O2; tasks/DESIGN_JOY_CREATOR.md", "status": "parked"},
  {
   "id": "P101",
   "wing": "App-wide",

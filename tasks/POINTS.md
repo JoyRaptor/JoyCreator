@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 707 points**
+**Total open: 726 points**
 
 | Wing | Points |
 |---|---|
@@ -26,15 +26,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 180 |
 | VisLab | 14 |
 | TextLab | 24 |
-| Avatar/puppets/SpriteLab | 49 |
-| Joybot | 56 |
+| Avatar/puppets/SpriteLab | 52 |
+| Joybot | 59 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 83 |
 | Library/files/safety | 29 |
 | App-wide UI | 58 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 125 |
-| **Total** | **707** |
+| Wave 1 (owner picks, after the current list) | 138 |
+| **Total** | **726** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 627.
@@ -170,7 +170,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2): Fold 31.3 ms a frame, same picture (queue 72). **12-10 Note 9 (74): 56.6 ms a frame (old path 59.4), same picture; drip+splash 6.89 -> 4.11 ms, but shade alone is 19.0 ms of 35 ms GPU.** **12-10 shade fix landed (444f7b763; queue 76): unused ice/vessel code left out, flat relief in its own pass: shade 18.84 -> 12.5 ms, all 5 looks' pictures identical.** Frame still 55-61 ms against 34 ms GPU: next, a fair A/B (cooldown, alternating, timer off for one pair), then the CPU/GPU turn-taking or sync stall | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | TextLab looks on headings, VisLab look backgrounds | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (49)
+## Avatar/puppets/SpriteLab (52)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -198,9 +198,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | AVA-p | Stage side buttons vs the pilot (12-09): look, pick and onion now only where a selection shows, Flip added on Perform (built, JVM-proved, phone look owed). Still differs: the pilot's bend-mesh grid button has no phone equivalent (needs a mesh overlay in the stage GL); decide build or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
-| AVA-s | Export stays a centred card (owner 12-10); "What goes" becomes picture chips (a small picture of the character or stage over its name, lit cyan when included) | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 
-## Joybot (56)
+## Joybot (59)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -344,7 +343,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (125)
+## Wave 1 (138)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -630,3 +629,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 REB-REMOTE owner additions: REM-pass (password stays, link on the sign-in page, set in Joybot's panel): +3; REM-trust (Trust this Wi-Fi, phone-only opt-in): +5
 - 2026-12-10 FR1-f: REB-TRASH TrashManager rewritten small over TrashStore (same files, crash-safe moves, old code selectable; JVM 48/0, emulator 14/14 old and new): -2
 - 2026-12-15 STU-5l fixed 1d926e424 (adopted 88aa78394 + b1dee24cc, finished: one-frame export clock and paused GL letterbox; paused vs export 52% -> 0.35%): 2 -> 1
+- 2026-12-10 AVA-s Export picture chips landed (176158b6a), emulator-proven with two planted faults: -2

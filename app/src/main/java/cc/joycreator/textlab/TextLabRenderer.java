@@ -861,6 +861,7 @@ public final class TextLabRenderer {
                 for (String p : new String[]{"SOFTEN_CHIPS", "SOFTEN_DRIP", "SOFTEN_SPLASH"}) if (parts.contains(p)) pieces.add(p);
                 boolean wobbleRead = parts.contains("SOFTEN_WOBBLE") && pieces.size() > 1 && wobbleTarget() != null;
                 if (wobbleRead) {
+                    TlGpuTimer.mark("soften.wobble");   // TX-n: each soften pass timed on its own
                     glw.program("quad.vert", "soften.frag", java.util.Arrays.asList("SOFTEN_PARTS", "SOFTEN_WOBBLE", "SOFTEN_WOBBLE_ONLY"))
                             .use().setAll(U).set("uWobble", shape);
                     glw.pass(wobT);
@@ -870,6 +871,7 @@ public final class TextLabRenderer {
                 if (parts.contains("SOFTEN_WOBBLE")) wobDefs.add(wobbleRead ? "SOFTEN_WOBBLE_READ" : "SOFTEN_WOBBLE");
                 TlGl.Target src = field, dst = fa;
                 for (int i = 0; i < pieces.size(); i++) {
+                    TlGpuTimer.mark("soften." + pieces.get(i).substring(7).toLowerCase(java.util.Locale.ROOT));
                     List<String> st = new ArrayList<>(wobDefs);
                     st.add(pieces.get(i));
                     st.add("SOFTEN_SHAPE_ONLY");
@@ -883,6 +885,7 @@ public final class TextLabRenderer {
                     dst = dst == fa ? fb : fa;
                 }
                 // then the rounding: across into the other target, and up back into this one
+                TlGpuTimer.mark("soften.blur");
                 TlProgram blur = glw.program("quad.vert", "soften.frag", blurDefs);
                 blur.use().setAll(U).set("uRadius", soft).set("uWobble", zero4).set("uStep", new double[]{1.0 / W, 0}).tex("uSrc", src.tex(), 0);
                 glw.pass(dst);

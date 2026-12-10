@@ -46,6 +46,21 @@ Avatar stage, SpriteLab cells, every thumbnail and still, and Joybot's art. Only
 - Colours written straight into code: about 670 `0xFF......` literals in 148 Java/Kotlin files and about 100 `Color.parseColor`;
   about 2,150 `#hex` values in res XML (layouts, drawables, colours). Many are art (icons, Joybot, paper) and stay.
 
+## W1-P100a progress (branch `claude/p100-light`)
+- **Step 1 (317abddd1):** the 20 ground/grey/ink colours in `Studio.java` are set at start (`Studio.use`), Dark = today's values to the
+  digit, Light on paper white or warm off-white; four text-only state shades (`ARMED_TEXT`, `LIVE_TEXT`, `CAREFUL_TEXT`, `DANGER_TEXT`,
+  the bright colour itself in dark); `StudioMode` resolves moon / sun / phone. `StudioPaletteTest` 178/178 (dark snapshot
+  `tools/jvm-harness/studio_dark_palette.txt`; it caught deep amber and deep cyan short of 4.5:1 on panels, deepened to 4.7:1; a planted
+  one-digit dark drift fails 4 checks).
+- **Step 2 (fb401c4a3):** `FadCamApplication` applies the stored choice first thing; Settings > Appearance has the row under Theme
+  (`ui/theme/LightModeRow`, `LightModeStore`); a change asks "Restart to change colours?" (Restart now / Later). Restart is never
+  automatic: in Phone mode a change of the phone's setting shows at the next start. Emulator script `light_mode.sh`.
+- **Step 3 (next): the XML twin.** Finding 12-10: the app ALREADY follows the phone's day/night through a DayNight theme, and
+  `res/values-night/colors.xml` still holds 9 old FadCam colours (pure red #FF0000 stop, #4CAF50 start, #FFA500 pause, grey bars and
+  headings) that show only when the phone itself is dark; the day file uses the Joy tokens. So today's dark look differs by phone
+  setting. Step 3 settles it: dark = one look whatever the phone says (the Joy-token day values), light = a `notnight` twin forced only
+  when light is chosen.
+
 ## Plan (each step one POINTS row)
 1. **W1-P100a tokens and the setting.** `Studio` colours become fields set once at start (`static int`, not `final`), from a Dark set
    (today's values, unchanged) and a Light set (D1 greys, E3 deeper text shades, C1/C2 ground). The mode is read in

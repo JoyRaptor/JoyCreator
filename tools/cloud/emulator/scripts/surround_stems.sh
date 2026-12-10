@@ -1,5 +1,5 @@
 # W1-P019 / W1-P020 proof on the emulator: a sound project exported with "5.1 surround sound" ticked must hold a
-# 6-channel AAC track (ffprobe on the runner reads the pulled file), and an "Audio only" export with "Stems" ticked
+# 6-channel AAC track (python reads the pulled file's mp4a box), and an "Audio only" export with "Stems" ticked
 # must write one file per heard sound lane plus "Film sound" (when there is film sound), each the project's length.
 # The sound is a 6 s stereo test tone (left 440 Hz, right 660 Hz), so the front pair carries it in 5.1.
 # Prints VERDICT lines: PASS/FAIL surround-channels, PASS/FAIL stems-count; everything else is evidence.
@@ -45,7 +45,7 @@ wait_done() {
     done
     return 1
 }
-new_files() { adb shell "find /sdcard -newer /sdcard/p019_marker -type f \( -name '*.mp4' -o -name '*.m4a' \) 2>/dev/null" | tr -d '\r'; }
+new_files() { adb shell "find /sdcard/ -newer /sdcard/p019_marker -type f \( -name '*.mp4' -o -name '*.m4a' \) 2>/dev/null" | tr -d '\r'; }
 
 # 1. 5.1 export
 adb shell touch /sdcard/p019_marker; sleep 1
@@ -57,15 +57,19 @@ if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "5.1 surround sound" | grep -q '
     key 4; settle 2
 else
     tap_text "5.1 surround sound"; settle 1; shot surround_ticked
-    tap_text "=Export" || tap_text "Export video" || tap_text "Start export"
+    tap_text "=Export Now" || tap_text "Export Now" || tap_text "Start export"
     settle 3
     if wait_done; then
         shot surround_done
         f=$(new_files | head -1); echo "surround file: $f"
         if [ -n "$f" ]; then
             adb pull "$f" /tmp/p019_surround.mp4 >/dev/null
-            ch=$(ffprobe -v error -select_streams a:0 -show_entries stream=channels,channel_layout,codec_name -of default=nw=1 /tmp/p019_surround.mp4 2>&1)
-            echo "ffprobe: $ch"
+            # the runner has no ffprobe: read the channel count from the file's own mp4a sample
+            # entry (16 bytes past its type: 6 reserved, data ref, 8 reserved, then channelcount)
+            ch=$(python3 -c 'import sys,struct
+d=open(sys.argv[1],"rb").read(); i=d.find(b"mp4a")
+print("channels=%d" % struct.unpack(">H", d[i+20:i+22])[0] if i>=0 else "no mp4a box")' /tmp/p019_surround.mp4 2>&1)
+            echo "mp4a: $ch"
             echo "$ch" | grep -q "channels=6" && echo "VERDICT PASS surround-channels: 6-channel audio in the export" \
                 || echo "VERDICT FAIL surround-channels: not 6 channels"
         else
@@ -81,21 +85,23 @@ fi
 adb shell touch /sdcard/p019_marker; sleep 1
 tap_text "Export" || tap 953 47
 settle 3
-tap_text "Audio only" >/dev/null 2>&1; settle 2
+# an audio-only project already has "Export audio only" ticked; tapping it would untick it
 listing stems_sheet 60; shot stems_sheet
 if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Stems" | grep -q '^0$'; then
     echo "VERDICT FAIL stems-count: no Stems tick under Audio only"
 else
     tap_text "Stems"; settle 1; shot stems_ticked
-    tap_text "=Export" || tap_text "Export audio" || tap_text "Start export"
+    tap_text "=Export Now" || tap_text "Export Now" || tap_text "Start export"
     settle 3
     if wait_done; then
         shot stems_done
         files=$(new_files); echo "stem files:"; echo "$files"
         n=$(echo "$files" | grep -c . )
-        for f in $files; do
+        # names have spaces ("Untitled audio - Lane 1.m4a"): one per line, never word-split
+        echo "$files" | while IFS= read -r f; do
+            [ -n "$f" ] || continue
             adb pull "$f" "/tmp/$(basename "$f")" >/dev/null
-            echo "  $(basename "$f"): $(ffprobe -v error -show_entries format=duration -of default=nw=1 "/tmp/$(basename "$f")" 2>&1)"
+            echo "  $(basename "$f"): $(stat -c %s "/tmp/$(basename "$f")" 2>/dev/null) bytes"
         done
         [ "$n" -ge 1 ] && echo "VERDICT PASS stems-count: $n file(s) for one sound lane" \
             || echo "VERDICT FAIL stems-count: no stem files"

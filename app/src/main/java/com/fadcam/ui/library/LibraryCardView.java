@@ -37,7 +37,7 @@ final class LibraryCardView extends LinearLayout {
     /** Set by the adapter before each bind: the Library is sorted biggest first (P083). */
     boolean sizeFirst;
     private final ImageView picture;
-    private final TextView glyph, name, meta, size, shared, mark;
+    private final TextView glyph, name, meta, size, shared, mark, pin;
     private final CornerCut cut;
     private final int thumbPx;
 
@@ -53,6 +53,8 @@ final class LibraryCardView extends LinearLayout {
         size = LibraryViews.line(c, 9f, Studio.INK_FAINT, true, Type.REGULAR);
         shared = LibraryViews.glyph(c, list ? 13f : 11f, list ? Studio.INK_DIM : Studio.INK);
         shared.setText("move_to_inbox");
+        pin = LibraryViews.glyph(c, list ? 13f : 11f, list ? Studio.INK_DIM : Studio.INK);   // FLD-d: on a Story Board
+        pin.setText("push_pin");
         thumbPx = LibraryViews.dp(c, list ? 96 : 240);
         mark = LibraryViews.glyph(c, list ? 12f : 15f, Studio.GROUND);
         SheetKit.press(this);
@@ -73,6 +75,11 @@ final class LibraryCardView extends LinearLayout {
         sLp.gravity = Gravity.TOP | Gravity.START;
         sLp.setMargins(LibraryViews.dp(c, 6), LibraryViews.dp(c, 6), 0, 0);
         wrap.addView(shared, sLp);
+        pin.setBackground(LibraryViews.fill(Studio.alpha(Studio.GROUND, 0x99), LibraryViews.dp(c, 99)));
+        FrameLayout.LayoutParams pLp = new FrameLayout.LayoutParams(LibraryViews.dp(c, 20), LibraryViews.dp(c, 20));
+        pLp.gravity = Gravity.BOTTOM | Gravity.START;
+        pLp.setMargins(LibraryViews.dp(c, 6), 0, 0, LibraryViews.dp(c, 6));
+        wrap.addView(pin, pLp);
         addView(wrap, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         name.setPadding(LibraryViews.dp(c, 9), LibraryViews.dp(c, 7), LibraryViews.dp(c, 9), 0);
         addView(name);
@@ -101,6 +108,9 @@ final class LibraryCardView extends LinearLayout {
         LayoutParams shLp = new LayoutParams(LibraryViews.dp(c, 20), LibraryViews.dp(c, 20));
         shLp.setMarginEnd(LibraryViews.dp(c, 6));
         addView(shared, shLp);
+        LayoutParams pinLp = new LayoutParams(LibraryViews.dp(c, 20), LibraryViews.dp(c, 20));
+        pinLp.setMarginEnd(LibraryViews.dp(c, 6));
+        addView(pin, pinLp);
         addView(size);
     }
 
@@ -150,7 +160,7 @@ final class LibraryCardView extends LinearLayout {
         picture.setAlpha(back);
         glyph.setAlpha(back);
         setSelected(chosen);
-        String what = LibraryFormat.describe(c, it);
+        String what = described(c, it);
         if (choosing) what = c.getString(chosen ? R.string.library_chosen_desc : R.string.library_not_chosen_desc, what);
         setContentDescription(what);
         if (android.os.Build.VERSION.SDK_INT >= 26) setTooltipText(what);
@@ -168,17 +178,25 @@ final class LibraryCardView extends LinearLayout {
         }
         meta.setText(m);
         shared.setVisibility(it.sharedIn ? VISIBLE : GONE);
+        pin.setVisibility(it.pinned ? VISIBLE : GONE);
         if (list) {
             String s = LibraryFormat.size(c, it.size);
             size.setText(s);
             size.setVisibility(s.isEmpty() ? GONE : VISIBLE);
         }
         LibraryThumbs.bind(it, picture, glyph, thumbPx);
-        String what = LibraryFormat.describe(c, it);
+        String what = described(c, it);
         setContentDescription(what);
         // The platform call, not TooltipCompat: below API 26 the compat helper takes over the
         // long-press, and on a card the long-press is the item menu.
         if (android.os.Build.VERSION.SDK_INT >= 26) setTooltipText(what);
+    }
+
+    /** What the card says to TalkBack and on hover; a pinned file says it is on a Story Board. */
+    @NonNull
+    private static String described(@NonNull Context c, @NonNull LibraryItem it) {
+        String what = LibraryFormat.describe(c, it);
+        return it.pinned ? c.getString(R.string.library_meta, what, c.getString(R.string.library_pinned_mark)) : what;
     }
 
     /** A frame three quarters as tall as it is wide, whatever width the grid gives it. */

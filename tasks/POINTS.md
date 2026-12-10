@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 746 points**
+**Total open: 731 points**
 
 | Wing | Points |
 |---|---|
@@ -27,17 +27,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 15 |
 | TextLab | 19 |
 | Avatar/puppets/SpriteLab | 65 |
-| Joybot | 77 |
+| Joybot | 72 |
 | Lobby/first-run | 22 |
 | FadCam freedom | 51 |
 | Library/files/safety | 40 |
 | App-wide UI | 53 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 141 |
-| **Total** | **746** |
+| **Total** | **731** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 667.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 652.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -203,7 +203,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (77)
+## Joybot (72)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -220,9 +220,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT3-d | Read the request-size log | 1 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT4-a | Phone checks of the new reach (naming, Capture, routes, recipes) | 2 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-i | Real-phone look at Joybot's JoyBrush hands (recolour shows the new colour, trace, radial guide; the emulator's software GPU proved the rest) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
-| BOT4-c | Cross-wing jobs (sheet to animation to video; JoyBrush region to picture) | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
-| BOT4-d | Placed and free pictures | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
-| BOT4-e | Sprite background bake and export | 3 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-c | Cross-wing jobs left: a VisLab look to the Studio visualizer (region to picture to layer and board to Studio/SpriteLab are done) | 2 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-d | Placed reference images to picture models; picture jobs keep their starting revision (free SVG design_picture is done) | 3 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-e | Sprite background bake and export (GIF export built as sprite_to_gif 12-09; needs a phone check) | 3 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-f | Avatar: pose matrix, mic lip-sync, the character library | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-g | Rest of naming on the card | 2 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-h | S15: confirm paid-picture defaults (Klein, always ask, read-aloud) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -339,7 +339,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (141)
+## Wave 1 (131)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -386,9 +386,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P057 | SpriteLab: Animated preview per clip. See each sprite clip as a small moving GIF/WebP preview. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P057 (12-09: built with P058 and P061 on `claude/spritelab-post-20261209`, not phone-seen; points stay until the Note 9 look) (12-09 also: the picked clip's **Send as GIF**, `ClipGifShare`, cloud-emulator proved 7/7, run 48391529656; VisLab + SpriteLab worker) | worker |
 | W1-P062 | SpriteLab: Web SpriteLab on the website. Build sprite sheets on a big screen at joycreator.cc and pick them up on the phone. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P062 (12-09: published as `docs/spritelab-app.html` + how-to `spritelab-web.html`, files proven to open through the phone's SpriteSheet parser; points left: the owner uses the downloaded pair on the Note 9 via Import .sprite.json, and the site goes live on joycreator.cc) | worker |
 | W1-P063 | SpriteLab: Reload after Joybot finishes a sheet. SpriteLab picks up a sheet Joybot changed while it was open, without losing your edits. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P063 (12-09: built on `claude/spritelab-p059-p060-p063`, rule host-tested and cloud-green, not phone-seen; points stay until a Joybot job finishing while SpriteLab is away is tried on the Note 9; P059 video sheet and P060 swipe panes are on the same branch, not in this table) | worker |
-| W1-P065 | Joybot: Semantic cells in Joybot's toolkit. Joybot understands named sprite cells (smile, jump) and uses them to animate for you. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P065 | worker |
-| W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
-| W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
+| W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. Left: attach a video and a sound in the chat on a phone (save/read/share files proven on the emulator). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
+| W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. Left: a check with a live model. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
 | W1-P086 | Library & files: Look pictures travel with the look. A VisLab look's sprite pictures live in your folder, so a new phone or reinstall brings them back. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P086 | worker |
 
 ## Deferred (not counted)
@@ -491,6 +490,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 DR4-c share-in of drawings, looks, grades and packs (cloud emulator run 48418482916: saved by name, Library lists them, Open in VisLab works, PDF refused plainly): -2, 1 left to open a real shared drawing
 - 2026-12-09 DR4-d a picture-only project now exports in the picture's shape like the preview (NoFilmCanvas.fitPicture, 37 host checks; build 48424993651): -1, 1 left for an exported file checked
 - 2026-12-09 BOT4-b deeper JoyBrush landed (undo/redo, guides incl. radial symmetry, paper, Select move/scale/rotate/recolour/group/delete, trace to editable lines, Send to Studio; plus cut_out_picture): cloud emulator bridge check 38/38 in the real app: -5; BOT4-i real-phone look at it: +1
+- 2026-12-09 Joybot lane landed: W1-P065 cell words in Joybot's sprite tools (harness 30/0, bench 73/73): -5; W1-P071 save_file/read_file/share_item + chat attach video/sound (emulator 68/0): -4; W1-P072 before/after pictures: -1 (live-model check left); BOT4-c joybrush_send_board + region to picture to layer: -3; BOT4-d design_picture (SVG drawn by the app, no picture model): -2.
 - 2026-12-09 BOT2-b landed (Joybot sends only the help that fits the question: about 4,000 characters a request instead of 56,749; `help_topic` reads one topic in full): HelpPickTest 32 + 7, bench 71/71 in cloud run 48418209149. -3.
 - 12-09 W1-P028 JPEG and WebP chips beside PNG in the board export sheet (image board and a single animation frame; flattened on white, greyed with a plain reason elsewhere; Send to Studio stays PNG), built and cloud-green; phone check owed, so the 2 points stay: 0
 - 12-09 DOOR-2/3 landed (project lead): DR2-c new row Drawing + Music viz, recent work one per kind (setting keeps Newest ten), look cards get a stand-in picture; DR2-d tablet lobby (16:9 upright hero, no dead band, 560dp column, capped chips), picture-only project cover (skips the auto black gap); DR3-b onboarding + What's New in the theme, promise rows aligned; DR3-c fresh install walked on phone + tablet emulators. Emulator 48443145960, 48443972560, 48447518963; Studio suite 217/0 (48446114200). DR2-c 3->1, DR2-d 2->1, DR3-b -3, DR3-c 2->1: -7.

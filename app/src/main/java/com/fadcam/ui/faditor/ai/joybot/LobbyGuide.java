@@ -29,9 +29,16 @@ public final class LobbyGuide {
     /** His first words in the lobby. {@code did}: the "Did you know…" sentence. */
     @NonNull
     public static String greeting(@NonNull String did, boolean online) {
-        return "Hi, I'm Joybot, your guide. I can help you make something new, find your work, or show you around. "
-                + did + (online ? "" : "\n\nAll of that works right here with no AI. Connect one (there's a free one)"
-                + " and you can also just tell me what you'd like in your own words.");
+        return greeting(did, online, JoybotWords.english());
+    }
+
+    /** P074: in Joybot's language ({@code did} already is). */
+    @NonNull
+    public static String greeting(@NonNull String did, boolean online, @NonNull JoybotWords w) {
+        return w.line(JoybotWords.LOBBY_HI, "Hi, I'm Joybot, your guide. I can help you make something new, find your "
+                + "work, or show you around.") + " " + did
+                + (online ? "" : "\n\n" + w.line(JoybotWords.LOBBY_OFFLINE, "All of that works right here with no AI. "
+                + "Connect one (there's a free one) and you can also just tell me what you'd like in your own words."));
     }
 
     /** The first buttons: Create something · Help · Show me around · What can I do. */

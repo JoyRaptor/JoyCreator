@@ -138,6 +138,12 @@ Research 11-11 (read by a helper agent; mechanisms, not marketing):
   paint later strokes cross. The first build (heap every step) was 20-55 % slower a frame. Owner chose to land it on (12-05).
 - Lab: `oil_heap_check.js` passes Oil round, Filbert, Oil flat, All-round; **Impasto flat misses "heaped ahead"** (1.09,
   bar 1.15; it did on the first build too). Owner look owed.
+- **12-10 (OIL-b, JB paint engine session): Impasto flat heaps ahead.** Cause: the heap moves only paint standing above the
+  brush's underside, and at a 1.3 mm coat Impasto flat's underside rode above the wet paint it crossed. Its coat is now 1.1 mm
+  (the smallest that passes; 1.3 scored 1.09, 1.1 scores 1.27 against the 1.15 bar, flanks 1.59). More scrape alone did not
+  help (1.10); less cover made it worse. The lab pictures at 1.3 and 1.1 look all but the same
+  (`tasks/screens/oilb-20261210/`). The check now keeps the heap off in its baseline when given a `pb` override (before,
+  both sheets had the heap on and every override read 1.00). Phone: queue 111, every media brush once. Owner look owed (OIL-a).
 - **12-09 window check on the Note 9 (OIL-c, JB paint engine session), today's main 5f9f17533, cloud build:** every media
   brush (33: pencils, oils, knives, watercolours) one scribble + fast curve with the heap on as shipped: 66 strokes, 0
   refused, no failed frame. Then the 10 paste brushes heap off / on / off / on in the same APK and hour (`jb_paste_heap 0`):

@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
-# JoybotLanguageTest: which language Joybot talks in and the line it adds to the AI's instructions (P074), off device.
-# Pure Java; compiles in seconds, never touches Gradle.
+# P074, off device: JoybotLanguageTest (which language Joybot talks in, the line it adds to the AI's instructions) and
+# JoybotWordsTest (his own tips and greetings in each language file). Pure Java; compiles in seconds, never Gradle.
 #
 # Usage:  bash tools/jvm-harness/run-language.sh
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 
+SEP=":"
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";" ;; esac
 OUT=tools/jvm-harness/out-language
 rm -rf "$OUT"; mkdir -p "$OUT"
 
-javac -nowarn -encoding UTF-8 -d "$OUT" \
-  tools/jvm-harness/stubs/androidx/annotation/NonNull.java \
-  tools/jvm-harness/stubs/androidx/annotation/Nullable.java \
-  app/src/main/java/com/fadcam/ui/faditor/ai/joybot/JoybotLanguageWords.java \
-  tools/jvm-harness/JoybotLanguageTest.java || exit 1
-java -cp "$OUT" JoybotLanguageTest
+J=app/src/main/java/com/fadcam/ui/faditor/ai/joybot
+S=tools/jvm-harness/stubs
+javac -nowarn -encoding UTF-8 -Xprefer:source -d "$OUT" -sourcepath "tools/jvm-harness/joybot-bench/shim${SEP}$S${SEP}app/src/main/java" \
+  $S/androidx/annotation/NonNull.java $S/androidx/annotation/Nullable.java \
+  $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java') \
+  $J/JoybotLanguageWords.java $J/JoybotWords.java $J/TipBook.java $J/Greeting.java $J/LobbyGuide.java $J/Idea.java \
+  tools/jvm-harness/JoybotLanguageTest.java tools/jvm-harness/JoybotWordsTest.java || exit 1
+java -cp "$OUT" JoybotLanguageTest || exit 1
+java -cp "$OUT" JoybotWordsTest

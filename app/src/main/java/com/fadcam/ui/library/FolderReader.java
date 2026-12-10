@@ -95,6 +95,8 @@ public final class FolderReader {
         // A pack's own previews are linked the same way, but never made again: nothing writes inside a pack.
         SheetLinks.link(inPacks);
         out.addAll(inPacks);
+        LibraryStoryPin.reload(jf);   // FLD-d: which files are on a Story Board
+        for (LibraryItem it : out) it.pinned = LibraryStoryPin.isPinned(it);
         Result r = new Result(State.READ, out);
         r.tags = ProjectTagsFile.read(jf);
         return r;

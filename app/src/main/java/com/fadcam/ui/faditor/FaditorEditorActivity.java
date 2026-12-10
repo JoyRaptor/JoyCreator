@@ -48,6 +48,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import com.fadcam.ui.faditor.audio.VoiceoverFromTextDialog;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.res.ResourcesCompat;
@@ -5092,6 +5093,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
             dropOpeningOverlay();   // E5: no frame will ever come to lift it
         } else if (initialClip.isGeneratedSlide()) {
             showSlidePreview(initialClip, 0);
+        } else if (initialClip.isImageClip() && isSourceResolvable(initialClip.getSourceUri())) {
+            // STU-TAB-PREVIEW: a PICTURE first clip is shown as a picture, as selectSegment and
+            // undo do. Handing the JPEG to the video player (legacy path: any transition makes the
+            // project ineligible for gapless) fails with error 3003, READY never comes and the
+            // opening cover stayed up for good (template slideshow, tablet 12-10).
+            showImagePreview(initialClip.getSourceUri());
+            if (playerManager != null && playerManager.isGapless()) playerManager.loadClip(initialClip);
+            dropOpeningOverlay();
         } else {
             loadClipForPlayback(initialClip);
         }
@@ -7327,6 +7336,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     openingOverlayPending = false;
                     hideRemuxProgress();
                 }
+            }
+
+            @Override
+            public void onPlayerError(@NonNull androidx.media3.common.PlaybackException error) {
+                // STU-TAB-PREVIEW: a clip the player cannot read never reaches READY, so the cover would never go.
+                dropOpeningOverlay();
             }
         });
 
@@ -52735,6 +52750,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onVoiceoverFromTextSelected() {   // P073
+                if (project == null) return;
+                VoiceoverFromTextDialog.show(FaditorEditorActivity.this,
+                        editorTimeline.getPlayheadPositionMs(),
+                        new java.io.File(projectStorage.projectDir(project.getId()), "assets"),
+                        FaditorEditorActivity.this::addTextVoiceover);
+            }
+
+            @Override
             public void onImageAsClipSelected() {
                 showInternalAssetPickerForImageAsClip();
             }
@@ -53352,6 +53376,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         // Show a simple stop affordance: reuse the play/pause button text as "Stop"
         if (btnPlayPause != null) btnPlayPause.setText("stop");
+    }
+
+    /** P073: a voiceover made from typed words lands at its start time, one undo step (like a recorded one). */
+    private void addTextVoiceover(@NonNull java.io.File wav, long durationMs, @NonNull String label, long startMs) {
+        if (project == null) { wav.delete(); return; }
+        final com.fadcam.ui.faditor.model.AudioClip ac =
+                new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.fromFile(wav), Math.max(1L, durationMs));
+        ac.setLabel(getString(R.string.voiceover_text_row) + ": " + label);
+        ac.setOffsetMs(startMs);
+        project.getTimeline().addAudioClip(ac);
+        showAddedAudio(ac);
+        undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
+        prepareAudioPlayer();
+        scheduleAutoSave();
+        JoyToast.done(this, getString(R.string.voiceover_text_added, durationMs / 1000f, startMs / 1000f),
+                android.widget.Toast.LENGTH_SHORT).show();
     }
 
     private void stopVoiceoverRecording() {

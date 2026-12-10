@@ -333,6 +333,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     @Override public void skip(boolean forward) {
         if (player == null) return;
         long to = PlayerRule.skip(player.getCurrentPosition(), forward, prefs.getPlayerSeekSeconds(), duration());
+        FLog.i(TAG, "skip " + (forward ? "forward" : "back") + " from " + player.getCurrentPosition() + " to " + to
+                + " ms (length " + duration() + " ms)");
         PlayerHolder.getInstance().seekToPosition(to);
         say((forward ? "+" : "−") + Math.max(1, prefs.getPlayerSeekSeconds()) + " s");
         savePosition(to);

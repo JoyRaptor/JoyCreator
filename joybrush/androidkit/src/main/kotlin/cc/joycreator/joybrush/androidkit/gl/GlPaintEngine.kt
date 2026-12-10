@@ -3951,7 +3951,7 @@ class GlPaintEngine(
         val batchRoom = (LineEditBudget.LIMIT_BYTES - wcLineCacheReservation()) / LineEditBudget.TILE_BYTES - unitTiles - composedTiles
         val planFits = plannedAffected.all { (plane, affected) ->
             val newById = next.getValue(plane).associateBy { it.id }
-            LineTileClip.batches(affected, standingOn(plane, affected, newById, ::brushOf), batchRoom, size) != null
+            LineTileClip.batches(affected, standingOn(plane, affected, newById) { brushOf(it) }, batchRoom, size) != null
         }
         (if (!planFits) LineEditBudget.MESSAGE else null)
             ?.let {
@@ -3986,7 +3986,7 @@ class GlPaintEngine(
                 val tiles = planeTiles(layer, cel)
                 // DRG-e: the standing lines are drawn batch by batch, each line kept only on the batch's tiles, and let go
                 // once the batch is composed. The plan is the budget's own; the fresh lines' real tiles may add a batch.
-                val batches = LineTileClip.batches(affected, standingOn(plane, affected, newById, ::brushOf), batchRoom, size)
+                val batches = LineTileClip.batches(affected, standingOn(plane, affected, newById) { brushOf(it) }, batchRoom, size)
                     ?: throw IllegalStateException(LineEditBudget.MESSAGE)
                 for (batch in batches) {
                     val batchUnits = ArrayList<RecordedLineUnit>()

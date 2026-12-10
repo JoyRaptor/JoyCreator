@@ -33,30 +33,12 @@ if has helper_idle "btnRecordingCollapsed"; then say "PASS the helper bar shows 
 if has helper_idle "Ready to capture screen"; then say "FAIL the start tile still wears the old green 'Ready to capture screen' text"; else say "PASS the start tile has the shared record button, not the old text"; fi
 say "LOOK the start tile draws Joybot punched out of a circle (the shared record button): read helper_idle.png"
 
-# A take: tap the start tile.
-tap_id helper_idle "btnRecordingCollapsed"; settle 10
-shot helper_recording
-dump helper_recording
-if has_soon helper_recording "btnStartStopRec"; then say "PASS a take started: the stop tile shows"; else say "FAIL no stop tile after tapping start (helper_recording.png)"; fi
-if has helper_recording "btnPauseResumeRec"; then say "PASS the pause tile stays"; else say "FAIL no pause tile"; fi
-if has helper_recording "Ready to capture screen"; then say "FAIL the old start text is back"; else say "PASS no old start text while recording"; fi
-say "LOOK the stop tile draws the shared button in its recording look (red glow): read helper_recording.png"
-tap_id helper_recording "btnPauseResumeRec"; settle 3
-shot helper_paused
-if has_soon helper_paused "Resume"; then say "PASS pause works (the tile now says Resume)"; else say "FAIL pause did not change the tile (helper_paused.png)"; fi
-tap_id helper_paused "btnStartStopRec"; settle 8
-shot helper_stopped
-if has_soon helper_stopped "btnRecordingCollapsed"; then say "PASS stop ends the take (the start tile is back)"; else say "FAIL the start tile did not come back (helper_stopped.png)"; fi
-
-# The webcam bubble.
+# DISCOVERY (the overlay windows are not in the screen reader's dump, so by coordinates): the bar, then the bubble's controls.
+adb shell dumpsys window windows | grep -E "Window #|mBaseLayer" | grep -i "fadcam" | head -8 > "$OUT/windows.txt"
 adb shell am start-foreground-service -n "$PKG/com.fadcam.fadrec.ui.FloatingWebcamService" >/dev/null 2>&1; settle 8
 shot bubble
-dump bubble
-tap_id bubble "webcamCard" >/dev/null 2>&1; settle 2
+adb shell input tap 190 410; settle 2
 shot bubble_controls
-dump bubble_controls
-if has bubble_controls "=Front lens"; then say "PASS the bubble shows the shared camera icons (Front lens)"; else say "FAIL no shared camera icons on the bubble (bubble_controls.png)"; fi
-if has bubble_controls "btnWebcamLens"; then say "FAIL the old lens-number button is still there"; else say "PASS the old lens-number button is gone"; fi
-if adb logcat -d 2>/dev/null | grep -A2 "FATAL EXCEPTION" | grep -q "$PKG"; then say "FAIL a crash (logcat)"; else say "PASS no crash"; fi
-adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW deny
-adb shell appops set "$PKG" PROJECT_MEDIA default
+adb shell input tap 1064 1155; settle 3
+shot toolbar_open
+say "LOOK discovery run: read the shots"

@@ -312,6 +312,7 @@ public class LibraryFragment extends BaseFragment {
             filter.setShared(LibraryFilter.Shared.ANY);
             chooseKind(null);
         }
+        if (r.kind != null) chooseKind(r.kind);
         if (r.query != null) {
             filter.setQuery(r.query);
             dock.setQuery(r.query);

@@ -15,19 +15,19 @@ DOOR="$PKG/com.fadcam.ui.RoomDoorActivity"
 dump_has() { dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv "^0$"; }
 
 printf '\357\273\277# Wet on wet\r\n\r\nToday: three *tricks* for a softer wash.\r\n\r\n| Brush | Size |\r\n|---|---|\r\n| Mop | 12 |\r\n' > /tmp/doc.md
-adb push /tmp/doc.md "$F/zz DOC TEST.md" >/dev/null
-SUM0=$(adb shell md5sum "$F/zz DOC TEST.md" | cut -d' ' -f1)
+adb push /tmp/doc.md "$F/zzDOCTEST.md" >/dev/null
+SUM0=$(adb shell md5sum "$F/zzDOCTEST.md" | cut -d' ' -f1)
 echo "md5 before: $SUM0"
 
 # 1. the card: words, not a glyph
-adb shell am start -n "$DOOR" -e room library --ez all true -e q "DOC TEST" >/dev/null; settle 12
+adb shell am start -n "$DOOR" -e room library --ez all true -e q DOCTEST >/dev/null; settle 12
 shot doc_card
 if dump_has "Wet on wet"; then echo "CHECK card shows the document's title: PASS"; else echo "CHECK card shows the document's title: LOOK (doc_card.png)"; fi
 key 4; settle 2
 
 # 2. Open from the sheet: the editor, then back without an edit
 adb logcat -c
-adb shell am start -n "$DOOR" -e room library --ez all true -e q "DOC TEST" --ez sheet true >/dev/null; settle 12
+adb shell am start -n "$DOOR" -e room library --ez all true -e q DOCTEST --ez sheet true >/dev/null; settle 12
 adb logcat -d -s LibraryDoor:I | tee /tmp/doc1.txt
 XY=$(grep -o "row Open at [0-9]*,[0-9]*" /tmp/doc1.txt | tail -1 | sed 's/.* at //')
 if [ -n "$XY" ]; then echo "CHECK sheet offers Open ($XY): PASS"; adb shell input tap ${XY%,*} ${XY#*,}; else echo "CHECK sheet offers Open: FAIL"; fi
@@ -38,12 +38,12 @@ echo "$TOP"
 if echo "$TOP" | grep -q DocEditActivity; then echo "CHECK Open goes to the document editor: PASS"; else echo "CHECK Open goes to the document editor: FAIL"; fi
 if dump_has "Today: three"; then echo "CHECK editor shows the words: PASS"; else echo "CHECK editor shows the words: LOOK (doc_editor.png)"; fi
 key 4; settle 4
-SUM1=$(adb shell md5sum "$F/zz DOC TEST.md" | cut -d' ' -f1)
+SUM1=$(adb shell md5sum "$F/zzDOCTEST.md" | cut -d' ' -f1)
 if [ "$SUM0" = "$SUM1" ]; then echo "CHECK open and leave without an edit keeps the file byte for byte: PASS"; else echo "CHECK open and leave without an edit keeps the file byte for byte: FAIL ($SUM1)"; fi
 
 # 3. an edit is saved, keeping the BOM and CRLF
 adb logcat -c
-adb shell am start -n "$DOOR" -e room library --ez all true -e q "DOC TEST" --ez sheet true >/dev/null; settle 12
+adb shell am start -n "$DOOR" -e room library --ez all true -e q DOCTEST --ez sheet true >/dev/null; settle 12
 XY=$(adb logcat -d -s LibraryDoor:I | grep -o "row Open at [0-9]*,[0-9]*" | tail -1 | sed 's/.* at //')
 [ -n "$XY" ] && adb shell input tap ${XY%,*} ${XY#*,}
 settle 6
@@ -54,18 +54,17 @@ adb shell input keyevent 123; settle 1
 adb shell input text "Added%sline"; settle 2
 shot doc_edited
 key 4; settle 1; key 4; settle 5
-adb shell cat "$F/zz DOC TEST.md" > /tmp/doc_after.md
+adb shell cat "$F/zzDOCTEST.md" > /tmp/doc_after.md
 cat /tmp/doc_after.md | tr -d '\r'
 if grep -q "Added line" /tmp/doc_after.md; then echo "CHECK the edit is saved: PASS"; else echo "CHECK the edit is saved: FAIL"; fi
 if [ "$(head -c 3 /tmp/doc_after.md | od -An -tx1 | tr -d ' \n')" = "efbbbf" ]; then echo "CHECK byte-order mark kept: PASS"; else echo "CHECK byte-order mark kept: FAIL"; fi
 CR=$(tr -cd '\r' < /tmp/doc_after.md | wc -c); LF=$(tr -cd '\n' < /tmp/doc_after.md | wc -c)
 if [ "$CR" -ge 7 ] && [ "$CR" -eq "$LF" ]; then echo "CHECK CRLF line ends kept ($CR of $LF): PASS"; else echo "CHECK CRLF line ends kept ($CR of $LF): FAIL"; fi
-EARLIER=$(adb shell find "$F/.joycreator" -path '*versions*' -name '*DOC TEST*' 2>/dev/null | tr -d '\r' | head -1)
+EARLIER=$(adb shell find "$F/.joycreator" -path '*versions*' -name '*DOCTEST*' 2>/dev/null | tr -d '\r' | head -1)
 if [ -n "$EARLIER" ]; then echo "CHECK the replaced copy is kept as an earlier version: PASS ($EARLIER)"; else echo "CHECK the replaced copy is kept as an earlier version: LOOK (none found by name)"; fi
 
 # 4. New document from the Documents chip
-adb shell am start -n "$DOOR" -e room library >/dev/null; settle 10
-tap_text "=Documents" >/dev/null 2>&1 || tap_text "Documents" >/dev/null 2>&1; settle 3
+adb shell am start -n "$DOOR" -e room library -e kind documents >/dev/null; settle 10
 shot documents_chip
 tap_text "New document" >/dev/null 2>&1; settle 6
 shot new_document

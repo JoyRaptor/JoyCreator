@@ -31,10 +31,10 @@ public final class RoomDoorActivity extends Activity {
         Intent open = intentFor(room);
         Intent in = getIntent();
         if (open != null && in != null && ("library".equals(room) || "library-new".equals(room))
-                && (in.hasExtra("all") || in.hasExtra("q") || in.hasExtra("sheet"))) {
+                && (in.hasExtra("all") || in.hasExtra("q") || in.hasExtra("sheet") || in.hasExtra("kind"))) {
             // Phone-queue scripts can't read the screen: show every kind, fill the search, open the first match's sheet,
             // and the Library logs what it shows and where the sheet's rows are (logcat tag LibraryDoor).
-            com.fadcam.ui.library.LibraryDoor.ask(in.getBooleanExtra("all", false), in.getStringExtra("q"),
+            com.fadcam.ui.library.LibraryDoor.ask(in.getBooleanExtra("all", false), in.getStringExtra("kind"), in.getStringExtra("q"),
                     in.getBooleanExtra("sheet", false));
         }
         if (open == null) {

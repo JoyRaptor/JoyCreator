@@ -38,21 +38,14 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
     private SharedPreferencesManager sharedPreferencesManager;
 
     /**
-     * The theme picker's own label for a stored theme id, in the app's language (UI1-g 12-10):
-     * the id is English ("Crimson Bloom") while German says "Purpurblüte". Unknown ids show as stored.
+     * A stored theme's name as the screens show it, in the app's language: the stored id is English and may be one
+     * of the retired themes, so it goes through {@link com.fadcam.ui.theme.ThemeChoices#migrate} first. Settings'
+     * Appearance line uses this too (UI1-g 12-10), so it can never name a theme the app no longer has.
      */
-    public static String themeLabel(android.content.Context c, String id) {
-        if (id == null) return "";
-        switch (id) {
-            case "Joy Creator": return c.getString(R.string.theme_joycreator);
-            case "Crimson Bloom": return c.getString(R.string.theme_red);
-            case "Premium Gold": return c.getString(R.string.theme_gold);
-            case "Silent Forest": return c.getString(R.string.theme_silentforest);
-            case "Shadow Alloy": return c.getString(R.string.theme_shadowalloy);
-            case "Pookie Pink": return c.getString(R.string.theme_pookiepink);
-            case "Snow Veil": return c.getString(R.string.theme_snowveil);
-            default: return id;
-        }
+    public static String themeLabel(android.content.Context c, String saved) {
+        String id = com.fadcam.ui.theme.ThemeChoices.migrate(saved);
+        if (com.fadcam.ui.theme.ThemeChoices.DARK.equals(id)) return c.getString(R.string.theme_fadednight);
+        return c.getString(R.string.theme_joycreator);
     }
 
     @Nullable
@@ -106,10 +99,8 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
         row.setOnClickListener(v -> showThemePicker(value));
     }
 
-    /** The theme's name as the screen shows it. */
     private String themeLabel(String id) {
-        if (com.fadcam.ui.theme.ThemeChoices.DARK.equals(id)) return getString(R.string.theme_fadednight);
-        return getString(R.string.theme_joycreator);
+        return themeLabel(requireContext(), id);
     }
 
     private void showThemePicker(TextView value) {

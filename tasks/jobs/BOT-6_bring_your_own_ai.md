@@ -133,7 +133,7 @@ the phone's code); the PC path stays code + one copyable line until the desktop 
       undo gap (stays off; BOARD).
 - [ ] A real Claude Code or Codex on the same Wi-Fi as the phone (the owner's own login; his call when to try).
 - [ ] Owner: ask Anthropic for written OK before Joybot starts a person's Claude Code (S17).
-- [~] **12-10: the [options page](../design/UI-Joybot-pairing-flight-sends-options.html) is up (section A, lead's picks marked); waiting on the owner's picks.** Spec with the pairing screens as a mix-and-match design page (the owner picks), including the
+- [~] **12-10: the owner picked** on the [options page](../design/UI-Joybot-pairing-flight-sends-options.html) (section A): his line "Joybot picks (pairing, flight, sends): A1 code, A2 round, A3 tabs, A4 both, A5 badge, A6 qr, A7 phone, B1 always, B2 swoop, B3 2.5, B4 plop, B5 loop+barrel+spin+salute, B6 taps, B7 none, B8 1.8, C1 both, C2 ask, C3 top, C4 ask, C5 ball, C6 banner". Pairing screen: the code and one copy line lead; round-dot QR in the Studio gradient with Joybot's face in its middle; the AIs as a row of tabs; paste both the command and the sentence to say; once connected **a plug badge on Joybot's orb** (not the lead's green bar), and tapping the badge reaches Stop; the phone shows the QR and the tablet scans. Building 12-10.** Spec with the pairing screens as a mix-and-match design page (the owner picks), including the
       conversational setup and the tablet QR.
 - [x] Conversational setup (10-28): `KeyCatcher` (a key typed or pasted in the chat is caught before anything
       sees it; known shapes any time, any long key-like text right after Joybot asked; joined when a copy broke it
@@ -181,3 +181,4 @@ the phone's code); the PC path stays code + one copyable line until the desktop 
 - New code in `ai/bridge/` (small files). Reuses `ai/actions/*` (registry), `AIToolExecutor`, `JoybotStorage`.
 - Never expose the server beyond the local network; never without the pairing token; off by default.
 - Never take over the person's Claude or ChatGPT login inside our app (against those services' terms).
+- 12-10 built to his picks (A1-A7): pairing screen with AI tabs, the big code, copy line + sentence, round-dot QR, tablet note; a plug badge on every Joybot orb while a computer is connected, tap the plug for Stop. Bridge tests pass. Not built: tablet Scan a phone (no app-to-app pairing yet); OpenCode/Hermes tabs show the plain address. Phone look owed.

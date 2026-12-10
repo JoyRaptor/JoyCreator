@@ -23,7 +23,8 @@ public final class JoybotWordsFiles {
     public static synchronized JoybotWords now(@NonNull Context c) {
         String tag = JoybotLanguage.resolved(c);
         if (tag.equals(cachedTag) && cached != null) return cached;
-        JoybotWords w = "en".equals(tag) ? JoybotWords.english() : JoybotWords.parse(read(c, "joybot/words/" + tag + ".json"));
+        JoybotWords w = "en".equals(tag) ? JoybotWords.english() : JoybotWords.parse(read(c, "joybot/words/" + tag + ".json"),
+                read(c, "joybot/help/" + tag + ".json"));
         cachedTag = tag;
         cached = w;
         return w;

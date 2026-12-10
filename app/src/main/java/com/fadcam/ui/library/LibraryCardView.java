@@ -196,6 +196,10 @@ final class LibraryCardView extends LinearLayout {
             size.setVisibility(s.isEmpty() ? GONE : VISIBLE);
         }
         LibraryThumbs.bind(it, picture, glyph, thumbPx);
+        if (page != null) {   // the shared-in mark sits top left: start the words below it, never under it
+            page.setPadding(page.getPaddingLeft(), LibraryViews.dp(c, it.sharedIn ? 30 : 9), page.getPaddingRight(),
+                    page.getPaddingBottom());
+        }
         LibraryDocPreview.bind(it, page, glyph);
         String what = described(c, it);
         setContentDescription(what);

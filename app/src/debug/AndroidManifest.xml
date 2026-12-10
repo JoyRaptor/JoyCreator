@@ -61,6 +61,35 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Device-queue checks (tools/phone-queue/entries/, 12-09). P090 gadgets: all four on/off with the owner's
+             values remembered, restore, and a recording probe (frames, fps, a frame PNG); results: adb logcat -s GadgetBench
+             adb shell am start -n com.fadcam.beta/com.fadcam.gadgets.GadgetBenchActivity -e do on|off|restore|probe [-e file <mp4>] -->
+        <activity
+            android:name="com.fadcam.gadgets.GadgetBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- P010: a bent video PiP, preview stamp vs the real export at 1.0 s, in a TEST project it makes itself;
+             results: adb logcat -s PipBendBench -->
+        <activity
+            android:name="com.fadcam.ui.faditor.export.PipBendBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- P095: a project from a built-in template with its stand-ins, no picker, then Studio on it;
+             adb shell am start -n com.fadcam.beta/com.fadcam.ui.studio.templates.TemplateBenchActivity -\-es template slideshow
+             results: adb logcat -s TemplateBench. Its own task (taskAffinity ""): a second call must not land on the
+             first call's task, which then holds Studio ("Activity not started, its current task has been brought to the front"). -->
+        <activity
+            android:name="com.fadcam.ui.studio.templates.TemplateBenchActivity"
+            android:taskAffinity=""
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Joybot benchmark, live runs with the app's own saved key (tools/jvm-harness/joybot-bench, -\-phone) -->
         <activity
             android:name="com.fadcam.ui.faditor.ai.joybot.JoybotBenchActivity"

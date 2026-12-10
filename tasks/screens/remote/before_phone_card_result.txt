@@ -1,0 +1,14 @@
+FAIL no ring 'Turn Remote on' (remote_card_off.png; front     mResumedActivity: ActivityRecord{4bb4bc5 u0 com.fadcam.beta/com.fadcam.MainActivity t6})
+PASS no location ask before Trust is ticked
+FAIL no lens row (remote_card_off.png)
+FAIL no Trust this Wi-Fi tick box
+FAIL the ring did not turn Remote on (remote_card_on.png)
+PASS the address shows
+PASS the pairing code shows
+LOOK the ring is three arcs (battery, storage, memory) around a cyan disc: read remote_card_on.png
+FAIL ticking Trust did not ask (remote_card_trust_ask.png)
+FAIL the plain reason is missing
+FAIL no system location ask after Continue (remote_card_system_ask.png; front     mResumedActivity: ActivityRecord{4bb4bc5 u0 com.fadcam.beta/com.fadcam.MainActivity t6})
+LOOK after backing out of the ask, Trust stays unticked: read remote_card_after_deny.png
+FAIL the ring did not turn Remote off
+PASS no crash

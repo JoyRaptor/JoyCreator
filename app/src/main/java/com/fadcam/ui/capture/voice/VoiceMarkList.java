@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -22,13 +23,17 @@ import java.util.List;
 /**
  * The saved view's bookmarks, two ways (the LIST / BOOKMARK toggle): BOOKMARK shows them as a
  * row of named pills, LIST as one row each with its time. A tap jumps there; a hold names or
- * removes it ({@link VoiceNameDialog}).
+ * removes it ({@link VoiceNameDialog}). Each list row also has "Record from here", which records
+ * over from that bookmark behind the warning card ({@link VoiceOverwriteCard}).
  */
 final class VoiceMarkList extends FrameLayout {
     interface Actions {
         void jump(VoiceBookmark b);
 
         void rename(VoiceBookmark b);
+
+        /** "Record from here" on the bookmark's row: the guarded overwrite. */
+        void recordFrom(VoiceBookmark b);
     }
 
     private final HorizontalScrollView pillScroll;
@@ -131,8 +136,15 @@ final class VoiceMarkList extends FrameLayout {
         name.setEllipsize(TextUtils.TruncateAt.END);
         r.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         VoiceUi.label(r, time.getText() + " " + name.getText() + ". " + c.getString(R.string.voice_play_mark_tip));
-        // Step 6 hook: "Record from here" (OverwriteGuard, behind a warning) belongs on this row,
-        // beside jump and rename. Not built yet: recording always appends.
+        ImageButton here = VoiceUi.iconButton(c, R.drawable.ic_mic, R.string.voice_here);
+        VoiceUi.tint(here, Studio.CAREFUL);
+        VoiceUi.label(here, c.getString(R.string.voice_here_mark_tip, time.getText()));
+        here.setOnClickListener(x -> { if (actions != null) actions.recordFrom(b); });
+        int side = VoiceUi.dp(c, 36), pad = VoiceUi.dp(c, 8);
+        here.setPadding(pad, pad, pad, pad);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(side, side);
+        hp.leftMargin = VoiceUi.dp(c, 8);
+        r.addView(here, hp);
         wire(r, b);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(gap, 0, gap, VoiceUi.dp(c, 6));

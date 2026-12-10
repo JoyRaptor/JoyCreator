@@ -32,8 +32,10 @@ import java.util.concurrent.Executors;
  * The voice recorder's saved view (REB-CAM step 5), Samsung-style in the house look: the place
  * and length, the video player's waveform bar with bookmark flags (scrub it), skip silences,
  * A-B repeat, speed and a bookmark drop, the bookmarks as pills or a list (the LIST / BOOKMARK
- * toggle), back/forward 1 s and 3 s around a big play/pause, and Record more (appends). The rules
- * are pure: {@link VoicePlayGuide}, {@link VoiceAb}, {@link VoicePlayMap}, {@link VoiceLevels}.
+ * toggle), back/forward 1 s and 3 s around a big play/pause, and Record more (appends). Step 6:
+ * "Record from here", from the play line or a bookmark's row, records over behind the warning card
+ * ({@link VoiceOverwriteCard}). The rules are pure: {@link VoicePlayGuide}, {@link VoiceAb},
+ * {@link VoicePlayMap}, {@link VoiceLevels}.
  */
 public final class VoicePlayView extends LinearLayout implements VoiceEngine.Listener, VoicePlayer.Listener {
     private static final int WAVE_BARS = 120;
@@ -154,6 +156,12 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
             @Override public void jump(VoiceBookmark b) { seek(b.atMs); }
 
             @Override public void rename(VoiceBookmark b) { VoiceNameDialog.show(c, b, engine); }
+
+            @Override public void recordFrom(VoiceBookmark b) {
+                player.pause();
+                seek(b.atMs);
+                VoiceOverwriteCard.show(c, engine, b.atMs, b.id, VoicePlayView.this::recordMore);
+            }
         });
         LayoutParams lp = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         lp.topMargin = gap;
@@ -180,18 +188,25 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
         tp.topMargin = gap;
         addView(transport, tp);
 
-        // Record more: appends to the end (the engine's default)
+        // Record from here (records over, behind the warning card) | Record more (appends: the default)
+        LinearLayout records = row(c);
+        records.setGravity(Gravity.CENTER);
+        TextView here = VoiceUi.pill(c, R.string.voice_here_tip);
+        here.setText(R.string.voice_here);
+        here.setTextColor(Studio.CAREFUL);
+        here.setOnClickListener(v -> {
+            player.pause();
+            VoiceOverwriteCard.show(c, engine, player.position(), -1, this::recordMore);
+        });
+        records.addView(here, spaced(c));
         TextView more = VoiceUi.pill(c, R.string.voice_play_record_more_tip);
         more.setText(R.string.voice_play_record_more);
         more.setTextColor(Studio.LIVE);
-        more.setOnClickListener(v -> {
-            player.pause();
-            if (onRecordMore != null) onRecordMore.run();
-        });
-        LayoutParams rp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rp.gravity = Gravity.CENTER_HORIZONTAL;
+        more.setOnClickListener(v -> recordMore());
+        records.addView(more, wrap());
+        LayoutParams rp = matchWrap();
         rp.setMargins(0, gap, 0, gap * 2);
-        addView(more, rp);
+        addView(records, rp);
 
         refresh();
     }
@@ -248,6 +263,11 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
     }
 
     // ------------------------------------------------------------------ actions
+
+    private void recordMore() {
+        player.pause();
+        if (onRecordMore != null) onRecordMore.run();
+    }
 
     private void togglePlay() {
         if (player.isPlaying()) player.pause(); else player.play();

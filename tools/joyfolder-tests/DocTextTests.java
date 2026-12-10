@@ -3,6 +3,7 @@ import com.fadcam.joyfolder.FileJoyFs;
 import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.Placement;
 import com.fadcam.joyfolder.ShareInRoute;
+import com.fadcam.joyfolder.Versions;
 
 import java.io.File;
 import java.io.IOException;
@@ -108,6 +109,9 @@ public class DocTextTests {
     }
 
     static void names() {
+        check(Versions.keeps("Notes/Script.md"), "an edited .md keeps its replaced copy as an earlier version");
+        check(Versions.keeps("Plan.txt"), "an edited .txt keeps its replaced copy");
+        check(!Versions.keeps("Manual.pdf"), "other documents (never edited here) keep no versions");
         eq("Groceries.md", DocText.nameForText("Groceries\n- milk"), "first line names shared text");
         eq("Shopping list.md", DocText.nameForText("\n\n## **Shopping** list\nx"), "marks out of the name");
         eq("Shared link.md", DocText.nameForText("https://example.com/page?a=1"), "a bare link");

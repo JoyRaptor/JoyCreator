@@ -18,8 +18,9 @@ import com.fadcam.ui.faditor.Studio;
  * <p>Two children, one shown at a time: {@link VoiceRecordView} while recording, paused, or with
  * nothing recorded yet; {@link VoicePlayView} (the saved view, step 5) once a recording is stopped
  * and saved, or reopened. Record more in the saved view switches to the recording view and
- * appends; its Play back pill comes back. Step 6 wires {@code OverwriteGuard} to "record from this
- * bookmark" (the hook is in {@code VoiceMarkList}).</p>
+ * appends; its Play back pill comes back. "Record from here" (a bookmark's row, or the play
+ * line) records over the rest behind a confirm card ({@code VoiceOverwriteCard}, {@code OverwriteGuard}); one Undo
+ * brings the old sound back.</p>
  *
  * <p>Changing mode or leaving never stops a recording: the engine keeps recording in a microphone
  * service until Stop (in the room or the notification).</p>

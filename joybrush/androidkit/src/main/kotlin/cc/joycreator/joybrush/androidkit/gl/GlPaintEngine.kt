@@ -3863,6 +3863,17 @@ class GlPaintEngine(
         return CutMoves(lines, slabs, footprints, copies, plans)
     }
 
+    /** DRG-e: the lines that stay as they are and reach [affected] (each with its whole reach and brush). */
+    private fun standingOn(plane: LinePlane, affected: Set<Long>, newById: Map<String, StrokeRecord>,
+                           brushOf: (StrokeRecord) -> BrushPreset): List<LineTileClip.Standing> {
+        val seen = HashSet<String>()
+        val out = ArrayList<LineTileClip.Standing>()
+        for (key in affected) for (r in nativeLines.linesAt(plane, key)) {
+            if (newById[r.id] == r && seen.add(r.id)) out += LineTileClip.Standing(nativeLines.footprint(plane, r.id), brushOf(r))
+        }
+        return out
+    }
+
     private fun editLinesAfterMoves(edit: LineEdit, brushes: Map<String, BrushPreset>,
                                     assets: Map<String, cc.joycreator.joybrush.core.brush.FrozenBrushPngs>, moves: CutMoves?,
                                     brushOf: (StrokeRecord) -> BrushPreset) {
@@ -3921,6 +3932,7 @@ class GlPaintEngine(
         // never taken to the edge half way through an edit (footprints are supersets: the estimate errs on the safe side).
         var unitTiles = 0L
         var composedTiles = 0L
+        val plannedAffected = LinkedHashMap<LinePlane, Set<Long>>()
         for ((plane, newList) in next) {
             val oldList = nativeLines.lines(plane)
             val oldById = oldList.associateBy { it.id }
@@ -3931,24 +3943,20 @@ class GlPaintEngine(
             val affected = HashSet<Long>()
             gone.forEach { affected += nativeLines.footprint(plane, it.id) }
             for (r in fresh) nativeLines.estimate(r, brushOf(r)).let { affected += it; unitTiles += it.size }
-            val standing = HashSet<String>()
-            var widest = 0L
-            for (key in affected) for (r in nativeLines.linesAt(plane, key)) {
-                if (newById[r.id] != r || !standing.add(r.id)) continue
-                // DRG-e: a standing line is kept only on the affected tiles; while it renders, its scratch (the affected
-                // tiles and a ring for a stamp line, its whole reach for watercolour) is held for a moment, one line at a
-                // time, so the widest such scratch is counted once on top.
-                val reach = nativeLines.footprint(plane, r.id)
-                unitTiles += reach.count { it in affected }
-                widest = maxOf(widest, LineTileClip.scratchTiles(reach, affected, brushOf(r), size).toLong())
-            }
-            unitTiles += widest
+            plannedAffected[plane] = affected
             composedTiles += 2L * affected.size   // the composed tile and, at most, a new base
         }
-        LineEditBudget.refusal(LineEditBudget.bytes(unitTiles, composedTiles) + wcLineCacheReservation())
+        // DRG-e: the lines standing on the affected tiles are drawn in batches of tiles (LineTileClip.batches), each let go
+        // before the next, so they hold one batch's worth in whatever room the fresh lines and composed tiles leave.
+        val batchRoom = (LineEditBudget.LIMIT_BYTES - wcLineCacheReservation()) / LineEditBudget.TILE_BYTES - unitTiles - composedTiles
+        val planFits = plannedAffected.all { (plane, affected) ->
+            val newById = next.getValue(plane).associateBy { it.id }
+            LineTileClip.batches(affected, standingOn(plane, affected, newById, ::brushOf), batchRoom, size) != null
+        }
+        (if (!planFits) LineEditBudget.MESSAGE else null)
             ?.let {
                 // Said in the log with its numbers: one wide line refused as "too many lines" is a budget to look at, not a person's mistake.
-                android.util.Log.w("JoyBrushLines", "edit refused for room: $unitTiles unit tiles, $composedTiles composed tiles, ${wcLineCacheReservation() shr 20} MB kept for the watercolour line cache, limit ${LineEditBudget.LIMIT_BYTES shr 20} MB")
+                android.util.Log.w("JoyBrushLines", "edit refused for room: $unitTiles fresh line tiles, $composedTiles composed tiles, $batchRoom tiles left for a batch of standing lines, ${wcLineCacheReservation() shr 20} MB kept for the watercolour line cache, limit ${LineEditBudget.LIMIT_BYTES shr 20} MB")
                 throw IllegalStateException(it)
             }
         try {
@@ -3975,41 +3983,52 @@ class GlPaintEngine(
                     newFootprints[plane to r.id] = footprint
                     affected += footprint
                 }
-                for (key in affected) for (r in nativeLines.linesAt(plane, key)) {
-                    if (newById[r.id] != r || r.id in rendered) continue   // gone or replaced: not drawn any more
-                    // DRG-e: only the affected tiles are composed from it, so only those are kept.
-                    rendered[r.id] = prepareRecordedLine(layer.id, r, brushOf(r), affected).also { units += it }
-                }
                 val tiles = planeTiles(layer, cel)
-                for (key in affected) {
-                    val before = nativeLines.linesAt(plane, key)
-                    val crossedBefore = nativeLines.isCrossed(plane, key)
-                    // The lines that will cross it: the ones standing as they are, and the fresh ones that reach it.
-                    val after = (before.filter { newById[it.id] == it } + fresh.filter { key in freshFootprint.getValue(it.id) }).sortedBy { it.seq }
-                    val crossedAfter = after.isNotEmpty() || nativeLines.slabsAt(plane, key).isNotEmpty()
-                    if (!crossedBefore && !crossedAfter) continue
-                    val current = tiles[key]
-                    var base = nativeLines.base(plane, key)
-                    if (!crossedBefore) {
-                        // First crossed now: the tile as it is IS its base.
-                        base = current?.let { copyOfTile(it).also(made::add) }
-                        if (base != null) {
-                            slabChanges += UndoLog.SlabChange(layer.id, cel, key, 0L, null, UndoLog.SlabValue(base, "normal"))
-                            baseUpdates += Triple(plane, key, base)
+                // DRG-e: the standing lines are drawn batch by batch, each line kept only on the batch's tiles, and let go
+                // once the batch is composed. The plan is the budget's own; the fresh lines' real tiles may add a batch.
+                val batches = LineTileClip.batches(affected, standingOn(plane, affected, newById, ::brushOf), batchRoom, size)
+                    ?: throw IllegalStateException(LineEditBudget.MESSAGE)
+                for (batch in batches) {
+                    val batchUnits = ArrayList<RecordedLineUnit>()
+                    try {
+                        for (key in batch) for (r in nativeLines.linesAt(plane, key)) {
+                            if (newById[r.id] != r || r.id in rendered) continue   // gone or replaced: not drawn any more
+                            rendered[r.id] = prepareRecordedLine(layer.id, r, brushOf(r), batch).also { batchUnits += it }
                         }
-                    }
-                    val out: Int? = if (crossedAfter) {
-                        composeRecordedTile(tileItems(layer, plane, key, base, after) { rendered[it.id] })?.also(made::add)
-                    } else {
-                        // No item crosses it any more: the tile is its base again, and the base goes.
-                        val kept = base
-                        if (kept != null) {
-                            slabChanges += UndoLog.SlabChange(layer.id, cel, key, 0L, UndoLog.SlabValue(kept, "normal"), null)
-                            baseUpdates += Triple(plane, key, null)
+                        for (key in batch) {
+                            val before = nativeLines.linesAt(plane, key)
+                            val crossedBefore = nativeLines.isCrossed(plane, key)
+                            // The lines that will cross it: the ones standing as they are, and the fresh ones that reach it.
+                            val after = (before.filter { newById[it.id] == it } + fresh.filter { key in freshFootprint.getValue(it.id) }).sortedBy { it.seq }
+                            val crossedAfter = after.isNotEmpty() || nativeLines.slabsAt(plane, key).isNotEmpty()
+                            if (!crossedBefore && !crossedAfter) continue
+                            val current = tiles[key]
+                            var base = nativeLines.base(plane, key)
+                            if (!crossedBefore) {
+                                // First crossed now: the tile as it is IS its base.
+                                base = current?.let { copyOfTile(it).also(made::add) }
+                                if (base != null) {
+                                    slabChanges += UndoLog.SlabChange(layer.id, cel, key, 0L, null, UndoLog.SlabValue(base, "normal"))
+                                    baseUpdates += Triple(plane, key, base)
+                                }
+                            }
+                            val out: Int? = if (crossedAfter) {
+                                composeRecordedTile(tileItems(layer, plane, key, base, after) { rendered[it.id] })?.also(made::add)
+                            } else {
+                                // No item crosses it any more: the tile is its base again, and the base goes.
+                                val kept = base
+                                if (kept != null) {
+                                    slabChanges += UndoLog.SlabChange(layer.id, cel, key, 0L, UndoLog.SlabValue(kept, "normal"), null)
+                                    baseUpdates += Triple(plane, key, null)
+                                }
+                                kept?.let { copyOfTile(it).also(made::add) }
+                            }
+                            if (out != current) tileChanges += UndoLog.TileChange(layer.id, key, current, out, cel)
                         }
-                        kept?.let { copyOfTile(it).also(made::add) }
+                    } finally {
+                        batchUnits.forEach { u -> discardRecordedLine(u) }
+                        rendered.entries.removeAll { (id, u) -> u in batchUnits && id !in freshFootprint }
                     }
-                    if (out != current) tileChanges += UndoLog.TileChange(layer.id, key, current, out, cel)
                 }
                 for (o in gone) if (newById[o.id] == null) lineChanges += UndoLog.LineChange(layer.id, cel, o.id, CelComposer.Line(o.seq, o), null)
                 for (n in fresh) {

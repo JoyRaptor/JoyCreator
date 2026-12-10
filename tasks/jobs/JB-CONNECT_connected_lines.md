@@ -24,7 +24,10 @@ earlier points of the same stroke, so going back over a stroke builds webby, chr
   brush's own draws are untouched), skips links that only retrace a straight run, and lays thin dabs along each link.
 - Settings: reach (brush widths), width (fraction of the brush radius, 0.75 px floor), flow, density (chance per pair),
   inset (trims both ends, chrome), maxLinks per point (32 link dabs per point in all), everyPx.
-- Webs: reach 16, width .3, flow .35, density .5, maxLinks 3, everyPx 5. Chrome: reach 10, width .3, flow .45, density .7, inset .2, maxLinks 4, everyPx 4.
+- Webs: reach 16, width .4, flow .85, density .5, maxLinks 3, everyPx 5. Chrome: reach 10, width .4, flow .9, density .7, inset .2, maxLinks 4, everyPx 4.
+- Note 9 queue 117 (33ddbc223, symmetry off, topScribble): Webs dab frames p95 11-13 ms at 3 and 8 px against Sketchy's 8.5-10
+  (were 250 ms - 3.3 s); Chrome 10-13 ms; nothing refused. Threads were still unseen (~6 % grey at flow .35-.45), so the
+  flows were raised to .85 / .9 (width .4) before landing; their look on a stroke that doubles back is the next phone check.
 - Speed (Note 9 queue 116, the first tuning): a dense back-and-forth took dab frames of 250 ms (3 px) up to 3.3 s (8 px)
   when each link could spend 64 dabs. `33ddbc223`: one source point spends at most 32 link dabs in all, whatever the
   brush asks (fail-first test), and a thread's dabs touch instead of overlapping. Re-check: queue 117.
@@ -33,9 +36,10 @@ earlier points of the same stroke, so going back over a stroke builds webby, chr
 - SVG export skips connected-line strokes (one outline cannot hold the threads).
 
 ## What is left
-- [ ] Phone queue check (Webs, Chrome scribble + all media regression).
+- [x] Phone queue checks 115 and 117 (draws, nothing refused, speed like Sketchy).
 - [ ] Owner look: thread density and reach; tune the two modes' numbers.
-- [ ] Speed on long strokes (at most 32 link dabs per source point; queue 117 measures it).
+- [x] Speed: at most 32 link dabs per source point; queue 117 on par with Sketchy.
+- [ ] Threads visible on a stroke that doubles back (raised flows unchecked on the phone).
 
 ## Files and traps
 - `core/paint/DabLinker.kt`, `core/brush/ConnectSpec.kt`, `DabPlacer.kt`, `BrushDabber.placer()`, call sites in

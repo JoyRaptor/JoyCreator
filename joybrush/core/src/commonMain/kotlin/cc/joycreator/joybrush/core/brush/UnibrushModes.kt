@@ -251,17 +251,18 @@ object UnibrushModes {
         // ---- Connected lines (2026-12-10; Krita's Elemental webs and Sketching chrome, after Harmony). Appended only. ----
         // Reach is in brush widths: at the 3 px default, 16 is about Harmony's web reach (50 px) and 10 its chrome (31 px).
 
+        // Thread strength (flow) is near the line's own: on the Note 9 (queue 117) .35 left the threads at ~6 % grey, unseen.
         // Faint threads to earlier points of the same stroke: going back over a stroke spins a web of shading.
         val webs = pressure(base("webs", "Webs", 3f, hardness = .7f), PressureBehavior.ink).copy(
             opacity = Param(.35f), accumulate = "buildup", smoothing = 0f,
             stabilizer = StabilizerSpec(mode = StabilizerMode.off, strength = 0f),
-            connect = ConnectSpec(reach = 16f, width = .3f, flow = .35f, density = .5f, inset = 0f, maxLinks = 3, everyPx = 5f))
+            connect = ConnectSpec(reach = 16f, width = .4f, flow = .85f, density = .5f, inset = 0f, maxLinks = 3, everyPx = 5f))
 
         // Shorter, denser links that leave both ends open, so curves fill in with floating chrome-like strokes.
         val chrome = pressure(base("chrome", "Chrome", 3f, hardness = .7f), PressureBehavior.ink).copy(
             opacity = Param(.35f), accumulate = "buildup", smoothing = 0f,
             stabilizer = StabilizerSpec(mode = StabilizerMode.off, strength = 0f),
-            connect = ConnectSpec(reach = 10f, width = .3f, flow = .45f, density = .7f, inset = .2f, maxLinks = 4, everyPx = 4f))
+            connect = ConnectSpec(reach = 10f, width = .4f, flow = .9f, density = .7f, inset = .2f, maxLinks = 4, everyPx = 4f))
 
         return listOf(soft, hard, calligraphy, taper, fade, texture, round, chisel, living, dry, sparkle,
             chalk, charcoal, technical, airbrush, pastel, ribbon, rainbow, foliage, stipple, dashes, hatch,

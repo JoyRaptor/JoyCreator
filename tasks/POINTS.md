@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 687 points**
+**Total open: 685 points**
 
 | Wing | Points |
 |---|---|
@@ -30,11 +30,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 71 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 51 |
-| Library/files/safety | 33 |
+| Library/files/safety | 31 |
 | App-wide UI | 53 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **687** |
+| **Total** | **685** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 608.
@@ -275,7 +275,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Library/files/safety (33)
+## Library/files/safety (31)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -288,7 +288,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG1 | Land or record obsolete the tuft-tuning files and staged TWEEN review files | 2 | [HYG-1](jobs/HYG-1_main_folder_rescue.md) | worker |
 | HYG3-a | Rule on the unlanded backup branches; remove landed branches and idle worktrees | 3 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
 | HYG5-a | Whole-product STATE pass against the code | 5 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
-| HYG5-b | Re-prove inherited "~" rows; fix stale rows | 3 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
+| HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: the 26 rows still marked "~" need a device look or a test each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
 ## App-wide UI (53)
@@ -329,7 +329,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (124)
+## Wave 1 (123)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -536,3 +536,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 W1-P026 character board built (a drawing's other boards become the character's 14 mouth sounds and face buttons; JoyBrushDoorTest 43/0 with two planted faults, PuppetBoardsTest; cloud 45683725d all suites pass but P107's helppick stub): 6 -> 2, -4; FACE2-c poses screens (Poses tab, Adjust turn, rename point, Test with your face; MaskModelTest 35/0, pilot parity 28 edits, AvatarFaceMaskTest 22 steps on the cloud emulator run 48488566664): 3 -> 1 (real-face Note 9 check), -2
 - 2026-12-10 Classic mouths talk in the new Avatar room; job 20's Build a rig opens the new room: built and cloud-built, phone look owed: +1 (W1-P056b). Totals re-added by script.
 - 2026-12-10 JB paint engine (4): W1-P033 batch 3, eight wish-list brushes (Thick paint, Thick dry, Wet bristles rough, Wet paint plus, Rock, Impressionism, Wet textured soft, Shaded; phone queue 108): -1
+- 2026-12-10 HYG5-b desk pass of STATE's inherited "~" rows (front door + files): 19 rows upgraded on code + named tests, Word-level retiming corrected to Word Sync, the two Vosk rows back to 🟡 (not re-proven since the upgrade): -2

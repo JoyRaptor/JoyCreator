@@ -26,6 +26,10 @@ public final class DocStyle {
     public float rule = 28f;
     /** Left and right page margins, in px. */
     public float margin = 24f;
+    /** Families for body text and headings (DOC-1 E1 looks: Paper is serif, Typewriter mono); code stays mono. */
+    public TextMeasurer.Face bodyFace = TextMeasurer.Face.SANS, headingFace = TextMeasurer.Face.SANS;
+    /** Whether headings are bold (a theme may set {@code --h1-weight: normal}). */
+    public boolean headingBold = true;
 
     /** A default style for a page {@code width} px wide (the body grows a little on wide pages). */
     public static DocStyle forWidth(float width) {
@@ -37,12 +41,18 @@ public final class DocStyle {
 
     TextMeasurer.Font body(Span sp) {
         return new TextMeasurer.Font(sp != null && sp.code ? base * code : base, sp != null && sp.bold, sp != null && sp.italic,
-                sp != null && sp.code);
+                sp != null && sp.code, bodyFace);
     }
 
     TextMeasurer.Font heading(int level, Span sp) {
         float size = base * heading[Math.max(1, Math.min(6, level)) - 1];
-        return new TextMeasurer.Font(sp != null && sp.code ? size * code : size, true, sp != null && sp.italic, sp != null && sp.code);
+        return new TextMeasurer.Font(sp != null && sp.code ? size * code : size, headingBold || (sp != null && sp.bold),
+                sp != null && sp.italic, sp != null && sp.code, headingFace);
+    }
+
+    /** A table header cell: body size and face, bold. */
+    TextMeasurer.Font tableHead(Span sp) {
+        return new TextMeasurer.Font(body(sp).size, true, sp != null && sp.italic, sp != null && sp.code, bodyFace);
     }
 
     TextMeasurer.Font codeBlock() {

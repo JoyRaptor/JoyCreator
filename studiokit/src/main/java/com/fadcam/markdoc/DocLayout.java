@@ -287,7 +287,7 @@ public final class DocLayout {
                 List<Span> cell = all.get(r).get(c);
                 float w = 0, word = 0;
                 for (Span sp : cell) {
-                    TextMeasurer.Font f = r == 0 ? new TextMeasurer.Font(st.body(sp).size, true, sp.italic, sp.code) : st.body(sp);
+                    TextMeasurer.Font f = r == 0 ? st.tableHead(sp) : st.body(sp);
                     for (String tok : tokens(sp.text)) {
                         float tw = m.width(tok, f);
                         w += tw;
@@ -322,7 +322,7 @@ public final class DocLayout {
                 final boolean head = r == 0;
                 List<Line> cellLines = new ArrayList<>();
                 flow(cellLines, bi, all.get(r).get(c), cols[c] + pad, cols[c + 1] - pad, 0, m,
-                        sp -> head ? new TextMeasurer.Font(st.body(sp).size, true, sp != null && sp.italic, sp != null && sp.code) : st.body(sp), null, 0);
+                        sp -> head ? st.tableHead(sp) : st.body(sp), null, 0);
                 float cellH = 0;
                 Block.Align al = c < b.align.size() ? b.align.get(c) : Block.Align.LEFT;
                 for (Line cl : cellLines) {

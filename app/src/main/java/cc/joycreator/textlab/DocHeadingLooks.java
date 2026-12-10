@@ -12,8 +12,6 @@ import androidx.annotation.WorkerThread;
 
 import com.fadcam.doc.DocDrawer;
 
-import cc.joycreator.joybrush.core.markdoc.DocLayout;
-import cc.joycreator.joybrush.core.markdoc.DocLine;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -90,15 +88,18 @@ public final class DocHeadingLooks implements DocDrawer.HeadingPictures {
         return null;
     }
 
-    /** Every looked heading of [lay] drawn now (an export, a still). Blocks; never on the main thread. */
+    /** Every looked heading of {@code page} drawn now (an export, a still). Blocks; never on the main thread. */
     @WorkerThread
-    public void prepare(@NonNull DocLayout lay) {
-        for (DocLine line : lay.getLines()) {
-            if (line.getHeading() <= 0 || line.getRuns().isEmpty()) continue;
-            TitleLook look = byLevel.get(line.getHeading());
+    public void prepare(@NonNull com.fadcam.doc.DocPage page) {
+        for (com.fadcam.markdoc.DocLayout.Line line : page.layout.lines) {
+            int level = page.headingLevel(line);
+            if (level <= 0 || line.runs.isEmpty()) continue;
+            TitleLook look = byLevel.get(level);
             if (look == null) continue;
-            String text = line.getText().trim();
-            float em = renderEm(line.getRuns().get(0).getFont().getSizePx());
+            StringBuilder sb = new StringBuilder();
+            for (com.fadcam.markdoc.DocLayout.Run run : line.runs) sb.append(run.text);
+            String text = sb.toString().trim();
+            float em = renderEm(line.runs.get(0).font.size);
             String k = key(look, text, em);
             synchronized (this) { if (ready.containsKey(k) || released) continue; }
             DocDrawer.Picture p = draw(look, text, em);

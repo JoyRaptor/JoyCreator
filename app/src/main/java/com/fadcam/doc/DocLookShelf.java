@@ -13,9 +13,9 @@ import com.fadcam.joyfolder.JoyFs;
 import com.fadcam.joyfolder.Placement;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 
-import cc.joycreator.joybrush.core.markdoc.DocCss;
-import cc.joycreator.joybrush.core.markdoc.DocLooks;
-import cc.joycreator.joybrush.core.markdoc.DocStyle;
+import com.fadcam.markdoc.DocCss;
+import com.fadcam.markdoc.DocLook;
+import com.fadcam.markdoc.DocLooks;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -36,14 +36,14 @@ public final class DocLookShelf {
     public static final class Item {
         @NonNull public final String key;
         @NonNull public final String name;
-        @NonNull public final DocStyle style;
+        @NonNull public final DocLook look;
         /** What the file asked for that was refused (url(), @import, fonts): shown beside a folder look. */
         @NonNull public final List<String> refused;
 
-        Item(@NonNull String key, @NonNull String name, @NonNull DocStyle style, @NonNull List<String> refused) {
+        Item(@NonNull String key, @NonNull String name, @NonNull DocLook look, @NonNull List<String> refused) {
             this.key = key;
             this.name = name;
-            this.style = style;
+            this.look = look;
             this.refused = refused;
         }
     }
@@ -53,7 +53,7 @@ public final class DocLookShelf {
     @NonNull
     public static List<Item> builtIn() {
         List<Item> out = new ArrayList<>();
-        for (DocLooks.Look l : DocLooks.ALL) out.add(new Item("builtin:" + l.getId(), l.getName(), l.getStyle(), new ArrayList<>()));
+        for (DocLook l : DocLooks.all()) out.add(new Item("builtin:" + l.id, l.name, l, new ArrayList<>()));
         return out;
     }
 
@@ -83,17 +83,17 @@ public final class DocLookShelf {
     /** A look by key; Clean dark when it is gone (a document keeps opening). Folder thread for folder keys. */
     @WorkerThread
     @NonNull
-    public static DocStyle style(@NonNull Context c, @Nullable String key, boolean dark) {
+    public static DocLook look(@NonNull Context c, @Nullable String key, boolean dark) {
         if (key != null && key.startsWith("folder:")) {
             JoyFolder jf = JoyFolderHome.open(c);
             if (jf != null) {
                 String rel = key.substring(7);
                 Item it = read(jf, rel, rel.substring(rel.lastIndexOf('/') + 1), dark);
-                if (it != null) return it.style;
+                if (it != null) return it.look;
             }
-            return DocLooks.CLEAN_DARK.getStyle();
+            return DocLooks.cleanDark();
         }
-        return DocLooks.byId(key != null && key.startsWith("builtin:") ? key.substring(8) : key).getStyle();
+        return DocLooks.byId(key != null && key.startsWith("builtin:") ? key.substring(8) : key);
     }
 
     @Nullable
@@ -101,10 +101,10 @@ public final class DocLookShelf {
         try {
             byte[] b = jf.readAll(rel);
             if (b.length > MAX_CSS_BYTES) { Log.w(TAG, "document look too big: " + rel); return null; }
-            DocCss.Result r = DocCss.parse(new String(b, StandardCharsets.UTF_8), DocStyle.DEFAULT, dark);
-            if (!r.getRefused().isEmpty()) Log.i(TAG, rel + ": refused " + r.getRefused());
             String name = fileName.length() > 4 ? fileName.substring(0, fileName.length() - 4) : fileName;
-            return new Item("folder:" + rel, name, r.getStyle(), new ArrayList<>(r.getRefused()));
+            DocCss.Result r = DocCss.parse(new String(b, StandardCharsets.UTF_8), DocLooks.cleanDark(), "folder:" + rel, name, dark);
+            if (!r.refused.isEmpty()) Log.i(TAG, rel + ": refused " + r.refused);
+            return new Item("folder:" + rel, name, r.look, new ArrayList<>(r.refused));
         } catch (Exception e) {
             Log.w(TAG, "document look not read: " + rel, e);
             return null;

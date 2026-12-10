@@ -78,64 +78,58 @@ a webcam on the other, a screen recording, then cropping the text out afterwards
   texture. Same drawer in preview and export (parity by construction).
 - **Hosts:** Capture prompter overlay; JoyBrush DOCUMENT board; Studio doc object + drawer. Each is thin.
 
-## Engine API (A0, published early for the hosts; TEXT-1, 12-10)
-Package `cc.joycreator.joybrush.core.markdoc` in joybrush **core commonMain** (pure Kotlin, no Android). `:app` gets
-`implementation("cc.joycreator.joybrush:core")` (the composite build already substitutes it). PC tests:
-`bash tools/jvm-harness/run-markdoc.sh` (plain Kotlin compiler from the Gradle cache, `tools/jvm-harness/ktc.sh`;
-no Gradle). Names may still grow; nothing below is removed without a note here.
+## Engine API (one engine: DOC-1a `studiokit/markdoc`; drawer, looks and outline by TEXT-1, 12-10)
+One engine, pure Java, package `com.fadcam.markdoc` in **studiokit** (reached by `:app` and `:joybrush-android`); see
+"A0 built" below for the parser and layout. TEXT-1's first copy (a Kotlin engine in joybrush core) was deleted 12-10 when
+A0 landed; its drawer, looks, Obsidian theme reader and outline were moved onto this engine. PC tests: `bash
+tools/jvm-harness/run-markdoc.sh` (MarkdocTest for parse/layout/scroll, DocLookTest for looks/themes/strips/outline/scrubber;
+also in `run-studio-all.sh`). Names may still grow; nothing below is removed without a note here.
 
-```kotlin
-// 1. parse: the text is the source of truth; parsing never changes it
-val doc: MdDoc = MarkDoc.parse(text)          // CommonMark subset + GFM tables, task lists, fenced code, ~~strike~~
-doc.title                                     // first heading's words, else null (Library shows file name then)
-doc.blocks: List<MdBlock>                     // Heading(level, inlines) Paragraph Quote(blocks) ListBlock(ordered,
-                                              // start, items: ListItem(task: Boolean?, checked, blocks)) Code(lang,
-                                              // text) Table(aligns, header, rows) Rule
-doc.plainText()                               // words only, one line per block (ticker, text-only preview, search)
-
-// 2. style: every number in px at scale 1; colours ARGB Ints
-val style = DocStyle.DEFAULT                  // or DocLooks.byId(id).style; DocCss.parse(css, base, dark).style
-style.scaled(k)                               // zoom / the prompter's A-/A+
-
-// 3. layout at a width, through the host's measurer (Android: Paint; PC tests: a fixed-advance fake)
-interface TextMeasurer { fun width(text: String, font: DocFont): Float; fun metrics(font: DocFont): FontMetrics }
-val lay: DocLayout = DocLayout.build(doc, style, widthPx, measurer)
-lay.height; lay.lines: List<DocLine>          // y, height, baseline, runs: List<DocRun>(x, text, font, colour, flags)
-lay.shapes: List<DocShape>                    // rects for code/quote/table/rule/checkbox, drawn under the runs
-lay.headings: List<DocAnchor>                 // y of each heading (scroll-by-heading, a contents list)
-lay.linesIn(top, bottom)                      // the lines a window shows (the drawer's strip cache asks this)
-line.heading; line.text                       // heading level of a line (0 = body); its words
-
-// 4. scroll math (all hosts: Capture prompter, JoyBrush board, Studio keyed scroll)
-val sc = DocScroll(lay, viewportPx)
-sc.clamp(y); sc.maxScroll; sc.progress(y)     // 0..1
-sc.byLines(y, n); sc.nextHeading(y); sc.prevHeading(y); sc.lineAt(y)
-sc.outline()                                  // Studio's Outline tab: OutlineEntry(title, level, scroll px, progress 0..1)
-sc.atProgress(p)                              // keyframe value 0..1 -> scroll px (progress(y) is the inverse)
-sc.speedFromScrubber(offset, halfRange, maxPxPerSec)   // B2's scrubber curve: centre stops, sign = direction
-```
-Drawing (A1, built 12-10): hosts never lay text out themselves, so preview, board and export agree by construction.
 ```java
-// studiokit (so :app and :joybrush-android both reach it); studiokit has api(core), so the engine comes along
-AndroidTextMeasurer m = new AndroidTextMeasurer();          // build the layout with THIS measurer; one per thread
-DocLayout lay = DocLayout.build(MarkDoc.parse(text), style, widthPx, m);
-DocDrawer d = new DocDrawer(DocDrawer.DEFAULT_STRIP_PX, m); // 512 px strips painted once, kept +-1 around the view
-d.setDocument(lay, style);                                  // new text/width/look: call again (strips dropped)
+// 1. parse: the text is the source of truth
+List<Block> blocks = MdParser.parse(text);           // MdParser.title(blocks) for the Library
+// 2. a look: colours + faces + proportions, never px (same look on phone, tablet, 4K export)
+DocLook look = DocLooks.byId(id);                    // all five ship (owner 12-10): clean-dark (default), paper,
+                                                     // big-prompter, obsidian, typewriter; unknown id -> Clean dark; a fresh copy
+DocCss.Result r = DocCss.parse(css, base, id, name, dark);   // imported Obsidian theme file -> r.look, r.refused, r.ignored
+DocStyle st = look.style(widthPx);                   // sizes for a page width; look.measurer(m) lays on line spacing
+// 3. layout (hosts on Android do this through DocPage, below)
+DocLayout lay = DocLayout.of(blocks, widthPx, st, look.measurer(measurer));
+lay.height; lay.lines; lay.headings                  // Line(kind, block, y, h, x, runs, marker, quote, cols, header)
+// 4. scroll math (static; all hosts)
+DocScroll.max/clamp(lay, viewH, y); DocScroll.byLines(...); DocScroll.lineAt(lay, y); DocScroll.headingAt(lay, y)
+DocScroll.progress(lay, viewH, y) / DocScroll.atProgress(lay, viewH, p)   // Studio keys 0..1, both ways
+DocScroll.toHeading(lay, viewH, i)                   // jump: heading i at the top of the window
+DocScroll.outline(lay, viewH)                        // Studio's Outline tab: OutlineEntry(title, level, scroll, progress);
+                                                     // the first heading is at 0; each row's progress goes back to its scroll
+DocScroll.speedFromScrubber(offset, halfRange, maxPxPerSec, 0.08f)   // the prompter's scrubber: centre stops, sign = direction
+new DocStrips(512, lay.height)                       // the strip cache's arithmetic (visible / keep +-1)
+```
+Drawing (A1): hosts never lay text out themselves, so preview, board and export agree by construction.
+```java
+// studiokit com.fadcam.doc
+AndroidTextMeasurer m = new AndroidTextMeasurer();          // one per drawing thread
+DocPage page = DocPage.of(text, widthPx, look, m);          // layout + what the drawer needs; rebuild on text/look/width
+DocDrawer d = new DocDrawer(DocDrawer.DEFAULT_STRIP_PX);    // 512 px strips painted once, kept +-1 around the view
+d.setDocument(page);                                        // strips dropped, painted again as they come into view
 d.draw(canvas, scrollY, viewportPx);                        // per frame: only places strip bitmaps
 d.release();                                                // host gone / document closed
-DocDrawer.paintRange(canvas, lay, style, m, pictures, top, bottom);  // export frame or still, no cache, same pixels
+DocDrawer.paintRange(canvas, page, pictures, top, bottom);  // export frame or still, no cache, same pixels
 ```
-Looks (E1, built 12-10): `DocLooks.ALL` (all five ship, owner 12-10: Clean dark default, Paper, Big prompter, Obsidian-like, Typewriter),
-`DocLooks.byId(id)` falls back to Clean dark. `com.fadcam.doc.DocLookShelf.all(ctx, dark)` (`:app`, folder thread) =
-built-in + every imported Obsidian theme (`.css` in `Supplies/Looks/`; the only style sheets, owner 12-10) through `DocCss` (no url/@import/fonts, refusals listed per look);
-`DocLookShelf.style(ctx, key, dark)` for a saved key `builtin:<id>` / `folder:<path>`.
+It paints: background, code boxes, inline code chips, links (underlined), strike, quote bars (unbroken down a quote),
+bullets and numbers, task boxes (drawn, ticked when done), rules, tables (header band, lines, aligned cells).
 
-Heading looks (E2, built 12-10): `new cc.joycreator.textlab.DocHeadingLooks(ctx, Map<level, TitleLook>, onReady)`
-implements `DocDrawer.HeadingPictures`; `d.setHeadingPictures(looks)`; in `onReady` (main thread) call
-`d.invalidate()` on the drawing thread. For export call `looks.prepare(lay)` (worker thread) first, then pass `looks`
-to `paintRange`. Pictures are baked into strips: no per-frame cost. VisLab backgrounds: not built yet (host-side).
+Looks shelf (`:app`): `com.fadcam.doc.DocLookShelf.all(ctx, dark)` (folder thread) = the five + every imported Obsidian
+theme (`.css` in `Supplies/Looks/`, the only style sheets, owner 12-10; files over 1 MB skipped; refusals listed per look);
+`DocLookShelf.look(ctx, key, dark)` for a saved key `builtin:<id>` / `folder:<path>`.
 
-Device proof: `adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe [--ez looks true]` (debug).
+Heading looks (E2): `new cc.joycreator.textlab.DocHeadingLooks(ctx, Map<level, TitleLook>, onReady)` implements
+`DocDrawer.HeadingPictures`; `d.setHeadingPictures(looks)`; in `onReady` (main thread) call `d.invalidate()` on the drawing
+thread. For export call `looks.prepare(page)` (worker thread) first, then pass `looks` to `paintRange`. Pictures are baked
+into strips: no per-frame cost. VisLab backgrounds: not built yet (host-side).
+
+Device proof: `adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe [--ez looks true]` (debug): strips
+vs direct painting pixel for pixel, scroll timing, and `files/doc/look-<id>.png` for each of the five looks.
 
 ## Gaps the owner did not mention (must-have / nice-to-have)
 **Must-have**

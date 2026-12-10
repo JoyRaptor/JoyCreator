@@ -240,7 +240,6 @@ dependencies {
 
     // JB-0.05: the Joy Brush screen (JoyBrushActivity) and its pen input.
     implementation(project(":joybrush-android"))
-    implementation("cc.joycreator.joybrush:core")   // DOC-1: the Markdown document engine (markdoc) for every host
     implementation(project(":studiokit"))
     
     // Media3 for fragmented MP4 muxing (patched for live streaming via composite build)

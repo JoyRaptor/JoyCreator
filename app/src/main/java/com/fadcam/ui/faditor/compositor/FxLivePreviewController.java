@@ -1306,7 +1306,7 @@ public final class FxLivePreviewController {
             // Leave the entire frame on its usual route if any source is still decoding or editing.
             if (host.isManipulatingOverlay(item)) return null;
             if (entry.kind == LanePlan.Kind.TEXT) {
-                if (!RigidTitleRaster.supportsPlain(item)
+                if (!RigidTitleRaster.supportsOrdered(item)
                         || !addTitleMotion(rungs, item, size, playheadMs, projectDurationMs, clock)) return null;
                 ownedImages.add(entry.id);
                 continue;
@@ -1643,7 +1643,11 @@ public final class FxLivePreviewController {
         if (width <= 0 || height <= 0 || opacity <= 0.001f) return false;
         String text = TextBoxRenderer.textAt(item, playheadMs, durationMs);
         String key = OverlayTextureCache.keyForTextAt(item, text, width, height, playheadMs)
-                + "|" + item.getWrapEm() + "|" + item.isFitWidth() + "|" + opacity;
+                + "|" + item.getWrapEm() + "|" + item.isFitWidth() + "|" + opacity
+                // STU-7g: a letter animation's picture at this time (the export redraws on the same value).
+                + "|" + item.getTextAnimPreset() + "|" + item.getTextAnimGranularity()
+                + "|" + item.getTextAnimInPct() + "|" + item.getTextAnimOutPct()
+                + "|" + RigidTitleRaster.letterFrame(item, playheadMs, durationMs);
         Bitmap raster = titleMotionTiles.get(key);
         if (raster == null) {
             raster = RigidTitleRaster.measure(item, playheadMs, durationMs, height)
@@ -1657,7 +1661,8 @@ public final class FxLivePreviewController {
                 raster.getWidth() / (2f * width), raster.getHeight() / (2f * height),
                 -position[3], 1f, null, playheadMs, null, 0f, width, height,
                 "title-motion#" + item.getId(), raster, 1f).premultipliedPicture();
-        if (clock == null || !item.blurInPreview()) {
+        // A letter animation draws sharp, as the export's drawTitleMotion leaves it (its shutter needs one tile).
+        if (clock == null || !item.blurInPreview() || !RigidTitleRaster.supportsPlain(item)) {
             rungs.add(FxPreviewTextureView.Rung.pip(p));
             return true;
         }

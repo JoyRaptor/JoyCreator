@@ -1387,3 +1387,7 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
 - The Note 9 (Android 10) `dumpsys activity activities` has no `topResumedActivity` line; match
   `topResumedActivity|mResumedActivity` when checking which app is in front.
 - 2026-12-10 (tween-finish lane): never `git commit -a` in a worktree where a subagent is editing: it swept an agent's unfinished AVA-k into a docs commit. Commit named paths only. And check BOARD **and** `git log origin/joy-creator --grep <row>` before starting a row: AVA-k had already landed from another lane.
+
+- Library checks need no screen dump: `am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room library --ez all true -e q <words> --ez sheet true`
+  shows every kind (the remembered chip is ignored), fills the search, opens the first match's sheet, and logs `LibraryDoor: shown N: names [pinned]`
+  and `LibraryDoor: row <words> at x,y` for each sheet row: tap those coordinates (emulator library_door 9/9, 12-10).

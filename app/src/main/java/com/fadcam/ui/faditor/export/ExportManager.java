@@ -302,6 +302,17 @@ public class ExportManager {
     @Nullable
     private String currentStagingPath = null;
 
+    /**
+     * STU-5e: the running export's muxer writing straight into the Joy Creator folder, or null
+     * (another destination, a loudness pass, or a phone without the route: written to staging and
+     * copied, as before). Set in {@link #export}; finished in finalize, dropped in discardStaging.
+     */
+    @Nullable
+    private volatile DirectFolderOutput directOutput = null;
+
+    /** STU-5e timing runs only (ExportService's debug_copy_after extra): the next export copies, as before. */
+    static volatile boolean copyAfterForTiming = false;
+
     /** Staging path for a final output path (same dir → rename commit is atomic). */
     @NonNull
     private static String stagingPathFor(@NonNull String finalPath) {
@@ -316,6 +327,13 @@ public class ExportManager {
     @NonNull
     private String commitStaging(@NonNull String stagingPath, @NonNull String finalPath) {
         currentStagingPath = null;
+        DirectFolderOutput direct = directOutput;
+        if (direct != null && direct.isDirect() && direct.stagingPath().equals(stagingPath)) {
+            // STU-5e: the bytes are already in the folder; finalize moves them into place.
+            trace("TRACE_COMMIT " + new File(finalPath).getName() + " (" + direct.size() + " bytes)");
+            closeTrace();
+            return finalPath;
+        }
         File staging = new File(stagingPath);
         File fin = new File(finalPath);
         if (!staging.exists()) {
@@ -339,6 +357,11 @@ public class ExportManager {
     /** Delete an in-progress staging file, if any. Idempotent. */
     private void discardStaging(@Nullable String stagingPath) {
         currentStagingPath = null;
+        DirectFolderOutput direct = directOutput;
+        if (direct != null && stagingPath != null && direct.stagingPath().equals(stagingPath)) {
+            directOutput = null;
+            direct.drop();   // STU-5e: what the muxer wrote into the folder goes too
+        }
         if (stagingPath != null) {
             trace("TRACE_DISCARD " + new java.io.File(stagingPath).getName());
         }
@@ -935,6 +958,18 @@ public class ExportManager {
                     }
                 }
             });
+
+            // STU-5e: into the Joy Creator folder the muxer writes there itself, so no copy follows
+            // the export (2.9-5.8 s of a 1080p minute on the Note 9). A loudness pass needs a file
+            // of its own to work on, so that export keeps the staging file and the copy.
+            directOutput = null;
+            boolean loudnessPass = pendingLoudnessTarget.lufs != null
+                    || (project.getExportSettings() != null && project.getExportSettings().isCleanAudio());
+            if (pendingSafCopy && safExportFileName != null && !loudnessPass && !copyAfterForTiming
+                    && RecordingStoragePaths.isJoyFolder(context, prefsManager.getCustomStorageUri())) {
+                directOutput = DirectFolderOutput.forExport(context, stagingPath, safExportFileName, this::trace);
+                if (directOutput != null) builder.setMuxerFactory(directOutput);
+            }
 
             transformer = builder.build();
 
@@ -3283,7 +3318,11 @@ public class ExportManager {
                 }
                 // If exported to temp for SAF, copy to custom storage now
                 if (pendingSafCopy) {
-                    String safResult = copyTempToSaf(outputPath);
+                    DirectFolderOutput direct = directOutput;
+                    boolean written = direct != null && direct.isDirect()
+                            && direct.stagingPath().equals(stagingPathFor(outputPath));
+                    if (written) directOutput = null;
+                    String safResult = written ? finishInFolder(direct) : copyTempToSaf(outputPath);
                     if (safResult != null) {
                         finalPath = safResult;
                         FLog.d(TAG, completedLogTag + " (copied to SAF): " + safResult);
@@ -4196,7 +4235,10 @@ public class ExportManager {
                         }
                         long bytes = -1L;
                         try {
-                            if (currentStagingPath != null) {
+                            DirectFolderOutput direct = directOutput;
+                            if (direct != null && direct.isDirectNow()) {
+                                bytes = direct.size();   // STU-5e: written in the folder
+                            } else if (currentStagingPath != null) {
                                 bytes = new java.io.File(currentStagingPath).length();
                             }
                         } catch (Exception ignored) {}
@@ -8610,6 +8652,24 @@ public class ExportManager {
 
         } catch (Exception e) {
             FLog.e(TAG, "SAF copy failed", e);
+            return null;
+        }
+    }
+
+    /**
+     * STU-5e: put an export the muxer wrote straight into the Joy Creator folder in its place (the
+     * same place {@link #copyTempToJoyFolder} copies to). Returns its name there, or null.
+     */
+    @Nullable
+    private String finishInFolder(@NonNull DirectFolderOutput direct) {
+        try {
+            String workRel = joyExportProjectId == null ? null
+                    : com.fadcam.joyfolder.studio.StudioMirror.folderPathOf(context, joyExportProjectId);
+            String rel = direct.finish(workRel);
+            FLog.i(TAG, "Exported into the Joy Creator folder: " + rel);
+            return com.fadcam.joyfolder.Placement.nameOf(rel);
+        } catch (Exception e) {
+            FLog.e(TAG, "Export into the Joy Creator folder failed", e);
             return null;
         }
     }

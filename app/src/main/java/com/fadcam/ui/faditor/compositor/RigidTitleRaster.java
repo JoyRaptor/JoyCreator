@@ -18,12 +18,22 @@ public record RigidTitleRaster(String text, float fontPx, int width, int height,
         return item.isAnimated() && supportsPlain(item);
     }
 
+    /** A title whose one raster serves every frame (no letter animation): the motion blur's tile. */
     public static boolean supportsPlain(TextOverlayItem item) {
+        return supportsOrdered(item) && letterPreset(item) == CaptionAnimator.Preset.NONE;
+    }
+
+    /**
+     * STU-7g: a title true layer order can draw as an upright raster. A letter animation (text
+     * anim preset) is fine: its raster is redrawn whenever {@link #letterFrame} moves, in both
+     * hosts. The motion blur still asks {@link #supportsPlain} (its shutter needs one tile).
+     */
+    public static boolean supportsOrdered(TextOverlayItem item) {
         if (item.isImage() || item.isLinked() || item.isProxy() || item.hasMesh()
                 || item.hasCornerPin() || item.hasTextLook() || item.isTimer() || item.isGeneratedSlide()
                 || item.hasStyleSpans() || item.hasActiveFx() || item.wantsGlExport()
                 || item.getImageFadeInMs() != 0 || item.getImageFadeOutMs() != 0
-                || CaptionAnimator.parsePreset(item.getTextAnimPreset()) != CaptionAnimator.Preset.NONE) {
+                || !letterPreset(item).implemented) {
             return false;
         }
         for (var track : item.getKeyframes().tracks()) {
@@ -42,11 +52,50 @@ public record RigidTitleRaster(String text, float fontPx, int width, int height,
         TextBoxRenderer.measure(item, text, fontPx, size);
         // STU-7g: room for the outline, glow and shadow too (each a share of the font size, as
         // TextBoxRenderer draws them), so a styled title is never clipped at the raster's edge.
-        float pad = Math.max(4f, fontPx + decorReachPx(item, timeMs, fontPx));
+        float pad = Math.max(4f, fontPx + decorReachPx(item, timeMs, fontPx)
+                + letterReachPx(item, fontPx, size));
         int width = (int) Math.ceil(size[0] + 2f * pad);
         int height = (int) Math.ceil(size[1] + 2f * pad);
         return new RigidTitleRaster(text, fontPx, width, height,
                 (width - size[0]) * 0.5f, (height - size[1]) * 0.5f);
+    }
+
+    /**
+     * How far a letter animation can carry ink past the title's box, px: UNSCRAMBLE scatters a
+     * letter 1.6 font sizes, RISE drops it 0.9, NEON_FLICKER's glow and GHOST's blur add about
+     * half a font size, and GHOST (scale 1.18) and BEAM (2x tall) grow a unit about its centre,
+     * up to a tenth of a whole-block box on each side.
+     */
+    static float letterReachPx(TextOverlayItem item, float fontPx, float[] size) {
+        if (letterPreset(item) == CaptionAnimator.Preset.NONE) return 0f;
+        return fontPx * 2.2f + 0.1f * Math.max(size[0], size[1]);
+    }
+
+    @androidx.annotation.NonNull
+    private static CaptionAnimator.Preset letterPreset(TextOverlayItem item) {
+        return CaptionAnimator.parsePreset(item.getTextAnimPreset());
+    }
+
+    /** {@link #letterFrame}'s answer when every letter is at rest. */
+    public static final long LETTERS_AT_REST = Long.MIN_VALUE;
+
+    /**
+     * Which picture of the title's letter animation shows at {@code timeMs}: {@code timeMs}
+     * itself inside the in- or out-zone, {@link #LETTERS_AT_REST} between them (or with no
+     * preset), where every frame draws the same. A host redraws its raster when this changes.
+     * Mirrors the zones {@code TextBoxRenderer.draw} animates in (CaptionAnimator.unitProgress).
+     */
+    public static long letterFrame(TextOverlayItem item, long timeMs, long projectDurationMs) {
+        if (letterPreset(item) == CaptionAnimator.Preset.NONE) return LETTERS_AT_REST;
+        long spanMs = item.motionSpanMs(projectDurationMs);
+        long inZone = CaptionAnimator.zoneForSpan(item.getTextAnimInPct(), spanMs);
+        long outZone = CaptionAnimator.zoneForSpan(item.getTextAnimOutPct(), spanMs);
+        if (spanMs <= 0 || (inZone <= 0 && outZone <= 0)) return LETTERS_AT_REST;
+        long start = item.motionRangeStartMs();
+        long span = Math.max(1L, item.motionRangeEndMs(projectDurationMs) - start);
+        long local = Math.max(0L, Math.min(timeMs - start, span));
+        boolean moving = (inZone > 0 && local < inZone) || (outZone > 0 && local > span - outZone);
+        return moving ? timeMs : LETTERS_AT_REST;
     }
 
     /** How far outside the glyphs the outline, glow and shadow can reach, px. */

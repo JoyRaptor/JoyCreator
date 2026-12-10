@@ -13,11 +13,17 @@ DONE = {
     'app/src/main/java/com/fadcam/ui/faditor/FilterBottomSheet.java': 'colour grade chooser',
     'app/src/main/java/com/fadcam/ui/faditor/effects/LutLibraryPanel.java': 'grades drawer list',
     'app/src/main/java/com/fadcam/vislab/room/KnobPanel.java': 'VisLab layer rows and parts shelf (LayerSwatch colour strip)',
+    'app/src/main/java/com/fadcam/ui/faditor/layers/LayerRowRenderer.java': 'Studio text lanes: the title\'s first letters in its font (drawTextSample)',
+    'app/src/main/java/cc/joycreator/avatar/ui/SceneRoom.java': 'Avatar room stage tabs: the waiting character\'s picture (castPic)',
+    'app/src/main/java/com/fadcam/vislab/room/LookStrip.java': 'VisLab look strip: a still of each look (LookStripPictures)',
 }
+# A file whose preview is drawn its own way names the call that draws it.
+MARKER = {'app/src/main/java/com/fadcam/ui/faditor/layers/LayerRowRenderer.java': 'drawTextSample(',
+          'app/src/main/java/cc/joycreator/avatar/ui/SceneRoom.java': 'castPic(',
+          'app/src/main/java/com/fadcam/vislab/room/LookStrip.java': 'LookStripPictures.show('}
 OWED = [
-    'VisLab look strip and Studio VisLab style chips', 
+    'Studio VisLab style chips (the strip has stills; the chips still show colour dots)', 
 'the 26 GL transitions (need a GPU render)', 'duck-under lane picker (audio lanes: no picture to show)', 'Unibrush tip textures (JoyBrush lane)',
-    'Studio text lanes in the timeline', 'Avatar room stage tabs',
 ]
 bad = []
 for path, what in DONE.items():
@@ -26,7 +32,10 @@ for path, what in DONE.items():
     except OSError:
         bad.append('MISSING FILE ' + path)
         continue
-    if 'PartThumbs' not in text and 'LayerSwatch' not in text:
+    if path in MARKER:
+        if MARKER[path] not in text:
+            bad.append('LOST PREVIEW %s (%s)' % (path, what))
+    elif 'PartThumbs' not in text and 'LayerSwatch' not in text:
         bad.append('LOST PREVIEW %s (%s)' % (path, what))
 for b in bad:
     print(b)

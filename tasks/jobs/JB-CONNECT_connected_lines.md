@@ -22,8 +22,8 @@ earlier points of the same stroke, so going back over a stroke builds webby, chr
   `connect` and no `line` section. After each main dab (sources every `everyPx` along the stroke) it scans up to 512 earlier
   points, picks those within `reach` brush widths with its own random stream (seeded from the stroke seed, so the
   brush's own draws are untouched), skips links that only retrace a straight run, and lays thin dabs along each link.
-- Settings: reach (brush widths), width (fraction of the brush radius, 0.5 px floor), flow, density (chance per pair),
-  inset (trims both ends, chrome), maxLinks per point (64 dabs each at most), everyPx.
+- Settings: reach (brush widths), width (fraction of the brush radius, 0.75 px floor), flow, density (chance per pair),
+  inset (trims both ends, chrome), maxLinks per point (32 link dabs per point in all), everyPx.
 - Webs: reach 16, width .3, flow .35, density .5, maxLinks 3, everyPx 5. Chrome: reach 10, width .3, flow .45, density .7, inset .2, maxLinks 4, everyPx 4.
 - Speed (Note 9 queue 116, the first tuning): a dense back-and-forth took dab frames of 250 ms (3 px) up to 3.3 s (8 px)
   when each link could spend 64 dabs. `33ddbc223`: one source point spends at most 32 link dabs in all, whatever the
@@ -35,7 +35,7 @@ earlier points of the same stroke, so going back over a stroke builds webby, chr
 ## What is left
 - [ ] Phone queue check (Webs, Chrome scribble + all media regression).
 - [ ] Owner look: thread density and reach; tune the two modes' numbers.
-- [ ] Speed on long strokes (at most maxLinks x 64 dabs per source point).
+- [ ] Speed on long strokes (at most 32 link dabs per source point; queue 117 measures it).
 
 ## Files and traps
 - `core/paint/DabLinker.kt`, `core/brush/ConnectSpec.kt`, `DabPlacer.kt`, `BrushDabber.placer()`, call sites in

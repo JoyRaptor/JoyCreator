@@ -37,6 +37,11 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
     private static final String TAG = "TextLab";
     /** One renderer for JoyBrush's pictures, kept apart from every Studio title's. */
     private static final String RENDER_KEY = "joybrush:text";
+    /**
+     * How long Place waits for TextLab's picture. The pop-up says "Drawing…" all along; a look's first frame compiles
+     * its shaders, which took past Studio's 5 s on the cloud emulator (P037, owed-checks run 48602538765: TIMED_OUT).
+     */
+    static final long PICTURE_WAIT_MS = 30_000;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -102,7 +107,7 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
                     TitleLook t = TitleLook.of(lookKey, item != null ? item.name : lookKey, look.toString());
                     t.light = TitleLook.STILL;
                     StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking(RENDER_KEY, t, words,
-                            Math.round(LookExport.PICTURE_AT * 1000), letterPx);
+                            Math.round(LookExport.PICTURE_AT * 1000), letterPx, PICTURE_WAIT_MS);
                     if (f != null) picture = f.bitmap;
                 }
             } catch (Exception | OutOfMemoryError e) {

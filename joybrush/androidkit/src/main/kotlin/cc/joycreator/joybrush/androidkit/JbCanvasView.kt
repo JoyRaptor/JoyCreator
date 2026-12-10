@@ -2726,7 +2726,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 val d = BrushDabber(p, seed, colors = contactColors, sampledTips = strokeTips?.sampled, dualMask = strokeTips?.dual)
                 strokeDabber = d
                 scatterRng = SplitMix(seed xor SCATTER_SALT)
-                placer = DabPlacer(spacing = d.spacing, look = d::look)
+                placer = d.placer()
             }
             // glBegan stays false here on purpose: the stroke is begun on the GL thread only once a
             // first dab exists, so the tip's hardness and the stroke's opacity are the ones the

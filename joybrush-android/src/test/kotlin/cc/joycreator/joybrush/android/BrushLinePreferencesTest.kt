@@ -117,7 +117,7 @@ class BrushLinePreferencesTest {
         val prefs = preferences()
         val mode = BrushLinePreferences(prefs)
         val modes = cc.joycreator.joybrush.core.brush.UnibrushModes.presets()
-        assertEquals(29, modes.size)   // 22 + pen, nib, flat, sketchy (P033, 12-09) + square, dodge, creases (12-10)
+        assertEquals(31, modes.size)   // 22 + pen, nib, flat, sketchy (P033, 12-09) + square, dodge, creases (12-10) + webs, chrome (12-10)
         for (b in modes) {
             assertTrue(b.id, BrushLinePreferences.canSwitch(b))
             assertTrue(b.id + " starts as editable lines", mode.enabled(b))

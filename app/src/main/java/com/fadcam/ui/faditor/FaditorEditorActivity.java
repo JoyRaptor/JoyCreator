@@ -3095,6 +3095,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (markerPopup != null) markerPopup.dismiss();
         com.fadcam.ui.faditor.ai.AIChatState.clearLiveEditor(joybotLive);
         playheadHandler.removeCallbacks(playheadUpdater);
+        // FX1-c: where you were, so a title sent from TextLab lands at this playhead (LastPlayhead).
+        if (project != null) com.fadcam.ui.faditor.roomsend.LastPlayhead.put(this, project.getId(), lastPlayheadAbsoluteMs);
         // Camera single-owner: a rolling performance take must not outlive the
         // visible editor (the studio's onPause stopTracking rule).
         stopPerformanceRecording();

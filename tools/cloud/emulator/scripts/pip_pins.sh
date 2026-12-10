@@ -14,6 +14,7 @@ PID_PP=emu-pip-pins-0001
 EDITOR="$PKG/com.fadcam.ui.faditor.FaditorEditorActivity"
 
 # ── media: a black 720x1280 main video and a bright 640x360 test pattern for the PiP ─────────
+which ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1   # the runner has none by default (as marks_moments.sh)
 if ! command -v ffmpeg >/dev/null 2>&1; then result "ffmpeg on the runner (needed for the two videos)" 0; finish; fi
 ffmpeg -loglevel error -y -f lavfi -i color=c=black:s=720x1280:r=30:d=12 -c:v libx264 -pix_fmt yuv420p /tmp/main.mp4 \
   && ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=640x360:rate=30:duration=12 -c:v libx264 -pix_fmt yuv420p /tmp/pip.mp4 \
@@ -29,8 +30,8 @@ def clip(cid, uri):
             "speedMultiplier": 1.0, "audioMuted": True, "volumeLevel": 1.0, "rotationDegrees": 0,
             "flipHorizontal": False, "flipVertical": False, "cropPreset": "none", "cropLeft": 0.0, "cropTop": 0.0,
             "cropRight": 1.0, "cropBottom": 1.0}
-main = clip("pp-main", "project://main.mp4")
-pip = clip("pp-pip", "project://pip.mp4")
+main = clip("pp-main-0000-4000-8000-000000000001", "project://main.mp4")
+pip = clip("pp-pip-0000-4000-8000-000000000002", "project://pip.mp4")
 key = lambda v: [{"t": 0, "v": v, "e": "LINEAR"}]
 pip.update({"layerId": "video", "overlayStartMs": 0,
             "overlayTransform": {"x": key(0.5), "y": key(0.62), "scale": key(0.9), "rotation": key(0.0)}})

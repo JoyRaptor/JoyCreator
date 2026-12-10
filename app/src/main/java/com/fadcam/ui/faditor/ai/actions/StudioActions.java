@@ -76,6 +76,7 @@ public final class StudioActions {
         add(r, "sprite on video", SpriteVideoActions::register);
         add(r, "sprite gif", SpriteGifActions::register);
         add(r, "sprite bake", SpriteBakeActions::register);
+        add(r, "rooms to studio", RoomSendActions::register);
         add(r, "motion", MotionActions::register);
         add(r, "characters", CharacterActions::register);
         return r;

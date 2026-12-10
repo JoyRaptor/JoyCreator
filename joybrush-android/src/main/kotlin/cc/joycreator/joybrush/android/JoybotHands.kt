@@ -306,10 +306,11 @@ object JoybotHands {
         if (!c.addLayer()) throw HandsException("No room for another layer.")
         c.renameLayer(c.activeLayerId, name)
         e.pastePicture(clip)?.let { throw HandsException(it) }
+        e.selectTool()?.end()   // settled where it was put: joybrush_select works on lines, not on pasted paint
         val pct = { v: Int, of: Int -> Math.round(v * 100f / of) }
         "Put the picture on a new layer “$name”, ${at.w}×${at.h} px at ${pct(at.x, pw)},${pct(at.y, ph)}% of the page" +
             (if (at.w < picture.width) " (made smaller to fit)" else "") +
-            ". It is still selected: joybrush_select can move or scale it; \"none\" settles it."
+            ". To put it somewhere else, Undo and place it again with another place."
     }
 
     /**

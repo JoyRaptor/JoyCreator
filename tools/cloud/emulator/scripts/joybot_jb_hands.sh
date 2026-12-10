@@ -151,10 +151,9 @@ call("joybrush_picture", {"region": "10,5 80,85", "paper": True, "name": "Logo t
 call("joybrush_picture", {"region": "200,200 10,10"}, expect="off the page", name="logo_picture_refused")
 call("list_library", {"query": "Logo test"}, expect="Logo test", name="logo_in_library")
 call("cut_out_picture", {"item": "Logo test"}, expect="Cut out", name="logo_cut_out")
-# 3d. BOT4-c: the cut-out comes back into the drawing as paint on its own layer, selected; "none" settles it
-call("joybrush_place_picture", {"item": "Logo test cut out", "place": "55,55 40,40"}, expect=["new layer", "still selected"], name="place_cut_out")
+# 3d. BOT4-c: the cut-out comes back into the drawing as paint on its own layer, settled where it was put
+call("joybrush_place_picture", {"item": "Logo test cut out", "place": "55,55 40,40"}, expect=["new layer", "Undo and place it again"], name="place_cut_out")
 call("joybrush_place_picture", {"item": "no such picture zz"}, expect="Nothing in the Library is called", name="place_refused")
-call("joybrush_select", {"lines": ["move 0,-5", "none"]}, name="place_settle")
 call("joybrush_layers", {"lines": ["select Logo"]}, expect="Logo", name="back_to_logo")
 shot("placed")
 call("joybrush_draw", {"shapes": ["svg M 10 10 L 20"]}, expect="missing a number", name="logo_bad_path")

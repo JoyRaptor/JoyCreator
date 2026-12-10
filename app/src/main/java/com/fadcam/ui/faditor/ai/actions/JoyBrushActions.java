@@ -171,8 +171,8 @@ final class JoyBrushActions {
         r.add(ActionSpec.of("joybrush_place_picture", "Put a Library picture into the drawing")
                 .help("Puts a picture from the Library (a cut-out, a generated picture, a photo) into the open drawing as paint on a"
                         + " NEW layer named after it, fitted inside place (\"x,y w,h\" percent of the page; default the whole page)"
-                        + " without stretching, never enlarged. It arrives selected, as a Paste does: joybrush_select can move,"
-                        + " scale or rotate it, and \"none\" settles it. One Undo takes it away. To turn it into editable lines"
+                        + " without stretching, never enlarged, through Select's own Paste, and settles there. One Undo takes"
+                        + " it away; to move it, Undo and place it again. To turn it into editable lines"
                         + " afterwards, use joybrush_trace. item: its name or key from list_library.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("Joy Brush › Select › Paste paint")

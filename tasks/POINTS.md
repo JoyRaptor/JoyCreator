@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 683 points**
+**Total open: 682 points**
 
 | Wing | Points |
 |---|---|
@@ -33,11 +33,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 31 |
 | App-wide UI | 53 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 125 |
-| **Total** | **683** |
+| Wave 1 (owner picks, after the current list) | 124 |
+| **Total** | **682** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 604.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 603.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -369,7 +369,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P030 | JoyBrush: S Pen side button does brush tricks. Press the pen's button to switch a knife between laying and scraping, or load a new colour pair. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 | built, cloud-green, pen check owed (12-09, Pen group in Joybot's menu; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P032 | JoyBrush: Quick sketch from the lock screen. Start a quick sketch straight from the lock screen with the pen. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 | built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |
-| W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. (12-09/10: 22 brushes landed in three batches; left: dry textured creases, adjust dodge, Shapes square, Elemental webs, chrome-style sketching, which need stamp or connected-line work, not the paint engine) | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
+| W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. (12-09/10: 25 brushes landed in four batches; left: Elemental webs and chrome-style sketching, which need a connected-line brush that links to nearby earlier strokes) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
 | W1-P074 | Joybot in other languages. **12-10 (jb-tools):** the chat answers in the chosen or phone's language (Settings › Joybot's language; a prompt line, tested off device). Left: the app's own Joybot words (tips, greetings, help answers) in other languages (3), device check (1). | 4 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P074 | worker |
 | W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. **12-09 first slice (jb-tools):** Joybot > Layers > Words, a TextLab look onto a new layer as paint; device check, look pictures in the chooser and hand-drawn letters owed. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
 | W1-P036 | JoyBrush: brushes, papers and palettes from Joy packs. **12-09 (jb-tools):** brushes were already in; palettes built (colour wheel chip rows, own + packs). **12-10 (front door + files):** papers from the folder and packs built (`.paper.json`, Paper sheet after the shipped ones, engine reads their pictures through the folder; emulator run 48486889466), palettes in the shared full colour picker too. Left: a real phone with a pack's palette and papers (1). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P036 | worker |
@@ -544,3 +544,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 BOT5-e closed as already done: AvatarToggleView retired 11-13 (28da8b869 JoybotSwitch on every screen, ca3b84e5c removed; STATE "JoyBot switch" row), the Capture mascot replaced by CameraJoybot 12-08 (FREE-1); the last leftover id (watch_avatar_toggle) is a JoybotSwitch: -3
 - 2026-12-10 STU-TAB-PREVIEW: tablet landscape Studio shows no picture preview after 30 s (queue 226): +2. Totals re-added by script.
 - 2026-12-10 BOT4-g checked against the code: every PC item on the card is built (12-04 b5ab52949, 6e4e02d1c); long-press "Rename…" not built on purpose (holding a bar picks it up to move, bars have no long-press menu; rename opens from every drawer header); phone look owed: -1
+- 2026-12-10 JB paint engine (5): W1-P033 batch 4, Unibrush Square, Dodge and Creases (phone queue 109): -1

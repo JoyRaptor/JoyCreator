@@ -879,7 +879,8 @@
   "title": "Theme packs",
   "detail": "Packs that change the app's colours and look.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch (pack manager, theme packs)"
+  "source": "tasks/ROADMAP.md After launch (pack manager, theme packs)",
+  "status": "underway"
  },
  {
   "id": "P095",
@@ -936,7 +937,8 @@
   "title": "Fewer themes",
   "detail": "Cut the nine old themes down to Joy Creator plus one dark alternative.",
   "size": 2,
-  "source": "tasks/FUTURE_PLANS.md 1.11 O2 and 2.12 D-3; tasks/audits/launch_triage_20261114.md L36"
+  "source": "tasks/FUTURE_PLANS.md 1.11 O2 and 2.12 D-3; tasks/audits/launch_triage_20261114.md L36",
+  "status": "underway"
  },
  {
   "id": "P102",

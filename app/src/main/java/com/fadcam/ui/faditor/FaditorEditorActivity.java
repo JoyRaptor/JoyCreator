@@ -35756,7 +35756,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Nullable
     private com.fadcam.ui.faditor.puppet.PuppetSubject pipPuppetTab(@NonNull Clip c,
             @NonNull java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs) {
-        if (!com.fadcam.ui.faditor.compositor.PipBend.isVideoPip(c)) return null;
+        if (!com.fadcam.ui.faditor.compositor.PipBend.offersPins(c)) return null;
         final com.fadcam.ui.faditor.puppet.PuppetSubject pins =
                 com.fadcam.ui.faditor.puppet.PuppetSubjects.of(c);
         // Repaint and save only: each pin edit records its own undo step in the shared puppet code

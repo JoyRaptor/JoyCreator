@@ -28,6 +28,15 @@ public final class PipBend {
         return clip != null && clip.isOverlayClip() && !clip.isImageClip();
     }
 
+    /**
+     * P010 stage 2: does this clip's drawer get the PUPPET tab? Every video PiP does, from the
+     * first open: a fresh clip with no rig and no mesh is how a user starts pinning. A colour key
+     * or track matte does not remove the tab (it explains why pins are off, in the tab's place).
+     */
+    public static boolean offersPins(@Nullable Clip clip) {
+        return isVideoPip(clip);
+    }
+
     /** Why a video PiP cannot bend right now; {@link #NONE} when it can. */
     public enum Off { NONE, KEY, MATTE }
 

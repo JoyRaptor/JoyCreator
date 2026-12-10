@@ -1,4 +1,4 @@
-﻿# phone.ps1 — PowerShell twin of tools/phone.sh, for driving the test phones over adb.
+# phone.ps1 — PowerShell twin of tools/phone.sh, for driving the test phones over adb.
 #
 # WHY BOTH EXIST: phone.sh needs bash. JoyRaptor's terminal is PowerShell, and at least one
 # agent reported "bash tools/phone.sh needs WSL" and fell back to raw adb paths. A tool
@@ -103,9 +103,40 @@ function Get-Serial {
     return $null
 }
 
+# Focus guard (12-10): a queued entry once tapped a tablet's home screen and YouTube because the room never opened.
+# The queue runner sets JB_FOCUS_GUARD=<package> (com.fadcam.beta) for every entry. Every touch/text input that goes
+# through this tool (tap, swipe, text, adb ..., shell-write ...) first checks the foreground window; when it is not the
+# app (or a system screen the app itself opens: file picker, permission dialog, share sheet, system UI) NOTHING is sent,
+# "FAIL focus lost: <package>" is printed, and the runner is told through JB_FOCUS_LOG. Raw `adb` calls that an entry
+# makes itself are covered by the runner's watchdog, not here.
+function Test-FocusOk {
+    param([string] $Serial)
+    $pkgWant = $env:JB_FOCUS_GUARD
+    if (-not $pkgWant) { return $true }
+    $allow = @($pkgWant, "com.android.documentsui", "com.google.android.documentsui", "com.google.android.permissioncontroller",
+               "com.android.permissioncontroller", "com.android.systemui", "com.android.intentresolver", "android")
+    $last = "unknown"
+    for ($i = 0; $i -lt 4; $i++) {
+        $f = (& $adb -s $Serial shell dumpsys window 2>$null | Select-String "mCurrentFocus" | Select-Object -First 1)
+        $line = if ($f) { $f.Line } else { "" }
+        if ($line -match '([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+') { $last = $Matches[1] }
+        elseif ($line -match 'mCurrentFocus=null') { $last = "none" }
+        if ($allow -contains $last) { return $true }
+        if ($last -ne "none") { break }      # a real other app: no point waiting. "none" is a window switch: look again.
+        Start-Sleep -Milliseconds 500
+    }
+    $msg = "FAIL focus lost: $last"
+    Write-Host "$msg (wanted $pkgWant). Nothing was pressed."
+    if ($env:JB_FOCUS_LOG) { try { "$msg" | Out-File -FilePath $env:JB_FOCUS_LOG -Append -Encoding utf8 } catch {} }
+    return $false
+}
+
 function Adb {
     $s = Get-Serial
     if ($null -eq $s) { Write-Output "no device attached"; exit 1 }
+    if ($env:JB_FOCUS_GUARD -and ((@($args) -join " ") -match '\binput\s+(tap|swipe|text|draganddrop|motionevent|touchscreen|roll|press)\b')) {
+        if (-not (Test-FocusOk $s)) { exit 4 }
+    }
     & $adb -s $s @args
 }
 

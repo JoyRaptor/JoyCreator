@@ -37,6 +37,12 @@ function AccountPromptUp {
   $f = (& $adb -s $s shell dumpsys window 2>$null | Select-String 'mCurrentFocus|mFocusedApp') -join ' '
   return ($f -match 'com\.google\.android\.gms|com\.google\.android\.gsf|accounts|SignIn|signin')
 }
+function Get-FocusPkg {
+  $s = Serial; if (-not $s) { return 'none' }
+  $f = (& $adb -s $s shell dumpsys window 2>$null | Select-String 'mCurrentFocus' | Select-Object -First 1)
+  if ($f -and $f.Line -match '([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+') { return $Matches[1] }
+  return 'none'
+}
 function Claim { & $phone claim $name 'overnight phone queue' | Out-Null }
 
 function Repair-ApkPaths([string]$file) {
@@ -162,11 +168,45 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   $s = Serial; if ($s) { & $adb -s $s shell input keyevent KEYCODE_WAKEUP 2>$null | Out-Null; & $adb -s $s shell wm dismiss-keyguard 2>$null | Out-Null; Start-Sleep -Seconds 2 }
   Log "running $($next.Name) (phone $temp C)"
   $s0 = Serial; $bootBefore = if ($s0) { ((& $adb -s $s0 shell cat /proc/sys/kernel/random/boot_id 2>$null) -join '').Trim() } else { '' }
+  $env:JB_FOCUS_GUARD = 'com.fadcam.beta'; $focusLog = Join-Path $out 'focus-lost.txt'; Remove-Item $focusLog -Force -ErrorAction SilentlyContinue; $env:JB_FOCUS_LOG = $focusLog
+  # adb shim: the entry's LOCALAPPDATA and PATH point at our adb.exe stand-in (tools\phone-queue\adbshim), which refuses a
+  # tap/swipe/text unless the app is in front and passes everything else straight to the real adb. Restored right after.
+  $shimAdb = Join-Path $root 'shim-local\Android\Sdk\platform-tools\adb.exe'
+  $saveLocal = $env:LOCALAPPDATA; $savePath = $env:Path
+  if (Test-Path $shimAdb) { $env:JB_REAL_ADB = $adb; $env:LOCALAPPDATA = Join-Path $root 'shim-local'; $env:Path = (Join-Path $root 'shim-path') + ';' + $env:Path }
   $proc = Start-Process powershell -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File', $next.FullName, '-Out', $out) `
           -RedirectStandardOutput (Join-Path $out 'run.log') -RedirectStandardError (Join-Path $out 'run.err.log') -PassThru -WindowStyle Hidden
+  $env:LOCALAPPDATA = $saveLocal; $env:Path = $savePath
   $null = $proc.Handle   # cache the handle, or ExitCode comes back empty after WaitForExit(ms)
-  $finished = $proc.WaitForExit($timeoutMin * 60 * 1000)
-  if (-not $finished) { try { $proc.Kill() } catch {}; $code = 'timeout' } else { $code = $proc.ExitCode }
+  # Focus watchdog (12-10): raw adb taps in an entry cannot be checked one by one, so watch the foreground while the entry
+  # runs. Armed once the app has been in front (or after 90 s). Four checks in a row on some other app (home screen,
+  # YouTube...) kill the entry's whole process tree and fail it as "FAIL focus lost: <package>". Pickers, permission
+  # dialogs, the share sheet, the installer and system UI count as the app's own.
+  $watchOk = @('com.fadcam.beta','com.android.documentsui','com.google.android.documentsui','com.google.android.permissioncontroller','com.android.permissioncontroller','com.android.systemui','com.android.intentresolver','com.google.android.packageinstaller','com.android.packageinstaller','android','none')
+  $t0 = Get-Date; $armed = $false; $miss = 0; $focusLost = $null; $finished = $false
+  while ($true) {
+    if ($proc.WaitForExit(1500)) { $finished = $true; break }
+    if (((Get-Date) - $t0).TotalMinutes -ge $timeoutMin) { break }
+    $pkg = Get-FocusPkg
+    if ($pkg -eq 'com.fadcam.beta') { $armed = $true; $miss = 0 }
+    elseif ($watchOk -contains $pkg) { $miss = 0 }
+    elseif ($armed -or (((Get-Date) - $t0).TotalSeconds -gt 90)) {
+      $miss++
+      if ($miss -ge 4) {
+        $focusLost = $pkg
+        & taskkill /T /F /PID $proc.Id 2>&1 | Out-Null
+        break
+      }
+    }
+  }
+  if ($focusLost) { $code = 'focus-lost' }
+  elseif (-not $finished) { try { $proc.Kill() } catch {}; $code = 'timeout' } else { $code = $proc.ExitCode }
+  if (-not $focusLost -and (Test-Path $focusLog)) { $focusLost = ((Get-Content $focusLog | Select-Object -First 1) -replace '^FAIL focus lost:\s*', ''); $code = 'focus-lost' }   # phone.ps1's guard refused a tap
+  if ($focusLost) {
+    "FAIL focus lost: $focusLost (the app was not in front; nothing more was pressed)" | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
+    Log "$base FAIL focus lost: $focusLost"
+    "FOCUS LOST ($focusLost) on $Slot while $base ran at $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')." | Out-File (Join-Path $root "FOCUS-LOST-$Slot.txt") -Append -Encoding utf8
+  }
   $s = Serial; if ($s) { & $adb -s $s shell input keyevent KEYCODE_HOME 2>$null | Out-Null }
   $res = if (Test-Path (Join-Path $out 'result.txt')) { ((Get-Content (Join-Path $out 'result.txt')) -join '; ') } else { 'no result.txt' }
   $resFull = $res

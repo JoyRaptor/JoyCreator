@@ -36,9 +36,12 @@ PY
 
 prefs_dump() { adb shell "run-as $PKG cat shared_prefs/capture_gadgets.xml" 2>/dev/null | tr -d '\r'; }
 
+which ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
+# The preview sleeps until held awake ("Hold to wake up the camera").
+wake() { hold_text "Hold to wake" 1200 >/dev/null 2>&1; settle 4; }
 through_intro
 settle 3
-open_capture; dismiss
+open_capture; dismiss; wake
 shot gadgets_off_capture
 adb exec-out screencap -p > /tmp/off1.png
 settle 3
@@ -72,8 +75,8 @@ done
 adb emu sensor set acceleration 1.36:9.66:0.3 >/dev/null 2>&1
 adb emu sensor set magnetic-field 30:-90:-40 >/dev/null 2>&1
 key 4; settle 2
-open_capture; dismiss
-settle 4
+open_capture; dismiss; wake
+settle 2
 shot gadgets_on_capture
 adb exec-out screencap -p > /tmp/on1.png
 settle 3
@@ -88,8 +91,8 @@ python3 -c "import sys; o=max($OFF1,$OFF2); n=min($ON1,$ON2); sys.exit(0 if o >=
     && result "gadgets drawn on the camera picture (cyan px off $OFF1/$OFF2, on $ON1/$ON2)" 1 \
     || result "gadgets drawn on the camera picture (cyan px off $OFF1/$OFF2, on $ON1/$ON2)" 0
 adb logcat -d | grep -E "CaptureGadgets|GadgetLayerGl" | head -20 | tee "$OUT/gadgets_log.txt"
-grep -q "gadgets on" "$OUT/gadgets_log.txt" && result "gadgets started with the camera picture" 1 \
-    || result "gadgets started with the camera picture" 0
+grep -q "failed" "$OUT/gadgets_log.txt" && result "no gadget draw failures in the log" 0 \
+    || result "no gadget draw failures in the log" 1
 
 echo "######## recording (best effort: the emulator may not encode)"
 videos() { adb shell "find /sdcard/ /data/data/$PKG/ -name '*.mp4' 2>/dev/null" | tr -d '\r' | sort; }

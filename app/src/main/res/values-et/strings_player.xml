@@ -36,5 +36,4 @@
     <string name="player_trash_title">Tõsta „%1$s“ kausta Hiljuti kustutatud?</string>
     <string name="player_trash_message">Saad selle Hiljuti kustutatud alt tagasi tuua.</string>
     <string name="player_trash_asked">Küsisin mängijas: ütle seal jah, et see kustutada</string>
-    <string name="player_cannot_play">Seda videot ei saa esitada</string>
 </resources>

@@ -36,5 +36,4 @@
     <string name="player_trash_title">Pindahkan “%1$s” ke Baru saja dihapus?</string>
     <string name="player_trash_message">Kamu bisa mengembalikannya dari Baru saja dihapus.</string>
     <string name="player_trash_asked">Aku sudah bertanya di pemutar: jawab ya di sana untuk menghapusnya</string>
-    <string name="player_cannot_play">Video ini tidak bisa diputar</string>
 </resources>

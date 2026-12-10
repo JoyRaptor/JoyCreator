@@ -36,5 +36,4 @@
     <string name="player_trash_title">„%1$s“ in Kürzlich gelöscht verschieben?</string>
     <string name="player_trash_message">Du kannst es aus Kürzlich gelöscht zurückholen.</string>
     <string name="player_trash_asked">Ich habe im Player nachgefragt: Sag dort Ja, um es zu löschen</string>
-    <string name="player_cannot_play">Dieses Video lässt sich nicht abspielen</string>
 </resources>

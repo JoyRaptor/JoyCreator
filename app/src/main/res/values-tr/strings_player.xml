@@ -36,5 +36,4 @@
     <string name="player_trash_title">“%1$s” Son silinenler\'e taşınsın mı?</string>
     <string name="player_trash_message">Son silinenler\'den geri getirebilirsin.</string>
     <string name="player_trash_asked">Oynatıcıda sordum: silmek için orada evet de</string>
-    <string name="player_cannot_play">Bu video oynatılamıyor</string>
 </resources>

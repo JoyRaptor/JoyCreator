@@ -36,5 +36,4 @@
     <string name="player_trash_title">Μετακίνηση του «%1$s» στα Διαγράφηκαν πρόσφατα;</string>
     <string name="player_trash_message">Μπορείς να το επαναφέρεις από τα Διαγράφηκαν πρόσφατα.</string>
     <string name="player_trash_asked">Ρώτησα στο πρόγραμμα αναπαραγωγής: πες ναι εκεί για να διαγραφεί</string>
-    <string name="player_cannot_play">Αυτό το βίντεο δεν αναπαράγεται</string>
 </resources>

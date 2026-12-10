@@ -36,5 +36,4 @@
     <string name="player_trash_title">¿Mover “%1$s” a Eliminado recientemente?</string>
     <string name="player_trash_message">Puedes recuperarlo desde Eliminado recientemente.</string>
     <string name="player_trash_asked">Lo pregunté en el reproductor: di que sí allí para eliminarlo</string>
-    <string name="player_cannot_play">Este vídeo no se puede reproducir</string>
 </resources>

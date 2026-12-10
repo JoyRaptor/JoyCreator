@@ -36,5 +36,4 @@
     <string name="player_trash_title">Move “%1$s” to Recently deleted?</string>
     <string name="player_trash_message">You can bring it back from Recently deleted.</string>
     <string name="player_trash_asked">I asked on the player: say yes there to delete it</string>
-    <string name="player_cannot_play">This video will not play</string>
 </resources>

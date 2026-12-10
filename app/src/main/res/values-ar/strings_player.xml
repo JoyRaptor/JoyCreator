@@ -36,5 +36,4 @@
     <string name="player_trash_title">نقل «%1$s» إلى المحذوفة مؤخرًا؟</string>
     <string name="player_trash_message">يمكنك استعادته من المحذوفة مؤخرًا.</string>
     <string name="player_trash_asked">سألت في المشغّل: قل نعم هناك لحذفه</string>
-    <string name="player_cannot_play">لا يمكن تشغيل هذا الفيديو</string>
 </resources>

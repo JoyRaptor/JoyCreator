@@ -36,5 +36,4 @@
     <string name="player_trash_title">«%1$s» وروستي ړنګ شوي ته واړوئ؟</string>
     <string name="player_trash_message">تاسو یې له وروستي ړنګ شوي نه بیرته راوستلی شئ.</string>
     <string name="player_trash_asked">ما په پلیر کې وپوښتل: هلته هو ووایئ چې ړنګ شي</string>
-    <string name="player_cannot_play">دا ویډیو نه چلېږي</string>
 </resources>

@@ -278,7 +278,7 @@ final class SpriteVideoActions {
     // ── id and name resolution (errors list the valid choices) ───────────────
 
     @NonNull
-    private static SpriteSheet sheetRef(@NonNull StudioCtx ctx, @NonNull String ref) throws ActionError {
+    static SpriteSheet sheetRef(@NonNull StudioCtx ctx, @NonNull String ref) throws ActionError {
         List<SpriteSheet> all = ctx.project.getSpriteSheets();
         if (all.isEmpty()) {
             throw new ActionError("This project has no sprite sheets yet. Add one with \"+ Load sprite sheet\" in the Sprites tool.");
@@ -338,7 +338,7 @@ final class SpriteVideoActions {
     }
 
     @NonNull
-    private static SpriteSheet.Preset presetRef(@NonNull SpriteSheet sheet, @NonNull String ref) throws ActionError {
+    static SpriteSheet.Preset presetRef(@NonNull SpriteSheet sheet, @NonNull String ref) throws ActionError {
         List<SpriteSheet.Preset> all = sheet.getPresets();
         SpriteSheet.Preset made = fromCells(sheet, ref, all);
         if (made != null) return made;

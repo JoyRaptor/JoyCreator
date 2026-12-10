@@ -60,10 +60,13 @@ class MediaPreviewAtlasTest {
         assertEquals(86L, mb(MediaPreviewAtlas.bytes(4, 3, water = false)))
         val w = 4 * MediaAtlasDraw.SIDE; val h = 3 * MediaAtlasDraw.SIDE
         assertEquals(170L, mb(MediaPreviewAtlas.bytes(4, 3, water = false) + MediaAtlasMemory.waterBytes(w, h, 1, capInput = false)))
-        // A preview's water: coarse cells and no park (the drawing's 24-unit park alone is 138 MB). The session signed ~110 MB.
-        val wet = mb(MediaPreviewAtlas.bytes(4, 3, water = true))
-        assertTrue(wet <= 118, "a 4 x 3 preview with water: $wet MB")
-        assertEquals(0, MediaPreviewAtlas.PARK_UNITS)
+        // Sized like a drawing's atlas, its water and park at their most came to 308 MB (the 24-unit park alone 138 MB).
+        assertEquals(308L, mb(MediaPreviewAtlas.bytes(4, 3, water = false) + MediaAtlasMemory.waterBytes(w, h, 1, capInput = false) +
+            MediaAtlasMemory.parkBytes(24, 1)))
+        // A preview's own: coarse water (the atlas with water 117 MB; the session signed ~110 MB) and one 8-tile park chunk.
         assertTrue(MediaPreviewAtlas.COARSE_WATER)
+        assertEquals(117L, mb(MediaPreviewAtlas.bytes(4, 3, water = true) - MediaAtlasMemory.parkBytes(MediaPreviewAtlas.PARK_UNITS, 2)))
+        val most = mb(MediaPreviewAtlas.bytes(4, 3, water = true))
+        assertTrue(most <= 147, "a 4 x 3 preview with water and a full park: $most MB")
     }
 }

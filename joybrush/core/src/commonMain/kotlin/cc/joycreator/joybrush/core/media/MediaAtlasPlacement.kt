@@ -96,7 +96,11 @@ object MediaAtlasPlacement {
      * stroke: the ring when it fits beside what must stay ([held]: running water's tiles), else the pen's [own] tiles, else
      * nothing.
      */
-    fun startLoad(ring: List<Long>, own: List<Long>, capacity: Int, held: Set<Long>): List<Long> = ring
+    fun startLoad(ring: List<Long>, own: List<Long>, capacity: Int, held: Set<Long>): List<Long> = when {
+        fits(capacity, ring.toSet(), held) -> ring
+        fits(capacity, own.toSet(), held) -> own
+        else -> emptyList()
+    }
 
     /** Every tile a layer-px rectangle [x0, y0, x1, y1) touches once dilated by [reach]: the tiles to make resident. */
     fun tiles(x0: Double, y0: Double, x1: Double, y1: Double, reach: Int): List<Long> {

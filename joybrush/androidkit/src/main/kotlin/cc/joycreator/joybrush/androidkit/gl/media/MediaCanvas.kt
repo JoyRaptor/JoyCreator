@@ -20,6 +20,7 @@ import cc.joycreator.joybrush.core.media.DabBatch
 import cc.joycreator.joybrush.core.media.WaterCarry
 import cc.joycreator.joybrush.core.media.MediaAtlasMemory
 import cc.joycreator.joybrush.core.media.MediaAtlasPlacement
+import cc.joycreator.joybrush.core.media.MediaPreviewAtlas
 import cc.joycreator.joybrush.core.paint.Tiles
 import cc.joycreator.joybrush.core.media.MediaInput
 import cc.joycreator.joybrush.core.media.MediaSample
@@ -89,6 +90,14 @@ class MediaCanvas(
      * MediaAtlasLedgerProbe) and a brush settings preview (JbCanvasView.smallMediaPreview), which must stay small.
      */
     internal var slotGrid: Pair<Int, Int>? = null
+    /**
+     * A brush settings preview's atlas (JbCanvasView.smallMediaPreview, beside [slotGrid]): its water sized for its few slots
+     * ([MediaPreviewAtlas]: coarse cells, no park) and a stroke's start never refused for room (MediaAtlas.place). Not set by
+     * the probes that use [slotGrid] to try the drawing's atlas at a size. Set before the first stroke. False: the drawing's.
+     */
+    internal var stagePreview = false
+    /** Coarse water for the next engine: a preview's own ([MediaPreviewAtlas.COARSE_WATER]), else the drawing's default. */
+    private val wantCoarse: Boolean get() = if (stagePreview) MediaPreviewAtlas.COARSE_WATER else MediaLayerEngine.coarseWaterDefault
     /**
      * Cells along the wet sheet's long side instead of the owner's Water detail switch ([WetSheet.longCells]): a brush
      * settings preview (JbCanvasView.smallMediaPreview), whose stage is small on screen. Set before the first wet stroke.
@@ -881,9 +890,9 @@ class MediaCanvas(
         if (unsupported != null) return false
         if (engine == null) {
             val atlas = MediaAtlasGl.enabled
-            warm?.let { if (it.atlasMode != atlas || it.coarseWater != MediaLayerEngine.coarseWaterDefault) { it.releasePrograms(); warm = null } }
+            warm?.let { if (it.atlasMode != atlas || it.coarseWater != wantCoarse) { it.releasePrograms(); warm = null } }
             val more = try {
-                val e = warm ?: MediaLayerEngine(shaders, atlasMode = atlas).also { warm = it }
+                val e = warm ?: MediaLayerEngine(shaders, atlasMode = atlas, coarseWater = wantCoarse).also { warm = it }
                 e.compileNext()
             } catch (x: RuntimeException) {
                 warm?.releasePrograms(); warm = null
@@ -905,7 +914,7 @@ class MediaCanvas(
 
     /** The water park at its most, for an atlas (a window has none). */
     private fun parkMost(atlasMode: Boolean, coarse: Boolean): Long =
-        if (atlasMode) MediaAtlasMemory.parkBytes(MediaAtlasPark.units, if (coarse) 2 else 1) else 0L
+        if (atlasMode) MediaAtlasMemory.parkBytes(if (stagePreview) MediaPreviewAtlas.PARK_UNITS else MediaAtlasPark.units, if (coarse) 2 else 1) else 0L
 
     private fun ensure(needsWater: Boolean): MediaLayerEngine? {
         unsupported?.let { return null }
@@ -917,6 +926,8 @@ class MediaCanvas(
             // A new atlas is at least MIN_SLOTS (slotGrid sizes a bigger one from what is free beyond its reserve, water included).
             val need = when {
                 e != null -> e.wakeBytes() + (if (needsWater) e.waterAddBytes() + parkMost(e.atlasMode, e.coarseWater) else 0L)
+                // A preview counts its own few slots and its own water (BUI-c), not the drawing's smallest atlas.
+                MediaAtlasGl.enabled && stagePreview && slotGrid != null -> slotGrid!!.let { (c, r) -> MediaPreviewAtlas.bytes(c, r, needsWater) }
                 MediaAtlasGl.enabled -> MediaAtlasMemory.minAtlasDryBytes() +
                     (if (needsWater) MediaAtlasMemory.minAtlasWaterBytes(MediaLayerEngine.coarseWaterDefault) + parkMost(true, MediaLayerEngine.coarseWaterDefault) else 0L)
                 else -> -1L
@@ -938,7 +949,7 @@ class MediaCanvas(
         if (e != null) return e
         // Media Atlas v2 B2 (off by default, MediaAtlasGl.enabled): the same textures as the window, tiles placed freely.
         val atlas = MediaAtlasGl.enabled
-        var made = warm?.takeIf { it.atlasMode == atlas && it.coarseWater == MediaLayerEngine.coarseWaterDefault } ?: MediaLayerEngine(shaders, atlasMode = atlas)
+        var made = warm?.takeIf { it.atlasMode == atlas && it.coarseWater == wantCoarse } ?: MediaLayerEngine(shaders, atlasMode = atlas, coarseWater = wantCoarse)
         if (warm !== made) warm?.releasePrograms()
         warm = null
         var tries = 0
@@ -947,7 +958,7 @@ class MediaCanvas(
                 // Slot scaling (MediaAtlasPlacement.slotGrid: what is free beyond a reserve for the phone, 24 to 48, near square). An atlas made again
                 // keeps at least the size it had while the phone still has room for it: sized afresh each time, it shrank as the
                 // app's own memory grew (30 -> 25 slots on the Note 9, 2026-10-20) and refused more.
-                val perSlot = if (MediaLayerEngine.coarseWaterDefault) MediaAtlasPlacement.BYTES_PER_SLOT_COARSE else MediaAtlasPlacement.BYTES_PER_SLOT
+                val perSlot = if (wantCoarse) MediaAtlasPlacement.BYTES_PER_SLOT_COARSE else MediaAtlasPlacement.BYTES_PER_SLOT
                 val fresh = MediaAtlasPlacement.slotGrid(avail, perSlot)
                 val kept = lastGrid?.takeIf { (c, r) -> c * r > fresh.first * fresh.second && avail > 2L * c * r * perSlot }
                 val roomy = slotGrid ?: kept ?: fresh
@@ -966,7 +977,7 @@ class MediaCanvas(
             runCatching { made.release() }
             paint.freeSpareTextures()
             if (!atlas || !graphicsFull() || ++tries >= 3) return null
-            made = MediaLayerEngine(shaders, atlasMode = atlas)
+            made = MediaLayerEngine(shaders, atlasMode = atlas, coarseWater = wantCoarse)
         } catch (x: IllegalStateException) {
             // Say what actually failed: a program that would not compile is this build's fault, not the phone's (a shader
             // error read "no float colour buffers" on the Note 9, 2026-10-27).
@@ -988,7 +999,7 @@ class MediaCanvas(
             made.renderLook(rs, paint.mediaPaper(), l, DOC_PX_PER_MM); Unit
         }
         val dry = { rects: List<FloatArray> -> made.dryTilesNow(rects, paint.mediaPaper(), DOC_PX_PER_MM, water()) }
-        window = (if (atlas) MediaAtlas(paint, made, render, dry, renderAll) else MediaWindow(paint, made, render)).also { it.stats = stats }
+        window = (if (atlas) MediaAtlas(paint, made, render, dry, renderAll, preview = stagePreview) else MediaWindow(paint, made, render)).also { it.stats = stats }
         return made
     }
 

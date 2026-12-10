@@ -75,6 +75,12 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
             requireContext()
         );
         setupThemeRow(view);
+        // P100: moon / sun / phone, and the light ground, just under Theme
+        View themeRow = view.findViewById(R.id.row_theme);
+        if (themeRow != null && themeRow.getParent() instanceof android.view.ViewGroup) {
+            android.view.ViewGroup parent = (android.view.ViewGroup) themeRow.getParent();
+            parent.addView(com.fadcam.ui.theme.LightModeRow.build(requireActivity()), parent.indexOfChild(themeRow) + 1);
+        }
         setupLanguageRow(view);
         setupAppIconRow(view);
         View backBtn = view.findViewById(R.id.back_button);

@@ -34,4 +34,16 @@
     <string name="theme_key_on_accent">text on the accent</string>
     <!-- %1$s pack name -->
     <string name="theme_pack_gone">The %1$s pack is gone, so its theme is too. You are on Joy Creator now.</string>
+    <!-- P100 light mode (Settings > Appearance, under Theme) -->
+    <string name="light_mode_row">Light or dark</string>
+    <string name="light_mode_dark">Dark</string>
+    <string name="light_mode_light">Light</string>
+    <string name="light_mode_phone">Follow the phone</string>
+    <string name="light_mode_ground">White</string>
+    <string name="light_mode_paper">Paper white</string>
+    <string name="light_mode_warm">Warm off-white</string>
+    <string name="light_mode_restart_title">Restart to change colours?</string>
+    <string name="light_mode_restart_body">Joy Creator starts again to redraw every screen. Save anything open in another room first. Later keeps your choice for the next start.</string>
+    <string name="light_mode_restart_now">Restart now</string>
+    <string name="light_mode_restart_later">Later</string>
 </resources>

@@ -13,6 +13,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
     @Override
     public void onCreate() {
         super.onCreate();
+        com.fadcam.ui.theme.LightModeStore.applyAtStart(this);   // P100: the palette is chosen before any screen (dark unless light was chosen)
         com.fadcam.ui.faditor.util.HoverLabels.installEverywhere(this);
         com.fadcam.ui.lobby.arrival.DialogFlight.install();      // Joybot flies out of his button into big pop-ups
         com.fadcam.ui.dialogkit.JoyBrushPopups.install();        // JoyBrush's messages and questions draw through the kit

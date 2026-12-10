@@ -398,7 +398,7 @@ public final class JoybotAgent {
                 String problem = ask.cancelled.get() ? null : NetCheck.words(NetCheck.of(app));
                 if (problem != null && (run.stalled || t instanceof IOException)) {
                     // ...and end on what still works, never on the bad news (owner, 10-28).
-                    String offline = TipBook.offlineHope(problem, TipUsage.next(app));
+                    String offline = TipBook.offlineHope(problem, TipUsage.next(app), JoybotWordsFiles.now(app));
                     // "The AI service went quiet" blamed the service for the phone's own suspended
                     // line (Note 9, 10-28): say what is really wrong.
                     f.reply = offline;
@@ -733,7 +733,7 @@ public final class JoybotAgent {
 
         void go() throws Exception {
             if (NetCheck.State.NONE == NetCheck.of(app)) {   // no Wi-Fi, no mobile data: no point waiting for a timeout (BOT-1, 10-28)
-                finish(false, TipBook.offlineHope(NetCheck.words(NetCheck.State.NONE), TipUsage.next(app)));
+                finish(false, TipBook.offlineHope(NetCheck.words(NetCheck.State.NONE), TipUsage.next(app), JoybotWordsFiles.now(app)));
                 return;
             }
             ownFamilies.addAll(ToolRouter.pick(ask.text, ask.situation.room == IdeaEngine.Room.VISLAB,

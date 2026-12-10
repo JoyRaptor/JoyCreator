@@ -671,7 +671,10 @@ public class OverlayVideoPreviewView extends FrameLayout {
         // ran and did nothing, and those need different fixes. One line separates them.
         if (KEYDIAG) {
             com.fadcam.ui.faditor.model.CompositingSpec cs = clip.getCompositing();
-            android.util.Log.d("KEYDIAG", "clip=" + clip.getId().substring(0, 8)
+            // A log line must never crash the editor: a clip id shorter than 8 (a hand-made or
+            // imported project) threw here and took Studio down on open (emulator, 12-10).
+            String cid = String.valueOf(clip.getId());
+            android.util.Log.d("KEYDIAG", "clip=" + cid.substring(0, Math.min(8, cid.length()))
                     + " spec=" + (cs == null ? "null"
                             : "on=" + cs.keyEnabled + " tol=" + cs.keyTolerance
                               + " col=" + Integer.toHexString(cs.keyColor))

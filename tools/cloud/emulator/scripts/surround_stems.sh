@@ -45,7 +45,7 @@ wait_done() {
     done
     return 1
 }
-new_files() { adb shell "find /sdcard -newer /sdcard/p019_marker -type f \( -name '*.mp4' -o -name '*.m4a' \) 2>/dev/null" | tr -d '\r'; }
+new_files() { adb shell "find /sdcard/ -newer /sdcard/p019_marker -type f \( -name '*.mp4' -o -name '*.m4a' \) 2>/dev/null" | tr -d '\r'; }
 
 # 1. 5.1 export
 adb shell touch /sdcard/p019_marker; sleep 1
@@ -57,7 +57,7 @@ if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "5.1 surround sound" | grep -q '
     key 4; settle 2
 else
     tap_text "5.1 surround sound"; settle 1; shot surround_ticked
-    tap_text "=Export" || tap_text "Export video" || tap_text "Start export"
+    tap_text "=Export Now" || tap_text "Export Now" || tap_text "Start export"
     settle 3
     if wait_done; then
         shot surround_done
@@ -81,19 +81,21 @@ fi
 adb shell touch /sdcard/p019_marker; sleep 1
 tap_text "Export" || tap 953 47
 settle 3
-tap_text "Audio only" >/dev/null 2>&1; settle 2
+# an audio-only project already has "Export audio only" ticked; tapping it would untick it
 listing stems_sheet 60; shot stems_sheet
 if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Stems" | grep -q '^0$'; then
     echo "VERDICT FAIL stems-count: no Stems tick under Audio only"
 else
     tap_text "Stems"; settle 1; shot stems_ticked
-    tap_text "=Export" || tap_text "Export audio" || tap_text "Start export"
+    tap_text "=Export Now" || tap_text "Export Now" || tap_text "Start export"
     settle 3
     if wait_done; then
         shot stems_done
         files=$(new_files); echo "stem files:"; echo "$files"
         n=$(echo "$files" | grep -c . )
-        for f in $files; do
+        # names have spaces ("Untitled audio - Lane 1.m4a"): one per line, never word-split
+        echo "$files" | while IFS= read -r f; do
+            [ -n "$f" ] || continue
             adb pull "$f" "/tmp/$(basename "$f")" >/dev/null
             echo "  $(basename "$f"): $(ffprobe -v error -show_entries format=duration -of default=nw=1 "/tmp/$(basename "$f")" 2>&1)"
         done

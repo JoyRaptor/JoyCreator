@@ -5090,6 +5090,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
             dropOpeningOverlay();   // E5: no frame will ever come to lift it
         } else if (initialClip.isGeneratedSlide()) {
             showSlidePreview(initialClip, 0);
+        } else if (initialClip.isImageClip() && isSourceResolvable(initialClip.getSourceUri())) {
+            // STU-TAB-PREVIEW: a PICTURE first clip is shown as a picture, as selectSegment and
+            // undo do. Handing the JPEG to the video player (legacy path: any transition makes the
+            // project ineligible for gapless) fails with error 3003, READY never comes and the
+            // opening cover stayed up for good (template slideshow, tablet 12-10).
+            showImagePreview(initialClip.getSourceUri());
+            if (playerManager != null && playerManager.isGapless()) playerManager.loadClip(initialClip);
+            dropOpeningOverlay();
         } else {
             loadClipForPlayback(initialClip);
         }
@@ -7325,6 +7333,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     openingOverlayPending = false;
                     hideRemuxProgress();
                 }
+            }
+
+            @Override
+            public void onPlayerError(@NonNull androidx.media3.common.PlaybackException error) {
+                // STU-TAB-PREVIEW: a clip the player cannot read never reaches READY, so the cover would never go.
+                dropOpeningOverlay();
             }
         });
 

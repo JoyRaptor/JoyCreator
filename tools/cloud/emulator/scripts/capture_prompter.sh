@@ -22,7 +22,7 @@ plog() { adb logcat -d -s Prompter:I 2>/dev/null | tr -d '\r'; }
 PROBE="$PKG/com.fadcam.ui.capture.prompter.PrompterFrameProbe"
 probe() {   # probe <path> -> "max tile" share of the Paper colour
     adb logcat -c
-    adb shell am broadcast -n "$PROBE" -e path "$1" -e colour F6F1E7 --ei tol 6 >/dev/null 2>&1
+    adb shell am broadcast -n "$PROBE" -e path "'$1'" -e colour F6F1E7 --ei tol 6 >/dev/null 2>&1
     local i; for i in 1 2 3 4 5 6 7 8 9 10; do
         adb logcat -d -s PrompterProbe:I | grep -q "done path" && break; sleep 2
     done
@@ -168,7 +168,7 @@ shot pr_recording
 settle 4
 tap $REC; settle 8
 shot pr_after_take
-TAKE=$(adb shell "find /sdcard -name '*.mp4' -newer /sdcard/Download/prompter_marker 2>/dev/null" | tr -d '\r' | grep -v '/\.' | tail -1)
+TAKE=$(adb shell "find /sdcard/ -name '*.mp4' -newer /sdcard/Download/prompter_marker 2>/dev/null" | tr -d '\r' | grep -v '/\.' | tail -1)
 echo "take: $TAKE"
 if [ -z "$TAKE" ]; then say "FAIL no take was recorded with the prompter open (pr_recording.png)"
 else

@@ -537,3 +537,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 Classic mouths talk in the new Avatar room; job 20's Build a rig opens the new room: built and cloud-built, phone look owed: +1 (W1-P056b). Totals re-added by script.
 - 2026-12-10 JB paint engine (4): W1-P033 batch 3, eight wish-list brushes (Thick paint, Thick dry, Wet bristles rough, Wet paint plus, Rock, Impressionism, Wet textured soft, Shaded; phone queue 108): -1
 - 2026-12-10 STU-5c E5: the piece of a clip under a transition (and the sound-only pass of a long export) gets the clip's effect cards and voice chain too, through one helper (export/ClipPieceSound); cloud Studio 321/0. Code done; the row stays 1 for its Note 9 listen: -0
+- 2026-12-10 HYG5-b desk pass of STATE's inherited ~ rows (front door + files): 19 rows upgraded on code + named tests, Word-level retiming corrected to Word Sync, the two Vosk rows back to yellow (not re-proven since the upgrade): -2

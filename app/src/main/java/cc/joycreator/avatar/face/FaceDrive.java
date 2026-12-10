@@ -52,6 +52,7 @@ public final class FaceDrive {
     private org.json.JSONObject maskSet;                      // the head wearing the face mask (FACE-2), or null
     private boolean maskMirrored = true;
     private float[] maskRest;
+    private Map<String, double[]> maskRaw;                    // how the mask's points move with your face now (Make the face keeps it)
     private double[] zero;                                    // {face turnX, turnY, roll, pad x, pad y, pad roll} when the face took over
     private final Map<String, Double> smPt = new HashMap<>(), smEx = new HashMap<>();
 
@@ -93,6 +94,11 @@ public final class FaceDrive {
         maskSet = headSet != null && MaskDrive.points(headSet) != null ? headSet : null;
         maskMirrored = mirrored;
         maskRest = restPoints;
+    }
+
+    /** How each mask point moves with your face now (point number to {x, y}, mask units), or null when no face is seen. */
+    public Map<String, double[]> maskRaw() {
+        return maskRaw;
     }
 
     /** Re-centre (with the camera's new neutral): the head moves from where the pad is now. */
@@ -164,7 +170,10 @@ public final class FaceDrive {
         smPt.clear();                                          // (a point no longer watched, a face pin removed, lets go)
         smPt.putAll(next);
         out.putAll(smPt);
-        if (maskSet != null) MaskDrive.drive(maskSet, smPt, maskMirrored, maskRest, out);   // FACE-2: the mask follows the points
+        if (maskSet != null) {                                 // FACE-2: the mask follows the points
+            Map<String, double[]> raw = MaskDrive.drive(maskSet, smPt, maskMirrored, maskRest, out);
+            maskRaw = face == null ? null : raw;
+        } else maskRaw = null;
         for (String n : EXPR) {
             double v = face == null ? 0 : expr(face, n);
             if (puff && n.equals("cheekPuff")) v = 1;           // (the Puff button)

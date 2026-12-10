@@ -6,7 +6,8 @@ import java.util.List;
 
 /**
  * Which app themes exist (P101 "Fewer themes", owner ask: cut the nine old themes down to Joy Creator plus one dark
- * alternative). The value saved under {@code Constants.PREF_APP_THEME} is one of {@link #KEPT}.
+ * alternative). The value saved under {@code Constants.PREF_APP_THEME} is one of {@link #KEPT}, or a theme
+ * pack's {@code "pack:<id>"} (P094).
  *
  * <p>The seven FadCam themes that were cut are not lost silently: on the next start {@link #migrate} moves a saved
  * removed theme to the nearest kept one, once, and the app says so. Colour-accent themes go to Joy Creator (which
@@ -57,6 +58,7 @@ public final class ThemeChoices {
     public static String migrate(String saved) {
         if (saved == null || saved.trim().isEmpty()) return JOY;
         if (KEPT.contains(saved)) return saved;
+        if (isPack(saved)) return saved;   // P094: a theme pack's theme (checked against the installed packs elsewhere)
         for (String[] r : REMOVED) if (r[0].equals(saved)) return r[1];
         for (String a : DARK_ALIASES) if (a.equals(saved)) return DARK;
         return JOY;
@@ -67,5 +69,13 @@ public final class ThemeChoices {
         if (saved == null) return false;
         for (String[] r : REMOVED) if (r[0].equals(saved)) return true;
         return false;
+    }
+
+    /** P094: a theme pack's theme is saved as this prefix plus its shelf id ({@link ThemeShelf}). */
+    public static final String PACK_PREFIX = "pack:";
+
+    /** True when the saved value is a theme pack's theme. */
+    public static boolean isPack(String saved) {
+        return saved != null && saved.startsWith(PACK_PREFIX) && saved.length() > PACK_PREFIX.length();
     }
 }

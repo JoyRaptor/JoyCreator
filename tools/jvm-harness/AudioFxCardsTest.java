@@ -343,6 +343,38 @@ public class AudioFxCardsTest {
         AudioFxChainFactory.addCardsTo(muted, vc);
         check(muted.isEmpty(), "a muted clip gets no cards");
 
+        // ── 9. E5: every exported piece of a clip gets the same sound (ClipPieceSound) ──────
+        // The piece under a transition had only VolumeAudioProcessor.forPiece: its echo cards and
+        // voice chain dropped out for the length of the blend. Control first: that old chain.
+        Clip pc9 = new Clip((android.net.Uri) null, 10_000L);
+        pc9.getOrCreateAudioFx().add(AudioFxTypes.ECHO);
+        pc9.addOrUpdateVolumeKeyframe(0, 1f);
+        pc9.addOrUpdateVolumeKeyframe(10_000, 0f);
+        pc9.setVoiceFxEnabled(true);
+        List<AudioProcessor> oldPiece = new ArrayList<>();
+        oldPiece.add(com.fadcam.ui.faditor.export.VolumeAudioProcessor.forPiece(pc9, 8_000L));
+        check(!hasClass(oldPiece, AudioFxCardChain.class)
+                        && !hasClass(oldPiece, com.fadcam.ui.faditor.audio.fx.FxChain.class),
+                "control: the old transition piece had no cards and no voice chain");
+        List<AudioProcessor> piece = new ArrayList<>();
+        com.fadcam.ui.faditor.export.ClipPieceSound.addTo(piece, pc9, 8_000L, false, SR);
+        int pCards = indexOf(piece, AudioFxCardChain.class);
+        int pVol = indexOf(piece, com.fadcam.ui.faditor.export.VolumeAudioProcessor.class);
+        int pVoice = indexOf(piece, com.fadcam.ui.faditor.audio.fx.FxChain.class);
+        check(pCards >= 0 && pVol > pCards && pVoice > pVol,
+                "piece: cards, then volume curve, then voice chain (" + pCards + "," + pVol + "," + pVoice + ")");
+        // The curve is read from where the piece starts: 8 s into a 10 s fade-out = 20%.
+        com.fadcam.ui.faditor.export.VolumeAudioProcessor pv =
+                (com.fadcam.ui.faditor.export.VolumeAudioProcessor) piece.get(pVol);
+        short[] k9 = new short[SR / 10];
+        Arrays.fill(k9, (short) 10000);
+        short[] pOut = drive(pv, k9, 1, SR);
+        check(Math.abs(pOut[0] - 2000) < 150, "piece volume read from 8 s on the clip's clock (" + pOut[0] + ")");
+        Clip bare9 = new Clip((android.net.Uri) null, 10_000L);
+        List<AudioProcessor> bare = new ArrayList<>();
+        com.fadcam.ui.faditor.export.ClipPieceSound.addTo(bare, bare9, 0L, false, SR);
+        check(bare.isEmpty(), "piece: a plain full-volume clip adds nothing (sound unchanged)");
+
         System.out.println(fails == 0 ? ("ALL GREEN (" + total + "/" + total + ")")
                 : (fails + " FAILED of " + total));
         if (fails != 0) System.exit(1);

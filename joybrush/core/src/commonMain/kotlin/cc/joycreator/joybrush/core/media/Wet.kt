@@ -98,6 +98,8 @@ object WetBrushes {
         "Light wash" to WetBrush(6.5, 2.0, 0.12, 280.0, 0.35, 0.8, 0.2, 3.0, 4.0, 2.0),
         // A big clear brush that soaks the paper: wet an area first, then drop colour into it to spread.
         "Wet paper" to WetBrush(9.0, 3.0, 0.2, 400.0, 1.0, 1.0, 0.0, 5.0, 5.0, 3.0, clear = true),
+        // Soft wet wash on a strongly grained sheet (Krita's wet textured soft, P033 12-10): the pigment settles in the tooth.
+        "Wet textured soft" to WetBrush(7.0, 2.5, 0.16, 320.0, 0.6, 1.0, 0.4, 4.0, 3.0, 2.5),
     )
 }
 

@@ -1357,6 +1357,12 @@ public class ProjectStorage {
         return new File(projectsRoot, projectId);
     }
 
+    /** A project's own folder (P070: Joybot's kept chat sits there, so it goes wherever the project goes). */
+    @NonNull
+    public File projectFolder(@NonNull String projectId) {
+        return getProjectDir(projectId);
+    }
+
     /**
      * The on-disk directory for a project (created on demand). Slide HTML and the
      * slide render cache live under here so they travel with the project.

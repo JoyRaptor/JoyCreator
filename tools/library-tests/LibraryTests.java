@@ -4,6 +4,7 @@ import com.fadcam.ui.library.LibraryClassifier.Capture;
 import com.fadcam.ui.library.LibraryClock;
 import com.fadcam.ui.library.LibraryFilter;
 import com.fadcam.ui.library.LibraryItem;
+import com.fadcam.ui.library.VideoLengthRule;
 import com.fadcam.ui.library.LibraryKind;
 import com.fadcam.ui.library.LibrarySections;
 
@@ -38,6 +39,7 @@ public final class LibraryTests {
         run("clock: m:ss, then h:mm:ss, as the lobby writes it", LibraryTests::clock);
         run("sheets: a look and its PNG or WebP preview are one card; the newer of two wins", LibraryTests::sheets);
         run("refresh: an identical card is the same card; any shown field makes it a different one (R3-LIB-04)", LibraryTests::sameShown);
+        run("lengths: a card copied with a running time keeps every other field; when a video is measured; FFprobe seconds read (REB-REC 12-10)", LibraryTests::lengths);
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -291,6 +293,48 @@ public final class LibraryTests {
         check(a.sameShown(d), "and back");
     }
 
+    static void lengths() throws Exception {
+        LibraryItem a = new LibraryItem("media:x", LibraryKind.RECORDINGS, "Back camera", 1000L, 4096L, true);
+        int set = 0;
+        for (java.lang.reflect.Field f : LibraryItem.class.getDeclaredFields()) {
+            int m = f.getModifiers();
+            if (java.lang.reflect.Modifier.isStatic(m) || java.lang.reflect.Modifier.isFinal(m)) continue;
+            Class<?> t = f.getType();
+            if (t == String.class) f.set(a, "v-" + f.getName());
+            else if (t == int.class) f.setInt(a, 7);
+            else if (t == long.class) f.setLong(a, 77L);
+            else if (t == float.class) f.setFloat(a, 7.5f);
+            else if (t == boolean.class) f.setBoolean(a, true);
+            else if (t == FileKind.class) f.set(a, FileKind.VIDEO);
+            else if (t == List.class) f.set(a, java.util.Arrays.asList("p-" + f.getName()));
+            else throw new IllegalStateException("lengths test does not know field type " + t + " of " + f.getName());
+            set++;
+        }
+        check(set >= 20, "every changeable field was given a value (" + set + ")");
+        LibraryItem b = a.withDuration(252000L);
+        check(b != a, "a new object, so the list sees a change");
+        eq(77L, a.durationMs);
+        eq(252000L, b.durationMs);
+        for (java.lang.reflect.Field f : LibraryItem.class.getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getName().equals("durationMs")) continue;
+            check(java.util.Objects.equals(f.get(a), f.get(b)), "copy keeps " + f.getName());
+        }
+        check(!a.sameShown(b), "a new running time is a different card");
+        check(a.sameShown(a.withDuration(a.durationMs)), "the same running time is the same card");
+
+        long now = 10_000_000L;
+        check(VideoLengthRule.shouldMeasure(true, "content://v", -1, now - 60_000L, now, false), "a quiet video with no length is measured");
+        check(!VideoLengthRule.shouldMeasure(true, "content://v", -1, now - 5_000L, now, false), "a file still being written is not");
+        check(!VideoLengthRule.shouldMeasure(true, "content://v", -1, now - 60_000L, now, true), "nor one already tried at this size");
+        check(!VideoLengthRule.shouldMeasure(true, "content://v", 4000L, now - 60_000L, now, false), "nor one whose length is known");
+        check(!VideoLengthRule.shouldMeasure(false, "content://v", -1, now - 60_000L, now, false), "nor a picture");
+        check(!VideoLengthRule.shouldMeasure(true, null, -1, now - 60_000L, now, false), "nor one with no link");
+        eq(12480L, VideoLengthRule.millis("12.480000"));
+        eq(600000L, VideoLengthRule.millis(" 600 "));
+        for (String bad : new String[]{null, "", "abc", "0", "-3.2", "NaN", "Infinity"}) {
+            eq(-1L, VideoLengthRule.millis(bad));
+        }
+    }
     static LibraryItem item(String name, LibraryKind kind, long modified, boolean shared) {
         LibraryItem it = new LibraryItem(kind + ":" + name, kind, name, modified, -1, shared);
         it.fileKind = FileKind.OTHER;

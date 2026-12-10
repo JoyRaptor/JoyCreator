@@ -99,6 +99,40 @@ public class SoundDrawerTest {
         check(off.contains("setParkedBakeFile(baked)") && !off.contains(".delete()"), "clean-up Off parks the processed file, never deletes it");
         check(!tab.contains("getIdentifier("), "words are looked up by id, not by name (resource shrinking keeps them)");
 
+        // E1: channel choice and keyed pan (the arithmetic preview and export share)
+        short[] st = {100, -200, 300, -400};
+        short[] s1 = st.clone(); com.fadcam.ui.faditor.model.PanShape.remapFront(s1, 4, 2, com.fadcam.ui.faditor.model.PanShape.LEFT);
+        check(s1[0] == 100 && s1[1] == 100 && s1[2] == 300 && s1[3] == 300, "Left only: the left channel on both sides");
+        short[] s2 = st.clone(); com.fadcam.ui.faditor.model.PanShape.remapFront(s2, 4, 2, com.fadcam.ui.faditor.model.PanShape.RIGHT);
+        check(s2[0] == -200 && s2[1] == -200, "Right only: the right channel on both sides");
+        short[] s3 = st.clone(); com.fadcam.ui.faditor.model.PanShape.remapFront(s3, 4, 2, com.fadcam.ui.faditor.model.PanShape.MONO);
+        check(s3[0] == -50 && s3[1] == -50 && s3[2] == -50 && s3[3] == -50, "Mono: left and right averaged");
+        short[] s4 = st.clone(); com.fadcam.ui.faditor.model.PanShape.remapFront(s4, 4, 2, com.fadcam.ui.faditor.model.PanShape.SWAP);
+        check(s4[0] == -200 && s4[1] == 100, "Swap: left and right swapped");
+        short[] s5 = st.clone(); com.fadcam.ui.faditor.model.PanShape.remapFront(s5, 4, 2, com.fadcam.ui.faditor.model.PanShape.BOTH);
+        check(java.util.Arrays.equals(s5, st), "Both: untouched");
+        short[] six = {1, 2, 3, 4, 5, 6}; com.fadcam.ui.faditor.model.PanShape.remapFront(six, 6, 6, com.fadcam.ui.faditor.model.PanShape.SWAP);
+        check(six[0] == 2 && six[1] == 1 && six[2] == 3 && six[5] == 6, "5.1: only the front pair is touched");
+        short[] mono = {7, 8}; com.fadcam.ui.faditor.model.PanShape.remapFront(mono, 2, 1, com.fadcam.ui.faditor.model.PanShape.SWAP);
+        check(mono[0] == 7 && mono[1] == 8, "a mono sound is left alone");
+        long[] kt = {1000, 3000}; float[] kv = {-1f, 1f};
+        check(com.fadcam.ui.faditor.model.PanShape.panAt(kt, kv, 2000, 0f) == 0f
+                && com.fadcam.ui.faditor.model.PanShape.panAt(kt, kv, 0, 0.5f) == -1f
+                && com.fadcam.ui.faditor.model.PanShape.panAt(kt, kv, 9000, 0f) == 1f
+                && com.fadcam.ui.faditor.model.PanShape.panAt(null, null, 5, 0.25f) == 0.25f,
+                "pan keys: straight between keys, held outside, flat without keys");
+        float[] g = new float[2]; com.fadcam.ui.faditor.model.PanShape.gainsInto(g, 2, 0f);
+        check(Math.abs(g[0] - 1f) < 1e-5 && Math.abs(g[1] - 1f) < 1e-5, "centre pan is a true no-op");
+        check(com.fadcam.ui.faditor.model.PanShape.clampMode(9) == 0, "an unknown channel choice reads as Both");
+        String vap = read("app/src/main/java/com/fadcam/ui/faditor/export/VolumeAudioProcessor.java");
+        check(vap.contains("PanShape.remapFront(samples") && vap.contains("PanShape.panAt(pt, pv"),
+                "the volume processor applies the channel choice and the pan keys");
+        String fac = read("app/src/main/java/com/fadcam/ui/faditor/audio/fx/AudioFxChainFactory.java");
+        int shapes = 0;
+        for (int at = fac.indexOf("applyPanShape(vp, clip)"); at >= 0; at = fac.indexOf("applyPanShape(vp, clip)", at + 1)) shapes++;
+        check(shapes == 2,
+                "sound lanes get them when built and when refreshed live");
+
         System.out.println("SoundDrawerTest: " + (total - fails) + " passed, " + fails + " failed");
         if (fails != 0) System.exit(1);
     }

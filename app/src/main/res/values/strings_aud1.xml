@@ -79,6 +79,22 @@
     <string name="aud1_fx_undo_cleanup_on">Clean-up on</string>
     <string name="aud1_fx_undo_cleanup_off">Clean-up off</string>
 
+    <!-- pan and channel (E1) -->
+    <string name="aud1_pan_key_hover">Add a pan key here, or remove the one under the playhead</string>
+    <string name="aud1_pan_key_added">Add pan key</string>
+    <string name="aud1_pan_key_removed">Remove pan key</string>
+    <string name="aud1_channel_both">Both</string>
+    <string name="aud1_channel_left">Left only</string>
+    <string name="aud1_channel_right">Right only</string>
+    <string name="aud1_channel_mono">Mono</string>
+    <string name="aud1_channel_swap">Swap</string>
+    <string name="aud1_channel_both_hover">Both channels as recorded</string>
+    <string name="aud1_channel_left_hover">Use only the left channel, on both sides (fixes a one-sided mic)</string>
+    <string name="aud1_channel_right_hover">Use only the right channel, on both sides (fixes a one-sided mic)</string>
+    <string name="aud1_channel_mono_hover">Mix left and right into one, on both sides</string>
+    <string name="aud1_channel_swap_hover">Swap left and right</string>
+    <string name="aud1_channel_undo">Channel</string>
+
     <!-- A/V Sync moved to Studio settings (F1) -->
     <string name="aud1_avsync_title">Sound delay on this phone</string>
     <string name="aud1_avsync_desc">If sound plays late against the picture on this phone (Bluetooth headphones, some speakers), line it up here. It is a setting of the phone, not of any clip.</string>

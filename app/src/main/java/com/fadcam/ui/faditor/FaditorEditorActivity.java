@@ -35743,7 +35743,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
             @Override public void seekTo(long ms) { if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms); }
-            @Override public void onChanged() { if (editorTimeline != null) editorTimeline.invalidate(); applyAudioLivePlayerGain(ac); scheduleAutoSave(); }
+            @Override public void onChanged() {
+                if (editorTimeline != null) editorTimeline.invalidate();
+                applyAudioLivePlayerGain(ac);
+                // AUD-1 (E1): pan, channel choice and pan keys reach the live player at once (cheap
+                // in-place refresh of its chain; no rebuild when the player is not ready yet).
+                if (project != null) {
+                    com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer lp =
+                            readyAudioPlayer(project.getTimeline().getAudioClips().indexOf(ac));
+                    if (lp != null) lp.refresh();
+                }
+                scheduleAutoSave();
+            }
             @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) { undoManager.recordAction(new EditActions.LambdaAction(label, redo, undo)); }
             // Per-clip voice chain: chains are built once per player, so rebuild this
             // clip's preview player fleet or the toggle would only be audible at export.
@@ -35817,12 +35828,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
         offerAudioRename(ac);
     }
 
-    /**
-     * SPEC_20260829_AUDIO_SYNC_TRUTH §3.5 calibration row view, in the drawer kit: the readout,
-     * an Offset row (slider + value, the same row every other drawer tab uses), a hint, and
-     * Test / Reset as record 06 chips beside a round flash light.
-     */
-    @NonNull
     /** AUD-1 (F1): the Move tab's small "Sound late on this phone?" link to the A/V Sync setting. */
     @NonNull
     private android.view.View soundLateLink(@NonNull android.content.Context ctx) {
@@ -35893,6 +35898,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * SPEC_20260829_AUDIO_SYNC_TRUTH §3.5 calibration row view, in the drawer kit: the readout,
+     * an Offset row (slider + value, the same row every other drawer tab uses), a hint, and
+     * Test / Reset as record 06 chips beside a round flash light.
+     */
+    @NonNull
     private android.view.View createAvSyncView(@NonNull android.content.Context ctx) {
         float d = ctx.getResources().getDisplayMetrics().density;
         android.widget.LinearLayout root = new android.widget.LinearLayout(ctx);

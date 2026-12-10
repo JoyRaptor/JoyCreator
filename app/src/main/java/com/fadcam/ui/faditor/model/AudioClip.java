@@ -68,6 +68,10 @@ public class AudioClip implements AudioParams {
 
     /** Stereo pan (-1.0 = full left, 0.0 = center, +1.0 = full right). */
     private float pan = 0.0f;
+    /** AUD-1 (E1): channel choice ({@link PanShape}), Both by default. */
+    private int channelMode = PanShape.BOTH;
+    /** AUD-1 (E1): pan keys, clip-local ms to pan (-1..1). Empty = the flat {@link #pan}. */
+    private final java.util.TreeMap<Long, Float> panKeys = new java.util.TreeMap<>();
 
     /** Whether audio is muted. */
     private boolean muted = false;
@@ -319,6 +323,8 @@ public class AudioClip implements AudioParams {
         // halves of a panned clip. Same field, second mechanism: pan was also missing from
         // ProjectStorage until 2026-08-24, so it was lost on save AND on split.
         this.pan = other.pan;
+        this.channelMode = other.channelMode;
+        this.panKeys.putAll(other.panKeys);
         this.muted = other.muted;
         this.voiceFxEnabled = other.voiceFxEnabled;
         // Audio effect cards travel with a split or duplicate, deep-copied so the halves
@@ -375,6 +381,21 @@ public class AudioClip implements AudioParams {
     public float getVolumeLevel() { return volumeLevel; }
 
     public float getPan() { return pan; }
+
+    @Override public int getChannelMode() { return channelMode; }
+
+    @Override public void setChannelMode(int mode) { this.channelMode = PanShape.clampMode(mode); }
+
+    @NonNull
+    @Override public java.util.SortedMap<Long, Float> getPanKeys() { return java.util.Collections.unmodifiableSortedMap(panKeys); }
+
+    @Override public void setPanKeys(@NonNull java.util.Map<Long, Float> keys) {
+        panKeys.clear();
+        for (java.util.Map.Entry<Long, Float> e : keys.entrySet()) {
+            if (e.getKey() == null || e.getValue() == null) continue;
+            panKeys.put(Math.max(0L, e.getKey()), Math.max(-1f, Math.min(1f, e.getValue())));
+        }
+    }
 
     public void setPan(float pan) {
         this.pan = Math.max(-1f, Math.min(1f, pan));

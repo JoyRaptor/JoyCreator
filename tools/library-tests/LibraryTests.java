@@ -157,6 +157,18 @@ public final class LibraryTests {
         eq(Arrays.asList("Ábaco", "Take 1", "take 2", "Take 10"), names(f.apply(all)));
         eq(0, LibraryFilter.naturalCompare("Take 02", "Take 2"));
         check(LibraryFilter.naturalCompare("a", "a1") < 0, "shorter first");
+        // P083 free up space: biggest first, unknown sizes last, and the header cycle visits all three
+        List<LibraryItem> sized = new ArrayList<>();
+        sized.add(new LibraryItem("a", LibraryKind.CLIPS, "Small", TODAY + 1, 10, false));
+        sized.add(new LibraryItem("b", LibraryKind.CLIPS, "Unknown", TODAY + 9, -1, false));
+        sized.add(new LibraryItem("c", LibraryKind.CLIPS, "Huge", TODAY, 5_000_000, false));
+        sized.add(new LibraryItem("d", LibraryKind.CLIPS, "Middle", TODAY + 2, 4_000, false));
+        for (LibraryItem it : sized) it.fileKind = FileKind.OTHER;
+        f.setSort(LibraryFilter.Sort.SIZE);
+        eq(Arrays.asList("Huge", "Middle", "Small", "Unknown"), names(f.apply(sized)));
+        eq(LibraryFilter.Sort.NAME, LibraryFilter.Sort.NEWEST.next());
+        eq(LibraryFilter.Sort.SIZE, LibraryFilter.Sort.NAME.next());
+        eq(LibraryFilter.Sort.NEWEST, LibraryFilter.Sort.SIZE.next());
     }
 
     static void bands() {

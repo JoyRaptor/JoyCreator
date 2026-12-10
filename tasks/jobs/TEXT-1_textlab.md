@@ -733,7 +733,15 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
   Seen on the Note 9 (56 shots; the script's pixel compare tripped on the narrower welded picture).
 - [x] **P046 material from a photo** (26a47bb41): `TlMatcap` + More › "Material from a photo"; tablet 58 shots show the
   letters taking the ball's colours (the script's red/blue count missed purple; shots are the proof).
-- [ ] TX-n Water 50 ms: step-timer bench `60-text1-water-steps` queued (owed after the rush if the queue does not reach it).
-- [ ] TX-j JoyBrush text tool (JoyBrush lead's design call: check BOARD first);
-  W1-P045 more growing things (vines and fur exist; new kinds are look design: Fable specialist territory).
-  W1-P047 / TX-h fonts wait on the owner's yes (TX-g).
+- [x] **W1-P045 growing things** (925a39bb5): particle kinds 9 toadstool, 10 grass tuft (sways), 11 frost crystal, rooted
+  and opening with the reveal like the leaves, each with a shadow (shared shaders, so phone and look book alike). New
+  looks Wildwood (Stuff) and Hoarfrost (Film). Seen in the look book in a browser; `run-tlgrow.sh` compiles both shaders.
+  Device check `64-text1-p045-growing` queued (owed after the rush if the queue does not reach it).
+- [ ] **TX-n Water 50 ms**: T13 *was* ported; `60-text1-water-steps` showed soften 12.95 ms of Water's 37 ms GPU frame
+  (Blaze: 2.42). Cause: each drip and splash pass walked 7 chained field reads per column, 2 columns each, on every
+  pixel. 215a5fbf2 works the edges out once per column into a small float table (`SOFTEN_EDGES_ONLY` pre-pass,
+  `SOFTEN_EDGE_TABLE`); look book keeps the old walk (same picture). Bench `--ez noedgetable true` draws the old way.
+  Device check `66-text1-txn-edge-table` (same stills table on/off, Water steps on/off) queued; `62` (per-pass timer
+  on the old build) also queued. Shade (18.8 ms) is the next target if Water is still over 33 ms.
+- [ ] TX-j JoyBrush text tool (JoyBrush lead's design call: check BOARD first).
+  W1-P047 / TX-h fonts: closed as already done (12-09).

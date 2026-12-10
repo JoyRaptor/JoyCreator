@@ -85,7 +85,17 @@ public class LoudnessAnalyzer {
         // Do NOT use loudnorm's I/TP/LRA here — this is measurement only, not correction.
         String cmd = String.format(Locale.US, "-y -i \"%s\" -filter:a ebur128=framelog=verbose -f null -", inputPath);
         FLog.d(TAG, "ebur128 measure: ffmpeg " + cmd);
-        FFmpegSession session = FFmpegKit.execute(cmd);
+        FFmpegSession session;
+        try {
+            session = FFmpegKit.execute(cmd);
+        } catch (VirtualMachineError e) {
+            throw e;
+        } catch (Error | RuntimeException e) {   // "FFmpegKit failed to start", then NoClassDefFoundError on later calls
+            // A build without FFmpeg's native library for this CPU (the x86 cloud emulator, 12-09) threw an Error on the
+            // export sheet's thread and closed the editor. Loudness is optional: carry on without it.
+            FLog.w(TAG, "ebur128 unavailable: " + e);
+            return null;
+        }
         String logs = session.getAllLogsAsString();
         if (!ReturnCode.isSuccess(session.getReturnCode())) {
             FLog.w(TAG, "ebur128 failed rc=" + session.getReturnCode() + " tail: " + tail(logs));

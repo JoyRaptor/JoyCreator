@@ -420,6 +420,7 @@ public final class TextLabDebugActivity extends Activity {
         /** adb --ez gputime true: each step of the frame timed by the GPU; --ei burst N: N frames, then one wait. */
         final boolean gpuTime = getIntent().getBooleanExtra("gputime", false);
         final int burst = Math.max(1, getIntent().getIntExtra("burst", 1));
+        { TextLabRenderer.edgeTableOff = getIntent().getBooleanExtra("noedgetable", false); }   // TX-n: --ez noedgetable true = drips find their edges the old way
         TlGpuTimer timer;
 
         Renderer(boolean bench, String benchId, float t, int w, int h, float stage, float tx, float ty) {

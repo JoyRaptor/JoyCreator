@@ -67,10 +67,18 @@ SpriteLab: grid, names, animations, sequences.
             never enlarged, selected, one Undo). Unit tests `JoybotPasteTest`; cloud tests 782/0 + all Joybot suites
             (run 48418209149); the emulator chain region → picture → cut-out → back in JoyBrush is in
             `joybot_jb_hands.sh`. **Owed after the rush:** a real-phone look that the placed picture shows (BOT4-i).
-      - [ ] Sprite sheet → animation → video; VisLab look → Studio visualizer.
-- [ ] **Pictures**: placed reference images to picture models (canvas half: JoyBrush,
+      - [x] **Animation board → Studio / SpriteLab** (12-09): `joybrush_send_board` sends a JoyBrush animation board through the
+            board export sheet's own hand-off (Studio gets a playing sprite, SpriteLab a sprite sheet). Emulator 68/0 (run
+            48451353755) makes a 2-frame Walk and sends it.
+      - [ ] VisLab look → Studio visualizer.
+- [~] **Pictures**: placed reference images to picture models (canvas half: JoyBrush,
       [brief](../joybrush/briefs/PLACED_IMAGES_JOYBOT_20261014.md)); a free "design a picture" (HTML/SVG) with no
       paid model; picture jobs keep the revision they started from (M5).
+      - [x] **Design a picture** (12-09): `design_picture` takes SVG the AI writes and draws it in the app (`joybot/SvgPicture`:
+            shapes, paths, text, transforms; a gradient as its first colour; skipped parts named) into a see-through Library PNG,
+            optional .svg beside it. Emulator 68/0 (run 48451353755).
+      - [ ] Placed reference images to picture models; picture jobs keep their starting revision.
+      - [~] **Sprite clip as GIF** (BOT4-e, 12-09): `sprite_to_gif` (SpriteLab's encoder, now `SpriteClipGif`). Built; **owed after the rush:** a phone check.
 - [~] **SpriteLab, deeper**: pivots / auto-centre, background key and bake, dope sheet, viseme labels, export.
       - [x] **Cell tags** (audit AN-05, 11-13): `tag_sprite_cells` (add / set / remove, `joybot/CellTags` rules, the
             SpriteLab spelling); `describe_sprite_sheet` reads names and tags first. Bench fixture `studio-sprite` +

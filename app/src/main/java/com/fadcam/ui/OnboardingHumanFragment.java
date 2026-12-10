@@ -71,6 +71,7 @@ public class OnboardingHumanFragment extends Fragment implements com.fadcam.ui.s
             later.setOnClickListener(b -> card.setVisibility(View.GONE));
         }
 
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(continueButton, getString(R.string.hover_intro_continue));
         continueButton.setOnClickListener(view -> {
             if (getActivity() instanceof OnboardingActivity) {
                 ((OnboardingActivity) getActivity()).finishOnboarding();
@@ -90,7 +91,13 @@ public class OnboardingHumanFragment extends Fragment implements com.fadcam.ui.s
             row.setFocusable(false);
             row.setBackground(null);
             // The tick box gave each line its indent; without it the words met the screen edge (Note 9, 11-13).
-            int pad = Math.round(20 * row.getResources().getDisplayMetrics().density);
+            // The words start where the card's words start: card margin (onboarding_nav_margin) + its 14dp padding,
+            // less the row's own margin (onboarding_margin). A fixed 16dp left them 16px off the card on the
+            // emulator (run 48425373069), because the two margins are not the same size.
+            android.content.res.Resources res = row.getResources();
+            int pad = Math.max(0, res.getDimensionPixelSize(com.fadcam.R.dimen.onboarding_nav_margin)
+                    + Math.round(14 * res.getDisplayMetrics().density)
+                    - res.getDimensionPixelSize(com.fadcam.R.dimen.onboarding_margin));
             row.setPaddingRelative(pad, row.getPaddingTop(), pad, row.getPaddingBottom());
         }
     }

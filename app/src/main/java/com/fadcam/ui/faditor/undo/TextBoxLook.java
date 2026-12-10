@@ -49,6 +49,65 @@ public final class TextBoxLook {
         return new TextBoxLook(o);
     }
 
+    // ── P017: a saved look ("Save as preset") ────────────────────────────────
+
+    private TextBoxLook(com.google.gson.JsonObject j) {
+        color = j.get("color").getAsInt();
+        stroke = j.get("stroke").getAsInt();
+        strokeW = j.get("strokeW").getAsFloat();
+        shadow = j.get("shadow").getAsInt();
+        shadowR = j.get("shadowR").getAsFloat();
+        shadowAngle = j.get("shadowAngle").getAsFloat();
+        shadowDist = j.get("shadowDist").getAsFloat();
+        glow = j.get("glow").getAsInt();
+        glowR = j.get("glowR").getAsFloat();
+        plate = j.get("plate").getAsInt();
+        wrapEm = j.get("wrapEm").getAsFloat();
+        fit = j.get("fit").getAsBoolean();
+        bold = j.get("bold").getAsBoolean();
+        italic = j.get("italic").getAsBoolean();
+        underline = j.get("underline").getAsBoolean();
+        font = j.get("font").getAsString();
+        align = j.get("align").getAsString();
+        textCase = j.get("textCase").getAsString();
+    }
+
+    /** This look as a saved preset. */
+    @NonNull
+    public com.google.gson.JsonObject toJson() {
+        com.google.gson.JsonObject j = new com.google.gson.JsonObject();
+        j.addProperty("color", color);
+        j.addProperty("stroke", stroke);
+        j.addProperty("strokeW", strokeW);
+        j.addProperty("shadow", shadow);
+        j.addProperty("shadowR", shadowR);
+        j.addProperty("shadowAngle", shadowAngle);
+        j.addProperty("shadowDist", shadowDist);
+        j.addProperty("glow", glow);
+        j.addProperty("glowR", glowR);
+        j.addProperty("plate", plate);
+        j.addProperty("wrapEm", wrapEm);
+        j.addProperty("fit", fit);
+        j.addProperty("bold", bold);
+        j.addProperty("italic", italic);
+        j.addProperty("underline", underline);
+        j.addProperty("font", font);
+        j.addProperty("align", align);
+        j.addProperty("textCase", textCase);
+        return j;
+    }
+
+    /** A saved preset back as a look, or null when it is damaged or from an older shape. */
+    @androidx.annotation.Nullable
+    public static TextBoxLook fromJson(@androidx.annotation.Nullable com.google.gson.JsonObject j) {
+        if (j == null) return null;
+        try {
+            return new TextBoxLook(j);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     /** Put this look back on {@code o}. */
     public void applyTo(@NonNull TextOverlayItem o) {
         o.setColorInt(color);

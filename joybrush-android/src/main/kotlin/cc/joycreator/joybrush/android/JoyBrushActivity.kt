@@ -1170,6 +1170,8 @@ class JoyBrushActivity : Activity() {
             toast("Paint bucket: tap inside a closed shape to fill it. Drag to move the page.")
         }
 
+        override fun textTapped(anchor: View) = openText()
+
         override fun brushKind() = canvas.preset?.let { cc.joycreator.joybrush.core.chrome.BrushShelf.kindOf(it) }
         override fun sizeNow(): Float = tools.current?.sizePx ?: 12f
         override fun opacityNow(): Float = tools.current?.opacity ?: 1f
@@ -2473,6 +2475,41 @@ class JoyBrushActivity : Activity() {
             val doc = canvas.boardDocument ?: return "The drawing is still opening; try again in a moment."
             val page = if (studioReturn != null) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
             return startSendToStudio(doc, page, prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true))
+        }
+        override fun sendBoard(board: String?, spriteLab: Boolean): String {
+            val doc = canvas.boardDocument ?: throw HandsException("The drawing is still opening; try again in a moment.")
+            val boards = doc.boards
+            if (boards.isEmpty()) throw HandsException("This drawing has no boards. Make an animation first (joybrush_frames \"new board <name>\").")
+            val names = boards.joinToString { "“${it.name}”" }
+            val hit = if (!board.isNullOrBlank()) {
+                val q = board.trim().lowercase(java.util.Locale.US)
+                boards.firstOrNull { it.name.lowercase(java.util.Locale.US) == q }
+                    ?: boards.filter { it.name.lowercase(java.util.Locale.US).contains(q) }.let { m ->
+                        if (m.size > 1) throw HandsException("Several boards match “$board”: ${m.joinToString { it.name }}.")
+                        m.firstOrNull()
+                    } ?: throw HandsException("No board is called “$board”. Boards: $names.")
+            } else boards.firstOrNull { it.id == boardController?.selectedBoardId }
+                ?: boards.filter { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.ANIMATION }.singleOrNull()
+                ?: throw HandsException("Which board? Boards: $names.")
+            val animation = hit.kind == cc.joycreator.joybrush.core.doc.BoardKind.ANIMATION
+            if (animation && hit.frames.isEmpty()) throw HandsException("“${hit.name}” has no frames yet.")
+            val first = hit.frames.firstOrNull()?.id ?: hit.id
+            val last = hit.frames.lastOrNull()?.id ?: hit.id
+            val format = if (spriteLab) cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.SPRITE_LAB
+                else cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.STUDIO
+            val scope = if (animation) cc.joycreator.joybrush.core.chrome.BoardExportLayout.Scope.ANIMATION
+                else cc.joycreator.joybrush.core.chrome.BoardExportLayout.Scope.BOARD
+            val target = try {
+                cc.joycreator.joybrush.androidkit.io.BoardExportRequest.capture(doc,
+                    cc.joycreator.joybrush.core.chrome.BoardExportLayout.Choice(hit.id, scope, format, first, first, last),
+                    prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true))
+            } catch (x: Exception) { throw HandsException(x.message ?: "That board can't be sent.") }
+            popovers.close()
+            toast("Preparing board…"); saves.request(SaveReason.EXPLICIT, SaveDest.BoardHandoff(target))
+            val room = if (spriteLab) "SpriteLab" else "Studio"
+            return if (animation) "Sending the animation “${hit.name}” (${hit.frames.size} frames at ${Math.round(hit.fps)} fps) to $room as a sprite sheet; $room opens with it" +
+                (if (spriteLab) "." else " and asks where it goes. In Studio it plays as a sprite (place_sprite / set_sprite_playback change it).")
+                else "Sending the board “${hit.name}” to $room as a picture; $room opens with it."
         }
         override fun selectTool() = selection?.tool
         override fun traceToLines(loop: List<cc.joycreator.joybrush.core.shape.Pt>, keepPaint: Boolean, report: (String, Boolean) -> Unit): Boolean {
@@ -4254,6 +4291,27 @@ class JoyBrushActivity : Activity() {
         )
         strip.showSelect(shown = true, chosen = false)
         strip.showFill(shown = true, chosen = fillInHand)
+        strip.showText(cc.joycreator.joybrush.android.text.JbTextLooks.installed())
+    }
+
+    /**
+     * JB-TEXT (W1-P037): the Text button. The words TextLab draws land on the active layer as ONE undo step and become the
+     * selection, with Select in the hand so its box moves and sizes them.
+     */
+    private fun openText() {
+        popovers.close()
+        val tool = cc.joycreator.joybrush.android.text.TextTool(this, canvas, place@{ clip ->
+            val sel = selection ?: return@place false
+            leaveFill()
+            if (!selectInHand) {
+                selectInHand = true
+                sel.selectToolInHand = true
+                strip.showSelect(shown = true, chosen = true)
+                applyTool()
+            }
+            sel.placePaint(clip)
+        }, { words -> selectUi.say(words) })
+        if (tool.available) tool.open()
     }
 
     /** The "Whole lines" eraser is the tool in the hand: a stroke takes away whole editable lines, as one step. */

@@ -29,7 +29,7 @@ import java.util.Set;
  * <ul>
  *   <li>Lobby rooms: {@code room_studio, room_capture, room_sprite_lab, room_avatar, room_viz_lab, room_textlab,
  *       room_joybrush}</li>
- *   <li>Lobby New chips: {@code new_recording, new_project, new_character, new_import}</li>
+ *   <li>Lobby New chips: {@code new_recording, new_project, new_drawing, new_visual, new_character, new_import}</li>
  *   <li>Lobby floor words: {@code floor_detect, floor_remote, floor_bits, floor_packs, floor_setup}</li>
  *   <li>Settings hub rows: {@code setting_} plus the row's key in lower case, e.g. {@code setting_motion_lab},
  *       {@code setting_smart_detection}, {@code setting_remote}</li>

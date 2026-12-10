@@ -441,7 +441,7 @@ public class CaptionExportRenderer {
             fontPx = getCueFittedSize(phraseIdx, phraseWords, authoredPx, boxW, fitBoxH);
         }
         textPaint.setTextSize(fontPx);
-        textPaint.setTypeface(style.typeface());
+        setFaces();
         if (style.shadow) {
             textPaint.setShadowLayer(fontPx * 0.12f, 0, fontPx * 0.05f, styleShadowColor());
         } else {
@@ -455,7 +455,7 @@ public class CaptionExportRenderer {
         float lineW = 0;
         for (int vi = 0; vi < visible.size(); vi++) {
             int i = visible.get(vi);
-            float w = textPaint.measureText(transcript.words.get(i).text);
+            float w = widthOf(transcript.words.get(i).text, boldAt(i));
             if (!line.isEmpty() && lineW + space + w > maxW) {
                 lines.add(line);
                 line = new ArrayList<>();
@@ -513,7 +513,7 @@ public class CaptionExportRenderer {
             float w = 0;
             for (int k = 0; k < ln.size(); k++) {
                 w += (k > 0 ? space : 0)
-                        + textPaint.measureText(displayWord(ln.get(k), ellipsisWordIdx));
+                        + widthOf(displayWord(ln.get(k), ellipsisWordIdx), boldAt(ln.get(k)));
             }
             // Justify — the SAME three-way expression CaptionOverlayView#drawSlide uses: the line
             // sits against the box's left edge, its right edge, or centred on the anchor.
@@ -524,8 +524,11 @@ public class CaptionExportRenderer {
             for (int k = 0; k < ln.size(); k++) {
                 int wi = ln.get(k);
                 String word = displayWord(wi, ellipsisWordIdx);
-                float ww = textPaint.measureText(word);
+                boolean b = boldAt(wi);
+                float ww = widthOf(word, b);
+                useFace(b);
                 drawWord(word, x, baseY, ww, wi == activeWordIdx, emphasisValue, fontPx, unitPos++);
+                useFace(false);
                 x += ww + space;
             }
             baseY += lineH;
@@ -571,19 +574,23 @@ public class CaptionExportRenderer {
             fontPx = getCueFittedSize(phraseIdx, words, authoredPx, boxW, fitBoxH);
         }
         textPaint.setTextSize(fontPx);
-        textPaint.setTypeface(style.typeface());
+        setFaces();
         if (style.shadow) {
             textPaint.setShadowLayer(fontPx * 0.12f, 0, fontPx * 0.05f, styleShadowColor());
         } else {
             textPaint.clearShadowLayer();
         }
         float space = textPaint.measureText(" ");
+        // W1-P016: one bold flag per layout piece, in order; lines keep that order, so a running count finds it.
+        final List<Boolean> boldList = rich
+                ? com.fadcam.ui.faditor.transcript.CaptionRich.layoutBold(grouping, transcript, phraseIdx) : null;
 
         List<List<String>> lines = new ArrayList<>();
         List<String> line = new ArrayList<>();
         float lineW = 0;
-        for (String w : words) {
-            float ww = textPaint.measureText(w);
+        for (int wp = 0; wp < words.size(); wp++) {
+            String w = words.get(wp);
+            float ww = widthOf(w, pieceBold(boldList, wp));
             if (!line.isEmpty() && lineW + space + ww > boxW) {
                 lines.add(line);
                 line = new ArrayList<>();
@@ -622,10 +629,11 @@ public class CaptionExportRenderer {
         else top = cy - totalH / 2f;
 
         float widest = 0;
+        int pc = 0;
         for (List<String> ln : lines) {
             float w = 0;
             for (int k = 0; k < ln.size(); k++) {
-                w += (k > 0 ? space : 0) + textPaint.measureText(ln.get(k));
+                w += (k > 0 ? space : 0) + widthOf(ln.get(k), pieceBold(boldList, pc++));
             }
             widest = Math.max(widest, w);
         }
@@ -645,7 +653,7 @@ public class CaptionExportRenderer {
         for (List<String> ln : lines) {
             float w = 0;
             for (int k = 0; k < ln.size(); k++) {
-                w += (k > 0 ? space : 0) + textPaint.measureText(ln.get(k));
+                w += (k > 0 ? space : 0) + widthOf(ln.get(k), pieceBold(boldList, unitPos + k));
             }
             // Justify — mirror of CaptionOverlayView#drawSlide.
             float x;
@@ -654,10 +662,13 @@ public class CaptionExportRenderer {
             else x = cx - w / 2f;
                 for (int k = 0; k < ln.size(); k++) {
                     String word = ln.get(k);
-                    float ww = textPaint.measureText(word);
+                    boolean b = pieceBold(boldList, unitPos);
+                    float ww = widthOf(word, b);
                     // No karaoke emphasis in slide mode — `active` is false, so the emphasis
                     // value is never consulted; pass the neutral 1f.
+                    useFace(b);
                     drawWord(word, x, baseY, ww, false, 1f, fontPx, unitPos++);
+                    useFace(false);
                     x += ww + space;
                 }
             baseY += lineH;
@@ -670,11 +681,43 @@ public class CaptionExportRenderer {
             float w = 0;
             for (int k = 0; k < ln.size(); k++) {
                 w += (k > 0 ? space : 0)
-                        + textPaint.measureText(displayWord(ln.get(k), ellipsisWordIdx));
+                        + widthOf(displayWord(ln.get(k), ellipsisWordIdx), boldAt(ln.get(k)));
             }
             widest = Math.max(widest, w);
         }
         return widest;
+    }
+
+    // ── W1-P016 rich text: bold single words. Mirror of CaptionOverlayView and CaptionTextureCache. ──
+    private android.graphics.Typeface baseFace, boldFace;
+    private boolean rich;
+
+    /** The style's face on the paint, and the bold face ready when any word is bold. */
+    private void setFaces() {
+        baseFace = style.typeface();
+        rich = com.fadcam.ui.faditor.transcript.CaptionRich.any(transcript);
+        boldFace = rich ? com.fadcam.ui.faditor.transcript.CaptionRich.boldOf(baseFace) : null;
+        textPaint.setTypeface(baseFace);
+    }
+
+    private void useFace(boolean bold) {
+        if (rich) textPaint.setTypeface(bold ? boldFace : baseFace);
+    }
+
+    private float widthOf(@NonNull String s, boolean bold) {
+        if (!rich || !bold) return textPaint.measureText(s);
+        useFace(true);
+        float w = textPaint.measureText(s);
+        useFace(false);
+        return w;
+    }
+
+    private boolean boldAt(int wi) {
+        return rich && transcript.words.get(wi).bold;
+    }
+
+    private static boolean pieceBold(@Nullable List<Boolean> l, int pos) {
+        return l != null && pos >= 0 && pos < l.size() && l.get(pos);
     }
 
     /**

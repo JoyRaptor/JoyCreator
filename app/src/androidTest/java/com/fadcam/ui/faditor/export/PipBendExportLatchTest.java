@@ -13,8 +13,8 @@ import android.opengl.EGLDisplay;
 import android.opengl.EGLSurface;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Size;
 
+import androidx.media3.common.util.Size;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 

@@ -3226,6 +3226,9 @@ class JoyBrushActivity : Activity() {
             val jf = com.fadcam.joyfolder.android.JoyFolderHome.open(this)
             val list = if (jf == null) emptyList() else try { cc.joycreator.joybrush.android.library.SuppliesPalettes.load(jf) }
                 catch (t: Throwable) { android.util.Log.w("JoyBrushSupplies", "palettes not read", t); emptyList() }
+            // One line per load, for phone checks.
+            android.util.Log.i("JoyBrushSupplies", "palettes: ${list.size}: " +
+                list.joinToString { p -> p.name + (p.from?.let { " · $it" } ?: "") + " (" + p.colours.size + ")" })
             runOnUiThread { if (!destroyed) palettes = list }
         }
     }

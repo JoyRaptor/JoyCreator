@@ -116,6 +116,8 @@ class BrushImportFlow(
 
     private fun publish(list: List<SuppliesBrushes.Brush>) {
         brushes = list.map { it.preset }
+        // One line per load, for phone checks: how many came in, and the pack ones by file.
+        Log.i(TAG, "folder brushes: ${list.size}, from packs: ${list.filter { it.rel.startsWith("Supplies/Packs/") }.joinToString { it.rel }}")
         images = list.associate { it.preset.id to it.images }
         loaded = true
         changed()

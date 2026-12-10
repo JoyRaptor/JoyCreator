@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own video player (REB-REC, owner's picks 12-10). -->
+<resources>
+    <string name="player_start_over">له سره پیل کړه</string>
+    <string name="player_play">ولوبوه</string>
+    <string name="player_pause">ودرول</string>
+    <!-- %1$d: seconds -->
+    <string name="player_skip_back">%1$d ثانیې شاته</string>
+    <string name="player_skip_forward">%1$d ثانیې مخته</string>
+    <string name="player_joybot">Joybot: شریکول، سمون، سرعت او نور</string>
+    <string name="player_seek_bar">ویډیو چېرته ده: د حرکت لپاره ښوروئ</string>
+    <!-- %1$d: percent -->
+    <string name="player_volume">غږ %1$d%%</string>
+    <string name="player_brightness">روښانتیا %1$d%%</string>
+    <!-- %1$s: speed, e.g. "2" -->
+    <string name="player_speed_now">%1$s×</string>
+    <string name="player_speed_set">په %1$s× سرعت لوبېږي</string>
+    <string name="player_screen_off_on">د سکرین په بند حالت کې هم لوبېږي</string>
+    <string name="player_screen_off_off">کله چې سکرین بند شي ودرېږي</string>
+    <string name="player_screen_off_needs_notifications">د Joy Creator لپاره خبرتیاوې ورکړئ چې د سکرین په بند حالت کې هم ولوبېږي</string>
+    <!-- %1$d: minutes -->
+    <string name="player_sleep_set">په %1$d دقیقو کې درېږي</string>
+    <string name="player_sleep_off">د خوب ټایمر بند دی</string>
+    <string name="player_sleep_done">د خوب ټایمر: ودرول شو</string>
+    <string name="player_frame_saved">چوکاټ په انځورونو کې خوندي شو</string>
+    <string name="player_frame_failed">چوکاټ خوندي نه شو</string>
+    <string name="player_frame_removed">چوکاټ لرې شو</string>
+    <string name="player_opened_studio">په Studio کې پرانیستل شو</string>
+    <string name="player_not_for_studio">دا په Studio کې نشي پرانیستل کېدای</string>
+    <string name="player_sharing">شریکول</string>
+    <string name="player_details">توضیحات</string>
+    <string name="player_cannot_trash">دا له دې ځایه وروستي ړنګ شوي ته نشي تللی</string>
+    <string name="player_classic_title">کلاسیک پلیر</string>
+    <string name="player_classic_sub">ویډیوګانې پر ځای یې په زاړه پلیر کې پرانیزئ</string>
+    <!-- %1$s: the video's name -->
+    <string name="player_trash_title">«%1$s» وروستي ړنګ شوي ته واړوئ؟</string>
+    <string name="player_trash_message">تاسو یې له وروستي ړنګ شوي نه بیرته راوستلی شئ.</string>
+    <string name="player_trash_asked">ما په پلیر کې وپوښتل: هلته هو ووایئ چې ړنګ شي</string>
+</resources>

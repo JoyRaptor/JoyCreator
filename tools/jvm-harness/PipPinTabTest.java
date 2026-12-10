@@ -71,6 +71,10 @@ public final class PipPinTabTest {
         int drawer = src.indexOf("private void showPipDrawer(");
         int end = drawer < 0 ? -1 : src.indexOf("\n    private ", drawer + 10);
         String body = drawer < 0 || end < 0 ? "" : src.substring(drawer, end);
+        // AUD-1 split the drawer's tail (toggles and show) into showPipDrawerRest: follow it.
+        int rest = src.indexOf("private void showPipDrawerRest(");
+        int restEnd = rest < 0 ? -1 : src.indexOf("\n    private ", rest + 10);
+        if (body.contains("showPipDrawerRest(") && rest >= 0 && restEnd > rest) body += src.substring(rest, restEnd);
         int add = body.indexOf("pipPuppetTab(c, tabs)");
         int show = body.indexOf("ensureObjectDrawer().show(tabs");
         check("showPipDrawer adds the Puppet tab before it shows the drawer", add > 0 && show > add);

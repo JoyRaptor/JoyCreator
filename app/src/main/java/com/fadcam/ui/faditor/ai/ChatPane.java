@@ -1848,7 +1848,8 @@ public final class ChatPane extends android.content.ContextWrapper {
      */
     private void refreshIdeas(boolean speak) {
         checkRecipes();
-        if (room == IdeaEngine.Room.VISLAB || room == IdeaEngine.Room.JOYBRUSH || room == IdeaEngine.Room.TEXTLAB) {
+        if (room == IdeaEngine.Room.VISLAB || room == IdeaEngine.Room.JOYBRUSH || room == IdeaEngine.Room.TEXTLAB
+                || room == IdeaEngine.Room.PLAYER) {
             // VisLab's ideas are about the look on screen, JoyBrush's about the open drawing: no
             // project is needed (without this JoyBrush showed the lobby's "Start a project").
             com.fadcam.ui.faditor.ai.joybot.ProjectFacts f = new com.fadcam.ui.faditor.ai.joybot.ProjectFacts();
@@ -2097,6 +2098,11 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (sayIt) addUserMessage(idea.say);
         switch (idea.kind) {
             case DIRECT:
+                // No project here (the player, REB-REC): a one-step button is an app action, run without an AI.
+                if (projectId == null && idea.steps.size() == 1) {
+                    runAppAction(idea.steps.get(0).tool, new org.json.JSONObject(idea.steps.get(0).args));
+                    break;
+                }
                 runDirect(idea);
                 break;
             case ASK:
@@ -3011,6 +3017,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             finish();
             return;
         }
+        if ("room".equals(where)) { handToRoom(); return; }    // the player shows a pop-up of its own (REB-REC)
         if (IdeaEngine.ROUTE_MOMENTS.equals(where)) {
             // The editor owns marks and their undo, so Joybot hands over: it opens its own tick-list sheet.
             AIChatState.offerMoments = true;
@@ -4136,12 +4143,14 @@ public final class ChatPane extends android.content.ContextWrapper {
                 if (DirectRunner.isFailure(result)) {
                     addBotMessage("That didn't work: " + plainError(result).split("\n")[0]);
                     nervous();
+                    refreshIdeas(false);   // the buttons come back either way (they vanished after one tap)
                     return;
                 }
                 addBotMessageIn(result.split("\n")[0], "studio");
                 String where = com.fadcam.ui.faditor.ai.actions.AppActions.takePendingRoute();
                 if (where != null) messagesContainer.postDelayed(() -> { if (!gone()) route(where); }, 900L);
                 playPendingTrick();
+                refreshIdeas(false);
             });
         });
     }

@@ -14,14 +14,8 @@ on:
       - 'tools/cloud/**'
       - '.github/workflows/studio-tests.yml'
       - '.github/workflows/build.yml'
-  pull_request:
-    paths:
-      - 'app/src/main/java/com/fadcam/ui/faditor/**'
-      - 'studiokit/**'
-      - 'tools/jvm-harness/**'
-      - 'tools/cloud/**'
-      - '.github/workflows/studio-tests.yml'
-      - '.github/workflows/build.yml'
+
+  # No pull_request trigger (12-10): every branch is pushed, so a PR doubled each run and the runner queue was 35-60 min.
   workflow_dispatch:
 
 concurrency:

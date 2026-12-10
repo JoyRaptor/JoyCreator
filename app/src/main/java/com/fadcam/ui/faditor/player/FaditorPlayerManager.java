@@ -65,6 +65,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     // ── M-COMP-0 gapless engine (null unless flag on AND project eligible) ──
     @Nullable
     private MasterPlaybackEngine gaplessEngine;
+
+    /** AUD-1: a main-track clip's sound cards or voice clean-up changed; the spine re-reads them. */
+    public void refreshAudioFx() {
+        if (gaplessEngine != null) gaplessEngine.refreshAudioFx();
+    }
     @Nullable
     private Timeline gaplessTimeline;
     @Nullable

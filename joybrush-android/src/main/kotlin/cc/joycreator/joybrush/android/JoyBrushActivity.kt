@@ -303,6 +303,8 @@ private val workingSaves = WorkingSaveBarrier()
 class JoyBrushActivity : Activity() {
 
     private lateinit var canvas: JbCanvasView
+    /** A real stroke since the last pause (BOT5-d: leaving after drawing reports [JoyBrushEvents.drew]). */
+    private var drewThisVisit = false
 
     /**
      * The brush drawer's pictures, drawn by the engines on the canvas's GL thread and kept per brush version in memory and in
@@ -801,7 +803,7 @@ class JoyBrushActivity : Activity() {
         canvas.onBoardsChanged = { boardController?.documentChanged(it); updateAnimationLayerMarkers() }
         canvas.onTileBoardChanged = { boardController?.tileChanged(it) }
         // A pen stroke over a line selection ends it, as in Concepts (D12).
-        canvas.onBeforeStroke = { boardController?.stopPreview(); endLineSelection() }
+        canvas.onBeforeStroke = { boardController?.stopPreview(); endLineSelection(); drewThisVisit = true }
         // The Select tool and its box, row and bar go in before the chrome so the chrome's panels open over them.
         setUpSelect(root)
         root.addView(overlays, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -962,6 +964,7 @@ class JoyBrushActivity : Activity() {
     }
 
     override fun onPause() {
+        if (drewThisVisit && !benchMode) { drewThisVisit = false; JoyBrushEvents.drew() }   // BOT5-d: the app counts a first drawing
         if (chatMade) roomChat?.onPause()
         activeBench?.abortSelect()
         paperTilt.onPause()
@@ -1613,7 +1616,27 @@ class JoyBrushActivity : Activity() {
      * rooms), else his own screen; null when the app installed no host (then the chat screen, as before).
      */
     private val roomChat: cc.joycreator.joybrush.android.chrome.JbRoomChat.Chat? by lazy {
-        cc.joycreator.joybrush.android.chrome.JbRoomChat.host()?.attach(this) { joybotStepped() }
+        cc.joycreator.joybrush.android.chrome.JbRoomChat.host()?.attach(this, { joybotStepped() }, { unwatchChatBack() })
+    }
+
+    /**
+     * JBR-d: Back closes the chat inside JoyBrush first. The app opts into Android 13's back callbacks
+     * (enableOnBackInvokedCallback), so there [onBackPressed] is never called and Back would end JoyBrush (tablet queue
+     * 91); a callback is registered while the chat stands here. Older Androids use [onBackPressed].
+     */
+    private var chatBack: Any? = null
+
+    private fun watchChatBack() {
+        if (android.os.Build.VERSION.SDK_INT < 33 || chatBack != null || roomChat?.isOpen() != true) return
+        val cb = android.window.OnBackInvokedCallback { if (roomChat?.back() != true) unwatchChatBack() }
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb)
+        chatBack = cb
+    }
+
+    private fun unwatchChatBack() {
+        val cb = chatBack ?: return
+        chatBack = null
+        if (android.os.Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.unregisterOnBackInvokedCallback(cb as android.window.OnBackInvokedCallback)
     }
 
     /** Joybot finished a step while JoyBrush stayed in front: show what he changed (layers, brush, frames). */
@@ -1628,7 +1651,7 @@ class JoyBrushActivity : Activity() {
         val i = Intent().setClassName(packageName, "com.fadcam.ui.faditor.ai.ChatAssistantActivity").putExtra("chat_room", "JOYBRUSH")
         if (!starter.isNullOrBlank()) i.putExtra("chat_starter_text", starter)
         val chat = roomChat
-        if (chat != null) { chatMade = true; chat.open(joybotBtn, i) } else startActivity(i)
+        if (chat != null) { chatMade = true; chat.open(joybotBtn, i); watchChatBack() } else startActivity(i)
     }
 
     /**
@@ -1850,10 +1873,11 @@ class JoyBrushActivity : Activity() {
 
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.LAYERS) {
-            // W1-P037: words with a TextLab look, put down as paint on a new layer (one Undo, still selected to move or scale).
-            if (cc.joycreator.joybrush.android.chrome.JbTextLooks.installed()) {
-                box.addView(menuRow("Words…", "Type words, pick a TextLab look, and put them on a new layer as paint") {
-                    popovers.close(); addWords()
+            // W1-P037: the Text tool from Joybot's panel too (the same pop-up as the strip's Text button: one chooser,
+            // looks picked by their moving pictures).
+            if (cc.joycreator.joybrush.android.text.JbTextLooks.installed()) {
+                box.addView(menuRow("Words…", "Type words and pick a TextLab look by its picture; they land as paint you can move") {
+                    openText()
                 })
             }
             val flattenPref = prefs.getString(PREF_FLATTEN_HIDDEN, "ask") ?: "ask"
@@ -2175,26 +2199,6 @@ class JoyBrushActivity : Activity() {
         hsv[1] = maxOf(hsv[1], 0.55f)
         hsv[2] = if (hsv[2] > 0.6f) 0.45f else 0.85f
         return android.graphics.Color.HSVToColor(hsv)
-    }
-
-    /**
-     * W1-P037: the app's TextLab host asks for words and a look and draws them; they go down through Joybot's own
-     * picture path (a new layer named for the words, Select's Paste, one Undo, left selected), fitted to the page.
-     */
-    private fun addWords() {
-        val host = cc.joycreator.joybrush.android.chrome.JbTextLooks.host() ?: return
-        endSelection()
-        host.ask(this) { picture, name, why ->
-            if (destroyed) { picture?.recycle(); return@ask }
-            if (picture == null) { why?.let { toast(it) }; return@ask }
-            try {
-                JoybotHands.placePicture(picture, name?.takeIf { it.isNotBlank() } ?: "Words", null, null)
-            } catch (e: HandsException) {
-                toast(e.message ?: "The words could not be put down")
-            } finally {
-                picture.recycle()
-            }
-        }
     }
 
     private fun menuRow(text: String, label: String, dot: Int? = null, icon: Int? = null, on: Boolean = false,
@@ -4482,7 +4486,11 @@ class JoyBrushActivity : Activity() {
                 applyTool()
             }
             sel.placePaint(clip)
-        }, { words -> selectUi.say(words) })
+        }, { words ->
+            // The app's banner: Select's own note only shows with a selection on screen, and a look that could not be
+            // drawn left no word at all (P037, owed-checks run 48602538765).
+            cc.joycreator.joybrush.android.chrome.JbPopups.note(this, words)
+        })
         if (tool.available) tool.open()
     }
 

@@ -59,6 +59,15 @@ final class TrashOptionsSheet {
                 SheetKit.Trail.CHEVRON, v -> { d.dismiss(); l.onClassic(); });
         SheetKit.tintRow(classic, Studio.INK_DIM, false);
         root.addView(classic.view);
+        // REB-TRASH: the old Trash code stays one tap away until the rewrite has passed on the Note 9 (keep the old behaviour selectable)
+        final boolean oldOn = com.fadcam.utils.TrashManager.classicEngine(c);
+        SheetKit.Row engine = SheetKit.row(c, "settings_backup_restore", c.getString(R.string.trash_opt_old_engine), oldOn,
+                SheetKit.Trail.CHECK, v -> {
+                    com.fadcam.utils.TrashManager.setClassicEngine(c, !oldOn);
+                    d.dismiss();
+                });
+        SheetKit.tintRow(engine, Studio.INK_DIM, false);
+        root.addView(engine.view);
 
         d.setContentView(SheetKit.fitNavBar(root));
         d.show();

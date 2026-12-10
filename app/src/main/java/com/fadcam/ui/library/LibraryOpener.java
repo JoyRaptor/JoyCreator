@@ -39,7 +39,8 @@ import java.util.Locale;
  *   <li>Drawing: Joy Brush. Sprite sheet: Sprite Lab, on that sheet. Character: Avatar Studio.</li>
  *   <li>VisLab look: VisLab, on that look (before 10-28 it went to whichever app opens JSON).</li>
  *   <li>Recording, export, clip: the app's player. Photo, image: the app's viewer.</li>
- *   <li>Sound, document, anything else that is a file: whichever app on the phone opens it.</li>
+ *   <li>A .md or .txt document in the folder: Joy Creator's own editor (DOC-1c).</li>
+ *   <li>Sound, other documents, anything else that is a file: whichever app on the phone opens it.</li>
  * </ul>
  */
 public final class LibraryOpener {
@@ -86,6 +87,11 @@ public final class LibraryOpener {
                     if (it.folderPath != null && it.folderPath.toLowerCase(java.util.Locale.ROOT).endsWith(".text.json")) {
                         a.startActivity(new Intent(a, cc.joycreator.textlab.TextLabActivity.class)
                                 .putExtra(cc.joycreator.textlab.TextLabActivity.EXTRA_LOOK_FILE, it.folderPath));
+                        return true;
+                    }
+                    // DOC-1c: a .md or .txt in the folder opens in Joy Creator's own editor ("Open with" stays on the sheet).
+                    if (it.folderPath != null && com.fadcam.joyfolder.DocText.isDoc(it.folderPath)) {
+                        a.startActivity(DocEditActivity.intent(a, it.folderPath));
                         return true;
                     }
                     if (it.isVideo() || it.isImage()) return openMedia(a, it);
@@ -152,6 +158,12 @@ public final class LibraryOpener {
      */
     private static boolean openMedia(@NonNull Activity a, @NonNull LibraryItem it) {
         if (it.uri == null || it.uri.isEmpty()) return false;
+        if (it.isVideo() && !com.fadcam.ui.player.PlayerChoice.classic(a)) {
+            // Joy Creator's own player (REB-REC), given the whole card for its Joybot actions.
+            if (!readable(a, it.uri)) return true;
+            com.fadcam.ui.player.PlayerActivity.open(a, it, Uri.parse(it.uri));
+            return true;
+        }
         return openMedia(a, it.uri, it.isImage(), it.captureCategory,
                 it.fileName != null ? it.fileName : it.name);
     }
@@ -160,15 +172,7 @@ public final class LibraryOpener {
     static boolean openMedia(@NonNull Activity a, @NonNull String link, boolean image,
                              @Nullable String category, @Nullable String displayName) {
         Uri uri = Uri.parse(link);
-        // A file moved or deleted outside the app used to open a blank 00:00 player (launch bug
-        // hunt A9, 11-15): check it can still be read, and say so plainly when it cannot.
-        try (android.content.res.AssetFileDescriptor fd = a.getContentResolver().openAssetFileDescriptor(uri, "r")) {
-            if (fd == null) throw new java.io.FileNotFoundException(link);
-        } catch (Exception gone) {
-            FLog.w("LibraryOpener", "media not readable: " + link, gone);
-            JoyToast.error(a, R.string.library_file_gone, Toast.LENGTH_LONG).show();
-            return true;
-        }
+        if (!readable(a, link)) return true;
         Intent i = new Intent(a, image ? ImageViewerActivity.class : VideoPlayerActivity.class);
         i.setData(uri);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -176,6 +180,21 @@ public final class LibraryOpener {
         if (displayName != null) i.putExtra("item_display_name", displayName);
         a.startActivity(i);
         return true;
+    }
+
+    /**
+     * A file moved or deleted outside the app used to open a blank 00:00 player (launch bug hunt A9, 11-15):
+     * check it can still be read, and say so plainly when it cannot.
+     */
+    private static boolean readable(@NonNull Activity a, @NonNull String link) {
+        try (android.content.res.AssetFileDescriptor fd = a.getContentResolver().openAssetFileDescriptor(Uri.parse(link), "r")) {
+            if (fd == null) throw new java.io.FileNotFoundException(link);
+            return true;
+        } catch (Exception gone) {
+            FLog.w("LibraryOpener", "media not readable: " + link, gone);
+            JoyToast.error(a, R.string.library_file_gone, Toast.LENGTH_LONG).show();
+            return false;
+        }
     }
 
     /** "Open with...": always the system chooser, so a video never just reopens in our own player. */

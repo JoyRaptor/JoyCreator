@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own video player (REB-REC, owner's picks 12-10). -->
+<resources>
+    <string name="player_start_over">Alusta otsast</string>
+    <string name="player_play">Esita</string>
+    <string name="player_pause">Paus</string>
+    <!-- %1$d: seconds -->
+    <string name="player_skip_back">%1$d sekundit tagasi</string>
+    <string name="player_skip_forward">%1$d sekundit edasi</string>
+    <string name="player_joybot">Joybot: jaga, muuda, kiirus ja muu</string>
+    <string name="player_seek_bar">Kus video on: lohista liikumiseks</string>
+    <!-- %1$d: percent -->
+    <string name="player_volume">Helitugevus %1$d%%</string>
+    <string name="player_brightness">Eredus %1$d%%</string>
+    <!-- %1$s: speed, e.g. "2" -->
+    <string name="player_speed_now">%1$s×</string>
+    <string name="player_speed_set">Esitus kiirusel %1$s×</string>
+    <string name="player_screen_off_on">Esitab edasi ka siis, kui ekraan on väljas</string>
+    <string name="player_screen_off_off">Peatub, kui ekraan kustub</string>
+    <string name="player_screen_off_needs_notifications">Luba Joy Creatori teavitused, et see esitaks edasi ka väljalülitatud ekraaniga</string>
+    <!-- %1$d: minutes -->
+    <string name="player_sleep_set">Peatub %1$d min pärast</string>
+    <string name="player_sleep_off">Uinumistaimer väljas</string>
+    <string name="player_sleep_done">Uinumistaimer: peatatud</string>
+    <string name="player_frame_saved">Kaader salvestatud kausta Pildid</string>
+    <string name="player_frame_failed">Kaadri salvestamine ebaõnnestus</string>
+    <string name="player_frame_removed">Kaader eemaldatud</string>
+    <string name="player_opened_studio">Avatud Studios</string>
+    <string name="player_not_for_studio">Seda ei saa Studios avada</string>
+    <string name="player_sharing">Jagamine</string>
+    <string name="player_details">Üksikasjad</string>
+    <string name="player_cannot_trash">Seda ei saa siit kausta Hiljuti kustutatud tõsta</string>
+    <string name="player_classic_title">Klassikaline mängija</string>
+    <string name="player_classic_sub">Ava videod hoopis vanas mängijas</string>
+    <!-- %1$s: the video's name -->
+    <string name="player_trash_title">Tõsta „%1$s“ kausta Hiljuti kustutatud?</string>
+    <string name="player_trash_message">Saad selle Hiljuti kustutatud alt tagasi tuua.</string>
+    <string name="player_trash_asked">Küsisin mängijas: ütle seal jah, et see kustutada</string>
+</resources>

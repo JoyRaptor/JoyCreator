@@ -775,6 +775,7 @@
  },
  {
   "id": "P083",
+  "status": "done",
   "wing": "Library & files",
   "title": "Free up space",
   "detail": "See each project's size and reclaim space from the list.",
@@ -807,7 +808,7 @@
   "size": 3,
   "source": "tasks/audits/work_loss_20261110.md VL3 (parked)",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P087",

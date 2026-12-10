@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P095 template gallery: start a Studio project from a ready-made template. -->
+<resources>
+    <!-- The door on Studio's "Start new project" sheet -->
+    <string name="template_source_row_title">Start from a template</string>
+    <string name="template_source_row_sub">Ready-made projects to fill with your own video, pictures or song</string>
+
+    <!-- The gallery -->
+    <string name="template_gallery_title">Start from a template</string>
+    <string name="template_gallery_sub">Each one makes a new project and leaves the template as it was. Anything you skip keeps its stand-in, which you can swap in Studio.</string>
+    <string name="template_card_label">%1$s. Open it to fill it in</string>
+    <string name="template_preview_label">Preview of %1$s</string>
+    <string name="template_from_pack">From %1$s</string>
+    <plurals name="template_spaces_count">
+        <item quantity="one">%d space to fill</item>
+        <item quantity="other">%d spaces to fill</item>
+    </plurals>
+    <string name="template_none">No templates could be read.</string>
+    <!-- What a Joy pack holds, on its install screen -->
+    <plurals name="template_pack_count">
+        <item quantity="one">%d project template</item>
+        <item quantity="other">%d project templates</item>
+    </plurals>
+
+    <!-- One template, being filled in -->
+    <string name="template_back">Back to the templates</string>
+    <string name="template_spaces_heading">Your media</string>
+    <string name="template_words_heading">Words</string>
+    <string name="template_slot_standin">Stand-in. Tap to pick yours</string>
+    <string name="template_slot_pick_label">Pick your own for %1$s</string>
+    <string name="template_slot_clear">Use the stand-in again</string>
+    <string name="template_slot_clear_label">Use the stand-in again for %1$s</string>
+    <string name="template_pictures_hint">Pick several pictures at once: they fill the spaces in order.</string>
+    <string name="template_make">Make my project</string>
+    <string name="template_make_label">Make a new project from this template and open it in Studio</string>
+    <string name="template_making">Making your project…</string>
+    <string name="template_make_failed">Couldn\'t make the project. Nothing was changed.</string>
+    <string name="template_picker_failed">Couldn\'t open the file picker</string>
+
+    <!-- Built-in templates -->
+    <string name="template_vertical_short_name">Vertical short</string>
+    <string name="template_vertical_short_about">An upright video with a title on top and a caption line below.</string>
+    <string name="template_music_visualiser_name">Music visualiser</string>
+    <string name="template_music_visualiser_about">Your song under a cover picture, with a VisLab look dancing to it.</string>
+    <string name="template_slideshow_name">Slideshow</string>
+    <string name="template_slideshow_about">Four pictures that dissolve into each other over a song.</string>
+    <string name="template_talking_head_name">Talking head</string>
+    <string name="template_talking_head_about">You on camera, with your name and what you do in the lower third.</string>
+    <string name="template_title_intro_name">Title intro</string>
+    <string name="template_title_intro_about">A picture behind a big title that fades in and out. Put it before your video.</string>
+
+    <!-- Spaces (slots) -->
+    <string name="template_slot_your_video">Your video</string>
+    <string name="template_slot_you_talking">You, talking</string>
+    <string name="template_slot_cover">Cover picture</string>
+    <string name="template_slot_background">Background picture</string>
+    <string name="template_slot_song">Your song</string>
+    <string name="template_slot_picture_1">Picture 1</string>
+    <string name="template_slot_picture_2">Picture 2</string>
+    <string name="template_slot_picture_3">Picture 3</string>
+    <string name="template_slot_picture_4">Picture 4</string>
+
+    <!-- Words a template starts with, and their fields -->
+    <string name="template_text_title">Your title here</string>
+    <string name="template_text_caption">Say what happens</string>
+    <string name="template_text_song_name">Song name</string>
+    <string name="template_text_name">Your Name</string>
+    <string name="template_text_role">What you do</string>
+    <string name="template_text_subtitle">A line under it</string>
+    <string name="template_field_title">Title</string>
+    <string name="template_field_caption">Caption</string>
+    <string name="template_field_song">Song name</string>
+    <string name="template_field_name">Name</string>
+    <string name="template_field_role">What you do</string>
+    <string name="template_field_subtitle">Line under the title</string>
+</resources>

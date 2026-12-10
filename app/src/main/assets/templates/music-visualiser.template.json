@@ -1,0 +1,20 @@
+{
+  "format": "joy.template/1",
+  "id": "music-visualiser",
+  "name": "@string/template_music_visualiser_name",
+  "about": "@string/template_music_visualiser_about",
+  "canvas": "1:1",
+  "slots": [
+    { "id": "cover", "kind": "picture", "label": "@string/template_slot_cover", "standIn": "templates/media/cover_square.jpg", "seconds": 20 },
+    { "id": "song", "kind": "song", "label": "@string/template_slot_song", "standIn": "vislab/demo/vislab_demo.m4a" }
+  ],
+  "track": ["cover"],
+  "fadeInMs": 600,
+  "fadeOutMs": 1200,
+  "music": { "slot": "song", "fadeInMs": 400, "fadeOutMs": 1500, "stretch": true },
+  "visualizer": { "look": "neon-bars", "x": 0.5, "y": 0.68, "w": 1.0, "h": 0.6 },
+  "texts": [
+    { "text": "@string/template_text_song_name", "field": "@string/template_field_song",
+      "x": 0.5, "y": 0.12, "size": 0.07, "color": "#FFFFFF", "bold": true }
+  ]
+}

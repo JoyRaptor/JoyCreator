@@ -49,7 +49,8 @@ import java.util.concurrent.Executors;
  *
  * <ol>
  *   <li>The source sheet ({@link VideoSourceBottomSheet}): a video from the phone, a blank audio
- *       project, or one of your recordings.</li>
+ *       project, a ready-made template (P095, {@code templates/TemplateGallerySheet}), or one of
+ *       your recordings.</li>
  *   <li>One video opens straight in the editor as a new project. Several ask for a name, are
  *       measured and saved as one project in the order they were picked, then open.</li>
  * </ol>
@@ -138,6 +139,12 @@ public final class NewProjectFlow {
             @Override
             public void onRecordingSelected(@NonNull Uri videoUri) {
                 openEditor(videoUri, null);
+            }
+
+            @Override
+            public void onStartFromTemplate() {
+                // P095: a ready-made project; the gallery makes it and opens the editor itself.
+                if (host.isAdded()) com.fadcam.ui.studio.templates.TemplateGallerySheet.show(host.getChildFragmentManager());
             }
         };
     }

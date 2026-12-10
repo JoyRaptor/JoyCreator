@@ -32,7 +32,8 @@ public final class JoyPack {
 
     /** Sockets this app can use today. Grows as rooms learn to take more kinds of things. */
     public static final Set<String> SOCKETS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            "text-look", "vis-look", "vis-part", "vis-element", "brush", "paper", "palette", "font", "grade", "caption-style")));
+            "text-look", "vis-look", "vis-part", "vis-element", "brush", "paper", "palette", "font", "grade", "caption-style",
+            "template")));   // P095: a Studio project template, read by the template gallery
 
     /** One thing in the pack: the socket it plugs into and its file, relative to the pack's top. */
     public static final class Entry {

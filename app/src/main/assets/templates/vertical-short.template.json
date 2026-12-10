@@ -1,0 +1,19 @@
+{
+  "format": "joy.template/1",
+  "id": "vertical-short",
+  "name": "@string/template_vertical_short_name",
+  "about": "@string/template_vertical_short_about",
+  "canvas": "9:16",
+  "slots": [
+    { "id": "video", "kind": "video", "label": "@string/template_slot_your_video", "standIn": "templates/media/video_portrait.jpg", "seconds": 8 }
+  ],
+  "track": ["video"],
+  "fadeInMs": 300,
+  "fadeOutMs": 500,
+  "texts": [
+    { "text": "@string/template_text_title", "field": "@string/template_field_title",
+      "x": 0.5, "y": 0.11, "size": 0.045, "color": "#FFFFFF", "bold": true },
+    { "text": "@string/template_text_caption", "field": "@string/template_field_caption",
+      "x": 0.5, "y": 0.83, "size": 0.03, "color": "#FFFFFF", "box": "#A6000000" }
+  ]
+}

@@ -37,6 +37,24 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
 
     private SharedPreferencesManager sharedPreferencesManager;
 
+    /**
+     * The theme picker's own label for a stored theme id, in the app's language (UI1-g 12-10):
+     * the id is English ("Crimson Bloom") while German says "Purpurblüte". Unknown ids show as stored.
+     */
+    public static String themeLabel(android.content.Context c, String id) {
+        if (id == null) return "";
+        switch (id) {
+            case "Joy Creator": return c.getString(R.string.theme_joycreator);
+            case "Crimson Bloom": return c.getString(R.string.theme_red);
+            case "Premium Gold": return c.getString(R.string.theme_gold);
+            case "Silent Forest": return c.getString(R.string.theme_silentforest);
+            case "Shadow Alloy": return c.getString(R.string.theme_shadowalloy);
+            case "Pookie Pink": return c.getString(R.string.theme_pookiepink);
+            case "Snow Veil": return c.getString(R.string.theme_snowveil);
+            default: return id;
+        }
+    }
+
     @Nullable
     @Override
     public View onCreateView(

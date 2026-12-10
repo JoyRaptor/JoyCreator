@@ -171,6 +171,17 @@ public class VideoPlayerSettingsFragment extends Fragment implements com.fadcam.
                 com.fadcam.ui.player.PlayerChoice.setClassic(requireContext(), on);
             });
         }
+        // REB-CAM: the classic camera home stays selectable beside the new Capture screen (next visit to Capture).
+        View rowCaptureClassic = root.findViewById(R.id.row_capture_classic);
+        android.widget.CheckBox checkCaptureClassic = root.findViewById(R.id.check_capture_classic);
+        if (rowCaptureClassic != null && checkCaptureClassic != null) {
+            checkCaptureClassic.setChecked(com.fadcam.ui.capture.CaptureChoice.classic(requireContext()));
+            rowCaptureClassic.setOnClickListener(v -> {
+                boolean on = !checkCaptureClassic.isChecked();
+                checkCaptureClassic.setChecked(on);
+                com.fadcam.ui.capture.CaptureChoice.setClassic(requireContext(), on);
+            });
+        }
         rowPlayback.setOnClickListener(v -> showPlaybackSpeedPicker());
         rowQuick.setOnClickListener(v -> showQuickSpeedPicker());
         View rowSeek = root.findViewById(R.id.row_seek_amount);

@@ -1,0 +1,260 @@
+package com.fadcam.ui.capture;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.content.res.Resources;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.BlurMaskFilter;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.util.AttributeSet;
+import android.view.View;
+import android.view.animation.LinearInterpolator;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.widget.TooltipCompat;
+import androidx.core.content.ContextCompat;
+
+import com.fadcam.R;
+
+/**
+ * The big round record button (F2, with the owner's addition 12-10): Joybot punched out of a red disc in black.
+ * While recording the colours invert: a black disc with his happy face in red, glowing and pulsing slowly. Paused,
+ * he keeps his calm face in red with no pulse. Shared by the Capture screen and the voice recorder.
+ *
+ * <p>The cut-out is a {@link PorterDuff.Mode#DST_OUT} on a saved layer over a black disc, so he reads black on any
+ * ground. The glow is a blurred copy of his mask made once per size; the pulse only changes its alpha, from one
+ * cheap {@link ValueAnimator} that stops when the view leaves the window.
+ */
+public class RecordButton extends View {
+
+    // Joybot's body box on his 360x564 canvas, as fractions (JoybotSwitchFace's numbers).
+    private static final float BODY_TOP = 0.2074f, BODY_BOT = 0.9663f;
+    private static final float BODY_L = 0.0417f, BODY_R = 0.9611f;
+    /** How much of the disc his body fills (the smile's sparks ride above it, still inside). */
+    private static final float FILL = 0.56f;
+    private static final long PULSE_MS = 1400L;
+
+    private final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint face = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint cut = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final int red, ink, black;
+
+    @Nullable private Bitmap neutral, smile, glow;
+    private int glowOffX, glowOffY;
+    private float offX, offY;
+    private int builtFor = -1;
+
+    private boolean recording, paused;
+    private float pulse = 0f;
+    @Nullable private ValueAnimator pulser;
+    @Nullable private CharSequence idleLabel, recordingLabel;
+
+    public RecordButton(@NonNull Context c) { this(c, null); }
+
+    public RecordButton(@NonNull Context c, @Nullable AttributeSet attrs) {
+        super(c, attrs);
+        red = ContextCompat.getColor(c, R.color.s_room_capture);
+        ink = ContextCompat.getColor(c, R.color.s_ink);
+        black = ContextCompat.getColor(c, R.color.s_ground);
+        ring.setStyle(Paint.Style.STROKE);
+        cut.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
+        setClickable(true);
+        setFocusable(true);
+        idleLabel = c.getString(R.string.capture_ui_record_start);
+        recordingLabel = c.getString(R.string.capture_ui_record_stop);
+        applyLabel();
+    }
+
+    /** Recording (the inverted, glowing face) or not. */
+    public void setRecording(boolean on) {
+        if (on == recording) return;
+        recording = on;
+        if (!on) paused = false;
+        applyLabel();
+        updatePulse();
+        invalidate();
+    }
+
+    /** Paused while recording: his calm face in red, no pulse. */
+    public void setPaused(boolean p) {
+        if (p == paused) return;
+        paused = p;
+        updatePulse();
+        invalidate();
+    }
+
+    public boolean isRecording() { return recording; }
+
+    /** The words read out and shown on hover, idle and while recording (the voice recorder sets its own). */
+    public void setLabels(@Nullable CharSequence idle, @Nullable CharSequence whileRecording) {
+        idleLabel = idle;
+        recordingLabel = whileRecording;
+        applyLabel();
+    }
+
+    private void applyLabel() {
+        CharSequence w = recording ? recordingLabel : idleLabel;
+        setContentDescription(w);
+        TooltipCompat.setTooltipText(this, w);
+    }
+
+    @Override
+    public CharSequence getAccessibilityClassName() {
+        return android.widget.Button.class.getName();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        updatePulse();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        stopPulse();
+        super.onDetachedFromWindow();
+    }
+
+    private void updatePulse() {
+        boolean want = recording && !paused && isAttachedToWindow();
+        if (want && pulser == null) {
+            ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
+            a.setDuration(PULSE_MS);
+            a.setRepeatMode(ValueAnimator.REVERSE);
+            a.setRepeatCount(ValueAnimator.INFINITE);
+            a.setInterpolator(new LinearInterpolator());
+            a.addUpdateListener(v -> {
+                pulse = (float) v.getAnimatedValue();
+                invalidate();
+            });
+            pulser = a;
+            a.start();
+        } else if (!want) {
+            stopPulse();
+        }
+    }
+
+    private void stopPulse() {
+        if (pulser != null) {
+            pulser.cancel();
+            pulser = null;
+        }
+        pulse = 0f;
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        build(Math.min(w, h));
+    }
+
+    private void build(int d) {
+        if (d <= 0 || d == builtFor) return;
+        builtFor = d;
+        Resources r = getResources();
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        o.inScaled = false;
+        BitmapFactory.decodeResource(r, R.drawable.joybot_neutral, o);
+        if (o.outHeight <= 0) return;
+        int bodyPx = Math.max(1, Math.round(d * FILL));
+        int canvasH = Math.max(1, Math.round(bodyPx / (BODY_BOT - BODY_TOP)));
+        neutral = mask(r, R.drawable.joybot_neutral, canvasH);
+        smile = mask(r, R.drawable.joybot_smile, canvasH);
+        if (neutral == null) return;
+        float s = neutral.getHeight() / (float) o.outHeight;
+        float bodyW = o.outWidth * (BODY_R - BODY_L) * s;
+        float bodyH = o.outHeight * (BODY_BOT - BODY_TOP) * s;
+        float left = (getWidth() - d) / 2f, top = (getHeight() - d) / 2f;
+        offX = Math.round(left + (d - bodyW) / 2f - o.outWidth * BODY_L * s);
+        offY = Math.round(top + (d - bodyH) / 2f - o.outHeight * BODY_TOP * s);
+        glow = null;
+        if (smile != null) {
+            Paint blur = new Paint();
+            blur.setMaskFilter(new BlurMaskFilter(Math.max(2f, d * 0.08f), BlurMaskFilter.Blur.NORMAL));
+            int[] at = new int[2];
+            try {
+                glow = smile.extractAlpha(blur, at);
+                glowOffX = at[0];
+                glowOffY = at[1];
+            } catch (OutOfMemoryError ignored) {
+                glow = null;
+            }
+        }
+    }
+
+    @Override
+    protected void onDraw(@NonNull Canvas canvas) {
+        int w = getWidth(), h = getHeight();
+        float cx = w / 2f, cy = h / 2f;
+        float d = Math.min(w, h);
+        float stroke = Math.max(2f, d * 0.045f);
+        float outer = d / 2f - stroke / 2f;
+        float inner = d / 2f - stroke * 1.6f;
+
+        // The black disc everything sits on: the cut-out shows it, and while recording it is the face's ground.
+        disc.setColor(black);
+        canvas.drawCircle(cx, cy, d / 2f, disc);
+
+        if (!recording) {
+            // Idle: a red disc with Joybot punched out of it (DST_OUT on its own layer, so only the red is cut).
+            int save = canvas.saveLayer(0, 0, w, h, null);
+            disc.setColor(red);
+            canvas.drawCircle(cx, cy, inner, disc);
+            if (neutral != null) canvas.drawBitmap(neutral, offX, offY, cut);
+            canvas.restoreToCount(save);
+            ring.setColor(ink);
+            ring.setStrokeWidth(stroke);
+            canvas.drawCircle(cx, cy, outer, ring);
+            return;
+        }
+
+        // Recording: colours inverted. A red glow pulsing behind his happy face, in red, on black.
+        Bitmap f = paused ? neutral : smile;
+        if (!paused && glow != null) {
+            face.setColor(red);
+            face.setAlpha(Math.round(255 * (0.35f + 0.65f * pulse)));
+            canvas.drawBitmap(glow, offX + glowOffX, offY + glowOffY, face);
+        }
+        if (f != null) {
+            face.setColor(red);
+            face.setAlpha(paused ? 200 : 255);
+            canvas.drawBitmap(f, offX, offY, face);
+        }
+        ring.setColor(red);
+        ring.setAlpha(paused ? 160 : Math.round(255 * (0.6f + 0.4f * pulse)));
+        ring.setStrokeWidth(stroke);
+        canvas.drawCircle(cx, cy, outer, ring);
+    }
+
+    /** His frame as an ALPHA_8 mask at {@code targetH}, halved step by step so the shrink stays clean. */
+    @Nullable
+    private static Bitmap mask(Resources r, int res, int targetH) {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inScaled = false;
+        Bitmap b;
+        try {
+            b = BitmapFactory.decodeResource(r, res, o);
+        } catch (OutOfMemoryError e) {
+            return null;
+        }
+        if (b == null) return null;
+        while (b.getHeight() / 2 >= targetH && b.getWidth() / 2 > 0) {
+            Bitmap half = Bitmap.createScaledBitmap(b, b.getWidth() / 2, b.getHeight() / 2, true);
+            if (half != b) b.recycle();
+            b = half;
+        }
+        int w = Math.max(1, Math.round(b.getWidth() * targetH / (float) b.getHeight()));
+        Bitmap exact = Bitmap.createScaledBitmap(b, w, targetH, true);
+        if (exact != b) b.recycle();
+        Bitmap alpha = exact.extractAlpha();
+        if (alpha != exact) exact.recycle();
+        return alpha;
+    }
+}

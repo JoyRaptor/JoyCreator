@@ -556,6 +556,8 @@
 
         <!-- VisLab floating visualiser: over any app, and over the screen while recording (VISLAB_20261016) -->
         <service android:name=".vislab.overlay.VisOverlayService" android:enabled="true" android:exported="false" android:foregroundServiceType="microphone|specialUse|mediaProjection" />
+        <!-- Capture's voice recorder (REB-CAM step 4): keeps recording with the screen off or the room left -->
+        <service android:name=".ui.capture.voice.VoiceRecordService" android:exported="false" android:foregroundServiceType="microphone" />
         <activity android:name=".vislab.overlay.PhoneAudioConsent" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:exported="false" />
 
         <!-- Transparent dialog activity for color picker -->

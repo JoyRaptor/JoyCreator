@@ -907,6 +907,9 @@ class JoyBrushActivity : Activity() {
     /** DOOR-4: the Studio project this drawing came from (Studio's "Paint on this frame in JoyBrush"), or null. */
     private val studioReturn: String?
         get() = intent?.getStringExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_PROJECT)?.takeIf { it.isNotEmpty() }
+    /** W1-P027: the Studio picture layer this drawing was painted from (Back to Studio replaces it), or null. */
+    private val studioItem: String?
+        get() = intent?.getStringExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_ITEM)?.takeIf { it.isNotEmpty() }
 
     private var activeBench: cc.joycreator.joybrush.android.bench.BenchRunner? = null
 
@@ -4019,7 +4022,8 @@ class JoyBrushActivity : Activity() {
         val back = studioReturn != null
         val page = if (back) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
         if (back || (whole && !layered)) box.addView(menuRow(if (back) "Back to Studio  ›" else "Send to Studio  ›",
-            if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture") {
+            if (back && studioItem != null) "Put this drawing back in place of the Studio picture you painted on"
+            else if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture") {
             popovers.close()
             startSendToStudio(doc, page, paper)?.let { toast(it) }
         })
@@ -4048,6 +4052,7 @@ class JoyBrushActivity : Activity() {
             .putExtra("joybrush_board_studio", true)
             .putExtra("joybrush_board_image", true)
             .putExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_PROJECT, studioReturn)
+            .putExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_ITEM, studioItem)
         if (cc.joycreator.joybrush.android.handoff.RoomShot.wanted(this))
             cc.joycreator.joybrush.android.handoff.RoomShot.capture(this, canvas, joybotBtn) {
                 if (destroyed) stage.deleteRecursively() else { startActivity(go); overridePendingTransition(0, 0) }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- W1-P026: a JoyBrush puppet board sent to the Avatar room (cc.joycreator.avatar.intake.JoyBrushAvatarImportActivity). -->
+<resources>
+    <string name="jb_avatar_opening">Making your character…</string>
+    <string name="jb_avatar_no_stage">The drawing did not arrive. Send it from JoyBrush again.</string>
+    <string name="jb_avatar_no_art">The picture did not come with it. Send it from JoyBrush again.</string>
+    <string name="jb_avatar_not_puppet">This was not a puppet from JoyBrush, so nothing was made.</string>
+    <string name="jb_avatar_bad_size">The picture and its pins do not match. Send it from JoyBrush again.</string>
+    <string name="jb_avatar_not_made">The character could not be made from this drawing.</string>
+    <string name="jb_avatar_not_saved">The character could not be saved in your Joy Creator folder.</string>
+</resources>

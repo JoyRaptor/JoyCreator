@@ -20,6 +20,11 @@ public final class BoardReturnTest {
         check(BoardReturn.target("", Arrays.asList("")) == null, "an empty id is no project");
         check(BoardReturn.target("p1", Collections.emptyList()) == null, "no projects at all: nothing to go back to");
         check(BoardReturn.target("p1", null) == null, "the list could not be read: ask");
+        // W1-P027: a painting of one picture layer goes back in that picture's place
+        check("i2".equals(BoardReturn.replaceTarget("i2", Arrays.asList("i1", "i2"))), "the picture painted is still there: the painting replaces it");
+        check(BoardReturn.replaceTarget("gone", Arrays.asList("i1")) == null, "the picture was deleted meanwhile: added as a new layer (never lost)");
+        check(BoardReturn.replaceTarget(null, Arrays.asList("i1")) == null, "a frame painting (no picture named): a new layer, as before");
+        check(BoardReturn.replaceTarget("", Arrays.asList("")) == null, "an empty id is no picture");
         System.out.println(failed == 0 ? "ALL PASS" : failed + " FAILED");
         System.exit(failed == 0 ? 0 : 1);
     }

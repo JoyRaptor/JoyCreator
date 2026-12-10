@@ -9,6 +9,9 @@ import androidx.media3.common.util.GlUtil;
 import androidx.media3.common.util.Size;
 
 import com.fadcam.FLog;
+import com.fadcam.ui.faditor.compositor.MeshStampGl;
+import com.fadcam.ui.faditor.compositor.OesFrameCopy;
+import com.fadcam.ui.faditor.compositor.PipBend;
 import com.fadcam.ui.faditor.compositor.RigidTextureShutterPass;
 import com.fadcam.ui.faditor.compositor.RigidPipMotion;
 import com.fadcam.ui.faditor.compositor.OverlayVideoPreviewView;
@@ -66,6 +69,12 @@ final class GlPipFrameOverlay {
     private boolean glInitialized = false;
     private int transparentTexId = 0;
 
+    /** P010 bend: frame copy + shared stamp, built on the first bent frame only. */
+    @androidx.annotation.Nullable private OesFrameCopy meshCopy;
+    @androidx.annotation.Nullable private MeshStampGl meshStamp;
+    private boolean meshDegraded;
+    private boolean lastTextureYUp;
+
     GlPipFrameOverlay(@NonNull Context context, @NonNull Clip clip, long editorTimeOffsetMs,
                       long pieceStartMs, long motionPieceDurationMs) {
         this.context = context.getApplicationContext();
@@ -105,6 +114,7 @@ final class GlPipFrameOverlay {
      * Falls back to 0 (let caller use CPU path) if GL init or decode fails.
      */
     int getTextureId(long presentationTimeUs) {
+        lastTextureYUp = false;
         if (degraded) return 0;
         if (!ensureGlInitialized()) return 0;
 
@@ -129,9 +139,65 @@ final class GlPipFrameOverlay {
             return 0;
         }
 
+        // P010: a bent PiP is stamped through the shared mesh stamp (the preview's own path).
+        // A stamp that cannot run falls through to the flat blit below.
+        int bent = drawBent(timelineMs, opacity);
+        if (bent != 0) {
+            lastTextureYUp = true;
+            return bent;
+        }
+
         // Composite OES into full-frame FBO at the clip's position
         if (drawMotion(editorUs, periodUs, opacity)) return overlayTexId;
         return blitToOverlay(timelineMs, opacity);
+    }
+
+    /**
+     * True when the texture the last {@link #getTextureId} returned is a mesh STAMP, stored
+     * bottom-up like every GL target, rather than this overlay's own top-down store. The caller
+     * samples it without the V-flip (the same rule {@code ImageBlendGlEffect}'s mesh branch states).
+     */
+    boolean lastTextureYUp() { return lastTextureYUp; }
+
+    /**
+     * P010: stamp this frame bent. Placement is {@link #blitToOverlay}'s own (same keyframes, same
+     * {@code PipPlacement.fitSize}), expressed in the stamp's model space; the frame is copied out
+     * of the decoder by {@link OesFrameCopy}, the preview's copy. Returns the stamp or 0.
+     */
+    private int drawBent(long timelineMs, float opacity) {
+        com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec = PipBend.frameSpec(clip);
+        if (spec == null || meshDegraded) return 0;
+        int srcW = surfaceReader.getDisplayWidth();
+        int srcH = surfaceReader.getDisplayHeight();
+        if (srcW <= 0 || srcH <= 0) return 0;
+        try {
+            KeyframeSet kf = clip.getOverlayTransform();
+            float ddx = OverlayVideoPreviewView.DEFAULT_X;
+            float ddy = OverlayVideoPreviewView.DEFAULT_Y;
+            float dds = OverlayVideoPreviewView.DEFAULT_SCALE;
+            float x = kf == null ? ddx : kf.valueAt(KeyframeSet.X, timelineMs, ddx);
+            float y = kf == null ? ddy : kf.valueAt(KeyframeSet.Y, timelineMs, ddy);
+            float scale = kf == null ? dds : kf.valueAt(KeyframeSet.SCALE, timelineMs, dds);
+            float rot = kf == null ? 0f : kf.valueAt(KeyframeSet.ROTATION, timelineMs, 0f);
+            float[] size = com.fadcam.ui.faditor.model.PipPlacement.fitSize(frameW, frameH,
+                    srcW, srcH, Math.max(0.01f, scale));
+            float wNorm = size[0] / frameW;
+            float hNorm = size[1] / frameH;
+            if (meshCopy == null) meshCopy = new OesFrameCopy();
+            if (meshStamp == null) meshStamp = new MeshStampGl();
+            int[] copySize = OesFrameCopy.sizeFor(wNorm, hNorm, frameW, frameH);
+            surfaceReader.getTransformMatrix(decoderMatrix);
+            int frameTex = meshCopy.copy(surfaceReader.getOesTextureId(), decoderMatrix,
+                    copySize[0], copySize[1]);
+            if (frameTex == 0) return 0;
+            meshStamp.configure(frameW, frameH);
+            return meshStamp.renderTextureToStamp(frameTex, spec, PipBend.localMs(clip, timelineMs),
+                    x, y, wNorm, hNorm, rot, opacity, 1f, 1f);
+        } catch (RuntimeException e) {
+            meshDegraded = true;
+            FLog.w(TAG, "bent PiP stamp failed; drawing flat", e);
+            return 0;
+        }
     }
 
     private boolean ensureGlInitialized() {
@@ -364,6 +430,8 @@ final class GlPipFrameOverlay {
     void release() {
         surfaceReader.release();
         releaseMotionSource();
+        if (meshCopy != null) { meshCopy.release(); meshCopy = null; }
+        if (meshStamp != null) { try { meshStamp.release(); } catch (Exception ignored) { } meshStamp = null; }
         if (shutter != null) {
             try { shutter.release(); } catch (GlUtil.GlException ignored) { }
             shutter = null;

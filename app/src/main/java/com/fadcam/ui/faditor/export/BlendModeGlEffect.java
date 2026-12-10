@@ -92,6 +92,22 @@ public final class BlendModeGlEffect implements GlEffect {
         return new Program(context, clip, matteClip, editorTimeOffsetMs, pieceStartMs, motionPieceDurationMs);
     }
 
+    /** The vertex stage every PiP composite compiles (package-private for the emulator test). */
+    @NonNull
+    static String vertexSource() { return Program.VERTEX_SHADER; }
+
+    /**
+     * The fragment source this clip's composite compiles: the shipped string, plus the clip's FX
+     * when it has any, plus stamp sampling when it is bent (P010). Package-private so the
+     * emulator test compiles exactly what an export would.
+     */
+    @NonNull
+    static String fragmentSource(@NonNull Clip clip) {
+        String fragment = Program.fragmentFor(clip);
+        return com.fadcam.ui.faditor.compositor.PipBend.bends(clip)
+                ? Program.withStampSampling(fragment) : fragment;
+    }
+
     private static final class Program extends BaseGlShaderProgram {
 
         private static final String VERTEX_SHADER =
@@ -224,6 +240,25 @@ public final class BlendModeGlEffect implements GlEffect {
         @Nullable private final Clip matteClip;
         /** Editor time at this piece's presentation time 0; the FX keys read the editor clock. */
         private final long fxEditorTimeOffsetMs;
+        /** P010: this clip is bent, so its program can also sample a bottom-up mesh stamp. */
+        private final boolean bent;
+
+        /**
+         * P010: the bent clip's variant. {@link GlPipFrameOverlay} hands back either its own
+         * top-down store (sampled V-flipped, as always) or a mesh STAMP, which is bottom-up like
+         * every GL target and is sampled unflipped. {@code uOverlayYUp} says which, per frame, so
+         * a frame whose stamp could not run still composites the right way up. The matte keeps
+         * its flip. An unbent clip never compiles this string.
+         */
+        @NonNull
+        static String withStampSampling(@NonNull String fragment) {
+            return fragment
+                    .replace("uniform float uMatteOn;\n",
+                            "uniform float uMatteOn;\nuniform float uOverlayYUp;\n")
+                    .replace("  vec4 src = texture2D(uOverlayTexSampler0, ovc);\n",
+                            "  vec4 src = texture2D(uOverlayTexSampler0,"
+                                    + " uOverlayYUp > 0.5 ? vTexSamplingCoord : ovc);\n");
+        }
 
         Program(@NonNull Context context, @NonNull Clip clip, @Nullable Clip matteClip,
                  long editorTimeOffsetMs, long pieceStartMs, long motionPieceDurationMs)
@@ -254,9 +289,11 @@ public final class BlendModeGlEffect implements GlEffect {
             CompositingSpec spec = clip.getCompositing();
             this.keyColor = com.fadcam.ui.faditor.model.ChromaKey.packColor(spec);
             this.keyParams = com.fadcam.ui.faditor.model.ChromaKey.packParams(spec);
+            this.bent = com.fadcam.ui.faditor.compositor.PipBend.bends(clip);
             try {
-                // Per-clip source: identical to FRAGMENT_SHADER unless this object carries FX.
-                this.glProgram = new GlProgram(VERTEX_SHADER, fragmentFor(clip));
+                // Per-clip source: identical to FRAGMENT_SHADER unless this object carries FX
+                // or a bend (P010).
+                this.glProgram = new GlProgram(VERTEX_SHADER, fragmentSource(clip));
                 this.glProgram.setBufferAttribute("aFramePosition",
                         GlUtil.getNormalizedCoordinateBounds(), 4);
             } catch (Exception e) {
@@ -299,8 +336,10 @@ public final class BlendModeGlEffect implements GlEffect {
                 // keeps its plain full-frame UVs and v-flip handling unchanged.
                 boolean useGl = !PipFrameStats.isMasked(clip) && !glOverlay.isDegraded();
                 int overlayTex = useGl ? glOverlay.getTextureId(presentationTimeUs) : 0;
+                boolean stamp = overlayTex != 0 && glOverlay.lastTextureYUp();
                 if (overlayTex == 0) overlayTex = overlay.getTextureId(presentationTimeUs);
                 glProgram.setSamplerTexIdUniform("uOverlayTexSampler0", overlayTex, 1);
+                if (bent) glProgram.setFloatUniform("uOverlayYUp", stamp ? 1f : 0f);
                 boolean matteOn = false;
                 int matteTex = overlayTex; // placeholder
                 if (matteClip != null) {

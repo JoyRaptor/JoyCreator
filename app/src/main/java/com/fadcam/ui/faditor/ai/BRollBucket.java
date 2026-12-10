@@ -110,7 +110,7 @@ public class BRollBucket {
 
         // Without all-files access (the Play build) the pictures and videos in the Joy Creator folder are the bucket
         // (SH1-d). One walk of the folder, so only off the main thread; a count asked on the main thread skips it.
-        if (!publicFolderOpen() && android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+        if (BRollPlaces.addJoyFolder(publicFolderOpen(), android.os.Looper.myLooper() == android.os.Looper.getMainLooper())) {
             java.util.Set<String> have = new java.util.HashSet<>();
             for (AssetEntry a : result) have.add(a.name);
             try {
@@ -198,8 +198,8 @@ public class BRollBucket {
     @NonNull
     public File getTagIndexFile() {
         // without all-files access Android refuses a .json in Pictures: the app's own storage instead (SH1-d)
-        if (!publicFolderOpen()) return new File(context.getFilesDir(), "broll_tags.json");
-        return new File(getDefaultAssetsDir(), ".broll_tags.json");
+        boolean open = publicFolderOpen();
+        return BRollPlaces.tagFile(open, open ? getDefaultAssetsDir() : null, context.getFilesDir());
     }
 
     /** Load the tag index (empty object when missing/corrupt — tagging just starts fresh). */

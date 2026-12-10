@@ -154,8 +154,8 @@ final class LookStrip extends HorizontalScrollView {
             boolean on = i == selected;
             LinearLayout card = (LinearLayout) cards.get(i);
             card.setBackground(Ui.round(on ? Studio.ARMED : Ui.DRAWER, Ui.dp(c, 12)));
-            ((TextView) card.getChildAt(0)).setTextColor(on ? Studio.GROUND : Studio.INK);
-            ((TextView) card.getChildAt(1)).setTextColor(on ? Studio.GROUND : Studio.INK_FAINT);
+            ((TextView) card.getChildAt(1)).setTextColor(on ? Studio.GROUND : Studio.INK);
+            ((TextView) card.getChildAt(2)).setTextColor(on ? Studio.GROUND : Studio.INK_FAINT);
             card.setSelected(on);
         }
     }

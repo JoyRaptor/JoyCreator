@@ -1214,6 +1214,8 @@ public final class ChatPane extends android.content.ContextWrapper {
         // P074: in Joybot's language (Settings), English where a language file has no words.
         com.fadcam.ui.faditor.ai.joybot.JoybotWords words = com.fadcam.ui.faditor.ai.joybot.JoybotWordsFiles.now(this);
         String did = words.said(tip);
+        android.util.Log.i("JoybotWords", "welcome in " + com.fadcam.ui.faditor.ai.joybot.JoybotLanguage.resolved(this)
+                + " (" + words.tipCount() + " tips, ai " + AiService.ready(this, apiKey) + "): " + did);
         if (room == IdeaEngine.Room.LOBBY) {
             // BOT-7: in the lobby he is your guide: make, find, show around.
             addBotMessage(com.fadcam.ui.faditor.ai.joybot.LobbyGuide.greeting(did, AiService.ready(this, apiKey), words));

@@ -21,6 +21,11 @@ param([string]$Out)
 #     playhead because a track exists); playhead to 0, play tapped; the Hand's place sampled every 150 ms and the
 #     screen shot four times during the replay. PASS: at the moved key's time the Hand is where it was dropped
 #     (within 35% of the drag or 45 px) and it travelled >= 30 px during the replay.
+# The Puppet drawer opens over the picture once the pins are up (run 1003: the bone tap hit its Depth slider), so it is
+# folded to its header first (a tap on its open tab; the probe folds it only when that pill is not reachable), positions
+# are read again after that, and EVERY gesture point is hit-tested by the probe first: a picture point must reach the pin
+# surface (PuppetOverlayView, below the drawer's edge) before any other view, a tape point the timeline. A point that
+# would land on anything else is refused, and the step FAILs naming the view in the way rather than touching it.
 # Every gesture line ends "(scripted finger: owner feel-check still owed)": adb input has no pressure, size or the
 # jitter of a thumb, so how it FEELS stays the owner's call.
 $ErrorActionPreference = "Continue"
@@ -83,7 +88,8 @@ function Get-State {
     $s = @{ front = "none"; pinsUp = $false; playing = $false; playhead = -1; selBone = -9; selPin = -9; pins = @(); bones = @();
             marks = @(); nkeys = 0; first = -1; last = -1; pinKeys = @{}; pinKeyTimes = @{}; picture = $null; badge = $null;
             badgeShown = $false; overlayBadge = $null; drawerBottom = 0; helper = $null; play = $null; density = 2.625;
-            tapeRow = $null; markY = -1; lowY = -1; pxPerSecond = 0; raw = $lines }
+            tapeRow = $null; markY = -1; lowY = -1; pxPerSecond = 0; drawer = $null; drawerShown = $false; drawerFolded = $false;
+            drawerTab = $null; drawerTabHit = $false; raw = $lines }
     foreach ($l in $lines) {
         if ($l -match '^PF front=(\S+) window=\S+ pinsUp=(\w+) playing=(\w+) playhead=(-?\d+) record=(\w+) locked=(\w+) selPin=(-?\d+) selBone=(-?\d+) tool=(\S+) pins=(\d+) bones=(\d+)') {
             $s.front = $Matches[1]; $s.pinsUp = ($Matches[2] -eq "true"); $s.playing = ($Matches[3] -eq "true")
@@ -92,6 +98,10 @@ function Get-State {
         } elseif ($l -match '^PF picture (\S+)') { $s.picture = ConvertTo-Rect $Matches[1] }
         elseif ($l -match '^PF badge (\S+) shown=(\w+)') { $s.badge = ConvertTo-Rect $Matches[1]; $s.badgeShown = ($Matches[2] -eq "true") }
         elseif ($l -match '^PF overlaybadge (\S+) drawerBottom=(-?\d+)') { $s.overlayBadge = ConvertTo-Rect $Matches[1]; $s.drawerBottom = [int]$Matches[2] }
+        elseif ($l -match '^PF drawer (\S+) shown=(\w+) collapsed=(\w+) tab=(\S+) tabHit=(\w+)') {
+            $s.drawer = ConvertTo-Rect $Matches[1]; $s.drawerShown = ($Matches[2] -eq "true"); $s.drawerFolded = ($Matches[3] -eq "true")
+            $s.drawerTab = ConvertTo-Rect $Matches[4]; $s.drawerTabHit = ($Matches[5] -eq "true")
+        }
         elseif ($l -match '^PF helper (\S+)') { $s.helper = ConvertTo-Rect $Matches[1] }
         elseif ($l -match '^PF play (\S+)') { $s.play = ConvertTo-Rect $Matches[1] }
         elseif ($l -match '^PF density ([\d.]+)') { $s.density = [double]$Matches[1] }
@@ -148,7 +158,52 @@ function Get-Line([double]$x0, [double]$y0, [double]$x1, [double]$y1, [int]$step
     $pts += ,@($x1, $y1)
     return $pts
 }
+# Which view a finger at each point would reach first (the probe's static hit test; nothing is touched).
+# want "overlay": the pin surface, below the drawer; any other want: the top view's class name starts with it.
+# Returns @{ ok; refused = "x,y under <view>" for the first point that fails; hits = per-point list }.
+function Test-Hits([object[]]$pts, [string]$want) {
+    $spec = (@($pts | ForEach-Object { "{0},{1}" -f [int][math]::Round([double]$_[0]), [int][math]::Round([double]$_[1]) }) -join "_")
+    $lines = Invoke-PF "hit" "-e pts $spec" '^PF hit done'
+    $hits = @()
+    foreach ($l in $lines) {
+        if ($l -match '^PF hit (\d+) x=(-?\d+) y=(-?\d+) top=(\S+) overlay=(\w+)') {
+            $hits += ,@{ i = [int]$Matches[1]; x = [int]$Matches[2]; y = [int]$Matches[3]; top = $Matches[4]; overlay = ($Matches[5] -eq "true") }
+        }
+    }
+    if ($hits.Count -ne $pts.Count) { return @{ ok = $false; refused = "the probe answered $($hits.Count) of $($pts.Count) hit tests"; hits = $hits } }
+    foreach ($h in $hits) {
+        $good = if ($want -eq "overlay") { $h.overlay } else { $h.top.StartsWith($want) }
+        if (-not $good) {
+            $why = if ($want -eq "overlay" -and $h.top.StartsWith("PuppetOverlayView")) { "the pin surface but above the drawer's edge" } else { $h.top }
+            return @{ ok = $false; refused = ("{0},{1} under {2}" -f $h.x, $h.y, $why); hits = $hits }
+        }
+    }
+    return @{ ok = $true; refused = ""; hits = $hits }
+}
+# The Puppet drawer opens over the picture (run 1003: its Depth slider sat on the Hip-Chest bone). Fold it to its header
+# the way a finger does, a tap on its open tab; the probe folds it only if that pill is off screen or covered.
+$script:foldHow = ""
+function Clear-Drawer($s) {
+    if (-not $s.drawerShown -or $s.drawerFolded) { return $s }
+    if ($s.drawerTabHit -and $null -ne $s.drawerTab) {
+        $m = Get-Mid $s.drawerTab
+        & $phone tap ([int]$m[0]) ([int]$m[1]) | Out-Null
+        Start-Sleep 2
+        $s = Get-State
+        if ($s.drawerFolded) { $script:foldHow = "a tap on its open tab"; return $s }
+    }
+    Invoke-PF "fold" "" '^PF fold' | Out-Null
+    Start-Sleep 2
+    $s = Get-State
+    if ($s.drawerFolded) { $script:foldHow = "the probe (its open tab pill was not reachable on screen)" }
+    return $s
+}
 function Enter-Pins {
+    $s = Enter-PinsOnly
+    if ($s.pinsUp) { $s = Clear-Drawer $s }
+    return $s
+}
+function Enter-PinsOnly {
     # select the picture (tap), then the grey marionette badge: the pins come up with Grab armed
     $s = Get-State
     if ($s.pinsUp) { return $s }
@@ -231,6 +286,12 @@ if (-not $st.pinsUp -or $st.pins.Count -lt 3) {
     Save-Log "no-pins"; & $phone key 3 | Out-Null; exit 0
 }
 Add-Result "PASS setup: picture selected and pins up through its badge (01-pins-up.png)"
+if ($st.drawerShown -and -not $st.drawerFolded) {
+    Add-Result "FAIL setup: the Puppet drawer would not fold off the picture (01-pins-up.png); every gesture point below is hit-tested and refused if it lands on the drawer"
+} elseif ($st.drawerShown) {
+    $how = if ($script:foldHow) { $script:foldHow } else { "nothing (it opened folded)" }
+    Add-Result "PASS setup: the Puppet drawer is folded to its header (by $how); drawer edge now y=$($st.drawerBottom)"
+}
 $pad = 20.0 * $st.density + 8      # PuppetOverlayView deletes a pin let go within 20 dp of the helper strip
 
 # ---- 1. live swing take ---------------------------------------------------------------------------------------
@@ -243,7 +304,7 @@ if ($null -eq $hand -or $null -eq $chest) {
 } else {
     $r = [math]::Sqrt([math]::Pow($hand.x - $chest.x, 2) + [math]::Pow($hand.y - $chest.y, 2))
     $a0 = [math]::Atan2($hand.y - $chest.y, $hand.x - $chest.x)
-    $plan = $null
+    $plan = $null; $refused = "every arc crossed the screen edge, the drawer's edge, the helper strip or the badge"
     foreach ($try in @(@(-1, 50), @(1, 50), @(-1, 30), @(1, 30))) {
         $pts = @(,@($hand.x, $hand.y)); $ok = $true
         for ($k = 1; $k -le 30; $k++) {
@@ -255,10 +316,14 @@ if ($null -eq $hand -or $null -eq $chest) {
             $pts += ,@($x, $y)
         }
         $pts += ,@($pts[$pts.Count - 1][0], $pts[$pts.Count - 1][1])
-        if ($ok) { $plan = $pts; break }
+        if (-not $ok) { continue }
+        # every point must reach the pin surface first: nothing else on top of it there
+        $ht = Test-Hits $pts "overlay"
+        if ($ht.ok) { $plan = $pts; break }
+        $refused = "arc ($($try[0]), $($try[1]) deg) refused at $($ht.refused)"
     }
     if ($null -eq $plan) {
-        Add-Gesture "FAIL live swing take: no arc round the Chest stays clear of the helper strip and badge (probe-lines.txt, 01-pins-up.png)"
+        Add-Gesture "FAIL live swing take: no arc round the Chest lands only on the pin surface; last: $refused (probe-lines.txt, 01-pins-up.png)"
     } else {
         $keysBefore = $st.nkeys
         $g = Send-Gesture $plan $swingStep "live swing take"
@@ -289,6 +354,8 @@ if ($null -eq $st.tapeRow) {
     Add-Gesture "FAIL tape drags: no performance bar on the tape (marks: $($st.marks.Count); needs the live take above)"
 } elseif ($st.pxPerSecond -lt 20) {
     Add-Gesture "FAIL tape drags: the timeline is zoomed too far out to drag ($([math]::Round($st.pxPerSecond,1)) px per second)"
+} elseif (-not ($tapeHit = Test-Hits @(@($bar.bodyX, $bar.y), @(($bar.x1 - 4.0 * $st.density), $bar.y)) "EditorTimelineView").ok) {
+    Add-Gesture "FAIL tape drags: the bar's grab points are not on the timeline: $($tapeHit.refused) (03-tape-before.png, probe-lines.txt)"
 } else {
     $grab = 9.0 * $st.density
     $slidePx = [math]::Min(0.5 * $st.pxPerSecond, $W * 0.3)
@@ -349,14 +416,25 @@ if (-not $st.pinsUp -or $null -eq $bone) {
 } else {
     $ra = $st.pins | Where-Object { $_.i -eq $bone.root } | Select-Object -First 1
     $ta = $st.pins | Where-Object { $_.i -eq $bone.tip } | Select-Object -First 1
-    # the spot on the shaft farthest from every pin (a pin within 22 dp would win the tap)
-    $best = $null; $bestD = -1
-    foreach ($f in @(0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65)) {
-        $x = $ra.x + ($ta.x - $ra.x) * $f; $y = $ra.y + ($ta.y - $ra.y) * $f
+    # the spot on the shaft farthest from every pin (a pin within 22 dp would win the tap), among the spots where a
+    # finger reaches the pin surface first (run 1003's tap landed on the drawer's Depth slider)
+    $cands = @()
+    foreach ($f in @(0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65)) { $cands += ,@(($ra.x + ($ta.x - $ra.x) * $f), ($ra.y + ($ta.y - $ra.y) * $f)) }
+    $ht = Test-Hits $cands "overlay"
+    $best = $null; $bestD = -1; $under = @()
+    for ($c = 0; $c -lt $cands.Count; $c++) {
+        $x = $cands[$c][0]; $y = $cands[$c][1]
+        $hc = $ht.hits | Where-Object { $_.i -eq $c } | Select-Object -First 1
+        if ($null -eq $hc -or -not $hc.overlay) { $under += $(if ($null -eq $hc) { "no answer" } else { "{0},{1} under {2}" -f $hc.x, $hc.y, $hc.top }); continue }
         $near = 1e9
         foreach ($p in $st.pins) { $near = [math]::Min($near, [math]::Sqrt([math]::Pow($p.x - $x, 2) + [math]::Pow($p.y - $y, 2))) }
         if ($near -gt $bestD) { $bestD = $near; $best = @($x, $y) }
     }
+    if ($null -ne $best -and $under.Count -gt 0) { Add-Content (Join-Path $Out "gestures.txt") ("bone tap: shaft points refused: " + ($under -join "; ")) }
+}
+if ($null -ne $bone -and $st.pinsUp -and $null -eq $best) {
+    Add-Gesture ("FAIL bone tap: no point on the Hip-Chest shaft reaches the pin surface first: " + ($under -join "; ") + " (probe-lines.txt)")
+} elseif ($null -ne $bone -and $st.pinsUp) {
     $selBefore = $st.selBone
     $tap = @(,@($best[0], $best[1])); $tap += ,@(($best[0] + 1), $best[1]); $tap += ,@(($best[0] + 1), ($best[1] + 1)); $tap += ,@(($best[0] + 1), ($best[1] + 1))
     $g = Send-Gesture $tap 0.04 "bone tap"
@@ -382,7 +460,7 @@ $hand = Get-Pin $st "Hand"
 if (-not $st.pinsUp -or $null -eq $hand -or $st.nkeys -lt 1) {
     Add-Gesture "FAIL moved keyed pin replay: setup (pinsUp=$($st.pinsUp), Hand=$($null -ne $hand), track keys=$($st.nkeys); needs the take above)"
 } else {
-    $plan = $null
+    $plan = $null; $refused = "every direction crossed the screen edge, the drawer's edge, the helper strip or the badge"
     foreach ($dir in @(@(-1, -1), @(1, -1), @(-1, 1), @(1, 1))) {
         $tx = $hand.x + $dir[0] * 140 * $scale; $ty = $hand.y + $dir[1] * 120 * $scale
         $ok = ($tx -gt 30 -and $tx -lt $W - 30 -and $ty -gt [math]::Max(30, $st.drawerBottom + 10) -and $ty -lt $H - 30)
@@ -390,10 +468,13 @@ if (-not $st.pinsUp -or $null -eq $hand -or $st.nkeys -lt 1) {
             $x = $hand.x + ($tx - $hand.x) * $f; $y = $hand.y + ($ty - $hand.y) * $f
             if ((Test-InRect $st.helper $x $y $pad) -or (Test-InRect $st.overlayBadge $x $y 12)) { $ok = $false }
         }
-        if ($ok) { $plan = @($tx, $ty); break }
+        if (-not $ok) { continue }
+        $ht = Test-Hits (Get-Line $hand.x $hand.y $tx $ty 15) "overlay"
+        if ($ht.ok) { $plan = @($tx, $ty); break }
+        $refused = "direction ($($dir[0]),$($dir[1])) refused at $($ht.refused)"
     }
     if ($null -eq $plan) {
-        Add-Gesture "FAIL moved keyed pin replay: no clear direction to drag the Hand"
+        Add-Gesture "FAIL moved keyed pin replay: no drag of the Hand lands only on the pin surface; last: $refused (probe-lines.txt)"
     } else {
         $keysBefore = $st.nkeys
         $g = Send-Gesture (Get-Line $hand.x $hand.y $plan[0] $plan[1] 15) 0.03 "move the keyed Hand at $tm ms"

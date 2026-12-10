@@ -50,6 +50,10 @@ import java.util.concurrent.TimeUnit;
  * ... -e do record -e on true|false      the rig's "record when I touch a pin"
  * ... -e do seek -e ms N                 put the playhead at N ms, as a bookmark tap does
  * ... -e do sample -e pin K -e n N -e every MS   N readings of pin K's place on screen and the playhead
+ * ... -e do hit -e pts X,Y_X,Y_...       which view a finger landing at each screen point would reach first
+ *                     (topmost visible view there that can take a touch); overlay=true only when that is the pin
+ *                     surface AND the point is below the drawer (the surface refuses a DOWN above drawerBottom)
+ * ... -e do fold      fold an open drawer to its header (as a tap on its open tab does), for when no tab is reachable
  * </pre>
  * Results: {@code adb logcat -s PuppetFinger}, every line starts "PF ".
  */
@@ -80,7 +84,11 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
                 } else if ("sample".equals(what)) {
                     sample((int) parse(intent.getStringExtra("pin"), 0L), (int) parse(intent.getStringExtra("n"), 10L),
                             parse(intent.getStringExtra("every"), 150L));
-                } else FLog.w(TAG, "PF unknown do=" + what);
+                } else if ("hit".equals(what)) {
+                    final String pts = intent.getStringExtra("pts");
+                    onMain(() -> hit(pts));
+                } else if ("fold".equals(what)) onMain(PuppetFingerProbe::fold);
+                else FLog.w(TAG, "PF unknown do=" + what);
             } catch (Throwable t) {
                 FLog.e(TAG, "PF failed: " + what, t);
             } finally {
@@ -305,6 +313,7 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
                     + "," + Math.round(at[0] + ov.getWidth() - 9f * d) + "," + Math.round(at[1] + 47f * d) + "]"
                     + " drawerBottom=" + Math.round(at[1] + (h == null ? 0f : h.drawerBottomPx())));
         }
+        drawerLine(decor);
         FLog.i(TAG, "PF helper " + (helper != null && helper.isShown() ? rect(helper) : "none"));
         FLog.i(TAG, "PF play " + rect(a.findViewById(com.fadcam.R.id.btn_play_pause)));
         float density = a.getResources().getDisplayMetrics().density;
@@ -387,6 +396,169 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
                     "PF mark %d bar=%b from=%d to=%d count=%d x0=%.0f x1=%.0f y=%.0f bodyX=%.0f bodyClear=%.0f",
                     i, m.bar, m.fromMs, m.toMs, m.count, x0, x1, at[1] + markY, bodyX, clear));
         }
+    }
+
+    // ------------------------------------------------------------------ the drawer and hit tests
+
+    @Nullable
+    private static com.fadcam.ui.faditor.tools.ObjectDrawer shownDrawer(@NonNull View v) {
+        if (v.getVisibility() != View.VISIBLE) return null;
+        if (v instanceof com.fadcam.ui.faditor.tools.ObjectDrawer
+                && ((com.fadcam.ui.faditor.tools.ObjectDrawer) v).isShowing()) return (com.fadcam.ui.faditor.tools.ObjectDrawer) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                com.fadcam.ui.faditor.tools.ObjectDrawer d = shownDrawer(g.getChildAt(i));
+                if (d != null) return d;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static Object field(@NonNull Object o, @NonNull String name) {
+        try {
+            java.lang.reflect.Field f = o.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(o);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * "PF drawer [rect] shown= collapsed= tab=[rect]|none tabHit=": the object drawer over the picture, whether it is
+     * folded to its header, and its open tab's pill (a tap there folds it) with whether a finger at the pill's middle
+     * would reach the pill itself (the tab row scrolls, so the open pill can sit off screen or under a toggle).
+     */
+    private static void drawerLine(@NonNull View decor) {
+        com.fadcam.ui.faditor.tools.ObjectDrawer d = shownDrawer(decor);
+        if (d == null) { FLog.i(TAG, "PF drawer none shown=false collapsed=false tab=none tabHit=false"); return; }
+        Object collapsed = field(d, "collapsed");
+        Object active = field(d, "activeTab");
+        Object views = field(d, "tabViews");
+        View tab = null;
+        if (active instanceof Integer && views instanceof java.util.List) {
+            java.util.List<?> l = (java.util.List<?>) views;
+            int i = (Integer) active;
+            if (i >= 0 && i < l.size() && l.get(i) instanceof View) tab = (View) l.get(i);
+        }
+        boolean tabHit = false;
+        if (tab != null && tab.isShown()) {
+            int[] at = new int[2];
+            tab.getLocationOnScreen(at);
+            View top = topAt(decor, at[0] + tab.getWidth() / 2f, at[1] + tab.getHeight() / 2f);
+            tabHit = top == tab;
+        }
+        FLog.i(TAG, "PF drawer " + rect(d) + " shown=true collapsed=" + collapsed + " tab=" + (tab != null && tab.isShown() ? rect(tab) : "none")
+                + " tabHit=" + tabHit);
+    }
+
+    private static void fold() {
+        Activity a = editor();
+        com.fadcam.ui.faditor.tools.ObjectDrawer d = a == null ? null : shownDrawer(a.getWindow().getDecorView());
+        if (d != null) d.foldIfOpen();
+        FLog.i(TAG, "PF fold drawer=" + (d != null) + " collapsed=" + (d == null ? "?" : field(d, "collapsed")));
+    }
+
+    /**
+     * Which view a finger at screen (x, y) reaches first: the topmost VISIBLE view containing the point that could take
+     * a touch, walking children in touch-dispatch order (highest Z first, then the last drawn). It is a static reading,
+     * so nothing is touched; a view that would let the touch fall through (a plain layout with no listener) is skipped.
+     */
+    @Nullable
+    private static View topAt(@NonNull View v, float x, float y) {
+        if (v.getVisibility() != View.VISIBLE || v.getAlpha() <= 0f) return null;
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        if (x < at[0] || y < at[1] || x >= at[0] + v.getWidth() || y >= at[1] + v.getHeight()) return null;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            java.util.List<View> kids = new java.util.ArrayList<>();
+            for (int i = 0; i < g.getChildCount(); i++) kids.add(g.getChildAt(i));
+            java.util.Collections.sort(kids, (p, q) -> Float.compare(p.getZ(), q.getZ()));   // stable: ties keep order
+            for (int i = kids.size() - 1; i >= 0; i--) {
+                View hit = topAt(kids.get(i), x, y);
+                if (hit != null) return hit;
+            }
+        }
+        return mayTakeTouch(v) ? v : null;
+    }
+
+    private static final java.util.Set<String> PASSIVE = new java.util.HashSet<>(java.util.Arrays.asList(
+            "android.view.View", "android.view.ViewGroup", "android.widget.FrameLayout", "android.widget.LinearLayout",
+            "android.widget.RelativeLayout", "android.widget.TextView", "android.widget.ImageView", "android.widget.Space",
+            "android.view.ViewStub", "androidx.appcompat.widget.AppCompatTextView", "androidx.appcompat.widget.AppCompatImageView",
+            "androidx.constraintlayout.widget.ConstraintLayout", "androidx.cardview.widget.CardView",
+            "com.google.android.material.card.MaterialCardView", "androidx.coordinatorlayout.widget.CoordinatorLayout",
+            "com.android.internal.policy.DecorView", "androidx.appcompat.widget.ContentFrameLayout",
+            "androidx.appcompat.widget.FitWindowsLinearLayout", "androidx.appcompat.widget.ActionBarOverlayLayout"));
+
+    /** Clickable, a touch listener, or a class of its own (or a framework widget) that handles touches itself. */
+    private static boolean mayTakeTouch(@NonNull View v) {
+        if (v.isClickable() || v.isLongClickable() || v.hasOnClickListeners()) return true;
+        Object info = field2(v, View.class, "mListenerInfo");
+        if (info != null && field2(info, info.getClass(), "mOnTouchListener") != null) return true;
+        for (Class<?> c = v.getClass(); c != null; c = c.getSuperclass()) {
+            String n = c.getName();
+            boolean framework = n.startsWith("android.") || n.startsWith("androidx.") || n.startsWith("com.google.android.")
+                    || n.startsWith("com.android.");
+            if (framework) return !PASSIVE.contains(n);
+            for (String m : new String[]{"onTouchEvent", "dispatchTouchEvent"}) {
+                try {
+                    c.getDeclaredMethod(m, android.view.MotionEvent.class);
+                    return true;
+                } catch (NoSuchMethodException ignored) { }
+            }
+        }
+        return false;
+    }
+
+    @Nullable
+    private static Object field2(@NonNull Object o, @NonNull Class<?> owner, @NonNull String name) {
+        try {
+            java.lang.reflect.Field f = owner.getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(o);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;   // hidden-API refusal on newer Android: fall back to the class test
+        }
+    }
+
+    /** A view's class for a log line, never empty (an anonymous class has no simple name), never with spaces. */
+    private static String name(@NonNull View v) {
+        String n = v.getClass().getSimpleName();
+        if (n.isEmpty()) n = v.getClass().getName();
+        CharSequence d = v.getContentDescription();
+        if (d == null || d.length() == 0) return n;
+        String s = d.toString().replaceAll("[^A-Za-z0-9]+", "-");
+        return n + "(" + (s.length() > 40 ? s.substring(0, 40) : s) + ")";
+    }
+
+    /** "PF hit i x= y= top=<class> overlay=<b>" for each point of "X,Y_X,Y_...", then "PF hit done". */
+    private static void hit(@Nullable String pts) {
+        Activity a = editor();
+        if (a == null || pts == null) { FLog.i(TAG, "PF hit: Studio is not in front or no points"); FLog.i(TAG, "PF hit done"); return; }
+        View decor = a.getWindow().getDecorView();
+        PuppetOverlayView ov = find(decor, PuppetOverlayView.class);
+        float drawerBottom = 0f;
+        if (ov != null && ov.host() != null) {
+            int[] at = new int[2];
+            ov.getLocationOnScreen(at);
+            drawerBottom = at[1] + ov.host().drawerBottomPx();
+        }
+        String[] list = pts.split("_");
+        for (int i = 0; i < list.length; i++) {
+            String[] xy = list[i].split(",");
+            if (xy.length != 2) continue;
+            float x, y;
+            try { x = Float.parseFloat(xy[0]); y = Float.parseFloat(xy[1]); } catch (NumberFormatException e) { continue; }
+            View top = topAt(decor, x, y);
+            boolean onOverlay = top != null && top == ov && y >= drawerBottom;
+            FLog.i(TAG, String.format(java.util.Locale.US, "PF hit %d x=%.0f y=%.0f top=%s overlay=%b", i, x, y,
+                    top == null ? "nothing" : name(top), onOverlay));
+        }
+        FLog.i(TAG, "PF hit done");
     }
 
     private static void record(boolean on) {

@@ -90,7 +90,7 @@ class ConnectedLinesTest {
             val links = ArrayList(all).also { rest -> main.forEach { rest.remove(it) } }
             val widest = main.maxOf { it.radius }
             for (link in links) {
-                assertTrue(link.radius <= maxOf(.5f, widest * spec.width) + 1e-4f, "${p.id}: link radius ${link.radius}")
+                assertTrue(link.radius <= maxOf(cc.joycreator.joybrush.core.paint.DabLinker.MIN_LINK_RADIUS_PX, widest * spec.width) + 1e-4f, "${p.id}: link radius ${link.radius}")
                 assertTrue(link.flow <= spec.flow + 1e-4f, "${p.id}: link flow ${link.flow}")
             }
         }

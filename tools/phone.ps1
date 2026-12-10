@@ -151,6 +151,19 @@ function Adb {
     if ($env:JB_FOCUS_GUARD -and ((@($args) -join " ") -match '\binput\s+(tap|swipe|text|draganddrop|motionevent|touchscreen|roll|press)\b')) {
         if (-not (Test-FocusOk $s)) { exit 4 }
     }
+    # adb shell joins its arguments with spaces and the DEVICE shell splits them again, so an argument that holds a space
+    # ("--es project Agent transitions") arrived as several words. When shell gets its command as separate arguments
+    # (not one string like "dumpsys window | grep x"), single-quote every argument that has whitespace for the device shell.
+    if ($args.Count -ge 3 -and "$($args[0])" -eq "shell") {
+        $q = @("shell")
+        foreach ($a in @($args | Select-Object -Skip 1)) {
+            $t = "$a"
+            if ($t -match '\s') { $t = "'" + $t.Replace("'", "'\''") + "'" }
+            $q += $t
+        }
+        & $adb -s $s @q
+        return
+    }
     & $adb -s $s @args
 }
 

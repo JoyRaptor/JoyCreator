@@ -63,6 +63,7 @@ public final class PivotPickerPopover {
         LinearLayout sheet = BlendPickerPopover.sheet(ctx, ctx.getText(R.string.lane_a_pivot_title));
 
         final PopupWindow pop = new PopupWindow(ctx);
+        sheet.post(() -> com.fadcam.ui.faditor.util.HoverLabels.watch(sheet));   // HOV-b: the nine pivot cells
         pop.setFocusable(true);
         pop.setOutsideTouchable(true);
         pop.setElevation(16 * d);

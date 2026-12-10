@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HOV-b: names (and so hover labels) for icon-glyph buttons: the drawing-over-recording toolbar and panels, the floating webcam, and a few others. -->
+<resources>
+    <string name="annotation_hv_clear_all">Clear all drawings</string>
+    <string name="annotation_hv_compact">Small toolbar</string>
+    <string name="annotation_hv_full">Full toolbar</string>
+    <string name="annotation_hv_record">Start or stop recording</string>
+    <string name="annotation_hv_rotate">Turn the toolbar</string>
+    <string name="annotation_hv_show_hide">Show or hide the toolbar</string>
+    <string name="annotation_hv_add_page">Add page</string>
+    <string name="annotation_hv_delete_page">Delete page</string>
+    <string name="annotation_hv_rename_layer">Rename layer</string>
+    <string name="annotation_hv_rename_page">Rename page</string>
+    <string name="annotation_hv_drag">Hold and drag to move</string>
+    <string name="annotation_hv_lock">Lock or unlock</string>
+    <string name="annotation_hv_pin">Pin: stays visible when the drawings are hidden</string>
+    <string name="annotation_hv_minimize">Make smaller</string>
+    <string name="annotation_hv_menu">Open the floating menu</string>
+    <string name="webcam_hv_minimize">Make the webcam smaller</string>
+    <string name="webcam_hv_lens">Change lens</string>
+    <string name="webcam_hv_switch">Front or back camera</string>
+    <string name="webcam_hv_avatar">Avatar instead of camera</string>
+    <string name="webcam_hv_avatar_bg">Avatar background</string>
+    <string name="webcam_hv_rotate">Turn the webcam</string>
+    <string name="webcam_hv_mirror_h">Mirror left to right</string>
+    <string name="webcam_hv_mirror_v">Mirror top to bottom</string>
+    <string name="qr_hv_gallery">Scan a picture from your gallery</string>
+    <string name="faditor_hv_select_mode">Choose several</string>
+    <string name="faditor_hv_delete_selected">Delete chosen</string>
+    <string name="faditor_hv_cancel_selection">Stop choosing</string>
+</resources>

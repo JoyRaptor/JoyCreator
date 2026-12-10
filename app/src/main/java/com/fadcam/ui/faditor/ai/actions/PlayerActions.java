@@ -1,0 +1,183 @@
+package com.fadcam.ui.faditor.ai.actions;
+
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.annotation.NonNull;
+
+import com.fadcam.ui.faditor.ai.actions.ActionSpec.Effect;
+import com.fadcam.ui.player.PlayerHands;
+
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * The open video player as actions (REB-REC, owner's picks 12-10: the old ⋮ sheet lives in Joybot's chat). They act
+ * through {@link PlayerHands} on the video in front, the same calls its chat buttons make, so they work with no AI
+ * connected (the buttons) and when asked in words (the AI). Each change is one {@code player_undo}; moving the video
+ * to Recently deleted always asks the person on screen first.
+ */
+final class PlayerActions {
+    private PlayerActions() { }
+
+    private static final String FAMILY = "player";
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    static void register(@NonNull ActionRegistry<AppCtx> r) {
+        r.add(ActionSpec.of("player_now", "Read the video that is playing")
+                .help("Says which video the player shows: its name, length, where it is now, speed, whether it keeps"
+                        + " playing with the screen off and the sleep timer. Call it before answering about the video.")
+                .wing("APP", FAMILY).effect(Effect.READ).where("the video player")
+                .build(), (c, a) -> ActionResult.unchanged(onMain(PlayerActions::now)));
+
+        r.add(ActionSpec.of("player_share", "Share the video")
+                .help("Opens the share sheet for the video that is playing, to send it to an app or a person.")
+                .wing("APP", FAMILY).effect(Effect.READ).where("the video player › Joybot › Share")
+                .build(), (c, a) -> done(onMain(() -> video().share())));
+
+        r.add(ActionSpec.of("player_edit_in_studio", "Edit the video in Studio")
+                .help("Starts a new Studio project with the video that is playing as its clip, and opens it.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Edit in Studio")
+                .build(), (c, a) -> done(onMain(() -> video().editInStudio())));
+
+        r.add(ActionSpec.of("player_save_frame", "Save the frame on screen")
+                .help("Saves the frame showing now as a picture in Pictures/Joy Creator. Undo removes the picture.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Save this frame")
+                .build(), (c, a) -> done(waitFor(t -> video().saveFrame(t), 10)));
+
+        r.add(ActionSpec.of("player_info", "Show the video's details")
+                .help("Shows the details sheet of the video that is playing (size, length, codec, frame rate, where it is).")
+                .wing("APP", FAMILY).effect(Effect.READ).where("the video player › Joybot › Details")
+                .build(), (c, a) -> {
+                    PlayerHands.Result r0 = onMain(() -> video().info());
+                    c.route = "room";                                  // the sheet shows on the player
+                    return ActionResult.unchanged(r0.said);
+                });
+
+        r.add(ActionSpec.of("player_trash", "Move the video to Recently deleted")
+                .help("Asks the person on the player screen, then moves the video that is playing to Recently deleted"
+                        + " and closes the player. They can bring it back from Recently deleted or with Undo.")
+                .wing("APP", FAMILY).effect(Effect.DESTRUCTIVE).where("the video player › Joybot › Delete")
+                .build(), (c, a) -> {
+                    PlayerHands.Result r0 = onMain(() -> video().askToTrash());
+                    c.route = "room";                                  // the question shows on the player
+                    return ActionResult.unchanged(r0.said);
+                });
+
+        r.add(ActionSpec.of("player_screen_off", "Keep playing with the screen off")
+                .help("on: the video's sound carries on with the screen off or in another app (with a notification);"
+                        + " off: it stops when the screen goes off; toggle: the other one.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Play with screen off")
+                .text("on", true, "on, off or toggle")
+                .build(), (c, a) -> {
+                    String on = lower(a.str("on"));
+                    return done(onMain(() -> {
+                        PlayerHands.Video v = video();
+                        boolean to = "toggle".equals(on) ? !v.playsWithScreenOff() : !"off".equals(on);
+                        return v.keepPlayingWithScreenOff(to);
+                    }));
+                });
+
+        r.add(ActionSpec.of("player_sleep_timer", "Set the sleep timer")
+                .help("Pauses the video after this many minutes (0 turns the timer off).")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Sleep timer")
+                .number("minutes", true, "Minutes, 0 for off", 0.0, 600.0)
+                .build(), (c, a) -> {
+                    int m = (int) Math.round(a.num("minutes"));
+                    return done(onMain(() -> video().sleepTimer(m)));
+                });
+
+        r.add(ActionSpec.of("player_speed", "Set the playing speed")
+                .help("How fast the video plays: 0.25 to 4 (1 is normal).")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › speed")
+                .number("speed", true, "0.25 to 4", 0.25, 4.0)
+                .build(), (c, a) -> {
+                    float s = (float) (double) a.num("speed");
+                    return done(onMain(() -> video().setSpeed(s)));
+                });
+
+        r.add(ActionSpec.of("player_undo", "Undo the last player change")
+                .help("Takes back the last change made to the player through Joybot (speed, timer, screen-off, a saved frame).")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Undo")
+                .build(), (c, a) -> {
+                    String said = onMain(() -> { video(); return PlayerHands.undo(); });
+                    return said == null ? ActionResult.unchanged("There's nothing to undo here.")
+                            : ActionResult.changed(said, new ArrayList<>());
+                });
+    }
+
+    // ── helpers ─────────────────────────────────────────────────────────────
+
+    private interface OnMain<T> { T go() throws ActionError; }
+    private interface Async { void go(@NonNull PlayerHands.Then then) throws ActionError; }
+
+    @NonNull
+    private static PlayerHands.Video video() throws ActionError {
+        PlayerHands.Video v = PlayerHands.open();
+        if (v == null) throw new ActionError("No video is playing. Open one from the Library first.");
+        return v;
+    }
+
+    @NonNull
+    private static String now() throws ActionError {
+        PlayerHands.Video v = video();
+        StringBuilder b = new StringBuilder("Playing \"").append(v.name()).append('"');
+        if (v.durationMs() > 0) b.append(", ").append(clock(v.positionMs())).append(" of ").append(clock(v.durationMs()));
+        b.append(", at ").append(v.speed()).append("x");
+        b.append(v.playsWithScreenOff() ? ", keeps playing with the screen off" : ", stops when the screen goes off");
+        if (v.sleepMinutesLeft() > 0) b.append(", sleep timer ").append(v.sleepMinutesLeft()).append(" min");
+        return b.append('.').toString();
+    }
+
+    private static String clock(long ms) {
+        long s = ms / 1000L;
+        return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
+    }
+
+    private static String lower(String s) { return s == null ? "toggle" : s.trim().toLowerCase(Locale.ROOT); }
+
+    @NonNull
+    private static ActionResult done(@NonNull PlayerHands.Result r) {
+        if (r.undo == null) return ActionResult.unchanged(r.said);
+        PlayerHands.remember(r.undo);
+        return ActionResult.changed(r.said, new ArrayList<>());
+    }
+
+    /** Runs on the main thread (the player's views live there) and waits for the answer. */
+    private static <T> T onMain(@NonNull OnMain<T> f) throws ActionError {
+        if (Looper.myLooper() == Looper.getMainLooper()) return f.go();
+        AtomicReference<T> out = new AtomicReference<>();
+        AtomicReference<ActionError> err = new AtomicReference<>();
+        CountDownLatch latch = new CountDownLatch(1);
+        MAIN.post(() -> {
+            try { out.set(f.go()); } catch (ActionError e) { err.set(e); } catch (RuntimeException e) {
+                err.set(new ActionError("That didn't work on the player: " + e.getMessage()));
+            } finally { latch.countDown(); }
+        });
+        await(latch, 5);
+        if (err.get() != null) throw err.get();
+        return out.get();
+    }
+
+    /** An action that answers later (a frame being written): waits up to {@code seconds} for it. */
+    @NonNull
+    private static PlayerHands.Result waitFor(@NonNull Async f, int seconds) throws ActionError {
+        AtomicReference<PlayerHands.Result> out = new AtomicReference<>();
+        CountDownLatch latch = new CountDownLatch(1);
+        onMain(() -> { f.go(r -> { out.set(r); latch.countDown(); }); return Boolean.TRUE; });
+        await(latch, seconds);
+        return out.get();
+    }
+
+    private static void await(@NonNull CountDownLatch latch, int seconds) throws ActionError {
+        try {
+            if (!latch.await(seconds, TimeUnit.SECONDS)) throw new ActionError("The player didn't answer in time.");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ActionError("Stopped.");
+        }
+    }
+}

@@ -40,6 +40,7 @@
 
     <TextView
         android:id="@+id/btnDeletePage"
+        android:contentDescription="@string/annotation_hv_delete_page"
         android:layout_width="32dp"
         android:layout_height="32dp"
         android:gravity="center"

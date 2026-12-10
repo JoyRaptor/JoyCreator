@@ -45,6 +45,7 @@ public final class AppActions {
         add(r, "textlab", TextLabActions::register);
         add(r, "avatar", AvatarActions::register);
         add(r, "joybrush", JoyBrushActions::register);
+        add(r, "player", PlayerActions::register);
         add(r, "capture", CaptureActions::register);
         add(r, "create", CreateActions::register);
         add(r, "joybot", JoybotActions::register);

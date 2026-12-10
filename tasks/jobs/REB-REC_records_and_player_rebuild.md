@@ -117,7 +117,26 @@ under `app/src/main/java/com/fadcam/`. C = classic (Records + its adapter + play
 - Still to build, in order: own player (keeps fMP4 seek), duration / watch progress / NEW on recording cards, open with another player, batch convert and merge, fix a broken video. Rename for recordings stays out on purpose.
 
 ## 12-10
-- Own player: options page for the owner (`.claude/artifacts/REB-player-options.html`, published 12-10); build waits for his picks.
+- Own player: options page for the owner (`.claude/artifacts/REB-player-options.html`, published 12-10).
+- **Owner's picks, 12-10 (exact):** "Player picks: mixed · K2 B3 C2 D1 E2 F1 G1 H1 I1 J2", with a change to G and J
+  (his words): "Put all the options that were in the ellipsis up in the corner straight into his chat much the way we
+  merged it in joybrush so share is something he would do for you, all the same buttons but the addition of chatting
+  with him about the video. Ask questions or tell him to do things with it, tag it, file it etc."
+- **Spec (from the picks):**
+  - K2 soft shade: a dark fade at top and bottom only, no edge. B3: no top bar; swipe down or Back closes.
+  - C2 seek bar is the sound wave (the old player's waveform), in house greys; fMP4 seek kept.
+  - D1 one big round play in the middle with skip either side.
+  - E2 hold the picture for 2x; the other speeds are buttons in Joybot's chat.
+  - F1 every old gesture: double-tap a side to skip, slide the left half for brightness and the right half for volume, pinch to zoom.
+  - I1 resume where it was left and show "Start over" for a few seconds.
+  - G1 / H1 / J2 changed: **no ⋮ button.** Joybot sits lower left whenever the controls show (paused, or after a tap);
+    with no top bar he is the way in. Tapping him opens his chat over the video (`ChatPane`, the same way as JoyBrush's merge).
+  - The chat carries every former sheet action as buttons: Share, Edit in Studio, Save a frame, Info, Delete (always
+    confirmed), Keep playing with the screen off, Sleep timer, and the speeds.
+  - He can be told to act on this video: tag, rename, move to a folder, pin to Story Board, send to a project, and
+    answer questions about it. These go through Joybot tools, one undo each. Tools agreed with joybot-build.
+  - With no AI connected, the buttons and simple commands still work.
+  - Ships beside the old player (the old one stays selectable, house rule) until it is proven.
 - Running time on recording and video cards ("4:12 · 2h ago"), `ui/library/VideoLengths.java` + `VideoLengthRule.java`:
   the recordings index's saved FFprobe lengths first (the same ones the classic list reads, so both agree); a video with
   none is measured once by FFprobe in the Library's slow pass after the first paint, saved back, and only the cards
@@ -130,3 +149,19 @@ under `app/src/main/java/com/fadcam/`. C = classic (Records + its adapter + play
   whose r1 dump came back empty on the All view because sprite cards loop).
 - Seen on the Tab S8 12-10 (check 45, shot `01b_recordings.png`): the recording card reads "RECORDING · 0:18 · 24d ago". The script's screen dump failed again, so its sort / Select all half did not run (uiautomator never idles in the Library). That card's thumbnail was black, most likely its own frame: it was recorded at 3:02 a.m. (thumbnails come from the video itself).
 - Still to build: watch progress and NEW on cards; batch convert and merge; fix a broken video.
+- **New player built, 12-10** (branch `claude/serene-mclaren-9c12d2`, bdac17ac1 + e27323437; cloud build 48512812888 green):
+  - `ui/player/`: `PlayerActivity` (screen), `PlayerTouch` (gestures), `PlayerRule` (pure maths: gesture choice, seek, skip,
+    volume, brightness, resume, clock, frame name; `tools/player-tests` 37/37, fail-first proven), `PlayerVideo` (actions),
+    `PlayerHands` (the open video lent to Joybot, undo list), `PlayerSubject` (the Library card handed over), `PlayerChoice`.
+  - Same shared player as the classic one (`PlayerHolder`, fMP4 seek), same saved place and broadcast, so the Library's
+    resume marks agree. Down from the top 15% closes; elsewhere up/down is brightness (left) / volume (right).
+  - The Library opens videos in it; **Settings > Video player > Classic player** (tick box) brings back the old one.
+    Records, Detect and notifications still open the classic player until this one is proven.
+  - Joybot: room `PLAYER` (`IdeaEngine`, `joybot/PlayerIdeas`), buttons Share, Edit in Studio, Save this frame, Details,
+    Play with screen off, Sleep in 30 min, 0.5/1/1.5/2x, Delete, Undo. Each is one app action (`actions/PlayerActions`:
+    `player_now/share/edit_in_studio/save_frame/info/trash/screen_off/sleep_timer/speed/undo`) and runs with no AI
+    (`ChatPane` runs a one-step button with no project through `runAppAction`). Delete always asks on the player (the chat
+    goes back to it: route `room`); yes moves it to Recently deleted, closes the player, Undo on the banner.
+  - **Not built yet** (need things the Library does not have): rename and tag a recording, move to a folder, pin to Story
+    Board (not built), send to an existing project. Told joybot-build 12-10.
+  - Words in the 12 other languages (not read by a native speaker).

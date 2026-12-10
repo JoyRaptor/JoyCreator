@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own video player (REB-REC, owner's picks 12-10). -->
+<resources>
+    <string name="player_start_over">Start over</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <!-- %1$d: seconds -->
+    <string name="player_skip_back">Back %1$d seconds</string>
+    <string name="player_skip_forward">Forward %1$d seconds</string>
+    <string name="player_joybot">Joybot: share, edit, speed and more</string>
+    <string name="player_seek_bar">Where the video is: slide to move</string>
+    <!-- %1$d: percent -->
+    <string name="player_volume">Volume %1$d%%</string>
+    <string name="player_brightness">Brightness %1$d%%</string>
+    <!-- %1$s: speed, e.g. "2" -->
+    <string name="player_speed_now">%1$s×</string>
+    <string name="player_speed_set">Playing at %1$s×</string>
+    <string name="player_screen_off_on">Keeps playing with the screen off</string>
+    <string name="player_screen_off_off">Stops when the screen goes off</string>
+    <string name="player_screen_off_needs_notifications">Allow notifications for Joy Creator so it can keep playing with the screen off</string>
+    <!-- %1$d: minutes -->
+    <string name="player_sleep_set">Stops in %1$d min</string>
+    <string name="player_sleep_off">Sleep timer off</string>
+    <string name="player_sleep_done">Sleep timer: paused</string>
+    <string name="player_frame_saved">Frame saved to Pictures</string>
+    <string name="player_frame_failed">Could not save the frame</string>
+    <string name="player_frame_removed">Frame removed</string>
+    <string name="player_opened_studio">Opened in Studio</string>
+    <string name="player_not_for_studio">This one cannot open in Studio</string>
+    <string name="player_sharing">Sharing</string>
+    <string name="player_details">Details</string>
+    <string name="player_cannot_trash">This one cannot go to Recently deleted from here</string>
+    <string name="player_classic_title">Classic player</string>
+    <string name="player_classic_sub">Open videos in the old player instead</string>
+    <!-- %1$s: the video's name -->
+    <string name="player_trash_title">Move “%1$s” to Recently deleted?</string>
+    <string name="player_trash_message">You can bring it back from Recently deleted.</string>
+    <string name="player_trash_asked">I asked on the player: say yes there to delete it</string>
+</resources>

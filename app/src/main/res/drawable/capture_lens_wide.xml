@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lens row: the wide (main) lens. A camera whose front glass is visibly big.
+     Placeholder art; keep the file name, the 24 dp viewport and the single white fill so a tint recolours it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- body with a gap round the lens -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M4,7.5h2.5l1.5,-2h3v2h9a2,2 0,0 1,2 2v8.5a2,2 0,0 1,-2 2h-16a2,2 0,0 1,-2 -2v-8.5a2,2 0,0 1,2 -2zM12,7.6a6.4,6.4 0,1 0,0 12.8a6.4,6.4 0,1 0,0 -12.8z" />
+    <!-- the big glass: a ring and its centre -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,8.5a5.5,5.5 0,1 0,0 11a5.5,5.5 0,1 0,0 -11zM12,10.2a3.8,3.8 0,1 1,0 7.6a3.8,3.8 0,1 1,0 -7.6zM12,12.4a1.6,1.6 0,1 0,0 3.2a1.6,1.6 0,1 0,0 -3.2z" />
+</vector>

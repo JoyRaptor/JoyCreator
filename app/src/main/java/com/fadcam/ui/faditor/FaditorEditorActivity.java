@@ -33968,7 +33968,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                     Math.max(0f, Math.min(1f, waveformOverlayView.glAlphaFor(wf.getId()))),
                                     null, playheadMs, null,
                                     com.fadcam.ui.faditor.model.BlendModes.modeCode(wf.getOverlayBlendMode()),
-                                    frameW, frameH, "viz:" + wf.getId(), still, 1f);
+                                    frameW, frameH, "viz:" + wf.getId(), still, 1f)
+                                    // A Bitmap's colour is premultiplied (a VisLab glow is mostly
+                                    // see-through): mixed by alpha again it came out faint (STU-7g
+                                    // run 48665702077, 23% off the export; STU-1g's trap).
+                                    .premultipliedPicture();
                         }
                         @Override public void onGlOwnedSprites(
                                 @NonNull java.util.Set<String> ids) {

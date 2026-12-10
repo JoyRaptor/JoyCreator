@@ -8,7 +8,7 @@ param([string]$Out)
 # Not covered here (need a system consent prompt or a settings change): screen recording, pause/resume, segment
 # rollover, folder unreachable -> listed as owed on the REB-CAM card.
 # Cleanup: only the videos THIS run created are deleted from the phone (agent test files); the PC copies are
-# pulled to D:\jc-wt\reccheck-* and deleted after measuring. App closed, phone left on Home.
+# pulled into the result folder and deleted after measuring. App closed, phone left on Home.
 $ErrorActionPreference = 'Continue'
 New-Item -ItemType Directory -Force $Out | Out-Null
 $phone   = 'C:\+Projects\JoyCreator\tools\phone.ps1'
@@ -17,7 +17,7 @@ $adb     = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
 $ffprobe = 'C:\Users\JoyRaptor\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-7.0.2-full_build\bin\ffprobe.exe'
 $ser     = (& $phone serial 2>$null | Select-Object -Last 1).Trim()
 $res     = Join-Path $Out 'result.txt'
-$pc      = 'D:\jc-wt\reccheck-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+$pc      = Join-Path $Out 'pulled'   # on C: (D: is exFAT); emptied after measuring
 $created = New-Object System.Collections.Generic.List[string]
 function Add-Result([string]$line) { $line | Out-File $res -Append -Encoding utf8 }
 function Read-Adb { & $adb -s $ser @args }   # looking only

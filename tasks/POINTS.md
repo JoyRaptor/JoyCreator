@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 692 points**
+**Total open: 695 points**
 
 | Wing | Points |
 |---|---|
@@ -33,7 +33,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 38 |
 | App-wide UI | 53 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 115 |
+| Wave 1 (owner picks, after the current list) | 118 |
 | **Total** | **716** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
@@ -330,7 +330,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (115)
+## Wave 1 (118)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -370,7 +370,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P032 | JoyBrush: Quick sketch from the lock screen. Start a quick sketch straight from the lock screen with the pen. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 | built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |
 | W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. (12-09: Light wash, Wet paper, Old oil, Wet bristles, Charcoal pencil and thin landed; ~18 names left) | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
-| W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
+| W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. **12-09 first slice (jb-tools):** Joybot > Layers > Words, a TextLab look onto a new layer as paint; device check, look pictures in the chooser and hand-drawn letters owed. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
+| W1-P036 | JoyBrush: brushes, papers and palettes from Joy packs. **12-09 (jb-tools):** brushes were already in; palettes built (colour wheel chip rows, own + packs). Left: device check of the palette rows (1) and papers from packs (2: the paint engine's paper loader reading through JoyFs, paint session). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P036 | worker |
 | W1-P045 | TextLab: Vines, fur and things that grow along letters. Living elements that grow along the letters (more kinds than today). | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P045 | worker |
 | W1-P048 | Avatar & puppets: Lip calibration. Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | worker |
 | W1-P049 | Avatar & puppets: Behaviour buttons while recording. A row of quick buttons (wave, jump, laugh) to trigger while performing. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P049 | worker |
@@ -513,5 +514,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 W1-P019 5.1 surround export built (397bad0b3: tick box, SurroundUpmix, encoder probe + stereo fallback; SurroundTest 212/0): 8 -> 2 (emulator ffprobe + Note 9 listen left); W1-P020 slice 1 export stems (c26de5740: one file per heard lane + Film sound, full length, sums to the mix; StemsTest 25/0, cloud 219/1 avatar-face only): 8 -> 5 (groups/routing and per-object effects wait for the audio drawer plan). Also: a merge had left `surround` after the playheadcatch line's comment in run-studio-all.sh, so it never ran; fixed in c26de5740
 - 2026-12-09 new rows W1-P011 (move-in-time, built 12-03 by job 20, test now runs) and W1-P004 (live-performance polish built and landed 118e62c9c; cloud studio 219 pass, the 1 fail is FACE-2's palette lint in FaceMaskLayer), unpicked ideas taken on by the orchestrator, each only its Note 9 check: +2 (Wave 1 re-added by script: 136 -> 138)
 - 2026-12-09 W1-P027 a Studio picture layer's Paint tab opens it in JoyBrush and Back to Studio puts the painting in its place (one undo step; a deleted picture comes back as a new layer; BoardReturnTest, cloud compile + suites): 8 -> 1 (Note 9 look), -7; W1-P026 pins + Open in Avatar Studio + receiver built (JoyBrushDoorTest 20/20 fails first, PuppetPinsTest in jb-core): 13 -> 6 + W1-P026c Note 9 look 1, -6
+12-09 jb-tools: +3 W1-P036 (palettes built; device check and pack papers left); W1-P037 first slice built
 12-09 jb-tools: DRG-b answered (refused, not slow) -2; DRG-e +5 engine row (big soft line edit over LineEditBudget)
 12-09 jb-tools: -16 SEL-f, SEL-g, SEL-h, JBR-e, L4a, FILL proven (Note 9 queue 72 all PASS; L4a host)

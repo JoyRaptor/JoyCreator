@@ -344,7 +344,8 @@
   "title": "Brushes, papers and palettes from packs",
   "detail": "JoyBrush gets a shelf that reads brushes, papers and palettes from installed Joy packs.",
   "size": 5,
-  "source": "tasks/jobs/PACK-1_joypacks.md (not decided here); tasks/audits/launch_triage_20261114.md TX-13, JBX-48"
+  "source": "tasks/jobs/PACK-1_joypacks.md (not decided here); tasks/audits/launch_triage_20261114.md TX-13, JBX-48",
+  "status": "underway"
  },
  {
   "id": "P037",

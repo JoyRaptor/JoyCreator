@@ -150,7 +150,7 @@ function Send-Gesture([object[]]$pts, [double]$stepSec, [string]$label) {
     $o = (& $phone shell-write $cmd 2>&1 | Out-String).Trim()
     $sw.Stop()
     Add-Content (Join-Path $Out "gestures.txt") ("took {0:N2} s; output: {1}" -f $sw.Elapsed.TotalSeconds, $o)
-    return @{ seconds = $sw.Elapsed.TotalSeconds; bad = ($o -match 'Error|Usage|Unknown|REFUSED|Exception|not found'); out = $o }
+    return @{ seconds = $sw.Elapsed.TotalSeconds; bad = ($o -match 'Error|Usage|Unknown|REFUSED|Exception|not found|focus lost'); out = $o }
 }
 function Get-Line([double]$x0, [double]$y0, [double]$x1, [double]$y1, [int]$steps) {
     $pts = @(,@($x0, $y0))

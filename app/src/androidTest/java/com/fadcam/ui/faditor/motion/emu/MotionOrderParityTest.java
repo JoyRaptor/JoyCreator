@@ -726,18 +726,49 @@ public final class MotionOrderParityTest {
         }
     }
 
+    /**
+     * STU-5n: a classic (non-VisLab) visualizer on a clip with no sound (the test film is silent).
+     * The editor used to show its loading bars for good while the export left it out (4.91% apart
+     * in run 48613252572); both now draw its silent frame.
+     */
+    @Test public void aClassicVisualizerOnSilenceMatches() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-visualizer-silent");
+        FaditorProject p = visualizerProject(film, green, magenta, true, null);
+        Bitmap export = small(within("silent visualizer: export", () -> MotionFootageTransitionTest.render(app, p, MS)));
+        Bitmap preview = within("silent visualizer: paused preview", () -> pausedPreview(app, p, MS));
+        MotionEmu.save(export, new File(dir, "export.png"));
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        double off = MotionFootageTransitionTest.differs(preview, export);
+        String line = "order-parity-visualizer-silent at " + MS + " ms: preview vs export " + pct(off)
+                + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        // Tighter than the order cases: the stale loading bars were faint, 1.2% of the frame
+        // (run 48665710441); the fixed build draws the same nothing on both sides (0.0%).
+        assertTrue("a classic visualizer on a silent clip: preview and export draw the same: " + line,
+                off < 0.005);
+    }
+
     private static FaditorProject visualizerProject(File film, File green, File magenta, boolean trueOrder) {
+        // A VisLab look draws on silence (its own sound clock), so the order shows on the silent film.
+        return visualizerProject(film, green, magenta, trueOrder, "hypno");
+    }
+
+    private static FaditorProject visualizerProject(File film, File green, File magenta, boolean trueOrder,
+                                                    @androidx.annotation.Nullable String visLook) {
         FaditorProject p = project(film, green, magenta, trueOrder, 1f, false);
-        p.setName("motion-emu-order-visualizer-" + (trueOrder ? "true" : "old"));
+        p.setName("motion-emu-order-visualizer-" + (trueOrder ? "true" : "old") + (visLook == null ? "-classic" : ""));
         com.fadcam.ui.faditor.model.WaveformOverlayInstance wf =
                 new com.fadcam.ui.faditor.model.WaveformOverlayInstance("motion-emu-viz", "joy_retro_grid");
         wf.setAudioSourceRef(p.getTimeline().getClips().get(0).getId());
         wf.setTimeRange(0, 1900);
         wf.setCenter(0.5f, 0.5f);
         wf.setSize(0.9f, 0.6f);
-        // A VisLab look draws on silence (its own sound clock); the export skips a classic look
-        // on a clip with no sound data, and the test film has none.
-        wf.setVisLook("hypno");
+        if (visLook != null) wf.setVisLook(visLook);
         p.getTimeline().addWaveformOverlay(wf);
         return p;
     }

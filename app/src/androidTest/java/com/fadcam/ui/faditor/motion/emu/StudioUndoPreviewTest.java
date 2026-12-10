@@ -19,7 +19,9 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.GeneratedSource;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.project.ProjectStorage;
+import com.fadcam.ui.faditor.slides.SlideCache;
 import com.fadcam.ui.faditor.slides.SlideFiles;
+import com.fadcam.ui.faditor.slides.SlideRenderer;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
 import com.fadcam.ui.faditor.undo.EditActions;
 import com.fadcam.ui.faditor.undo.UndoManager;
@@ -28,6 +30,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -68,7 +71,7 @@ public final class StudioUndoPreviewTest {
         // What Joybot's chat does (DirectRunner): write the change to disk, park one step with the
         // project as it was, signal the editor.
         FaditorProject withSlide = storage.load(p.getId());
-        Clip slide = slideClip(app, storage.projectDir(p.getId()));
+        Clip slide = slideClip(app, storage.projectDir(p.getId()), film);
         withSlide.getTimeline().addClip(0, slide);
         assertTrue("the slide saves", storage.save(withSlide));
         AIChatState.pushStep(p.getId(), "Cinematic title slide", before);
@@ -186,20 +189,35 @@ public final class StudioUndoPreviewTest {
         return c;
     }
 
-    /** A generated slide as Joybot leaves one: its page beside the project, no render yet. */
-    private static Clip slideClip(Context app, File projectDir) throws Exception {
+    /**
+     * A generated slide as Joybot leaves one: its page beside the project and its render in the
+     * slide cache. The render is a stand-in (the film): the real renderer runs ffmpeg-kit, whose
+     * arm64 code dies under the emulator's ARM translation (SIGILL, first run 12-10).
+     */
+    private static Clip slideClip(Context app, File projectDir, File film) throws Exception {
         File slides = SlideFiles.slidesDir(projectDir);
         slides.mkdirs();
-        Clip c = new Clip(Uri.fromFile(new File(slides, "stu2-not-rendered.mp4")), SLIDE_MS);
+        Clip c = new Clip(Uri.fromFile(film), SLIDE_MS);
         File html = new File(slides, c.getId() + ".html");
-        try (InputStream in = app.getAssets().open("faditor/sample_slide.html");
-             OutputStream out = new FileOutputStream(html)) {
+        copy(app.getAssets().open("faditor/sample_slide.html"), html);
+        GeneratedSource gs = new GeneratedSource(GeneratedSource.MODE_FULLSCREEN,
+                Uri.fromFile(html).toString(), "stu2", SLIDE_MS, 1280, 720);
+        String state = SlideRenderer.renderStateHash(c, gs);
+        File baked = new SlideCache(projectDir).mp4ForState(gs.contentHash, state);
+        baked.getParentFile().mkdirs();
+        copy(new FileInputStream(film), baked);
+        gs.renderStateHash = state;
+        gs.renderCacheUri = Uri.fromFile(baked).toString();
+        c.setSourceUri(Uri.fromFile(baked));
+        c.setGeneratedSource(gs);
+        return c;
+    }
+
+    private static void copy(InputStream from, File to) throws Exception {
+        try (InputStream in = from; OutputStream out = new FileOutputStream(to)) {
             byte[] buf = new byte[8192];
             for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
         }
-        c.setGeneratedSource(new GeneratedSource(GeneratedSource.MODE_FULLSCREEN,
-                Uri.fromFile(html).toString(), "stu2", SLIDE_MS, 1280, 720));
-        return c;
     }
 
     private static void shot(File dir, String name) throws Exception {

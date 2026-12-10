@@ -86,6 +86,15 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- VL-d: a look's own key knobs reacting on the real GPU (Sound City at 100% vs 188%, with a same-twice and an
+             ignored-knob control) and a performing Avatar Studio character shown in a look's picture layer (R9, an
+             in-memory TEST timeline, a still-take control), through StudioVis.renderBlocking as the export draws looks;
+             results: adb logcat -s VldBench ; pictures in Android/data/com.fadcam.beta/files/vld-bench/ -->
+        <activity
+            android:name="com.fadcam.vislab.studio.LookKnobAvatarBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- W1-P057 / W1-P063 device checks (tools/phone-queue/entries/spritelab-*.ps1): a TEST sprite project, SpriteLab
              opened on it in this bench's own task; clip previews' places, or reload after a Joybot job with the edit kept;
              adb shell am start -\-activity-multiple-task -n com.fadcam.beta/com.fadcam.ui.faditor.sprite.SpriteLabBenchActivity

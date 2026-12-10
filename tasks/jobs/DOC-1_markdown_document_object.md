@@ -1,6 +1,6 @@
 # DOC-1: One Markdown document object, everywhere (teleprompter, JoyBrush board, Studio object)
 
-**Milestone:** M1 (cross-wing; owner idea 12-10)  ·  **State:** 🟡 A0 engine underway  ·  **Owner:** TEXT-1 worker (core: A0, A1, E1, E2)  ·  **Checked:** 2026-12-10 against `18002da90` (and `origin/claude/capture-rebuild` at `48ef9639e`)
+**Milestone:** M1 (cross-wing; owner idea 12-10)  ·  **State:** 🟡 core built (A0, A1, E1, E2 headings) on `claude/textlab-text1-20261208`; Note 9 check 78 pending  ·  **Owner:** TEXT-1 worker (core: A0, A1, E1, E2)  ·  **Checked:** 2026-12-10 against `18002da90` (and `origin/claude/capture-rebuild` at `48ef9639e`)
 
 ## Why it matters (for the user)
 Write words once as a plain `.md` or `.txt` file and use them anywhere in Joy Creator: read them off the screen
@@ -94,7 +94,8 @@ doc.blocks: List<MdBlock>                     // Heading(level, inlines) Paragra
 doc.plainText()                               // words only, one line per block (ticker, text-only preview, search)
 
 // 2. style: every number in px at scale 1; colours ARGB Ints
-val style = DocStyle.DEFAULT                  // E1 adds DocStyle.fromCss(css) and the named default looks
+val style = DocStyle.DEFAULT                  // or DocLooks.byId(id).style; DocCss.parse(css, base, dark).style
+style.scaled(k)                               // zoom / the prompter's A-/A+
 
 // 3. layout at a width, through the host's measurer (Android: Paint; PC tests: a fixed-advance fake)
 interface TextMeasurer { fun width(text: String, font: DocFont): Float; fun metrics(font: DocFont): FontMetrics }
@@ -103,6 +104,7 @@ lay.height; lay.lines: List<DocLine>          // y, height, baseline, runs: List
 lay.shapes: List<DocShape>                    // rects for code/quote/table/rule/checkbox, drawn under the runs
 lay.headings: List<DocAnchor>                 // y of each heading (scroll-by-heading, a contents list)
 lay.linesIn(top, bottom)                      // the lines a window shows (the drawer's strip cache asks this)
+line.heading; line.text                       // heading level of a line (0 = body); its words
 
 // 4. scroll math (all hosts: Capture prompter, JoyBrush board, Studio keyed scroll)
 val sc = DocScroll(lay, viewportPx)
@@ -110,8 +112,28 @@ sc.clamp(y); sc.maxScroll; sc.progress(y)     // 0..1
 sc.byLines(y, n); sc.nextHeading(y); sc.prevHeading(y); sc.lineAt(y)
 sc.speedFromScrubber(offset, halfRange, maxPxPerSec)   // B2's scrubber curve: centre stops, sign = direction
 ```
-Drawing (A1): one Android class draws `lines` and `shapes` to a Canvas and caches strips; hosts never lay text out
-themselves, so preview, board and export agree by construction.
+Drawing (A1, built 12-10): hosts never lay text out themselves, so preview, board and export agree by construction.
+```java
+// studiokit (so :app and :joybrush-android both reach it); studiokit has api(core), so the engine comes along
+AndroidTextMeasurer m = new AndroidTextMeasurer();          // build the layout with THIS measurer; one per thread
+DocLayout lay = DocLayout.build(MarkDoc.parse(text), style, widthPx, m);
+DocDrawer d = new DocDrawer(DocDrawer.DEFAULT_STRIP_PX, m); // 512 px strips painted once, kept +-1 around the view
+d.setDocument(lay, style);                                  // new text/width/look: call again (strips dropped)
+d.draw(canvas, scrollY, viewportPx);                        // per frame: only places strip bitmaps
+d.release();                                                // host gone / document closed
+DocDrawer.paintRange(canvas, lay, style, m, pictures, top, bottom);  // export frame or still, no cache, same pixels
+```
+Looks (E1, built 12-10): `DocLooks.ALL` (Clean dark default, Paper, Big prompter, Obsidian-like; owner pick 3 trims),
+`DocLooks.byId(id)` falls back to Clean dark. `com.fadcam.doc.DocLookShelf.all(ctx, dark)` (`:app`, folder thread) =
+built-in + every `.css` in `Supplies/Looks/` through `DocCss` (no url/@import/fonts, refusals listed per look);
+`DocLookShelf.style(ctx, key, dark)` for a saved key `builtin:<id>` / `folder:<path>`.
+
+Heading looks (E2, built 12-10): `new cc.joycreator.textlab.DocHeadingLooks(ctx, Map<level, TitleLook>, onReady)`
+implements `DocDrawer.HeadingPictures`; `d.setHeadingPictures(looks)`; in `onReady` (main thread) call
+`d.invalidate()` on the drawing thread. For export call `looks.prepare(lay)` (worker thread) first, then pass `looks`
+to `paintRange`. Pictures are baked into strips: no per-frame cost. VisLab backgrounds: not built yet (host-side).
+
+Device proof: `adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe [--ez looks true]` (debug).
 
 ## Gaps the owner did not mention (must-have / nice-to-have)
 **Must-have**

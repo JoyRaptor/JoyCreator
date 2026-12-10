@@ -51,32 +51,62 @@ reveal() {
     done
     return 1
 }
+# While a video plays the screen never goes idle, so the screen reader cannot read it (and this test video is a
+# recording of the lobby, so a playing picture looks like the lobby). Playing is read from the player's own log; the
+# controls coming and going from Joybot's purple orb in the screenshot; the reading checks run while paused.
+which ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
+W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); WD=${W%x*}; HT=${W#*x}
+# orb <name>: purple pixels where Joybot sits (lower left) in shots/<name>
+orb() {
+    python3 - "$OUT/$(ls "$OUT" | grep -m1 "_$1.png$")" <<'PY'
+import subprocess, sys
+w, h = 108, 222
+raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", sys.argv[1], "-vf", "scale=%d:%d" % (w, h),
+                      "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+if len(raw) != w * h * 3: print(-1); sys.exit()
+n = 0
+for y in range(int(h * 0.84), int(h * 0.95)):
+    for x in range(0, int(w * 0.16)):
+        i = (y * w + x) * 3
+        r, g, b = raw[i], raw[i + 1], raw[i + 2]
+        if r > 120 and b > 180 and g < 110: n += 1
+print(n)
+PY
+}
 key 3; settle 2
-open_player
+adb logcat -c
+open_player 3
 shot player_open
 case "$(front)" in *ui.player.PlayerActivity*) say "PASS the new player opens a recording" ;; *) say "FAIL the new player did not open ($(front))" ;; esac
-if has_soon player_open "Pause"; then say "PASS it plays at once (the big button says Pause)"; else say "FAIL no Pause button: not playing? (player_open.png)"; fi
-if has_soon player_open "Joybot: share"; then say "PASS Joybot sits on the player"; else say "FAIL no Joybot on the player (player_open.png)"; fi
-if has_soon player_open "Back 10 seconds" && has player_open "Forward 10 seconds"; then say "PASS skip buttons either side of play"; else say "LOOK skip buttons not found by label (player_open.png)"; fi
+plog=$(adb logcat -d -s PlayerHolder:* ExoPlayerImplInternal:E 2>/dev/null)
+if echo "$plog" | grep -q "Playback state changed to: READY" && ! echo "$plog" | grep -q "Playback error"; then
+    say "PASS it plays at once (the player is READY, no playback error)"
+else say "FAIL it does not play (player log: $(echo "$plog" | grep -m1 -o 'Playback error\|state changed to: [A-Z]*'))"; fi
+o_open=$(orb player_open)
 
 # Controls fade while it plays; a tap brings them back.
 settle 6
-shot player_faded
-W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); WD=${W%x*}; HT=${W#*x}
-tap $((WD / 2)) $((HT * 2 / 3)); settle 2
-shot player_tapped
-if has player_tapped "Joybot: share"; then say "PASS a tap shows the controls and Joybot"; else say "FAIL a tap did not bring the controls back (player_tapped.png)"; fi
+shot player_faded; o_faded=$(orb player_faded)
+tap $((WD / 2)) $((HT * 2 / 3)); settle 1
+shot player_tapped; o_tapped=$(orb player_tapped)
+echo "Joybot orb pixels: open $o_open, faded $o_faded, tapped $o_tapped"
+if [ "$o_faded" -lt $((o_open / 4)) ] 2>/dev/null; then say "PASS the controls fade while it plays"; else say "FAIL the controls did not fade ($o_open -> $o_faded)"; fi
+if [ "$o_tapped" -gt $((o_open / 2)) ] 2>/dev/null; then say "PASS a tap brings the controls and Joybot back"; else say "FAIL a tap did not bring the controls back ($o_faded -> $o_tapped)"; fi
 
-# A sideways slide in the middle seeks forward.
-before=$(adb shell dumpsys media_session 2>/dev/null | grep -m1 -o "position=[0-9]*" | cut -d= -f2)
+# A sideways slide in the middle seeks forward (read from the player's log).
+adb logcat -c
 swipe $((WD / 4)) $((HT / 2)) $((WD * 3 / 4)) $((HT / 2)) 600; settle 2
-adb logcat -d -s PlayerHolder:* | tail -4
-shot player_seek
-say "LOOK sideways slide: compare player_tapped.png and player_seek.png time labels (media_session before: ${before:-n/a})"
-# Pause now, so the place is mid-video when Back is pressed later (the video is only 30 s).
-tap_text "=Pause" >/dev/null 2>&1 || { tap $((WD / 2)) $((HT / 2)); settle 1; tap_text "=Pause" >/dev/null 2>&1; }
-settle 2
-has player_paused "=Play" && say "PASS the big button pauses" || say "LOOK could not confirm the pause (player_paused.png)"
+seeks=$(adb logcat -d -s PlayerHolder:* | grep -c "Seeked to")
+[ "${seeks:-0}" -gt 0 ] && say "PASS a sideways slide seeks ($seeks seeks)" || say "FAIL a sideways slide did not seek"
+
+# Pause with the big button (controls show after the slide), so the screen can be read, and the place stays mid-video.
+tap $((WD / 2)) $((HT / 2)); settle 1
+if has_soon player_paused "=Play"; then say "PASS the big button pauses"; else
+    tap $((WD / 2)) $((HT * 2 / 3)); settle 1; tap $((WD / 2)) $((HT / 2)); settle 1
+    has_soon player_paused "=Play" && say "PASS the big button pauses (second try)" || say "FAIL could not pause (player_paused.png)"
+fi
+if has player_paused "Joybot: share"; then say "PASS Joybot sits on the player"; else say "FAIL no Joybot on the player (player_paused.png)"; fi
+if has player_paused "Back 10 seconds" && has player_paused "Forward 10 seconds"; then say "PASS skip buttons either side of play"; else say "FAIL skip buttons missing (player_paused.png)"; fi
 
 # Joybot: his chat with the player's buttons. If the screen dump fails, his place: 40 dp in, 108 dp up from the bottom.
 DEN=$(adb shell wm density | grep -o '[0-9]*' | tail -1); DEN=${DEN:-420}

@@ -18,14 +18,14 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 718 points**
+**Total open: 716 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 59 |
 | JoyBrush | 180 |
 | VisLab | 14 |
-| TextLab | 24 |
+| TextLab | 22 |
 | Avatar/puppets/SpriteLab | 52 |
 | Joybot | 59 |
 | Lobby/first-run | 21 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 54 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 133 |
-| **Total** | **718** |
+| **Total** | **716** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 638.
@@ -159,7 +159,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 
-## TextLab (24)
+## TextLab (22)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -168,7 +168,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2): Fold 31.3 ms a frame, same picture (queue 72). **12-10 Note 9 (74): 56.6 ms a frame (old path 59.4), same picture; drip+splash 6.89 -> 4.11 ms, but shade alone is 19.0 ms of 35 ms GPU.** **12-10 shade fix landed (444f7b763; queue 76): unused ice/vessel code left out, flat relief in its own pass: shade 18.84 -> 12.5 ms, all 5 looks' pictures identical.** Frame still 55-61 ms against 34 ms GPU: next, a fair A/B (cooldown, alternating, timer off for one pair), then the CPU/GPU turn-taking or sync stall | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | TextLab looks on headings, VisLab look backgrounds | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Avatar/puppets/SpriteLab (52)
@@ -386,7 +385,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P017 | Studio: Save as preset, everywhere. Built 12-09 (shared preset store + 'Saved looks' row; first on the text drawer's whole box look), cloud-tested; Note 9 check owed. Other drawers add theirs on the same row. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P017 | worker |
 | W1-P064 | JoyBrush: Joybot the brush maker. Built 12-10 (joybrush_brush_knobs / tune_brush / make_brush: tunes through the settings sheet's own sliders, makes new brushes into Supplies/Brushes, each tried with an offscreen trial stroke and refused if it draws nothing or breaks apart), cloud-tested; emulator joybot_jb_hands 83/0 (run 48484692134: tuned Ink, refused Flow 0, made and drew with a new brush); device check queued (pending-any 80). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P064 | worker |
 | AUD-1 | Studio: one sound drawer for every clip that makes sound. Built 12-10 (owner picks A1 B1 C1 D3 E1 F1 G1: Sound / Effects / Move tabs, clean-up cards, sectioned picker, video clip and PiP Sound tab + shelf door, channel chips + keyable pan, A/V Sync in settings, Hear dry; emulator walk run 48596534635); Note 9 check left | 1 | [card](jobs/AUD-1_sound_drawer.md) | worker |
-| AUD-1b | Studio: pan + channel chips and clean-up copies (Studio Voice, Reduce noise, Fix audio, Normalize) for a video clip's and picture-in-picture's sound (sound clips have them; the clip model has no pan and bakes are sound-clip only) | 3 | [card](jobs/AUD-1_sound_drawer.md) | worker |
+| AUD-1b | Studio: pan + channel chips + pan keys for a video clip's and picture-in-picture's sound: built (b936da17b), Note 9 listen left | 1 | [card](jobs/AUD-1_sound_drawer.md) | worker |
+| AUD-1c | Studio: clean-up copies (Studio Voice, Reduce noise, Fix audio, Normalize) for a video clip's and picture-in-picture's sound (bakes are sound-clip only; the card says "coming" there) | 2 | [card](jobs/AUD-1_sound_drawer.md) | worker |
 | W1-P026 | JoyBrush: Puppet and character boards, what is left: a way back from the Avatar room's rig test to the same JoyBrush drawing (testing runs in the Avatar room on purpose: one solver), plus the Note 9 look of the character board (a board as mouth Aa / a face button, export, the voice picks the mouth) | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
 | W1-P026c | Note 9 look: File menu, Pin parts for Avatar Studio, place and drag pins, Open in Avatar Studio lands in the Avatar room with the character pinned | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
 | W1-P027 | Note 9 look: a Studio picture layer's Paint tab opens it in JoyBrush; Back to Studio puts the painting in its place (same spot, size, blend; one undo step) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P027 | worker |
@@ -626,6 +626,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 DOC-1a Markdown engine built (pure Java in studiokit/markdoc: parse, layout through a measurer, scroll math; MarkdocTest 60/0, three planted faults caught, cloud Studio 340/1 with only a Maven 429 elsewhere): -8
 - 2026-12-10 DOC-1c built (front door + files): card words, New document, share-in of documents and words, plain editor writing only on change (46 DocTextTests, emulator library_doc all checks); left: rendered preview after DOC-1a/1b, Note 9 look: -3
 - 2026-12-10 REB-REMOTE owner additions: REM-pass (password stays, link on the sign-in page, set in Joybot's panel): +3; REM-trust (Trust this Wi-Fi, phone-only opt-in): +5
+- 2026-12-10 TX-n closed (-2): fair Note 9 A/B (queue 77, cooldown, alternating): with frames overlapping as in the room (no glFinish, timer off) the shade-split build draws Water in 19.7 ms a frame (old 26.0) in both pairs, under the 33 ms target; the 50-56 ms timed numbers were the bench making CPU and GPU take turns.
 - 2026-12-10 FR1-f: REB-TRASH TrashManager rewritten small over TrashStore (same files, crash-safe moves, old code selectable; JVM 48/0, emulator 14/14 old and new): -2
 - 2026-12-15 STU-5l fixed 1d926e424 (adopted 88aa78394 + b1dee24cc, finished: one-frame export clock and paused GL letterbox; paused vs export 52% -> 0.35%): 2 -> 1
 - 2026-12-10 AVA-s Export picture chips landed (176158b6a), emulator-proven with two planted faults: -2
@@ -636,3 +637,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-15 STU-5m fixed (editor wipe drew the wrong side; now the export's band everywhere, incl. the icon and drawer cards): 2 -> 1
 - 2026-12-10 HOV-b: red hover gate fixed; 49 unnamed icon-glyph buttons named (drawing toolbar, webcam, panels) and the check now catches them; overlay windows and pop-ups watched: -2
 - 2026-12-10 ICON-a: search palette rooms/actions and Library room kinds wear the ICON-1 art (emulator seen): -2
+- 2026-12-10 AUD-1b split: pan, channel chips and pan keys for video/PiP sound built (model, save/load, export pieces/repeats/PiP, film + PiP preview, Sound tab; also fixed that tab's undo, which restored the edit it undid): 3 -> 1 (Note 9 listen); clean-up copies for video/PiP sound are the new AUD-1c +2. Proof: ClipPanTest 13/13 (7 FAIL on joy-creator), SoundDrawerTest 44/44, cloud Studio 346/0 (run 48647505222): 0

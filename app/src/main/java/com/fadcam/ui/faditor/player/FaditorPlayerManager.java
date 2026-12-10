@@ -66,6 +66,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     @Nullable
     private MasterPlaybackEngine gaplessEngine;
 
+    /** AUD-1b: the playing clip's pan at the playhead (called on every playhead tick). */
+    public void refreshAudioPan() {
+        if (gaplessEngine != null) gaplessEngine.refreshAudioPan();
+    }
+
     /** AUD-1: a main-track clip's sound cards or voice clean-up changed; the spine re-reads them. */
     public void refreshAudioFx() {
         if (gaplessEngine != null) gaplessEngine.refreshAudioFx();

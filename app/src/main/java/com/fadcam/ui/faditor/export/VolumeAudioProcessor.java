@@ -60,7 +60,13 @@ public class VolumeAudioProcessor extends BaseAudioProcessor {
     public static VolumeAudioProcessor forPiece(com.fadcam.ui.faditor.model.Clip clip,
                                                 long clipLocalStartMs) {
         float level = clip.getVolumeLevel();
-        if (clip.hasVolumeKeyframes()) {
+        boolean keyed = clip.hasVolumeKeyframes();
+        boolean panned = isPanned(clip);   // AUD-1b: the clip's pan rides on every piece too
+        if (!keyed && !panned && Math.abs(level - 1.0f) < 0.01f) return null;
+        VolumeAudioProcessor vp = new VolumeAudioProcessor();
+        // B1.Q: the curve's values are multipliers over the static level.
+        vp.setVolume(level);
+        if (keyed) {
             java.util.List<? extends com.fadcam.ui.faditor.model.VolumeKeyframe> kfs =
                     clip.getVolumeKeyframes();
             long[] times = new long[kfs.size()];
@@ -69,19 +75,12 @@ public class VolumeAudioProcessor extends BaseAudioProcessor {
                 times[i] = kfs.get(i).timeMs;
                 vols[i] = kfs.get(i).volume;
             }
-            VolumeAudioProcessor vp = new VolumeAudioProcessor();
-            // B1.Q: the curve's values are multipliers over the static level.
-            vp.setVolume(level);
             vp.setVolumeEnvelope(times, vols);
-            vp.setEnvelopeStartMs(clipLocalStartMs);
-            return vp;
         }
-        if (Math.abs(level - 1.0f) >= 0.01f) {
-            VolumeAudioProcessor vp = new VolumeAudioProcessor();
-            vp.setVolume(level);
-            return vp;
-        }
-        return null;
+        vp.setPanShape(clip);
+        // The curve and the pan keys read the clip's own clock: a cut piece starts part-way in.
+        vp.setEnvelopeStartMs(clipLocalStartMs);
+        return vp;
     }
 
     /**
@@ -93,11 +92,6 @@ public class VolumeAudioProcessor extends BaseAudioProcessor {
         this.volume = Math.max(0f, volume);
     }
 
-    /**
-     * Set the stereo pan position.
-     *
-     * @param pan -1.0 (full left) to +1.0 (full right). 0.0 = center (no-op).
-     */
     /** AUD-1 (E1): Both, Left, Right, Mono or Swap on the front pair, before pan. */
     public void setChannelMode(int mode) {
         this.channelMode = com.fadcam.ui.faditor.model.PanShape.clampMode(mode);
@@ -114,8 +108,37 @@ public class VolumeAudioProcessor extends BaseAudioProcessor {
         }
     }
 
+    /**
+     * Set the stereo pan position.
+     *
+     * @param pan -1.0 (full left) to +1.0 (full right). 0.0 = center (no-op).
+     */
     public void setPan(float pan) {
         this.pan = Math.max(-1f, Math.min(1f, pan));
+    }
+
+    /**
+     * AUD-1 / AUD-1b: the whole pan of a sound clip or a clip's sound: flat pan, channel choice
+     * (Both, Left, Right, Mono, Swap) and pan keys on the clip's own clock.
+     */
+    public void setPanShape(@androidx.annotation.NonNull com.fadcam.ui.faditor.model.AudioParams a) {
+        setPan(a.getPan());
+        setChannelMode(a.getChannelMode());
+        java.util.SortedMap<Long, Float> keys = a.getPanKeys();
+        if (keys.isEmpty()) {
+            setPanEnvelope(null, null);
+            return;
+        }
+        long[] t = new long[keys.size()];
+        float[] p = new float[keys.size()];
+        int i = 0;
+        for (java.util.Map.Entry<Long, Float> e : keys.entrySet()) { t[i] = e.getKey(); p[i] = e.getValue(); i++; }
+        setPanEnvelope(t, p);
+    }
+
+    /** Whether {@code a} is panned at all: off centre, not Both, or keyed. */
+    public static boolean isPanned(@androidx.annotation.NonNull com.fadcam.ui.faditor.model.AudioParams a) {
+        return a.getPan() != 0f || a.getChannelMode() != com.fadcam.ui.faditor.model.PanShape.BOTH || a.hasPanKeys();
     }
 
     /**

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P090 capture gadgets: compass, sound meter, level and metal finder, laid over the camera picture and
+     recorded into the video. Their rows were "coming soon" in Capture's side menu and the classic Settings. -->
+<resources>
+    <string name="gadget_compass_title">Compass</string>
+    <string name="gadget_compass_desc">Heading tape on the camera picture, recorded into the video</string>
+    <string name="gadget_sound_meter_title">Sound meter</string>
+    <string name="gadget_sound_meter_desc">Rough sound level on the picture, heard by the recording\'s own microphone (a phone mic is not calibrated)</string>
+    <string name="gadget_level_title">Level</string>
+    <string name="gadget_level_desc">Bubble level and tilt on the picture, to keep the horizon straight</string>
+    <string name="gadget_metal_title">Metal finder</string>
+    <string name="gadget_metal_desc">Magnetic field strength on the picture; it jumps near iron and magnets</string>
+
+    <string name="gadget_on">On</string>
+    <string name="gadget_off">Off</string>
+    <!-- Hover labels: %1$s is the gadget's name. -->
+    <string name="gadget_hover_on">%1$s is on: shown on the camera picture and recorded. Tap to take it off.</string>
+    <string name="gadget_hover_off">%1$s is off. Tap to show it on the camera picture and in recordings.</string>
+    <string name="gadget_toast_on">%1$s on the camera picture</string>
+    <string name="gadget_toast_off">%1$s off</string>
+
+    <!-- Words drawn on the picture itself. -->
+    <string name="gadget_overlay_no_sensor">no sensor</string>
+    <string name="gadget_overlay_no_mic">no microphone</string>
+    <string name="gadget_overlay_flat">lying flat</string>
+    <string name="gadget_overlay_tilt">tilt %1$d°</string>
+    <string name="gadget_overlay_db">%1$d dB</string>
+    <string name="gadget_overlay_ut">%1$d µT</string>
+</resources>

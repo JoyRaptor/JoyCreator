@@ -325,7 +325,8 @@
   "title": "Thick paint picks up colour underneath",
   "detail": "A thick-paint brush drags bits of the colour below along with it, like a real brush.",
   "size": 5,
-  "source": "tasks/joybrush/LEAD_PLAN_20261016.md (RGBA 02 thickpaint note)"
+  "source": "tasks/joybrush/LEAD_PLAN_20261016.md (RGBA 02 thickpaint note)",
+  "status": "underway (JB paint engine, 12-09)"
  },
  {
   "id": "P035",
@@ -333,7 +334,8 @@
   "title": "Water that runs down over strokes (option)",
   "detail": "A per-brush 'keeps its water' switch so a brush slowly dries out over several strokes.",
   "size": 5,
-  "source": "tasks/jobs/WATER-CARRY_brush_water_between_strokes.md (parked); tasks/ROADMAP.md After launch"
+  "source": "tasks/jobs/WATER-CARRY_brush_water_between_strokes.md (parked); tasks/ROADMAP.md After launch",
+  "status": "underway (JB paint engine, 12-09)"
  },
  {
   "id": "P036",

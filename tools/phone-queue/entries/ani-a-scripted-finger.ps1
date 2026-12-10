@@ -5,7 +5,7 @@ param([string]$Out)
 #
 # Setup (not under test): the debug-only PuppetFingerProbe makes a NEW project "TEST scripted finger puppet (agent)"
 # (left in place, clearly named; no other project is opened or touched): one figure picture, 12 s, a rig of three pins
-# (Hip pinned, Chest, Hand) and two bones Hip-Chest-Hand, and opens it in Studio. It also reports where the picture, the
+# (Hip pinned, Chest, Hand) and two bones Hip-Chest-Hand; the script opens it through the debug room door. It also reports where the picture, the
 # badge, the pins, the bones, the helper strip, the play button and the puppet tape's marks are on screen (uiautomator
 # cannot read Studio: Joybot always animates), puts the playhead where a step needs it, and flips the rig's "record when
 # I touch a pin" (the drawer's Recording switch) between steps.
@@ -205,7 +205,23 @@ $seed = Invoke-PF "seed" "" '^PF seeded'
 if (-not ($seed -match 'ok=true')) { Add-Result "FAIL setup: the probe did not seed the TEST project (probe-lines.txt)"; Save-Log "seed"; & $phone key 3 | Out-Null; exit 0 }
 $seedLine = ($seed | Where-Object { $_ -match '^PF seeded' } | Select-Object -First 1)
 Add-Result ("PASS seed: " + ($seedLine -replace '^PF seeded ok=true ', ''))
-Start-Sleep 8
+# Studio is opened from the shell through the debug room door: a receiver may not start an activity while the app has
+# nothing on screen (Android 10+ background-activity-start block, seen on the Tab S8 run 1000).
+$projectId = if ($seedLine -match 'project=(\S+)') { $Matches[1] } else { "" }
+& $phone shell-write "am start -n $pkg/com.fadcam.ui.RoomDoorActivity -e room studio -e project_id $projectId" *>> (Join-Path $Out "probe-sends.txt")
+$inStudio = $false
+for ($i = 0; $i -lt 10; $i++) {
+    Start-Sleep 3
+    $probeState = Get-State
+    if ($probeState.front -eq "FaditorEditorActivity") { $inStudio = $true; break }
+}
+if (-not $inStudio) {
+    Save-Shot "00-studio-not-open.png" | Out-Null
+    foreach ($g in @("live swing take", "tape drags", "bone tap", "moved keyed pin replay")) { Add-Gesture "FAIL $g`: setup: Studio did not open on the TEST project within 30 s (00-studio-not-open.png, probe-lines.txt)" }
+    Save-Log "no-studio"; & $phone key 3 | Out-Null; exit 0
+}
+Add-Result "PASS setup: Studio open on the TEST project"
+Start-Sleep 3
 if (Test-ForeignFocus) { Add-Result "FAIL setup: a system window has focus after opening Studio; nothing tapped"; Save-Log "foreign"; & $phone key 3 | Out-Null; exit 0 }
 $st = Enter-Pins
 Save-Shot "01-pins-up.png" | Out-Null

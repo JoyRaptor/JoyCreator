@@ -43,7 +43,8 @@ import java.util.concurrent.TimeUnit;
  * <pre>
  * adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.puppet.PuppetFingerProbe -e do seed
  *     a new project "TEST scripted finger puppet (agent)": one figure picture (12 s) with a rig of three pins
- *     (Hip pinned, Chest, Hand) and two bones Hip-Chest-Hand; opens it in Studio.
+ *     (Hip pinned, Chest, Hand) and two bones Hip-Chest-Hand. Open it with
+ *     am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio -e project_id <id>
  * ... -e do state     where the picture, the badge, every pin and bone, the helper strip, the play button and the
  *                     puppet tape's marks are on screen; the pose track's key count and span
  * ... -e do record -e on true|false      the rig's "record when I touch a pin"
@@ -143,9 +144,9 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
         p.getTimeline().addTextOverlay(pic);
         boolean ok = storage.save(p);
         FLog.i(TAG, "PF seeded ok=" + ok + " project=" + p.getId() + " item=" + pic.getId() + " name=" + p.getName());
-        app.startActivity(new Intent().setClassName(app, "com.fadcam.ui.faditor.FaditorEditorActivity")
-                .putExtra("faditor_project_id", p.getId())
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        // NOT opened from here: Android 10+ blocks an activity start from a receiver whose app has nothing on screen
+        // ("Background activity launch blocked", seen on the Tab S8, SDK 36). The entry opens Studio itself with
+        // am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio -e project_id <id>.
     }
 
     private static float dist(PuppetRig rig, int a, int z) {

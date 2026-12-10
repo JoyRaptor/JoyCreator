@@ -34,7 +34,10 @@ New, small pieces:
 - [x] STATE.md row added (proof level: built, cloud-tested, not phone-proven).
 
 ## Where it stands
-Built on `claude/jb-text-tool-20261209` (see the commit log). Cloud tests and build results are in the hand-off report.
+Built on `claude/jb-text-tool-20261209`, code commit `dd5d6a530` (12-09). Cloud results on that commit: jb-core
+PASS 3144 tests (incl. `TextStampTest`, run 48443005287), jb-android PASS 757 tests (run 48444253633; the first try
+died in Gradle's configuration cache before compiling, a runner fault, rerun clean), debug APK built (run
+48443059884). `python -B tools/check_ui_gate.py`: all 7 checks clear. Not installed on any phone; not merged to `joy-creator`.
 
 ## What is left
 - [ ] Note 9 check: open a drawing, tap Text (the "T" under the bucket), type "Hello", pick two different looks

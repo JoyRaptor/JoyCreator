@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 689 points**
+**Total open: 692 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 55 |
-| JoyBrush | 182 |
+| JoyBrush | 185 |
 | VisLab | 15 |
 | TextLab | 19 |
 | Avatar/puppets/SpriteLab | 62 |
@@ -73,7 +73,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## JoyBrush (182)
+## JoyBrush (185)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -104,7 +104,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | PAP-c | Phone decode of grey JPEG heights; final ids; brush and save/export checks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | DRG-a | Owner try of brush-button drag with finger and S Pen | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | owner |
-| DRG-b | Time editing a very large Soft / Airbrush line | 2 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
+| DRG-e | Editing a very large soft line is refused: one 300 px Soft airbrush wash = 749 unit + 408 composed tiles (~289 MB) over the 192 MB `LineEditBudget` (Note 9 queue 75, 12-09); edit it in batches or a smaller footprint (engine) | 5 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
 | DRG-c | Fill pen makes editable lines (engine job) | 5 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
 | DRG-d | Slice / Smudge on touched line sections (K25 smudge split, SLICE-SMUDGE) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BUI-a | Owner tries the one brush editor with the S Pen | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
@@ -513,4 +513,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 W1-P019 5.1 surround export built (397bad0b3: tick box, SurroundUpmix, encoder probe + stereo fallback; SurroundTest 212/0): 8 -> 2 (emulator ffprobe + Note 9 listen left); W1-P020 slice 1 export stems (c26de5740: one file per heard lane + Film sound, full length, sums to the mix; StemsTest 25/0, cloud 219/1 avatar-face only): 8 -> 5 (groups/routing and per-object effects wait for the audio drawer plan). Also: a merge had left `surround` after the playheadcatch line's comment in run-studio-all.sh, so it never ran; fixed in c26de5740
 - 2026-12-09 new rows W1-P011 (move-in-time, built 12-03 by job 20, test now runs) and W1-P004 (live-performance polish built and landed 118e62c9c; cloud studio 219 pass, the 1 fail is FACE-2's palette lint in FaceMaskLayer), unpicked ideas taken on by the orchestrator, each only its Note 9 check: +2 (Wave 1 re-added by script: 136 -> 138)
 - 2026-12-09 W1-P027 a Studio picture layer's Paint tab opens it in JoyBrush and Back to Studio puts the painting in its place (one undo step; a deleted picture comes back as a new layer; BoardReturnTest, cloud compile + suites): 8 -> 1 (Note 9 look), -7; W1-P026 pins + Open in Avatar Studio + receiver built (JoyBrushDoorTest 20/20 fails first, PuppetPinsTest in jb-core): 13 -> 6 + W1-P026c Note 9 look 1, -6
+12-09 jb-tools: DRG-b answered (refused, not slow) -2; DRG-e +5 engine row (big soft line edit over LineEditBudget)
 12-09 jb-tools: -16 SEL-f, SEL-g, SEL-h, JBR-e, L4a, FILL proven (Note 9 queue 72 all PASS; L4a host)

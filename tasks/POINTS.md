@@ -336,7 +336,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 |---|---|---|---|---|
 | SH1-a | Play smoke test of today's build, every wing | 2 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | SH1-b | Live person, speech and face tracking in the Play build | 2 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
-| SH1-c | Ship-time step: trim papers (S21) + move the extras into a downloadable pack; base under 200 MB (12-09: bundle measured 293.6 MB, papers 210.9 MB; owner ruling: all papers stay in until ship) | 3 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker
+| SH1-c | Ship-time step: trim papers (S21) + move the extras into a downloadable pack; base under 200 MB (12-09: bundle measured 293.6 MB, papers 210.9 MB; owner ruling: all papers stay in until ship) | 3 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
@@ -504,3 +504,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 STU-1e mesh warp (Bend) is shown: live on pictures, text and sprites (setBendAvailable true; top-right switch and ring slot), off on PiP/spine/visualizers on purpose (STU-G6); source check, card note: -1
 - 2026-12-09 STU-4c OverlayNavUtil.dismiss confirmed fixed in source (7ffd27e4b, 10-16): a child overlay pops back to its parent, only the last overlay hides the container (OverlayNavUtil.java:44); card ticked: -1
 - 2026-12-09 ANI-b timeline grab bar (finish ledger C1): already seen working on the test Fold and tablet on 11-15 (7b9f28227, 8befa6335; PUPPET_FINISH_LEDGER.md, device_checks_20261115.md); the 12-08 row was stale: -2
+- 2026-12-09 SH1-c row given its closing bar, so every re-total script counts it (Play build is 10, not 7): 0

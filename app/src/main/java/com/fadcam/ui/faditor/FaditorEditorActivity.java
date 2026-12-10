@@ -35710,7 +35710,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 getString(R.string.studio_label_move_pip_in_time),
                 this::settleTimeline, c.isLockedObject());
         if (pipMoveTab != null) tabs.add(pipMoveTab);
-        showPipDrawerRest(c, tabs);
+        showPipDrawerRest(c, tabs, spec, applyComp);
     }
 
     /** The picture-in-picture's own picture effect cards (FxPanel), as its Effects tab drew them before AUD-1. */
@@ -35777,7 +35777,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** The rest of {@link #showPipDrawer}: its header toggles and showing it (split out by AUD-1). */
     private void showPipDrawerRest(@NonNull Clip c,
-                                   @NonNull java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs) {
+                                   @NonNull java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs,
+                                   @NonNull final com.fadcam.ui.faditor.model.CompositingSpec spec,
+                                   @NonNull final Runnable applyComp) {
 
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles =
                 new java.util.ArrayList<>();

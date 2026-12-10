@@ -392,7 +392,9 @@ public final class SoundEffectsTab {
                 }));
     }
 
+    /** Tell the players a source swap happened. Its callers (recordBake, setCleanUpOn, revertCleanUp) record the undo step. */
     private static void afterSourceSwap(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host) {
+        // No undo here: recordBake, setCleanUpOn and revertCleanUp record the step around this call.
         host.onChanged();
         host.onVoiceFxChanged();   // the preview players hold the old file until rebuilt
         com.fadcam.ui.faditor.audio.SourceWaveform.refresh(ctx, clip, host::onChanged);

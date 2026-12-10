@@ -6166,10 +6166,12 @@ public class ExportManager {
      */
     /**
      * STU-7g (12-10): each visualizer in its lane on the true-order route, drawn as the plain route
-     * draws it (one overlay holding just its slot, mixed by its own blend), from this clip's slots;
-     * null for a visualizer with no slot on this clip, which the plain route does not draw either.
+     * draws it (one overlay holding just its slot): a blended one mixed by its own blend, an
+     * unblended VisLab look sampled from its own texture (V2, {@link VisLookGlEffect}), a classic
+     * one drawn normally; from this clip's slots. Null for a visualizer with no slot on this clip,
+     * which the plain route does not draw either.
      */
-    private java.util.function.Function<WaveformOverlayInstance, VisualizerBlendGlEffect> laneVisualizers(
+    private java.util.function.Function<WaveformOverlayInstance, androidx.media3.effect.GlEffect> laneVisualizers(
             @NonNull FaditorProject project, @NonNull Clip clip, long timelineCursorMs, int overlayW, int overlayH,
             long overlayOffsetMs, long pieceClipStartMs,
             @NonNull List<CompositeExportOverlay.WaveformSlot> plainSlots,
@@ -6186,6 +6188,9 @@ public class ExportManager {
                         project.getSpriteSheets(), project.getAvatarRigs(),
                         project.getTimeline().getTotalDurationMs(), overlayOffsetMs, pieceClipStartMs, false);
                 one.setCaptionsViaGl(true);
+                if (!blendSlots.contains(slot) && VISLAB_GPU_PASS && slot.visLooks != null) {
+                    return new VisLookGlEffect(one);
+                }
                 return new VisualizerBlendGlEffect(one, wf.getOverlayBlendMode());
             }
             return null;

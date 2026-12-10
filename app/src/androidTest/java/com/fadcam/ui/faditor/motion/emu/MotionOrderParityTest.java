@@ -683,9 +683,13 @@ public final class MotionOrderParityTest {
         File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
         File dir = MotionEmu.dir("order-parity-visualizer");
         FaditorProject p = visualizerProject(film, green, magenta, true);
-        Bitmap export = small(MotionFootageTransitionTest.render(app, p, MS));
-        Bitmap old = small(MotionFootageTransitionTest.render(app, visualizerProject(film, green, magenta, false), MS));
-        Bitmap preview = pausedPreview(app, p, MS);
+        // Each step has a time limit, so a stuck one names itself in the log instead of the whole
+        // run hanging to the job's timeout (run 48623791649 lost its log that way).
+        Bitmap export = small(within("visualizer: true-order export",
+                () -> MotionFootageTransitionTest.render(app, p, MS)));
+        Bitmap old = small(within("visualizer: old-order export",
+                () -> MotionFootageTransitionTest.render(app, visualizerProject(film, green, magenta, false), MS)));
+        Bitmap preview = within("visualizer: paused preview", () -> pausedPreview(app, p, MS));
         MotionEmu.save(export, new File(dir, "export-true.png"));
         MotionEmu.save(old, new File(dir, "export-legacy.png"));
         MotionEmu.save(preview, new File(dir, "preview.png"));
@@ -697,6 +701,19 @@ public final class MotionOrderParityTest {
         assertTrue("a visualizer: the export draws true order (it differs from the old order): " + line,
                 orders > 0.03);
         assertTrue("a visualizer: the paused preview draws the true-order export: " + line, off < 0.03);
+    }
+
+    /** {@code step} within 4 minutes, or a failure that names it (logged before the assert). */
+    private static <T> T within(String step, java.util.concurrent.Callable<T> work) throws Exception {
+        java.util.concurrent.ExecutorService one = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            return one.submit(work).get(240, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.TimeoutException e) {
+            MotionEmu.log(step + ": STUCK (no result in 240 s)");
+            throw new AssertionError(step + ": stuck, no result in 240 s");
+        } finally {
+            one.shutdownNow();
+        }
     }
 
     private static FaditorProject visualizerProject(File film, File green, File magenta, boolean trueOrder) {

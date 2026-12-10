@@ -72,7 +72,7 @@ final class LaneCompositeGlEffect implements GlEffect {
                             long pieceStartMs, long motionDurationMs, int frameHeight,
                             List<SpriteSheet> sheets,
                             @Nullable java.util.function.Function<com.fadcam.ui.faditor.model.WaveformOverlayInstance,
-                                    VisualizerBlendGlEffect> visualizers) {
+                                    GlEffect> visualizers) {
         var bindings = new ArrayList<Binding>();
         ExactScope exactScope = null;
         boolean replayablePrefix = true;
@@ -130,9 +130,9 @@ final class LaneCompositeGlEffect implements GlEffect {
                     var wf = entry.item.getWaveform();
                     if (wf == null || visualizers == null) return new Candidate(null, "waveforms");
                     if (wf.isHidden()) continue;
-                    VisualizerBlendGlEffect effect = visualizers.apply(wf);
+                    GlEffect effect = visualizers.apply(wf);
                     if (effect == null) continue;
-                    bindings.add(new Binding(entry.kind.name() + ":" + entry.id, c -> effect.toGlShaderProgram(c, false),
+                    bindings.add(new Binding(entry.kind.name() + ":" + entry.id, c -> (BaseGlShaderProgram) effect.toGlShaderProgram(c, false),
                             editorMs -> editorMs >= wf.getStartMs() && editorMs <= wf.getEndMs()));
                 }
                 case PIP -> {

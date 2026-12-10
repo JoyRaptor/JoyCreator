@@ -27,6 +27,7 @@ public final class Build {
 
     public static final class VERSION_CODES {
         private VERSION_CODES() {}
+        public static final int O = 26;
         public static final int S = 31;
         public static final int TIRAMISU = 33;
     }

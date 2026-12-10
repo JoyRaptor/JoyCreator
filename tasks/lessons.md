@@ -1393,3 +1393,8 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
   and `LibraryDoor: row <words> at x,y` for each sheet row: tap those coordinates (emulator library_door 9/9, 12-10).
 
 - 2026-12-10 (Joybot lane): a harness "pass" is its EXIT CODE, never a grep of its output: I filtered run-lane.sh to its assertion lines, missed LaneShipTest's NPE, and reported green twice. Run `cmd > log; echo exit=$?` and read the tail. Studio code (StudioLayerOrder, ExportService) must never reach a Joybot view class: Studio's JVM harnesses compile app sources with a stub Context (null preferences). Wait for the cloud run you started before landing.
+
+## 12-10: a phone check never touches a project it did not create (phone sweep)
+- Entry 244 tapped Studio's Text button inside another worker's TEST fixture and saved a stray text object; my cleanup (Undo, entry 251) then emptied the whole project and Redo was gone after reopening. A debug-door check must make its OWN TEST project (name it TEST-<entry>) and only touch that. Never "clean up" someone else's fixture by Undo: Studio's undo history is not a safe eraser, and you cannot see what a step contains before pressing it.
+- Rule: the Text/Add buttons change the project. A look-only entry opens a screen and backs out of sheets; anything that adds content goes in a project the entry made.
+- A queue entry installs the APK it needs itself: another entry's install can replace the app between yours.

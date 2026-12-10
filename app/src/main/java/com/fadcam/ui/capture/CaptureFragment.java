@@ -1,0 +1,859 @@
+package com.fadcam.ui.capture;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.SurfaceTexture;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Size;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.Surface;
+import android.view.TextureView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.Fragment;
+
+import com.fadcam.CameraType;
+import com.fadcam.MainActivity;
+import com.fadcam.R;
+import com.fadcam.RecordingState;
+import com.fadcam.SharedPreferencesManager;
+import com.fadcam.motion.domain.trigger.CaptureTrigger;
+import com.fadcam.ui.FullscreenPreviewActivity;
+import com.fadcam.ui.capture.CaptureRule.Mode;
+import com.fadcam.ui.dialogkit.JoyToast;
+import com.fadcam.ui.faditor.SheetKit;
+import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.lobby.CameraJoybot;
+import com.fadcam.utils.StorageInfoCache;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Joy Creator's own Capture screen (REB-CAM step 2; the owner's picks 12-10, "mixed · A2 J2 B2 C2 D2 E3 F2 G3 H3 I3
+ * K1", B2 changed to a small 3-way toggle Camera | Screen | Audio). It stands beside the classic camera home
+ * (HomeFragment, selectable in Settings &gt; Video player through {@link CaptureChoice}) and drives the same engine:
+ * the same intents out and the same broadcasts in ({@link CaptureCamera}, {@link CaptureScreen}). The pure sums are
+ * in {@link CaptureRule}; the picture's touch is {@link CapturePicture}; the facts {@link CaptureInfo}; "When to
+ * record" {@link CaptureWhen}; the big button {@link RecordButton}; Audio mode is the voice recorder (VoicePane).
+ */
+public class CaptureFragment extends Fragment implements CaptureCamera.Listener, CapturePicture.Host {
+
+    static final String PREF_MODE = "capture_ui_mode";
+    static final String PREF_HINTS = "capture_ui_hints_shown";
+    private static final long TICK_MS = 1000L;
+    private static final long HINT_MS = 5000L;
+    private static final long START_CHECK_MS = 8000L;
+    private static final long PREVIEW_AFTER_TAKE_MS = 700L;
+    private static final long PREVIEW_RETRY_MS = 6000L;
+    private static final long PREVIEW_MIN_GAP_MS = 1500L;
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final CaptureCamera camera = new CaptureCamera(this);
+    private final CaptureScreen screen = new CaptureScreen(this);
+
+    private SharedPreferencesManager prefs;
+    private Mode mode = Mode.CAMERA;
+
+    private View root;
+    private LinearLayout content, side, modes;
+    private FrameLayout picture, voiceSlot;
+    private View sleep, screenNote, recLine, focusRing, sideGap, row, whenSlot;
+    private TextureView texture;
+    private TextView eye, hint, fullHint, timePill, torch, flip, pause, photo;
+    private TextView[] modeButtons;
+    private RecordButton record;
+    private LensRow lensRow;
+    private CaptureInfo info;
+    private CaptureWhen when;
+    @Nullable private CameraJoybot joybot;
+    @Nullable private VoicePane voice;
+
+    @Nullable private Surface surface;
+    private int surfaceW, surfaceH;
+    private boolean launchingFull, returningFull;
+    /** A preview start was sent and not yet answered (keeps the ticker from sending it again). */
+    private boolean previewAsked;
+    private long previewAskedAt;
+    /** The torch look last painted (null: not yet). */
+    @Nullable private Boolean torchPainted;
+    private boolean wasLive;
+    /** The take that is running started "on motion" or "on sound" (D2 applies when a take starts). */
+    private boolean triggeredTake;
+    private boolean hintShownThisVisit;
+    private volatile long availableBytes = -1L;
+    private volatile boolean measuring;
+
+    private int[] evRange = {-6, 6};
+    private float[] zoomRange = {1f, 5f};
+    private int evStart;
+    private float zoomStart = 1f;
+    private int lastW, lastH;
+
+    private final ActivityResultLauncher<Intent> fullscreen = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), r -> backFromFullscreen());
+
+    private final ActivityResultLauncher<Intent> consent = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), r -> {
+                Context c = getContext();
+                if (c != null) screen.onConsent(c, r.getResultCode(), r.getData());
+            });
+
+    private final Runnable ticker = new Runnable() {
+        @Override public void run() {
+            tick();
+            main.postDelayed(this, TICK_MS);
+        }
+    };
+
+    private final Runnable hideHints = () -> {
+        if (hint != null) hint.setVisibility(View.GONE);
+        if (fullHint != null) fullHint.setVisibility(View.GONE);
+    };
+
+    private final Runnable previewAgain = this::syncPreview;
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle state) {
+        return inflater.inflate(R.layout.fragment_capture, container, false);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View v, @Nullable Bundle state) {
+        super.onViewCreated(v, state);
+        Context c = requireContext();
+        prefs = SharedPreferencesManager.getInstance(c);
+        mode = Mode.fromKey(prefs.sharedPreferences.getString(PREF_MODE, null));
+
+        root = v;
+        content = v.findViewById(R.id.capture_content);
+        side = v.findViewById(R.id.capture_side);
+        sideGap = v.findViewById(R.id.capture_side_gap);
+        modes = v.findViewById(R.id.capture_modes);
+        picture = v.findViewById(R.id.capture_picture);
+        voiceSlot = v.findViewById(R.id.capture_voice_slot);
+        sleep = v.findViewById(R.id.capture_sleep);
+        screenNote = v.findViewById(R.id.capture_screen_note);
+        recLine = v.findViewById(R.id.capture_rec_line);
+        focusRing = v.findViewById(R.id.capture_focus_ring);
+        texture = v.findViewById(R.id.capture_texture);
+        eye = v.findViewById(R.id.capture_eye);
+        hint = v.findViewById(R.id.capture_hint);
+        fullHint = v.findViewById(R.id.capture_full_hint);
+        timePill = v.findViewById(R.id.capture_time_pill);
+        row = v.findViewById(R.id.capture_row);
+        torch = v.findViewById(R.id.capture_torch);
+        flip = v.findViewById(R.id.capture_flip);
+        pause = v.findViewById(R.id.capture_pause);
+        photo = v.findViewById(R.id.capture_shot);
+        record = v.findViewById(R.id.capture_record);
+        lensRow = v.findViewById(R.id.capture_lens_row);
+        lensRow.setLenses(LensList.read(c));
+        lensRow.setOnPick(this::pickLens);
+
+        dress(c);
+        buildModes(c);
+        info = new CaptureInfo(v.findViewById(R.id.capture_info));
+        whenSlot = v.findViewById(R.id.capture_when);
+        when = new CaptureWhen(v.findViewById(R.id.capture_when));
+        voiceSlot.setClickable(true);   // the voice recorder's empty space is not the camera picture's
+
+        TextView back = v.findViewById(R.id.capture_back);
+        SheetKit.label(back, getString(R.string.library_back));
+        back.setOnClickListener(b -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).switchFragment(MainActivity.TAB_LOBBY, true);
+            }
+        });
+
+        record.setOnClickListener(b -> onRecordTapped());
+        pause.setOnClickListener(b -> onPauseTapped());
+        torch.setOnClickListener(b -> camera.torch(requireContext()));
+        flip.setOnClickListener(b -> {
+            camera.flip(requireContext());
+            evRange = CaptureCamera.exposureRange(requireContext());
+            zoomRange = CaptureCamera.zoomRange(requireContext());
+        });
+        photo.setOnClickListener(b -> takePhoto());
+        eye.setOnClickListener(b -> toggleEye());
+        v.findViewById(R.id.capture_touch).setOnTouchListener(new CapturePicture(c, this));
+
+        texture.setSurfaceTextureListener(surfaces);
+        joybot = CameraJoybot.replace(v.findViewById(R.id.capture_sleep_spot));
+        if (joybot != null) joybot.show(false, false);
+
+        evRange = CaptureCamera.exposureRange(c);
+        zoomRange = CaptureCamera.zoomRange(c);
+
+        root.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != lastW || b - t != lastH) {
+                lastW = r - l;
+                lastH = b - t;
+                view.post(this::arrange);
+            }
+        });
+        applyMode(false);
+    }
+
+    // ── looks ────────────────────────────────────────────────────────────
+
+    private void dress(@NonNull Context c) {
+        GradientDrawable card = new GradientDrawable();
+        card.setColor(ContextCompat.getColor(c, R.color.s_panel));
+        card.setCornerRadius(dp(14));
+        picture.setBackground(card);
+        picture.setClipToOutline(true);
+
+        recLine.setBackground(round(ContextCompat.getColor(c, R.color.s_live), dp(2)));
+        timePill.setBackground(round(0x8C111114, dp(99)));
+        eye.setBackground(oval(0x8C111114));
+        GradientDrawable ring = new GradientDrawable();
+        ring.setShape(GradientDrawable.OVAL);
+        ring.setStroke(dp(2), ContextCompat.getColor(c, R.color.s_ink));
+        focusRing.setBackground(ring);
+        for (TextView b : new TextView[]{torch, flip, pause, photo}) {
+            b.setBackground(oval(Studio.RAISED));
+            b.setClickable(true);
+            b.setFocusable(true);
+            SheetKit.press(b);
+        }
+        SheetKit.label(torch, getString(R.string.capture_ui_torch));
+        SheetKit.label(flip, getString(R.string.capture_ui_flip));
+        SheetKit.label(pause, getString(R.string.capture_ui_pause));
+        SheetKit.label(photo, getString(R.string.capture_ui_photo));
+        eye.setClickable(true);
+        eye.setFocusable(true);
+    }
+
+    private void buildModes(@NonNull Context c) {
+        modes.setBackground(round(Studio.RAISED, dp(99)));
+        int[] names = {R.string.capture_mode_camera, R.string.capture_mode_screen, R.string.capture_mode_audio};
+        int[] hints = {R.string.capture_ui_mode_camera_hint, R.string.capture_ui_mode_screen_hint,
+                R.string.capture_ui_mode_audio_hint};
+        modeButtons = new TextView[Mode.values().length];
+        for (Mode m : Mode.values()) {
+            TextView b = new TextView(c);
+            b.setText(names[m.ordinal()]);
+            b.setTextSize(12);
+            b.setGravity(Gravity.CENTER);
+            b.setMinWidth(dp(54));
+            b.setPadding(dp(8), 0, dp(8), 0);
+            b.setClickable(true);
+            b.setFocusable(true);
+            SheetKit.label(b, getString(hints[m.ordinal()]));
+            b.setOnClickListener(x -> chooseMode(m));
+            modes.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            modeButtons[m.ordinal()] = b;
+        }
+    }
+
+    private void paintModes() {
+        Context c = requireContext();
+        for (Mode m : Mode.values()) {
+            TextView b = modeButtons[m.ordinal()];
+            boolean on = m == mode;
+            b.setSelected(on);
+            b.setBackground(on ? round(Studio.ARMED, dp(99)) : null);
+            b.setTextColor(on ? ContextCompat.getColor(c, R.color.s_on_go) : Studio.INK_DIM);
+            b.setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        }
+    }
+
+    /** A2: upright the picture sits on top with the info under it; sideways the picture left, one column right. */
+    private void arrange() {
+        if (root == null || content == null) return;
+        int w = root.getWidth(), h = root.getHeight();
+        if (w <= 0 || h <= 0) return;
+        boolean sideways = w > h;
+        content.setOrientation(sideways ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        picture.setLayoutParams(sideways
+                ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout.LayoutParams sl;
+        if (sideways) {
+            int sideW = Math.min(dp(400), Math.round(w * 0.34f));
+            sl = new LinearLayout.LayoutParams(sideW, ViewGroup.LayoutParams.MATCH_PARENT);
+            sl.setMarginStart(dp(12));
+        } else {
+            sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        side.setLayoutParams(sl);
+        sideGap.setLayoutParams(sideways
+                ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
+        row.post(this::placeRow);
+    }
+
+    /** F2 + G3 as drawn: torch and flip 96 dp either side of the record button, photo at 162 dp; tighter if narrow. */
+    private void placeRow() {
+        if (row == null) return;
+        float half = row.getWidth() / 2f;
+        if (half <= 0) return;
+        float scale = Math.min(1f, (half - dp(21)) / dp(162));
+        torch.setTranslationX(-dp(96) * scale);
+        flip.setTranslationX(dp(96) * scale);
+        pause.setTranslationX(dp(96) * scale);
+        photo.setTranslationX(-dp(162) * scale);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration c) {
+        super.onConfigurationChanged(c);
+        if (root != null) root.post(this::arrange);
+    }
+
+    // ── lifecycle ───────────────────────────────────────────────────────────
+
+    private boolean shown() {
+        return isResumed() && !isHidden() && root != null;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (!isHidden()) enter();
+    }
+
+    @Override
+    public void onPause() {
+        if (!isHidden()) leave();
+        super.onPause();
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!isResumed()) return;
+        if (hidden) leave();
+        else enter();
+    }
+
+    private void enter() {
+        Context c = requireContext();
+        camera.register(c);
+        screen.register(c);
+        hintShownThisVisit = false;
+        if (!launchingFull) {
+            camera.query(c);
+            screen.query(c);
+        }
+        when.paint();
+        applyMode(false);
+        main.removeCallbacks(ticker);
+        main.post(ticker);
+    }
+
+    private void leave() {
+        Context c = getContext();
+        main.removeCallbacks(ticker);
+        main.removeCallbacks(previewAgain);
+        main.removeCallbacks(hideHints);
+        if (voice != null && mode == Mode.AUDIO) voice.onHidden();
+        if (c == null) return;
+        // Leaving for full screen hands the picture over; leaving anywhere else lets the idle preview go.
+        if (!launchingFull && !camera.live() && (camera.previewOnly || previewAsked)) {
+            camera.stopPreview(c);
+            previewAsked = false;
+        }
+        camera.unregister(c);
+        screen.unregister(c);
+    }
+
+    @Override
+    public void onDestroyView() {
+        main.removeCallbacksAndMessages(null);
+        if (voice != null) {
+            voice.release();
+            voice = null;
+        }
+        if (surface != null) {
+            surface.release();
+            surface = null;
+        }
+        root = null;
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onDestroy() {
+        io.shutdownNow();
+        super.onDestroy();
+    }
+
+    // ── modes ──────────────────────────────────────────────────────────────
+
+    private boolean anyLive() {
+        return camera.live() || screen.live();
+    }
+
+    private void chooseMode(@NonNull Mode m) {
+        if (m == mode) return;
+        if (!CaptureRule.canSwitchMode(anyLive())) {
+            JoyToast.makeText(requireContext(), R.string.capture_ui_mode_busy, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Mode was = mode;
+        mode = m;
+        prefs.sharedPreferences.edit().putString(PREF_MODE, m.key).apply();
+        if (was == Mode.AUDIO && voice != null) voice.onHidden();
+        applyMode(true);
+    }
+
+    /** Show what this mode needs: the camera picture, the screen note or the voice recorder; the camera's controls. */
+    private void applyMode(boolean animate) {
+        if (root == null) return;
+        paintModes();
+        boolean cam = mode == Mode.CAMERA, scr = mode == Mode.SCREEN, aud = mode == Mode.AUDIO;
+        screenNote.setVisibility(scr ? View.VISIBLE : View.GONE);
+        voiceSlot.setVisibility(aud ? View.VISIBLE : View.GONE);
+        side.setVisibility(aud ? View.GONE : View.VISIBLE);
+        eye.setVisibility(cam ? View.VISIBLE : View.GONE);
+        torch.setVisibility(cam ? View.VISIBLE : View.GONE);
+        photo.setVisibility(cam ? View.VISIBLE : View.GONE);
+        whenSlot.setVisibility(cam ? View.VISIBLE : View.GONE);
+        if (!cam) {
+            hint.setVisibility(View.GONE);
+            fullHint.setVisibility(View.GONE);
+        }
+        if (aud) {
+            if (voice == null) {
+                voice = new VoicePane(requireContext());
+                voiceSlot.addView(voice, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT));
+            }
+            if (shown()) voice.onShown();
+        }
+        paintEye(animate);
+        syncPreview();
+        tick();
+        if (cam && shown()) maybeHint();
+    }
+
+    // ── preview (H3) ──────────────────────────────────────────────────────────
+
+    private boolean previewOn() {
+        return Boolean.TRUE.equals(prefs.isPreviewEnabled());
+    }
+
+    private boolean dualChosen() {
+        CameraType t = prefs.getCameraSelection();
+        return t != null && t.isDual();
+    }
+
+    private boolean cameraAllowed(@NonNull Context c) {
+        return ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Keep the idle preview running exactly when it should be: shown, camera mode, picture on, between takes. */
+    private void syncPreview() {
+        Context c = getContext();
+        if (c == null || root == null) return;
+        if (camera.live()) return;                 // a take owns the camera; the surface follows it instead
+        boolean want = shown() && mode == Mode.CAMERA && previewOn() && !dualChosen() && cameraAllowed(c)
+                && !launchingFull;
+        if (want) {
+            long now = SystemClock.elapsedRealtime();
+            // An unanswered ask is repeated after a while (a start deferred for a surface may never answer);
+            // never faster, so a camera that keeps failing is not hammered.
+            if (previewAsked && now - previewAskedAt > PREVIEW_RETRY_MS) previewAsked = false;
+            if (!camera.previewOnly && !previewAsked && now - previewAskedAt > PREVIEW_MIN_GAP_MS
+                    && surface != null && surface.isValid()) {
+                camera.startPreview(c, surface, surfaceW, surfaceH);
+                previewAsked = true;
+                previewAskedAt = now;
+            }
+        } else if (camera.previewOnly || previewAsked) {
+            camera.stopPreview(c);
+            previewAsked = false;
+        }
+    }
+
+    private void toggleEye() {
+        boolean on = !previewOn();
+        prefs.setPreviewEnabled(on);
+        Context c = requireContext();
+        if (camera.live()) camera.surface(c, on ? surface : null, surfaceW, surfaceH, false);
+        paintEye(true);
+        syncPreview();
+    }
+
+    private void paintEye(boolean animate) {
+        boolean on = previewOn();
+        eye.setText(on ? "visibility" : "visibility_off");
+        SheetKit.label(eye, getString(on ? R.string.capture_ui_eye_hide : R.string.capture_ui_eye_show));
+        boolean asleep = mode == Mode.CAMERA && !on;
+        if (asleep) {
+            main.removeCallbacks(hideSleep);
+            sleep.setVisibility(View.VISIBLE);
+            if (joybot != null) joybot.show(false, animate);
+        } else if (sleep.getVisibility() == View.VISIBLE) {
+            if (joybot != null && animate) {
+                joybot.show(true, true);                 // he wakes with a start, then the picture opens over him
+                main.postDelayed(hideSleep, CameraJoybot.WAKE_MS);
+            } else {
+                sleep.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    private final Runnable hideSleep = () -> {
+        if (sleep != null) sleep.setVisibility(View.GONE);
+    };
+
+    private final TextureView.SurfaceTextureListener surfaces = new TextureView.SurfaceTextureListener() {
+        @Override public void onSurfaceTextureAvailable(@NonNull SurfaceTexture st, int w, int h) {
+            if (surface != null) surface.release();
+            surface = new Surface(st);
+            surfaceW = w;
+            surfaceH = h;
+            Context c = getContext();
+            if (c == null) return;
+            if ((camera.live() || camera.previewOnly) && previewOn() && !launchingFull) {
+                camera.surface(c, surface, w, h, returningFull);
+                returningFull = false;
+            }
+            syncPreview();
+        }
+
+        @Override public void onSurfaceTextureSizeChanged(@NonNull SurfaceTexture st, int w, int h) {
+            surfaceW = w;
+            surfaceH = h;
+            Context c = getContext();
+            if (c != null && (camera.live() || camera.previewOnly) && previewOn() && !launchingFull) {
+                camera.surface(c, surface, w, h, false);
+            }
+        }
+
+        @Override public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture st) {
+            Context c = getContext();
+            if (c != null && (camera.live() || camera.previewOnly) && !launchingFull && !returningFull) {
+                camera.surface(c, null, -1, -1, false);
+            }
+            if (surface != null) {
+                surface.release();
+                surface = null;
+            }
+            return true;
+        }
+
+        @Override public void onSurfaceTextureUpdated(@NonNull SurfaceTexture st) {}
+    };
+
+    // ── the record row (F2, G3) ───────────────────────────────────────────────
+
+    private void onRecordTapped() {
+        Context c = requireContext();
+        if (mode == Mode.SCREEN) {
+            if (screen.live()) screen.stop(c);
+            else screen.start(c, consent);
+            return;
+        }
+        if (mode != Mode.CAMERA) return;
+        if (camera.live()) {
+            camera.stop(c);
+            return;
+        }
+        if (dualChosen()) {
+            JoyToast.makeText(c, R.string.capture_ui_dual_classic, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (getActivity() instanceof MainActivity && !((MainActivity) getActivity()).captureReady()) {
+            ((MainActivity) getActivity()).askForCapture(this::onRecordTapped);
+            return;
+        }
+        triggeredTake = when.chosen() != CaptureTrigger.ALWAYS;   // D2 applies when the take starts
+        previewAsked = false;
+        camera.start(c, previewOn() ? surface : null);
+        tick();
+    }
+
+    private void onPauseTapped() {
+        Context c = requireContext();
+        if (mode == Mode.SCREEN) {
+            if (screen.paused()) screen.resume(c);
+            else if (screen.live()) screen.pause(c);
+            return;
+        }
+        if (camera.paused()) camera.resume(c, previewOn() ? surface : null);
+        else if (camera.state == RecordingState.IN_PROGRESS) camera.pause(c);
+    }
+
+    private void takePhoto() {
+        Context c = requireContext();
+        if (camera.photoFromRecorder(c)) return;
+        try {
+            Intent i = new Intent(c, com.fadcam.PhotoCaptureActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            startActivity(i);
+        } catch (Exception e) {
+            JoyToast.error(c, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // ── the picture's touch (E3, G3) ─────────────────────────────────────────
+
+    @Override
+    public void onFocusAt(float x, float y, int width, int height) {
+        if (mode != Mode.CAMERA || !previewOn() || width <= 0 || height <= 0) return;
+        camera.focus(requireContext(), x / width, y / height);
+        focusRing.setX(picture.getPaddingLeft() + x - focusRing.getWidth() / 2f);
+        focusRing.setY(picture.getPaddingTop() + y - focusRing.getHeight() / 2f);
+        focusRing.animate().cancel();
+        focusRing.setAlpha(1f);
+        focusRing.setScaleX(1.25f);
+        focusRing.setScaleY(1.25f);
+        focusRing.animate().scaleX(1f).scaleY(1f).setDuration(180)
+                .withEndAction(() -> focusRing.animate().alpha(0f).setStartDelay(600).setDuration(250))
+                .start();
+    }
+
+    @Override
+    public void onPinch(float scale, boolean begin) {
+        if (mode != Mode.CAMERA || !previewOn()) return;
+        CameraType cam = prefs.getCameraSelection();
+        if (cam == null || cam.isDual()) return;
+        if (begin) zoomStart = prefs.getSpecificZoomRatio(cam);
+        camera.zoom(requireContext(), CaptureRule.zoom(zoomStart, scale, zoomRange[0], zoomRange[1]));
+    }
+
+    @Override
+    public void onSlide(float dy, int height, boolean begin) {
+        if (mode != Mode.CAMERA || !previewOn()) return;
+        if (begin) evStart = prefs.getSavedExposureCompensation();
+        int ev = CaptureRule.exposure(evStart, dy, height, evRange[0], evRange[1]);
+        if (ev != prefs.getSavedExposureCompensation()) camera.exposure(requireContext(), ev);
+    }
+
+    @Override
+    public void onDoubleTap() {
+        if (mode != Mode.CAMERA || !previewOn() || dualChosen()) return;
+        launchingFull = true;
+        try {
+            fullscreen.launch(new Intent(requireContext(), FullscreenPreviewActivity.class));
+        } catch (Exception e) {
+            launchingFull = false;
+        }
+    }
+
+    /** Back from full screen: take the picture back, as the classic screen does (IS_FULLSCREEN_TRANSITION). */
+    private void backFromFullscreen() {
+        launchingFull = false;
+        Context c = getContext();
+        if (c == null) return;
+        if (surface != null && surface.isValid()) {
+            camera.surface(c, surface, surfaceW, surfaceH, true);
+        } else {
+            returningFull = true;                       // the texture's next surface goes back with the flag
+        }
+        camera.query(c);
+        previewAsked = false;
+        main.postDelayed(previewAgain, 600L);
+    }
+
+    private void maybeHint() {
+        if (hintShownThisVisit || !previewOn()) return;
+        int shown = prefs.sharedPreferences.getInt(PREF_HINTS, 0);
+        if (!CaptureRule.showHint(shown)) return;
+        hintShownThisVisit = true;
+        prefs.sharedPreferences.edit().putInt(PREF_HINTS, shown + 1).apply();
+        hint.setVisibility(View.VISIBLE);
+        fullHint.setVisibility(View.VISIBLE);
+        main.removeCallbacks(hideHints);
+        main.postDelayed(hideHints, HINT_MS);
+    }
+
+    // ── lenses ─────────────────────────────────────────────────────────────
+
+    /** A lens picked on the row: save it and reopen the idle preview on it (between takes only), through {@link Lenses}. */
+    private void pickLens(@NonNull String id) {
+        Context c = getContext();
+        if (c == null || camera.live()) return;
+        java.util.List<LensRule.Lens> row = lensRow.lenses();
+        int at = LensRule.indexOf(row, id);
+        if (at < 0) return;
+        boolean restart = Lenses.switchTo(c, row.get(at), camera.previewOnly, false);
+        onCameraChanged();
+        if (restart) {
+            // The preview was stopped to let go of the old lens: start it again, as after a take. syncPreview
+            // also answers the recorder's "preview stopped"; these are the backstops past its minimum gap.
+            previewAsked = false;
+            main.removeCallbacks(previewAgain);
+            main.postDelayed(previewAgain, PREVIEW_AFTER_TAKE_MS);
+            main.postDelayed(previewAgain, PREVIEW_MIN_GAP_MS + PREVIEW_AFTER_TAKE_MS);
+        }
+        evRange = CaptureCamera.exposureRange(c);
+        zoomRange = CaptureCamera.zoomRange(c);
+        tick();
+    }
+
+    // ── the recorder answered ──────────────────────────────────────────────────
+
+    @Override
+    public void onCameraChanged() {
+        if (root == null) return;
+        boolean live = camera.live();
+        if (live && !wasLive && camera.state != RecordingState.STARTING && !triggeredTake) {
+            // Joined a take that started elsewhere (a shortcut, the notification): judge D2 by today's choice.
+            triggeredTake = when.chosen() != CaptureTrigger.ALWAYS;
+        }
+        if (camera.previewOnly || live) previewAsked = false;   // answered, or a take has the camera
+        if (wasLive && !live) {
+            triggeredTake = false;
+            previewAsked = false;
+            main.removeCallbacks(previewAgain);
+            main.postDelayed(previewAgain, PREVIEW_AFTER_TAKE_MS);   // let the recorder let go of the camera first
+        } else {
+            syncPreview();
+        }
+        wasLive = live;
+        tick();
+    }
+
+    // ── the clock (C2, D2, F2, I3) ────────────────────────────────────────────
+
+    private void tick() {
+        Context c = getContext();
+        if (c == null || root == null) return;
+        long now = SystemClock.elapsedRealtime();
+        if (camera.state == RecordingState.STARTING && now - camera.startAskedAt > START_CHECK_MS) {
+            camera.startAskedAt = now;
+            camera.query(c);
+        }
+        boolean scr = mode == Mode.SCREEN;
+        boolean live = scr ? screen.live() : camera.live();
+        boolean paused = scr ? screen.paused() : camera.paused();
+        long elapsed = scr
+                ? CaptureRule.elapsedMs(paused, now, screen.startedAt, screen.pauseStartedAt, screen.pausedTotal)
+                : CaptureRule.elapsedMs(paused, now, camera.startedAt, camera.pauseStartedAt, camera.pausedTotal);
+
+        // The three facts.
+        long bps;
+        String what;
+        if (scr) {
+            bps = prefs.getScreenRecordingBitrate();
+            what = getString(R.string.capture_ui_screen_short);
+        } else {
+            bps = (long) prefs.getCurrentBitrate() + prefs.getAudioBitrate();
+            what = cameraFact();
+        }
+        measureSpace(c);
+        long avail = availableBytes;
+        String left = avail < 0 ? "—" : getString(R.string.capture_ui_left,
+                CaptureRule.leftLabel(CaptureRule.secondsLeft(CaptureRule.bytesLeft(avail, elapsed, bps, live), bps)));
+        info.show(what, left, CaptureRule.elapsedLabel(elapsed), live);
+
+        // The record row.
+        record.setRecording(live);
+        record.setPaused(paused);
+        boolean cam = mode == Mode.CAMERA;
+        pause.setVisibility(live && mode != Mode.AUDIO ? View.VISIBLE : View.GONE);
+        pause.setText(paused ? "play_arrow" : "pause");
+        SheetKit.label(pause, getString(paused ? R.string.capture_ui_resume : R.string.capture_ui_pause));
+        flip.setVisibility(cam && !live ? View.VISIBLE : View.GONE);
+        // The lens row: camera mode with a choice of lenses; greyed during a take (no live lens change).
+        java.util.List<LensRule.Lens> lenses = lensRow.lenses();
+        boolean lensesShown = cam && LensRule.worthShowing(lenses) && !dualChosen();
+        lensRow.setVisibility(lensesShown ? View.VISIBLE : View.GONE);
+        if (lensesShown) {
+            lensRow.setEnabled(!live);
+            lensRow.setActive(LensRule.activeId(lenses, prefs.getCameraSelection() == CameraType.FRONT,
+                    prefs.getSelectedBackCameraId()));
+        }
+        boolean torchLit = camera.torchOn;
+        if (torchPainted == null || torchPainted != torchLit) {        // ON: solid cyan, the icon cut out
+            torchPainted = torchLit;
+            torch.setBackground(oval(torchLit ? Studio.ARMED : Studio.RAISED));
+            torch.setTextColor(ContextCompat.getColor(c, torchLit ? R.color.s_on_go : R.color.s_ink));
+            torch.setText(torchLit ? "flashlight_on" : "flashlight_off");
+        }
+
+        // D2 and I3.
+        when.setTake(camera.live(), CaptureRule.waiting(triggeredTake, camera.live(), camera.paused()));
+        boolean marks = live && mode != Mode.AUDIO;
+        recLine.setVisibility(marks ? View.VISIBLE : View.GONE);
+        timePill.setVisibility(marks ? View.VISIBLE : View.GONE);
+        if (marks) timePill.setText("● " + CaptureRule.clock(elapsed));
+    }
+
+    @NonNull
+    private String cameraFact() {
+        CameraType t = prefs.getCameraSelection();
+        String name = getString(t == null ? R.string.capture_ui_back_short
+                : t.isDual() ? R.string.capture_ui_dual_short
+                : t == CameraType.FRONT ? R.string.capture_ui_front_short : R.string.capture_ui_back_short);
+        Size res = prefs.getCameraResolution();
+        Integer fps = prefs.getVideoFrameRate();
+        String q = res != null ? CaptureRule.quality(res.getWidth(), res.getHeight()) : "";
+        return getString(R.string.capture_ui_camera_fact, name, q, fps != null ? fps : 30);
+    }
+
+    /** Free space from the shared cache; worked out off the main thread when the cache has gone stale. */
+    private void measureSpace(@NonNull Context c) {
+        StorageInfoCache.StorageInfo s = StorageInfoCache.getCachedStorageInfo();
+        if (s != null) {
+            availableBytes = s.availableBytes;
+            return;
+        }
+        if (measuring) return;
+        measuring = true;
+        final Context app = c.getApplicationContext();
+        try {
+            io.execute(() -> {
+                try {
+                    StorageInfoCache.StorageInfo fresh =
+                            StorageInfoCache.calculateAndCacheStorageInfo(app, SharedPreferencesManager.getInstance(app));
+                    if (fresh != null) availableBytes = fresh.availableBytes;
+                } catch (Exception ignored) {
+                } finally {
+                    measuring = false;
+                }
+            });
+        } catch (Exception e) {
+            measuring = false;
+        }
+    }
+
+    // ── small helpers ─────────────────────────────────────────────────────────
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    @NonNull
+    private static GradientDrawable round(int color, float radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(radius);
+        return g;
+    }
+
+    @NonNull
+    private static GradientDrawable oval(int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(color);
+        return g;
+    }
+}

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own video player (REB-REC, owner's picks 12-10). -->
+<resources>
+    <string name="player_start_over">从头开始</string>
+    <string name="player_play">播放</string>
+    <string name="player_pause">暂停</string>
+    <!-- %1$d: seconds -->
+    <string name="player_skip_back">后退 %1$d 秒</string>
+    <string name="player_skip_forward">快进 %1$d 秒</string>
+    <string name="player_joybot">Joybot：分享、编辑、倍速等</string>
+    <string name="player_seek_bar">视频进度：滑动来跳转</string>
+    <!-- %1$d: percent -->
+    <string name="player_volume">音量 %1$d%%</string>
+    <string name="player_brightness">亮度 %1$d%%</string>
+    <!-- %1$s: speed, e.g. "2" -->
+    <string name="player_speed_now">%1$s×</string>
+    <string name="player_speed_set">正在以 %1$s× 播放</string>
+    <string name="player_screen_off_on">息屏后继续播放</string>
+    <string name="player_screen_off_off">息屏后停止播放</string>
+    <string name="player_screen_off_needs_notifications">请允许 Joy Creator 发送通知，这样息屏后才能继续播放</string>
+    <!-- %1$d: minutes -->
+    <string name="player_sleep_set">%1$d 分钟后停止</string>
+    <string name="player_sleep_off">睡眠定时已关闭</string>
+    <string name="player_sleep_done">睡眠定时：已暂停</string>
+    <string name="player_frame_saved">帧已保存到“图片”</string>
+    <string name="player_frame_failed">无法保存这一帧</string>
+    <string name="player_frame_removed">帧已移除</string>
+    <string name="player_opened_studio">已在 Studio 中打开</string>
+    <string name="player_not_for_studio">这个视频无法在 Studio 中打开</string>
+    <string name="player_sharing">分享</string>
+    <string name="player_details">详情</string>
+    <string name="player_cannot_trash">这个视频无法从这里移到“最近删除”</string>
+    <string name="player_classic_title">经典播放器</string>
+    <string name="player_classic_sub">改用旧播放器打开视频</string>
+    <!-- %1$s: the video's name -->
+    <string name="player_trash_title">要把“%1$s”移到“最近删除”吗？</string>
+    <string name="player_trash_message">你可以从“最近删除”找回它。</string>
+    <string name="player_trash_asked">我已在播放器里询问：在那里回答“是”即可删除</string>
+</resources>

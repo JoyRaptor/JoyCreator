@@ -880,9 +880,12 @@ they want, a centipede; arms that can become feet with one toggle").
       diamonds are poses dropped on top of the take. The diamond line sits inline in the take card, between "Take 1" and its
       timer, vertically thin. Looks: the menu shelf (A); on the stage a collapsed version of that same shelf with a simple caret
       to twirl it open: one component, not a separate chip row. Building: tween-finish lane, 12-10.
-- [~] **Export card (AVA-s), owner decided 12-10:** keep the centred card. "What goes" items become visual chips: the top a
+- [x] **Export card (AVA-s), owner decided 12-10:** keep the centred card. "What goes" items become visual chips: the top a
       small picture of the actual character or stage, the bottom its name, lit cyan when included; they replace the plain tick
-      boxes. Building: tween-finish lane, 12-10.
+      boxes. LANDED 12-10 (176158b6a): `ExportGoes` (pure, 7 checks fail-first), `ExportChips`/`ExportPics`; emulator
+      `AvatarExportChipsTest` green, faults chips/deadtap fail; old scene export test green on the same build (one earlier
+      flake, run 48634930505). Shots: `tasks/screens/AVA-ijs_20261210/s-before-export-card.png`, `s-after-chips-*.png`.
+      Phone look owed.
 - [ ] Then the phone spec and the port. Engines to reuse are listed in `tools/avatarlab/README.md`.
 - [x] **Cameras per tracker** (the owner, 11-27: "it may be necessary to be able to switch to your phone's front camera ... you could
       have a person acting out the character while another person is doing the face ... assign different cameras on the phone to

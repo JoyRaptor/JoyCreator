@@ -11,7 +11,7 @@
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 
-STUDIO_SUITES="audiobuses adjust dialogkit align anchor audio-fx audio-fx2 audioid avatar-draw avatar-edit avatar-format avatar-marks avatar-psd avatar-solve avatar-take avatar-voice avatar-share avatar-lipcal avatar-blink avatar-lids avatar-tone avatar-walk avatar-depth avatar-stick avatar-behaviours avatar-stack avatar-reshape avatar-whole avatar-sheet avatar-cutout avatar-signalmap avatar-ledger avatar-jobs avatar-look avatar-stagefit avatar-puppetblur avatar-stagehint avatar-motion avatar-frost avatar-joytips avatar-icons avatar-cardorder avatar-panelhead avatar-pathtabs avatar-chipicons avatar-cardleads avatar-charcard avatar-limbs avatar-partops avatar-angles avatar-shapes avatar-round avatar-stream avatar-newavatar avatar-scene-leaving avatar-still voiceover-tap solid-colour avatar-studio avatar-autolips captionrich batchtrim batchfade bakepop beats caption
+STUDIO_SUITES="audiobuses frameclamp wipereveal adjust dialogkit align anchor audio-fx audio-fx2 audioid avatar-draw avatar-edit avatar-format avatar-marks avatar-psd avatar-solve avatar-take avatar-voice avatar-share avatar-lipcal avatar-blink avatar-lids avatar-tone avatar-walk avatar-depth avatar-stick avatar-behaviours avatar-stack avatar-reshape avatar-whole avatar-sheet avatar-cutout avatar-signalmap avatar-ledger avatar-jobs avatar-look avatar-stagefit avatar-puppetblur avatar-stagehint avatar-motion avatar-frost avatar-joytips avatar-icons avatar-cardorder avatar-panelhead avatar-pathtabs avatar-chipicons avatar-cardleads avatar-charcard avatar-limbs avatar-partops avatar-angles avatar-shapes avatar-round avatar-stream avatar-newavatar avatar-scene-leaving avatar-still voiceover-tap solid-colour avatar-studio avatar-autolips captionrich batchtrim batchfade bakepop beats caption
 clipwarp consolidate flipped-handles cutjumps textfxpreview ripplecheck rippleanswer spinetail overlapclock spritefx gaplesselig spritekfwrite pipvolume reversebake pingpong mastersound cutspan downmix duck envelope flextime flip frame-parity frame-time drawpacer fx footagetrail gestureangle pipaudiolanes
 key lane lanechain live-flow-gl mask matte mesh motion motionflow motioncard motionmodes motionrange objtime para pinbudget pip preview-parity puppet rebase resample
 rotation scalesnap sequence sidecars specj-suite stereo speck specq specr spect splitcopy sheetcopies sheet-library sprite spritelab-audit spritescrub spritesplit textstyle
@@ -37,6 +37,7 @@ STUDIO_SUITES="$STUDIO_SUITES chatkeep classic-mouth" # P070 ChatKeepTest; class
 STUDIO_SUITES="$STUDIO_SUITES bonetap" # ANI-a: a tap on a bone's shaft is claimed on the DOWN (PuppetBoneTapTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES avatar-joybot-reach" # BOT4-f: character, pose and head-turn words for Joybot's Avatar tools (JoybotReachTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES markdoc" # DOC-1a: Markdown engine parse, layout, scroll (own line)
+STUDIO_SUITES="$STUDIO_SUITES trashstore" # REB-TRASH: the rewritten Trash store against a Trash the old app wrote (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

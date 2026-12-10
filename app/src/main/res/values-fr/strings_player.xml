@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own video player (REB-REC, owner's picks 12-10). -->
+<resources>
+    <string name="player_start_over">Recommencer</string>
+    <string name="player_play">Lecture</string>
+    <string name="player_pause">Pause</string>
+    <!-- %1$d: seconds -->
+    <string name="player_skip_back">Reculer de %1$d secondes</string>
+    <string name="player_skip_forward">Avancer de %1$d secondes</string>
+    <string name="player_joybot">Joybot : partager, modifier, vitesse et plus</string>
+    <string name="player_seek_bar">Position dans la vidéo : glisse pour avancer</string>
+    <!-- %1$d: percent -->
+    <string name="player_volume">Volume %1$d %%</string>
+    <string name="player_brightness">Luminosité %1$d %%</string>
+    <!-- %1$s: speed, e.g. "2" -->
+    <string name="player_speed_now">%1$s×</string>
+    <string name="player_speed_set">Lecture à %1$s×</string>
+    <string name="player_screen_off_on">Continue de lire écran éteint</string>
+    <string name="player_screen_off_off">S\'arrête quand l\'écran s\'éteint</string>
+    <string name="player_screen_off_needs_notifications">Autorise les notifications pour Joy Creator pour continuer la lecture écran éteint</string>
+    <!-- %1$d: minutes -->
+    <string name="player_sleep_set">S\'arrête dans %1$d min</string>
+    <string name="player_sleep_off">Minuterie de veille désactivée</string>
+    <string name="player_sleep_done">Minuterie de veille : en pause</string>
+    <string name="player_frame_saved">Image enregistrée dans Images</string>
+    <string name="player_frame_failed">Impossible d\'enregistrer l\'image</string>
+    <string name="player_frame_removed">Image supprimée</string>
+    <string name="player_opened_studio">Ouvert dans Studio</string>
+    <string name="player_not_for_studio">Celle-ci ne peut pas s\'ouvrir dans Studio</string>
+    <string name="player_sharing">Partage</string>
+    <string name="player_details">Détails</string>
+    <string name="player_cannot_trash">Celle-ci ne peut pas aller dans Récemment supprimés d\'ici</string>
+    <string name="player_classic_title">Lecteur classique</string>
+    <string name="player_classic_sub">Ouvrir les vidéos dans l\'ancien lecteur</string>
+    <!-- %1$s: the video's name -->
+    <string name="player_trash_title">Déplacer « %1$s » dans Récemment supprimés ?</string>
+    <string name="player_trash_message">Tu pourras la récupérer depuis Récemment supprimés.</string>
+    <string name="player_trash_asked">J\'ai posé la question dans le lecteur : dis oui là-bas pour la supprimer</string>
+</resources>

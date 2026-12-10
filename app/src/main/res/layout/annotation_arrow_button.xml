@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/btnExpandCollapseContainer"
+    android:contentDescription="@string/annotation_hv_show_hide"
     android:layout_width="16dp"
     android:layout_height="48dp"
     android:background="@drawable/compact_arrow_bg_right"

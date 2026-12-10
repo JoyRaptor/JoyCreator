@@ -129,30 +129,12 @@ public class TransitionPreviewOverlayView extends View {
         return 1f;
     }
 
+    /** The export's wipe: the whole new frame squeezed into the band its shader reveals (WipeReveal, STU-5m). */
     private void drawWipe(@NonNull Canvas canvas, @NonNull Bitmap source, @NonNull RectF rect) {
-        RectF reveal = wipeRevealRect(rect, source.getWidth(), source.getHeight());
+        float[] band = WipeReveal.band(rect.left, rect.top, rect.right, rect.bottom, transition.getDirection(), progress);
+        RectF reveal = new RectF(band[0], band[1], band[2], band[3]);
         if (reveal.isEmpty()) return;
-        canvas.save();
-        canvas.clipRect(reveal);
-        canvas.drawBitmap(source, null, rect, bitmapPaint);
-        canvas.restore();
-    }
-
-    private RectF wipeRevealRect(@NonNull RectF rect, int srcW, int srcH) {
-        float w = rect.width();
-        float h = rect.height();
-        float p = progress;
-        switch (transition.getDirection()) {
-            case "left":
-                return new RectF(rect.left, rect.top, rect.left + w * p, rect.bottom);
-            case "right":
-                return new RectF(rect.right - w * p, rect.top, rect.right, rect.bottom);
-            case "up":
-                return new RectF(rect.left, rect.top, rect.right, rect.top + h * p);
-            case "down":
-            default:
-                return new RectF(rect.left, rect.bottom - h * p, rect.right, rect.bottom);
-        }
+        canvas.drawBitmap(source, null, reveal, bitmapPaint);
     }
 
     private void drawPush(@NonNull Canvas canvas, @NonNull Bitmap source, @NonNull RectF rect) {

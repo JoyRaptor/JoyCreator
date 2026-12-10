@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AVA-s (owner 12-10): a scene's Export, the What goes chips (a picture over a name, cyan when it goes in) -->
+    <string name="avatar_xc_leave_hover">Leave %1$s out</string>
+    <string name="avatar_xc_put_hover">Put %1$s in</string>
+    <string name="avatar_xc_set_leave_hover">Leave the set out: the backdrop, the objects and the foreground</string>
+    <string name="avatar_xc_set_put_hover">Put the set in: the backdrop, the objects and the foreground</string>
+    <string name="avatar_xc_set_note">The set is the backdrop, the objects and the foreground. Tap a picture to leave it out; grey ones stay out.</string>
+</resources>

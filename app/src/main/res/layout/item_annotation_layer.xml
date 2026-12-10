@@ -12,7 +12,7 @@
             <TextView android:id="@+id/txtLayerInfo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lx_item_annotation_layer_5_paths" android:textSize="12sp" android:textColor="@color/s_ink_faint" android:layout_marginTop="2dp" />
         </LinearLayout>
 
-        <TextView android:id="@+id/btnDeleteLayer" android:layout_width="32dp" android:layout_height="32dp" android:gravity="center" android:text="delete" android:textSize="20sp" android:textColor="#FF5252" android:fontFamily="@font/materialicons" android:background="@drawable/floating_button_item_bg" android:clickable="true" android:focusable="true" android:layout_marginStart="8dp" />
+        <TextView android:id="@+id/btnDeleteLayer" android:contentDescription="@string/studio_hover_viz_delete_layer" android:layout_width="32dp" android:layout_height="32dp" android:gravity="center" android:text="delete" android:textSize="20sp" android:textColor="#FF5252" android:fontFamily="@font/materialicons" android:background="@drawable/floating_button_item_bg" android:clickable="true" android:focusable="true" android:layout_marginStart="8dp" />
     </LinearLayout>
 
     <!-- Controls row -->

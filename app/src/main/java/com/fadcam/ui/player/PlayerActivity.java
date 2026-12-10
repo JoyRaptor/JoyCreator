@@ -96,6 +96,17 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
             }
             tick();
         }
+
+        @Override public void onPlayerError(@NonNull androidx.media3.common.PlaybackException error) {
+            // A file that will not play: say so and keep the controls, never a silent black screen with "Pause".
+            play.setText("play_arrow");
+            play.setContentDescription(getString(R.string.player_play));
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            main.removeCallbacks(hideReadout);
+            readout.setText(R.string.player_cannot_play);
+            fade(readout, true);
+            showControls(false);
+        }
     };
 
     private final Runnable ticker = new Runnable() {

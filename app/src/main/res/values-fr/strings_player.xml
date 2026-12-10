@@ -36,4 +36,5 @@
     <string name="player_trash_title">Déplacer « %1$s » dans Récemment supprimés ?</string>
     <string name="player_trash_message">Tu pourras la récupérer depuis Récemment supprimés.</string>
     <string name="player_trash_asked">J\'ai posé la question dans le lecteur : dis oui là-bas pour la supprimer</string>
+    <string name="player_cannot_play">Cette vidéo ne peut pas être lue</string>
 </resources>

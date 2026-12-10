@@ -18,11 +18,26 @@ NAME="FadCam_20261210_120000.mp4"
 adb shell mkdir -p "$REC"
 adb shell screenrecord --time-limit 60 /sdcard/rebrec_take.mp4 >/dev/null 2>&1
 adb shell cp /sdcard/rebrec_take.mp4 "$REC/$NAME"
+# Files made by the shell belong to the shell: hand this one to the app (a file it cannot read failed run 48517290458).
+APPUID=$(adb shell pm list packages -U "$PKG" | grep -o 'uid:[0-9]*' | head -1 | cut -d: -f2)
+[ -n "$APPUID" ] && adb shell su 0 chown "$APPUID:$APPUID" "$REC/$NAME"
+adb shell su 0 chmod 666 "$REC/$NAME"
+adb shell ls -l "$REC/$NAME"
 URI="file://$REC/$NAME"
 open_player() {
     adb shell su 0 am start -W -n "$PKG/com.fadcam.ui.player.PlayerActivity" -d "$URI" \
         --es item_display_name "$NAME" >/dev/null 2>&1
-    settle 4
+    settle "${1:-4}"
+}
+# Joybot's buttons sit in one sideways row: slide it until a label shows (at most four slides).
+reveal() {
+    local i y
+    for i in 1 2 3 4; do
+        [ "$(count "reveal_$i" "=$1" 2>/dev/null)" != "0" ] && return 0
+        y=$(python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -m1 "^Share |" | grep -o '([0-9]*, [0-9]*, [0-9]*, [0-9]*)' | tr -d '(),' | awk '{print int(($2+$4)/2)}')
+        swipe $((WD * 85 / 100)) "${y:-$((HT * 88 / 100))}" $((WD * 15 / 100)) "${y:-$((HT * 88 / 100))}" 400; settle 1
+    done
+    return 1
 }
 key 3; settle 2
 open_player
@@ -63,7 +78,7 @@ case "$(front)" in
 esac
 dump player_chat >/dev/null
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40
-ok=1; for b in "Share" "Edit in Studio" "Save this frame" "Details" "Delete"; do has player_chat "=$b" || { ok=0; echo "missing button: $b"; }; done
+ok=1; for b in "Share" "Edit in Studio" "Save this frame" "Details"; do has player_chat "=$b" || { ok=0; echo "missing button: $b"; }; done
 if [ $ok = 1 ]; then say "PASS Joybot's chat carries the player's buttons (Share, Edit in Studio, Save this frame, Details, Delete)"; else say "FAIL some player buttons missing in Joybot's chat (player_chat.png)"; fi
 
 tap_text "=Save this frame" >/dev/null; settle 5
@@ -72,6 +87,7 @@ if has player_frame "Frame saved"; then say "PASS Save this frame saved a pictur
 adb shell "ls /sdcard/Pictures/'Joy Creator'/ 2>/dev/null" | tail -3
 
 # Delete asks on the player; cancel it (the agent's own test file stays, removed at the end).
+reveal "Delete" && say "PASS Joybot's button row reaches Delete" || say "FAIL no Delete in Joybot's button row"
 tap_text "=Delete" >/dev/null; settle 5
 shot player_delete
 if has player_delete "Recently deleted?"; then say "PASS Delete asks first, on the player"; else say "FAIL Delete did not ask (player_delete.png; front $(front))"; fi
@@ -83,8 +99,7 @@ case "$(front)" in *ChatAssistantActivity*) key 4; settle 2 ;; esac
 settle 4
 key 4; settle 3
 case "$(front)" in *ui.player.PlayerActivity*) say "FAIL Back did not close the player" ;; *) say "PASS Back closes the player" ;; esac
-open_player
-settle 1
+open_player 1
 shot player_resume
 if has player_resume "Start over"; then say "PASS reopening carries on, with Start over"; else say "FAIL no Start over on reopening (player_resume.png)"; fi
 

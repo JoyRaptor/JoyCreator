@@ -36,4 +36,5 @@
     <string name="player_trash_title">要把“%1$s”移到“最近删除”吗？</string>
     <string name="player_trash_message">你可以从“最近删除”找回它。</string>
     <string name="player_trash_asked">我已在播放器里询问：在那里回答“是”即可删除</string>
+    <string name="player_cannot_play">此视频无法播放</string>
 </resources>

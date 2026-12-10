@@ -36,4 +36,5 @@
     <string name="player_trash_title">Переместить «%1$s» в «Недавно удалённые»?</string>
     <string name="player_trash_message">Ты сможешь вернуть его из «Недавно удалённые».</string>
     <string name="player_trash_asked">Я спросил в плеере: ответь там «да», чтобы удалить</string>
+    <string name="player_cannot_play">Это видео не воспроизводится</string>
 </resources>

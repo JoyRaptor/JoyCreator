@@ -4432,7 +4432,15 @@ public class ExportManager {
         int projectSampleRate = resolveProjectSampleRate(timeline);
 
         List<EditedMediaItem> items = new ArrayList<>();
-        long timelineCursorMs = 0;
+        // SPEC_C_SINGLE_FRAME, STU-5l (12-10): a clamp pass emits only [lead filler] + [covering item], and
+        // the filler gives the covering item's frames their FULL-export presentation times. Every item
+        // before it is skipped without advancing the cursor, so the cursor must START at the filler's length:
+        // it is the covering item's composition start, which its effects are built with (the transition
+        // shader's progress = (pts - start) / duration, clip-local clocks for opacity, spine and captions).
+        // It started at 0, so a one-frame export inside a shader transition read progress 1 (no Defocus blur,
+        // the blend already over) wherever the blend did not open the project.
+        long timelineCursorMs = frameDirective != null && frameDirective.isClampPass()
+                ? Math.max(0L, frameDirective.leadFillerMs) : 0L;
         // STU-B3: struck words and cut silences, on the editor clock. A single-frame export
         // shows one editor moment, so it builds the uncut timeline (its frame directive maps
         // editor time itself); every real export jumps.

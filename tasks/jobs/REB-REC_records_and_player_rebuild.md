@@ -110,3 +110,8 @@ under `app/src/main/java/com/fadcam/`. C = classic (Records + its adapter + play
 - `ui/RecordsFragment.java`, `ui/VideoPlayerActivity.java`, `ui/library/*`, `data/FastFileScanner.java`.
 - The player also serves the fMP4 seek path (see memory: upstream FadCam already built the fMP4 seek subsystem):
   keep seeking in fragmented files working.
+
+## 12-09 built from the parity list
+- Sort: the Library's sort button now cycles newest, oldest, largest (projects and drawings, which have no size, after every sized file), name; labels in all 13 languages (`LibraryFilter.nextSort`; library tests 14/14). Tab S8 check queued (`43-free1ui1-library-sort-selectall`).
+- Select all: choose mode's bar has a Select all icon that chooses every card the list shows now (kind chip, search and Shared filter applied); reuses the Trash's translated "Select all".
+- Still to build, in order: own player (keeps fMP4 seek), duration / watch progress / NEW on recording cards, open with another player, batch convert and merge, fix a broken video. Rename for recordings stays out on purpose.

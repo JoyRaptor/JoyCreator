@@ -18,8 +18,11 @@ import kotlin.math.max
  * untouched.
  *
  * Bounded: the last [HISTORY] source points are remembered, at most [ConnectSpec.maxLinks] links
- * leave one point, and at most [DABS_PER_LINK] dabs per allowed link are spent on one point, so a wide
- * brush cannot explode the dab count. Not thread-safe, like the placer.
+ * leave one point, and all of them together spend at most [DABS_PER_SOURCE] dabs, whatever the brush's
+ * size or reach: a thread's dabs touch rather than overlap (a step of [STEP_OF_DIAMETER] link widths)
+ * and a long thread spreads its dabs out instead. The Note 9 (queue 116) took frames of 250 ms to 3.3 s
+ * on a dense scribble when every link could spend 64 dabs at the brush's own 6 % spacing.
+ * Not thread-safe, like the placer.
  */
 class DabLinker(spec: ConnectSpec, seed: Long) {
     private val rng = SplitMix(seed xor SALT)
@@ -41,8 +44,8 @@ class DabLinker(spec: ConnectSpec, seed: Long) {
 
     /**
      * After [main], placed at [distancePx] along the stroke: when it is far enough from the last source
-     * point, emit its links (right after it) and remember it. [spacing] and [minSpacingPx] are the
-     * placer's, so links are spaced like the brush's own dabs.
+     * point, emit its links (right after it) and remember it. [minSpacingPx] is the placer's floor;
+     * [spacing] (the brush's own) is not used: a thread steps [STEP_OF_DIAMETER] link widths, cheap at any spacing.
      */
     fun after(main: Dab, distancePx: Float, spacing: Float, minSpacingPx: Float, emit: (Dab) -> Unit) {
         if (hasSource && distancePx - lastSource < everyPx) return
@@ -58,10 +61,10 @@ class DabLinker(spec: ConnectSpec, seed: Long) {
         val reachPx = reach * 2f * main.radius
         if (!(reachPx > 0f) || !reachPx.isFinite() || maxLinks == 0 || density <= 0f || count == 0) return
         val radius = max(MIN_LINK_RADIUS_PX, main.radius * width)
-        val wanted = 2f * radius * spacing
+        val wanted = 2f * radius * STEP_OF_DIAMETER
         val floor = max(minSpacingPx, MIN_STEP_PX)
         val step = if (wanted.isFinite()) max(wanted, floor) else floor
-        var budget = maxLinks * DABS_PER_LINK
+        var budget = DABS_PER_SOURCE
         var links = 0
         // Oldest first: a stroke that comes back over itself links to the pass it crossed.
         for (i in 0 until count) {
@@ -80,11 +83,11 @@ class DabLinker(spec: ConnectSpec, seed: Long) {
             val end = d * (1f - inset)
             var t = d * inset
             // A link is drawn whole or not at all: a long one spreads its dabs out to fit
-            // DABS_PER_LINK, and one that no longer fits the source's budget is left out, so the
+            // what is left of the budget, and one that no longer fits is left out, so the
             // budget can never cut a thread off half way.
-            val linkStep = max(step, (end - t) / (DABS_PER_LINK - 1))
+            val linkStep = max(step, (end - t) / (DABS_PER_SOURCE - 1))
             val dabs = ((end - t) / linkStep).toInt() + 1
-            if (dabs > budget) return
+            if (dabs > budget) continue
             while (t <= end && budget > 0) {
                 emit(main.copy(x = main.x + ux * t, y = main.y + uy * t, radius = radius, flow = linkFlow,
                     travelX = ux, travelY = uy, travelKnown = true))
@@ -101,10 +104,12 @@ class DabLinker(spec: ConnectSpec, seed: Long) {
     companion object {
         /** Source points remembered per stroke. */
         const val HISTORY = 512
-        /** Link dabs allowed per allowed link, spent per source point (so maxLinks × this in all). */
-        const val DABS_PER_LINK = 64
+        /** Link dabs one source point may spend on all its links together, whatever the brush's size. */
+        const val DABS_PER_SOURCE = 32
+        /** Step between a thread's dabs, in link widths: they touch, so the thread reads as a line. */
+        const val STEP_OF_DIAMETER = 0.6f
         /** Thinnest link dab, px radius. */
-        const val MIN_LINK_RADIUS_PX = 0.5f
+        const val MIN_LINK_RADIUS_PX = 0.75f
         /** Closest earlier point that gets a link, px: anything nearer is under the main dab. */
         const val MIN_LINK_PX = 1f
         /** Chord over path length above which a link is a retrace of a straight run. */

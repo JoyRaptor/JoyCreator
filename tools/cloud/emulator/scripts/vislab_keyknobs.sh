@@ -32,6 +32,7 @@ fi
 shot vis_held; list vis_held
 ok=0
 for n in "=Style" "Style"; do if tap_text "$n" >/dev/null 2>&1; then ok=1; break; fi; done
+dump style_check; has "This look" && ok=1   # the drawer may open on Style already
 settle 3
 result "the visualiser's Style tab" $ok
 shot style_tab; list style_tab 90

@@ -12,7 +12,10 @@ data class DocRun(val x: Float, val width: Float, val text: String, val font: Do
 }
 
 /** A line of the laid-out document. [y] is its top; [baseline] is absolute. */
-data class DocLine(val y: Float, val height: Float, val baseline: Float, val runs: List<DocRun>)
+data class DocLine(val y: Float, val height: Float, val baseline: Float, val runs: List<DocRun>, val heading: Int = 0) {
+    /** The line's words (markers included), e.g. the text a heading look is drawn from. */
+    val text: String get() = runs.joinToString("") { it.text }
+}
 
 /** Something drawn under the text: code and quote backgrounds, rules, table lines, task boxes. */
 data class DocShape(val kind: Kind, val left: Float, val top: Float, val right: Float, val bottom: Float, val colour: Int) {
@@ -82,7 +85,9 @@ class DocLayout private constructor(
                 is MdBlock.Heading -> {
                     val f = st.headingFont(b.level)
                     heads.add(DocAnchor(b.level, MdDoc.plain(b.inlines).trim(), y))
+                    val from = lines.size
                     flow(atoms(b.inlines, f, textColour ?: st.heading, 0), left, right, MdBlock.Align.LEFT)
+                    for (i in from until lines.size) lines[i] = lines[i].copy(heading = b.level)   // E2: a heading look replaces these
                 }
                 is MdBlock.Paragraph -> flow(atoms(b.inlines, st.body(), textColour ?: st.text, 0), left, right, MdBlock.Align.LEFT)
                 is MdBlock.Quote -> {

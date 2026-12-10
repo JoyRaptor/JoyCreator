@@ -21,11 +21,12 @@ import java.util.Arrays;
 
 /**
  * DOC-1 A1 device proof, no screen needed:
- * <pre>adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe [--ei w 1080] [--ei h 1920]</pre>
+ * <pre>adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe [--ei w 1080] [--ei h 1920] [--ez looks true [-e look asset:...]]</pre>
  * Lays out a sample document (headings, lists, tasks, code, a table) at the width, then: the same window drawn twice
  * must give identical pixels; scrolling 3 screens a few px a frame must paint only the strips it enters (no relayout);
  * and the draw time per frame (median, 95th). Logs {@code PROBE doc ...} lines under DocDrawProbe and saves the first
- * window as files/doc/probe.png.
+ * window as files/doc/probe.png. With {@code looks}: E2, the h1/h2 headings wear a TextLab look (the first built-in,
+ * or {@code look}): the time to draw every heading picture, then the same checks again (files/doc/probe-looks.png).
  */
 public final class DocDrawProbe extends BroadcastReceiver {
     private static final String TAG = "DocDrawProbe";
@@ -34,10 +35,12 @@ public final class DocDrawProbe extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         final Context app = context.getApplicationContext();
         final int w = intent.getIntExtra("w", 1080), h = intent.getIntExtra("h", 1920);
+        final boolean looks = intent.getBooleanExtra("looks", false);
+        final String lookKey = intent.getStringExtra("look");
         final PendingResult done = goAsync();
         new Thread(() -> {
             try {
-                run(app, w, h);
+                run(app, w, h, looks ? headingLooks(app, lookKey) : null);
             } catch (Throwable t) {
                 FLog.e(TAG, "PROBE doc failed", t);
             } finally {
@@ -58,7 +61,21 @@ public final class DocDrawProbe extends BroadcastReceiver {
         return sb.toString();
     }
 
-    private static void run(Context app, int w, int h) throws Exception {
+    /** h1 and h2 wear one look: [key] or the first built-in one. */
+    private static cc.joycreator.textlab.DocHeadingLooks headingLooks(Context app, String key) throws Exception {
+        cc.joycreator.textlab.TitleLook look = null;
+        for (cc.joycreator.textlab.TextLookShelf.Item it : cc.joycreator.textlab.TextLookShelf.builtIn(app)) {
+            if (key == null || key.equals(it.key)) { look = cc.joycreator.textlab.TitleLook.of(it.key, it.name, it.look.toString()); break; }
+        }
+        if (look == null) throw new IllegalStateException("no look " + key);
+        FLog.i(TAG, "PROBE doc look=" + look.name);
+        java.util.Map<Integer, cc.joycreator.textlab.TitleLook> by = new java.util.HashMap<>();
+        by.put(1, look);
+        by.put(2, look);
+        return new cc.joycreator.textlab.DocHeadingLooks(app, by, null);
+    }
+
+    private static void run(Context app, int w, int h, cc.joycreator.textlab.DocHeadingLooks looks) throws Exception {
         long t0 = SystemClock.elapsedRealtimeNanos();
         MdDoc doc = MarkDoc.parse(sample());
         long t1 = SystemClock.elapsedRealtimeNanos();
@@ -69,20 +86,29 @@ public final class DocDrawProbe extends BroadcastReceiver {
         FLog.i(TAG, String.format(java.util.Locale.ROOT, "PROBE doc parse=%.1fms layout=%.1fms height=%.0f lines=%d (%.1f screens)",
                 (t1 - t0) / 1e6, (t2 - t1) / 1e6, lay.getHeight(), lay.getLines().size(), lay.getHeight() / h));
 
+        if (looks != null) {
+            long p0 = SystemClock.elapsedRealtimeNanos();
+            looks.prepare(lay);
+            int heads = 0;
+            for (cc.joycreator.joybrush.core.markdoc.DocLine line : lay.getLines()) if (line.getHeading() > 0 && line.getHeading() <= 2) heads++;
+            FLog.i(TAG, String.format(java.util.Locale.ROOT, "PROBE doc looks prepared=%.0fms headingLines=%d", (SystemClock.elapsedRealtimeNanos() - p0) / 1e6, heads));
+        }
         DocDrawer d = new DocDrawer(DocDrawer.DEFAULT_STRIP_PX, m);
         d.setDocument(lay, st);
+        d.setHeadingPictures(looks);
         Bitmap a = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888), b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         float s0 = Math.min(700f, new DocScroll(lay, h).getMaxScroll());
         d.draw(new Canvas(a), s0, h);
         d.release();
         d.setDocument(lay, st);
+        d.setHeadingPictures(looks);
         d.draw(new Canvas(b), s0, h);
         boolean same = a.sameAs(b);
         // and the cache-free painting (export path) gives the same window
         Bitmap c = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cc = new Canvas(c);
         cc.translate(0, -s0);
-        DocDrawer.paintRange(cc, lay, st, m, s0, s0 + h);
+        DocDrawer.paintRange(cc, lay, st, m, looks, s0, s0 + h);
         int diff = 0;
         int[] pa = new int[w], pc = new int[w];
         for (int y = 0; y < h; y++) {
@@ -94,13 +120,14 @@ public final class DocDrawProbe extends BroadcastReceiver {
         File dir = new File(app.getFilesDir(), "doc");
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
-        try (FileOutputStream os = new FileOutputStream(new File(dir, "probe.png"))) { a.compress(Bitmap.CompressFormat.PNG, 100, os); }
+        try (FileOutputStream os = new FileOutputStream(new File(dir, looks != null ? "probe-looks.png" : "probe.png"))) { a.compress(Bitmap.CompressFormat.PNG, 100, os); }
 
         // scroll 3 screens at 12 px a frame: time each draw, count strips painted
         DocScroll sc = new DocScroll(lay, h);
         float end = Math.min(sc.getMaxScroll(), 3f * h);
         d.release();
         d.setDocument(lay, st);
+        d.setHeadingPictures(looks);
         Canvas screen = new Canvas(a);
         d.draw(screen, 0, h);   // the first window (strips painted on entry are part of scrolling's cost below)
         int frames = (int) (end / 12f);
@@ -117,5 +144,6 @@ public final class DocDrawProbe extends BroadcastReceiver {
                 frames, sorted[sorted.length / 2], sorted[(int) (sorted.length * 0.95)], sorted[sorted.length - 1], d.stripsPainted(), expected));
         d.release();
         a.recycle(); b.recycle(); c.recycle();
+        if (looks != null) looks.release();
     }
 }

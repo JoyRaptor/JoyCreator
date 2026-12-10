@@ -29,8 +29,31 @@ import java.util.Map;
  * painted once per strip.
  *
  * <p>{@link #paintRange} is the same painting without the cache (an export frame, a still): parity by construction.</p>
+ *
+ * <p>DOC-1 E2: a heading can wear a look (a TextLab title look) through {@link HeadingPictures}: the picture is baked
+ * into the strip in place of the heading's text, so a looked heading costs nothing per frame either.</p>
  */
 public final class DocDrawer {
+
+    /** A ready picture of a heading line: see-through, drawn at {@link #em} px to the em. */
+    public static final class Picture {
+        @NonNull public final Bitmap bitmap;
+        public final float em;
+
+        public Picture(@NonNull Bitmap bitmap, float em) {
+            this.bitmap = bitmap;
+            this.em = em;
+        }
+    }
+
+    /**
+     * Pictures for headings that wear a look. Called while a strip is painted (the drawing thread): return a picture
+     * already made, or null to draw the plain heading now (fetch it elsewhere, then {@link #invalidate} the drawer).
+     */
+    public interface HeadingPictures {
+        @Nullable
+        Picture picture(int level, @NonNull String text, float sizePx);
+    }
 
     public static final int DEFAULT_STRIP_PX = 512;
 
@@ -41,6 +64,7 @@ public final class DocDrawer {
     @Nullable private DocStrips strips;
     private final Map<Integer, Bitmap> cache = new HashMap<>();
     private final Paint blit = new Paint(Paint.FILTER_BITMAP_FLAG);
+    @Nullable private HeadingPictures pictures;
     private int painted;
 
     /** [measurer] must be the one the layout was built with (its Paints draw the text). */
@@ -55,6 +79,18 @@ public final class DocDrawer {
         this.layout = layout;
         this.style = style;
         this.strips = new DocStrips(stripPx, layout.getHeight());
+    }
+
+    /** Heading looks on or off (null): the strips are painted again. */
+    public void setHeadingPictures(@Nullable HeadingPictures pictures) {
+        this.pictures = pictures;
+        invalidate();
+    }
+
+    /** Paint every strip again as it comes into view (a heading picture arrived). The drawing thread only. */
+    public void invalidate() {
+        for (Bitmap b : cache.values()) b.recycle();
+        cache.clear();
     }
 
     /** Draw the window whose top is document y [scroll] and [viewportPx] tall, at the canvas's (0, 0). */
@@ -95,7 +131,7 @@ public final class DocDrawer {
         Canvas c = new Canvas(b);
         float top = strips.top(i);
         c.translate(0, -top);
-        paintRange(c, lay, style, measurer, top, top + stripPx);
+        paintRange(c, lay, style, measurer, pictures, top, top + stripPx);
         cache.put(i, b);
         painted++;
         return b;
@@ -110,6 +146,13 @@ public final class DocDrawer {
      */
     public static void paintRange(@NonNull Canvas c, @NonNull DocLayout lay, @NonNull DocStyle st,
                                   @NonNull AndroidTextMeasurer m, float top, float bottom) {
+        paintRange(c, lay, st, m, null, top, bottom);
+    }
+
+    /** As above, with heading looks: a heading line that has a picture draws it instead of its text. */
+    public static void paintRange(@NonNull Canvas c, @NonNull DocLayout lay, @NonNull DocStyle st,
+                                  @NonNull AndroidTextMeasurer m, @Nullable HeadingPictures pics,
+                                  float top, float bottom) {
         Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);   // per call: a strip or an export frame, not per letter
         RectF r = new RectF();
         fill.setStyle(Paint.Style.FILL);
@@ -138,7 +181,15 @@ public final class DocDrawer {
             }
         }
         fill.setStyle(Paint.Style.FILL);
-        for (DocLine line : lay.linesIn(top, bottom)) {
+        // a look's glow may reach past its line: take heading lines a little beyond the range so a strip seam
+        // never cuts one (each strip clips to itself; both sides draw the same picture)
+        float reach = pics != null ? em * 3f : 0f;
+        Paint pic = pics != null ? new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG) : null;
+        for (DocLine line : lay.linesIn(top - reach, bottom + reach)) {
+            if (pics != null && line.getHeading() > 0 && !line.getRuns().isEmpty()) {
+                if (drawPicture(c, lay, st, pics, line, pic, r)) continue;
+            }
+            if (line.getY() >= bottom || line.getY() + line.getHeight() <= top) continue;
             float base = line.getBaseline();
             for (DocRun run : line.getRuns()) {
                 Paint p = m.paint(run.getFont());
@@ -156,6 +207,24 @@ public final class DocDrawer {
                 c.drawText(run.getText(), run.getX(), base, p);
             }
         }
+    }
+
+    /** Draw a heading line's look picture: its em matched to the heading's size, centred on the line, kept on the page. */
+    private static boolean drawPicture(@NonNull Canvas c, @NonNull DocLayout lay, @NonNull DocStyle st,
+                                       @NonNull HeadingPictures pics, @NonNull DocLine line, @NonNull Paint paint,
+                                       @NonNull RectF r) {
+        DocRun first = line.getRuns().get(0);
+        float size = first.getFont().getSizePx();
+        Picture p = pics.picture(line.getHeading(), line.getText().trim(), size);
+        if (p == null || p.bitmap.isRecycled() || p.em <= 0f) return false;
+        float k = size / p.em;
+        float w = p.bitmap.getWidth() * k, h = p.bitmap.getHeight() * k;
+        float room = lay.getWidth() - st.getMarginX() - first.getX();
+        if (w > room && room > 0f) { float f = room / w; w *= f; h *= f; }
+        float cy = line.getY() + line.getHeight() / 2f;
+        r.set(first.getX(), cy - h / 2f, first.getX() + w, cy + h / 2f);
+        c.drawBitmap(p.bitmap, null, r, paint);
+        return true;
     }
 
     private static void tick(@NonNull Canvas c, @NonNull RectF box, int colour, float em) {

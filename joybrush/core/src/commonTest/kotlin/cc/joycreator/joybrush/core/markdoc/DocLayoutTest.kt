@@ -52,6 +52,9 @@ object DocLayoutTest {
         val md = "# Top\n\n" + (1..30).joinToString("\n\n") { "Paragraph $it with words." } + "\n\n## Middle\n\n" + (1..30).joinToString("\n\n") { "More $it." } + "\n\n## End\n\nlast"
         l = lay(md, 400f)
         check("three heading anchors in order", l.headings.map { it.text } == listOf("Top", "Middle", "End") && l.headings.zipWithNext().all { (a, b) -> a.y < b.y }, l.headings)
+        check("heading lines carry their level, body lines 0", l.lines[0].heading == 1 && l.lines[0].text == "Top" && l.lines[1].heading == 0
+                && l.lines.single { it.text == "Middle" }.heading == 2, l.lines.take(2))
+        check("a wrapped heading marks every line", lay("# " + "word ".repeat(12), 220f).lines.let { ls -> ls.size > 1 && ls.all { it.heading == 1 } })
         check("h1 is bigger than body", l.lines[0].height > 16f * 1.35f * 1.9f, l.lines[0].height)
         val sc = DocScroll(l, 300f)
         val y1 = sc.nextHeading(0f)

@@ -3122,7 +3122,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             onGl { mediaCanvas.addErase(dabs) }
             return
         }
-        if (!glBegan) beginStrokeNow()
+        // A dual or picture tip's mask rides on its dabs and the stroke binds it at its start (P029: Unibrush Dry under
+        // symmetry was refused on the Note 9, "Dual stamps need the matching prepared frozen mask"). Other brushes begin as before.
+        if (!glBegan) beginStrokeNow(dabs.firstOrNull()?.takeIf { it.dual != null || it.sampled != null })
         boardStrokeWork { engine.addDabs(dabs) }
     }
 

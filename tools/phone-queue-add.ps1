@@ -70,6 +70,15 @@ foreach ($a in $Apk) {
     New-Item -ItemType Directory -Force $dir | Out-Null
     $copy = Join-Path $dir (Split-Path $full -Leaf)
     Copy-Item -LiteralPath $full -Destination $copy -Force
+    # D: corrupted files (12-10): the copy must hash the same as the source, and a .apk must open as a zip with its manifest.
+    $h1 = (Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash.ToLower(); $h2 = (Get-FileHash -LiteralPath $copy -Algorithm SHA256).Hash.ToLower()
+    if ($h1 -ne $h2) { Remove-Item -LiteralPath $copy -Force; Write-Host "QUEUE REFUSED, nothing was queued: the copy of $full does not match the original (bad disk?)" -ForegroundColor Red; exit 1 }
+    if ($copy -match '\.apk$') {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        try { $zz = [System.IO.Compression.ZipFile]::OpenRead($copy); $okMan = [bool]($zz.Entries | Where-Object { $_.FullName -eq 'AndroidManifest.xml' }); $zz.Dispose() } catch { $okMan = $false }
+        if (-not $okMan) { Remove-Item -LiteralPath $copy -Force; Write-Host "QUEUE REFUSED, nothing was queued: $full is not a valid APK (corrupt download?)" -ForegroundColor Red; exit 1 }
+    }
+    $h1 | Out-File -LiteralPath "$copy.sha256" -Encoding ascii   # the runner checks this again right before the entry installs it
     $out = $out.Replace($full, $copy)
     Write-Host "copied $([math]::Round((Get-Item $copy).Length / 1MB, 1)) MB to $copy"
 }

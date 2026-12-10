@@ -433,6 +433,7 @@
                     <!-- Selection mode toggle (long-press hint) -->
                     <TextView
                         android:id="@+id/btn_select_mode"
+                        android:contentDescription="@string/faditor_hv_select_mode"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/materialicons"
@@ -477,6 +478,7 @@
                     <!-- Delete selected -->
                     <TextView
                         android:id="@+id/btn_delete_selected"
+                        android:contentDescription="@string/faditor_hv_delete_selected"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/materialicons"
@@ -488,6 +490,7 @@
                     <!-- Cancel selection -->
                     <TextView
                         android:id="@+id/btn_cancel_selection"
+                        android:contentDescription="@string/faditor_hv_cancel_selection"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/materialicons"

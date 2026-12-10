@@ -1379,7 +1379,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             // A PICTURE REQUEST with a picture attached ("make this sketch a finished cover"): the
             // picture is the reference for the new one, not something to describe.
             String subject = ModelCatalog.talkingToPictures(this) ? text : pictureSubject(text);
-            if (subject != null && projectId != null && JoybotPictures.canGenerate(this)) {
+            if (subject != null && (projectId != null || drawingHere()) && JoybotPictures.canGenerate(this)) {
                 pictureReference = image;
                 if (ModelCatalog.talkingToPictures(this)) makePicture(text); else startPictureFlow(subject);
                 return;
@@ -1848,7 +1848,8 @@ public final class ChatPane extends android.content.ContextWrapper {
      */
     private void refreshIdeas(boolean speak) {
         checkRecipes();
-        if (room == IdeaEngine.Room.VISLAB || room == IdeaEngine.Room.JOYBRUSH || room == IdeaEngine.Room.TEXTLAB) {
+        if (room == IdeaEngine.Room.VISLAB || room == IdeaEngine.Room.JOYBRUSH || room == IdeaEngine.Room.TEXTLAB
+                || room == IdeaEngine.Room.PLAYER) {
             // VisLab's ideas are about the look on screen, JoyBrush's about the open drawing: no
             // project is needed (without this JoyBrush showed the lobby's "Start a project").
             com.fadcam.ui.faditor.ai.joybot.ProjectFacts f = new com.fadcam.ui.faditor.ai.joybot.ProjectFacts();
@@ -2097,6 +2098,11 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (sayIt) addUserMessage(idea.say);
         switch (idea.kind) {
             case DIRECT:
+                // No project here (the player, REB-REC): a one-step button is an app action, run without an AI.
+                if (projectId == null && idea.steps.size() == 1) {
+                    runAppAction(idea.steps.get(0).tool, new org.json.JSONObject(idea.steps.get(0).args));
+                    break;
+                }
                 runDirect(idea);
                 break;
             case ASK:
@@ -3011,6 +3017,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             finish();
             return;
         }
+        if ("room".equals(where)) { handToRoom(); return; }    // the player shows a pop-up of its own (REB-REC)
         if (IdeaEngine.ROUTE_MOMENTS.equals(where)) {
             // The editor owns marks and their undo, so Joybot hands over: it opens its own tick-list sheet.
             AIChatState.offerMoments = true;
@@ -3488,16 +3495,37 @@ public final class ChatPane extends android.content.ContextWrapper {
         offerPictureWays(subject.trim());
     }
 
-    /** The ways to get it: here (priced), or free through their own AI app. */
+    /**
+     * True when the chat was opened from JoyBrush and its drawing is open (BOT4-d): the open drawing can be a
+     * picture's reference, and the result can go back into it.
+     */
+    private boolean drawingHere() {
+        return room == IdeaEngine.Room.JOYBRUSH && com.fadcam.ui.faditor.ai.joybot.JoybotDrawingRef.open();
+    }
+
+    /** The ways to get it: here (priced), from the open drawing (priced, BOT4-d), or free through their own AI app. */
     private void offerPictureWays(@NonNull String subject) {
         hideChips();
         final boolean canPay = JoybotPictures.canGenerate(this);
+        final boolean drawing = canPay && drawingHere();
+        final boolean attached = pictureReference != null;
         aiExecutor.execute(() -> {
-            String price = canPay ? JoybotPictures.priceWords(JoybotPictures.model(this)) : null;
+            String model = JoybotPictures.model(this);
+            String price = canPay ? JoybotPictures.priceWords(model) : null;
+            // Offer the drawing only to a model that looks at pictures (else it would be quietly left out).
+            boolean drawingFits = drawing && ModelCatalog.maxReferences(this, model) > 0;
             runOnUiThread(() -> {
                 List<SlideFlow.Choice> ways = new ArrayList<>();
+                if (drawingFits) {
+                    ways.add(choice("drawing", (attached ? "Make it from my drawing and the picture"
+                                    : "Make it from my drawing") + (price != null ? " — " + price : ""),
+                            "Joybot sends what you selected (or the whole drawing, with its paper) as the starting "
+                                    + "point and makes it with your OpenRouter key"
+                                    + (price != null ? "; OpenRouter lists it at " + price : "")));
+                }
                 if (canPay) {
-                    ways.add(choice("make", "Make it here" + (price != null ? " — " + price : ""),
+                    ways.add(choice("make", (drawingFits ? (attached ? "Make it from the picture only" : "Make it from words only")
+                                    : "Make it here") + (price != null ? " — " + price : ""),
                             "Joybot makes it with your OpenRouter key"
                                     + (price != null ? "; OpenRouter lists it at " + price : "")));
                 }
@@ -3511,7 +3539,9 @@ public final class ChatPane extends android.content.ContextWrapper {
                 JoybotChatViews.fillChoices(chipsRow, ways, "Never mind", c -> {
                     if (c == null) { cancelSlideFlow(); return; }
                     addUserMessage(c.label);
-                    if ("make".equals(c.id)) makePicture(subject); else handOffPicture(subject);
+                    if ("make".equals(c.id)) makePicture(subject);
+                    else if ("drawing".equals(c.id)) makePicture(subject, true);
+                    else handOffPicture(subject);
                 });
                 chipsScroll.setVisibility(View.VISIBLE);
                 chipsScroll.scrollTo(0, 0);
@@ -3538,20 +3568,45 @@ public final class ChatPane extends android.content.ContextWrapper {
     }
 
     private void makePicture(@NonNull String subject) {
+        makePicture(subject, false);
+    }
+
+    /**
+     * Make the picture (the person already tapped the priced button). [fromDrawing]: the open JoyBrush drawing goes
+     * along as a reference, after any attached picture, up to what the model takes (BOT4-d). Beside an open drawing
+     * the job remembers the drawing's revision as it starts, so its result never replaces later strokes.
+     */
+    private void makePicture(@NonNull String subject, boolean fromDrawing) {
         setBusy(true);
         actor.setMood(JoybotView.Mood.WORK);
         final String ref = pictureReference;
         pictureReference = null;
-        addBotMessage((ref != null ? "Making it from your picture" : "Making it")
+        final boolean beside = drawingHere();
+        final boolean useDrawing = fromDrawing && beside;
+        addBotMessage((useDrawing ? (ref != null ? "Making it from your drawing and your picture" : "Making it from your drawing")
+                : ref != null ? "Making it from your picture" : "Making it")
                 + " — this usually takes 5 to 30 seconds…");
         final String pid = projectId;
         aiExecutor.execute(() -> {
             String err = null;
             JoybotPictures.Saved saved = null;
             Bitmap thumb = null;
+            byte[] bytes = null;
+            // The drawing as it is now, before anything is made from it (BOT4-d).
+            String startRevision = beside ? com.fadcam.ui.faditor.ai.joybot.JoybotDrawingRef.revision() : null;
             try {
-                JoybotPictures.Picture pic = JoybotPictures.generate(this, subject, canvasPreset(),
-                        ref == null ? null : java.util.Collections.singletonList(ref));
+                java.util.List<String> refs = null;
+                if (useDrawing) {
+                    String drawingUrl = com.fadcam.ui.faditor.ai.joybot.JoybotDrawingRef.make().url;
+                    int max = ModelCatalog.maxReferences(this, JoybotPictures.model(this));
+                    String dropped = com.fadcam.ui.faditor.ai.joybot.PictureRefs.droppedWords(ref, drawingUrl, max);
+                    if (dropped != null) runOnUiThread(() -> addBotMessage(dropped));
+                    refs = com.fadcam.ui.faditor.ai.joybot.PictureRefs.keep(ref, drawingUrl, max);
+                } else if (ref != null) {
+                    refs = java.util.Collections.singletonList(ref);
+                }
+                JoybotPictures.Picture pic = JoybotPictures.generate(this, subject, canvasPreset(), refs);
+                bytes = pic.bytes;
                 saved = JoybotPictures.save(this, pid, pic, subject);
                 BitmapFactory.Options o = new BitmapFactory.Options();
                 o.inSampleSize = 2;
@@ -3564,6 +3619,10 @@ public final class ChatPane extends android.content.ContextWrapper {
             final String e = err;
             final JoybotPictures.Saved u = saved;
             final Bitmap b = thumb;
+            final byte[] made = bytes;
+            // Read where the drawing stands now the picture is here: the card says so before anything is put in.
+            final String nowRevision = startRevision == null || err != null ? null
+                    : com.fadcam.ui.faditor.ai.joybot.JoybotDrawingRef.revision();
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 setBusy(false);
@@ -3574,21 +3633,40 @@ public final class ChatPane extends android.content.ContextWrapper {
                     refreshIdeas(false);
                     return;
                 }
-                showPictureCard(subject, u, b);
+                showPictureCard(subject, u, b, made, startRevision, nowRevision, useDrawing);
             });
         });
     }
 
-    /** The new picture in the chat, with a way onto the timeline; Joybot flies up to show it off. */
+    /**
+     * The new picture in the chat, with a way onto the timeline, or (made beside an open drawing, BOT4-d) into the
+     * drawing on its own new layer; Joybot flies up to show it off. [startRevision]/[nowRevision] are the drawing's
+     * revision when the job started and when the picture arrived (null = not beside a drawing).
+     */
     private void showPictureCard(@NonNull String subject, @NonNull JoybotPictures.Saved saved,
-                                 @Nullable Bitmap thumb) {
+                                 @Nullable Bitmap thumb, @Nullable byte[] bytes,
+                                 @Nullable String startRevision, @Nullable String nowRevision, boolean fromDrawing) {
         final Uri uri = saved.uri;
+        com.fadcam.ui.faditor.ai.joybot.PictureRefs.Place place =
+                com.fadcam.ui.faditor.ai.joybot.PictureRefs.decide(startRevision, nowRevision);
+        final boolean intoDrawing = bytes != null && (place == com.fadcam.ui.faditor.ai.joybot.PictureRefs.Place.SAME
+                || place == com.fadcam.ui.faditor.ai.joybot.PictureRefs.Place.CHANGED);
+        String drawingWords = intoDrawing ? com.fadcam.ui.faditor.ai.joybot.PictureRefs.cardWords(place,
+                com.fadcam.ui.faditor.ai.joybot.PictureRefs.nameOf(startRevision)) : null;
+        String videoWords = projectId == null ? null
+                : "In line adds it to the main track as a 5-second picture clip: the video gets "
+                + "longer and what follows moves later. On top puts it over what's already there "
+                + "as a new layer: the length stays the same, good for stacking.";
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this,
                 "Here it is — saved as " + saved.where() + ".",
-                projectId == null ? null
-                        : "In line adds it to the main track as a 5-second picture clip: the video gets "
-                        + "longer and what follows moves later. On top puts it over what's already there "
-                        + "as a new layer: the length stays the same, good for stacking.");
+                drawingWords == null ? videoWords : videoWords == null ? drawingWords : drawingWords + "\n\n" + videoWords);
+        if (intoDrawing) {
+            final byte[] picture = bytes;
+            final String start = startRevision;
+            card.buttons.addView(JoybotChatViews.cardButton(this, "Put it in the drawing",
+                    "Add it to the drawing on its own new layer; nothing you drew is replaced (one undo)",
+                    v -> putInDrawing(subject, picture, start)));
+        }
         if (thumb != null) {
             ImageView iv = new ImageView(this);
             iv.setImageBitmap(thumb);
@@ -3606,7 +3684,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                     v -> putInVideo(uri, true)));
         }
         card.buttons.addView(JoybotChatViews.cardButton(this, "Another one",
-                "Make a new version of the same picture", v -> makePicture(subject)));
+                "Make a new version of the same picture", v -> makePicture(subject, fromDrawing)));
         messagesContainer.addView(card.root);
         messageViews.add(card.root);
         addTickerTick(false);
@@ -3618,6 +3696,43 @@ public final class ChatPane extends android.content.ContextWrapper {
                     .put("content", "I made a picture of: " + subject + ". It is saved in the Joy Creator folder."));
         } catch (Exception ignored) { }
         showOff(card.root);
+    }
+
+    /**
+     * "Put it in the drawing" (BOT4-d): onto its own new layer through JoyBrush's place path, one Undo. The drawing's
+     * revision is read again first: if it moved on since [startRevision] the person's strokes stay and the words say
+     * so; if another drawing is open (or none), nothing is put in.
+     */
+    private void putInDrawing(@NonNull String subject, @NonNull byte[] picture, @NonNull String startRevision) {
+        aiExecutor.execute(() -> {
+            com.fadcam.ui.faditor.ai.joybot.PictureRefs.Place p = com.fadcam.ui.faditor.ai.joybot.PictureRefs.decide(
+                    startRevision, com.fadcam.ui.faditor.ai.joybot.JoybotDrawingRef.revision());
+            String name = com.fadcam.ui.faditor.ai.joybot.PictureRefs.nameOf(startRevision);
+            String words = com.fadcam.ui.faditor.ai.joybot.PictureRefs.placeWords(p, name);
+            String err = null;
+            if (p == com.fadcam.ui.faditor.ai.joybot.PictureRefs.Place.SAME
+                    || p == com.fadcam.ui.faditor.ai.joybot.PictureRefs.Place.CHANGED) {
+                try {
+                    com.fadcam.ui.faditor.ai.joybot.JoybotDrawingRef.place(picture, subject);
+                } catch (JoybotPictures.Problem e) {
+                    err = e.getMessage();
+                }
+            } else {
+                err = words;
+            }
+            final String e = err;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (e != null) {
+                    addBotMessage(e);
+                    voice.speak(e);
+                    return;
+                }
+                addBotMessage(words);
+                JoyToast.done(this, words, Toast.LENGTH_LONG).show();
+                handToRoom();
+            });
+        });
     }
 
     /** Onto the timeline through the share hand-off: the editor inserts it at the playhead. */
@@ -4028,12 +4143,14 @@ public final class ChatPane extends android.content.ContextWrapper {
                 if (DirectRunner.isFailure(result)) {
                     addBotMessage("That didn't work: " + plainError(result).split("\n")[0]);
                     nervous();
+                    refreshIdeas(false);   // the buttons come back either way (they vanished after one tap)
                     return;
                 }
                 addBotMessageIn(result.split("\n")[0], "studio");
                 String where = com.fadcam.ui.faditor.ai.actions.AppActions.takePendingRoute();
                 if (where != null) messagesContainer.postDelayed(() -> { if (!gone()) route(where); }, 900L);
                 playPendingTrick();
+                refreshIdeas(false);
             });
         });
     }

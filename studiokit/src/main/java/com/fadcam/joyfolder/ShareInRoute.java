@@ -24,6 +24,8 @@ public final class ShareInRoute {
         DRAWING,
         /** A look file: {@code .vis.json}, {@code .text.json}, {@code .grade.json} and the other look endings. */
         LOOK,
+        /** A plain document ({@code .md}, {@code .markdown}, {@code .txt}): new work at the top, like a drawing (DOC-1c). */
+        DOCUMENT,
         /** A {@code .joypack}: the pack screen installs it. */
         PACK,
         /** A kind of file Joy Creator keeps nowhere here (a PDF, a zip that is no pack, a random binary). */
@@ -38,7 +40,10 @@ public final class ShareInRoute {
         FileKind kind = FileKind.of(name);
         if (kind == FileKind.DRAWING) return Home.DRAWING;
         if (kind == FileKind.LOOK) return Home.LOOK;
+        if (DocText.isDoc(name)) return Home.DOCUMENT;
         String m = mime == null ? "" : mime.toLowerCase(Locale.ROOT);
+        // A note app may share its text as a file with no ending: the declared type says it is a document.
+        if (kind == FileKind.OTHER && DocText.isDocMime(m)) return Home.DOCUMENT;
         if (m.startsWith("image/") || m.startsWith("video/") || m.startsWith("audio/")) return Home.MEDIA;
         if (kind == FileKind.IMAGE || kind == FileKind.VIDEO || kind == FileKind.AUDIO) return Home.MEDIA;
         // Nothing declared and nothing in the name: the old share-in took it, so it still does.
@@ -51,6 +56,7 @@ public final class ShareInRoute {
         switch (h) {
             case MEDIA:   return Placement.What.SHARE_IN;
             case DRAWING: return Placement.What.NEW_WORK;
+            case DOCUMENT: return Placement.What.NEW_WORK;
             case LOOK:    return Placement.What.SUPPLY;
             default:      return null;
         }
@@ -61,6 +67,7 @@ public final class ShareInRoute {
         switch (h) {
             case DRAWING: return FileKind.DRAWING;
             case LOOK:    return FileKind.LOOK;
+            case DOCUMENT: return FileKind.DOCUMENT;
             default:      return null;
         }
     }

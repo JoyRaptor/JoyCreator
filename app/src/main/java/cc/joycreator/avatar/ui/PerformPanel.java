@@ -712,6 +712,21 @@ public final class PerformPanel extends LinearLayout {
         return keys;
     }
 
+    /** The quick moves this character is offered (Behaviours keys), as the Quick moves row shows them: Joybot names them (BOT4-f). */
+    public List<String> quickMoves(CharacterDoc doc) {
+        return Behaviours.available(doc.json, Behaviours.canJump(jumpActs()));
+    }
+
+    /** The moods the Moods row offers this character: none without eyelids. */
+    public List<String> moods(CharacterDoc doc) {
+        return hasRole(doc, "lidU") || hasRole(doc, "lidL") ? new ArrayList<>(Inputs.MOODS.keySet()) : new ArrayList<>();
+    }
+
+    /** Joybot's tap on a quick move: the same as the chip's. */
+    public void pressQuickMove(String key, CharacterDoc doc) {
+        quickMove(key, doc);
+    }
+
     /** One tap on a behaviour button: it happens now, and a pass being recorded keeps what it drives. */
     private void quickMove(String key, CharacterDoc doc) {
         Inputs in = host.inputs();

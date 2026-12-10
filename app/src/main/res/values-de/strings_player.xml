@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own video player (REB-REC, owner's picks 12-10). -->
+<resources>
+    <string name="player_start_over">Von vorn</string>
+    <string name="player_play">Abspielen</string>
+    <string name="player_pause">Pause</string>
+    <!-- %1$d: seconds -->
+    <string name="player_skip_back">%1$d Sekunden zurück</string>
+    <string name="player_skip_forward">%1$d Sekunden vor</string>
+    <string name="player_joybot">Joybot: teilen, bearbeiten, Tempo und mehr</string>
+    <string name="player_seek_bar">Position im Video: zum Springen ziehen</string>
+    <!-- %1$d: percent -->
+    <string name="player_volume">Lautstärke %1$d %%</string>
+    <string name="player_brightness">Helligkeit %1$d %%</string>
+    <!-- %1$s: speed, e.g. "2" -->
+    <string name="player_speed_now">%1$s×</string>
+    <string name="player_speed_set">Wiedergabe mit %1$s×</string>
+    <string name="player_screen_off_on">Spielt weiter, wenn der Bildschirm aus ist</string>
+    <string name="player_screen_off_off">Stoppt, wenn der Bildschirm ausgeht</string>
+    <string name="player_screen_off_needs_notifications">Erlaube Benachrichtigungen für Joy Creator, damit es bei ausgeschaltetem Bildschirm weiterspielt</string>
+    <!-- %1$d: minutes -->
+    <string name="player_sleep_set">Stoppt in %1$d Min.</string>
+    <string name="player_sleep_off">Einschlaftimer aus</string>
+    <string name="player_sleep_done">Einschlaftimer: pausiert</string>
+    <string name="player_frame_saved">Bild in Bilder gespeichert</string>
+    <string name="player_frame_failed">Bild konnte nicht gespeichert werden</string>
+    <string name="player_frame_removed">Bild entfernt</string>
+    <string name="player_opened_studio">In Studio geöffnet</string>
+    <string name="player_not_for_studio">Dieses Video lässt sich nicht in Studio öffnen</string>
+    <string name="player_sharing">Teilen</string>
+    <string name="player_details">Details</string>
+    <string name="player_cannot_trash">Dieses Video kann von hier nicht in Kürzlich gelöscht verschoben werden</string>
+    <string name="player_classic_title">Klassischer Player</string>
+    <string name="player_classic_sub">Videos stattdessen im alten Player öffnen</string>
+    <!-- %1$s: the video's name -->
+    <string name="player_trash_title">„%1$s“ in Kürzlich gelöscht verschieben?</string>
+    <string name="player_trash_message">Du kannst es aus Kürzlich gelöscht zurückholen.</string>
+    <string name="player_trash_asked">Ich habe im Player nachgefragt: Sag dort Ja, um es zu löschen</string>
+</resources>

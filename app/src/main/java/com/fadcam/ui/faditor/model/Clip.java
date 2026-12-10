@@ -81,6 +81,12 @@ public class Clip implements AudioParams, MotionBlurItem {
      * opted its audio in, the overlay lane. Tolerant storage: absent = false.
      */
     private boolean voiceFxEnabled = false;
+    /** AUD-1b: this clip's sound pan, -1 (left) .. 1 (right); 0 = centre (as a sound clip's). */
+    private float pan = 0f;
+    /** AUD-1b: Both, Left, Right, Mono or Swap on the front pair ({@link PanShape}). */
+    private int channelMode = PanShape.BOTH;
+    /** AUD-1b: pan keys on the clip's own played clock (the volume curve's clock). */
+    private final java.util.TreeMap<Long, Float> panKeys = new java.util.TreeMap<>();
 
     /** Audio effect cards ({@link AudioParams#getAudioFx}). Null until the first card. */
     @Nullable private com.fadcam.ui.faditor.audio.fx.AudioFxStack audioFx;
@@ -674,6 +680,9 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.audioMuted = other.audioMuted;
         this.overlayAudioEnabled = other.overlayAudioEnabled;
         this.voiceFxEnabled = other.voiceFxEnabled;
+        this.pan = other.pan;
+        this.channelMode = other.channelMode;
+        this.panKeys.putAll(other.panKeys);
         // Audio effect cards travel with a copy (split, duplicate), DEEP, for the fx reason above.
         this.audioFx = other.audioFx == null ? null : other.audioFx.copy();
         this.volumeLevel = other.volumeLevel;
@@ -772,6 +781,8 @@ public class Clip implements AudioParams, MotionBlurItem {
         System.arraycopy(other.cornerPin, 0, this.cornerPin, 0, CornerPin.SIZE);
         this.mesh = other.mesh == null ? null : other.mesh.copy();
         this.installMeshCurve();
+        // P010 stage 2: the pin rig rides with the mesh it built, deep for the same reason.
+        this.puppet = other.puppet == null ? null : other.puppet.copy();
     }
 
     /**
@@ -801,6 +812,9 @@ public class Clip implements AudioParams, MotionBlurItem {
         c.hidden = hidden;
         c.passThrough = passThrough;
         c.voiceFxEnabled = voiceFxEnabled;
+        c.pan = pan;
+        c.channelMode = channelMode;
+        c.panKeys.putAll(panKeys);
         c.fx = fx == null ? null : fx.copy();
         c.audioFx = audioFx == null ? null : audioFx.copy();
         c.imageClip = imageClip;
@@ -872,6 +886,7 @@ public class Clip implements AudioParams, MotionBlurItem {
         System.arraycopy(cornerPin, 0, c.cornerPin, 0, CornerPin.SIZE);
         c.mesh = mesh == null ? null : mesh.copy();
         if (c.mesh != null) c.installMeshCurve();
+        c.puppet = puppet == null ? null : puppet.copy();
         return c;
     }
 
@@ -1948,12 +1963,26 @@ public class Clip implements AudioParams, MotionBlurItem {
 
     @Override
     public float getPan() {
-        return 0f;
+        return pan;
     }
 
     @Override
     public void setPan(float pan) {
-        // No-op for Clip.
+        this.pan = Math.max(-1f, Math.min(1f, pan));
+    }
+
+    @Override public int getChannelMode() { return channelMode; }
+
+    @Override public void setChannelMode(int mode) { this.channelMode = PanShape.clampMode(mode); }
+
+    @Override public java.util.SortedMap<Long, Float> getPanKeys() { return java.util.Collections.unmodifiableSortedMap(panKeys); }
+
+    @Override public void setPanKeys(@NonNull java.util.Map<Long, Float> keys) {
+        panKeys.clear();
+        for (java.util.Map.Entry<Long, Float> e : keys.entrySet()) {
+            if (e.getKey() == null || e.getValue() == null) continue;
+            panKeys.put(Math.max(0L, e.getKey()), Math.max(-1f, Math.min(1f, e.getValue())));
+        }
     }
 
     // ── Spine canvas transform (SPINE_TRANSFORM) ─────────────────────
@@ -2502,6 +2531,21 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.mesh = m;
         installMeshCurve();
     }
+
+    /**
+     * P010 stage 2: the PIN rig of a video PiP (pin names, types, bones, character settings),
+     * the same {@code PuppetRig} a picture overlay carries. The pose and its keys live in
+     * {@link #mesh} (a puppet topology), exactly as on a picture; this is only what the deformer
+     * does not need. Null when the clip has never been rigged.
+     */
+    @Nullable
+    private com.fadcam.ui.faditor.puppet.PuppetRig puppet;
+
+    /** The pin rig, or null when this clip has never been rigged. */
+    @Nullable
+    public com.fadcam.ui.faditor.puppet.PuppetRig getPuppet() { return puppet; }
+
+    public void setPuppet(@Nullable com.fadcam.ui.faditor.puppet.PuppetRig r) { this.puppet = r; }
 
     /** One easing authority for every warpable type — see {@code MeshCurves}. */
     public void installMeshCurve() {

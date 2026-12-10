@@ -37,6 +37,22 @@ function AccountPromptUp {
   $f = (& $adb -s $s shell dumpsys window 2>$null | Select-String 'mCurrentFocus|mFocusedApp') -join ' '
   return ($f -match 'com\.google\.android\.gms|com\.google\.android\.gsf|accounts|SignIn|signin')
 }
+# A stray picture-in-picture window (a stray tap once left a video app floating) spoils every screenshot as a green box.
+# Report only: the SUMMARY line gets "WARN stray pinned window: <package>"; nothing is closed.
+function Get-PinnedPkg {
+  $s = Serial; if (-not $s) { return $null }
+  $lines = @(& $adb -s $s shell dumpsys activity activities 2>$null)
+  for ($i = 0; $i -lt $lines.Count; $i++) {
+    if ($lines[$i] -match '(?i)\bmode=pinned\b|windowingMode=pinned|WINDOWING_MODE_PINNED') {
+      $blk = ($lines[$i..([Math]::Min($i + 6, $lines.Count - 1))] -join ' ')
+      if ($blk -match 'A=\d+:([A-Za-z0-9_.]+)') { return $Matches[1] }
+      if ($blk -match 'realActivity=([A-Za-z0-9_.]+)/') { return $Matches[1] }
+      if ($blk -match 'affinity=([A-Za-z0-9_.]+)') { return $Matches[1] }
+      return 'unknown app'
+    }
+  }
+  return $null
+}
 function Get-FocusPkg {
   $s = Serial; if (-not $s) { return 'none' }
   $f = (& $adb -s $s shell dumpsys window 2>$null | Select-String 'mCurrentFocus' | Select-Object -First 1)
@@ -45,12 +61,34 @@ function Get-FocusPkg {
 }
 function Claim { & $phone claim $name 'overnight phone queue' | Out-Null }
 
+function Test-ApkIntegrity([string]$p) {
+  if ($p -notmatch '\.apk$') { return $null }
+  try {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+    $z = [System.IO.Compression.ZipFile]::OpenRead($p)
+    try { if (-not ($z.Entries | Where-Object { $_.FullName -eq 'AndroidManifest.xml' })) { return 'CORRUPT: no AndroidManifest.xml' } } finally { $z.Dispose() }
+  } catch { return 'CORRUPT: not a readable zip' }
+  $side = "$p.sha256"
+  if (Test-Path -LiteralPath $side) {
+    $want = ((Get-Content -LiteralPath $side -Raw) -split '\s+')[0].Trim().ToLower()
+    $got = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLower()
+    if ($want -and $got -ne $want) { return 'CORRUPT: sha256 differs from the one recorded at queue time' }
+  }
+  return $null
+}
 function Repair-ApkPaths([string]$file) {
   $text = Get-Content -LiteralPath $file -Raw
   $miss = New-Object System.Collections.Generic.List[string]
   foreach ($m in [regex]::Matches($text, '[A-Za-z]:\\[^"''\r\n<>|*?]+?\.(?:apk|aab)', 'IgnoreCase')) {
     $p = $m.Value
-    if ($p -match '[\$%]' -or (Test-Path -LiteralPath $p)) { continue }
+    if ($p -match '[\$%]') { continue }
+    if (Test-Path -LiteralPath $p) {
+      # D: corrupted files (12-10), so verify before installing: a .apk must open as a zip with its manifest, and match
+      # the .sha256 that phone-queue-add wrote beside its stable copy.
+      $bad = Test-ApkIntegrity $p
+      if ($bad) { if (-not $miss.Contains("$p ($bad)")) { $miss.Add("$p ($bad)") } }
+      continue
+    }
     $leaf = Split-Path $p -Leaf
     $hit = $null
     foreach ($r in 'C:\Temp\phone-queue\apk', 'C:\Temp\jc-cloud-cache') {
@@ -72,10 +110,38 @@ $fillerSrc = Join-Path $root 'sweep\lobby-sweep.ps1'
 $lastFiller = (Get-Date).AddMinutes(-30)
 $offlineSince = $null
 $blockedFile = Join-Path $root "BLOCKED-$Slot.txt"
+# Owner rule (12-10): the runner connects ONLY this slot's own device. A device it has never seen before (the owner's own
+# phone showed up over mdns once) is never connected. known-<slot>.txt (outside the repo) holds the hardware serial of
+# this slot's device, learned while it was on adb; an mdns service is dialled only when its name contains that serial.
+function Save-Known {
+  if (-not (DeviceUp)) { return }
+  $s = Serial; if (-not $s) { return }
+  $hw = ((& $adb -s $s shell getprop ro.serialno 2>$null) -join '').Trim()
+  if ($hw -and $hw -match '^[A-Za-z0-9]+$') { $hw | Out-File (Join-Path $root "known-$Slot.txt") -Encoding ascii }
+}
+function Connect-Known {
+  $kf = Join-Path $root "known-$Slot.txt"
+  if (-not (Test-Path $kf)) { Log "no known device serial for $Slot yet; not connecting anything"; return }
+  $hw = (Get-Content $kf -Raw).Trim()
+  foreach ($l in (& $adb mdns services 2>$null | Select-String '_adb-tls-connect')) {
+    if ($l.Line -like "*$hw*") { & $adb connect (($l.Line -split '\s+')[-1]) *> $null }
+  }
+}
+# The adb server auto-connects wireless devices it has seen before, including the owner's own phone (model SM_N986U).
+# Every pass: drop its transport. Only `adb disconnect` is sent to it; nothing else ever touches it.
+function Drop-Forbidden {
+  foreach ($l in (& $adb devices -l 2>$null | Select-String 'model:SM_N986U')) {
+    $fs = ($l.ToString() -split '\s+')[0]
+    & $adb disconnect $fs *> $null
+    Log "owner's own phone showed up on adb: disconnected it (never used)"
+  }
+}
 function Update-Offline {
+  Drop-Forbidden
   # Device gone from adb (wireless debugging off, cable out...): note it after 5 minutes. The loop already leaves the
   # shared bucket alone while DeviceUp is false, so the other devices take those entries; own-queue entries just wait.
   if (DeviceUp) {
+    if (-not (Test-Path (Join-Path $root "known-$Slot.txt"))) { Save-Known }
     $script:offlineSince = $null
     if ((Test-Path $blockedFile) -and ((Get-Content $blockedFile -Raw) -match '^OFFLINE')) { Remove-Item $blockedFile -Force -ErrorAction SilentlyContinue }
     return
@@ -137,7 +203,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   if (-not (DeviceUp)) {
     Log "$Slot not on adb; trying reconnect, waiting"
     if ($Slot -eq 'note9') { & 'C:\Users\JoyRaptor\PhoneTools\Reconnect-Note9.ps1' -Quiet *> $null }
-    else { foreach ($l in (& $adb mdns services | Select-String '_adb-tls-connect')) { & $adb connect (($l.Line -split '\s+')[-1]) *> $null } }
+    else { Connect-Known }
     Start-Sleep -Seconds 120; continue
   }
   $who = (& $phone who 2>$null) -join ' '
@@ -167,6 +233,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   # wake the screen: devices doze while the queue is empty
   $s = Serial; if ($s) { & $adb -s $s shell input keyevent KEYCODE_WAKEUP 2>$null | Out-Null; & $adb -s $s shell wm dismiss-keyguard 2>$null | Out-Null; Start-Sleep -Seconds 2 }
   Log "running $($next.Name) (phone $temp C)"
+  $pinned = Get-PinnedPkg; if ($pinned -and $pinned -ne 'com.fadcam.beta') { Log "$base WARN stray pinned window: $pinned" } else { $pinned = $null }
   $s0 = Serial; $bootBefore = if ($s0) { ((& $adb -s $s0 shell cat /proc/sys/kernel/random/boot_id 2>$null) -join '').Trim() } else { '' }
   $env:JB_FOCUS_GUARD = 'com.fadcam.beta'; $focusLog = Join-Path $out 'focus-lost.txt'; Remove-Item $focusLog -Force -ErrorAction SilentlyContinue; $env:JB_FOCUS_LOG = $focusLog
   # adb shim: the entry's LOCALAPPDATA and PATH point at our adb.exe stand-in (tools\phone-queue\adbshim), which refuses a
@@ -183,7 +250,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   # YouTube...) kill the entry's whole process tree and fail it as "FAIL focus lost: <package>". Pickers, permission
   # dialogs, the share sheet, the installer and system UI count as the app's own.
   $watchOk = @('com.fadcam.beta','com.android.documentsui','com.google.android.documentsui','com.google.android.permissioncontroller','com.android.permissioncontroller','com.android.systemui','com.android.intentresolver','com.google.android.packageinstaller','com.android.packageinstaller','android','none')
-  $t0 = Get-Date; $armed = $false; $miss = 0; $focusLost = $null; $finished = $false
+  $t0 = Get-Date; $armed = $false; $miss = 0; $focusLost = $null; $finished = $false; $noted = $false
   while ($true) {
     if ($proc.WaitForExit(1500)) { $finished = $true; break }
     if (((Get-Date) - $t0).TotalMinutes -ge $timeoutMin) { break }
@@ -193,9 +260,9 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
     elseif ($armed -or (((Get-Date) - $t0).TotalSeconds -gt 90)) {
       $miss++
       if ($miss -ge 4) {
-        $focusLost = $pkg
-        & taskkill /T /F /PID $proc.Id 2>&1 | Out-Null
-        break
+        # The adb shim and phone.ps1 now refuse every tap while another app is in front, so the watchdog only NOTES this
+        # (12-10: it failed 115-jbengine-connect after all its checks passed, because the entry went Home to finish).
+        if (-not $noted) { $noted = $true; Log "$base : $pkg in front for ${miss} checks (noted; taps are refused by the shim, entry keeps running)" }
       }
     }
   }
@@ -227,6 +294,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   }
   # Setup failure (install failed, app not in front, device not ready, no APK) on an entry that came from the shared bucket:
   # give it back to pending-any ONCE so another free device tries it before the FAIL is recorded.
+  if ($pinned) { $res = "$res | WARN stray pinned window: $pinned (Look shots may show a floating box)" }
   $marker = Join-Path $retryDir ($base + '.txt')
   $setupFail = ($resFull -match 'FAIL (install|launch)|APK missing|not in front|not ready|device not|no launcher|not on adb') -or $deviceLost
   if (-not $ok -and $fromAny -and $setupFail -and -not (Test-Path $marker)) {

@@ -211,6 +211,10 @@
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/x-zip-compressed" />
                 <data android:mimeType="application/json" />
+                <!-- DOC-1c: a .md or .txt document, or words shared with no file (saved as a new .md) -->
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
@@ -245,6 +249,8 @@
         <activity android:name="cc.joycreator.avatar.intake.JoyBrushAvatarImportActivity" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" android:exported="false" />
         <!-- AVA-k: JoyBrush's "Back to Avatar" (a part painted in JoyBrush) lands here, then the room swaps it in as one undo step -->
         <activity android:name="cc.joycreator.avatar.intake.JoyBrushPartReturnActivity" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" android:exported="false" />
+        <!-- DOC-1c: a plain document (.md, .txt) in the Joy Creator folder, edited as plain text -->
+        <activity android:name="com.fadcam.ui.library.DocEditActivity" android:exported="false" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize" />
         <activity android:name="cc.joycreator.textlab.TextLabActivity" android:exported="true" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize|stateHidden" android:screenOrientation="portrait" />
         <!-- TextLab phone engine check: one look on real words, its still saved for the look book comparison -->
         <activity android:name="cc.joycreator.textlab.TextLabDebugActivity" android:exported="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" android:windowSoftInputMode="adjustResize" />
@@ -392,6 +398,11 @@
         </activity-alias>
 
         <activity android:name=".ui.VideoPlayerActivity" android:theme="@style/Base.Theme.FadCam" />
+        <activity
+            android:name=".ui.player.PlayerActivity"
+            android:exported="false"
+            android:theme="@style/Base.Theme.FadCam"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
         <activity
             android:name=".ui.WatchVideoPlayerActivity"
             android:theme="@style/Base.Theme.FadCam"
@@ -551,6 +562,8 @@
 
         <!-- VisLab floating visualiser: over any app, and over the screen while recording (VISLAB_20261016) -->
         <service android:name=".vislab.overlay.VisOverlayService" android:enabled="true" android:exported="false" android:foregroundServiceType="microphone|specialUse|mediaProjection" />
+        <!-- Capture's voice recorder (REB-CAM step 4): keeps recording with the screen off or the room left -->
+        <service android:name=".ui.capture.voice.VoiceRecordService" android:exported="false" android:foregroundServiceType="microphone" />
         <activity android:name=".vislab.overlay.PhoneAudioConsent" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:exported="false" />
 
         <!-- Transparent dialog activity for color picker -->

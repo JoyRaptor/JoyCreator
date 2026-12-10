@@ -147,6 +147,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * to reach a timeline.
      */
     public static final String EXTRA_START_BLANK_AUDIO = "faditor_start_blank_audio";
+    /** Optional name for a project started from shared files (the debug door names its TEST projects with it). */
+    public static final String EXTRA_START_NAME = "faditor_start_name";
 
     /**
      * When true, open the project from its {@code project.json.bak} backup instead of
@@ -2572,8 +2574,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void startSharedProject(@NonNull List<Uri> shared) {
         // No undo step: these clips are the new project's starting state, as with initProject.
         initViews();
+        String startName = getIntent().getStringExtra(EXTRA_START_NAME);
         project = StudioLayerOrder.newProject(this, new ProjectStorage(this).uniqueName(
-                getString(R.string.studio_opt_untitled)));
+                startName != null && !startName.trim().isEmpty() ? startName.trim() : getString(R.string.studio_opt_untitled)));
         java.util.List<com.fadcam.joyfolder.studio.SharedStart.Kind> kinds = new ArrayList<>();
         long[] lengths = new long[shared.size()];
         for (int i = 0; i < shared.size(); i++) {
@@ -4275,7 +4278,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (segmentIndex < 0 || segmentIndex >= tl.getClipCount()) return;
                 Clip clip = tl.getClip(segmentIndex);
                 if (clip == null || clip.isImageClip()) return;
-                showClipAudioDrawer(clip);
+                // AUD-1 (D3): holding the sound shelf jumps straight to the clip's Sound tab.
+                showMasterFxDrawer(clip, true);
             }
 
             @Override
@@ -13085,6 +13089,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void updateCurrentTimeDisplay(long positionInCurrentSegmentMs) {
         long absoluteMs = getAbsolutePlayheadMs(positionInCurrentSegmentMs);
         lastPlayheadAbsoluteMs = absoluteMs;
+        if (playerManager != null) playerManager.refreshAudioPan();   // AUD-1b: pan keys follow the playhead
         // STU-7 §K.3: a playhead that moved (play, scrub, seek) takes the frame at rest away.
         if (absoluteMs != restFramePlayheadMs) {
             restFramePlayheadMs = absoluteMs;
@@ -14409,10 +14414,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long sourceMs = previous.getInPointMs()
                     + Math.max(0L, Math.min(previous.getOutPointMs() - previous.getInPointMs(),
                     currentPos));
-            Bitmap from = decodeTransitionFrame(previous, sourceMs,
-                    previewWidth(), previewHeight(), true);
+            // STU-5l: letterbox onto the GL view's OWN shape. It is laid out to the canvas, and the
+            // quad fills it, so frames boxed into the taller player container came out squashed
+            // between black bars for the length of a paused shader transition. The view is still GONE
+            // here on the first paused frame (no width), so the shape comes from glTransitionFrameDims.
+            int[] glDims = glTransitionFrameDims();
+            int glW = glDims[0], glH = glDims[1];
+            Bitmap from = decodeTransitionFrame(previous, sourceMs, glW, glH, true);
             Bitmap to = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
-                    previewWidth(), previewHeight(), true);
+                    glW, glH, true);
             if (from != null && to != null && glTransitionPreviewView != null) {
                 glTransitionPreviewView.render(from, to, transition, progress);
             } else {
@@ -14787,6 +14797,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * the correct pillarbox at handoff (sandbox repro 2026-07-18, landscape canvas + vertical B).
      */
     private int[] glTransitionFrameDims() {
+        // STU-5l: the canvas rect sizeToCanvas gave the view. It holds while the view is still GONE (no
+        // width yet), which is exactly when a paused blend decodes its frames: render() shows the view
+        // only after them, so the old fall-back boxed a paused Defocus into the taller container (bars).
+        android.view.ViewGroup.LayoutParams glLp = glTransitionPreviewView != null
+                ? glTransitionPreviewView.getLayoutParams() : null;
+        if (glLp != null && glLp.width > 0 && glLp.height > 0) {
+            return new int[]{glLp.width, glLp.height};
+        }
         if (glTransitionPreviewView != null && glTransitionPreviewView.getWidth() > 0
                 && glTransitionPreviewView.getHeight() > 0) {
             return new int[]{glTransitionPreviewView.getWidth(), glTransitionPreviewView.getHeight()};
@@ -21621,6 +21639,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         androidx.appcompat.widget.TooltipCompat.setTooltipText(boldBox, getString(R.string.studio_word_bold_in_captions));
         boldRow.addView(boldBox);
         boldLabel.setOnClickListener(v -> boldBox.toggle());
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(boldLabel, getString(R.string.studio_word_bold_in_captions));   // HOV-b: the label is tappable too
         col.addView(boldRow);
 
         StudioDialog.builder(this)
@@ -30341,7 +30360,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // The forced state belongs to the picture you were posing, not to this one.
         puppetPinsForced = false;
         syncPuppetOverlay(null);
-        syncPuppetBadge(o);
+        syncPuppetBadge(com.fadcam.ui.faditor.puppet.PuppetSubjects.of(o));
         com.fadcam.ui.faditor.transform.TransformOverlayView v = ensureTransformOverlay();
         v.setHost(new com.fadcam.ui.faditor.transform.CornerPinTransformHost(
                 o, textHandlesTarget(o),
@@ -30791,7 +30810,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // draw it for a video PiP (preview: FxPreviewTextureView via OesFrameCopy +
                 // MeshStampGl; export: GlPipFrameOverlay, the same two classes). Static bend only:
                 // isArmed is false, so a drag writes the static pose and never a pose track.
+                // P010 stage 2: no Bend while PINS own the mesh (one field, two tools; as a
+                // rigged picture: CornerPinTransformHost.supportsBend).
                 com.fadcam.ui.faditor.compositor.PipBend.canBend(clip)
+                        && !com.fadcam.ui.faditor.compositor.PipBend.meshIsPuppet(clip)
                         ? new com.fadcam.ui.faditor.transform.MeshBendSeam(
                                 pipBendOwner(clip),
                                 () -> overlayClockMs(lastPlayheadAbsoluteMs),
@@ -30799,7 +30821,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         : null), roles);
         v.setAffineOnly(true);
         // SPEC H said PiP stays bend-free; P010 opens the bend for video PiPs (affine stays).
-        boolean pipBends = com.fadcam.ui.faditor.compositor.PipBend.canBend(clip);
+        boolean pinned = com.fadcam.ui.faditor.compositor.PipBend.meshIsPuppet(clip);
+        boolean pipBends = com.fadcam.ui.faditor.compositor.PipBend.canBend(clip) && !pinned;
         // A keyed or matted PiP draws unbent on BOTH sides (PipBend.offReason); the grey slot
         // says why when tapped instead of silently disagreeing.
         com.fadcam.ui.faditor.compositor.PipBend.Off off =
@@ -30810,22 +30833,33 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 off == com.fadcam.ui.faditor.compositor.PipBend.Off.KEY
                         ? getString(R.string.pip_bend_off_key)
                         : off == com.fadcam.ui.faditor.compositor.PipBend.Off.MATTE
-                                ? getString(R.string.pip_bend_off_matte) : null);
+                                ? getString(R.string.pip_bend_off_matte)
+                                : pinned ? getString(R.string.pip_bend_off_pins) : null);
         v.setBendVisible(pipBends && clip.hasMesh());
         v.setOnDoubleTap(() -> doubleTapDrawer("pip:" + clip.getId(),
                 () -> showObjectMenuSheetForPipClip(clip)));   // the full drawer
         v.bringToFront();
         v.refresh();
+        // P010 stage 2: a PINNED video shows the marionette way in, as a rigged picture does
+        // (tap: pins up with Grab; hold: the drawer on Puppet). Not while a key or matte is on.
+        puppetPinsForced = false;
+        syncPuppetOverlay(null);
+        syncPuppetBadge(com.fadcam.ui.faditor.compositor.PipBend.canBend(clip)
+                ? com.fadcam.ui.faditor.puppet.PuppetSubjects.of(clip) : null);
     }
 
     /** P010: a PiP clip's bend, as the shared {@code MeshBendSeam} reads and writes it. */
     @NonNull
     private com.fadcam.ui.faditor.transform.MeshBendSeam.Owner pipBendOwner(@NonNull Clip clip) {
         return new com.fadcam.ui.faditor.transform.MeshBendSeam.Owner() {
+            // P010 stage 2: blind to a PIN mesh and refusing to overwrite one (a rig is lost
+            // with every pin and bone otherwise), as a rigged picture's bend seam is.
             @Override public com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec getMesh() {
-                return clip.getMesh();
+                return com.fadcam.ui.faditor.compositor.PipBend.meshIsPuppet(clip)
+                        ? null : clip.getMesh();
             }
             @Override public void setMesh(com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec m) {
+                if (com.fadcam.ui.faditor.compositor.PipBend.meshIsPuppet(clip)) return;
                 clip.setMesh(m);
             }
             @Override public void installMeshCurve() { clip.installMeshCurve(); }
@@ -31582,7 +31616,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         // The PIN SURFACE belongs to one picture: another selection takes it down (its toolbar
         // stayed over the next object's drawer on the Note 9, 2026-09-25).
-        if (puppetItem != null && (item == null || item.getTextOverlay() != puppetItem)) {
+        // P010: the pins may be on a video PiP too; the same rule, by the object underneath.
+        if (puppetItem != null && (item == null
+                || (!com.fadcam.ui.faditor.puppet.PuppetSubjects.isOn(puppetItem, item.getTextOverlay())
+                    && !com.fadcam.ui.faditor.puppet.PuppetSubjects.isOn(puppetItem, item.getClip())))) {
             syncPuppetOverlay(null);
         }
         // And a SPRITE (found on the Note 9, 2026-09-25: the star's handles stayed up after the
@@ -34130,15 +34167,38 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * FBOs — so a blur genuinely works here and must not be badged as if it did not.</p>
      */
     private void showMasterFxDrawer(@NonNull Clip c) {
+        showMasterFxDrawer(c, false);
+    }
+
+    /**
+     * The main-track clip's own drawer. AUD-1 (D1/D3): a clip with sound gets a Sound tab (the
+     * same Sound page a sound clip has) and its Effects tab holds picture cards and sound cards,
+     * each under its own heading; {@code openSound} opens it on the Sound tab (the shelf hold).
+     */
+    private void showMasterFxDrawer(@NonNull Clip c, boolean openSound) {
         // Any previous object's compositing session ends here — same reason showPipDrawer and
         // showAdjustmentDrawer both open with it: the drawer is one reused instance that show()
         // retargets without closing, so skipping this drops the prior object's undo step.
         commitPendingCompUndo();
+        final ClipSound sound = c.isImageClip() ? null : new ClipSound(c);
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs =
                 new java.util.ArrayList<>();
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
-                ctx -> {
+                ctx -> withSoundCards(ctx, sound, masterPictureFx(ctx, c))));
+        if (sound != null) tabs.add(sound.tab());
+        // The drawer wears the OBJECT's colour, so its own controls say what you
+        // are editing without a row spent announcing it.
+        ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
+        if (openSound && sound != null) ensureObjectDrawer().openOnTab(tabs.size() - 1);
+        ensureObjectDrawer().show(tabs, new java.util.ArrayList<>(), true);
+        offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
+    }
+
+    /** The main-track clip's picture effect cards (FxPanel), as the Effects tab drew them before AUD-1. */
+    @NonNull
+    private View masterPictureFx(@NonNull android.content.Context ctx, @NonNull Clip c) {
+                {
                     // Hoisted for the same reason the PiP tab hoists it: setFx(getFx())
                     // detaches an emptied stack, and the panel would go on holding the orphan.
                     final com.fadcam.ui.faditor.fx.FxStack clipFx = c.getOrCreateFx();
@@ -34180,12 +34240,202 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             }
                         },
                         com.fadcam.ui.faditor.fx.FxPreviewTier.Subject.LAYER));
-                }));
-        // The drawer wears the OBJECT's colour, so its own controls say what you
-        // are editing without a row spent announcing it.
-        ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
-        ensureObjectDrawer().show(tabs, new java.util.ArrayList<>(), true);
-        offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
+                }
+    }
+
+    /**
+     * AUD-1 (D1): picture cards, then a SOUND heading and the clip's sound cards, in one tab.
+     * {@code sound} is null for a clip without sound (a still picture): the picture cards alone.
+     */
+    @NonNull
+    private View withSoundCards(@NonNull android.content.Context ctx, @Nullable ClipSound sound,
+                                @NonNull View picture) {
+        if (sound == null) return picture;
+        android.widget.LinearLayout col = new android.widget.LinearLayout(ctx);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        col.addView(picture);
+        android.widget.TextView head = com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.sectionLabel(ctx,
+                getString(R.string.aud1_sound_cards_heading));
+        float d = ctx.getResources().getDisplayMetrics().density;
+        head.setPadding(Math.round(14 * d), Math.round(14 * d), Math.round(14 * d), 0);
+        col.addView(head);
+        View cards = sound.cards(ctx);
+        col.addView(cards);
+        Object pictureRefresh = picture.getTag(R.id.faditor_tag_row_refresh);
+        Object cardsRefresh = cards.getTag(R.id.faditor_tag_row_refresh);
+        col.setTag(R.id.faditor_tag_row_refresh, (Runnable) () -> {
+            if (pictureRefresh instanceof Runnable) ((Runnable) pictureRefresh).run();
+            if (cardsRefresh instanceof Runnable) ((Runnable) cardsRefresh).run();
+        });
+        return col;
+    }
+
+    /**
+     * AUD-1: one video clip's or picture-in-picture's sound, as the sound drawer's pages: the Sound
+     * tab (level and keys, through the same stand-in sound clip the old clip-sound drawer used, so
+     * every edit is written back to the real clip and undone as one step) and its sound cards.
+     * AUD-1b: pan, channel choice and pan keys too (the clip keeps them now).
+     */
+    private final class ClipSound {
+        final Clip clip;
+        final com.fadcam.ui.faditor.model.AudioClip synth;
+        final com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host host;
+
+        ClipSound(@NonNull Clip clip) {
+            this.clip = clip;
+            long clipStart;
+            if (clip.isOverlayClip()) clipStart = clip.getOverlayStartMs();
+            else {
+                int idx = project.getTimeline().indexOfClip(clip);
+                if (idx >= 0 && editorTimeline != null) {
+                    try { clipStart = editorTimeline.getSegmentStartTimeMs(idx); } catch (Exception e) { clipStart = 0; for (int i = 0; i < idx; i++) clipStart += project.getTimeline().getClip(i).getVisualDurationMs(); }
+                } else clipStart = 0;
+            }
+            synth = new com.fadcam.ui.faditor.model.AudioClip(clip.getSourceUri(), clip.getSourceDurationMs());
+            synth.setInPointMs(clip.getInPointMs()); synth.setOutPointMs(clip.getOutPointMs()); synth.setOffsetMs(clipStart); synth.setVolumeLevel(clip.getVolumeLevel()); synth.setMuted(clip.isAudioMuted());
+            java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> sk = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : clip.getVolumeKeyframes()) sk.add(new com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe(k.timeMs, k.volume)); synth.setVolumeKeyframes(sk);
+            synth.setPan(clip.getPan()); synth.setChannelMode(clip.getChannelMode()); synth.setPanKeys(clip.getPanKeys());
+            host = new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
+                private com.fadcam.ui.faditor.audio.BakedAudioCache cache;
+                @Override public void refreshCards() { refreshClipSoundCards(clip); }
+                @Override public void runStudioVoice() { }
+                @Override public void hearDry(boolean dry) { clipHearDry(clip, dry); }
+                @NonNull @Override public java.io.File projectDir() { return projectStorage.projectDir(project.getId()); }
+                @NonNull @Override public com.fadcam.ui.faditor.audio.BakedAudioCache cache() {
+                    if (cache == null) cache = new com.fadcam.ui.faditor.audio.BakedAudioCache(FaditorEditorActivity.this);
+                    return cache;
+                }
+                @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
+                @Override public void seekTo(long ms) { if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms); }
+                @Override public void onVoiceFxChanged() { refreshClipSoundCards(clip); }
+                @Override public void onChanged() { writeBack(); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); if (playerManager != null) playerManager.refreshAudioPan(); scheduleAutoSave(); }
+                @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) {
+                    // The tab records AFTER the edit (and has written it back already), handing over its
+                    // own before/after closures on the stand-in. Each side runs them and then copies the
+                    // stand-in to the clip. A snapshot of the clip taken here was the AFTER state, so the
+                    // old undo restored the edit it was undoing (AUD-1b: found adding pan).
+                    undoManager.recordAction(new EditActions.LambdaAction(label,
+                            () -> { redo.run(); afterUndoStep(); },
+                            () -> { undo.run(); afterUndoStep(); }));
+                }
+                private void afterUndoStep() {
+                    writeBack();
+                    if (editorTimeline != null) editorTimeline.invalidate();
+                    if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume();
+                    if (playerManager != null) playerManager.refreshAudioPan();
+                    refreshClipSoundCards(clip);
+                }
+            };
+        }
+
+        /** The stand-in's level, keys, mute and pan (with channel choice and pan keys), written back to the real clip. */
+        void writeBack() {
+            clip.setVolumeLevel(synth.getVolumeLevel());
+            java.util.List<Clip.VolumeKeyframe> ck = new java.util.ArrayList<>();
+            for (com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe k : synth.getVolumeKeyframes()) ck.add(new Clip.VolumeKeyframe(k.timeMs, k.volume));
+            clip.setVolumeKeyframes(ck);
+            clip.setAudioMuted(synth.isMuted());
+            clip.setPan(synth.getPan());
+            clip.setChannelMode(synth.getChannelMode());
+            clip.setPanKeys(synth.getPanKeys());
+        }
+
+        /** The Sound tab: level, pan with its channel chips, and their keys. */
+        @NonNull
+        com.fadcam.ui.faditor.tools.ObjectDrawer.Tab tab() {
+            return new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.aud1_tab_sound),
+                    getString(R.string.aud1_tab_sound), R.drawable.ic_volume_up_24,
+                    ctx -> withGroupSection(ctx, com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, synth, host, true),
+                            com.fadcam.ui.faditor.audio.bus.AudioGroups.FILM));
+        }
+
+        /** The clip's sound cards (written straight to the real clip, not the stand-in). */
+        @NonNull
+        View cards(@NonNull android.content.Context ctx) {
+            return com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.build(ctx, clip, host);
+        }
+    }
+
+    /**
+     * W1-P020: the Sound tab's own rows, then the GROUP section (send this sound to a sound group;
+     * the group's volume, mute and effect cards). {@code source} is the routing key.
+     */
+    @NonNull
+    private View withGroupSection(@NonNull android.content.Context ctx, @NonNull View sound, @NonNull String source) {
+        if (project == null) return sound;
+        android.widget.LinearLayout col = new android.widget.LinearLayout(ctx);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        col.addView(sound);
+        View group = com.fadcam.ui.faditor.tools.sound.SoundGroupSection.build(ctx, source, soundGroupHost());
+        col.addView(group);
+        Object soundRefresh = sound.getTag(R.id.faditor_tag_row_refresh);
+        Object groupRefresh = group.getTag(R.id.faditor_tag_row_refresh);
+        col.setTag(R.id.faditor_tag_row_refresh, (Runnable) () -> {
+            if (soundRefresh instanceof Runnable) ((Runnable) soundRefresh).run();
+            if (groupRefresh instanceof Runnable) ((Runnable) groupRefresh).run();
+        });
+        return col;
+    }
+
+    @NonNull
+    private com.fadcam.ui.faditor.tools.sound.SoundGroupSection.Host soundGroupHost() {
+        return new com.fadcam.ui.faditor.tools.sound.SoundGroupSection.Host() {
+            @NonNull @Override public com.fadcam.ui.faditor.audio.bus.AudioGroups groups() {
+                return project.getTimeline().getAudioGroups();
+            }
+            @Override public void applyGroupGains() { applySoundGroupGainsLive(); }
+            @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) {
+                undoManager.recordAction(new EditActions.LambdaAction(label, redo, undo));
+            }
+            @Override public void refreshCards() { }
+            @Override public void onChanged() {
+                if (editorTimeline != null) editorTimeline.invalidate();
+                scheduleAutoSave();
+            }
+        };
+    }
+
+    /** W1-P020: group volume and mute reach every sound playing now (sound lanes, the film, PiPs). */
+    private void applySoundGroupGainsLive() {
+        if (project == null) return;
+        Timeline tl = project.getTimeline();
+        for (int i = 0; i < tl.getAudioClips().size(); i++) {
+            com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mp = readyAudioPlayer(i);
+            if (mp == null) continue;
+            float g = com.fadcam.ui.faditor.compositor.LayerPreviewController
+                    .effectivePreviewVolume(tl, tl.getAudioClips().get(i));
+            mp.setVolume(g, g);
+        }
+        Clip under = clipUnderPlayhead();
+        if (under != null && !under.isOverlayClip()) applyClipVolumeLive(under);
+        if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume();
+    }
+
+    /** AUD-1: a video clip's or picture-in-picture's sound cards or voice clean-up changed. */
+    private void refreshClipSoundCards(@NonNull Clip c) {
+        if (c.isOverlayClip()) {
+            if (overlayVideoLayer != null) overlayVideoLayer.refreshAudioFx();
+        } else if (playerManager != null) {
+            playerManager.refreshAudioFx();
+        }
+    }
+
+    /** AUD-1 (G1) for a video clip's sound: every card and the voice clean-up off while held. */
+    private void clipHearDry(@NonNull Clip c, boolean dry) {
+        String id = c.getId();
+        if (dry) {
+            if (soundDryRestore.containsKey(id)) return;
+            com.fadcam.ui.faditor.audio.fx.AudioFxStack fx = c.getAudioFx();
+            soundDryRestore.put(id, new Object[]{fx == null ? null : fx.copy(), c.isVoiceFxEnabled()});
+            if (fx != null) for (int i = 0; i < fx.size(); i++) fx.setEnabled(i, false);
+            c.setVoiceFxEnabled(false);
+        } else {
+            Object[] was = soundDryRestore.remove(id);
+            if (was == null) return;
+            if (was[0] != null) c.getOrCreateAudioFx().copyFrom((com.fadcam.ui.faditor.audio.fx.AudioFxStack) was[0]);
+            c.setVoiceFxEnabled((Boolean) was[1]);
+        }
+        refreshClipSoundCards(c);
     }
 
     /** Open the object drawer on its Effects tab, for a clip or PiP. */
@@ -35549,9 +35799,31 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         ctx, spec, applyComp, tabHost)));
         // M7: this object's OWN effects. Same registry, same compiler, same panel as an
         // adjustment layer -- the difference is only WHAT they transform.
+        // AUD-1: a picture-in-picture with its sound on gets the sound drawer's pages too.
+        final ClipSound pipSound = c.isOverlayAudioEnabled() ? new ClipSound(c) : null;
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
-                ctx -> {
+                ctx -> withSoundCards(ctx, pipSound, pipPictureFx(ctx, c))));
+        if (pipSound != null) tabs.add(pipSound.tab());
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
+                ctx -> buildLanesTab(com.fadcam.ui.faditor.layers.TimedItem.ofClip(
+                        c, c.getOverlayStartMs()))));
+        com.fadcam.ui.faditor.tools.ObjectDrawer.Tab pipMoveTab = moveInTimeTab(c.getId(),
+                c::getOverlayStartMs, c::getVisualDurationMs, c::setOverlayStartMs,
+                getString(R.string.studio_label_move_pip_in_time),
+                this::settleTimeline, c.isLockedObject());
+        if (pipMoveTab != null) tabs.add(pipMoveTab);
+        // P010 stage 2: PINS ON A VIDEO PiP, the picture's own Puppet tab (one pin tool, one
+        // solver, one stamp). Last, as on a picture. Null for an image clip on the overlay track.
+        final com.fadcam.ui.faditor.puppet.PuppetSubject pipPins = pipPuppetTab(c, tabs);
+        showPipDrawerRest(c, tabs, spec, applyComp, pipPins);
+    }
+
+    /** The picture-in-picture's own picture effect cards (FxPanel), as its Effects tab drew them before AUD-1. */
+    @NonNull
+    private View pipPictureFx(@NonNull android.content.Context ctx, @NonNull Clip c) {
+                {
                     // Hoisted, because the host must be able to RE-ATTACH this exact stack.
                     // setFx(getFx()) detaches it the moment the last card is deleted (an empty
                     // stack normalises to null), and the panel goes on holding the orphan — so
@@ -35607,16 +35879,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         // a per-object stack is spliced into the compositing shader and has no
                         // finished image for a sampler to read.
                         com.fadcam.ui.faditor.fx.FxPreviewTier.Subject.OBJECT));
-                }));
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
-                getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
-                ctx -> buildLanesTab(com.fadcam.ui.faditor.layers.TimedItem.ofClip(
-                        c, c.getOverlayStartMs()))));
-        com.fadcam.ui.faditor.tools.ObjectDrawer.Tab pipMoveTab = moveInTimeTab(c.getId(),
-                c::getOverlayStartMs, c::getVisualDurationMs, c::setOverlayStartMs,
-                getString(R.string.studio_label_move_pip_in_time),
-                this::settleTimeline, c.isLockedObject());
-        if (pipMoveTab != null) tabs.add(pipMoveTab);
+                }
+    }
+
+    /** The rest of {@link #showPipDrawer}: its header toggles and showing it (split out by AUD-1). */
+    private void showPipDrawerRest(@NonNull Clip c,
+                                   @NonNull java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs,
+                                   @NonNull final com.fadcam.ui.faditor.model.CompositingSpec spec,
+                                   @NonNull final Runnable applyComp,
+                                   @Nullable final com.fadcam.ui.faditor.puppet.PuppetSubject pipPins) {
 
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles =
                 new java.util.ArrayList<>();
@@ -35714,11 +35985,83 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // The drawer wears the OBJECT's colour, so its own controls say what you
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
+        // P010: the pin surface follows THIS drawer's Puppet tab (the listener a picture's drawer
+        // left behind would otherwise answer for that picture).
+        watchPipPuppetTab(pipPins);
         ensureObjectDrawer().show(tabs, toggles, true);
         offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
         ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);
+    }
+
+    /**
+     * P010 stage 2: add the PUPPET tab to a video PiP's drawer, the picture drawer's own tab on
+     * the clip's rig. While a colour key or a track matte is on, the clip draws without its mesh
+     * on both sides (PipBend.offReason), so the tab says why instead of offering pins that would
+     * not show. A rigged clip opens on this tab, as a rigged picture does.
+     *
+     * @return the clip's pin subject, or null when it is not a video PiP (no tab added)
+     */
+    @Nullable
+    private com.fadcam.ui.faditor.puppet.PuppetSubject pipPuppetTab(@NonNull Clip c,
+            @NonNull java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs) {
+        if (!com.fadcam.ui.faditor.compositor.PipBend.offersPins(c)) return null;
+        final com.fadcam.ui.faditor.puppet.PuppetSubject pins =
+                com.fadcam.ui.faditor.puppet.PuppetSubjects.of(c);
+        // Repaint and save only: each pin edit records its own undo step in the shared puppet code
+        // (puppetHostFor's actions, puppetCommitPose), exactly as on a picture.
+        final Runnable applyPins = () -> { refreshPipAfterHandleWrite(); scheduleAutoSave(); };
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                getString(R.string.drawer_tab_puppet), R.drawable.ic_person_24,
+                ctx -> com.fadcam.ui.faditor.compositor.PipBend.canBend(c)
+                        ? com.fadcam.ui.faditor.tools.PuppetDrawerTabs.build(
+                                ctx, puppetHostFor(pins, applyPins))
+                        : pipPinsOffNote(ctx, c))
+                .peek(com.fadcam.ui.faditor.tools.PuppetDrawerPeek.rows(
+                        getResources().getConfiguration().orientation
+                                == android.content.res.Configuration.ORIENTATION_LANDSCAPE,
+                        c.getPuppet() == null ? 0 : c.getPuppet().pinCount())));
+        if (c.getPuppet() != null && c.getPuppet().pinCount() > 0) {
+            ensureObjectDrawer().openOnTab(tabs.size() - 1);
+        }
+        return pins;
+    }
+
+    /** Why a keyed or matted video takes no pins, in the tab's own place. */
+    @NonNull
+    private View pipPinsOffNote(@NonNull android.content.Context ctx, @NonNull Clip c) {
+        TextView note = new TextView(ctx);
+        com.fadcam.ui.faditor.compositor.PipBend.Off off =
+                com.fadcam.ui.faditor.compositor.PipBend.offReason(c);
+        note.setText(off == com.fadcam.ui.faditor.compositor.PipBend.Off.MATTE
+                ? R.string.pip_pins_off_matte : R.string.pip_pins_off_key);
+        note.setTextColor(0xFFA1A1AA);
+        float dd = ctx.getResources().getDisplayMetrics().density;
+        int pad = Math.round(14f * dd);
+        note.setPadding(pad, pad, pad, pad);
+        return note;
+    }
+
+    /**
+     * The pin surface follows the open PiP drawer's Puppet tab, as a picture's drawer does
+     * (showImageOverlayDrawer). Always set, even with no tab, so a listener a picture's drawer
+     * left behind cannot put that picture's pins up from this drawer.
+     */
+    private void watchPipPuppetTab(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject pins) {
+        final com.fadcam.ui.faditor.tools.ObjectDrawer drawer = ensureObjectDrawer();
+        drawer.setOnTabChanged(() -> drawer.post(() -> {
+            if (pins != null && getString(R.string.drawer_tab_puppet).equals(drawer.currentTabTitle())
+                    && pins.getPuppet() != null && pins.getPuppet().locked) {
+                // Showing the pins again is view state, not an edit: no undo step, as on a picture
+                // (showImageOverlayDrawer's tab listener).
+                pins.getPuppet().locked = false;
+                scheduleAutoSave();
+            }
+            syncPuppetOverlay(pins);
+        }));
+        puppetWorkingRig = null;
+        puppetSelectedPin = -1;
     }
 
     private void showAudioDrawer(@NonNull AudioClip ac) {
@@ -35732,10 +36075,32 @@ public class FaditorEditorActivity extends AppCompatActivity {
         lastAudioDrawerId = ac.getId();
         audioDrawerClip = ac;
         lastClipAudioDrawerId = null;
-        com.fadcam.ui.faditor.tools.AudioDrawerTabs.Host host = new com.fadcam.ui.faditor.tools.AudioDrawerTabs.Host() {
+        // AUD-1: the Effects tab needs a little more than the drawer's usual host (card refresh,
+        // Studio Voice, Hear dry, the clean-up cache), so the one host serves every tab.
+        com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host host = new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
+            private com.fadcam.ui.faditor.audio.BakedAudioCache cache;
+            @Override public void refreshCards() { refreshAudioClipCards(ac); }
+            @Override public void runStudioVoice() { applyStudioVoice(ac); }
+            @Override public void hearDry(boolean dry) { soundHearDry(ac, dry); }
+            @NonNull @Override public java.io.File projectDir() { return projectStorage.projectDir(project.getId()); }
+            @NonNull @Override public com.fadcam.ui.faditor.audio.BakedAudioCache cache() {
+                if (cache == null) cache = new com.fadcam.ui.faditor.audio.BakedAudioCache(FaditorEditorActivity.this);
+                return cache;
+            }
             @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
             @Override public void seekTo(long ms) { if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms); }
-            @Override public void onChanged() { if (editorTimeline != null) editorTimeline.invalidate(); applyAudioLivePlayerGain(ac); scheduleAutoSave(); }
+            @Override public void onChanged() {
+                if (editorTimeline != null) editorTimeline.invalidate();
+                applyAudioLivePlayerGain(ac);
+                // AUD-1 (E1): pan, channel choice and pan keys reach the live player at once (cheap
+                // in-place refresh of its chain; no rebuild when the player is not ready yet).
+                if (project != null) {
+                    com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer lp =
+                            readyAudioPlayer(project.getTimeline().getAudioClips().indexOf(ac));
+                    if (lp != null) lp.refresh();
+                }
+                scheduleAutoSave();
+            }
             @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) { undoManager.recordAction(new EditActions.LambdaAction(label, redo, undo)); }
             // Per-clip voice chain: chains are built once per player, so rebuild this
             // clip's preview player fleet or the toggle would only be audible at export.
@@ -35746,23 +36111,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void onAudioReactiveLinkRequested() { showAudioReactiveLinkSheet(ac); }
         };
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs = new java.util.ArrayList<>();
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab("Audio", getString(R.string.drawer_tab_level), R.drawable.ic_volume_up_24, ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, ac, host)));
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab("A/V Sync", 0, ctx -> createAvSyncView(ctx)));
-        // C6: the FX tab — compressor gain-reduction bar. Tuning blind is guesswork.
-        // Carries the per-clip voice-chain switch (the clip IS the real AudioClip here).
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxTab(ctx, host, ac)));
-        // CLEAN: Reduce noise, Normalize loudness, and Revert to original (which also undoes
-        // Fix audio: its message says "Revert in Clean tab"). Built in C2.U and never added to
-        // the drawer until 11-13 (STU-B2), so that message pointed at nothing.
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_clean), 0,
-                ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.cleanTab(ctx, ac, host,
-                        projectStorage.projectDir(project.getId()),
-                        new com.fadcam.ui.faditor.audio.BakedAudioCache(this), () -> applyStudioVoice(ac))));
+        // AUD-1 (owner's picks A1, B1, F1, 12-10): three tabs, Sound · Effects · Move. The old
+        // A/V Sync tab (a setting of this PHONE, not the clip) moved to Studio settings, with a
+        // link on Move; the old Clean tab's clean-ups are now cards at the top of Effects.
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.aud1_tab_sound), getString(R.string.aud1_tab_sound), R.drawable.ic_volume_up_24, ctx -> withGroupSection(ctx, com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, ac, host),
+                com.fadcam.ui.faditor.audio.bus.AudioGroups.laneSource(ac.getLayerId()))));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.build(ctx, ac, host)));
         com.fadcam.ui.faditor.tools.ObjectDrawer.Tab audioMoveTab = moveInTimeTab(ac.getId(),
                 ac::getOffsetMs, ac::getTrimmedDurationMs, ac::setOffsetMs,
                 getString(R.string.studio_label_move_sound_in_time),
                 () -> { settleTimeline(); prepareAudioPlayer(); }, ac.isLocked());
-        if (audioMoveTab != null) tabs.add(audioMoveTab);
+        if (audioMoveTab != null) {
+            tabs.add(audioMoveTab.withFooter(this::soundLateLink));
+        } else {
+            // A locked clip has no Move controls, but the phone's sound delay is still one tap away.
+            tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_move_in_time), 0, this::soundLateLink));
+        }
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles = new java.util.ArrayList<>();
         // JoyRaptor 2026-08-23: the ⇤/⇥ range CHIPS moved out of the bottom peek sheet and up here,
         // "on the left side of the mute button ... start here, end here, break, mute, shield".
@@ -35809,6 +36173,76 @@ public class FaditorEditorActivity extends AppCompatActivity {
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.AUDIO);
         ensureObjectDrawer().show(tabs, toggles, false);
         offerAudioRename(ac);
+    }
+
+    /** AUD-1 (F1): the Move tab's small "Sound late on this phone?" link to the A/V Sync setting. */
+    @NonNull
+    private android.view.View soundLateLink(@NonNull android.content.Context ctx) {
+        float d = ctx.getResources().getDisplayMetrics().density;
+        android.widget.TextView link = new android.widget.TextView(ctx);
+        link.setText(R.string.aud1_sound_late_link);
+        link.setTextColor(Studio.ARMED);
+        link.setTextSize(12);
+        link.setMinHeight(Math.round(44 * d));
+        link.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        link.setPadding(Math.round(14 * d), 0, Math.round(14 * d), 0);
+        link.setTooltipText(getString(R.string.aud1_sound_late_hover));
+        link.setContentDescription(getString(R.string.aud1_sound_late_hover));
+        link.setOnClickListener(v -> showAvSyncSheet());
+        return link;
+    }
+
+    /** AUD-1 (F1): A/V Sync on its own sheet, opened from Studio settings and the Move tab's link. */
+    public void showAvSyncSheet() {
+        StudioDialog.builder(this)
+                .setTitle(R.string.aud1_avsync_title)
+                .setView(createAvSyncView(this))
+                .setPositiveButton(R.string.studio_ui_done, null)
+                .show();
+    }
+
+    /** AUD-1: push a sound clip's card stack to its live player (rebuild every lane player if it is not ready). */
+    private void refreshAudioClipCards(@NonNull AudioClip ac) {
+        if (project == null) return;
+        int idx = project.getTimeline().getAudioClips().indexOf(ac);
+        com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer p = readyAudioPlayer(idx);
+        if (p != null) p.refresh(); else prepareAudioPlayer();
+    }
+
+    /** AUD-1 (G1): what Hear dry turned off, per clip, to put back on release. Never saved. */
+    private final java.util.Map<String, Object[]> soundDryRestore = new java.util.HashMap<>();
+
+    /**
+     * AUD-1 (G1): while Hear dry is held, this clip plays with every card off: the live cards, the
+     * voice clean-up and a clean-up's processed copy. Letting go puts them back exactly; nothing is
+     * recorded for undo and nothing new is saved.
+     */
+    private void soundHearDry(@NonNull AudioClip ac, boolean dry) {
+        String id = ac.getId();
+        if (dry) {
+            if (soundDryRestore.containsKey(id)) return;
+            com.fadcam.ui.faditor.audio.fx.AudioFxStack fx = ac.getAudioFx();
+            soundDryRestore.put(id, new Object[]{fx == null ? null : fx.copy(),
+                    ac.isVoiceFxEnabled(), ac.getSourceUri().toString()});
+            if (fx != null) for (int i = 0; i < fx.size(); i++) fx.setEnabled(i, false);
+            boolean rebuild = false;
+            if (ac.isVoiceFxEnabled()) { ac.setVoiceFxEnabled(false); rebuild = true; }
+            if (ac.isBakedSource() && ac.getBakedFromUri() != null) {
+                ac.setSourceUri(android.net.Uri.parse(ac.getBakedFromUri()));
+                rebuild = true;
+            }
+            if (rebuild) prepareAudioPlayer(); else refreshAudioClipCards(ac);
+        } else {
+            Object[] was = soundDryRestore.remove(id);
+            if (was == null) return;
+            if (was[0] != null) ac.getOrCreateAudioFx().copyFrom((com.fadcam.ui.faditor.audio.fx.AudioFxStack) was[0]);
+            boolean voice = (Boolean) was[1];
+            String source = (String) was[2];
+            boolean rebuild = voice != ac.isVoiceFxEnabled() || !source.equals(ac.getSourceUri().toString());
+            ac.setVoiceFxEnabled(voice);
+            ac.setSourceUri(android.net.Uri.parse(source));
+            if (rebuild) prepareAudioPlayer(); else refreshAudioClipCards(ac);
+        }
     }
 
     /**
@@ -35942,62 +36376,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
         return root;
     }
 
-    private void showClipAudioDrawer(@NonNull Clip clip) {
-        if (project == null) return;
-        // G3: toggle — same clip's audio drawer already open → close
-        if (objectDrawer != null && objectDrawer.isShowing() && clip.getId().equals(lastClipAudioDrawerId)) {
-            objectDrawer.hide();
-            lastClipAudioDrawerId = null;
-            return;
-        }
-        lastClipAudioDrawerId = clip.getId();
-        lastAudioDrawerId = null;
-        long clipStart;
-        if (clip.isOverlayClip()) clipStart = clip.getOverlayStartMs();
-        else {
-            int idx = project.getTimeline().indexOfClip(clip);
-            if (idx >= 0 && editorTimeline != null) {
-                try { clipStart = editorTimeline.getSegmentStartTimeMs(idx); } catch (Exception e) { clipStart = 0; for (int i = 0; i < idx; i++) clipStart += project.getTimeline().getClip(i).getVisualDurationMs(); }
-            } else clipStart = 0;
-        }
-        com.fadcam.ui.faditor.model.AudioClip synth = new com.fadcam.ui.faditor.model.AudioClip(clip.getSourceUri(), clip.getSourceDurationMs());
-        synth.setInPointMs(clip.getInPointMs()); synth.setOutPointMs(clip.getOutPointMs()); synth.setOffsetMs(clipStart); synth.setVolumeLevel(clip.getVolumeLevel()); synth.setMuted(clip.isAudioMuted());
-        java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> sk = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : clip.getVolumeKeyframes()) sk.add(new com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe(k.timeMs, k.volume)); synth.setVolumeKeyframes(sk);
-        com.fadcam.ui.faditor.tools.AudioDrawerTabs.Host host = new com.fadcam.ui.faditor.tools.AudioDrawerTabs.Host() {
-            @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
-            @Override public void seekTo(long ms) { if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms); }
-            @Override public void onChanged() { clip.setVolumeLevel(synth.getVolumeLevel()); java.util.List<Clip.VolumeKeyframe> ck = new java.util.ArrayList<>(); for (com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe k : synth.getVolumeKeyframes()) ck.add(new Clip.VolumeKeyframe(k.timeMs, k.volume)); clip.setVolumeKeyframes(ck); clip.setAudioMuted(synth.isMuted()); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); scheduleAutoSave(); }
-            @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) { float bv = clip.getVolumeLevel(); java.util.List<Clip.VolumeKeyframe> bck = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : clip.getVolumeKeyframes()) bck.add(new Clip.VolumeKeyframe(k.timeMs, k.volume)); boolean bm = clip.isAudioMuted(); undoManager.recordAction(new EditActions.LambdaAction(label, () -> { redo.run(); clip.setVolumeLevel(synth.getVolumeLevel()); java.util.List<Clip.VolumeKeyframe> nck = new java.util.ArrayList<>(); for (com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe k : synth.getVolumeKeyframes()) nck.add(new Clip.VolumeKeyframe(k.timeMs, k.volume)); clip.setVolumeKeyframes(nck); clip.setAudioMuted(synth.isMuted()); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); }, () -> { undo.run(); clip.setVolumeLevel(bv); clip.setVolumeKeyframes(bck); clip.setAudioMuted(bm); java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> sb = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : bck) sb.add(new com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe(k.timeMs, k.volume)); synth.setVolumeKeyframes(sb); synth.setVolumeLevel(bv); synth.setMuted(bm); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); })); }
-        };
-        java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs = new java.util.ArrayList<>();
-        // allowPan=false: `synth` is a throwaway proxy and Clip has no pan to copy back into,
-        // so a pan row here would move, show a value, and discard it. See levelTab.
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab("Audio", getString(R.string.drawer_tab_level), R.drawable.ic_volume_up_24, ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, synth, host, false)));
-        // C6: same FX tab a standalone audio clip gets (§2.2 — identical four tabs).
-        // The REAL Clip is passed, not the synth proxy, so the per-clip voice-chain
-        // switch writes straight through and cannot die with the drawer (pan lesson).
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxTab(ctx, host, clip)));
-        java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles = new java.util.ArrayList<>();
-        toggles.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle(R.drawable.ic_volume_off_24, R.drawable.ic_volume_up_24, clip::isAudioMuted, () -> { clip.setAudioMuted(!clip.isAudioMuted()); synth.setMuted(clip.isAudioMuted()); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); scheduleAutoSave(); }, true));
-        // C7: A/B bypass — identical to the audio-clip drawer's (one global chain).
-        toggles.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle(
-                R.drawable.ic_fx_24, R.drawable.ic_fx_24,
-                () -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed,
-                () -> {
-                    boolean now = !com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed;
-                    com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed = now;
-                    JoyToast.makeText(this, now ? getString(R.string.studio_opt_a_b_fx_chain_off) : getString(R.string.studio_opt_a_b_fx_chain_on),
-                            Toast.LENGTH_SHORT).show();
-                }, true));
-        // B9: same audio-only drawer cap for the clip-audio shelf drawer.
-        ensureObjectDrawer().setAudioOnly(isAudioOnlyProject());
-        ensureObjectDrawer().setOnClose(null);
-        // The drawer wears the OBJECT's colour, so its own controls say what you
-        // are editing without a row spent announcing it.
-        ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.AUDIO);
-        ensureObjectDrawer().show(tabs, toggles, false);
-        offerItemRename(ensureObjectDrawer(), clip.getName(), clip::setName);
-    }
 
     /** B2.U3 — peek inspector for the selected cross-fade pill (§5.5). */
     private void showCrossfadeSheet(@NonNull com.fadcam.ui.faditor.model.AudioCrossfade xfade) {
@@ -37655,7 +38033,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     @NonNull
     private com.fadcam.ui.faditor.tools.PuppetDrawerTabs.Host puppetHostFor(
-            @NonNull com.fadcam.ui.faditor.model.TextOverlayItem o,
+            @NonNull com.fadcam.ui.faditor.puppet.PuppetSubject o,
             @NonNull Runnable applyComp) {
         return new com.fadcam.ui.faditor.tools.PuppetDrawerTabs.Host() {
             @NonNull @Override
@@ -37780,6 +38158,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void keyEasingAutomatic() {
                 puppetKeyEasingEdit(null);
             }
+
+            // P010: a pinned video wears the video's colour and has no edge to trace.
+            @Override public int accent() {
+                return o.isVideoFrame() ? com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO
+                        : com.fadcam.ui.faditor.layers.ObjectPalette.IMAGE;
+            }
+
+            @Override public boolean tracesEdge() { return !o.isVideoFrame(); }
         };
     }
 
@@ -37803,7 +38189,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** The rig the puppet tab and overlay should read — the item's own, or the scratch one. */
     @NonNull
     private com.fadcam.ui.faditor.puppet.PuppetRig puppetRigFor(
-            @Nullable com.fadcam.ui.faditor.model.TextOverlayItem it) {
+            @Nullable com.fadcam.ui.faditor.puppet.PuppetSubject it) {
         if (it != null && it.getPuppet() != null) return it.getPuppet();
         if (puppetWorkingRig == null) {
             puppetWorkingRig = new com.fadcam.ui.faditor.puppet.PuppetRig();
@@ -37818,7 +38204,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * leaves an attached rig that serialises to nothing, which is the same as not having one.
      */
     private void adoptPuppetRigIfRigged(
-            @Nullable com.fadcam.ui.faditor.model.TextOverlayItem it) {
+            @Nullable com.fadcam.ui.faditor.puppet.PuppetSubject it) {
         if (it == null || puppetWorkingRig == null) return;
         if (it.getPuppet() != null) { puppetWorkingRig = null; return; }
         if (puppetWorkingRig.pinCount() == 0) return;
@@ -37843,7 +38229,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * doing the opposite job (locking). Two of the same glyph on screen at once, one waking the
      * rig and one sleeping it, would be nonsense.
      */
-    private void syncPuppetBadge(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem o) {
+    private void syncPuppetBadge(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject o) {
         boolean pinsUp = puppetOverlay != null && puppetOverlay.getVisibility() == View.VISIBLE;
         // AND IT HIDES WHEN THE PREVIEW IS POPPED OUT. The pin surface already refuses to draw
         // over a shrunken preview (previewIsSmall) for the obvious reason — a 38dp badge over a
@@ -37863,7 +38249,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         ensurePuppetBadge().bringToFront();
     }
 
-    @Nullable private com.fadcam.ui.faditor.model.TextOverlayItem puppetBadgeItem;
+    @Nullable private com.fadcam.ui.faditor.puppet.PuppetSubject puppetBadgeItem;
 
     @NonNull
     private com.fadcam.ui.faditor.puppet.PuppetBadgeView ensurePuppetBadge() {
@@ -37907,7 +38293,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * way back to them.
      */
     private void puppetEnterFromBadge(boolean withDrawer) {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetBadgeItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetBadgeItem;
         if (it == null) return;
         if (withDrawer) { puppetOpenDrawerOn(it); return; }
         if (it.getPuppet() != null) it.getPuppet().locked = false;
@@ -37928,14 +38314,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * "I am going to set something up", and on the preview it means the same thing from the other
      * side, which is why both land here rather than in two arrangements of the same four calls.
      */
-    private void puppetOpenDrawerOn(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem it) {
+    private void puppetOpenDrawerOn(@NonNull com.fadcam.ui.faditor.puppet.PuppetSubject it) {
         if (it.getPuppet() != null) it.getPuppet().locked = false;
         puppetPinsForced = true;
         puppetTool = com.fadcam.ui.faditor.tools.PuppetDrawerTabs.Tool.GRAB;
         puppetScope = com.fadcam.ui.faditor.tools.PuppetDrawerTabs.Scope.SELECTED;
         // showImageOverlayDrawer already asks the drawer to open on Puppet for a rigged picture,
         // so this is one call rather than a tab index this method would have to keep in step.
-        showImageOverlayDrawer(it);
+        // P010: a video PiP's drawer does the same for a rigged clip (showPipDrawer).
+        Clip pinnedClip = com.fadcam.ui.faditor.puppet.PuppetSubjects.clipOf(it);
+        com.fadcam.ui.faditor.model.TextOverlayItem pinnedPicture =
+                com.fadcam.ui.faditor.puppet.PuppetSubjects.pictureOf(it);
+        if (pinnedClip != null) showObjectMenuSheetForPipClip(pinnedClip);
+        else if (pinnedPicture != null) showImageOverlayDrawer(pinnedPicture);
         syncPuppetOverlay(it);
         scheduleAutoSave();
     }
@@ -37952,7 +38343,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * and the caller then simply moves that one pin.
      */
     private boolean puppetSolveChain(int pin, float ux, float uy) {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         if (it == null) return false;
         com.fadcam.ui.faditor.puppet.PuppetRig rig = it.getPuppet();
         // THE GESTURE'S POSE, not the static array: with a track the static handles are only a
@@ -38023,7 +38414,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     @Nullable
     private com.fadcam.ui.faditor.puppet.PuppetMeshWire puppetMeshWire() {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         if (it == null) return null;
         com.fadcam.ui.faditor.puppet.PuppetRig rig = it.getPuppet();
         if (rig == null || !rig.showMesh) return null;
@@ -38048,7 +38439,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * renumbers nothing, but an empty redo would still lose it, and a user who presses redo and
      * sees nothing happen concludes that undo ate their work.
      */
-    private void puppetMakeBone(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem it,
+    private void puppetMakeBone(@NonNull com.fadcam.ui.faditor.puppet.PuppetSubject it,
                                 @NonNull com.fadcam.ui.faditor.puppet.PuppetRig rig,
                                 int rootPin, int tipPin) {
         float dx = rig.pin(tipPin).restX - rig.pin(rootPin).restX;
@@ -38080,13 +38471,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * could in principle disagree.
      */
     @Nullable
-    private View puppetItemView(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem o) {
-        if (o == null) return null;
+    private View puppetItemView(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject o) {
+        // A video PiP has no child view: it is drawn in GL (see readPuppetItemRect).
+        if (o == null || o.isVideoFrame()) return null;
         com.fadcam.ui.faditor.overlay.TextOverlayLayer[] layers = {overlayLayer, overlayLayerBelow};
         for (com.fadcam.ui.faditor.overlay.TextOverlayLayer layer : layers) {
             if (layer == null) continue;
             for (int i = 0; i < layer.getChildCount(); i++) {
-                if (layer.getChildAt(i).getTag() == o) return layer.getChildAt(i);
+                if (layer.getChildAt(i).getTag() == o.model()) return layer.getChildAt(i);
             }
         }
         return null;
@@ -38139,7 +38531,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** The puppet item's spec, or null when it has no puppet mesh. */
     @Nullable
     private com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec puppetSpec() {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         if (it == null || it.getMesh() == null) return null;
         return (it.getMesh().topology()
                 instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology)
@@ -38154,8 +38546,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * where the item used to be.
      */
     private long puppetClockMs() {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         long abs = playheadNowMs();   // smoothed: keys land every take step, each with its own pose (W1-P004)
+        // P010: a video PiP reads its bend on the CORRECTED overlay clock (the one its preview
+        // layer is set to, refreshPipAfterHandleWrite), so its keys are written on that clock.
+        if (it != null && it.isVideoFrame()) abs = overlayClockMs(abs);
         return it == null ? abs : it.meshLocalTime(abs);
     }
 
@@ -38205,7 +38600,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * everything" needs to know the door swings both ways before they will use the feature the
      * spec built it for, which is getting unstuck.
      */
-    private void puppetConfirmReset(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o) {
+    private void puppetConfirmReset(@NonNull com.fadcam.ui.faditor.puppet.PuppetSubject o) {
         com.fadcam.ui.faditor.puppet.PuppetRig rig = o.getPuppet();
         if (rig == null || rig.pinCount() == 0) return;
 
@@ -38237,7 +38632,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * Ledger C4: a picture rig's pin follows the sound under the picture (the sound layer covering most of it), baked
      * to ordinary keys as ONE undo step.
      */
-    private void puppetFollowVoice(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o, int pin,
+    private void puppetFollowVoice(@NonNull com.fadcam.ui.faditor.puppet.PuppetSubject o, int pin,
                                    float dx, float dy) {
         if (project == null || o.getPuppet() == null) return;
         com.fadcam.ui.faditor.model.AudioClip under = null;
@@ -38289,7 +38684,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     /** Put {@code mesh} on the picture. The undo step is recorded by the caller, {@link #puppetFollowVoice}. */
-    private void puppetTakeMesh(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o,
+    private void puppetTakeMesh(@NonNull com.fadcam.ui.faditor.puppet.PuppetSubject o,
                                 @NonNull com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec mesh) {
         // no undo step here: puppetFollowVoice records it, and its undo and redo come back through this
         o.setMesh(mesh);
@@ -38300,7 +38695,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     /** The reset itself, as ONE undo step covering the rig AND the mesh together. */
-    private void puppetResetRig(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o) {
+    private void puppetResetRig(@NonNull com.fadcam.ui.faditor.puppet.PuppetSubject o) {
         final com.fadcam.ui.faditor.puppet.PuppetRig hadRig =
                 o.getPuppet() == null ? null : o.getPuppet().copy();
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec hadMesh =
@@ -38589,7 +38984,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // ONE step for the whole gesture, take or not. The snapshot already holds the entire
         // spec, so this restores the static pose AND every key the take wrote, together.
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec after = spec.copy();
-        final com.fadcam.ui.faditor.model.TextOverlayItem target = puppetItem;
+        final com.fadcam.ui.faditor.puppet.PuppetSubject target = puppetItem;
         if (target == null) return;
         undoManager.recordAction(new EditActions.LambdaAction(
                 wasTake ? "Record " + label : label,
@@ -38619,7 +39014,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private long puppetKeyTimeNow() {
         long t = puppetClockMs();
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         com.fadcam.ui.faditor.puppet.PuppetRig rig = it == null ? null : it.getPuppet();
         if (rig == null || !rig.snapToKeys) return t;
 
@@ -38640,14 +39035,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private static final long SNAP_TO_KEY_MS = 66L;
 
     /** Undo/redo of a depth scrub: put {@code pin}'s depth back on {@code it}'s mesh. */
-    private void puppetSetDepthOf(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem it,
+    private void puppetSetDepthOf(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject it,
                                   @NonNull com.fadcam.ui.faditor.puppet.PuppetPin pin, float v) {
         pin.depth = v;
         if (it != null && it.getMesh() != null && it.getMesh().topology()
                 instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology) {
             com.fadcam.ui.faditor.puppet.PuppetMeshBuilder.applyDepth(it.getMesh(), it.getPuppet());
         }
-        if (it == puppetItem) repaintPuppetPicture();
+        if (com.fadcam.ui.faditor.puppet.PuppetSubjects.same(it, puppetItem)) repaintPuppetPicture();
         if (objectDrawer != null) objectDrawer.refreshCurrentTab();
         scheduleAutoSave();
     }
@@ -38655,7 +39050,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** Drop or delete a key for the selected pin, as one undo step. */
     private void puppetKeyEdit(@NonNull String label, boolean drop) {
         com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec = puppetSpec();
-        com.fadcam.ui.faditor.model.TextOverlayItem target = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject target = puppetItem;
         if (spec == null || target == null) return;
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec before = spec.copy();
         long t = puppetKeyTimeNow();
@@ -38675,7 +39070,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** P053: pick the easing of the key under the playhead by hand ({@code null} = back to automatic), as one undo step. */
     private void puppetKeyEasingEdit(@Nullable String easingName) {
         com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec = puppetSpec();
-        com.fadcam.ui.faditor.model.TextOverlayItem target = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject target = puppetItem;
         if (spec == null || target == null) return;
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec before = spec.copy();
         long t = puppetKeyTimeNow();
@@ -38701,7 +39096,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void puppetJumpKey(boolean forward) {
         com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec = puppetSpec();
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         if (spec == null || it == null) return;
         long local = puppetClockMs();
         long target = forward
@@ -38784,7 +39179,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 @Override public void setType(
                         @NonNull com.fadcam.ui.faditor.puppet.PuppetPin.Type type) {
                     final com.fadcam.ui.faditor.puppet.PuppetPin p = puppetSelectedPinOrNull();
-                    final com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+                    final com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
                     if (p == null || it == null || p.type == type) return;
                     final com.fadcam.ui.faditor.puppet.PuppetPin.Type was = p.type;
                     // THE KEYS SURVIVE. JoyRaptor's condition for letting Dangle into the cycle:
@@ -38868,7 +39263,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 @Override public void depthScrubEnded(float before, float after) {
                     final com.fadcam.ui.faditor.puppet.PuppetPin p = puppetSelectedPinOrNull();
                     if (p == null || Math.abs(after - before) < 1e-4f) return;
-                    final com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+                    final com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
                     undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.undo_step_pin_depth),
                             () -> puppetSetDepthOf(it, p, after),
                             () -> puppetSetDepthOf(it, p, before)));
@@ -38953,7 +39348,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** Place a pin dragged out of the strip, in the OVERLAY's pixels. */
     private void puppetPlacePin(float x, float y,
             @NonNull com.fadcam.ui.faditor.puppet.PuppetPin.Type type) {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         if (it == null || puppetOverlay == null) return;
         android.graphics.RectF r = new android.graphics.RectF();
         if (!readPuppetItemRect(it, r) || r.width() <= 1f) return;
@@ -38998,7 +39393,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** Remove a pin, as ONE undo step, with its mesh rebuilt around what is left. */
     private void puppetDeletePin(int index) {
-        final com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        final com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         com.fadcam.ui.faditor.puppet.PuppetRig rig = it == null ? null : it.getPuppet();
         if (it == null || rig == null || index < 0 || index >= rig.pinCount()) return;
         final com.fadcam.ui.faditor.puppet.PuppetRig before = rig.copy();
@@ -39037,7 +39432,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     @Nullable
     private float[] puppetHandles() {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         if (it == null || it.getMesh() == null) return null;
         if (!(it.getMesh().topology()
                 instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology)) {
@@ -39054,6 +39449,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** Re-run the compositing the same way the image drawer's own applyComp does. */
     private void repaintPuppetPicture() {
         puppetInvalidatePose();
+        // P010: a pinned video PiP is drawn by the GL composite from the PiP layer's Pip
+        // snapshot; the PiP write path refreshes both (the hand bend's own refresh).
+        if (puppetItem != null && puppetItem.isVideoFrame()) {
+            refreshPipAfterHandleWrite();
+            if (puppetOverlay != null) puppetOverlay.refresh();
+            return;
+        }
+        // An undo pressed after the pins came down may belong to either kind: refresh both.
+        if (puppetItem == null) refreshPipAfterHandleWrite();
         refreshAfterMarqueeBatchDelete();
         syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
         if (puppetOverlay != null) puppetOverlay.refresh();
@@ -39069,11 +39473,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * <p>Below two pins there is nothing to solve, so the mesh is cleared rather than left stale:
      * a picture bent by a rig that no longer exists is worse than a straight one.
      */
-    private void rebuildPuppetMesh(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem it) {
+    private void rebuildPuppetMesh(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject it) {
         rebuildPuppetMesh(it, -1);
     }
 
-    private void rebuildPuppetMesh(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem it,
+    private void rebuildPuppetMesh(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject it,
                                    int removedPin) {
         if (it == null) return;
         com.fadcam.ui.faditor.puppet.PuppetRig rig = it.getPuppet();
@@ -39088,22 +39492,29 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return;
         }
 
-        android.graphics.Bitmap bmp =
-                overlayLayer != null ? overlayLayer.decodedImageFor(it) : null;
-        if (bmp == null && overlayLayerBelow != null) {
-            bmp = overlayLayerBelow.decodedImageFor(it);
-        }
-        if (bmp == null) {
-            FLog.w(TAG, "Puppet: no decoded bitmap yet — mesh not built");
-            return;      // the next change will catch it
-        }
-
         com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec old =
                 (it.getMesh() != null && it.getMesh().topology()
                         instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology)
                         ? it.getMesh() : null;
-        com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec fresh =
-                com.fadcam.ui.faditor.puppet.PuppetMeshBuilder.rebuild(bmp, rig, old, removedPin);
+        // P010: a VIDEO frame is opaque edge to edge, so its mesh is the frame's rectangle; no
+        // decoded picture is needed and there are no islands to warn about. Same solver after.
+        android.graphics.Bitmap bmp = null;
+        com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec fresh;
+        if (it.isVideoFrame()) {
+            fresh = com.fadcam.ui.faditor.puppet.PuppetMeshBuilder.rebuildFrame(rig, old, removedPin);
+        } else {
+            com.fadcam.ui.faditor.model.TextOverlayItem pic =
+                    com.fadcam.ui.faditor.puppet.PuppetSubjects.pictureOf(it);
+            bmp = overlayLayer != null && pic != null ? overlayLayer.decodedImageFor(pic) : null;
+            if (bmp == null && overlayLayerBelow != null && pic != null) {
+                bmp = overlayLayerBelow.decodedImageFor(pic);
+            }
+            if (bmp == null) {
+                FLog.w(TAG, "Puppet: no decoded bitmap yet — mesh not built");
+                return;      // the next change will catch it
+            }
+            fresh = com.fadcam.ui.faditor.puppet.PuppetMeshBuilder.rebuild(bmp, rig, old, removedPin);
+        }
         if (fresh == null) {
             // NOT SILENT. A null here means the artwork could not be turned into anything the
             // renderer will draw, and the user's only clue would otherwise be a picture that
@@ -39121,7 +39532,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // triangles around ONE limb and nothing around the rest, so pins on the others move a
         // dot and no pixels. JoyRaptor hit exactly this — ten pins, each limb on its own island.
         // Silence was the worst possible answer, so say it out loud once per rebuild.
-        int islands = com.fadcam.ui.faditor.puppet.PuppetMeshBuilder.countIslands(
+        int islands = bmp == null ? 1 : com.fadcam.ui.faditor.puppet.PuppetMeshBuilder.countIslands(
                 bmp, rig.edgeThreshold);
         if (islands > 1 && islands != puppetLastIslandWarning) {
             puppetLastIslandWarning = islands;
@@ -39162,7 +39573,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     @Nullable private com.fadcam.ui.faditor.puppet.PuppetOverlayView puppetOverlay;
     /** The overlay the pins are currently drawn over, so the view can be handed the right rect. */
-    @Nullable private com.fadcam.ui.faditor.model.TextOverlayItem puppetItem;
+    @Nullable private com.fadcam.ui.faditor.puppet.PuppetSubject puppetItem;
 
     /**
      * Put the pins up while the PUPPET tab is showing, and take them down otherwise.
@@ -39172,7 +39583,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * things underneath become ungrabbable. So while the pins are up the ordinary handle surfaces
      * are hidden, and they come straight back when the tab changes or the drawer closes.
      */
-    private void syncPuppetOverlay(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem o) {
+    private void syncPuppetOverlay(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject o) {
         // TWO WAYS IN, and they are not the same gesture. The drawer's Puppet tab puts the pins
         // up because you went looking for them; the corner badge puts them up because you want
         // to pose, right now, with nothing covering the picture. Either is enough.
@@ -39186,6 +39597,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // still have them away tomorrow, because that is the state you work in most of the time.
         com.fadcam.ui.faditor.puppet.PuppetRig awayRig = (o == null) ? null : o.getPuppet();
         boolean away = awayRig != null && awayRig.locked;
+        // P010: a keyed or matted video draws without its mesh on both sides, so no pins go up
+        // over it (its Puppet tab says why instead).
+        Clip pinClip = com.fadcam.ui.faditor.puppet.PuppetSubjects.clipOf(o);
+        if (pinClip != null && !com.fadcam.ui.faditor.compositor.PipBend.canBend(pinClip)) away = true;
         boolean want = o != null && !away && (viaDrawer || puppetPinsForced);
         if (!want) {
             if (puppetOverlay != null) puppetOverlay.setVisibility(View.GONE);
@@ -39344,7 +39759,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }
 
                 @Override public void putPinsAway() {
-                    com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+                    com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
                     if (it == null || it.getPuppet() == null) return;
                     it.getPuppet().locked = true;
                     puppetPinsForced = false;
@@ -39393,6 +39808,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 @Override public boolean reachPreview() { return puppetReachPreview; }
 
                 @Override public float itemRotationDeg() {
+                    Clip pinnedClip = com.fadcam.ui.faditor.puppet.PuppetSubjects.clipOf(puppetItem);
+                    if (pinnedClip != null) return pinnedPipRotationDeg(pinnedClip);
                     View v = puppetItemView(puppetItem);
                     return v == null ? 0f : v.getRotation();
                 }
@@ -39476,9 +39893,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * rotate gesture (JoyRaptor: "sloppy, and I'd like to kill it properly") because those bounds
      * grow and shrink as the angle sweeps.
      */
-    private boolean readPuppetItemRect(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem o,
+    private boolean readPuppetItemRect(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject o,
                                        @NonNull android.graphics.RectF out) {
         if (puppetOverlay == null) return false;
+        Clip pinnedClip = com.fadcam.ui.faditor.puppet.PuppetSubjects.clipOf(o);
+        if (pinnedClip != null) return readPinnedPipRect(pinnedClip, out);
         View found = puppetItemView(o);
         if (found == null || found.getWidth() <= 0 || found.getHeight() <= 0) return false;
 
@@ -39501,6 +39920,31 @@ public class FaditorEditorActivity extends AppCompatActivity {
         float h = found.getHeight() * Math.abs(found.getScaleY());
         out.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
         return out.width() > 1f && out.height() > 1f;
+    }
+
+    /**
+     * P010 stage 2: a pinned video PiP's box, UPRIGHT, in the pin surface's pixels. The PiP is
+     * drawn in GL, so there is no view to measure: the box is the one the PiP layer itself drew
+     * ({@code drawnRectFor}, the selection box's source too), moved from the layer's pixels into
+     * the pin surface's. Rotation is applied by the pin surface ({@link #pinnedPipRotationDeg}).
+     */
+    private boolean readPinnedPipRect(@NonNull Clip clip, @NonNull android.graphics.RectF out) {
+        if (overlayVideoLayer == null || puppetOverlay == null) return false;
+        android.graphics.RectF drawn = overlayVideoLayer.drawnRectFor(clip);
+        if (drawn == null) return false;
+        int[] lw = new int[2], ow = new int[2];
+        overlayVideoLayer.getLocationInWindow(lw);
+        puppetOverlay.getLocationInWindow(ow);
+        out.set(drawn);
+        out.offset(lw[0] - ow[0], lw[1] - ow[1]);
+        return out.width() > 1f && out.height() > 1f;
+    }
+
+    /** The pinned PiP's rotation now, clockwise degrees: the PiP layer's own reading of it. */
+    private float pinnedPipRotationDeg(@NonNull Clip clip) {
+        com.fadcam.ui.faditor.keyframe.KeyframeSet kf = clip.getOverlayTransform();
+        return kf == null ? 0f : kf.valueAt(com.fadcam.ui.faditor.keyframe.KeyframeSet.ROTATION,
+                overlayClockMs(lastPlayheadAbsoluteMs), 0f);
     }
 
     // ── SPEC_20260915_PUPPET_UI: the Puppet tab's UI state ───────────────────────────────
@@ -39666,7 +40110,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // pin-restore (drawer audit 2026-09-24, I4).
                 getString(R.string.drawer_tab_puppet), R.drawable.ic_person_24,
                 ctx -> com.fadcam.ui.faditor.tools.PuppetDrawerTabs.build(
-                        ctx, puppetHostFor(o, applyComp)))
+                        ctx, puppetHostFor(com.fadcam.ui.faditor.puppet.PuppetSubjects.of(o),
+                                applyComp)))
                 // Landscape: open on the pin-placing rows so the drawer doesn't cover the picture.
                 .peek(com.fadcam.ui.faditor.tools.PuppetDrawerPeek.rows(
                         getResources().getConfiguration().orientation
@@ -39729,7 +40174,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     getResources().getConfiguration().screenWidthDp)) {
                 replaceObjectDrawer();
             }
-            syncPuppetOverlay(o);
+            syncPuppetOverlay(com.fadcam.ui.faditor.puppet.PuppetSubjects.of(o));
         }));
         // A fresh item starts with no working rig: the scratch below belongs to whichever
         // overlay is open, and carrying one across items would put another picture's pins on
@@ -50682,18 +51127,27 @@ public class FaditorEditorActivity extends AppCompatActivity {
             prepareAudioPlayer();
             scheduleAutoSave();
         };
+        // AUD-1: the clean-up card is named after what made it, and a parked (Off) one is replaced.
+        String beforeParked = target.getParkedBakeFile();
+        String beforeKind = target.getBakeKind();
         target.setSourceUri(bakedUri);
         target.setBakedFrom(originalUri, bakedPath);
+        target.setParkedBakeFile(null);
+        target.setBakeKind(label);
         undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
                 label,
                 () -> {
                     target.setSourceUri(bakedUri);
                     target.setBakedFrom(originalUri, bakedPath);
+                    target.setParkedBakeFile(null);
+                    target.setBakeKind(label);
                     afterSwap.run();
                 },
                 () -> {
                     target.setSourceUri(android.net.Uri.parse(beforeUri));
                     target.setBakedFrom(beforeBakedUri, beforeBakedFile);
+                    target.setParkedBakeFile(beforeParked);
+                    target.setBakeKind(beforeKind);
                     afterSwap.run();
                 }));
         afterSwap.run();

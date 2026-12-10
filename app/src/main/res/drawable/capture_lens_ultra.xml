@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lens row: the ultra-wide lens. Even bigger domed glass, spilling past the body, with two rays spread wide.
+     Placeholder art; keep the file name, the 24 dp viewport and the single white colour so a tint recolours it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- body, cut round the glass -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M3.5,10h17a1.5,1.5 0,0 1,1.5 1.5v7a1.5,1.5 0,0 1,-1.5 1.5h-17a1.5,1.5 0,0 1,-1.5 -1.5v-7a1.5,1.5 0,0 1,1.5 -1.5zM12,7.2a7.8,7.8 0,1 0,0 15.6a7.8,7.8 0,1 0,0 -15.6z" />
+    <!-- the domed glass -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,8a7,7 0,1 0,0 14a7,7 0,1 0,0 -14zM12,9.8a5.2,5.2 0,1 1,0 10.4a5.2,5.2 0,1 1,0 -10.4zM12,12.8a2.2,2.2 0,1 0,0 4.4a2.2,2.2 0,1 0,0 -4.4z" />
+    <!-- rays spread wide -->
+    <path
+        android:pathData="M7,6.2L2.5,2.5M17,6.2L21.5,2.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.6" />
+</vector>

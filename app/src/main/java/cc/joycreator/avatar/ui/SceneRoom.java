@@ -1173,7 +1173,7 @@ public final class SceneRoom {
         if (scene == null) return;
         List<String[]> cast = new ArrayList<>();
         for (JSONObject it : scene.cast()) cast.add(new String[]{it.optString("id"), it.optString("name", "Character")});
-        SceneExportSheet.show(c, scene.name(), cast, new SceneExportSheet.Go() {
+        SceneExportSheet.show(c, scene.name(), cast, new ExportPics(this), new SceneExportSheet.Go() {
             @Override public void file(Set<String> out, boolean noSet) { shareFile(out, noSet); }
 
             @Override public void frame() { shareFrame(); }

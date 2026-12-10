@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own video player (REB-REC, owner's picks 12-10). -->
+<resources>
+    <string name="player_start_over">Baştan başlat</string>
+    <string name="player_play">Oynat</string>
+    <string name="player_pause">Duraklat</string>
+    <!-- %1$d: seconds -->
+    <string name="player_skip_back">%1$d saniye geri</string>
+    <string name="player_skip_forward">%1$d saniye ileri</string>
+    <string name="player_joybot">Joybot: paylaş, düzenle, hız ve daha fazlası</string>
+    <string name="player_seek_bar">Videonun neresinde: kaydırarak git</string>
+    <!-- %1$d: percent -->
+    <string name="player_volume">Ses %1$d%%</string>
+    <string name="player_brightness">Parlaklık %1$d%%</string>
+    <!-- %1$s: speed, e.g. "2" -->
+    <string name="player_speed_now">%1$s×</string>
+    <string name="player_speed_set">%1$s× hızında oynuyor</string>
+    <string name="player_screen_off_on">Ekran kapalıyken çalmaya devam eder</string>
+    <string name="player_screen_off_off">Ekran kapanınca durur</string>
+    <string name="player_screen_off_needs_notifications">Ekran kapalıyken çalmaya devam etmesi için Joy Creator bildirimlerine izin ver</string>
+    <!-- %1$d: minutes -->
+    <string name="player_sleep_set">%1$d dk sonra durur</string>
+    <string name="player_sleep_off">Uyku zamanlayıcı kapalı</string>
+    <string name="player_sleep_done">Uyku zamanlayıcı: duraklatıldı</string>
+    <string name="player_frame_saved">Kare Resimler\'e kaydedildi</string>
+    <string name="player_frame_failed">Kare kaydedilemedi</string>
+    <string name="player_frame_removed">Kare kaldırıldı</string>
+    <string name="player_opened_studio">Studio\'da açıldı</string>
+    <string name="player_not_for_studio">Bu Studio\'da açılamaz</string>
+    <string name="player_sharing">Paylaşım</string>
+    <string name="player_details">Ayrıntılar</string>
+    <string name="player_cannot_trash">Bu buradan Son silinenler\'e taşınamaz</string>
+    <string name="player_classic_title">Klasik oynatıcı</string>
+    <string name="player_classic_sub">Videoları eski oynatıcıda aç</string>
+    <!-- %1$s: the video's name -->
+    <string name="player_trash_title">“%1$s” Son silinenler\'e taşınsın mı?</string>
+    <string name="player_trash_message">Son silinenler\'den geri getirebilirsin.</string>
+    <string name="player_trash_asked">Oynatıcıda sordum: silmek için orada evet de</string>
+</resources>

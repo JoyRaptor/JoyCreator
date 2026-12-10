@@ -1,0 +1,88 @@
+package com.fadcam.ui.player;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+/**
+ * The open player, lent to Joybot (REB-REC, owner's picks 12-10: the old ⋮ sheet's actions live in Joybot's chat),
+ * on the model of JoyBrush's JoybotHands. The player attaches itself while it is in front and detaches as it goes;
+ * Joybot's buttons and tools call these and never touch the player's views. Main thread.
+ */
+public final class PlayerHands {
+
+    /** What one action did: words for the chat, and how to take it back (null when there is nothing to undo). */
+    public static final class Result {
+        @NonNull public final String said;
+        @Nullable public final Runnable undo;
+
+        public Result(@NonNull String said, @Nullable Runnable undo) {
+            this.said = said;
+            this.undo = undo;
+        }
+    }
+
+    /** Called back when an action that works in the background (Recently deleted) has finished. */
+    public interface Then {
+        void done(@NonNull Result r);
+    }
+
+    /** The open video and everything Joybot can do to it. */
+    public interface Video {
+        @NonNull String uri();
+        @NonNull String name();
+        long durationMs();
+        long positionMs();
+        float speed();
+        boolean playsWithScreenOff();
+        /** Minutes left on the sleep timer, 0 when none is set. */
+        int sleepMinutesLeft();
+
+        @NonNull Result share();
+        @NonNull Result editInStudio();
+        /** Saves the frame showing now as a picture. */
+        void saveFrame(@NonNull Then then);
+        @NonNull Result info();
+        /**
+         * Asks the person on the player (Delete is always confirmed); on yes it moves the video to Recently deleted,
+         * closes the player and offers Undo. Returns at once with what was asked.
+         */
+        @NonNull Result askToTrash();
+        @NonNull Result keepPlayingWithScreenOff(boolean on);
+        /** 0 clears it. */
+        @NonNull Result sleepTimer(int minutes);
+        @NonNull Result setSpeed(float speed);
+    }
+
+    @Nullable private static Video open;
+    /** Joybot's changes to the open video, newest last: one undo each (owner: one press, one step). */
+    private static final java.util.ArrayDeque<Runnable> undos = new java.util.ArrayDeque<>();
+
+    private PlayerHands() {}
+
+    static void attach(@NonNull Video v) { open = v; }
+
+    static void detach(@NonNull Video v) {
+        if (open != v) return;
+        open = null;
+        undos.clear();                       // each video's undos are its own
+    }
+
+    /** One change Joybot made, to take back later. */
+    public static void remember(@NonNull Runnable undo) {
+        undos.addLast(undo);
+        while (undos.size() > 20) undos.removeFirst();
+    }
+
+    /** Takes back the newest change; null when there was none. */
+    @Nullable
+    public static String undo() {
+        Runnable u = undos.pollLast();
+        if (u == null) return null;
+        u.run();
+        return "Undone.";
+    }
+
+    /** The player in front, or null when none is open. */
+    @Nullable
+    public static Video open() { return open; }
+}

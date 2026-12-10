@@ -35736,6 +35736,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (!com.fadcam.ui.faditor.compositor.PipBend.isVideoPip(c)) return null;
         final com.fadcam.ui.faditor.puppet.PuppetSubject pins =
                 com.fadcam.ui.faditor.puppet.PuppetSubjects.of(c);
+        // Repaint and save only: each pin edit records its own undo step in the shared puppet code
+        // (puppetHostFor's actions, puppetCommitPose), exactly as on a picture.
         final Runnable applyPins = () -> { refreshPipAfterHandleWrite(); scheduleAutoSave(); };
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.drawer_tab_puppet), R.drawable.ic_person_24,
@@ -35778,6 +35780,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         drawer.setOnTabChanged(() -> drawer.post(() -> {
             if (pins != null && getString(R.string.drawer_tab_puppet).equals(drawer.currentTabTitle())
                     && pins.getPuppet() != null && pins.getPuppet().locked) {
+                // Showing the pins again is view state, not an edit: no undo step, as on a picture
+                // (showImageOverlayDrawer's tab listener).
                 pins.getPuppet().locked = false;
                 scheduleAutoSave();
             }

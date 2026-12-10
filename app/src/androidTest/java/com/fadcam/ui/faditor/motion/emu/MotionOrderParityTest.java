@@ -104,6 +104,70 @@ public final class MotionOrderParityTest {
      * view, both over the GL chain, so the incoming clip skipped the Invert layer. Now the chain runs the
      * export's own shader for each. Fails first on the code before STU-5k.
      */
+    /** STU-5m probe (diagnostic, no assertion): what the paused editor holds for a wipe at 1700 ms. */
+    @Test public void probePausedWipeState() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        FaditorProject p = project(film, green, magenta, true, 1f, new Transition(Transition.Type.WIPE_LEFT, 400, 0));
+        p.setName(p.getName() + "-probe");
+        for (AdjustmentLayer l : new java.util.ArrayList<>(p.getTimeline().getAdjustmentLayers())) {
+            p.getTimeline().removeAdjustmentLayer(l);
+        }
+        assertTrue("the project saves", new ProjectStorage(app).save(p));
+        StringBuilder s = new StringBuilder("probe-wipe:");
+        s.append(" total=").append(p.getTimeline().getTotalDurationMs());
+        for (int i = 0; i < p.getTimeline().getClipCount(); i++) {
+            s.append(" clip").append(i).append("@").append(p.getTimeline().getClipStartMs(i));
+        }
+        Intent it = new Intent(app, FaditorEditorActivity.class)
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
+        try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(it)) {
+            AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
+            sc.onActivity(ed::set);
+            Thread.sleep(4000);
+            for (long ms : new long[] {1550, 1700, 1850}) {
+                MotionEmu.ins().runOnMainSync(() -> seek(ed.get(), ms));
+                Thread.sleep(2500);
+                MotionEmu.ins().runOnMainSync(() -> {
+                    FaditorEditorActivity a = ed.get();
+                    s.append(" | t=").append(ms);
+                    for (String f : new String[] {"transitionPlaybackSeam", "transitionPlaybackStartPositionMs",
+                            "transitionPlaybackDurationMs", "currentSegmentIndex", "lastPlayheadAbsoluteMs"}) {
+                        s.append(' ').append(f).append('=').append(field(a, a, f));
+                    }
+                    Object ov = field(a, a, "transitionPreviewOverlay");
+                    if (ov instanceof View) {
+                        s.append(" overlayVis=").append(((View) ov).getVisibility())
+                                .append(" overlayProgress=").append(field(ov, ov, "progress"))
+                                .append(" overlayBitmap=").append(field(ov, ov, "bitmap") != null)
+                                .append(" overlayUseColor=").append(field(ov, ov, "useColor"));
+                    }
+                    Object pv = field(a, a, "playerView");
+                    if (pv instanceof View) s.append(" playerAlpha=").append(((View) pv).getAlpha());
+                });
+            }
+        }
+        android.util.Log.i("MotionEmu", s.toString());
+    }
+
+    private static Object field(Object owner, Object target, String name) {
+        for (Class<?> c = owner.getClass(); c != null; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f.get(target);
+            } catch (NoSuchFieldException e) {
+                // look in the superclass
+            } catch (IllegalAccessException e) {
+                return "?";
+            }
+        }
+        return "-";
+    }
+
     @Test public void otherTransitionsUnderALayerDrawTheExportsBlend() throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
         parity("order-parity", 1f, MS, false);   // writes the film and pictures

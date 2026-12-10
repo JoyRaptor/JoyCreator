@@ -11,8 +11,16 @@
 front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | tr -d '\r'; }
 say() { dump "$1"; echo "== $1: $(front)"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-30}; }
 tap_nth() { dump; local xy; xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1" "$2") && [ -n "$xy" ] && { echo "tap $1 #$2 at $xy"; tap $xy; }; }
-# Setup > the Appearance chip (scrolls to its group) > the Appearance row (the second match), as free1_screens.sh
-appearance() { tap_text "Setup" >/dev/null 2>&1; settle 4; tap_text "=Appearance" >/dev/null 2>&1; settle 3; tap_nth "=Appearance" 1 || echo "no Appearance row"; settle 4; }
+# Setup > the Appearance chip (scrolls to its group) > the hub's "Theme, language and icon" row, then WAIT for the
+# Appearance page (its Language row). Run 48483976412: "=Appearance" #1 is the group's label (not clickable), so the
+# page only opened by luck on the next fuzzy tap.
+appearance() {
+    tap_text "Setup" >/dev/null 2>&1; settle 4
+    tap_text "=Appearance" >/dev/null 2>&1; settle 3
+    tap_text "Theme, language and icon" || tap_nth "=Appearance" 1 || echo "no Appearance row"
+    wait_for "=Language" 15 || echo "Appearance page did not open"
+    settle 1
+}
 saved_theme() { adb shell "run-as $PKG cat shared_prefs/app_prefs.xml" 2>/dev/null | tr -d '\r' | grep -o '<string name="app_theme">[^<]*' | sed 's/.*>//'; }
 # set_theme <value>: write app_theme into the app's preferences while it is stopped
 set_theme() {
@@ -36,7 +44,13 @@ PY
     adb shell "run-as $PKG cp /data/local/tmp/jc_prefs.xml shared_prefs/app_prefs.xml"
     echo "== saved theme now: $(saved_theme)"
 }
-picker() { appearance; tap_text "=Theme" >/dev/null 2>&1 || tap_text "Theme"; settle 5; }
+# the Theme row on the Appearance page opens the sheet once the packs are read (off the main thread): wait for it
+picker() {
+    appearance
+    tap_text "=Theme" || echo "NO Theme row on the Appearance page"
+    wait_for "Choose Theme" 20 || wait_for "Pure black, grey controls" 10 || echo "picker sheet did not open"
+    settle 2
+}
 
 # 1. a Joy Creator folder (packs install into its Supplies/Packs)
 adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
@@ -75,9 +89,10 @@ adb shell am force-stop "$PKG"; settle 2; launch_app; settle 8
 picker
 shot picker_packs; say picker_packs 50
 echo "RESULT picker: Ember $(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=Ember"), Murky refused $(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "too hard to read")"
-tap_text "Murky" >/dev/null 2>&1; settle 1; shot picker_murky_tap; settle 2
+tap_text "too hard to read" >/dev/null 2>&1; settle 1; shot picker_murky_tap; settle 2
 
 # 6. choose Ember: the activity restarts painted with the pack
+dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=Ember" | grep -qv '^0$' || picker
 tap_text "=Ember" || echo "NO Ember row"
 settle 8
 echo "RESULT chosen: $(saved_theme)"

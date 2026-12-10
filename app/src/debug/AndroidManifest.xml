@@ -10,6 +10,7 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
+            android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- TAB-1 K7b: Joybot's writes without a model, a room staying in front (emulator scripts joybot_beside_*);
              adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.ai.joybot.JoybotWriteProbe -e do seed|sheetname|tool -->

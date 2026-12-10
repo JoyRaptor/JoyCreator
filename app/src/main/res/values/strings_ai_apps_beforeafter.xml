@@ -4,7 +4,8 @@
     <string name="ai_apps_add_row">＋  Add your own…</string>
     <string name="ai_apps_remove_row">✕  Remove a button…</string>
     <string name="ai_apps_title">AI apps</string>
-    <string name="ai_apps_none">No buttons yet. Share something to Joy Creator from an AI app and Joybot will offer one, or add your own.</string>
+    <string name="ai_apps_none">No buttons yet. Pick an app below (it stays as a button), or add your own.</string>
+    <string name="ai_apps_more_row">＋  %1$s</string>
     <string name="ai_apps_hint">Opens the app with your words copied, sized for this project, no watermark.</string>
     <string name="ai_apps_open_failed">Couldn\'t open %1$s.</string>
     <string name="ai_apps_name_hint">Name</string>

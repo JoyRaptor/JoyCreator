@@ -7,6 +7,7 @@ through_intro; settle 3
 choose_folder || echo "choose_folder stopped early"
 key 4; settle 2
 seed_picture_project || echo "no seeded project (studio will fall back)"; key 4; settle 2; key 4; settle 2
+adb shell am force-stop "$PKG"; settle 2      # cold, as on the phones: the first door call starts the app
 n=0
 for pair in lobby:MainActivity library:MainActivity joybrush:JoyBrushActivity studio:FaditorEditorActivity \
             vislab:VisLabActivity textlab:TextLabActivity avatar:AvatarRoomActivity joybot-chat:ChatAssistantActivity; do

@@ -72,6 +72,7 @@
 
                     <TextView
                         android:id="@+id/btnCompactMode"
+                        android:contentDescription="@string/annotation_hv_compact"
                         android:layout_width="32dp"
                         android:layout_height="32dp"
                         android:gravity="center"
@@ -680,7 +681,7 @@
                     <!-- Undo -->
                     <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:layout_margin="2dp">
 
-                        <TextView android:id="@+id/btnUndo" android:layout_width="32dp" android:layout_height="32dp" android:gravity="center" android:text="undo" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/floating_button_item_bg" android:clickable="true" android:focusable="true" android:alpha="0.5" />
+                        <TextView android:id="@+id/btnUndo" android:contentDescription="@string/faditor_undo" android:layout_width="32dp" android:layout_height="32dp" android:gravity="center" android:text="undo" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/floating_button_item_bg" android:clickable="true" android:focusable="true" android:alpha="0.5" />
 
                         <TextView android:id="@+id/txtUndoCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textSize="8sp" android:textColor="@color/s_ink_faint" android:fontFamily="@font/ubuntu_regular" android:gravity="center" android:layout_marginTop="1dp" />
                     </LinearLayout>
@@ -688,7 +689,7 @@
                     <!-- Redo -->
                     <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:layout_margin="2dp">
 
-                        <TextView android:id="@+id/btnRedo" android:layout_width="32dp" android:layout_height="32dp" android:gravity="center" android:text="redo" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/floating_button_item_bg" android:clickable="true" android:focusable="true" android:alpha="0.5" />
+                        <TextView android:id="@+id/btnRedo" android:contentDescription="@string/faditor_redo" android:layout_width="32dp" android:layout_height="32dp" android:gravity="center" android:text="redo" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/floating_button_item_bg" android:clickable="true" android:focusable="true" android:alpha="0.5" />
 
                         <TextView android:id="@+id/txtRedoCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textSize="8sp" android:textColor="@color/s_ink_faint" android:fontFamily="@font/ubuntu_regular" android:gravity="center" android:layout_marginTop="1dp" />
                     </LinearLayout>
@@ -696,7 +697,7 @@
                     <!-- Pages -->
                     <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:layout_margin="2dp">
 
-                        <TextView android:id="@+id/btnPages" android:layout_width="32dp" android:layout_height="32dp" android:gravity="center" android:text="tab" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/floating_button_item_bg" android:clickable="true" android:focusable="true" />
+                        <TextView android:id="@+id/btnPages" android:contentDescription="@string/remote_pages" android:layout_width="32dp" android:layout_height="32dp" android:gravity="center" android:text="tab" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/floating_button_item_bg" android:clickable="true" android:focusable="true" />
 
                         <TextView android:id="@+id/txtPageInfo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1/1" android:textSize="8sp" android:textColor="#4CAF50" android:fontFamily="@font/ubuntu_regular" android:gravity="center" android:layout_marginTop="1dp" />
                     </LinearLayout>
@@ -704,7 +705,7 @@
                     <!-- Layers -->
                     <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:layout_margin="2dp">
 
-                        <TextView android:id="@+id/btnLayers" android:layout_width="32dp" android:layout_height="32dp" android:gravity="center" android:text="layers" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/floating_button_item_bg" android:clickable="true" android:focusable="true" />
+                        <TextView android:id="@+id/btnLayers" android:contentDescription="@string/remote_layers" android:layout_width="32dp" android:layout_height="32dp" android:gravity="center" android:text="layers" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/floating_button_item_bg" android:clickable="true" android:focusable="true" />
 
                         <TextView android:id="@+id/txtLayerInfo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="L1" android:textSize="8sp" android:textColor="#2196F3" android:fontFamily="@font/ubuntu_regular" android:gravity="center" android:layout_marginTop="1dp" />
                     </LinearLayout>
@@ -712,7 +713,7 @@
                     <!-- Clear All -->
                     <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:layout_margin="2dp">
 
-                        <TextView android:id="@+id/btnClearAll" android:layout_width="32dp" android:layout_height="32dp" android:gravity="center" android:text="delete_sweep" android:textSize="18sp" android:textColor="#FF5252" android:fontFamily="@font/materialicons" android:background="@drawable/floating_button_item_bg" android:clickable="true" android:focusable="true" />
+                        <TextView android:id="@+id/btnClearAll" android:contentDescription="@string/annotation_hv_clear_all" android:layout_width="32dp" android:layout_height="32dp" android:gravity="center" android:text="delete_sweep" android:textSize="18sp" android:textColor="#FF5252" android:fontFamily="@font/materialicons" android:background="@drawable/floating_button_item_bg" android:clickable="true" android:focusable="true" />
 
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"                         android:text="@string/annotation_delete_all"  android:textSize="8sp" android:textColor="@color/s_ink_faint" android:fontFamily="@font/ubuntu_regular" android:gravity="center" android:layout_marginTop="1dp" />
                     </LinearLayout>
@@ -784,7 +785,7 @@
                     <View android:id="@+id/btnColorBlack" android:contentDescription="@string/hover_swatch_pen_black" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:background="@drawable/annotation_color_circle_black" android:clickable="true" android:focusable="true" />
 
                     <!-- Color Picker -->
-                    <TextView android:id="@+id/btnColorPicker" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:gravity="center" android:text="palette" android:textSize="16sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_color_circle" android:backgroundTint="@color/s_line" android:clickable="true" android:focusable="true" />
+                    <TextView android:id="@+id/btnColorPicker" android:contentDescription="@string/annotation_pick_color" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:gravity="center" android:text="palette" android:textSize="16sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_color_circle" android:backgroundTint="@color/s_line" android:clickable="true" android:focusable="true" />
                 </LinearLayout>
 
                 <!-- Stroke Size Heading -->
@@ -861,6 +862,7 @@
 
             <TextView
                 android:id="@+id/btnCompactRecord"
+                android:contentDescription="@string/annotation_hv_record"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:gravity="center"
@@ -875,6 +877,7 @@
 
             <TextView
                 android:id="@+id/btnCompactPause"
+                android:contentDescription="@string/floating_menu_pause"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:gravity="center"
@@ -889,6 +892,7 @@
 
             <TextView
                 android:id="@+id/btnCompactWebcam"
+                android:contentDescription="@string/webcam_overlay"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:gravity="center"
@@ -903,6 +907,7 @@
 
             <TextView
                 android:id="@+id/btnCompactRotate"
+                android:contentDescription="@string/annotation_hv_rotate"
                 android:layout_width="30dp"
                 android:layout_height="30dp"
                 android:gravity="center"
@@ -916,6 +921,7 @@
 
             <TextView
                 android:id="@+id/btnCompactExpand"
+                android:contentDescription="@string/annotation_hv_full"
                 android:layout_width="30dp"
                 android:layout_height="30dp"
                 android:gravity="center"

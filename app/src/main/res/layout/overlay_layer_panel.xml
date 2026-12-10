@@ -20,6 +20,7 @@
 
         <TextView
             android:id="@+id/layerPanelDragHandle"
+            android:contentDescription="@string/annotation_hv_drag"
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:gravity="center"
@@ -44,6 +45,7 @@
 
         <TextView
             android:id="@+id/btnAddLayer"
+            android:contentDescription="@string/studio_hover_viz_add_layer"
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:gravity="center"
@@ -58,6 +60,7 @@
 
         <TextView
             android:id="@+id/btnMinimizeLayerPanel"
+            android:contentDescription="@string/annotation_hv_minimize"
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:gravity="center"
@@ -72,6 +75,7 @@
 
         <TextView
             android:id="@+id/btnCloseLayerPanel"
+            android:contentDescription="@string/close"
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:gravity="center"

@@ -455,6 +455,7 @@ public class AnnotationService extends Service {
         btnClose.setOnClickListener(v -> dialog.dismiss());
 
         dialog.show();
+        com.fadcam.ui.faditor.util.HoverLabels.watch(dialog);   // HOV-b: the project list (delete buttons)
     }
 
     /**
@@ -1043,6 +1044,7 @@ public class AnnotationService extends Service {
         arrowParams.y = (int) (screenHeight * 0.5); // Center vertically
 
         windowManager.addView(arrowOverlay, arrowParams);
+        com.fadcam.ui.faditor.util.HoverLabels.watch(arrowOverlay);   // HOV-b: overlay windows belong to no activity, so the global watch never sees them
         FLog.d(TAG, "Arrow overlay added at x=0, y=" + arrowParams.y + " (RIGHT edge, 60% down) - ALWAYS ON TOP");
 
         // Set initial arrow size for RIGHT edge (vertical layout)
@@ -1176,6 +1178,7 @@ public class AnnotationService extends Service {
         toolbarView.setVisibility(View.VISIBLE);
         expandableContent.setVisibility(View.GONE); // Only the content inside starts hidden
         windowManager.addView(toolbarView, menuParams);
+        com.fadcam.ui.faditor.util.HoverLabels.watch(toolbarView);   // HOV-b: undo, redo, pages, record... get their hover labels
         FLog.d(TAG, "Menu overlay added at x=24dp, y=" + menuParams.y + " (offset from arrow)");
 
         setupToolbarListeners();

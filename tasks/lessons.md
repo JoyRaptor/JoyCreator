@@ -1391,3 +1391,10 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
 - Library checks need no screen dump: `am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room library --ez all true -e q <words> --ez sheet true`
   shows every kind (the remembered chip is ignored), fills the search, opens the first match's sheet, and logs `LibraryDoor: shown N: names [pinned]`
   and `LibraryDoor: row <words> at x,y` for each sheet row: tap those coordinates (emulator library_door 9/9, 12-10).
+
+- 2026-12-10 (Joybot lane): a harness "pass" is its EXIT CODE, never a grep of its output: I filtered run-lane.sh to its assertion lines, missed LaneShipTest's NPE, and reported green twice. Run `cmd > log; echo exit=$?` and read the tail. Studio code (StudioLayerOrder, ExportService) must never reach a Joybot view class: Studio's JVM harnesses compile app sources with a stub Context (null preferences). Wait for the cloud run you started before landing.
+
+## 12-10: a phone check never touches a project it did not create (phone sweep)
+- Entry 244 tapped Studio's Text button inside another worker's TEST fixture and saved a stray text object; my cleanup (Undo, entry 251) removed exactly that text (CORRECTED later by studio-bugs: I first thought it had emptied the project, but the project had no clips and the 5 s "clip" was Studio's blank filler), yet Redo was lost on reopen, a real app bug (STU-UNDO-a). A debug-door check must make its OWN TEST project (name it TEST-<entry>) and only touch that. Check what a step contained before calling damage: compare the BEFORE picture with an earlier one of the same project.
+- Rule: the Text/Add buttons change the project. A look-only entry opens a screen and backs out of sheets; anything that adds content goes in a project the entry made.
+- A queue entry installs the APK it needs itself: another entry's install can replace the app between yours.

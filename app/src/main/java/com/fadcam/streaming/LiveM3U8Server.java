@@ -120,6 +120,12 @@ import fi.iki.elonen.NanoHTTPD;
             return newFixedLengthResponse(Response.Status.NO_CONTENT, MIME_PLAINTEXT, "");
         }
 
+        // Settings that widen who can open Remote are changed on the phone only, never from a browser.
+        if (RemoteRoutes.isPhoneOnly(uri)) {
+            return newFixedLengthResponse(Response.Status.FORBIDDEN, "application/json",
+                    "{\"error\":\"phone-only\"}");
+        }
+
         // THE LOCK (B3, 11-15). Every route but the page itself, its files and the login is
         // closed without a valid session: the stream, the status, every control.
         if (!isOpenRoute(method, uri) && !validateAuthToken(session)) {
@@ -141,6 +147,8 @@ import fi.iki.elonen.NanoHTTPD;
                 response = handleAuthCheck(session);
             } else if ("/audio/volume".equals(uri)) {
                 response = getVolume();
+            } else if ("/camera/list".equals(uri)) {
+                response = serveLenses();
             } else if ("/".equals(uri)) {
                 response = serveLandingPage();
             } else if (uri.startsWith("/css/") || uri.startsWith("/js/") || uri.startsWith("/assets/")) {
@@ -1360,26 +1368,30 @@ import fi.iki.elonen.NanoHTTPD;
                 return jsonResponse(Response.Status.BAD_REQUEST, authResponse.toJson());
             }
             
-            // Too many wrong codes from this address: make it wait (B3)
-            long waitMs = loginThrottle.waitMs(clientIP, System.currentTimeMillis());
-            if (waitMs > 0) {
+            // The pairing code by default, or the password when the page asked for it. Both ways
+            // count in the same per-address lock-out (RemoteLogin).
+            boolean viaPassword = false;
+            try {
+                viaPassword = "password".equals(new org.json.JSONObject(body).optString("mode", "code"));
+            } catch (Exception ignored) {
+                // body was parsed above
+            }
+            RemoteLogin.Result result = authManager.attemptLogin(clientIP, password, viaPassword);
+            if (result == RemoteLogin.Result.WAIT) {
+                long waitMs = authManager.loginWaitMs(clientIP);
                 FLog.w(TAG, "Login from " + clientIP + " refused: waiting " + (waitMs / 1000) + " s");
                 com.fadcam.streaming.model.AuthResponse authResponse =
                     com.fadcam.streaming.model.AuthResponse.failure(
                         "Too many tries. Wait " + ((waitMs + 999) / 1000) + " seconds and try again.");
                 return jsonResponse(Response.Status.TOO_MANY_REQUESTS, authResponse.toJson());
             }
-
-            // The pairing code shown on the phone, or the password the person set
-            if (!authManager.verifyCodeOrPassword(password)) {
-                loginThrottle.failed(clientIP, System.currentTimeMillis());
-                FLog.w(TAG, "Invalid login attempt from " + clientIP + " (code mismatch)");
+            if (result != RemoteLogin.Result.OK) {
+                FLog.w(TAG, "Invalid login attempt from " + clientIP);
                 com.fadcam.streaming.model.AuthResponse authResponse =
                     com.fadcam.streaming.model.AuthResponse.invalidCredentials();
                 return jsonResponse(Response.Status.UNAUTHORIZED, authResponse.toJson());
             }
-            loginThrottle.succeeded(clientIP);
-            
+
             // Create session
             String userAgent = session.getHeaders().get("user-agent");
             String deviceInfo = clientIP + " - " + (userAgent != null ? userAgent : "unknown");
@@ -1392,7 +1404,7 @@ import fi.iki.elonen.NanoHTTPD;
             Response ok = jsonResponse(Response.Status.OK, authResponse.toJson());
             // HttpOnly: page scripts cannot read it; SameSite=Strict: other sites cannot use it.
             ok.addHeader("Set-Cookie", SESSION_COOKIE + "=" + token.getToken()
-                    + "; Path=/; HttpOnly; SameSite=Strict");
+                    + "; Path=/; Max-Age=2592000; HttpOnly; SameSite=Strict");
             return ok;
             
         } catch (Exception e) {
@@ -1440,15 +1452,16 @@ import fi.iki.elonen.NanoHTTPD;
             boolean authEnabled = authManager.isAuthEnabled();
             String token = extractAuthToken(session);
             boolean tokenValid = false;
-            
+            boolean trusted = authEnabled && authManager.trustsRequestFrom(session.getRemoteIpAddress());
+
             if (authEnabled && token != null) {
                 com.fadcam.streaming.model.SessionToken sessionToken = authManager.validateToken(token);
                 tokenValid = sessionToken != null && sessionToken.isValid();
             }
             
             String json = String.format(java.util.Locale.US,
-                "{\"authEnabled\":%b,\"authenticated\":%b,\"tokenValid\":%b}",
-                authEnabled, !authEnabled || tokenValid, tokenValid
+                "{\"authEnabled\":%b,\"authenticated\":%b,\"tokenValid\":%b,\"trusted\":%b,\"hasPassword\":%b,\"passwordReset\":%b}",
+                authEnabled, !authEnabled || tokenValid || trusted, tokenValid, trusted, authManager.hasPassword(), authManager.needsPasswordReset()
             );
             
             return jsonResponse(Response.Status.OK, json);
@@ -1487,7 +1500,7 @@ import fi.iki.elonen.NanoHTTPD;
             String oldPassword, newPassword;
             try {
                 org.json.JSONObject json = new org.json.JSONObject(body);
-                oldPassword = json.getString("oldPassword");
+                oldPassword = json.optString("oldPassword", "");
                 newPassword = json.getString("newPassword");
             } catch (Exception e) {
                 FLog.e(TAG, "Failed to parse change password JSON", e);
@@ -1497,21 +1510,26 @@ import fi.iki.elonen.NanoHTTPD;
             }
             
             RemoteAuthManager authManager = RemoteAuthManager.getInstance(context);
-            
-            // Verify old password
-            if (!authManager.verifyPassword(oldPassword)) {
-                com.fadcam.streaming.model.AuthResponse authResponse = 
-                    com.fadcam.streaming.model.AuthResponse.failure("Current password is incorrect");
-                return jsonResponse(Response.Status.UNAUTHORIZED, authResponse.toJson());
+
+            // A password already set needs the old one first; a wrong old one counts as a failed try
+            if (authManager.hasPassword() && !authManager.needsPasswordReset()) {
+                RemoteLogin.Result r = authManager.attemptLogin(session.getRemoteIpAddress(), oldPassword, true);
+                if (r != RemoteLogin.Result.OK) {
+                    com.fadcam.streaming.model.AuthResponse authResponse =
+                        com.fadcam.streaming.model.AuthResponse.failure(r == RemoteLogin.Result.WAIT
+                            ? "Too many tries. Wait and try again." : "Current password is incorrect");
+                    return jsonResponse(r == RemoteLogin.Result.WAIT
+                        ? Response.Status.TOO_MANY_REQUESTS : Response.Status.UNAUTHORIZED, authResponse.toJson());
+                }
             }
-            
+
             // Set new password
             if (!authManager.setPassword(newPassword)) {
-                com.fadcam.streaming.model.AuthResponse authResponse = 
-                    com.fadcam.streaming.model.AuthResponse.failure("New password invalid (4-32 characters required)");
+                com.fadcam.streaming.model.AuthResponse authResponse =
+                    com.fadcam.streaming.model.AuthResponse.failure("New password invalid (6-64 characters required)");
                 return jsonResponse(Response.Status.BAD_REQUEST, authResponse.toJson());
             }
-            
+
             FLog.i(TAG, "Password changed successfully");
             com.fadcam.streaming.model.AuthResponse authResponse = 
                 new com.fadcam.streaming.model.AuthResponse(true, "Password changed successfully");
@@ -1525,6 +1543,14 @@ import fi.iki.elonen.NanoHTTPD;
         }
     }
     
+    /** GET /camera/list: the phone's lenses for the page's row of small camera icons. */
+    @NonNull
+    private Response serveLenses() {
+        com.fadcam.CameraType cam = com.fadcam.SharedPreferencesManager.getInstance(context).getCameraSelection();
+        String facing = cam == com.fadcam.CameraType.FRONT ? "front" : "back";
+        return jsonResponse(Response.Status.OK, RemoteLens.toJson(RemoteLensReader.read(context), facing));
+    }
+
     /**
      * Extract Bearer token from Authorization header
      */
@@ -1550,8 +1576,6 @@ import fi.iki.elonen.NanoHTTPD;
 
     /** The session cookie's name. */
     private static final String SESSION_COOKIE = "jc_remote";
-    /** Guesses of the pairing code are slowed per address. */
-    private final LoginThrottle loginThrottle = new LoginThrottle();
 
     /** Routes anyone on the Wi-Fi may reach: the page, its own files, and the way in. */
     static boolean isOpenRoute(Method method, String uri) {
@@ -1587,12 +1611,17 @@ import fi.iki.elonen.NanoHTTPD;
             return true;
         }
         
+        // The phone's own "Trust this Wi-Fi" decision, made from the socket address, never a header
+        if (authManager.trustsRequestFrom(session.getRemoteIpAddress())) {
+            return true;
+        }
+
         // Extract and validate token
         String token = extractAuthToken(session);
         if (token == null) {
             return false;
         }
-        
+
         com.fadcam.streaming.model.SessionToken sessionToken = authManager.validateToken(token);
         return sessionToken != null && sessionToken.isValid();
     }

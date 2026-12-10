@@ -28,6 +28,15 @@ public final class PipBend {
         return clip != null && clip.isOverlayClip() && !clip.isImageClip();
     }
 
+    /**
+     * P010 stage 2: does this clip's drawer get the PUPPET tab? Every video PiP does, from the
+     * first open: a fresh clip with no rig and no mesh is how a user starts pinning. A colour key
+     * or track matte does not remove the tab (it explains why pins are off, in the tab's place).
+     */
+    public static boolean offersPins(@Nullable Clip clip) {
+        return isVideoPip(clip);
+    }
+
     /** Why a video PiP cannot bend right now; {@link #NONE} when it can. */
     public enum Off { NONE, KEY, MATTE }
 
@@ -48,6 +57,18 @@ public final class PipBend {
     /** Can the bend tool be used on this clip now? A video PiP with no key and no matte. */
     public static boolean canBend(@Nullable Clip clip) {
         return isVideoPip(clip) && offReason(clip) == Off.NONE;
+    }
+
+    /**
+     * P010 stage 2: is the clip's mesh a PIN puppet rather than a hand bend? One mesh field, two
+     * tools, as on a picture ({@code CornerPinTransformHost.meshIsPuppet}): while pins own it the
+     * ring's Bend slot stays off, so a stray drag cannot overwrite a rig. Renderers do not care
+     * which tool wrote it; both draw any mesh the same way.
+     */
+    public static boolean meshIsPuppet(@Nullable Clip clip) {
+        MeshWarpSpec m = clip == null ? null : clip.getMesh();
+        return m != null && m.topology()
+                instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology;
     }
 
     /** Is this clip drawn bent? The gate every renderer checks before any GL object exists. */

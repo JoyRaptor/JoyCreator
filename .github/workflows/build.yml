@@ -140,6 +140,14 @@ jobs:
       - name: Gradle (with caching)
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Harness jars (kept between runs; Maven Central answered 429 on every run)
+        if: inputs.variant == 'tests'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/jc-harness-jars
+          key: jc-harness-jars-v1-${{ hashFiles('tools/jvm-harness/run-exportsafe.sh') }}
+          restore-keys: jc-harness-jars-v1-
+
       - name: Gradle settings for this runner
         run: |
           # The repo's gradle.properties points temp files at C:/Temp (a Windows-only fix) and caps the

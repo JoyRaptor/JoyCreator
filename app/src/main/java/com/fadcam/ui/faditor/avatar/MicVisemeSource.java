@@ -69,6 +69,21 @@ public final class MicVisemeSource {
         analyzer.setCentroids(byClass);
     }
 
+    /** A stand-in for the microphone: fills {@code into} with 16 kHz mono samples and says how many (0 or less: nothing yet). */
+    public interface PcmSource {
+        int read(short[] into);
+    }
+
+    @androidx.annotation.Nullable private static volatile PcmSource testSource;
+
+    /**
+     * Emulator tests only (BOT4-f): while set, {@link #start} hears this recorded sound, at the speed it was recorded, instead of
+     * the microphone. The permission is still checked first, so a test without it still sees the refusal. Null: the microphone.
+     */
+    public static void useTestSource(@androidx.annotation.Nullable PcmSource s) {
+        testSource = s;
+    }
+
     private volatile float latestAudioDb = Float.NaN;
     private volatile int latestVisemeClass = TrackingFrame.NO_VISEME;
 
@@ -84,6 +99,19 @@ public final class MicVisemeSource {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
             toastOnce(context, "Mic permission not granted — lip sync uses head tracking only");
+            return;
+        }
+
+        PcmSource fake = testSource;
+        if (fake != null) {
+            running = true;
+            analyzer.reset();
+            latestAudioDb = Float.NaN;
+            latestVisemeClass = TrackingFrame.NO_VISEME;
+            Thread t = new Thread(() -> runLoop(fake, true), "mic-viseme-source-test");
+            t.setDaemon(true);
+            worker = t;
+            t.start();
             return;
         }
 
@@ -147,14 +175,22 @@ public final class MicVisemeSource {
     public int currentVisemeClassIndex() { return latestVisemeClass; }
 
     private void runLoop() {
-        short[] chunk = new short[CHUNK_SAMPLES];
         AudioRecord rec = audioRecord;
         if (rec == null) return;
+        runLoop(into -> rec.read(into, 0, into.length), false);
+    }
+
+    /** {@code paced}: a recording, read as fast as it would be heard, not all at once. */
+    private void runLoop(@NonNull PcmSource source, boolean paced) {
+        short[] chunk = new short[CHUNK_SAMPLES];
         Thread self = Thread.currentThread();
         while (running && !self.isInterrupted()) {
             int read;
             try {
-                read = rec.read(chunk, 0, chunk.length);
+                read = source.read(chunk);
+                if (paced) Thread.sleep(Math.max(1, Math.max(read, 0) * 1000L / SAMPLE_RATE));
+            } catch (InterruptedException e) {
+                break; // stop() interrupts the sleep
             } catch (Exception e) {
                 break; // recorder went away underneath us — stop() will clean up
             }

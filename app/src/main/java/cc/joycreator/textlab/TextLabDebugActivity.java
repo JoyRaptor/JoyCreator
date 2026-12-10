@@ -420,6 +420,10 @@ public final class TextLabDebugActivity extends Activity {
         /** adb --ez gputime true: each step of the frame timed by the GPU; --ei burst N: N frames, then one wait. */
         final boolean gpuTime = getIntent().getBooleanExtra("gputime", false);
         final int burst = Math.max(1, getIntent().getIntExtra("burst", 1));
+        /** TX-n: --ez pipelined true = no wait for the GPU each frame (as the app draws): the frame time is the gap
+         *  between one frame's start and the next's, so the processor and the GPU overlap as they do in use. */
+        final boolean pipelined = getIntent().getBooleanExtra("pipelined", false);
+        long lastFrameNs = -1;
         { TextLabRenderer.edgeTableOff = getIntent().getBooleanExtra("noedgetable", false); }   // TX-n: --ez noedgetable true = drips find their edges the old way
         { TextLabRenderer.shadeSplitOff = getIntent().getBooleanExtra("noshadesplit", false); }   // TX-n: --ez noshadesplit true = letters painted in one full program
         TlGpuTimer timer;
@@ -489,13 +493,25 @@ public final class TextLabDebugActivity extends Activity {
                     TlGpuTimer.on = timer;
                     for (int i = 0; i < burst; i++) r.frame(1000 + (now - liveStart) + i / 60.0);
                     long cpuEnd = SystemClock.elapsedRealtimeNanos();
-                    GLES30.glFinish();
-                    if (timer != null) timer.collect();
+                    if (pipelined && timer == null) {
+                        // the gap since the last frame began (its swap waited for the GPU only when the GPU fell behind)
+                        if (lastFrameNs > 0) {
+                            ms = (a - lastFrameNs) / 1e6 / burst;
+                            sumMs += ms;
+                            sumCpu += (cpuEnd - a) / 1e6 / burst;
+                            frames++;
+                        }
+                        lastFrameNs = a;
+                    } else {
+                        GLES30.glFinish();
+                        if (timer != null) timer.collect();
+                        TlGpuTimer.on = null;
+                        ms = (SystemClock.elapsedRealtimeNanos() - a) / 1e6 / burst;
+                        sumMs += ms;
+                        sumCpu += (cpuEnd - a) / 1e6 / burst;   // the phone's processor handing the work over, before the GPU finishes
+                        frames++;
+                    }
                     TlGpuTimer.on = null;
-                    ms = (SystemClock.elapsedRealtimeNanos() - a) / 1e6 / burst;
-                    sumMs += ms;
-                    sumCpu += (cpuEnd - a) / 1e6 / burst;   // the phone's processor handing the work over, before the GPU finishes
-                    frames++;
                 }
             } catch (RuntimeException e) {
                 fail(e);

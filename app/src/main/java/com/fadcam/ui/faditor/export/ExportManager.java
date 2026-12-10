@@ -302,6 +302,17 @@ public class ExportManager {
     @Nullable
     private String currentStagingPath = null;
 
+    /**
+     * STU-5e: the running export's muxer writing straight into the Joy Creator folder, or null
+     * (another destination, a loudness pass, or a phone without the route: written to staging and
+     * copied, as before). Set in {@link #export}; finished in finalize, dropped in discardStaging.
+     */
+    @Nullable
+    private volatile DirectFolderOutput directOutput = null;
+
+    /** STU-5e timing runs only (ExportService's debug_copy_after extra): the next export copies, as before. */
+    static volatile boolean copyAfterForTiming = false;
+
     /** Staging path for a final output path (same dir → rename commit is atomic). */
     @NonNull
     private static String stagingPathFor(@NonNull String finalPath) {
@@ -316,6 +327,13 @@ public class ExportManager {
     @NonNull
     private String commitStaging(@NonNull String stagingPath, @NonNull String finalPath) {
         currentStagingPath = null;
+        DirectFolderOutput direct = directOutput;
+        if (direct != null && direct.isDirect() && direct.stagingPath().equals(stagingPath)) {
+            // STU-5e: the bytes are already in the folder; finalize moves them into place.
+            trace("TRACE_COMMIT " + new File(finalPath).getName() + " (" + direct.size() + " bytes)");
+            closeTrace();
+            return finalPath;
+        }
         File staging = new File(stagingPath);
         File fin = new File(finalPath);
         if (!staging.exists()) {
@@ -339,6 +357,11 @@ public class ExportManager {
     /** Delete an in-progress staging file, if any. Idempotent. */
     private void discardStaging(@Nullable String stagingPath) {
         currentStagingPath = null;
+        DirectFolderOutput direct = directOutput;
+        if (direct != null && stagingPath != null && direct.stagingPath().equals(stagingPath)) {
+            directOutput = null;
+            direct.drop();   // STU-5e: what the muxer wrote into the folder goes too
+        }
         if (stagingPath != null) {
             trace("TRACE_DISCARD " + new java.io.File(stagingPath).getName());
         }
@@ -935,6 +958,18 @@ public class ExportManager {
                     }
                 }
             });
+
+            // STU-5e: into the Joy Creator folder the muxer writes there itself, so no copy follows
+            // the export (2.9-5.8 s of a 1080p minute on the Note 9). A loudness pass needs a file
+            // of its own to work on, so that export keeps the staging file and the copy.
+            directOutput = null;
+            boolean loudnessPass = pendingLoudnessTarget.lufs != null
+                    || (project.getExportSettings() != null && project.getExportSettings().isCleanAudio());
+            if (pendingSafCopy && safExportFileName != null && !loudnessPass && !copyAfterForTiming
+                    && RecordingStoragePaths.isJoyFolder(context, prefsManager.getCustomStorageUri())) {
+                directOutput = DirectFolderOutput.forExport(context, stagingPath, safExportFileName, this::trace);
+                if (directOutput != null) builder.setMuxerFactory(directOutput);
+            }
 
             transformer = builder.build();
 
@@ -3283,7 +3318,11 @@ public class ExportManager {
                 }
                 // If exported to temp for SAF, copy to custom storage now
                 if (pendingSafCopy) {
-                    String safResult = copyTempToSaf(outputPath);
+                    DirectFolderOutput direct = directOutput;
+                    boolean written = direct != null && direct.isDirect()
+                            && direct.stagingPath().equals(stagingPathFor(outputPath));
+                    if (written) directOutput = null;
+                    String safResult = written ? finishInFolder(direct) : copyTempToSaf(outputPath);
                     if (safResult != null) {
                         finalPath = safResult;
                         FLog.d(TAG, completedLogTag + " (copied to SAF): " + safResult);
@@ -4196,7 +4235,10 @@ public class ExportManager {
                         }
                         long bytes = -1L;
                         try {
-                            if (currentStagingPath != null) {
+                            DirectFolderOutput direct = directOutput;
+                            if (direct != null && direct.isDirectNow()) {
+                                bytes = direct.size();   // STU-5e: written in the folder
+                            } else if (currentStagingPath != null) {
                                 bytes = new java.io.File(currentStagingPath).length();
                             }
                         } catch (Exception ignored) {}
@@ -4215,166 +4257,6 @@ public class ExportManager {
     };
 
     // ── Internal ─────────────────────────────────────────────────────
-
-    /**
-     * SPEC_C_SINGLE_FRAME: the bookkeeping that lets {@link #exportSingleFrame} reuse
-     * {@link #buildComposition} — THE one composer — for a single frame instead of
-     * growing a second compositor.
-     *
-     * <p>Two passes over the same deterministic builder:</p>
-     * <ol>
-     *   <li><b>Record</b> ({@link #framePlan}): every emitted video item reports its
-     *       composition start ({@code c0}), its media3-computed duration, and its EDITOR
-     *       span ({@code e0}, {@code editorLenMs}). The item whose editor span contains
-     *       the requested time is the covering item; the requested time maps into
-     *       composition time by {@code c0 + (T - e0) * compLen / editorLen}. The ratio
-     *       is 1 for every item except a transition item, whose composition length is
-     *       the outgoing-leg only while its editor span also covers the incoming leg —
-     *       exactly the compression LEDGER §2d documents.</li>
-     *   <li><b>Clamp</b> ({@link #frameClamp}): the builder runs again, emitting ONLY the
-     *       covering item, preceded by one black filler of exactly its composition start
-     *       so every effect sees the same presentationTimeUs it would see in a full
-     *       export, and with the covering item's source window END clamped to just past
-     *       the requested frame. The clip's local-clock semantics (clipMsFor,
-     *       editorTimeOffsetFor, caption fades) never see the truncation.</li>
-     * </ol>
-     */
-    static final class FrameExportDirective {
-        /** Pass-1 target: editor-timeline ms of the requested frame. */
-        final long targetEditorMs;
-        /** Pass-2: ordinal (emission order) of the covering item, as recorded in pass 1. */
-        final int coveringIndex;
-        /** Pass-2: composition start of the covering item == the lead filler's duration. */
-        final long leadFillerMs;
-        /** Pass-2: covering item's clamped composition length (target + lookahead). */
-        final long clampLocalMs;
-        /** Pass-2: the covering item's natural composition length (never clamp past it). */
-        final long coveringNaturalCompMs;
-        /** Number of items this directive has counted so far (both passes). */
-        int itemOrdinal = 0;
-        /** Clamp pass: true once the covering ordinal has actually been emitted. */
-        boolean coveringEmitted = false;
-        /** Clamp pass: true once the lead filler has been emitted. */
-        boolean leadFillerEmitted = false;
-        // Pass-1 recording state.
-        private int bestIndex = -1;
-        private long bestC0, bestE0, bestCompLen, bestEditorLen;
-        private long bestTransitionLegMs = 0;
-        private long lastEndCompMs = 0;
-        private int lastOrdinal = -1;
-        private boolean tailFillerLast = false;
-
-        private FrameExportDirective(long targetEditorMs, int coveringIndex, long leadFillerMs,
-                                     long clampLocalMs, long coveringNaturalCompMs) {
-            this.targetEditorMs = targetEditorMs;
-            this.coveringIndex = coveringIndex;
-            this.leadFillerMs = leadFillerMs;
-            this.clampLocalMs = clampLocalMs;
-            this.coveringNaturalCompMs = coveringNaturalCompMs;
-        }
-
-        static FrameExportDirective framePlan(long targetEditorMs) {
-            return new FrameExportDirective(targetEditorMs, -1, 0, 0, 0);
-        }
-
-        static FrameExportDirective frameClamp(int coveringIndex, long leadFillerMs,
-                                               long clampLocalMs, long coveringNaturalCompMs) {
-            return new FrameExportDirective(-1, coveringIndex, leadFillerMs, clampLocalMs,
-                    coveringNaturalCompMs);
-        }
-
-        boolean isRecordPass() { return coveringIndex < 0; }
-        boolean isClampPass() { return coveringIndex >= 0; }
-
-        /** True when the item about to be built at the current site is the covering one. */
-        boolean isCoveringItem() { return isClampPass() && itemOrdinal == coveringIndex; }
-
-        /** Count a site that emits nothing in this pass (degenerate / skipped). */
-        void skipSite() {
-            if (isRecordPass()) {
-                throw new IllegalStateException("skipSite outside clamp pass");
-            }
-            itemOrdinal++;
-        }
-
-        /**
-         * Note one emitted video item. In the record pass this runs the covering-item
-         * match; in the clamp pass it only keeps the ordinal in step with pass 1.
-         *
-         * @param c0          composition start of the item (the cursor before it)
-         * @param compDurMs   the item's media3-computed duration
-         * @param e0          the item's start in EDITOR-timeline ms
-         * @param editorLenMs the item's span in EDITOR-timeline ms
-         */
-        void noteItem(long c0, long compDurMs, long e0, long editorLenMs) {
-            noteItem(c0, compDurMs, e0, editorLenMs, 0L);
-        }
-
-        /**
-         * Transition-item variant. {@code transitionLegMs} is the transition's effective
-         * length, and it changes the TIME MAPPING, not just the span — see
-         * {@link #coveringLocalTargetMs}.
-         */
-        void noteItem(long c0, long compDurMs, long e0, long editorLenMs, long transitionLegMs) {
-            int ordinal = itemOrdinal++;
-            if (isClampPass() && ordinal == coveringIndex) {
-                coveringEmitted = true;
-            }
-            if (isRecordPass()) {
-                long e1 = e0 + Math.max(1L, editorLenMs);
-                if (e0 <= targetEditorMs && targetEditorMs < e1) {
-                    // LAST match wins: at a seam the transition item is recorded after the
-                    // main body it overlaps, and the transition is what the preview shows.
-                    bestIndex = ordinal;
-                    bestC0 = c0;
-                    bestE0 = e0;
-                    bestCompLen = Math.max(1L, compDurMs);
-                    bestEditorLen = Math.max(1L, editorLenMs);
-                    bestTransitionLegMs = Math.max(0L, transitionLegMs);
-                }
-                lastEndCompMs = c0 + Math.max(0L, compDurMs);
-                lastOrdinal = ordinal;
-            }
-        }
-
-        boolean foundCovering() { return bestIndex >= 0; }
-        int coveringOrdinal() { return foundCovering() ? bestIndex : lastOrdinal; }
-        long coveringNaturalCompMs() { return foundCovering() ? bestCompLen : Math.max(1L, lastEndCompMs); }
-        long coveringLeadFillerMs() { return foundCovering() ? Math.max(0L, bestC0) : 0L; }
-        /** Pass-1 record: the LAST emitted item was the tail filler. */
-        void markTailFiller() { tailFillerLast = true; }
-        boolean lastItemWasTailFiller() { return tailFillerLast; }
-        boolean wasCoveringEmitted() { return coveringEmitted; }
-        long coveringLocalTargetMs() {
-            if (!foundCovering()) {
-                // Requested time beyond every recorded span (e.g. the tail filler could not
-                // be created): fall back to the last emitted frame rather than failing.
-                return Math.max(0L, lastEndCompMs - 1L);
-            }
-            if (bestTransitionLegMs > 0L) {
-                // ⚠ A TRANSITION ITEM'S CLOCK IS PIECEWISE, NOT A RATIO. The blend's
-                // composition span is 1:1 with the editor's A-side region
-                // [e0, e0+leg): at editor time T there, the file shows the blend at
-                // progress (T - e0)/leg — the same blend the preview scrubs across the
-                // outgoing clip's tail (FaditorEditorActivity.updateScrubTransitionPreview).
-                // The incoming leg's head [e0+leg, e0+2·leg) does not exist as plain
-                // timeline in the file — its content is the blend's own second half, so
-                // editor time there maps to comp = T - leg (blend progress (T-e0-leg)/leg),
-                // which is also exactly what the §2d clock (editorTimeOffsetMs) assigns.
-                // A linear compLen/editorLen ratio would put a mid-blend playhead at HALF
-                // the blend — a visibly half-faded frame where the playhead shows half.
-                long leg = bestTransitionLegMs;
-                long fromEditor = targetEditorMs - bestE0;
-                if (fromEditor >= leg) fromEditor -= leg; // incoming-leg head → blend's second half
-                long local = Math.round((double) fromEditor * bestCompLen
-                        / (double) Math.max(1L, leg));
-                return Math.max(0L, Math.min(bestCompLen - 1L, local));
-            }
-            long local = Math.round((targetEditorMs - bestE0) * (double) bestCompLen
-                    / (double) bestEditorLen);
-            return Math.max(0L, Math.min(bestCompLen - 1L, local));
-        }
-    }
 
     /** Composition ms of trailing coverage past the requested frame in a clamp pass. */
     private static final long FRAME_CLAMP_LOOKAHEAD_MS = 120L;
@@ -4470,7 +4352,9 @@ public class ExportManager {
         int projectSampleRate = resolveProjectSampleRate(timeline);
 
         List<EditedMediaItem> items = new ArrayList<>();
-        long timelineCursorMs = 0;
+        // SPEC_C_SINGLE_FRAME, STU-5l (12-10): a clamp pass starts at the lead filler, not 0 (see
+        // FrameExportDirective.startCursorMs; FrameClampClockTest pins it).
+        long timelineCursorMs = frameDirective != null ? frameDirective.startCursorMs() : 0L;
         // STU-B3: struck words and cut silences, on the editor clock. A single-frame export
         // shows one editor moment, so it builds the uncut timeline (its frame directive maps
         // editor time itself); every real export jumps.
@@ -5833,11 +5717,16 @@ public class ExportManager {
             // The clip's own volume, as the transition item gets it. A repeat had none: a clip
             // turned down to 30% played quietly and then looped at full volume in the file
             // (code review 2026-11-11). A volume curve belongs to the clip's first pass and is
-            // not repeated here.
+            // not repeated here. AUD-1b: its pan and channel choice ride along (flat; pan keys,
+            // like the curve, belong to the first pass).
             float vol = clip.getVolumeLevel();
-            if (Math.abs(vol - 1.0f) >= 0.01f) {
+            boolean panned = clip.getPan() != 0f
+                    || clip.getChannelMode() != com.fadcam.ui.faditor.model.PanShape.BOTH;
+            if (Math.abs(vol - 1.0f) >= 0.01f || panned) {
                 VolumeAudioProcessor vp = new VolumeAudioProcessor();
                 vp.setVolume(vol);
+                vp.setPan(clip.getPan());
+                vp.setChannelMode(clip.getChannelMode());
                 audioProcessors.add(vp);
             }
             addBusGain(audioProcessors, filmBusGain());
@@ -7123,10 +7012,11 @@ public class ExportManager {
             // W1-P015: the fade handles ramp the sound too (they already faded the picture),
             // multiplied with the curve and offset for a cut piece the same way.
             if (c.hasVolumeKeyframes() || c.hasMasterFade()
-                    || Math.abs(volume - 1.0f) >= 0.01f) {
+                    || Math.abs(volume - 1.0f) >= 0.01f || VolumeAudioProcessor.isPanned(c)) {
                 // B1.Q: raw MULTIPLIERS now — the base rides via setVolume below,
                 VolumeAudioProcessor vp = new VolumeAudioProcessor();
                 vp.setVolume(volume);
+                vp.setPanShape(c);   // AUD-1b: the PiP's pan, channel choice and pan keys
                 if (c.hasVolumeKeyframes()) {
                     @SuppressWarnings("unchecked")
                     List<Clip.VolumeKeyframe> kfs = (List<Clip.VolumeKeyframe>) c.getVolumeKeyframes();
@@ -8768,6 +8658,24 @@ public class ExportManager {
 
         } catch (Exception e) {
             FLog.e(TAG, "SAF copy failed", e);
+            return null;
+        }
+    }
+
+    /**
+     * STU-5e: put an export the muxer wrote straight into the Joy Creator folder in its place (the
+     * same place {@link #copyTempToJoyFolder} copies to). Returns its name there, or null.
+     */
+    @Nullable
+    private String finishInFolder(@NonNull DirectFolderOutput direct) {
+        try {
+            String workRel = joyExportProjectId == null ? null
+                    : com.fadcam.joyfolder.studio.StudioMirror.folderPathOf(context, joyExportProjectId);
+            String rel = direct.finish(workRel);
+            FLog.i(TAG, "Exported into the Joy Creator folder: " + rel);
+            return com.fadcam.joyfolder.Placement.nameOf(rel);
+        } catch (Exception e) {
+            FLog.e(TAG, "Export into the Joy Creator folder failed", e);
             return null;
         }
     }

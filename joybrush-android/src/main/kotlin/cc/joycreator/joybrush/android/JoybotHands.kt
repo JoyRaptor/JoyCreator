@@ -120,26 +120,63 @@ object JoybotHands {
      * Null when JoyBrush isn't open or ready (then nothing is checked). A read only: no undo group, no settle wait.
      */
     @JvmStatic
-    fun shape(): String? {
+    fun shape(): String? = readNow { e -> shapeOf(e) }
+
+    private fun shapeOf(e: JoybotEnv): String {
+        val c = e.canvas
+        val sb = StringBuilder(256)
+        sb.append(e.drawingName()).append('|').append(c.pageWidth).append('x').append(c.pageHeight).append("|L")
+        for (l in c.layers.layers) sb.append(l.id).append(',')
+        sb.append("|B")
+        for (b in c.boardDocument?.boards.orEmpty()) {
+            sb.append(b.id).append(':')
+            for (f in b.frames) sb.append(f.id).append(',')
+            sb.append(';')
+        }
+        sb.append("|n").append(c.layers.activeId).append('=').append(e.selectTool()?.benchActiveLines()?.size ?: -1)
+        return sb.toString()
+    }
+
+    /**
+     * The drawing's REVISION for a picture job (BOT4-d): "<drawing name>\n<edit stamp>\n<structure>". The edit stamp is
+     * this canvas's identity and its content counter (boardContentRevision: every stroke, Undo and Redo moves it), so
+     * any paint change, and reopening the drawing, reads as a change; the structure is [shape]'s. Paper changes are not
+     * counted (a picture put on its own layer can't overwrite paper). Null when JoyBrush isn't open or ready. A read only.
+     */
+    @JvmStatic
+    fun revision(): String? = readNow { e ->
+        val c = e.canvas
+        "${e.drawingName() ?: ""}\n${System.identityHashCode(c)}:${c.boardContentRevision}\n${shapeOf(e)}"
+    }
+
+    /**
+     * The selection's bounding box as [picture]'s region ("x,y w,h", percent of the page), or null when nothing is
+     * selected by a loop (a tapped line has no loop; the caller then takes the painted part). A read only.
+     */
+    @JvmStatic
+    fun selectionBox(): String? = readNow { e ->
+        val loop = when (val s = e.selectTool()?.selection) {
+            is cc.joycreator.joybrush.core.select.SelectionState.Pixels -> s.loop
+            is cc.joycreator.joybrush.core.select.SelectionState.Lines -> s.loop
+            else -> null
+        }
+        if (loop == null || loop.size < 3) null else {
+            val w = e.canvas.pageWidth.toDouble(); val h = e.canvas.pageHeight.toDouble()
+            val x0 = loop.minOf { it.x }.coerceIn(0.0, w); val x1 = loop.maxOf { it.x }.coerceIn(0.0, w)
+            val y0 = loop.minOf { it.y }.coerceIn(0.0, h); val y1 = loop.maxOf { it.y }.coerceIn(0.0, h)
+            if (x1 - x0 < 2 || y1 - y0 < 2) null
+            else String.format(Locale.US, "%.3f,%.3f %.3f,%.3f", x0 / w * 100, y0 / h * 100, (x1 - x0) / w * 100, (y1 - y0) / h * 100)
+        }
+    }
+
+    /** [block] on the UI thread against an open, ready screen; null when there is none, it throws, or it takes over 5 s. */
+    private fun readNow(block: (JoybotEnv) -> String?): String? {
         val out = AtomicReference<String?>(null)
         val latch = CountDownLatch(1)
         val run = Runnable {
             try {
                 val e = env
-                if (e != null && e.ready()) {
-                    val c = e.canvas
-                    val sb = StringBuilder(256)
-                    sb.append(e.drawingName()).append('|').append(c.pageWidth).append('x').append(c.pageHeight).append("|L")
-                    for (l in c.layers.layers) sb.append(l.id).append(',')
-                    sb.append("|B")
-                    for (b in c.boardDocument?.boards.orEmpty()) {
-                        sb.append(b.id).append(':')
-                        for (f in b.frames) sb.append(f.id).append(',')
-                        sb.append(';')
-                    }
-                    sb.append("|n").append(c.layers.activeId).append('=').append(e.selectTool()?.benchActiveLines()?.size ?: -1)
-                    out.set(sb.toString())
-                }
+                if (e != null && e.ready()) out.set(block(e))
             } catch (t: Throwable) {
                 out.set(null)
             } finally {

@@ -53,7 +53,7 @@ public final class LibraryThumbs {
         glyph.setTypeface(SheetKit.icons(glyph.getContext()));
         // A supply with no picture of its own still says what it is: a brush, a grade, a pack (W1-P085).
         SupplyGroup shelf = SupplyGroup.of(it);
-        glyph.setText(shelf != null ? shelf.glyph : LibraryKindStyle.glyph(it.kind));
+        LibraryKindArt.show(glyph, shelf != null ? null : it.kind, shelf != null ? shelf.glyph : LibraryKindStyle.glyph(it.kind));   // ICON-a
         glyph.setVisibility(View.VISIBLE);
 
         if (it.fileKind == FileKind.FONT && it.fontPath != null) {

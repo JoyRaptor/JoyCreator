@@ -34,7 +34,7 @@ import java.util.List;
  * RECENTLY DELETED: the one Trash (the app's own and the Joy Creator folder's), in the Library's look.
  *
  * <p>A new screen beside the classic Trash, which stays whole and one tap away under "Classic trash"
- * until this one is better in every way. Every change it makes goes through the classic screen's own
+ * until the Note 9 pass is on record and the owner has seen it. Every change it makes goes through the classic screen's own
  * helpers ({@link TrashActions}). Opened as an overlay from the Library or the Settings hub; its back
  * arrow and system Back return to whichever opened it.</p>
  *
@@ -213,6 +213,13 @@ public class RecentlyDeletedFragment extends BaseFragment {
         int shown = adapter.getItemCount();
         String words = n > 0 ? getResources().getQuantityString(R.plurals.trash_count_selected, n, n)
                 : getResources().getQuantityString(R.plurals.trash_count, shown, shown);
+        // REB-TRASH parity: the classic header showed the total size; this one sums what it counts.
+        long bytes = 0;
+        for (TrashEntry e : adapter.rows()) {
+            if (e.look.size > 0 && (n == 0 || selection.contains(e.key))) bytes += e.look.size;
+        }
+        if (bytes > 0) words = getString(R.string.library_meta, words,
+                android.text.format.Formatter.formatShortFileSize(requireContext(), bytes));
         count.setText(loaded == null ? getString(R.string.trash_count_reading, words) : words);
     }
 

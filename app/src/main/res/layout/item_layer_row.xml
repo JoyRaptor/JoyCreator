@@ -17,6 +17,7 @@
     <!-- Drag Handle Icon -->
     <TextView
         android:id="@+id/btnDragHandle"
+        android:contentDescription="@string/annotation_hv_drag"
         android:layout_width="20dp"
         android:layout_height="20dp"
         android:gravity="center"
@@ -55,6 +56,7 @@
             <!-- Edit/Rename Icon -->
             <TextView
                 android:id="@+id/btnRenameLayer"
+                android:contentDescription="@string/annotation_hv_rename_layer"
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:gravity="center"
@@ -69,6 +71,7 @@
             <!-- Delete Icon -->
             <TextView
                 android:id="@+id/btnDeleteLayer"
+                android:contentDescription="@string/studio_hover_viz_delete_layer"
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:gravity="center"
@@ -103,6 +106,7 @@
             <!-- Visibility -->
             <TextView
                 android:id="@+id/btnVisibility"
+                android:contentDescription="@string/annotation_toggle_visibility"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
                 android:gravity="center"
@@ -117,6 +121,7 @@
             <!-- Lock -->
             <TextView
                 android:id="@+id/btnLock"
+                android:contentDescription="@string/annotation_hv_lock"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
                 android:gravity="center"
@@ -132,6 +137,7 @@
             <!-- Pin -->
             <TextView
                 android:id="@+id/btnPin"
+                android:contentDescription="@string/annotation_hv_pin"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
                 android:gravity="center"

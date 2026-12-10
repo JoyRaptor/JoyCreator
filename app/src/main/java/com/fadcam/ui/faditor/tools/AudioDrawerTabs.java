@@ -111,25 +111,15 @@ public final class AudioDrawerTabs {
     }
 
     /**
-     * @param allowPan offer the stereo pan row.
+     * @param allowPan offer the stereo pan row (with its channel chips and key diamond).
      *
-     *        <p><b>False for a VIDEO clip's audio, and it has to be.</b> A video clip is shown
-     *        this tab through a throwaway {@code AudioClip} proxy (see the drawer's construction
-     *        in {@code FaditorEditorActivity}), because §2.2 promises a video clip's audio the
-     *        same drawer. The proxy's Host copies volume, keyframes and mute back to the real
-     *        {@code Clip} — but {@code Clip} has no pan at all ({@code getPan()} returns 0,
-     *        {@code setPan()} is a documented no-op), so pan had nowhere to be copied to.</p>
-     *
-     *        <p>The result was worse than an inert control: the slider MOVED, showed its new
-     *        value, and the pan died with the proxy the moment the drawer closed. Reopening
-     *        showed centre again with no explanation. That is the same family as the volume
-     *        rubber-band that only drew when keyframes existed (`G18`) and the master Solo row
-     *        the logic ignored (`G22`) — a control that looks like it works.</p>
-     *
-     *        <p>Offering nothing is honest; offering something that silently discards the
-     *        user's input is not. Giving {@code Clip} real pan is a feature — model field,
-     *        persistence, and the master export path's VolumeAudioProcessor all need it — not
-     *        a fix, so it is left as one.</p>
+     *        <p>Only where the pan has somewhere to live. A video clip's sound is shown this tab
+     *        through a stand-in {@code AudioClip} whose Host copies its values back to the real
+     *        {@code Clip}; when {@code Clip} had no pan, the slider moved and the pan died with
+     *        the stand-in, so the row was hidden. AUD-1b gave {@code Clip} pan, channel choice and
+     *        pan keys, the stand-in copies them back, and the video drawer passes true. A caller
+     *        that cannot write pan back must still pass false: a control that silently drops the
+     *        user's input is worse than none.</p>
      */
     public static View levelTab(@NonNull Context ctx, @NonNull AudioClip clip,
                                 @NonNull Host host, boolean allowPan) {
@@ -261,28 +251,28 @@ public final class AudioDrawerTabs {
         };
 
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            float beforePan;
+            PanState beforePan;
 
             @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
                 if (!fromUser && !bar.isFineDriving()) return;
                 writePan(clip, host, panOf(p));
-                value.setText(fmtPan(value.getContext(), panAt(clip)));
+                value.setText(fmtPan(value.getContext(), panAt(clip, host)));
                 host.onChanged();
             }
             @Override public void onStartTrackingTouch(SeekBar s) {
                 // Captured HERE, not in undo: undo must restore the value the user had
                 // BEFORE the drag, not the neutral centre — an undo that recentres is not
                 // an undo, it is a second edit wearing its clothes.
-                beforePan = panAt(clip);
+                beforePan = new PanState(clip);
             }
             @Override public void onStopTrackingTouch(SeekBar s) {
-                final float was = beforePan;
-                final float now = panAt(clip);
-                if (was == now) return;
+                final PanState was = beforePan;
+                final PanState now = new PanState(clip);
+                if (was == null || was.same(now)) return;
                 // Undo names are read back ("Undid …"), so they are words (A18).
                 host.recordUndo(ctx.getString(R.string.lane_b_audio_pan_slider),
-                        () -> { clip.setPan(now); host.onChanged(); },
-                        () -> { clip.setPan(was); host.onChanged(); });
+                        () -> { now.apply(clip); host.onChanged(); },
+                        () -> { was.apply(clip); host.onChanged(); });
             }
         });
 
@@ -295,13 +285,77 @@ public final class AudioDrawerTabs {
         // the same 64dp). It had no LayoutParams, and a bare View at WRAP_CONTENT measures to
         // ALL the space it is offered — so it swallowed the row and the weighted slider got
         // zero width: Pan showed a value pill and no slider at all.
-        row.addView(new View(ctx), new LinearLayout.LayoutParams(dp(ctx, 64), 1));
+        // AUD-1 (E1): pan is keyable like level. The diamond adds a pan key at the playhead,
+        // or removes the one under it; with keys, the slider writes the key under the playhead.
+        TextView diamond = new TextView(ctx);
+        diamond.setGravity(Gravity.CENTER);
+        diamond.setTextSize(16);
+        diamond.setTextColor(TXT);
+        hoverLabel(diamond, ctx.getString(R.string.aud1_pan_key_hover));
+        diamond.setOnClickListener(v -> {
+            PanState was = new PanState(clip);
+            long at = panLocalMs(clip, host);
+            Long near = panKeyNear(clip, at);
+            java.util.TreeMap<Long, Float> keys = new java.util.TreeMap<>(clip.getPanKeys());
+            if (near != null) {
+                keys.remove(near);
+                if (keys.isEmpty()) clip.setPan(clip.panAtClipMs(at));   // the last key gone: pan stays where it was heard
+            } else {
+                keys.put(at, clip.panAtClipMs(at));
+            }
+            clip.setPanKeys(keys);
+            PanState now = new PanState(clip);
+            host.recordUndo(ctx.getString(near != null ? R.string.aud1_pan_key_removed : R.string.aud1_pan_key_added),
+                    () -> { now.apply(clip); host.onChanged(); refreshAll.run(); },
+                    () -> { was.apply(clip); host.onChanged(); refreshAll.run(); });
+            host.onChanged();
+            refreshAll.run();
+        });
+        row.addView(diamond, new LinearLayout.LayoutParams(dp(ctx, 64), dp(ctx, 40)));
         parent.addView(row);
 
+        // AUD-1 (E1): channel chips, one tap to fix a one-sided mic.
+        LinearLayout chips = row(ctx);
+        android.widget.HorizontalScrollView chipScroll = new android.widget.HorizontalScrollView(ctx);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        chipScroll.addView(chips);
+        final int[] modes = {com.fadcam.ui.faditor.model.PanShape.BOTH, com.fadcam.ui.faditor.model.PanShape.LEFT,
+                com.fadcam.ui.faditor.model.PanShape.RIGHT, com.fadcam.ui.faditor.model.PanShape.MONO,
+                com.fadcam.ui.faditor.model.PanShape.SWAP};
+        final int[] names = {R.string.aud1_channel_both, R.string.aud1_channel_left, R.string.aud1_channel_right,
+                R.string.aud1_channel_mono, R.string.aud1_channel_swap};
+        final int[] hovers = {R.string.aud1_channel_both_hover, R.string.aud1_channel_left_hover,
+                R.string.aud1_channel_right_hover, R.string.aud1_channel_mono_hover, R.string.aud1_channel_swap_hover};
+        final TextView[] chipViews = new TextView[modes.length];
+        for (int i = 0; i < modes.length; i++) {
+            final int mode = modes[i];
+            TextView c = ObjectDrawer.Kit.chip(ctx, ctx.getString(names[i]));
+            hoverLabel(c, ctx.getString(hovers[i]));
+            c.setOnClickListener(v -> {
+                int was = clip.getChannelMode();
+                if (was == mode) return;
+                clip.setChannelMode(mode);
+                host.recordUndo(ctx.getString(R.string.aud1_channel_undo),
+                        () -> { clip.setChannelMode(mode); host.onChanged(); refreshAll.run(); },
+                        () -> { clip.setChannelMode(was); host.onChanged(); refreshAll.run(); });
+                host.onChanged();
+                refreshAll.run();
+            });
+            chipViews[i] = c;
+            chips.addView(c, ObjectDrawer.Kit.chipLp(ctx));
+        }
+        parent.addView(chipScroll);
+
         selfRefresh[0] = () -> {
-            float cur = panAt(clip);
+            float cur = panAt(clip, host);
             value.setText(fmtPan(value.getContext(), cur));
             bar.setProgress(progressOfPan(cur));
+            Long near = panKeyNear(clip, panLocalMs(clip, host));
+            diamond.setText(near != null ? "\u25C6" : "\u25C7");
+            diamond.setTextColor(clip.hasPanKeys() ? Studio.ARMED : TXT);
+            for (int i = 0; i < modes.length; i++) {
+                ObjectDrawer.Kit.setChipOn(chipViews[i], clip.getChannelMode() == modes[i]);
+            }
         };
         return selfRefresh[0];
     }
@@ -1007,12 +1061,58 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
     }
 
     /** The current pan at a clip-local time (no envelope for pan yet). */
-    private static float panAt(@NonNull AudioParams clip) {
-        return clip.getPan();
+    /** The pan heard at the playhead: its keys when it has any, else the flat pan (AUD-1 E1). */
+    private static float panAt(@NonNull AudioParams clip, @NonNull Host host) {
+        return clip.panAtClipMs(panLocalMs(clip, host));
+    }
+
+    /** The playhead on the clip's own clock, held inside the clip. */
+    private static long panLocalMs(@NonNull AudioParams clip, @NonNull Host host) {
+        long local = localMs(clip, host.playheadMs());
+        return Math.max(0L, Math.min(Math.max(0L, clip.getTrimmedDurationMs()), local));
+    }
+
+    /** A pan key within 60 ms of {@code localMs}, or null. */
+    @Nullable
+    private static Long panKeyNear(@NonNull AudioParams clip, long localMs) {
+        for (Long t : clip.getPanKeys().keySet()) if (Math.abs(t - localMs) <= 60L) return t;
+        return null;
+    }
+
+    /** A clip's whole pan (flat value, keys, channel choice), for one undo step. */
+    private static final class PanState {
+        final float pan;
+        final java.util.TreeMap<Long, Float> keys;
+        final int mode;
+
+        PanState(@NonNull AudioParams c) {
+            pan = c.getPan();
+            keys = new java.util.TreeMap<>(c.getPanKeys());
+            mode = c.getChannelMode();
+        }
+
+        void apply(@NonNull AudioParams c) {
+            c.setPan(pan);
+            c.setPanKeys(keys);
+            c.setChannelMode(mode);
+        }
+
+        boolean same(@NonNull PanState o) {
+            return pan == o.pan && mode == o.mode && keys.equals(o.keys);
+        }
     }
 
     /** Write a pan value — no envelope support yet, just flat pan. */
     private static void writePan(@NonNull AudioParams clip, @NonNull Host host, float pan) {
+        if (clip.hasPanKeys()) {
+            // AUD-1 (E1): keyed pan: write (or add) the key under the playhead.
+            java.util.TreeMap<Long, Float> keys = new java.util.TreeMap<>(clip.getPanKeys());
+            long at = panLocalMs(clip, host);
+            Long near = panKeyNear(clip, at);
+            keys.put(near != null ? near : at, pan);
+            clip.setPanKeys(keys);
+            return;
+        }
         clip.setPan(pan);
     }
 
@@ -1227,7 +1327,7 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
         EditText input = new EditText(ctx);
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                 | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        input.setText(trimNumber(panAt(clip) * 100f));
+        input.setText(trimNumber(panAt(clip, host) * 100f));
         input.setSelectAllOnFocus(true);
         input.setHint(R.string.lane_b_audio_prompt_pan_hint);
         LinearLayout wrap = column(ctx);
@@ -1237,14 +1337,15 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
         confirmDialog(ctx, ctx.getString(R.string.lane_b_audio_prompt_pan), wrap, () -> {
             Float typed = leadingNumber(input.getText().toString());
             if (typed == null) return;
-            float was = panAt(clip);
             float now = Math.max(-1f, Math.min(1f, typed / 100f));
-            if (was == now) return;
+            if (panAt(clip, host) == now) return;
+            PanState was = new PanState(clip);
             writePan(clip, host, now);
+            PanState after = new PanState(clip);
             // Rule 7: a typed value is a mutation like a drag — it gets an undo step.
             host.recordUndo(ctx.getString(R.string.lane_b_audio_pan_slider),
-                    () -> { clip.setPan(now); host.onChanged(); },
-                    () -> { clip.setPan(was); host.onChanged(); });
+                    () -> { after.apply(clip); host.onChanged(); },
+                    () -> { was.apply(clip); host.onChanged(); });
             host.onChanged();
             if (refresh != null) refresh.run();
         });

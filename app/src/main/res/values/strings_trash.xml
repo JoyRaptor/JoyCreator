@@ -108,6 +108,7 @@
     <string name="trash_opt_rule">Delete for good after · %1$s</string>
     <string name="trash_opt_empty">Empty trash</string>
     <string name="trash_opt_classic">Classic trash</string>
+    <string name="trash_opt_old_engine">Use the old Trash code</string>
     <string name="trash_rule_title">Delete for good after</string>
 
     <!-- Empty states -->

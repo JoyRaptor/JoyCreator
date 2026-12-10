@@ -118,6 +118,7 @@ public class DocDrawerTest {
         Log.i(TAG, "DOC control: 1 px scroll changes " + moved + " pixels");
         assertTrue("the comparison can fail: a 1 px scroll changes pixels", moved > 1000);
 
+        StringBuilder bad = new StringBuilder();
         for (DocLook look : DocLooks.all()) {
             DocPage lp = page(look, 3);
             DocDrawer d = new DocDrawer(DocDrawer.DEFAULT_STRIP_PX);
@@ -129,10 +130,11 @@ public class DocDrawerTest {
                 Log.i(TAG, "DOC " + look.id + " strips vs direct at " + y + ": " + n + " pixels differ" + where(s, dir, y));
                 if (n > 0) { save(s, "doc_" + look.id + "_" + y + "_strips.png"); save(dir, "doc_" + look.id + "_" + y + "_direct.png"); }
                 if (y == 700) save(s, "doc_" + look.id + "_700.png");
-                assertEquals(look.id + ": strip window equals a direct paint at scroll " + y, 0, n);
+                if (n != 0) bad.append(look.id).append(" at ").append(y).append(": ").append(n).append("; ");
             }
             d.release();
         }
+        assertEquals("strip window equals a direct paint (every look, every scroll)", "", bad.toString());
     }
 
     @Test

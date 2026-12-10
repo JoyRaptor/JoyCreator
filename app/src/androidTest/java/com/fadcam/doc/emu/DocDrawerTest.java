@@ -49,11 +49,15 @@ public class DocDrawerTest {
         return DocPage.of(b.toString(), W, look, new AndroidTextMeasurer());
     }
 
+    /** The export path: one painting of the window, with a margin cut off (so no bitmap edge clips what is compared). */
     private static Bitmap direct(DocPage p, float y) {
-        Bitmap b = Bitmap.createBitmap(W, VIEW, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(b);
-        c.translate(0, -y);
-        DocDrawer.paintRange(c, p, y, y + VIEW);
+        int m = 64;
+        Bitmap big = Bitmap.createBitmap(W, VIEW + 2 * m, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(big);
+        c.translate(0, -(y - m));
+        DocDrawer.paintRange(c, p, y - m, y + VIEW + m);
+        Bitmap b = Bitmap.createBitmap(big, 0, m, W, VIEW);
+        big.recycle();
         return b;
     }
 

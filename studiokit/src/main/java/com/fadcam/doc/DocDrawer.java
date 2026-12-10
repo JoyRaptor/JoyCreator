@@ -55,12 +55,19 @@ public final class DocDrawer {
     }
 
     public static final int DEFAULT_STRIP_PX = 512;
+    /**
+     * Rows painted above and below each strip and then cut off. Android rasterises a soft edge (a box corner, a bar) a shade
+     * differently when the bitmap's own edge clips it; with this margin no strip edge clips what the window shows, so the
+     * strips equal one direct painting pixel for pixel (emulator test: within ~10 px of an edge, one colour step).
+     */
+    static final int OVERLAP_PX = 32;
 
     private final int stripPx;
     @Nullable private DocPage page;
     @Nullable private DocStrips strips;
     private final Map<Integer, Bitmap> cache = new HashMap<>();
-    private final Paint blit = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint blit = new Paint();
+    private final android.graphics.Rect src = new android.graphics.Rect(), dst = new android.graphics.Rect();
     @Nullable private HeadingPictures pictures;
     private int painted;
 
@@ -104,7 +111,14 @@ public final class DocDrawer {
         }
         canvas.save();
         canvas.clipRect(0, 0, page.layout.width, viewportPx);
-        for (int i = vis[0]; i <= vis[1]; i++) canvas.drawBitmap(strip(i), 0, strips.top(i) - scroll, blit);
+        int s = Math.round(scroll);
+        for (int i = vis[0]; i <= vis[1]; i++) {
+            Bitmap b = strip(i);
+            int top = (int) strips.top(i) - s;
+            src.set(0, OVERLAP_PX, b.getWidth(), OVERLAP_PX + stripPx);
+            dst.set(0, top, b.getWidth(), top + stripPx);
+            canvas.drawBitmap(b, src, dst, blit);                                          // same size: a plain copy
+        }
         canvas.restore();
     }
 
@@ -125,11 +139,11 @@ public final class DocDrawer {
         if (b != null) return b;
         DocPage p = page;
         int w = Math.max(1, (int) Math.ceil(p.layout.width));
-        b = Bitmap.createBitmap(w, stripPx, Bitmap.Config.ARGB_8888);
+        b = Bitmap.createBitmap(w, stripPx + 2 * OVERLAP_PX, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
-        float top = strips.top(i);
+        float top = strips.top(i) - OVERLAP_PX;
         c.translate(0, -top);
-        paintRange(c, p, pictures, top, top + stripPx);
+        paintRange(c, p, pictures, top, top + stripPx + 2 * OVERLAP_PX);
         cache.put(i, b);
         painted++;
         return b;
@@ -174,6 +188,7 @@ public final class DocDrawer {
             DocLayout.Line next = li + 1 < lines.size() ? lines.get(li + 1) : null;
             int level = page.headingLevel(line);
             if (pics != null && level > 0 && !line.runs.isEmpty() && drawPicture(c, lay, st, pics, line, level, pic, r)) continue;
+            if (line.quote > 0 && line.y < bottom) quoteBars(c, line, next, look, st, em, fill);   // a bar runs on past its line, into the gap
             if (line.y >= bottom || line.y + line.h <= top) continue;
             if (line.kind == DocLayout.LineKind.RULE) {
                 fill.setColor(look.rule);
@@ -182,7 +197,6 @@ public final class DocDrawer {
                 continue;
             }
             if (line.kind == DocLayout.LineKind.TABLE_ROW) tableRow(c, line, next, look, em, fill);
-            if (line.quote > 0) quoteBars(c, line, next, look, st, em, fill);
             if (line.marker != null) marker(c, line, look, m, em, fill, r);
             int base = level > 0 ? look.heading : line.quote > 0 ? look.quoteText
                     : line.kind == DocLayout.LineKind.CODE ? look.codeText : look.text;

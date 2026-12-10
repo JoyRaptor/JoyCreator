@@ -11,14 +11,18 @@ has() { [ "$(count "$1" "$2")" != "0" ]; }
 has_soon() { local i; for i in 1 2 3; do has "$1" "$2" && return 0; sleep 2; done; return 1; }
 for p in POST_NOTIFICATIONS READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done
 
-# A 30 s test recording (paused before Back, so reopening lands mid-video) (a screen recording of the lobby), filed where the app's own recordings live.
+# A test recording (paused before Back, so reopening lands mid-video), filed where the app's own recordings live.
 through_intro
 settle 3
 REC="/sdcard/Android/data/$PKG/files/FadCam/Camera"
 NAME="FadCam_20261210_120000.mp4"
 adb shell mkdir -p "$REC"
 # adb calls are cut off at 40 s here (lib.sh), which left a 60 s recording broken: record 30 s inside the limit.
-ADB_TIMEOUT=50 adb shell screenrecord --time-limit 30 /sdcard/rebrec_take.mp4 >/dev/null 2>&1
+# A real phone recording from the repo (48 s, Note 9 screen capture): the emulator's own screenrecord of a still screen
+# could not be sought (every seek fell back to 0 s, runs 48645113399/48649356713). screenrecord stays as the fallback.
+CLIP="$HERE_LIB/../../../tasks/screens/fx1-20261116/four-moves-note9.mp4"
+if [ -f "$CLIP" ] && ADB_TIMEOUT=90 adb push "$CLIP" /sdcard/rebrec_take.mp4 >/dev/null 2>&1; then echo "test video: repo clip"
+else ADB_TIMEOUT=50 adb shell screenrecord --time-limit 30 /sdcard/rebrec_take.mp4 >/dev/null 2>&1; echo "test video: screenrecord"; fi
 adb shell cp /sdcard/rebrec_take.mp4 "$REC/$NAME"
 # Files made by the shell belong to the shell: hand this one to the app (a file it cannot read failed run 48517290458).
 APPUID=$(adb shell pm list packages -U "$PKG" | grep -o 'uid:[0-9]*' | head -1 | cut -d: -f2)

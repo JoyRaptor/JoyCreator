@@ -47,6 +47,7 @@ class MatrixBench(private val canvas: JbCanvasView, private val spec: BenchRunne
     private var priorRefused: ((String) -> Unit)? = null
     private var priorStrokeEnded: (() -> Unit)? = null
     private var priorTool: CanvasTool? = null
+    private var priorSymmetry: cc.joycreator.joybrush.core.guide.Guide.Symmetry? = null
     private var startedAt = 0L
     private var cells = 0
     private lateinit var primer: BrushPreset
@@ -67,6 +68,8 @@ class MatrixBench(private val canvas: JbCanvasView, private val spec: BenchRunne
         priorRefused = canvas.onRefused; canvas.onRefused = { why -> refusals.add(why) }
         priorStrokeEnded = canvas.onStrokeEnded; canvas.onStrokeEnded = null
         priorTool = canvas.tool
+        // One stroke per brush, not a symmetry test: a guide left on from drawing made watercolour refuse (queue 74, 12-09).
+        priorSymmetry = canvas.symmetryGuide; canvas.symmetryGuide = null
         canvas.benchWatch = true
         startedAt = SystemClock.uptimeMillis()
         waitForSurface()
@@ -83,6 +86,7 @@ class MatrixBench(private val canvas: JbCanvasView, private val spec: BenchRunne
             canvas.benchWatch = false
             canvas.onRefused = priorRefused; canvas.onStrokeEnded = priorStrokeEnded
             canvas.tool = priorTool
+            canvas.symmetryGuide = priorSymmetry
             Log.i(TAG, JSONObject().put("case", "matrix").put("event", "done").put("cells", cells)
                 .put("elapsedMs", SystemClock.uptimeMillis() - startedAt).toString())
             onDone()

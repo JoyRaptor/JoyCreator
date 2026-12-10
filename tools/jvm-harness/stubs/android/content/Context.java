@@ -4,6 +4,9 @@ package android.content;
 public class Context {
     public static final int MODE_PRIVATE = 0;
     public Context getApplicationContext() { return this; }
+    /** P107: JoyFolderHome/SafJoyFs (Studio project storage) reach it; inert here. */
+    public android.content.ContentResolver getContentResolver() { return null; }
+    public java.io.File getExternalFilesDir(String type) { return null; }
     public SharedPreferences getSharedPreferences(String name, int mode) { return null; }
     /** FontLibrary is dragged in transitively by TextOverlayItem; it only needs the signature. */
     public java.io.File getFilesDir() { return new java.io.File("."); }

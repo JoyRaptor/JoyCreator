@@ -21,6 +21,7 @@ public class Context {
         return new android.content.res.AssetManager();
     }
     public java.io.File getCacheDir() { return new java.io.File("."); }
+    public java.io.File getExternalFilesDir(String type) { return null; }
     public ContentResolver getContentResolver() { return new ContentResolver(); }
     public void startActivity(Intent intent) {}
 }

@@ -4029,6 +4029,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void newFromSheet() {
+        cutoutMode = false;
+        pickSheet();
+    }
+
+    private void pickSheet() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
         try {
             startActivityForResult(i, REQ_SHEET);
@@ -4036,6 +4041,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             Log.w(TAG, "no file picker", e);
         }
     }
+
+    /** The "Cut out parts" door: the same picker and reading as the sheet door, but the cutter opens with every find ticked, biggest first. */
+    @Override
+    public void newFromCutout() {
+        cutoutMode = true;
+        pickSheet();
+    }
+
+    private boolean cutoutMode;
 
     /** The sheet is read (down to a size the phone can work on), its plain background taken away, its drawings found; the cutter opens over the room. */
     private void sheetDoor(final Uri uri) {
@@ -4081,7 +4095,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     private void openCutter(final cc.joycreator.avatar.intake.SheetCutter.Sheet sheet, final android.graphics.Bitmap pic) {
         final cc.joycreator.avatar.ui.SheetCutterView[] cv = new cc.joycreator.avatar.ui.SheetCutterView[1];
-        cv[0] = new cc.joycreator.avatar.ui.SheetCutterView(this, sheet, pic, new cc.joycreator.avatar.ui.SheetCutterView.Listener() {
+        cv[0] = new cc.joycreator.avatar.ui.SheetCutterView(this, sheet, pic, cutoutMode, new cc.joycreator.avatar.ui.SheetCutterView.Listener() {
             @Override
             public void make(java.util.List<cc.joycreator.avatar.intake.SheetCutter.Piece> pieces, String zone, String group) {
                 ((ViewGroup) cv[0].getParent()).removeView(cv[0]);

@@ -74,6 +74,31 @@ class KritaImportTest {
         assertEquals(emptyList(), BrushValidate.validate(p), "${result.warnings}")
     }
 
+    /** IMP-a: a Krita curve that thins the line at speed is laid on Joy Brush's speed axis, ten times shorter. */
+    @Test
+    fun aKritaSpeedCurveIsLaidOnJoyBrushesShorterSpeedAxis() {
+        val thinsWhenFast = realPreset().replace("""<ChildSensor id="speed"/>""",
+            """<ChildSensor id="speed"> <curve>0,1;1,0;</curve> </ChildSensor>""")
+        val p = KritaImport.convertBundle(
+            bundleOf(ZipEntry("paintoppresets/Hand Ink.kpp", ZIP_DEFLATED, kpp(thinsWhenFast))), "Real Pack")
+            .brushes.single().preset
+        val speed = p.size.inputs.single { it.input == BrushInput.speed }.curve
+        assertEquals(listOf(0f, 1f), speed.first())
+        assertEquals(1f, speed.last()[0])
+        // Joy Brush's full speed (3 px/ms) is a tenth of Krita's (30 px/ms): the line keeps 90 %, not 0 %.
+        assertEquals(0.9f, speed.last()[1], 1e-4f)
+        assertEquals(emptyList(), BrushValidate.validate(p))
+    }
+
+    @Test
+    fun aKritaSpeedSensorWithNoCurveIsKritasStraightLineOnTheShorterAxis() {
+        val p = KritaImport.convertBundle(
+            bundleOf(ZipEntry("paintoppresets/Hand Ink.kpp", ZIP_DEFLATED, kpp(realPreset()))), "Real Pack")
+            .brushes.single().preset
+        val speed = p.size.inputs.single { it.input == BrushInput.speed }.curve
+        assertEquals(0.1f, speed.last()[1], 1e-4f)
+    }
+
     @Test
     fun aRealKritaPresetOfAnEngineWithNoStampIsRefusedByName() {
         val library = KritaImport.convertBundle(

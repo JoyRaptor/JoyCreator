@@ -122,6 +122,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val lines: Boolean? = null,
                /** lineParity: the shaped redraw at the lift fails, to prove the stroke survives it (`jb_lift_fail`). */
                val failLiftRedraw: Boolean = false,
+               /** lineParity: the replay stroke drawn (`jb_line_stroke`, a [StrokeReplay] case); DRG-b times "wideWash" big. */
+               val lineStroke: String = "slowC",
                /** Atlas A2 ledger probe: the squeezed atlas's slot grid (`jb_atlas_slots` "6x4"); none = 6 x 4, the app's smallest. */
                val atlasSlots: Pair<Int, Int>? = null,
                /** `jb_water_budget_k`: the water's work per frame, thousands of units, instead of the steered budget (calibration). */
@@ -200,6 +202,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var selectBench: SelectBench? = null
     private var selectBrushModeBench: SelectBrushModeBench? = null
     private var selectPaintBench: SelectPaintBench? = null
+    private var fillBench: FillBench? = null
     /** Null for ordinary/non-Select work; a request captures the exact Select session's read-only guard. */
     internal val selectCopyGuard: (() -> Boolean)? get() =
         selectBench?.acceptsCopyResult ?: selectBrushModeBench?.acceptsCopyResult
@@ -209,7 +212,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val selectStopped = selectBench?.abort() == true
         val a10Stopped = selectBrushModeBench?.abort() == true
         val paintStopped = selectPaintBench?.abort() == true
-        if (selectStopped || a10Stopped || paintStopped) onDone()
+        val fillStopped = fillBench?.abort() == true
+        if (selectStopped || a10Stopped || paintStopped || fillStopped) onDone()
     }
 
     fun start() {
@@ -293,6 +297,11 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         if ("matrix" in spec.cases) { MatrixBench(canvas, spec, onDone).start(); return }
         if ("select" in spec.cases) {
             selectBench = SelectBench(canvas, spec.selectRunId, onDone).also { it.start() }
+            return
+        }
+        if ("fillBench" in spec.cases) {
+            // FILL: the paint bucket and the Fill pen on a fresh drawing (synthetic pen events, pixels read back).
+            fillBench = FillBench(canvas, spec.selectRunId, onDone).also { it.start() }
             return
         }
         if ("selectPaint" in spec.cases) {
@@ -906,6 +915,15 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             }
             return
         }
+        if (case == "paintLiftRegionProbe") {
+            // SEL-g: a paint lift on a frame/board layer shows the hole it leaves (a throwaway engine).
+            canvas.runPaintLiftRegionProbe { result ->
+                val report = try { org.json.JSONObject(result) } catch (e: Exception) { org.json.JSONObject().put("passed", false).put("error", result) }
+                logRecordedReport(report.put("case", case).put("run", run), preset.id, case, run)
+                ui.postDelayed({ next() }, spec.settleMs)
+            }
+            return
+        }
         if (case == "nativeFrameDuplicateProbe") {
             canvas.runNativeFrameDuplicateProbe { result ->
                 val report = org.json.JSONObject(result).put("case", case).put("run", run)
@@ -1345,6 +1363,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 symmetry = intent.getIntExtra("jb_symmetry", -1).takeIf { it == 0 || it in 2..16 },
                 lines = if (intent.hasExtra("jb_lines")) intent.getBooleanExtra("jb_lines", false) else null,
                 failLiftRedraw = intent.getBooleanExtra("jb_lift_fail", false),
+                lineStroke = intent.getStringExtra("jb_line_stroke") ?: "slowC",
                 sizeOverridePx = if (intent.hasExtra("jb_bench_size_px")) intent.getFloatExtra("jb_bench_size_px", Float.NaN) else null,
                 atlasSlots = intent.getStringExtra("jb_atlas_slots")?.split('x')?.mapNotNull { it.trim().toIntOrNull() }
                     ?.takeIf { it.size == 2 && it[0] in 2..16 && it[1] in 2..16 }?.let { it[0] to it[1] })

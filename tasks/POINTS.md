@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 683 points**
+**Total open: 672 points**
 
 | Wing | Points |
 |---|---|
@@ -33,11 +33,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 31 |
 | App-wide UI | 53 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 125 |
-| **Total** | **683** |
+| Wave 1 (owner picks, after the current list) | 114 |
+| **Total** | **672** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 604.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 593.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -329,7 +329,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (125)
+## Wave 1 (114)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -369,17 +369,17 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P030 | JoyBrush: S Pen side button does brush tricks. Press the pen's button to switch a knife between laying and scraping, or load a new colour pair. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 | built, cloud-green, pen check owed (12-09, Pen group in Joybot's menu; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P032 | JoyBrush: Quick sketch from the lock screen. Start a quick sketch straight from the lock screen with the pen. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 | built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |
-| W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. (12-09/10: 22 brushes landed in three batches; left: dry textured creases, adjust dodge, Shapes square, Elemental webs, chrome-style sketching, which need stamp or connected-line work, not the paint engine) | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
+| W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. (12-09/10: 25 brushes landed in four batches; left: Elemental webs and chrome-style sketching, which need a connected-line brush that links to nearby earlier strokes) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
 | W1-P074 | Joybot in other languages. **12-10 (jb-tools):** the chat answers in the chosen or phone's language (Settings › Joybot's language; a prompt line, tested off device). Left: the app's own Joybot words (tips, greetings, help answers) in other languages (3), device check (1). | 4 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P074 | worker |
 | W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. **12-09 first slice (jb-tools):** Joybot > Layers > Words, a TextLab look onto a new layer as paint; device check, look pictures in the chooser and hand-drawn letters owed. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
 | W1-P036 | JoyBrush: brushes, papers and palettes from Joy packs. **12-09 (jb-tools):** brushes were already in; palettes built (colour wheel chip rows, own + packs). **12-10 (front door + files):** papers from the folder and packs built (`.paper.json`, Paper sheet after the shipped ones, engine reads their pictures through the folder; emulator run 48486889466), palettes in the shared full colour picker too. Left: a real phone with a pack's palette and papers (1). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P036 | worker |
 | W1-P045 | TextLab: Vines, fur and things that grow along letters. Living elements that grow along the letters (more kinds than today). | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P045 | worker |
-| W1-P048 | Avatar & puppets: Lip calibration. Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | worker |
-| W1-P049 | Avatar & puppets: Behaviour buttons while recording. A row of quick buttons (wave, jump, laugh) to trigger while performing. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P049 | worker |
-| W1-P050 | Avatar & puppets: Mesh detail options. Choose how fine the bending mesh is per character. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P050 | worker |
+| W1-P048 | Avatar & puppets: Lip calibration. Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better. Built 12-09 (Lip match chip: say Ah, Ee, Oo, Ss; e76d6cf28), cloud-tested; phone check owed: a real voice tried. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | worker |
+| W1-P049 | Avatar & puppets: Behaviour buttons while recording. A row of quick buttons (wave, jump, laugh) to trigger while performing. Built 12-09 (Wave / Jump / Laugh under Buttons in Perform; 3766cf567), JVM-tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P049 | worker |
+| W1-P050 | Avatar & puppets: Mesh detail options. Choose how fine the bending mesh is per character. Built 12-09 (Coarse / Standard / Fine, settings.meshDetail; 3766cf567), solver parity tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P050 | worker |
 | W1-P051 | Avatar & puppets: Automatic cut-out of parts. The app cuts characters and parts out of a picture for you. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P051 | worker (12-09: Cut out parts door built on `claude/w1-p051-cutout-20261209`, host-tested + cloud-green; points stay until the phone look; plain-background only, no MobileSAM) |
-| W1-P053 | Avatar & puppets: Per-key easing override. Change how one puppet key eases in or out when the automatic guess is wrong. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P053 | worker |
-| W1-P054 | Avatar & puppets: Shareable character file. A character's sheet, data and rig in one file you can share or reuse. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P054 | worker |
+| W1-P053 | Avatar & puppets: Per-key easing override. Change how one puppet key eases in or out when the automatic guess is wrong. Built 12-09 (pin row easing, one tap back to Automatic; cc9731846), tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P053 | worker |
+| W1-P054 | Avatar & puppets: Shareable character file. A character's sheet, data and rig in one file you can share or reuse. Built 12-09 (Share in the Menu and on a card, one file with pictures inside; e76d6cf28), cloud-tested; Note 9 check queued. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P054 | worker |
 | W1-P055 | Avatar & puppets: Live motion blur on puppets. Motion blur on puppets live in the Avatar room, only if it can be made cheap. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 (12-09: built, off by default, on `claude/w1-p055-puppet-blur-20261209`; decision unit-tested; Note 9 frame numbers and the owner's look owed, points stay) | worker |
 | W1-P057 | SpriteLab: Animated preview per clip. See each sprite clip as a small moving GIF/WebP preview. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P057 (12-09: built with P058 and P061 on `claude/spritelab-post-20261209`, not phone-seen; points stay until the Note 9 look) (12-09 also: the picked clip's **Send as GIF**, `ClipGifShare`, cloud-emulator proved 7/7, run 48391529656; VisLab + SpriteLab worker) | worker |
 | W1-P062 | SpriteLab: Web SpriteLab on the website. Build sprite sheets on a big screen at joycreator.cc and pick them up on the phone. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P062 (12-09: published as `docs/spritelab-app.html` + how-to `spritelab-web.html`, files proven to open through the phone's SpriteSheet parser; points left: the owner uses the downloaded pair on the Note 9 via Import .sprite.json, and the site goes live on joycreator.cc) | worker |
@@ -544,3 +544,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 BOT5-e closed as already done: AvatarToggleView retired 11-13 (28da8b869 JoybotSwitch on every screen, ca3b84e5c removed; STATE "JoyBot switch" row), the Capture mascot replaced by CameraJoybot 12-08 (FREE-1); the last leftover id (watch_avatar_toggle) is a JoybotSwitch: -3
 - 2026-12-10 STU-TAB-PREVIEW: tablet landscape Studio shows no picture preview after 30 s (queue 226): +2. Totals re-added by script.
 - 2026-12-10 BOT4-g checked against the code: every PC item on the card is built (12-04 b5ab52949, 6e4e02d1c); long-press "Rename…" not built on purpose (holding a bar picks it up to move, bars have no long-press menu; rename opens from every drawer header); phone look owed: -1
+- 2026-12-10 JB paint engine (5): W1-P033 batch 4, Unibrush Square, Dodge and Creases (phone queue 109): -1
+- 2026-12-10 Avatar wave 1 P048, P049, P050, P053, P054 were built and tested on 12-09 (STATE rows 355-357, 473-474) but their rows still had full size: each now 1 (phone check owed): -10. Totals re-added by script.

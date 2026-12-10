@@ -16550,7 +16550,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             Timeline tl = project.getTimeline();
             java.util.List<com.fadcam.ui.faditor.export.StemPlan.Stem> stems =
                     com.fadcam.ui.faditor.export.StemPlan.create(project.getName(), hasFilmSound(tl),
-                            stemLanesOf(tl), getString(R.string.export_stems_film));
+                            stemLanesOf(tl), getString(R.string.export_stems_film),
+                            // W1-P020: a sound group is one stem (its sub-mix) instead of its lanes.
+                            com.fadcam.ui.faditor.audio.bus.AudioBusPlan.stemGroups(tl.getAudioGroups()),
+                            tl.getAudioGroups().routes());
             if (stems.isEmpty()) throw new IllegalArgumentException("no sound lane to split into stems");
             final long lengthMs = tl.getTotalDurationMs();
             if (!queued) prepareMemoryForExport();
@@ -29462,9 +29465,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (!clip.isOverlayAudioEnabled() || clip.isAudioMuted()) return 0f;
                 // W1-P015: the curve and the fade handles at the playhead, on the PiP's own
                 // clock (timeline ms minus its start), as the export reads them.
+                // W1-P020: times the film's sound group volume/mute (PiP sound is film sound).
                 return com.fadcam.ui.faditor.compositor.LayerPreviewController
                         .effectiveOverlayVolumeAt(clip, project.getTimeline().getLayers(),
-                                Math.max(0L, timelineMs - clip.getOverlayStartMs()));
+                                Math.max(0L, timelineMs - clip.getOverlayStartMs()))
+                        * project.getTimeline().getAudioGroups().gainFor(
+                                com.fadcam.ui.faditor.audio.bus.AudioGroups.FILM);
             }
 
             @Override

@@ -10,6 +10,8 @@ import androidx.media3.exoplayer.audio.AudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioSink;
 
 import com.fadcam.ui.faditor.audio.fx.AudioFxCardChain;
+import com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory;
+import com.fadcam.ui.faditor.audio.fx.FxChain;
 
 /**
  * Renderers for a preview player whose sound must carry a clip's audio effect cards (the
@@ -20,6 +22,13 @@ import com.fadcam.ui.faditor.audio.fx.AudioFxCardChain;
 final class AudioCardRenderersFactory extends DefaultRenderersFactory {
 
     @NonNull private final AudioFxCardChain cards = new AudioFxCardChain(null);
+    /**
+     * The voice clean-up, in front of the cards (12-10 order ruling), as export's PiP path runs
+     * it. Mounted bypassed; the owner switches it on for a bound clip that opted in with
+     * {@link #setVoice}. Before this the picture-in-picture preview had no clean-up at all while
+     * the export applied it.
+     */
+    @NonNull private final FxChain voice = FxChain.createVoiceChain(48000, true);
 
     AudioCardRenderersFactory(@NonNull Context context) {
         super(context);
@@ -28,6 +37,16 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
     @NonNull
     AudioFxCardChain cards() { return cards; }
 
+    /**
+     * Point the sound at {@code clip}: its effect cards, and its voice clean-up when it opted in
+     * ({@code isVoiceFxEnabled}) and the A/B bypass is off, as export reads them.
+     */
+    void bind(@NonNull com.fadcam.ui.faditor.model.Clip clip) {
+        cards.setStack(clip.getAudioFx());
+        voice.setBypassed(!clip.isVoiceFxEnabled()
+                || com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed);
+    }
+
     @Override
     @Nullable
     protected AudioSink buildAudioSink(@NonNull Context context, boolean enableFloatOutput,
@@ -35,7 +54,7 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
         return new DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                .setAudioProcessors(new AudioProcessor[] {cards})
+                .setAudioProcessors(AudioFxChainFactory.previewSinkChain(voice, cards))
                 .build();
     }
 }

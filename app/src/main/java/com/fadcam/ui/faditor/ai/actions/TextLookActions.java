@@ -229,20 +229,7 @@ final class TextLookActions {
             for (TextOverlayItem t : ts) t.setTextLook(null);
             return ActionResult.changed("The text is plain words again.", ids(ts));
         }
-        List<cc.joycreator.textlab.TextLookShelf.Item> shelf = cc.joycreator.textlab.TlLookFiles.merged(
-                cc.joycreator.textlab.TextLookShelf.builtIn(ctx.app), cc.joycreator.textlab.TextLookShelf.inFolder(ctx.app));
-        cc.joycreator.textlab.TextLookShelf.Item found = null;
-        for (cc.joycreator.textlab.TextLookShelf.Item it : shelf) if (it.name.equalsIgnoreCase(want)) { found = it; break; }
-        if (found == null) {
-            for (cc.joycreator.textlab.TextLookShelf.Item it : shelf) {
-                if (it.name.toLowerCase(Locale.ROOT).contains(want.toLowerCase(Locale.ROOT))) { found = it; break; }
-            }
-        }
-        if (found == null) {
-            List<String> names = new ArrayList<>();
-            for (cc.joycreator.textlab.TextLookShelf.Item it : shelf) names.add(it.name);
-            throw new ActionError("No TextLab look called " + want + ". Looks: " + String.join(", ", names) + ".");
-        }
+        cc.joycreator.textlab.TextLookShelf.Item found = shelfLook(ctx, want);
         String light = a.has("light") ? a.str("light").toLowerCase(Locale.ROOT) : null;
         for (TextOverlayItem t : ts) {
             cc.joycreator.textlab.TitleLook before = t.getTextLook();
@@ -256,6 +243,20 @@ final class TextLookActions {
             t.setTextLook(tl);
         }
         return ActionResult.changed("The text now wears the TextLab look " + found.name + ".", ids(ts));
+    }
+
+    /** A TextLab look on the shelf (built in, then the person's folder) by name: exact first, then the first containing it. */
+    @NonNull
+    static cc.joycreator.textlab.TextLookShelf.Item shelfLook(@NonNull StudioCtx ctx, @NonNull String want) throws ActionError {
+        List<cc.joycreator.textlab.TextLookShelf.Item> shelf = cc.joycreator.textlab.TlLookFiles.merged(
+                cc.joycreator.textlab.TextLookShelf.builtIn(ctx.app), cc.joycreator.textlab.TextLookShelf.inFolder(ctx.app));
+        for (cc.joycreator.textlab.TextLookShelf.Item it : shelf) if (it.name.equalsIgnoreCase(want)) return it;
+        for (cc.joycreator.textlab.TextLookShelf.Item it : shelf) {
+            if (it.name.toLowerCase(Locale.ROOT).contains(want.toLowerCase(Locale.ROOT))) return it;
+        }
+        List<String> names = new ArrayList<>();
+        for (cc.joycreator.textlab.TextLookShelf.Item it : shelf) names.add(it.name);
+        throw new ActionError("No TextLab look called " + want + ". Looks: " + String.join(", ", names) + ".");
     }
 
     private static List<String> ids(@NonNull List<TextOverlayItem> ts) {

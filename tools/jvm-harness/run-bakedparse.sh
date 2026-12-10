@@ -6,11 +6,14 @@
 # running desktop ffmpeg with BakedAudioCache's exact filter strings — see
 # tasks/SPEC_AUDIO_UX_V1.md row C2.E for the capture commands.
 #
-# Usage:  bash tools/jvm-harness/run-bakedparse.sh <pass1.log> <silence.log>
+# Usage:  bash tools/jvm-harness/run-bakedparse.sh [<pass1.log> <silence.log>]
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 
-[ $# -ge 2 ] || { echo "usage: run-bakedparse.sh <pass1.log> <silence.log>"; exit 1; }
+# With no arguments it reads the committed fixtures (captured 12-10 with measureCommand's exact filter).
+P1="${1:-tools/jvm-harness/fixtures/bakedparse/tone-pass1.log}"
+P2="${2:-tools/jvm-harness/fixtures/bakedparse/silence-pass1.log}"
+winpath() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf %s "$1"; fi; }
 
 SDK="${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}"
 ANDROID_JAR=$(ls -d "$SDK"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1 | sed 's|^/c/|C:/|')
@@ -38,4 +41,4 @@ printf -- '-cp "%s;%s"\n' "$OUT" "$CP" > "$RUNARGS"
 javac @"$ARGS" tools/jvm-harness/BakedAudioParseTest.java app/src/main/java/com/fadcam/ui/faditor/audio/BakedAudioCache.java || exit 1
 # Positive control on the COMPILE itself.
 [ -f "$OUT/BakedAudioParseTest.class" ] || { echo "no class file — compile did not run"; exit 1; }
-java @"$RUNARGS" BakedAudioParseTest "$(cygpath -w "$1")" "$(cygpath -w "$2")"
+java @"$RUNARGS" BakedAudioParseTest "$(winpath "$P1")" "$(winpath "$P2")"

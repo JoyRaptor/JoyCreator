@@ -19,6 +19,7 @@
 
         <TextView
             android:id="@+id/pageTabDragHandle"
+            android:contentDescription="@string/annotation_hv_drag"
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:gravity="center"
@@ -47,6 +48,7 @@
 
         <TextView
             android:id="@+id/btnAddPage"
+            android:contentDescription="@string/annotation_hv_add_page"
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:gravity="center"
@@ -61,6 +63,7 @@
 
         <TextView
             android:id="@+id/btnMinimizeTabBar"
+            android:contentDescription="@string/annotation_hv_minimize"
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:gravity="center"
@@ -75,6 +78,7 @@
 
         <TextView
             android:id="@+id/btnCloseTabBar"
+            android:contentDescription="@string/close"
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:gravity="center"

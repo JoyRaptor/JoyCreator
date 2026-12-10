@@ -1,0 +1,392 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own Capture screen (REB-CAM step 2; owner's picks 12-10 "mixed · A2 J2 B2 C2 D2 E3 F2 G3 H3 I3 K1",
+     B2 changed to a 3-way Camera | Screen | Audio toggle). Sizes copied from .claude/artifacts/REB-capture-options.html.
+     Upright: picture on top, info under it, the record row last. Sideways (CaptureFragment.arrange): picture left,
+     one side column right. The bottom margin clears MainActivity's dock (K1). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/capture_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/s_ground"
+    android:orientation="vertical">
+
+    <!-- J2 top bar + B2 toggle -->
+    <LinearLayout
+        android:id="@+id/capture_top"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="12dp">
+
+        <TextView
+            android:id="@+id/capture_back"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:fontFamily="@font/materialicons"
+            android:gravity="center"
+            android:text="arrow_back"
+            android:textColor="@color/s_ink"
+            android:textSize="26sp" />
+
+        <TextView
+            android:id="@+id/capture_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:fontFamily="@font/joy_display"
+            android:maxLines="1"
+            android:text="@string/capture_ui_title"
+            android:textColor="@color/s_ink"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/capture_modes"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="3dp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/capture_content"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginBottom="72dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="4dp">
+
+        <!-- The picture: camera preview, Joybot asleep on it, the screen note or the voice recorder. -->
+        <FrameLayout
+            android:id="@+id/capture_picture"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <TextureView
+                android:id="@+id/capture_texture"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <!-- Every touch on the picture lands here: tap focus, pinch zoom, slide brightness, double-tap full. -->
+            <View
+                android:id="@+id/capture_touch"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <View
+                android:id="@+id/capture_focus_ring"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:alpha="0"
+                android:importantForAccessibility="no" />
+
+            <!-- H3: picture hidden, Joybot asleep on it -->
+            <FrameLayout
+                android:id="@+id/capture_sleep"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/s_ground"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:id="@+id/capture_sleep_seat"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <View
+                        android:id="@+id/capture_sleep_spot"
+                        android:layout_width="1dp"
+                        android:layout_height="1dp"
+                        android:layout_gravity="center" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/capture_sleep_words"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
+                    android:layout_marginBottom="28dp"
+                    android:fontFamily="@font/joy_body"
+                    android:gravity="center"
+                    android:text="@string/capture_ui_asleep"
+                    android:textColor="@color/s_ink_dim"
+                    android:textSize="13sp" />
+            </FrameLayout>
+
+            <!-- Screen mode -->
+            <!-- No camera permission: say so on the picture and ask (an empty black box said nothing, phone sweep 260) -->
+            <LinearLayout
+                android:id="@+id/capture_camera_ask"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/s_panel"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="24dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/materialicons"
+                    android:importantForAccessibility="no"
+                    android:text="no_photography"
+                    android:textColor="@color/s_ink_dim"
+                    android:textSize="56sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="@font/joy_body"
+                    android:gravity="center"
+                    android:text="@string/capture_ui_camera_need"
+                    android:textColor="@color/s_ink_dim"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/capture_camera_allow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/capture_allow_pill"
+                    android:fontFamily="@font/joy_body"
+                    android:gravity="center"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
+                    android:text="@string/capture_ui_camera_allow"
+                    android:textColor="@color/black"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/capture_screen_note"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/s_panel"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/materialicons"
+                    android:importantForAccessibility="no"
+                    android:text="screen_share"
+                    android:textColor="@color/s_ink_dim"
+                    android:textSize="56sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="@font/joy_body"
+                    android:text="@string/capture_ui_screen_note"
+                    android:textColor="@color/s_ink_dim"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- Audio mode: the voice recorder (VoicePane) sits here. -->
+            <FrameLayout
+                android:id="@+id/capture_voice_slot"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/s_ground"
+                android:visibility="gone" />
+
+            <!-- E3 hint, the first few times -->
+            <TextView
+                android:id="@+id/capture_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:layout_marginBottom="14dp"
+                android:fontFamily="@font/joy_body"
+                android:gravity="center"
+                android:text="@string/capture_ui_hint"
+                android:textColor="#BFE4E4E7"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+            <!-- G3 hint -->
+            <TextView
+                android:id="@+id/capture_full_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top"
+                android:layout_marginTop="46dp"
+                android:fontFamily="@font/joy_body"
+                android:gravity="center"
+                android:text="@string/capture_ui_fullscreen_hint"
+                android:textColor="#99E4E4E7"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+            <!-- I3: the thin magenta line and the time pill while recording -->
+            <View
+                android:id="@+id/capture_rec_line"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_gravity="top"
+                android:layout_marginStart="14dp"
+                android:layout_marginEnd="14dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/capture_time_pill"
+                android:layout_width="78dp"
+                android:layout_height="26dp"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/joy_mono"
+                android:gravity="center"
+                android:textColor="@color/s_live"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <!-- H3 eye -->
+            <TextView
+                android:id="@+id/capture_eye"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="10dp"
+                android:fontFamily="@font/materialicons"
+                android:gravity="center"
+                android:text="visibility"
+                android:textColor="@color/s_ink"
+                android:textSize="22sp" />
+
+            <!-- DOC-1d (teleprompter, to come): the words near the top centre, toward the lens. Empty and gone until
+                 teleprompter mode is on; it takes no touches from the picture while gone (E3 owns those). -->
+            <FrameLayout
+                android:id="@+id/capture_prompter_slot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginStart="24dp"
+                android:layout_marginTop="44dp"
+                android:layout_marginEnd="24dp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- The side column (under the picture upright, beside it sideways) -->
+        <LinearLayout
+            android:id="@+id/capture_side"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- C2: camera, time left, elapsed -->
+            <LinearLayout
+                android:id="@+id/capture_info"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal" />
+
+            <!-- D2: one pill; a tap opens the three choices in its place -->
+            <FrameLayout
+                android:id="@+id/capture_when"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+
+            <!-- DOC-1e (teleprompter, to come): its few controls pop out here, in the room under the picture. -->
+            <FrameLayout
+                android:id="@+id/capture_prompter_controls"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:visibility="gone" />
+
+            <Space
+                android:id="@+id/capture_side_gap"
+                android:layout_width="match_parent"
+                android:layout_height="0dp" />
+
+            <!-- Lens row (LensRow, shared with the Remote): one icon per lens, the lit one cyan. A slim row right
+                 above the record row: beside the flip button there is no room upright. Gone with one lens. -->
+            <com.fadcam.ui.capture.LensRow
+                android:id="@+id/capture_lens_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:visibility="gone" />
+
+            <!-- F2 + G3: photo, torch, record, flip (pause while recording) -->
+            <FrameLayout
+                android:id="@+id/capture_row"
+                android:layout_width="match_parent"
+                android:layout_height="80dp"
+                android:clipChildren="false">
+
+                <TextView
+                    android:id="@+id/capture_shot"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/materialicons"
+                    android:gravity="center"
+                    android:text="photo_camera"
+                    android:textColor="@color/s_ink"
+                    android:textSize="22sp" />
+
+                <TextView
+                    android:id="@+id/capture_torch"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/materialicons"
+                    android:gravity="center"
+                    android:text="flashlight_on"
+                    android:textColor="@color/s_ink"
+                    android:textSize="24sp" />
+
+                <com.fadcam.ui.capture.RecordButton
+                    android:id="@+id/capture_record"
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:layout_gravity="center" />
+
+                <TextView
+                    android:id="@+id/capture_flip"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/materialicons"
+                    android:gravity="center"
+                    android:text="cameraswitch"
+                    android:textColor="@color/s_ink"
+                    android:textSize="24sp" />
+
+                <TextView
+                    android:id="@+id/capture_pause"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/materialicons"
+                    android:gravity="center"
+                    android:text="pause"
+                    android:textColor="@color/s_ink"
+                    android:textSize="24sp"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

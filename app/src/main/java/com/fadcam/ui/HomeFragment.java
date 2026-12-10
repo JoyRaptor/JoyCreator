@@ -2324,6 +2324,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
 
         initializeCameraResourceAvailabilityReceiver();
 
+        registerFilesRestoredReceiver(context);
+
         // Register them
         // method(registerBroadcastReceivers_update_isStateReceiversRegistered_flag_logic)-----
         // registerRecordingStateReceivers now returns a boolean indicating success
@@ -3563,6 +3565,30 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
         }
     }
 
+    // REB-TRASH: Recently deleted only broadcasts ACTION_FILES_RESTORED after a restore (the classic
+    // Trash poked refreshStats() directly), so Home listens for it as Records does.
+    @Nullable private BroadcastReceiver filesRestoredReceiver;
+
+    private void registerFilesRestoredReceiver(@NonNull Context context) {
+        if (filesRestoredReceiver != null) return;
+        filesRestoredReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent intent) {
+                if (intent == null || !Constants.ACTION_FILES_RESTORED.equals(intent.getAction())) return;
+                FLog.i(TAG, "Received ACTION_FILES_RESTORED. Refreshing stats.");
+                refreshStats();
+            }
+        };
+        ContextCompat.registerReceiver(context, filesRestoredReceiver,
+                new IntentFilter(Constants.ACTION_FILES_RESTORED), ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    private void unregisterFilesRestoredReceiver(@NonNull Context context) {
+        if (filesRestoredReceiver == null) return;
+        try { context.unregisterReceiver(filesRestoredReceiver); } catch (IllegalArgumentException ignored) { }
+        filesRestoredReceiver = null;
+    }
+
     // --- Ensure Unregistration Logic ---
     // Place this method in HomeFragment.java and call it from onStop()
     private void unregisterBroadcastReceivers() {
@@ -3574,6 +3600,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             );
             return;
         }
+        unregisterFilesRestoredReceiver(context);
         FLog.d(
             TAG,
             "Unregistering all HomeFragment broadcast receivers if registered..."

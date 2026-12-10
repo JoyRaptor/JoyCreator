@@ -27,7 +27,7 @@ final class LibraryEmpty {
         box.removeAllViews();
         int[] pair = LibraryKindStyle.colours(c, f.kind());
         TextView glyph = LibraryViews.glyph(c, 34f, Studio.alpha(pair[0], 0x99));
-        glyph.setText(LibraryKindStyle.glyph(f.kind()));
+        LibraryKindArt.show(glyph, f.kind(), LibraryKindStyle.glyph(f.kind()));   // ICON-a
         box.addView(glyph);
 
         String line;

@@ -303,6 +303,8 @@ private val workingSaves = WorkingSaveBarrier()
 class JoyBrushActivity : Activity() {
 
     private lateinit var canvas: JbCanvasView
+    /** A real stroke since the last pause (BOT5-d: leaving after drawing reports [JoyBrushEvents.drew]). */
+    private var drewThisVisit = false
 
     /**
      * The brush drawer's pictures, drawn by the engines on the canvas's GL thread and kept per brush version in memory and in
@@ -638,8 +640,7 @@ class JoyBrushActivity : Activity() {
     /** Back closes an open menu first (the smoke test, 2026-10-18: it left the drawing with a layer menu still open). */
     @Deprecated("Back on a plain Activity")
     override fun onBackPressed() {
-        if (roomChat?.back() == true) return                        // JBR-d: Joybot's chat beside the drawing closes first
-        if (popovers.isOpen) { popovers.close(); return }
+        if (closeOneOver()) return                                  // the chat, then a menu (Android 12 and older)
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
@@ -801,7 +802,7 @@ class JoyBrushActivity : Activity() {
         canvas.onBoardsChanged = { boardController?.documentChanged(it); updateAnimationLayerMarkers() }
         canvas.onTileBoardChanged = { boardController?.tileChanged(it) }
         // A pen stroke over a line selection ends it, as in Concepts (D12).
-        canvas.onBeforeStroke = { boardController?.stopPreview(); endLineSelection() }
+        canvas.onBeforeStroke = { boardController?.stopPreview(); endLineSelection(); drewThisVisit = true }
         // The Select tool and its box, row and bar go in before the chrome so the chrome's panels open over them.
         setUpSelect(root)
         root.addView(overlays, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -962,6 +963,7 @@ class JoyBrushActivity : Activity() {
     }
 
     override fun onPause() {
+        if (drewThisVisit && !benchMode) { drewThisVisit = false; JoyBrushEvents.drew() }   // BOT5-d: the app counts a first drawing
         if (chatMade) roomChat?.onPause()
         activeBench?.abortSelect()
         paperTilt.onPause()
@@ -1051,6 +1053,7 @@ class JoyBrushActivity : Activity() {
             topInsetPx = kit.dpi(TOP_RESERVE_DP) - kit.dpi(6f)
             endInsetPx = { if (columnOpen && this@JoyBrushActivity::column.isInitialized && column.isShown) column.widthPx else 0 }
             onSheetMoved = { overlays.post { placeStrip() } }
+            onOpenChanged = { backWatch.sync() }
         }
         ring = EyedropperRingView(this)
 
@@ -1613,27 +1616,35 @@ class JoyBrushActivity : Activity() {
      * rooms), else his own screen; null when the app installed no host (then the chat screen, as before).
      */
     private val roomChat: cc.joycreator.joybrush.android.chrome.JbRoomChat.Chat? by lazy {
-        cc.joycreator.joybrush.android.chrome.JbRoomChat.host()?.attach(this, { joybotStepped() }, { unwatchChatBack() })
+        cc.joycreator.joybrush.android.chrome.JbRoomChat.host()?.attach(this, { joybotStepped() }, { backWatch.sync() })
     }
 
     /**
-     * JBR-d: Back closes the chat inside JoyBrush first. The app opts into Android 13's back callbacks
-     * (enableOnBackInvokedCallback), so there [onBackPressed] is never called and Back would end JoyBrush (tablet queue
-     * 91); a callback is registered while the chat stands here. Older Androids use [onBackPressed].
+     * Back closes what stands over the drawing first: Joybot's chat (JBR-d), then an open menu or panel. The app opts into
+     * Android 13's back callbacks (enableOnBackInvokedCallback), so there [onBackPressed] is never called and Back would
+     * end JoyBrush, losing an unsaved drawing (tablet queue 91 with the chat; 12-10 with a menu). [BackWatch] holds a Back
+     * step only while something is open, so with nothing open Back leaves as usual. Older Androids use [onBackPressed].
      */
-    private var chatBack: Any? = null
-
-    private fun watchChatBack() {
-        if (android.os.Build.VERSION.SDK_INT < 33 || chatBack != null || roomChat?.isOpen() != true) return
-        val cb = android.window.OnBackInvokedCallback { if (roomChat?.back() != true) unwatchChatBack() }
-        onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb)
-        chatBack = cb
+    private val backWatch: cc.joycreator.joybrush.android.chrome.BackWatch by lazy {
+        cc.joycreator.joybrush.android.chrome.BackWatch(
+            anyOpen = { (chatMade && roomChat?.isOpen() == true) || popovers.isOpen },
+            closeOne = { closeOneOver() },
+            register = register@{ step ->
+                if (android.os.Build.VERSION.SDK_INT < 33) return@register null
+                val cb = android.window.OnBackInvokedCallback { step() }
+                onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb)
+                cb
+            },
+            unregister = { token ->
+                if (android.os.Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.unregisterOnBackInvokedCallback(token as android.window.OnBackInvokedCallback)
+            })
     }
 
-    private fun unwatchChatBack() {
-        val cb = chatBack ?: return
-        chatBack = null
-        if (android.os.Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.unregisterOnBackInvokedCallback(cb as android.window.OnBackInvokedCallback)
+    /** Closes one thing over the drawing (the chat first, then a menu); false when nothing was open. */
+    private fun closeOneOver(): Boolean {
+        if (chatMade && roomChat?.back() == true) return true
+        if (popovers.isOpen) { popovers.close(); return true }
+        return false
     }
 
     /** Joybot finished a step while JoyBrush stayed in front: show what he changed (layers, brush, frames). */
@@ -1648,7 +1659,7 @@ class JoyBrushActivity : Activity() {
         val i = Intent().setClassName(packageName, "com.fadcam.ui.faditor.ai.ChatAssistantActivity").putExtra("chat_room", "JOYBRUSH")
         if (!starter.isNullOrBlank()) i.putExtra("chat_starter_text", starter)
         val chat = roomChat
-        if (chat != null) { chatMade = true; chat.open(joybotBtn, i); watchChatBack() } else startActivity(i)
+        if (chat != null) { chatMade = true; chat.open(joybotBtn, i); backWatch.sync() } else startActivity(i)
     }
 
     /**

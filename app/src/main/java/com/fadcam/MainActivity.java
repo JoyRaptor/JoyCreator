@@ -2072,8 +2072,11 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
     private static final String FRAGMENT_TAG_PREFIX = "tab_fragment_";
     private static final String HOME_FRAGMENT_TAG_FADCAM = FRAGMENT_TAG_PREFIX + "0_fadcam";
     private static final String HOME_FRAGMENT_TAG_FADREC = FRAGMENT_TAG_PREFIX + "0_fadrec";
+    /** REB-CAM: Joy Creator's own Capture screen (CaptureFragment), its own tag beside the classic two. */
+    private static final String HOME_FRAGMENT_TAG_CAPTURE = FRAGMENT_TAG_PREFIX + "0_capture";
 
     private String getHomeFragmentTagForCurrentMode() {
+        if (!com.fadcam.ui.capture.CaptureChoice.classic(this)) return HOME_FRAGMENT_TAG_CAPTURE;
         String currentMode = sharedPreferencesManager.getCurrentRecordingMode();
         return Constants.MODE_FADREC.equals(currentMode)
                 ? HOME_FRAGMENT_TAG_FADREC
@@ -2089,7 +2092,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
 
     private java.util.List<String> getFragmentTagsForPosition(int position) {
         if (position == 0) {
-            return Arrays.asList(HOME_FRAGMENT_TAG_FADCAM, HOME_FRAGMENT_TAG_FADREC);
+            return Arrays.asList(HOME_FRAGMENT_TAG_FADCAM, HOME_FRAGMENT_TAG_FADREC, HOME_FRAGMENT_TAG_CAPTURE);
         }
         return Collections.singletonList(FRAGMENT_TAG_PREFIX + position);
     }
@@ -2227,7 +2230,11 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
             case 0:
                 // Home tab - check current mode
                 String currentMode = sharedPreferencesManager.getCurrentRecordingMode();
-                if (com.fadcam.Constants.MODE_FADREC.equals(currentMode)) {
+                if (!com.fadcam.ui.capture.CaptureChoice.classic(this)) {
+                    // REB-CAM: the new Capture screen (camera, screen and audio in one); the classic pair stays
+                    // selectable in Settings > Video player.
+                    newFragment = new com.fadcam.ui.capture.CaptureFragment();
+                } else if (com.fadcam.Constants.MODE_FADREC.equals(currentMode)) {
                     newFragment = com.fadcam.fadrec.ui.FadRecHomeFragment.newInstance();
                 } else {
                     newFragment = new com.fadcam.ui.HomeFragment();
@@ -2237,7 +2244,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 newFragment = new RecordsFragment();
                 break;
             case 2:
-                newFragment = new RemoteFragment();
+                newFragment = new com.fadcam.ui.remote.RemoteCardFragment();
                 break;
             case 3:
                 newFragment = new FaditorMiniFragment();

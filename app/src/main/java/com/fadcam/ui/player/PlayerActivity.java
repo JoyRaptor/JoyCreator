@@ -1,0 +1,578 @@
+package com.fadcam.ui.player;
+
+import android.content.Context;
+import android.content.Intent;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.media3.common.C;
+import androidx.media3.common.PlaybackParameters;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.ui.PlayerView;
+
+import com.fadcam.FLog;
+import com.fadcam.R;
+import com.fadcam.SharedPreferencesManager;
+import com.fadcam.playback.PlayerHolder;
+import com.fadcam.ui.custom.AudioWaveformView;
+import com.fadcam.ui.faditor.ai.RoomChat;
+import com.fadcam.ui.library.LibraryItem;
+
+/**
+ * Joy Creator's own video player (REB-REC; the owner's picks 12-10, "mixed · K2 B3 C2 D1 E2 F1 G1 H1 I1 J2", with
+ * the ⋮ sheet folded into Joybot's chat). A soft shade, no top bar (swipe down from the top, or Back, closes), the
+ * sound-wave seek bar, one big play with skips, hold for quick speed, every old gesture, resume with "Start over",
+ * and Joybot lower left whenever the controls show: his chat holds share, Studio, frame, details, Recently deleted,
+ * screen-off play, the sleep timer and the speeds ({@link PlayerHands}, {@link PlayerVideo}).
+ *
+ * <p>It plays through the same shared player as the classic one ({@link PlayerHolder}: fMP4 recordings keep their
+ * seeking) and saves where you were in the same place, so the two players and the Library agree. The classic player
+ * stays selectable in Settings &gt; Video player.
+ */
+public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Host, RoomChat.Room {
+
+    private static final String TAG = "PlayerActivity";
+    /** The player screen that holds the shared player now; a closing older one must leave it alone. */
+    @androidx.annotation.Nullable private static PlayerActivity holder;
+    /** The Library's resume marks listen for this (the same broadcast the classic player sends). */
+    static final String ACTION_POSITION = "com.fadcam.ACTION_PLAYBACK_POSITION_UPDATED";
+    private static final long START_OVER_MS = 5_000L;
+    private static final long SAVE_EVERY_MS = 5_000L;
+    private static final long TICK_MS = 250L;
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private SharedPreferencesManager prefs;
+    private ExoPlayer player;
+    private PlayerView picture;
+    private View controls;
+    private TextView play, time, length, startOver, readout;
+    private AudioWaveformView wave;
+    private ImageView joybot;
+    private AudioManager audio;
+    private RoomChat chat;
+    private PlayerVideo video;
+
+    Uri uri;
+    LibraryItem item;
+    /** The speed chosen in the chat (holding the picture plays faster only while held). */
+    float speed = 1f;
+    private boolean controlsShown = true;
+    private boolean scrubbing;
+    private float zoom = 1f, panX, panY;
+    private long slideFromMs;
+    private int slideFromVolume;
+    private float slideFromBrightness = -1f;
+
+    private final Player.Listener listen = new Player.Listener() {
+        @Override public void onIsPlayingChanged(boolean playing) {
+            play.setText(playing ? "pause" : "play_arrow");
+            play.setContentDescription(getString(playing ? R.string.player_pause : R.string.player_play));
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(play, play.getContentDescription());
+            if (playing) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (!playing) showControls(false);        // paused: controls and Joybot stay
+            else scheduleHide();
+        }
+
+        @Override public void onPlaybackStateChanged(int state) {
+            if (state == Player.STATE_ENDED) {
+                FLog.i(TAG, "reached the end: remembers the top");
+                savePosition(0L);
+                showControls(false);
+            }
+            tick();
+        }
+
+        @Override public void onPlayerError(@NonNull androidx.media3.common.PlaybackException error) {
+            // A file that will not play: say so and keep the controls, never a silent black screen with "Pause".
+            play.setText("play_arrow");
+            play.setContentDescription(getString(R.string.player_play));
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            main.removeCallbacks(hideReadout);
+            readout.setText(R.string.player_cannot_play);
+            fade(readout, true);
+            showControls(false);
+        }
+    };
+
+    private final Runnable ticker = new Runnable() {
+        @Override public void run() {
+            tick();
+            main.postDelayed(this, TICK_MS);
+        }
+    };
+
+    private final Runnable saver = new Runnable() {
+        @Override public void run() {
+            if (player != null && player.isPlaying()) savePosition(player.getCurrentPosition());
+            main.postDelayed(this, SAVE_EVERY_MS);
+        }
+    };
+
+    private final Runnable hide = () -> {
+        if (player != null && player.isPlaying() && !scrubbing && (chat == null || !chat.isOpen())) hideControls();
+    };
+
+    private final Runnable hideStartOver = () -> fade(startOver, false);
+    private final Runnable hideReadout = () -> fade(readout, false);
+
+    /** Opens the player on a Library card (the card goes with it, for the Library's own actions). */
+    public static void open(@NonNull Context c, @NonNull LibraryItem it, @NonNull Uri uri) {
+        PlayerSubject.hand(it);
+        Intent i = new Intent(c, PlayerActivity.class).setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (it.captureCategory != null) i.putExtra("item_category", it.captureCategory);
+        i.putExtra("item_display_name", it.fileName != null ? it.fileName : it.name);
+        c.startActivity(i);
+    }
+
+    @Override
+    protected void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        uri = getIntent().getData();
+        if (uri == null) { finish(); return; }
+        setContentView(R.layout.activity_player);
+        prefs = SharedPreferencesManager.getInstance(this);
+        audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+        item = PlayerSubject.take(uri, getIntent().getStringExtra("item_display_name"),
+                getIntent().getStringExtra("item_category"));
+        immersive();
+
+        picture = findViewById(R.id.player_picture);
+        controls = findViewById(R.id.player_controls);
+        play = findViewById(R.id.player_play);
+        time = findViewById(R.id.player_time);
+        length = findViewById(R.id.player_length);
+        startOver = findViewById(R.id.player_start_over);
+        readout = findViewById(R.id.player_readout);
+        wave = findViewById(R.id.player_wave_view);
+        joybot = findViewById(R.id.player_joybot);
+        ((TextView) findViewById(R.id.player_title)).setText(item.name);
+
+        chat = new RoomChat(this, this);
+        video = new PlayerVideo(this);
+        wireButtons();
+        findViewById(R.id.player_touch).setOnTouchListener(new PlayerTouch(this, this));
+
+        holder = this;
+        player = PlayerHolder.getInstance().getOrCreate(this);
+        picture.setPlayer(player);
+        player.addListener(listen);
+        PlayerHolder.getInstance().setMediaIfNeeded(uri);
+        speed = prefs.sharedPreferences.getFloat("pref_default_playback_speed", 1f);
+        player.setPlaybackParameters(new PlaybackParameters(speed));
+        player.setVolume(1f);
+
+        long at = getIntent().getLongExtra(com.fadcam.forensics.ui.ForensicsEventsFragment.EXTRA_OPEN_AT_MS, -1L);
+        if (at < 0) {
+            long saved = prefs.getSavedPlaybackPositionMsWithFilenameFallback(uri.toString(), item.fileName);
+            at = PlayerRule.resumeAt(saved, item.durationMs);
+            FLog.i(TAG, "remembered place " + saved + " ms of " + item.durationMs + " ms: opens at " + at + " ms");
+            if (at > 0) {                                     // owner's pick I1: carry on, with a way back
+                startOver.setVisibility(View.VISIBLE);
+                startOver.setAlpha(1f);
+                main.postDelayed(hideStartOver, START_OVER_MS);
+                FLog.i(TAG, "carries on at " + at + " ms, with Start over");
+            }
+        }
+        if (at > 0) PlayerHolder.getInstance().seekToPosition(at);
+        player.play();
+
+        wave.analyzeAudioFromVideo(uri);
+        showControls(true);
+    }
+
+    private void wireButtons() {
+        int secs = Math.max(1, prefs.getPlayerSeekSeconds());
+        TextView back = findViewById(R.id.player_skip_back), fwd = findViewById(R.id.player_skip_forward);
+        back.setText(secs == 5 ? "replay_5" : secs == 30 ? "replay_30" : secs == 10 ? "replay_10" : "replay");
+        fwd.setText(secs == 5 ? "forward_5" : secs == 30 ? "forward_30" : secs == 10 ? "forward_10" : "fast_forward");
+        label(back, getString(R.string.player_skip_back, secs));
+        label(fwd, getString(R.string.player_skip_forward, secs));
+        label(play, getString(R.string.player_pause));
+        label(joybot, getString(R.string.player_joybot));
+        back.setOnClickListener(v -> { skip(false); scheduleHide(); });
+        fwd.setOnClickListener(v -> { skip(true); scheduleHide(); });
+        play.setOnClickListener(v -> togglePlay());
+        startOver.setOnClickListener(v -> {
+            PlayerHolder.getInstance().seekToPosition(0L);
+            savePosition(0L);
+            main.removeCallbacks(hideStartOver);
+            fade(startOver, false);
+        });
+        com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joybot);
+        joybot.setOnClickListener(v -> openJoybot());
+        findViewById(R.id.player_wave).setContentDescription(getString(R.string.player_seek_bar));
+        findViewById(R.id.player_wave).setOnTouchListener((v, ev) -> {
+            if (player == null) return false;
+            long dur = duration();
+            if (dur <= 0) return true;
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    scrubbing = true;
+                    main.removeCallbacks(hide);
+                    // fall through
+                case MotionEvent.ACTION_MOVE:
+                    long to = (long) (PlayerRule.fraction(ev.getX(), v.getWidth()) * dur);
+                    PlayerHolder.getInstance().seekToPosition(to);
+                    tick();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    scrubbing = false;
+                    savePosition(player.getCurrentPosition());
+                    scheduleHide();
+                    return true;
+                default:
+                    return true;
+            }
+        });
+    }
+
+    private static void label(@NonNull View v, @NonNull CharSequence words) {
+        v.setContentDescription(words);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(v, words);                         // every button gets a hover label (stylus, mouse)
+    }
+
+    // ── Joybot ───────────────────────────────────────────────────────────────
+
+    private void openJoybot() {
+        Intent i = new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
+                .putExtra("chat_room", "PLAYER")
+                .putExtra("chat_subject_uri", uri.toString())
+                .putExtra("chat_subject_name", item.name);
+        float aspect = player != null && player.getVideoSize().height > 0
+                ? player.getVideoSize().width / (float) player.getVideoSize().height : 0f;
+        chat.open(joybot, i, aspect);
+        main.removeCallbacks(hide);
+    }
+
+    @Nullable @Override public View workArea() { return findViewById(R.id.player_root); }
+
+    /** The picture stays whole under a see-through panel; only the controls move clear of it. */
+    @Override public boolean makeRoom(@NonNull int[] in) {
+        controls.setPadding(in[0], in[1], in[2], in[3]);
+        return true;
+    }
+
+    @Override public void chatClosed() { scheduleHide(); }
+
+    /** The video in front is what Joybot's chat is about. */
+    @Nullable @Override public String selectedId() { return uri != null ? uri.toString() : null; }
+
+    // ── controls ─────────────────────────────────────────────────────────────
+
+    private void togglePlay() {
+        if (player == null) return;
+        if (player.isPlaying()) player.pause();
+        else {
+            if (player.getPlaybackState() == Player.STATE_ENDED) PlayerHolder.getInstance().seekToPosition(0L);
+            player.play();
+        }
+    }
+
+    private void showControls(boolean thenHide) {
+        controlsShown = true;
+        controls.animate().cancel();
+        controls.setVisibility(View.VISIBLE);
+        controls.animate().alpha(1f).setDuration(160).start();
+        tick();
+        if (thenHide) scheduleHide();
+    }
+
+    private void hideControls() {
+        controlsShown = false;
+        controls.animate().cancel();
+        controls.animate().alpha(0f).setDuration(220).withEndAction(() -> {
+            if (!controlsShown) controls.setVisibility(View.INVISIBLE);
+        }).start();
+    }
+
+    private void scheduleHide() {
+        main.removeCallbacks(hide);
+        int secs = prefs.getPlayerControlsTimeoutSeconds();
+        if (secs > 0) main.postDelayed(hide, secs * 1000L);
+    }
+
+    private void tick() {
+        if (player == null) return;
+        long pos = player.getCurrentPosition(), dur = duration();
+        // Only when the words change: a label rewritten four times a second keeps the screen from ever going idle
+        // (screen readers re-announce it; adb's screen dump never finishes, emulator run 48514598157).
+        setIfChanged(time, PlayerRule.clock(pos));
+        setIfChanged(length, dur > 0 ? PlayerRule.clock(dur) : "");
+        if (dur > 0) wave.setProgress(Math.max(0f, Math.min(1f, pos / (float) dur)));
+    }
+
+    private static void setIfChanged(@NonNull TextView v, @NonNull String words) {
+        if (!words.contentEquals(v.getText())) v.setText(words);
+    }
+
+    long duration() {
+        if (player == null) return 0L;
+        long d = player.getDuration();
+        return d != C.TIME_UNSET && d > 0 ? d : Math.max(0L, item.durationMs);
+    }
+
+    @Override public void skip(boolean forward) {
+        if (player == null) return;
+        long to = PlayerRule.skip(player.getCurrentPosition(), forward, prefs.getPlayerSeekSeconds(), duration());
+        FLog.i(TAG, "skip " + (forward ? "forward" : "back") + " from " + player.getCurrentPosition() + " to " + to
+                + " ms (length " + duration() + " ms)");
+        PlayerHolder.getInstance().seekToPosition(to);
+        say((forward ? "+" : "−") + Math.max(1, prefs.getPlayerSeekSeconds()) + " s");
+        savePosition(to);
+        tick();
+    }
+
+    void say(@NonNull String words) {
+        readout.setText(words);
+        main.removeCallbacks(hideReadout);
+        fade(readout, true);
+        main.postDelayed(hideReadout, 900L);
+    }
+
+    private static void fade(@NonNull View v, boolean in) {
+        v.animate().cancel();
+        if (in) {
+            v.setVisibility(View.VISIBLE);
+            v.animate().alpha(1f).setDuration(120).start();
+        } else {
+            v.animate().alpha(0f).setDuration(200).withEndAction(() -> v.setVisibility(View.GONE)).start();
+        }
+    }
+
+    // ── gestures (PlayerTouch.Host) ──────────────────────────────────────────
+
+    @Override public void toggleControls() {
+        if (controlsShown) hideControls();
+        else showControls(player != null && player.isPlaying());
+    }
+
+    @Override public void quickSpeed(boolean on) {
+        if (player == null) return;
+        float to = on ? prefs.getQuickSpeed() : speed;
+        player.setPlaybackParameters(new PlaybackParameters(to));
+        if (on) {
+            readout.setText(getString(R.string.player_speed_now, speedWords(to)));
+            main.removeCallbacks(hideReadout);
+            fade(readout, true);
+        } else {
+            fade(readout, false);
+        }
+    }
+
+    @Override public void slideStart(@NonNull PlayerRule.Gesture g) {
+        if (player != null) slideFromMs = player.getCurrentPosition();
+        if (audio != null) slideFromVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+        if (slideFromBrightness < 0f) slideFromBrightness = startBrightness();
+    }
+
+    @Override public void slide(@NonNull PlayerRule.Gesture g, float dx, float dy, int width, int height) {
+        switch (g) {
+            case SEEK: {
+                long delta = PlayerRule.seekDeltaMs(dx, width);
+                PlayerHolder.getInstance().seekToPosition(PlayerRule.clamp(slideFromMs + delta, duration()));
+                readout.setText((delta >= 0 ? "+" : "−") + Math.abs(delta / 1000L) + " s");
+                main.removeCallbacks(hideReadout);
+                fade(readout, true);
+                tick();
+                break;
+            }
+            case VOLUME: {
+                if (audio == null) return;
+                int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                int v = PlayerRule.volume(slideFromVolume, max, dy, height);
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0);
+                readout.setText(getString(R.string.player_volume, max > 0 ? Math.round(v * 100f / max) : 0));
+                main.removeCallbacks(hideReadout);
+                fade(readout, true);
+                break;
+            }
+            case BRIGHTNESS: {
+                float b = PlayerRule.brightness(slideFromBrightness, dy, height);
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.screenBrightness = Math.max(0.01f, b);
+                getWindow().setAttributes(lp);
+                readout.setText(getString(R.string.player_brightness, Math.round(b * 100f)));
+                main.removeCallbacks(hideReadout);
+                fade(readout, true);
+                break;
+            }
+            default:
+                break;
+        }
+    }
+
+    @Override public void slideEnd(@NonNull PlayerRule.Gesture g, boolean cancelled) {
+        if (g == PlayerRule.Gesture.CLOSE && !cancelled) { finish(); return; }
+        if (g == PlayerRule.Gesture.SEEK && cancelled) PlayerHolder.getInstance().seekToPosition(slideFromMs);
+        if (g == PlayerRule.Gesture.BRIGHTNESS) slideFromBrightness = getWindow().getAttributes().screenBrightness;
+        if (g == PlayerRule.Gesture.SEEK && player != null) savePosition(player.getCurrentPosition());
+        main.postDelayed(hideReadout, 600L);
+    }
+
+    @Override public void zoomBy(float factor) {
+        zoom = Math.max(1f, Math.min(3f, zoom * factor));
+        applyZoom();
+    }
+
+    @Override public void panBy(float dx, float dy) {
+        float maxX = picture.getWidth() * (zoom - 1f) / 2f, maxY = picture.getHeight() * (zoom - 1f) / 2f;
+        panX = Math.max(-maxX, Math.min(maxX, panX + dx));
+        panY = Math.max(-maxY, Math.min(maxY, panY + dy));
+        applyZoom();
+    }
+
+    @Override public void zoomEnded() {
+        if (zoom < 1.1f) { zoom = 1f; panX = 0f; panY = 0f; applyZoom(); }
+    }
+
+    @Override public boolean zoomed() { return zoom > 1.05f; }
+
+    private void applyZoom() {
+        View surface = picture.getVideoSurfaceView();
+        if (surface == null) return;
+        surface.setScaleX(zoom);
+        surface.setScaleY(zoom);
+        surface.setTranslationX(panX);
+        surface.setTranslationY(panY);
+    }
+
+    private float startBrightness() {
+        float b = getWindow().getAttributes().screenBrightness;
+        if (b >= 0f) return b;
+        try {
+            return Math.max(0f, Math.min(1f, Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS) / 255f));
+        } catch (Exception e) {
+            return 0.5f;
+        }
+    }
+
+    static String speedWords(float s) {
+        return s == Math.round(s) ? String.valueOf(Math.round(s)) : String.valueOf(s);
+    }
+
+    // ── where you were ───────────────────────────────────────────────────────
+
+    void savePosition(long at) {
+        long ms = PlayerRule.placeToSave(at, duration());
+        try {
+            prefs.setSavedPlaybackPositionMs(uri.toString(), ms);
+            if (item.fileName != null) prefs.setSavedPlaybackPositionMsByFilename(item.fileName, ms);
+            sendBroadcast(new Intent(ACTION_POSITION).setPackage(getPackageName())
+                    .putExtra("extra_uri", uri.toString()).putExtra("extra_position_ms", ms));
+        } catch (Exception e) {
+            FLog.w(TAG, "position not saved", e);
+        }
+    }
+
+    // ── lifecycle ────────────────────────────────────────────────────────────
+
+    private void immersive() {
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        c.hide(WindowInsetsCompat.Type.systemBars());
+        c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            getWindow().getAttributes().layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+    }
+
+    private boolean inFront;
+
+    /** True while the player is the screen in front (not under Joybot's own chat screen). */
+    boolean isInFront() { return inFront; }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        inFront = true;
+        PlayerHands.attach(video);
+        if (player != null && picture.getPlayer() == null) picture.setPlayer(player);
+        video.backFromScreenOff();
+        main.post(ticker);
+        main.postDelayed(saver, SAVE_EVERY_MS);
+        chat.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        inFront = false;
+        chat.onPause();
+        main.removeCallbacks(ticker);
+        main.removeCallbacks(saver);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (player != null) {
+            FLog.i(TAG, "leaving at " + player.getCurrentPosition() + " ms (playing " + player.isPlaying() + ")");
+            savePosition(player.getCurrentPosition());
+            if (!video.handOffToScreenOff() && !chat.isOpen()) player.pause();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        PlayerHands.detach(video);
+        if (chat != null) chat.onDestroy();
+        main.removeCallbacksAndMessages(null);
+        boolean mine = holder == this;
+        if (mine) holder = null;
+        if (player != null) player.removeListener(listen);
+        // A video reopened quickly gets a new player screen before this one is gone; both share one player, so only
+        // the screen holding it may pause it or stop the screen-off service (it paused the new one, run 48632140822).
+        if (mine) {
+            if (video != null) video.closing();
+            if (player != null) {
+                savePosition(player.getCurrentPosition());
+                if (!video.playsWithScreenOff() || isFinishing()) player.pause();
+            }
+        }
+        if (wave != null) wave.cleanup();
+        super.onDestroy();
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        chat.onConfigurationChanged(c);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (chat != null) chat.onTouch(ev);
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        chat.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        chat.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    }
+
+    @Nullable ExoPlayer player() { return player; }
+    @NonNull PlayerView picture() { return picture; }
+}

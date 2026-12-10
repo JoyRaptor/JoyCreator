@@ -1206,8 +1206,39 @@ public class ProjectStorage {
                                    @NonNull List<String> descriptions,
                                    @NonNull List<String> snapshots,
                                    @NonNull List<Boolean> aiFlags) {
+        return saveUndoHistory(projectId, descriptions, snapshots, aiFlags, Collections.emptyList());
+    }
+
+    /**
+     * A step that was undone and can be redone, saved beside the undo steps (STU-UNDO-a). Undo
+     * was saved with the project and redo was not, so one Undo press followed by leaving the
+     * editor (or Android closing it) lost that step for good: reopened, Redo showed 0.
+     */
+    public static final class RedoStep {
+        @NonNull public final String description;
+        /** The project as it is after the undo (what Undo of the redone step goes back to). */
+        @NonNull public final String before;
+        /** The project with the step in it (what Redo restores). */
+        @NonNull public final String after;
+        public final boolean ai;
+
+        public RedoStep(@NonNull String description, @NonNull String before,
+                        @NonNull String after, boolean ai) {
+            this.description = description;
+            this.before = before;
+            this.after = after;
+            this.ai = ai;
+        }
+    }
+
+    /** @param redo the steps Redo would bring back, the next one first. */
+    public boolean saveUndoHistory(@NonNull String projectId,
+                                   @NonNull List<String> descriptions,
+                                   @NonNull List<String> snapshots,
+                                   @NonNull List<Boolean> aiFlags,
+                                   @NonNull List<RedoStep> redo) {
         pendingUndoHistoryWrite.set(null); // an older queued write must not land on top of this one
-        return writeUndoHistoryStreaming(projectId, descriptions, snapshots, aiFlags);
+        return writeUndoHistoryStreaming(projectId, descriptions, snapshots, aiFlags, redo);
     }
 
     /** The newest queued undo-history write; see {@link #saveUndoHistoryAsync}. */
@@ -1231,14 +1262,24 @@ public class ProjectStorage {
                                      @NonNull List<String> descriptions,
                                      @NonNull List<String> snapshots,
                                      @NonNull List<Boolean> aiFlags) {
+        saveUndoHistoryAsync(projectId, descriptions, snapshots, aiFlags, Collections.emptyList());
+    }
+
+    /** @param redo the steps Redo would bring back, the next one first. */
+    public void saveUndoHistoryAsync(@NonNull String projectId,
+                                     @NonNull List<String> descriptions,
+                                     @NonNull List<String> snapshots,
+                                     @NonNull List<Boolean> aiFlags,
+                                     @NonNull List<RedoStep> redo) {
         final List<String> descCopy = new ArrayList<>(descriptions);
         final List<String> snapCopy = new ArrayList<>(snapshots);
         final List<Boolean> aiCopy = new ArrayList<>(aiFlags);
+        final List<RedoStep> redoCopy = new ArrayList<>(redo);
         // Each request queues behind the project save it goes with, but only the newest one
         // writes: a request that a later one replaced finds the slot changed and skips. A fast
         // run of edits on a project with a big history writes the file once rather than once
         // per edit, and the file never gets ahead of the project save it belongs to.
-        final Runnable write = () -> writeUndoHistoryStreaming(projectId, descCopy, snapCopy, aiCopy);
+        final Runnable write = () -> writeUndoHistoryStreaming(projectId, descCopy, snapCopy, aiCopy, redoCopy);
         pendingUndoHistoryWrite.set(write);
         lastWrite = ioExecutor.submit(() -> {
             if (pendingUndoHistoryWrite.compareAndSet(write, null)) write.run();
@@ -1259,7 +1300,8 @@ public class ProjectStorage {
     private boolean writeUndoHistoryStreaming(@NonNull String projectId,
                                               @NonNull List<String> descriptions,
                                               @NonNull List<String> snapshots,
-                                              @NonNull List<Boolean> aiFlags) {
+                                              @NonNull List<Boolean> aiFlags,
+                                              @NonNull List<RedoStep> redo) {
         File projectDir = getProjectDir(projectId);
         if (!projectDir.exists() && !projectDir.mkdirs()) {
             FLog.e(TAG, "Failed to create project directory for undo history");
@@ -1284,6 +1326,17 @@ public class ProjectStorage {
                 }
                 writer.endObject();
             }
+            // Redo steps follow, the next one first. No "snapshot" key on purpose: a build from
+            // before redo was saved skips them when it reads the file and drops them when it
+            // writes it, so a redo step never outlives edits made by an older build.
+            for (RedoStep r : redo) {
+                writer.beginObject();
+                writer.name("description").value(r.description);
+                writer.name("redoBefore").value(r.before);
+                writer.name("redoAfter").value(r.after);
+                if (r.ai) writer.name("ai").value(true);
+                writer.endObject();
+            }
             writer.endArray();
             writer.flush();
             out.getFD().sync(); // the bytes reach the disk before the rename does
@@ -1292,7 +1345,9 @@ public class ProjectStorage {
             tmp.delete();
             return false;
         }
-        if (!tmp.renameTo(file)) {
+        // On Android a rename replaces the old file in one step. Where it does not (a desktop JVM
+        // running the harness), the old file goes first; the new one is already synced.
+        if (!tmp.renameTo(file) && !(file.delete() && tmp.renameTo(file))) {
             FLog.e(TAG, "Failed to move undo history into place: " + projectId);
             tmp.delete();
             return false;
@@ -1319,6 +1374,15 @@ public class ProjectStorage {
                                    @NonNull List<String> outDescriptions,
                                    @NonNull List<String> outSnapshots,
                                    @NonNull List<Boolean> outAiFlags) {
+        return loadUndoHistory(projectId, outDescriptions, outSnapshots, outAiFlags, new ArrayList<>());
+    }
+
+    /** @param outRedo the saved redo steps, the next one first (see {@link RedoStep}). */
+    public boolean loadUndoHistory(@NonNull String projectId,
+                                   @NonNull List<String> outDescriptions,
+                                   @NonNull List<String> outSnapshots,
+                                   @NonNull List<Boolean> outAiFlags,
+                                   @NonNull List<RedoStep> outRedo) {
         File file = new File(getProjectDir(projectId), UNDO_HISTORY_FILE);
         if (!file.exists()) {
             FLog.d(TAG, "No undo history found for: " + projectId);
@@ -1335,15 +1399,19 @@ public class ProjectStorage {
                         ? entry.get("description").getAsString() : "Unknown";
                 String snap = hasValue(entry, "snapshot")
                         ? entry.get("snapshot").getAsString() : null;
+                boolean ai = hasValue(entry, "ai") && entry.get("ai").getAsBoolean();
                 if (snap != null) {
                     outDescriptions.add(desc);
                     outSnapshots.add(snap);
-                    outAiFlags.add(hasValue(entry, "ai") && entry.get("ai").getAsBoolean());
+                    outAiFlags.add(ai);
+                } else if (hasValue(entry, "redoBefore") && hasValue(entry, "redoAfter")) {
+                    outRedo.add(new RedoStep(desc, entry.get("redoBefore").getAsString(),
+                            entry.get("redoAfter").getAsString(), ai));
                 }
             }
-            FLog.d(TAG, "Loaded " + outDescriptions.size()
-                    + " undo history entries for: " + projectId);
-            return !outDescriptions.isEmpty();
+            FLog.d(TAG, "Loaded " + outDescriptions.size() + " undo and " + outRedo.size()
+                    + " redo history entries for: " + projectId);
+            return !outDescriptions.isEmpty() || !outRedo.isEmpty();
         } catch (Exception e) {
             FLog.e(TAG, "Failed to load undo history: " + projectId, e);
             return false;
@@ -1980,6 +2048,10 @@ public class ProjectStorage {
             if (clip.isVoiceFxEnabled()) {
                 clipJson.addProperty("voiceFx", true);
             }
+            // AUD-1b: a video clip's / picture-in-picture's sound pan, channel choice and pan keys,
+            // omitted at centre / Both / flat so older projects stay byte-identical.
+            if (clip.getPan() != 0f) clipJson.addProperty("pan", clip.getPan());
+            writePanShape(clipJson, clip);
             // Audio effect cards (echo, reverb, ...), spine and PiP alike. Omit-when-empty, so a
             // project without them stays byte-identical. Same {"cards":[...],"nextSlot":N} shape
             // as the visual "fx" stack.
@@ -2028,6 +2100,36 @@ public class ProjectStorage {
         writeRigidMotionShutter(clipJson, clip.getRigidMotionShutter());
         writeRigidMotionShutterKeys(clipJson, clip.getRigidMotionShutterKeys());
         return clipJson;
+    }
+
+    /** AUD-1 (E1) / AUD-1b: the channel choice and pan keys of a sound clip or a clip's sound; omitted when Both / flat. */
+    private static void writePanShape(@NonNull JsonObject json, @NonNull com.fadcam.ui.faditor.model.AudioParams a) {
+        if (a.getChannelMode() != com.fadcam.ui.faditor.model.PanShape.BOTH) json.addProperty("channelMode", a.getChannelMode());
+        if (!a.hasPanKeys()) return;
+        JsonArray pk = new JsonArray();
+        for (java.util.Map.Entry<Long, Float> e : a.getPanKeys().entrySet()) {
+            JsonArray one = new JsonArray();
+            one.add(e.getKey());
+            one.add(e.getValue());
+            pk.add(one);
+        }
+        json.add("panKeys", pk);
+    }
+
+    /** Reads what {@link #writePanShape} wrote; unreadable keys leave the pan flat. */
+    private static void readPanShape(@NonNull JsonObject json, @NonNull com.fadcam.ui.faditor.model.AudioParams a) {
+        if (hasValue(json, "channelMode")) a.setChannelMode(json.get("channelMode").getAsInt());
+        if (!hasValue(json, "panKeys")) return;
+        try {
+            java.util.Map<Long, Float> pk = new java.util.TreeMap<>();
+            for (JsonElement el : json.getAsJsonArray("panKeys")) {
+                JsonArray one = el.getAsJsonArray();
+                pk.put(one.get(0).getAsLong(), one.get(1).getAsFloat());
+            }
+            a.setPanKeys(pk);
+        } catch (RuntimeException badKeys) {
+            com.fadcam.FLog.w(TAG, "panKeys unreadable; pan stays flat", badKeys);
+        }
     }
 
     /**
@@ -2516,6 +2618,9 @@ public class ProjectStorage {
         if (hasValue(clipObj, "voiceFx")) {
             clip.setVoiceFxEnabled(clipObj.get("voiceFx").getAsBoolean());
         }
+        // AUD-1b: sound pan, channel choice and pan keys (absent = centre, Both, flat).
+        if (hasValue(clipObj, "pan")) clip.setPan(clipObj.get("pan").getAsFloat());
+        readPanShape(clipObj, clip);
         if (hasValue(clipObj, "audioFx") && clipObj.get("audioFx").isJsonObject()) {
             com.fadcam.ui.faditor.audio.fx.AudioFxStack afx =
                     com.fadcam.ui.faditor.audio.fx.AudioFxStack.fromJson(
@@ -2910,17 +3015,7 @@ public class ProjectStorage {
                     acJson.addProperty("bakedFromFile", ac.getBakedFromFile());
                 }
                 // AUD-1 (E1): channel choice and pan keys; omitted when Both / flat.
-                if (ac.getChannelMode() != com.fadcam.ui.faditor.model.PanShape.BOTH) acJson.addProperty("channelMode", ac.getChannelMode());
-                if (ac.hasPanKeys()) {
-                    JsonArray pk = new JsonArray();
-                    for (java.util.Map.Entry<Long, Float> e : ac.getPanKeys().entrySet()) {
-                        JsonArray one = new JsonArray();
-                        one.add(e.getKey());
-                        one.add(e.getValue());
-                        pk.add(one);
-                    }
-                    acJson.add("panKeys", pk);
-                }
+                writePanShape(acJson, ac);
                 // AUD-1 clean-up card: a parked (switched Off) processed file and its name; omit-at-null.
                 if (ac.getParkedBakeFile() != null) acJson.addProperty("parkedBakeFile", ac.getParkedBakeFile());
                 if (ac.getBakeKind() != null) acJson.addProperty("bakeKind", ac.getBakeKind());
@@ -3937,19 +4032,7 @@ public class ProjectStorage {
                                             ? acObj.get("bakedFromFile").getAsString() : null);
                         }
                         if (hasValue(acObj, "parkedBakeFile")) ac.setParkedBakeFile(acObj.get("parkedBakeFile").getAsString());
-                        if (hasValue(acObj, "channelMode")) ac.setChannelMode(acObj.get("channelMode").getAsInt());
-                        if (hasValue(acObj, "panKeys")) {
-                            try {
-                                java.util.Map<Long, Float> pk = new java.util.TreeMap<>();
-                                for (JsonElement el : acObj.getAsJsonArray("panKeys")) {
-                                    JsonArray one = el.getAsJsonArray();
-                                    pk.put(one.get(0).getAsLong(), one.get(1).getAsFloat());
-                                }
-                                ac.setPanKeys(pk);
-                            } catch (RuntimeException badKeys) {
-                                com.fadcam.FLog.w(TAG, "panKeys unreadable; pan stays flat", badKeys);
-                            }
-                        }
+                        readPanShape(acObj, ac);
                         if (hasValue(acObj, "bakeKind")) ac.setBakeKind(acObj.get("bakeKind").getAsString());
                         if (hasValue(acObj, "waveform")) {
                             JsonArray wfArr = acObj.getAsJsonArray("waveform");

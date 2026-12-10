@@ -233,6 +233,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private cc.joycreator.avatar.face.WalkerLegs legs;
     private cc.joycreator.avatar.perform.Walker legsOf;
     private final Inputs inputs = new Inputs();
+    /** AVA-j: pose keys on the take and saved looks (its own class; made with the stage). */
+    private cc.joycreator.avatar.ui.KeysLooks keysLooks;
     private boolean wasRecording;
     private boolean looping;
     private long lastFrameNs;
@@ -284,7 +286,26 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         selectStage(stageIndex);
         showCharacter();
         openDoor(getIntent());
+        cc.joycreator.avatar.ui.FirstRunDoor.maybeShow(this, getIntent(), firstRun);   // AVA-i: Topps first, and the door, on the first visit
     }
+
+    /** AVA-i: what the first-run door and Joybot's walk-through borrow (their own classes; every pick is one checked step). */
+    private final cc.joycreator.avatar.ui.FirstRunDoor.Room firstRun = new cc.joycreator.avatar.ui.FirstRunDoor.Room() {
+        @Override
+        public CharacterDoc doc() {
+            return character;
+        }
+
+        @Override
+        public boolean step(String name, RoomEdit.Change change) {
+            return edit != null && edit.apply(name, change);
+        }
+
+        @Override
+        public RoomMenu.Host menu() {
+            return AvatarRoomActivity.this;
+        }
+    };
 
     /**
      * The character the door asked for (cloud job 23: every door opens this room): a file in the folder, or a classic
@@ -495,6 +516,20 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         sceneUi.attachRoom(sceneRoom);
         stageFoot = new cc.joycreator.avatar.ui.StageFoot(this, footHost());     // lane F, checklist 28/29: the row on the picture
         stageBox.addView(stageFoot.view(), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        keysLooks = new cc.joycreator.avatar.ui.KeysLooks(this, () -> character, inputs, (n, ch) -> edit != null && edit.apply(n, ch), this::commitTake);
+        android.widget.FrameLayout.LayoutParams looksLp = new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.BOTTOM);
+        looksLp.leftMargin = px(10);
+        looksLp.rightMargin = px(54);
+        looksLp.bottomMargin = px(56);                         // (above the row on the picture)
+        stageBox.addView(keysLooks.stageShelf(), looksLp);     // AVA-j: the saved looks, folded behind a caret (Perform only)
+        final View looksShelf = keysLooks.stageShelf();
+        sceneUi.onPlaced(() -> {                               // the director's strip along the foot: the looks move up above it, never over it
+            int want = Math.max(px(56), sceneUi.stripLift() + px(8));
+            if (looksLp.bottomMargin != want) {
+                looksLp.bottomMargin = want;
+                looksShelf.setLayoutParams(looksLp);
+            }
+        });
         left.addView(stageBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         root.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
 
@@ -810,6 +845,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         hover(onionTool, getString(onionOn ? R.string.avatar_hover_onion_off : R.string.avatar_hover_onion));
         hover(holdTool, getString(heldPose != null ? R.string.avatar_hover_held : R.string.avatar_hover_hold));
         if (heldChip != null) heldChip.setVisibility(heldPose != null ? View.VISIBLE : View.GONE);
+        if (keysLooks != null) keysLooks.stageShown(stageIndex == 3 && (sceneRoom == null || !sceneRoom.isOpen()));   // AVA-j
     }
 
     private void toggleOnion() {
@@ -2693,6 +2729,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         paintUndo();
         if (landmarks != null) landmarks.refresh(d);
         syncTake(d);
+        if (keysLooks != null) keysLooks.edited();             // AVA-j: the looks shelves follow a step or an undo
         performPanel.refreshSettings(d);
         syncCameras();                                          // (cameras per tracker: an undone choice opens the camera it names)
         paintTopName();                                         // (a rename, or its undo)
@@ -3595,6 +3632,18 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         voiceBackupKept = false;
         commitTake(getString(R.string.avatar_step_take_back), voice);
         performPanel.tick();
+    }
+
+    /** AVA-j: the pose chips and the diamond line in Perform's take bar. */
+    @Override
+    public cc.joycreator.avatar.ui.PoseKeyBar.Host poseKeys() {
+        return keysLooks;
+    }
+
+    /** AVA-j: the Menu's shelf of saved looks (none without a character). */
+    @Override
+    public View looksShelf(android.content.Context c, Runnable close) {
+        return keysLooks == null || character == null ? null : keysLooks.menuShelf(c, close);
     }
 
     @Override

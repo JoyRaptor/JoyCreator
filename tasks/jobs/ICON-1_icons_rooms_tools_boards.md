@@ -164,3 +164,23 @@ Claude's in `icons`), and [icons-build/preview.html](../design/icons-build/previ
 ## 12-09: 12-03 cloud job proved (cloud-verify)
 
 - [x] Icon pickers offer only our art (run 47245909617): Note 9 agent pass; the blank disguise icon now says **Blank** instead of an empty label. [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md)
+
+## 12-10 ICON-a: search palette and Library wear the room art (room-sweep worker)
+- The lobby's search palette (swipe down / magnifier): rooms and the make actions show the ICON-1 room art, Joybot his
+  own face (`SearchPalette.mark`: an ICON-1 name draws the drawable, tinted like the words; anything else stays a glyph).
+- Library: kinds that are rooms (projects = Studio, drawings = JoyBrush, sprite sheets = SpriteLab, characters = Avatar)
+  wear that art on the filter chips (cut-out on the chosen cyan chip), the empty shelf and a card with no picture yet
+  (`ui/library/LibraryKindArt`, laid over the glyph view so every layout stays as it was; Trash cards share it).
+- Seen on the emulator: palette run 48647304936 (`02_palette_from_swipe`), Library run 48647658132 (`03_library`: chips
+  and a drawing card). Phone look owed.
+- Still owed: the floor fan and Settings rows that name a room, Library "Open in Studio" actions, `ic_room_capture_audio`
+  (no audio-only Capture door yet), `ic_brush_settings` / `ic_tool_tools` in JoyBrush (JoyBrush lane).
+- **Note 9 look, lobby (12-10, phone-sweep queue 263, debug 13eed4f8a): PASS by the room-sweep worker.** The lobby's New row
+  (Recording, Project, Drawing, Music viz, Character, Import) wears the ICON-1 room art, crisp and punched out of each
+  coloured slant, no crash; picture `C:\Temp\phone-queue\results\263-lobby-room-icons\01_lobby.png` (not in git).
+- **Note 9 look, ICON-a (12-10, phone-sweep queue 272, debug 13eed4f8a): PASS by the room-sweep worker.** The search
+  palette (swipe down) lists Studio, Capture, Joy Brush, Sprite Lab, Avatar, Viz Lab, TextLab each with its room art; the
+  Library's chips (Projects, Drawings, Sprite sheets, Avatars) wear the room art, cut out on the chosen Drawings chip.
+  Every drawing there had its own picture, so a picture-less card was seen only on the emulator (run 48647658132).
+  Pictures under `C:\Temp\phone-queue\results\272-lobby-palette-library-chips\` (owner media: not in git).
+

@@ -426,6 +426,7 @@ public class FloatingWebcamService extends Service {
             }
             scheduleHideControls();
         });
+        addLensRow();
         overlayView.findViewById(R.id.btnWebcamAvatar).setOnClickListener(v -> {
             cycleAvatar();
             scheduleHideControls();
@@ -469,11 +470,55 @@ public class FloatingWebcamService extends Service {
         // owns drag + tap-to-restore so the bubble stays draggable.
     }
 
+    /** The shared lens icons (owner 12-10, REM-overlay): front plus each back lens the camera can open here. */
+    private void addLensRow() {
+        final java.util.List<com.fadcam.ui.capture.LensRule.Lens> lenses;
+        try {
+            lenses = com.fadcam.ui.capture.LensList.read(this);
+        } catch (Exception e) {
+            return;
+        }
+        if (!com.fadcam.ui.capture.LensRule.worthShowing(lenses)) return;
+        com.fadcam.ui.capture.LensRow lr = new com.fadcam.ui.capture.LensRow(this);
+        lr.setLenses(lenses);
+        View anchor = overlayView.findViewById(R.id.btnWebcamLens);
+        android.view.ViewGroup row = (android.view.ViewGroup) anchor.getParent();
+        row.addView(lr, row.indexOfChild(anchor));
+        anchor.setVisibility(View.GONE);
+        anchor.setTag("lens-row-replaces");
+        lr.setActive(currentLensId());
+        lr.setOnPick(id -> {
+            com.fadcam.ui.capture.LensRule.Lens l = lenses.get(com.fadcam.ui.capture.LensRule.indexOf(lenses, id));
+            useFrontCamera = l.facing == com.fadcam.ui.capture.LensRule.FACING_FRONT;
+            if (!useFrontCamera) {
+                for (int i = 0; i < backCameraIds.length; i++) if (backCameraIds[i].equals(id)) backCameraIndex = i;
+            }
+            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("front", useFrontCamera).apply();
+            closeCamera();
+            openCamera();
+            lr.setActive(id);
+            scheduleHideControls();
+        });
+    }
+
+    private String currentLensId() {
+        try {
+            CameraManager manager = (CameraManager) getSystemService(CAMERA_SERVICE);
+            if (!useFrontCamera && backCameraIds.length > 0) return backCameraIds[backCameraIndex % backCameraIds.length];
+            return findCamera(manager, useFrontCamera ? CameraCharacteristics.LENS_FACING_FRONT
+                    : CameraCharacteristics.LENS_FACING_BACK);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** Shows the lens-cycle button (with the active lens number) when the
      *  device has multiple back cameras and the back camera is active. */
     private void updateLensButton() {
         android.widget.TextView lens = overlayView.findViewById(R.id.btnWebcamLens);
-        if (!useFrontCamera && backCameraIds.length > 1) {
+        if ("lens-row-replaces".equals(lens.getTag())) {
+            lens.setVisibility(View.GONE);
+        } else if (!useFrontCamera && backCameraIds.length > 1) {
             lens.setVisibility(View.VISIBLE);
             lens.setText(String.valueOf(backCameraIndex + 1));
         } else {

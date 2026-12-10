@@ -37,6 +37,7 @@
 
         <TextView
             android:id="@+id/btnAddPage"
+            android:contentDescription="@string/annotation_hv_add_page"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:gravity="center"

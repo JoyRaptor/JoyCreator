@@ -4150,7 +4150,8 @@ class JoyBrushActivity : Activity() {
         val page = if (back) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
         if (back || (whole && !layered)) box.addView(menuRow(if (back) "Back to Studio  ›" else "Send to Studio  ›",
             if (back && studioItem != null) "Put this drawing back in place of the Studio picture you painted on"
-            else if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture") {
+            else if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture",
+            icon = com.fadcam.studiokit.R.drawable.ic_send_to_studio) {   // owner 12-10: Studio's icon with an arrow into it, wherever Send to Studio is
             popovers.close()
             startSendToStudio(doc, page, paper)?.let { toast(it) }
         })

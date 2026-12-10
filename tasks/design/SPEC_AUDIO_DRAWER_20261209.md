@@ -46,6 +46,11 @@ and Reverb (room size, damping, mix), applied in order in preview and export by
 are cut at the clip end. P019 5.1 and P020 stems are export-sheet ticks only (no drawer UI);
 P020's later slices (groups/buses, per-object effects) belong in this drawer.
 
+**Sound groups (stu4, 12-10, `claude/audio-buses`).** A group's volume and mute play in the preview;
+its effect cards are heard only in the export and stems (Media3 cannot put an effect on a sub-mix).
+The drawer says so on a group with a card: "Group effects play in the export". A group with a card
+is one stem (its sub-mix).
+
 ## The design rule this spec proposes
 
 1. **One sound drawer, the same for every clip that makes sound** (sound clip, main-track video

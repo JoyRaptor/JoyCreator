@@ -619,7 +619,7 @@
   "size": 5,
   "source": "tasks/ROADMAP.md After launch; tasks/SPEC_20260910_SEMANTIC_CELLS.md",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P066",
@@ -669,7 +669,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.8 B-6; tasks/audits/launch_triage_20261114.md BOT-A35",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P072",
@@ -679,7 +679,7 @@
   "size": 2,
   "source": "tasks/audits/launch_triage_20261114.md BOT-A35",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P073",

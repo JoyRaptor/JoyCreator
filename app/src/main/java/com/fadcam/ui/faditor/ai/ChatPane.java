@@ -134,7 +134,7 @@ public final class ChatPane extends android.content.ContextWrapper {
     /** True for a request code the chat started (voice, picture, microphone), so a room can pass its result on. */
     public static boolean owns(int requestCode) {
         return requestCode == VOICE_REQUEST_CODE || requestCode == IMAGE_PICK_REQUEST_CODE
-                || requestCode == MIC_PERMISSION_REQUEST;
+                || requestCode == MIC_PERMISSION_REQUEST || requestCode == VIDEO_PICK_REQUEST_CODE || requestCode == FILE_PICK_REQUEST_CODE;
     }
 
     /** True when the chat is a view inside a room (see {@link Host#inRoom}). */
@@ -614,6 +614,9 @@ public final class ChatPane extends android.content.ContextWrapper {
 
     private static final int VOICE_REQUEST_CODE = 0x4A01;
     private static final int IMAGE_PICK_REQUEST_CODE = 0x4A02;
+    /** W1-P071: a video (seen as a contact sheet) and a sound or any file (kept in the Library). */
+    private static final int VIDEO_PICK_REQUEST_CODE = 0x4A04;
+    private static final int FILE_PICK_REQUEST_CODE = 0x4A05;
 
     private void startVoiceInput() {
         try {
@@ -667,6 +670,10 @@ public final class ChatPane extends android.content.ContextWrapper {
                     addBotMessage("Error reading image: " + e.getMessage());
                 }
             }
+        } else if (requestCode == VIDEO_PICK_REQUEST_CODE && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            attachVideo(data.getData());
+        } else if (requestCode == FILE_PICK_REQUEST_CODE && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            attachFile(data.getData());
         }
     }
 
@@ -782,14 +789,92 @@ public final class ChatPane extends android.content.ContextWrapper {
     }
 
     private void showAttachChooser() {
-        if (projectId == null || projectId.isEmpty()) { pickImage(); return; }
+        final boolean frame = projectId != null && !projectId.isEmpty();
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        if (frame) rows.add("🎞  This frame (at the playhead)");
+        rows.add("🖼  Pick an image…");
+        rows.add("🎬  A video…");
+        rows.add("🔊  A sound or a file…");
         StudioDialog.builder(this)
                 .setTitle(com.fadcam.R.string.chat_show_assistant_title)
-                .setItems(new String[]{"🎞  This frame (at the playhead)", "🖼  Pick an image…"},
-                        (d, which) -> {
-                            if (which == 0) attachFrameAtPlayhead(); else pickImage();
-                        })
+                .setItems(rows.toArray(new String[0]), (d, which) -> {
+                    int w = frame ? which : which + 1;
+                    if (w == 0) attachFrameAtPlayhead();
+                    else if (w == 1) pickImage();
+                    else if (w == 2) pickDocument("video/*", VIDEO_PICK_REQUEST_CODE);
+                    else pickDocument("*/*", FILE_PICK_REQUEST_CODE);
+                })
                 .show();
+    }
+
+    private void pickDocument(@NonNull String type, int code) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType(type);
+        startActivityForResult(intent, code);
+    }
+
+    /** "clip.mp4" for a picked document, or "shared file". */
+    @NonNull
+    private String displayName(@NonNull Uri uri) {
+        try (android.database.Cursor c = getContentResolver().query(uri,
+                new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
+        } catch (Exception ignored) { }
+        String last = uri.getLastPathSegment();
+        return last == null || last.isEmpty() ? "shared file" : last;
+    }
+
+    /** W1-P071: the AI takes pictures, not video: four frames with their times, as one attached picture. */
+    private void attachVideo(@NonNull Uri uri) {
+        final String name = displayName(uri);
+        addBotMessage("Looking at “" + name + "”…");
+        new Thread(() -> {
+            try {
+                com.fadcam.ui.faditor.ai.joybot.JoybotFiles.Sheet s = com.fadcam.ui.faditor.ai.joybot.JoybotFiles.contactSheet(getApplicationContext(), uri);
+                runOnUiThread(() -> {
+                    addImageMessage(s.bitmap, uri);
+                    String had = inputField.getText().toString().trim();
+                    String intro = "This is the video “" + name + "” (" + com.fadcam.ui.faditor.ai.joybot.JoybotFiles.clock(s.durationMs)
+                            + " long), shown as " + s.frames + " frames with their times. ";
+                    inputField.setText(had.isEmpty() ? intro : intro + had);
+                    inputField.setSelection(inputField.getText().length());
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> addBotMessage("I couldn't read that video: " + e.getMessage()));
+            }
+        }, "joybot-video-sheet").start();
+    }
+
+    /** W1-P071: a sound or any file is kept in the Joy Creator folder, so every tool can use it by name. */
+    private void attachFile(@NonNull Uri uri) {
+        final String name = displayName(uri);
+        final String ending = com.fadcam.ui.faditor.ai.joybot.JoybotFiles.endingOf(name);
+        final String type = getContentResolver().getType(uri);
+        final String what = type != null && type.startsWith("audio/") ? "sound" : type != null && type.startsWith("video/") ? "video"
+                : type != null && type.startsWith("image/") ? "picture" : "file";
+        final String pid = projectId;
+        new Thread(() -> {
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new java.io.IOException("it can't be opened");
+                com.fadcam.ui.faditor.ai.joybot.JoybotPictures.Saved saved = com.fadcam.ui.faditor.ai.joybot.JoybotFiles.keep(
+                        getApplicationContext(), pid, in, com.fadcam.ui.faditor.ai.joybot.JoybotFiles.baseOf(name),
+                        ending.isEmpty() ? "bin" : ending, what);
+                boolean text = com.fadcam.ui.faditor.ai.joybot.JoybotFiles.isTextEnding(ending);
+                runOnUiThread(() -> {
+                    addBotMessage("Kept the " + what + " as " + saved.where() + ". Tell me what to do with it"
+                            + (what.equals("sound") ? " (put it under the video, use it as a voice, …)." : text ? "; I can read it." : "."));
+                    String had = inputField.getText().toString().trim();
+                    String intro = "I shared the " + what + " “" + saved.name + "” (in the Library). ";
+                    inputField.setText(had.isEmpty() ? intro : intro + had);
+                    inputField.setSelection(inputField.getText().length());
+                });
+            } catch (com.fadcam.ui.faditor.ai.joybot.JoybotPictures.Problem p) {
+                runOnUiThread(() -> addBotMessage(p.getMessage()));
+            } catch (Exception e) {
+                runOnUiThread(() -> addBotMessage("I couldn't keep that " + what + ": " + e.getMessage()));
+            }
+        }, "joybot-keep-file").start();
     }
 
     /**

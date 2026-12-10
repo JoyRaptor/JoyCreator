@@ -165,6 +165,19 @@ call("list_library", {"query": "cutout_test"}, name="library_find")
 call("cut_out_picture", {"item": "cutout_test_disc"}, expect=["Cut out", "the original is unchanged"], name="cut_out")
 call("list_library", {"query": "cut out"}, expect="cut out", name="library_has_cutout")
 call("cut_out_picture", {"item": "cutout_test_disc", "tolerance": 1.0}, expect="whole picture", name="cut_out_refused")
+# 4b. W1-P071: the AI hands the person a file (an SVG it wrote), reads it back, and opens the share sheet for it
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#00B3C7"/></svg>'
+call("save_file", {"name": "Joybot test logo", "ending": "svg", "text": SVG}, expect=["Kept it as", "Joybot test logo.svg"], name="file_saved")
+call("save_file", {"name": "bad", "ending": "exe", "text": "x"}, expect="I can keep text files", name="file_refused")
+call("read_file", {"item": "Joybot test logo"}, expect="circle cx", name="file_read")
+call("read_file", {"item": "Logo test"}, expect="isn't a text file", name="file_read_refused")
+call("share_item", {"item": "Joybot test logo"}, expect="share sheet", name="file_share")
+time.sleep(4)
+shot("share_sheet")
+top = subprocess.run(["adb", "shell", "dumpsys activity activities | grep -m1 -E \"mResumedActivity|topResumedActivity\""], capture_output=True, text=True, timeout=40).stdout
+results.append(("PASS" if ("Chooser" in top or "Resolver" in top or "intentresolver" in top.lower()) else "FAIL") + " the share sheet opened: " + top.strip()[-90:])
+subprocess.run(["adb", "shell", "input", "keyevent", "4"], timeout=20)
+time.sleep(4)
 # 5. BOT4-c: an animation made by Joybot goes to Studio as a sprite sheet (the board export sheet's own Send to Studio).
 #    Plain joybrush_send_to_studio passed in earlier runs (48384129954, 48396032277); only one room hand-off fits at the end.
 call("joybrush_frames", {"lines": ["new board Walk"]}, expect="Walk", name="anim_board")

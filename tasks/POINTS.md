@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 686 points**
+**Total open: 693 points**
 
 | Wing | Points |
 |---|---|
@@ -29,15 +29,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 50 |
 | Joybot | 57 |
 | Lobby/first-run | 21 |
-| FadCam freedom | 64 |
+| FadCam freedom | 71 |
 | Library/files/safety | 32 |
 | App-wide UI | 66 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 100 |
-| **Total** | **686** |
+| **Total** | **693** |
 
-**Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 610.
+**Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 613.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -257,14 +257,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (64)
+## FadCam freedom (71)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE, REB-TRASH) | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
-| FR1-r | REB-REMOTE keep/cut list (code read 12-09, on the card): drop password change and log-out-all so the pairing code is the only secret? keep camera switch? drop alarms, zoom, exposure, mirror from the web page? (and Avatar lead: is assets/web/assets/avatar unused?) | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | owner |
 | FR1-l | Icon pickers still offered two FadCam icons: Minimal (FadCam's red-eyed mascot, home-screen name "FadCam") and Alternative (FadCam's detective-camera logo); four launcher entries were named "FadCam" / "FadCam ++". Retired and renamed 12-09 (AppIconChoicesTest 23/23, fails on the old code); picker seen on a phone | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
@@ -273,6 +272,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-c | On sound learns the room (built 12-09, 27/27 host checks): Note 9 check that it pauses in a quiet room and starts on talk | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d | Story Board: design page and build. **12-10 (front door + files):** the parts that need no picks are built (board data + store, Pin to Story Board from the Library, pin mark; emulator 10/10). Left: the owner's picks, then the board screen, tags and notes UI, Send to Studio, the Detect door (free1-screens) | 6 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-e | Multi-camera (a remote phone as a second camera): design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| REM-fleet | Remote fleet view (owner 12-10, REB-REMOTE): several phones beside the one ring on the Remote screen (extra units pop up beside it, 2, 3, 4), each with its own battery/storage/memory arcs and camera row. NEW work, not built; shares the design with FLD-e (a remote phone as a second camera) | 5 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FLD-e](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| REM-overlay | Screen-recorder floating helper overlay (fadrec `FloatingControlsService` and its bubble) in the new style: camera-icons row for its webcam bubble and the shared record button (owner 12-10, REB-REMOTE) | 3 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
 | FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -596,3 +597,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 DOC-1q/r/s added (owner's additions with his DOC-1 picks: Capture speed-bar drag + momentum scrub, JoyBrush Lock/Collapse, Studio Outline + progress keys): +6
 - 2026-12-10 BOT4-d drawing as picture reference + starting-revision guard built (PictureRefsTest 34; joybot_jb_hands emulator 86 pass): -2; live-model check owed
 - 2026-12-10 BOT4-f built (Joybot's Avatar room tools: avatar_characters, avatar_open, avatar_pose, avatar_mic; AvatarJoybotReachTest 18/0, fault reach caught; JoybotReachTest 33): 5 -> 1 (owner's real voice). P053: the ease picker never closed after a pick (dismiss posted on a rebuilt row), fixed; no point change.
+- 2026-12-10 FR1-r owner answered the REB-REMOTE keep/cut questions (picks on the card: mixed, A1 B1 C2 D2 E1 F2 G2 H2 I1 J2 K1): -1; REM-fleet (fleet view, links FLD-e): +5; REM-overlay (floating helper overlay in the new style): +3

@@ -323,3 +323,4 @@ of the kit's branch `claude/hungry-wing-3ba6ce`; landed on `joy-creator` after t
 - `ui/lobby/JoybotView`, `JoybotFilm`, `ai/joybot/JoybotPulse`, `ui/lobby/arrival/**`. He ALWAYS animates, whatever the
   phone's animation setting (owner, 11-14): his flights and the chat's opening run on Choreographer, never on system
   animators (the owner's Note 9 has "remove animations" on, which makes a ValueAnimator jump to its end).
+- 12-10 built to his picks (B1-B8): swoop back to the button he came from after any chat (2.5x peak, plop, 1.8 s, a tap skips); show-off moves loop / barrel roll (his own turn drawings) / spin / salute on three quick taps and first export/project (first drawing still to be called from JoyBrush); no switch. JoybotShowOffTest 3006 checks. Phone look owed; the first-run guide (DOOR-3) will use the same swoop.

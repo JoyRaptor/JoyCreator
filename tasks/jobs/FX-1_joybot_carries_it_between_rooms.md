@@ -178,3 +178,4 @@ the menu's Export for the whole drawing went only to the file picker. Both now g
 Phone-first; the owner's "three bars": his wife (impatient), toddlers, and himself as a pro. Nothing breaks, and no
 technical errors are ever shown. Effects are made of the same stuff as the scene (a warp of the real screens, not stickers).
 Joybot's actor and flight code belong to the joybot-sprites lane: use its API and agree any change with it.
+- 12-10 built to his picks (C1-C6): Send to Studio in VisLab's top bar and This look › Use in Studio, TextLab's top bar; Joybot asks which project; beat ball (VisLab) and banner tow (TextLab) moves; the look rides the project's music (VisLab's song comes when there is none), the title lands at the last playhead. Icon = Studio clapper + export arrow, also on JoyBrush. Proof: HandoffTest 408062 checks, room_send_joybot emulator pass; tap-through queued for the Note 9. Left: banner reads TextLab's real title spot.

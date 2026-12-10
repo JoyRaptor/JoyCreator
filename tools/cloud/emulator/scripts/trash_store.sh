@@ -41,7 +41,10 @@ asapp ls -R "$EXT/Trash" | tr -d '\r' | tee -a "$OUT/result.txt"
 
 # ── 1 + 2: Recently deleted ──
 launch_app; settle 8
-main_start --es open_overlay trash; settle 8
+# the overlay intent left the lobby showing (run 48597746332): go the way a person does, as trash_close.sh does
+main_start --es open_overlay library; settle 6
+tap_text "Sort, view and more" >/dev/null 2>&1; settle 3
+tap_text "=Trash" >/dev/null 2>&1 || tap_text "Recently deleted" >/dev/null 2>&1; settle 6
 shot trash_open; texts trash_open 60 > "$OUT/trash_open.txt"
 if has "old_rec.mp4"; then say "PASS a 2-day-old recording from the old Trash lists"; else say "FAIL old_rec.mp4 not listed"; fi
 if has "keep_rec.mp4"; then say "PASS a 1-day-old recording from the old Trash lists"; else say "FAIL keep_rec.mp4 not listed"; fi

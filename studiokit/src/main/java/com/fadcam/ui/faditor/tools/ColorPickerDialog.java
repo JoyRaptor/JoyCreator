@@ -408,14 +408,6 @@ public final class ColorPickerDialog {
             }
         }
 
-        // ── palettes (P036): the person's and installed packs', hidden when there are none ─────
-        rightCol.addView(PaletteRow.make(ctx, d, SWATCH_DP, SWATCH_GAP_DP, c -> {
-            Color.colorToHSV(c, hsb);
-            alpha[0] = Color.alpha(c);
-            isNone[0] = false;
-            syncFromHsb[0].run();
-        }));
-
         // ── the one place that pushes state into every control ──────────────────────────
         syncFromHsb[0] = () -> {
             int rgb = Color.HSVToColor(alpha[0], hsb);

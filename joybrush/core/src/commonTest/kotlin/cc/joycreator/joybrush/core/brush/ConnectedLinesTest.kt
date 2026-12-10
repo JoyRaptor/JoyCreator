@@ -91,6 +91,30 @@ class ConnectedLinesTest {
         }
     }
 
+    /**
+     * A long thread is drawn whole: its dabs spread out to fit the per-link budget instead of the
+     * budget cutting it off. Fails first on the version that stepped every link at the brush spacing
+     * (a 0.5 px step and 64 dabs could never reach past 31.5 px).
+     */
+    @Test fun aLongLinkIsDrawnWholeNotCutOffByTheBudget() {
+        val p = modes.getValue("webs").copy(connect = ConnectSpec(reach = 64f, width = .3f, flow = .5f, density = 1f, maxLinks = 1, everyPx = 3f))
+        // Out 120 px, then back 50 px lower: the way back links straight across a 50 px gap.
+        val uTurn = (0..40).map { i -> PenSample(10f + 3f * i, 20f, i * 7.0, pressure = .6f) } +
+            (0..40).map { i -> PenSample(130f - 3f * i, 70f, 300.0 + i * 7.0, pressure = .6f) }
+        val d = dabber(p)
+        val main = DabPlacer(spacing = d.spacing, look = d::look).add(uTurn)
+        val all = dabber(p).placer().add(uTurn)
+        var farthest = 0f
+        var from: Dab? = null
+        val rest = ArrayList(main)
+        for (dab in all) {
+            if (rest.isNotEmpty() && dab == rest[0]) { from = rest.removeAt(0); continue }
+            val m = from ?: continue
+            farthest = maxOf(farthest, kotlin.math.hypot(dab.x - m.x, dab.y - m.y))
+        }
+        assertTrue(farthest > 45f, "the longest link reached only $farthest px of the 50 px gap")
+    }
+
     @Test fun linksAreTheSameHoweverThePenSamplesArrive() {
         for (p in listOf(modes.getValue("webs"), modes.getValue("chrome"))) {
             val whole = placed(p)

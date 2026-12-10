@@ -79,11 +79,17 @@ class DabLinker(spec: ConnectSpec, seed: Long) {
             val uy = dy / d
             val end = d * (1f - inset)
             var t = d * inset
+            // A link is drawn whole or not at all: a long one spreads its dabs out to fit
+            // DABS_PER_LINK, and one that no longer fits the source's budget is left out, so the
+            // budget can never cut a thread off half way.
+            val linkStep = max(step, (end - t) / (DABS_PER_LINK - 1))
+            val dabs = ((end - t) / linkStep).toInt() + 1
+            if (dabs > budget) return
             while (t <= end && budget > 0) {
                 emit(main.copy(x = main.x + ux * t, y = main.y + uy * t, radius = radius, flow = linkFlow,
                     travelX = ux, travelY = uy, travelKnown = true))
                 budget--
-                t += step
+                t += linkStep
             }
             if (++links >= maxLinks || budget <= 0) return
         }

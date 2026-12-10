@@ -1,0 +1,307 @@
+package com.fadcam.utils;
+
+import com.fadcam.model.TrashItem;
+import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
+import com.google.gson.reflect.TypeToken;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * REB-TRASH: the app's Trash on disk, with no Android in it (so it is tested on a plain JVM: tools/jvm-harness/TrashStoreTest).
+ * {@link TrashManager} is the Android shell around it (Context folders, the auto-empty preference, SAF, the media scanner).
+ *
+ * The files are FadCam's, unchanged, because people have recordings in them:
+ * - the Trash folder ({@code <external files>/Trash/}), files in a kind folder ({@code VideoRecordings/}, {@code ForensicsEvidence/},
+ *   {@code MiniApps/}) or, for old items, at its root;
+ * - the list ({@code <files>/trash_metadata.json}): a Gson array of {@link TrashItem}, field names as they are (renaming one hides
+ *   every recording already in the Trash: tools/trash-tests/TrashFormatTest), with {@code .tmp} while writing and {@code .bak} the
+ *   list as it was one save ago.
+ * Nothing is deleted before its time: an item expires only when it is strictly older than the rule.
+ */
+public final class TrashStore {
+
+    /** Bytes copied so far, of {@code total} (0: not known). */
+    public interface Progress {
+        void at(long copied, long total);
+    }
+
+    /** Puts one Trash file somewhere outside the Trash; true when it is there (the Trash copy may remain, the row goes). */
+    public interface Sink {
+        boolean take(TrashItem item, File inTrash) throws IOException;
+    }
+
+    /** What the list file is called, and its two siblings. */
+    public static final String TMP = ".tmp", BAK = ".bak";
+    /** "Delete at once" and "keep forever" (SharedPreferencesManager's values). */
+    public static final int AT_ONCE = 0;
+
+    private static final Type LIST = new TypeToken<ArrayList<TrashItem>>() {
+    }.getType();
+
+    /** One lock for every list change in the app, whichever store object makes it (the app-start sweep and a screen may run together). */
+    private static final Object LOCK = new Object();
+
+    /** Tests only: move as across volumes (rename refused), so the copy route and a crash in it can be checked. */
+    public boolean moveByCopy;
+
+    public final File dir;
+    public final File list;
+
+    public TrashStore(File trashDir, File listFile) {
+        this.dir = trashDir;
+        this.list = listFile;
+    }
+
+    // ── the list ──
+
+    /** The list; its backup when the list is missing, empty or does not read; else nothing. Never "empty" for a list that did not read. */
+    public List<TrashItem> load() {
+        synchronized (LOCK) {
+            List<TrashItem> main = read(list);
+            if (main != null) return main;
+            List<TrashItem> bak = read(new File(list.getPath() + BAK));
+            return bak != null ? bak : new ArrayList<>();
+        }
+    }
+
+    /** The list in {@code f}, or null when there is no such file, it is cut to 0 bytes or it does not read. */
+    static List<TrashItem> read(File f) {
+        if (!f.isFile() || f.length() == 0) return null;
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
+            List<TrashItem> items = new Gson().fromJson(r, LIST);
+            if (items == null) return null;
+            items.removeIf(it -> it == null || it.getTrashFileName() == null);
+            return items;
+        } catch (IOException | JsonParseException e) {
+            return null;
+        }
+    }
+
+    /** Writes the list beside itself, keeps the old one (if it reads) as the backup, then moves the new one into place. */
+    public boolean save(List<TrashItem> items) {
+        synchronized (LOCK) {
+            if (items == null) items = new ArrayList<>();
+            File tmp = new File(list.getPath() + TMP), bak = new File(list.getPath() + BAK);
+            File parent = list.getParentFile();
+            if (parent != null && !parent.isDirectory() && !parent.mkdirs()) return false;
+            try (FileOutputStream fos = new FileOutputStream(tmp); OutputStreamWriter w = new OutputStreamWriter(fos, StandardCharsets.UTF_8)) {
+                new Gson().toJson(items, LIST, w);
+                w.flush();
+                fos.getFD().sync();
+            } catch (IOException | RuntimeException e) {
+                tmp.delete();
+                return false;
+            }
+            if (read(list) != null) {
+                bak.delete();
+                list.renameTo(bak);
+            }
+            if (!tmp.renameTo(list)) {
+                if (list.exists()) list.delete();                    // a list that did not read, or no rename-over here
+                if (!tmp.renameTo(list)) {
+                    if (!list.exists() && bak.exists()) bak.renameTo(list);
+                    tmp.delete();
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    /** Adds a row and saves. */
+    public boolean add(TrashItem item) {
+        synchronized (LOCK) {
+            List<TrashItem> all = load();
+            all.add(item);
+            return save(all);
+        }
+    }
+
+    // ── files ──
+
+    /** Where an item's file sits. */
+    public File fileOf(TrashItem item) {
+        return new File(dir, item.getTrashFileName());
+    }
+
+    /**
+     * A free name for {@code displayName} in the kind folder {@code sub}, relative to the Trash folder with "/" (as the list keeps it):
+     * the name, then "name (1).ext" up to 1000, then a random one. The kind folder is made; when it cannot be, the Trash's root.
+     */
+    public String freeName(String displayName, String sub) {
+        String s = sub == null ? "" : sub.trim();
+        File in = s.isEmpty() ? dir : new File(dir, s);
+        if (!in.isDirectory() && !in.mkdirs()) {
+            in = dir;
+            s = "";
+        }
+        String name = uniqueIn(in, displayName, 1000);
+        return s.isEmpty() ? name : s + "/" + name;
+    }
+
+    /** {@code name}, or "name (n).ext" for the first n that is free in {@code in}; past {@code limit} tries, a random name (limit 0: no limit). */
+    public static String uniqueIn(File in, String name, int limit) {
+        if (!new File(in, name).exists()) return name;
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 && dot < name.length() - 1 ? name.substring(0, dot) : name;
+        String ext = dot > 0 && dot < name.length() - 1 ? name.substring(dot) : "";
+        for (int n = 1; limit <= 0 || n <= limit; n++) {
+            String c = base + " (" + n + ")" + ext;
+            if (!new File(in, c).exists()) return c;
+        }
+        return UUID.randomUUID() + ext;
+    }
+
+    /**
+     * Moves a plain file into the Trash under a free name (a rename, else a copy and then the original removed; a copy whose
+     * original will not go is taken back out, so the file is never in two places). Returns the name in the Trash, or null.
+     */
+    public String moveIn(File src, String displayName, String sub, Progress p) {
+        if (src == null || !src.isFile()) return null;
+        String name = freeName(displayName, sub);
+        File to = new File(dir, name);
+        if (!moveByCopy && src.renameTo(to)) return name;
+        try {
+            copy(new FileInputStream(src), to, src.length(), p);         // the original is only touched once the copy is whole
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+        if (to.length() != src.length()) {
+            to.delete();
+            return null;
+        }
+        if (src.delete()) return name;
+        to.delete();
+        return null;
+    }
+
+    /** Copies {@code in} (closed after) into {@code to}, telling {@code p} as it goes. A part copy is removed on failure. */
+    public static long copy(InputStream in, File to, long total, Progress p) throws IOException {
+        long n = 0;
+        try (InputStream i = in; OutputStream o = new FileOutputStream(to)) {
+            byte[] buf = new byte[8192];
+            for (int len; (len = i.read(buf)) > 0; ) {
+                o.write(buf, 0, len);
+                n += len;
+                if (p != null) p.at(n, total);
+            }
+        } catch (IOException | RuntimeException | Error e) {             // a crash part-way: no half file left looking like the recording
+            to.delete();
+            throw e;
+        }
+        return n;
+    }
+
+    // ── what the screens do ──
+
+    /**
+     * Deletes these items' files and their rows. A row goes even when its file will not delete (the person asked for it gone from
+     * the Trash). True when every file went (or was already gone) and the list saved.
+     */
+    public boolean delete(List<TrashItem> items) {
+        synchronized (LOCK) {
+            if (items == null || items.isEmpty()) return true;
+            List<TrashItem> all = load();
+            boolean ok = true;
+            for (TrashItem it : items) {
+                if (it == null || it.getTrashFileName() == null) continue;
+                File f = fileOf(it);
+                if (f.exists() && !f.delete()) ok = false;
+                all.remove(it);
+            }
+            return save(all) && ok;
+        }
+    }
+
+    /** Everything in the Trash folder goes (listed or not) and the list is emptied. True when the list saved empty. */
+    public boolean emptyAll() {
+        synchronized (LOCK) {
+            File[] kids = dir.listFiles();
+            if (kids != null) for (File k : kids) deleteTree(k);
+            return save(new ArrayList<>());
+        }
+    }
+
+    private static boolean deleteTree(File f) {
+        if (f.isDirectory()) {
+            File[] kids = f.listFiles();
+            if (kids != null) for (File k : kids) if (!deleteTree(k)) return false;
+        }
+        return f.delete() || !f.exists();
+    }
+
+    /**
+     * Each item through {@code sink}; a row goes when the sink took it, or when its file is no longer in the Trash. True when every
+     * item with a file was taken and the list saved.
+     */
+    public boolean restore(List<TrashItem> items, Sink sink) {
+        synchronized (LOCK) {
+            if (items == null || items.isEmpty()) return true;
+            List<TrashItem> all = load();
+            boolean ok = true;
+            for (TrashItem it : items) {
+                if (it == null || it.getTrashFileName() == null) continue;
+                File f = fileOf(it);
+                if (!f.exists()) {
+                    all.remove(it);
+                    continue;
+                }
+                boolean took;
+                try {
+                    took = sink.take(it, f);
+                } catch (IOException | SecurityException e) {
+                    took = false;
+                }
+                if (took) all.remove(it);
+                else ok = false;
+            }
+            return save(all) && ok;
+        }
+    }
+
+    /**
+     * The sink for a plain folder: the file goes under its old name in {@code to} ("name (1).ext" when taken), moved, else copied
+     * (a copy whose Trash original will not go still counts: the person has the file). {@code done} hears each restored file.
+     */
+    public static Sink intoFolder(File to, java.util.function.Consumer<File> done) {
+        return (it, inTrash) -> {
+            if (!to.isDirectory()) to.mkdirs();
+            File out = new File(to, uniqueIn(to, it.getOriginalDisplayName(), 0));
+            if (!inTrash.renameTo(out)) {
+                copy(new FileInputStream(inTrash), out, inTrash.length(), null);
+                inTrash.delete();
+            }
+            if (done != null) done.accept(out);
+            return true;
+        };
+    }
+
+    /**
+     * The auto-empty rule. {@code minutes}: {@link #AT_ONCE} empties the list now; {@code never} keeps everything; otherwise an item
+     * goes once it is strictly older than that. Returns how many went (0 when any of them could not).
+     */
+    public int expire(long now, int minutes, int never) {
+        synchronized (LOCK) {
+            if (minutes == never || (minutes < 0 && minutes != AT_ONCE)) return 0;
+            List<TrashItem> all = load(), old = new ArrayList<>();
+            long keep = minutes * 60_000L;
+            for (TrashItem it : all) if (minutes == AT_ONCE || now - it.getDateTrashed() > keep) old.add(it);
+            if (old.isEmpty()) return 0;
+            return delete(old) ? old.size() : 0;
+        }
+    }
+}

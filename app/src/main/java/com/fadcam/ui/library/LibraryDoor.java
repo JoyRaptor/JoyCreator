@@ -17,7 +17,8 @@ import java.util.List;
  *
  * <pre>am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room library --ez all true -e q "name" --ez sheet true</pre>
  *
- * all: every kind, no shared filter (the chip the person left on is ignored); q: the search; sheet: open the first
+ * all: every kind, no shared filter (the chip the person left on is ignored); kind: one kind chip instead, by its
+ * name ("documents", "projects"; LibraryKind's names, any case); q: the search; sheet: open the first
  * match's sheet. The Library then logs (tag LibraryDoor) what it shows, "shown N: name [pinned] | ...", and once the
  * sheet is up, each row's words and centre on screen, "row <words> at x,y", so a script can tap by coordinates.
  * Release builds never set it (RoomDoor exists only in debug), so nothing here runs for real users.
@@ -27,7 +28,7 @@ public final class LibraryDoor {
     static final String TAG = "LibraryDoor";
 
     private static volatile boolean pending, all, sheet;
-    private static volatile String query;
+    private static volatile String query, kind;
     /** True while the sheet a door opened should log its rows. */
     static volatile boolean logRows;
 
@@ -35,6 +36,12 @@ public final class LibraryDoor {
 
     /** From RoomDoor (debug), before it opens the Library. */
     public static void ask(boolean everyKind, @Nullable String q, boolean openSheet) {
+        ask(everyKind, null, q, openSheet);
+    }
+
+    /** The same, choosing one kind chip ({@code kindName}, a LibraryKind name in any case) instead of every kind. */
+    public static void ask(boolean everyKind, @Nullable String kindName, @Nullable String q, boolean openSheet) {
+        kind = kindName;
         all = everyKind;
         query = q;
         sheet = openSheet;
@@ -46,12 +53,18 @@ public final class LibraryDoor {
     static Request take() {
         if (!pending) return null;
         pending = false;
-        return new Request(all, query, sheet);
+        Request r = new Request(all, query, sheet);
+        if (kind != null) {
+            for (LibraryKind k : LibraryKind.values()) if (k.name().equalsIgnoreCase(kind.trim())) r.kind = k;
+        }
+        return r;
     }
 
     static final class Request {
         final boolean all, sheet;
         @Nullable final String query;
+        /** One kind chip to choose (applied after {@link #all}); null leaves the chips alone. */
+        @Nullable LibraryKind kind;
         /** Set once the first complete load was logged (and the sheet opened). */
         boolean done;
 

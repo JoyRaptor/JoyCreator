@@ -42,6 +42,8 @@ final class LibraryDock {
         void onSharedCycle();
         void onOptions();
         void onNewProject();
+        /** DOC-1c: the Documents chip's pill makes a new .md document and opens it. */
+        void onNewDocument();
         /** BOT2-d: Joybot's orb at the dock's end opens his chat about the Library. */
         void onJoybot(@NonNull View from);
     }
@@ -58,10 +60,14 @@ final class LibraryDock {
     private final TextView clear, sharedGlyph, sharedLabel;
     private final LinearLayout shared;
     private final LinearLayout newProject;
+    /** The pill's parts, repainted when it switches between New project and New document. */
+    private LinearLayout newPill;
+    private TextView newWords, newPlus;
+    private boolean newIsDoc;
 
     LibraryDock(@NonNull LinearLayout dock, @NonNull Listener l) {
         Context c = dock.getContext();
-        newProject = newProjectRow(c, l::onNewProject);
+        newProject = newProjectRow(c, () -> { if (newIsDoc) l.onNewDocument(); else l.onNewProject(); });
         dock.addView(newProject, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         View fade = new View(c);
@@ -187,7 +193,7 @@ final class LibraryDock {
      * tap beside the pill lands on the card underneath.
      */
     @NonNull
-    private static LinearLayout newProjectRow(@NonNull Context c, @NonNull Runnable onTap) {
+    private LinearLayout newProjectRow(@NonNull Context c, @NonNull Runnable onTap) {
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.END);
         row.setPadding(0, 0, LibraryViews.dp(c, 12), 0);
@@ -213,13 +219,34 @@ final class LibraryDock {
         wLp.setMarginStart(LibraryViews.dp(c, 6));
         pill.addView(words, wLp);
         pill.setOnClickListener(v -> onTap.run());
+        newPill = pill;
+        newWords = words;
+        newPlus = plus;
         row.addView(pill, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 LibraryViews.dp(c, NEW_PROJECT_DP)));
         return row;
     }
 
-    /** Show or hide New project; returns the height it adds to the dock, in pixels. */
-    int showNewProject(boolean show) {
+    /**
+     * Show New project (Projects chip), New document (Documents chip, DOC-1c) or nothing; returns the height it adds
+     * to the dock, in pixels.
+     */
+    int showNew(@Nullable LibraryKind kind) {
+        boolean doc = kind == LibraryKind.DOCUMENTS;
+        boolean show = doc || kind == LibraryKind.PROJECTS;
+        if (show && doc != newIsDoc) {
+            newIsDoc = doc;
+            Context c = newPill.getContext();
+            // Studio green only for a project (it starts in the Studio); a document is plain work: a raised grey pill.
+            newPill.setBackground(doc
+                    ? new com.fadcam.ui.lobby.SlantDrawable(Studio.RAISED, Studio.RAISED, LibraryViews.dp(c, 10), LibraryViews.dp(c, 3), false, false)
+                    : new com.fadcam.ui.lobby.SlantDrawable(Studio.GO, Studio.GO_END, LibraryViews.dp(c, 10), LibraryViews.dp(c, 3), false, false));
+            int ink = doc ? Studio.INK : Studio.GROUND;
+            newWords.setTextColor(ink);
+            newPlus.setTextColor(ink);
+            newWords.setText(doc ? R.string.library_new_document : R.string.projects_new);
+            SheetKit.label(newPill, c.getString(doc ? R.string.library_new_document_a11y : R.string.projects_new_a11y));
+        }
         newProject.setVisibility(show ? View.VISIBLE : View.GONE);
         return show ? LibraryViews.dp(newProject.getContext(), NEW_PROJECT_DP) : 0;
     }

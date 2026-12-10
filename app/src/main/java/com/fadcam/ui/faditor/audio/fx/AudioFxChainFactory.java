@@ -244,6 +244,7 @@ public final class AudioFxChainFactory {
         com.fadcam.ui.faditor.export.VolumeAudioProcessor vp =
                 new com.fadcam.ui.faditor.export.VolumeAudioProcessor();
         vp.setPan(clip.getPan());
+        applyPanShape(vp, clip);   // AUD-1 (E1): channel choice + pan keys
         boolean volumeAdjusted = false;
         if (clip.hasVolumeKeyframes()) {
             List<? extends com.fadcam.ui.faditor.model.VolumeKeyframe> kfs =
@@ -293,6 +294,22 @@ public final class AudioFxChainFactory {
      *
      * @return true when the list was a lane chain and was refreshed.
      */
+    /** AUD-1 (E1): a clip's channel choice and pan keys onto its volume processor. */
+    public static void applyPanShape(@NonNull com.fadcam.ui.faditor.export.VolumeAudioProcessor vp,
+                                     @NonNull AudioParams clip) {
+        vp.setChannelMode(clip.getChannelMode());
+        java.util.SortedMap<Long, Float> keys = clip.getPanKeys();
+        if (keys.isEmpty()) {
+            vp.setPanEnvelope(null, null);
+            return;
+        }
+        long[] t = new long[keys.size()];
+        float[] p = new float[keys.size()];
+        int i = 0;
+        for (java.util.Map.Entry<Long, Float> e : keys.entrySet()) { t[i] = e.getKey(); p[i] = e.getValue(); i++; }
+        vp.setPanEnvelope(t, p);
+    }
+
     public static boolean refreshLaneChain(@NonNull List<AudioProcessor> chain,
                                            @NonNull AudioParams clip) {
         // Cards first (the volume branch below returns): new knob values are tuned in place,
@@ -305,6 +322,7 @@ public final class AudioFxChainFactory {
                 com.fadcam.ui.faditor.export.VolumeAudioProcessor vp =
                         (com.fadcam.ui.faditor.export.VolumeAudioProcessor) p;
                 vp.setPan(clip.getPan());
+        applyPanShape(vp, clip);   // AUD-1 (E1): channel choice + pan keys
                 if (clip.hasVolumeKeyframes()) {
                     List<? extends com.fadcam.ui.faditor.model.VolumeKeyframe> kfs =
                             clip.getVolumeKeyframes();

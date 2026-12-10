@@ -165,3 +165,6 @@ Which places are the user's and which are guessed, each drawing's real turn, and
   ends mid-edit leaves a half-tested character that the next suite opens. Clear both before each suite.
 - Trap (round 5): measure what is drawn, never the numbers set. Trap (round 6): a context field must be passed down in
   `ctx()` or children never see it.
+
+## Poses on the phone (FACE2-c, 12-10)
+The mask card has Mask | Poses chips and a Test / Stop chip. Poses: the usual five, Make the face (capture), Pose him (drag = the pose's move on this drawing), Start from your face, Clear here, See it at, Swap a drawing, Add / Rename / Remove your own. Adjust turn (Across / Up and down sliders, Use the worked-out turn), rename a point, a big handle tick box. Every edit one undo step. Proof: MaskModelTest 35/0, pilot parity 15483 values over 28 edits, mask plants 12/12, AvatarFaceMaskTest 22 steps on the cloud emulator (run 48488566664). Not built from the pilot: the All points gain slider, the Naming guide, closing in on the drawing. Owed: Note 9 with a real face (POINTS FACE2-c, 1).

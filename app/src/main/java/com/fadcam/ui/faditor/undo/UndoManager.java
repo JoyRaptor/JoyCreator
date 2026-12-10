@@ -147,6 +147,8 @@ public class UndoManager {
 
         public @NonNull String getDescription() { return description; }
         public @Nullable String getSnapshotBefore() { return snapshotBefore; }
+        /** What Redo restores for this step; null when it redoes by action only. */
+        public @Nullable String getSnapshotAfter() { return snapshotAfter; }
         public boolean isAiOrigin() { return aiOrigin; }
     }
 
@@ -477,6 +479,38 @@ public class UndoManager {
         }
     }
 
+    /**
+     * The redo stack's share of {@link #MAX_SNAPSHOT_CHARS}, nearest redo first (STU-UNDO-a: every
+     * undo press now keeps an after-state there). Past the budget an in-session step keeps its
+     * action and drops its snapshots (it still redoes in this visit but is not saved); a step
+     * that can only redo by snapshot is removed, as on the undo side.
+     */
+    private void enforceRedoSnapshotBudget() {
+        long total = 0;
+        java.util.Set<String> counted =
+                java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        java.util.Iterator<HistoryEntry> it = redoStack.iterator(); // nearest redo first
+        while (it.hasNext()) {
+            HistoryEntry e = it.next();
+            long len = 0;
+            if (e.snapshotBefore != null && !counted.contains(e.snapshotBefore)) len += e.snapshotBefore.length();
+            if (e.snapshotAfter != null && !counted.contains(e.snapshotAfter)) len += e.snapshotAfter.length();
+            if (len == 0) continue;
+            if (total + len > MAX_SNAPSHOT_CHARS && total > 0) {
+                if (e.action != null) {
+                    e.snapshotBefore = null;
+                    e.snapshotAfter = null;
+                } else {
+                    it.remove();
+                }
+            } else {
+                total += len;
+                if (e.snapshotBefore != null) counted.add(e.snapshotBefore);
+                if (e.snapshotAfter != null) counted.add(e.snapshotAfter);
+            }
+        }
+    }
+
     // ── Undo / Redo ──────────────────────────────────────────────────
 
     /**
@@ -505,8 +539,14 @@ public class UndoManager {
             // snapshot and invalidates every action, this one's included, and then this entry
             // could never be redone (device 2026-10-14: "Redo skipped an unrestorable entry: Add
             // clip" after undoing past the session start). Keep its after-state so redo falls back
-            // to the snapshot. Only then: in a session-only history, this costs nothing.
-            if (entry.snapshotAfter == null && snapshotRestorer != null && hasSnapshotOnlyEntryBelow()) {
+            // to the snapshot.
+            //
+            // STU-UNDO-a: and whenever it has a before-state, because the redo step is now saved
+            // with the project and a saved redo step restores by snapshot. Without it, one Undo
+            // and then leaving the editor lost the undone step for good (Note 9, 12-10: reopened,
+            // Redo 0). One capture per press, the cost an undo of a step from disk always had.
+            if (entry.snapshotAfter == null && snapshotRestorer != null
+                    && (entry.snapshotBefore != null || hasSnapshotOnlyEntryBelow())) {
                 entry.snapshotAfter = snapshotRestorer.captureSnapshot();
             }
             entry.action.undo();
@@ -543,6 +583,7 @@ public class UndoManager {
 
         undoStack.pop();
         redoStack.push(entry);
+        enforceRedoSnapshotBudget();
         // The project changed; refresh the baseline (forced, since undo is discrete) so the
         // next recorded edit's before-state matches what is now on screen.
         scheduleBaselineRefresh(true);
@@ -754,6 +795,54 @@ public class UndoManager {
     public void loadHistory(@NonNull List<String> descriptions,
                             @NonNull List<String> snapshots,
                             @NonNull List<Boolean> aiFlags) {
+        loadHistoryUndoSide(descriptions, snapshots, aiFlags);
+    }
+
+    /**
+     * Persist-ready redo steps, the next redo first (STU-UNDO-a). Only steps that can redo by
+     * snapshot, and only up to the first that cannot: a saved redo restores a whole state, so a
+     * gap would make the redo after it bring back the skipped step too.
+     */
+    @NonNull
+    public List<HistoryEntry> getRedoHistoryForPersist() {
+        List<HistoryEntry> out = new ArrayList<>();
+        for (HistoryEntry e : redoStack) { // nearest redo first
+            if (e.snapshotBefore == null || e.snapshotAfter == null) break;
+            out.add(e);
+        }
+        return out;
+    }
+
+    /**
+     * The undo steps as {@link #loadHistory(List, List, List)}, then the saved redo steps
+     * (parallel lists, the next redo first), loaded as steps that redo by snapshot.
+     */
+    public void loadHistory(@NonNull List<String> descriptions,
+                            @NonNull List<String> snapshots,
+                            @NonNull List<Boolean> aiFlags,
+                            @NonNull List<String> redoDescriptions,
+                            @NonNull List<String> redoBefore,
+                            @NonNull List<String> redoAfter,
+                            @NonNull List<Boolean> redoAiFlags) {
+        loadHistoryUndoSide(descriptions, snapshots, aiFlags);
+        int count = Math.min(redoDescriptions.size(), Math.min(redoBefore.size(), redoAfter.size()));
+        // Deepest first, so the next redo ends on top.
+        for (int i = count - 1; i >= 0; i--) {
+            if (redoBefore.get(i) == null || redoAfter.get(i) == null) continue;
+            boolean ai = i < redoAiFlags.size() && Boolean.TRUE.equals(redoAiFlags.get(i));
+            HistoryEntry entry = new HistoryEntry(null, redoDescriptions.get(i), redoBefore.get(i), ai);
+            entry.snapshotAfter = redoAfter.get(i);
+            redoStack.push(entry);
+        }
+        if (count > 0) {
+            FLog.d(TAG, "Loaded " + redoStack.size() + " redo entries from disk");
+            notifyListener();
+        }
+    }
+
+    private void loadHistoryUndoSide(@NonNull List<String> descriptions,
+                                     @NonNull List<String> snapshots,
+                                     @NonNull List<Boolean> aiFlags) {
         clear();
         int count = Math.min(descriptions.size(), snapshots.size());
         // Oldest first, pushed with push() — i.e. addFirst, the SAME end recordAction uses

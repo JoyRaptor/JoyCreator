@@ -19,6 +19,9 @@ import android.util.Log;
  *
  * <p>The Library door also takes {@code --ez all true} (every kind, whatever chip was left on), {@code -e q <words>}
  * (the search) and {@code --ez sheet true} (open the first match's sheet); see {@code LibraryDoor} for what it logs.</p>
+ *
+ * <p>The Studio door also takes {@code --es seed_test "TEST ..."} (a new TEST project with one clip, opened), and the
+ * room {@code studio-cleanup-test --es project "TEST ..."} moves that project to Trash; see {@code StudioTestSeed}.</p>
  */
 public final class RoomDoorActivity extends Activity {
 
@@ -28,6 +31,12 @@ public final class RoomDoorActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         String room = getIntent() != null ? getIntent().getStringExtra("room") : null;
+        if ("studio-cleanup-test".equals(room)) {
+            // --es project "TEST ...": every project of exactly that TEST name goes to Trash (StudioTestSeed).
+            com.fadcam.ui.faditor.StudioTestSeed.cleanup(getApplicationContext(), getIntent().getStringExtra("project"));
+            finish();
+            return;
+        }
         Intent open = intentFor(room);
         Intent in = getIntent();
         if (open != null && in != null && ("library".equals(room) || "library-new".equals(room))
@@ -80,6 +89,13 @@ public final class RoomDoorActivity extends Activity {
         if (action != null) i.setAction(action);
         if ("library-new".equals(room)) i.putExtra("open_overlay", "library");
         if ("capture".equals(room)) i.putExtra("navigate_to_tab", 0);
+        String seed = "studio".equals(room) && getIntent() != null ? getIntent().getStringExtra("seed_test") : null;
+        if (seed != null) {
+            // --es seed_test "TEST ...": a new TEST project with one clip, opened (StudioTestSeed); never anyone's work.
+            String id = com.fadcam.ui.faditor.StudioTestSeed.seed(getApplicationContext(), seed);
+            if (id == null) { Log.w(TAG, "no TEST project seeded: Studio not opened"); return null; }
+            return i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, id);
+        }
         if ("studio".equals(room)) {
             // The editor needs a project (without one it closes back to the lobby): the one changed last, if any.
             // With --ez test_only true (the tablet: TEST projects only) only a project named TEST... counts, and

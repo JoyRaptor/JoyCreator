@@ -63,6 +63,33 @@ static class AdbShim
             Console.Error.WriteLine("adb shim: JB_REAL_ADB is not set to a real adb.exe");
             return 127;
         }
+        // Hard refusal (owner, 12-10): the owner's own phone (model SM_N986U) is never touched, by model, not serial.
+        string first = args.Length > 0 ? args[0] : "";
+        string servSerial = null;
+        for (int i = 0; i + 1 < args.Length; i++) if (args[i] == "-s") servSerial = args[i + 1];
+        bool plain = first == "devices" || first == "connect" || first == "disconnect" || first == "version" || first == "mdns" ||
+                     first == "start-server" || first == "kill-server" || first == "help" || first == "pair";
+        if (!plain)
+        {
+            string devs;
+            Run(real, new[] { "devices", "-l" }, true, out devs);
+            int ready = 0; bool forbiddenTarget = false;
+            foreach (var line in devs.Split('\n'))
+            {
+                var l = line.Trim();
+                if (l.Length == 0 || l.StartsWith("List of")) continue;
+                if (Regex.IsMatch(l, @"^\S+\s+device\s")) ready++;
+                bool forb = Regex.IsMatch(l, @"\bmodel:SM_N986U\b");
+                if (forb && servSerial != null && l.StartsWith(servSerial + " ")) forbiddenTarget = true;
+                if (forb && servSerial == null) forbiddenTarget = true;   // adb would pick it (alone) or fail: either way, no
+            }
+            if (servSerial == null && ready > 1) forbiddenTarget = false;      // adb itself refuses an ambiguous target
+            if (forbiddenTarget)
+            {
+                Console.WriteLine("REFUSED: that device is the owner's own phone and is never touched.");
+                return 5;
+            }
+        }
         string want = Environment.GetEnvironmentVariable("JB_FOCUS_GUARD");
         string joined = string.Join(" ", args);
         bool touch = !string.IsNullOrEmpty(want) &&

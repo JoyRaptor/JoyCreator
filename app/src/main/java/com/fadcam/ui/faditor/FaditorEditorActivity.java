@@ -30341,7 +30341,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // The forced state belongs to the picture you were posing, not to this one.
         puppetPinsForced = false;
         syncPuppetOverlay(null);
-        syncPuppetBadge(o);
+        syncPuppetBadge(com.fadcam.ui.faditor.puppet.PuppetSubjects.of(o));
         com.fadcam.ui.faditor.transform.TransformOverlayView v = ensureTransformOverlay();
         v.setHost(new com.fadcam.ui.faditor.transform.CornerPinTransformHost(
                 o, textHandlesTarget(o),
@@ -30791,7 +30791,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // draw it for a video PiP (preview: FxPreviewTextureView via OesFrameCopy +
                 // MeshStampGl; export: GlPipFrameOverlay, the same two classes). Static bend only:
                 // isArmed is false, so a drag writes the static pose and never a pose track.
+                // P010 stage 2: no Bend while PINS own the mesh (one field, two tools; as a
+                // rigged picture: CornerPinTransformHost.supportsBend).
                 com.fadcam.ui.faditor.compositor.PipBend.canBend(clip)
+                        && !com.fadcam.ui.faditor.compositor.PipBend.meshIsPuppet(clip)
                         ? new com.fadcam.ui.faditor.transform.MeshBendSeam(
                                 pipBendOwner(clip),
                                 () -> overlayClockMs(lastPlayheadAbsoluteMs),
@@ -30799,7 +30802,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         : null), roles);
         v.setAffineOnly(true);
         // SPEC H said PiP stays bend-free; P010 opens the bend for video PiPs (affine stays).
-        boolean pipBends = com.fadcam.ui.faditor.compositor.PipBend.canBend(clip);
+        boolean pinned = com.fadcam.ui.faditor.compositor.PipBend.meshIsPuppet(clip);
+        boolean pipBends = com.fadcam.ui.faditor.compositor.PipBend.canBend(clip) && !pinned;
         // A keyed or matted PiP draws unbent on BOTH sides (PipBend.offReason); the grey slot
         // says why when tapped instead of silently disagreeing.
         com.fadcam.ui.faditor.compositor.PipBend.Off off =
@@ -30810,22 +30814,33 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 off == com.fadcam.ui.faditor.compositor.PipBend.Off.KEY
                         ? getString(R.string.pip_bend_off_key)
                         : off == com.fadcam.ui.faditor.compositor.PipBend.Off.MATTE
-                                ? getString(R.string.pip_bend_off_matte) : null);
+                                ? getString(R.string.pip_bend_off_matte)
+                                : pinned ? getString(R.string.pip_bend_off_pins) : null);
         v.setBendVisible(pipBends && clip.hasMesh());
         v.setOnDoubleTap(() -> doubleTapDrawer("pip:" + clip.getId(),
                 () -> showObjectMenuSheetForPipClip(clip)));   // the full drawer
         v.bringToFront();
         v.refresh();
+        // P010 stage 2: a PINNED video shows the marionette way in, as a rigged picture does
+        // (tap: pins up with Grab; hold: the drawer on Puppet). Not while a key or matte is on.
+        puppetPinsForced = false;
+        syncPuppetOverlay(null);
+        syncPuppetBadge(com.fadcam.ui.faditor.compositor.PipBend.canBend(clip)
+                ? com.fadcam.ui.faditor.puppet.PuppetSubjects.of(clip) : null);
     }
 
     /** P010: a PiP clip's bend, as the shared {@code MeshBendSeam} reads and writes it. */
     @NonNull
     private com.fadcam.ui.faditor.transform.MeshBendSeam.Owner pipBendOwner(@NonNull Clip clip) {
         return new com.fadcam.ui.faditor.transform.MeshBendSeam.Owner() {
+            // P010 stage 2: blind to a PIN mesh and refusing to overwrite one (a rig is lost
+            // with every pin and bone otherwise), as a rigged picture's bend seam is.
             @Override public com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec getMesh() {
-                return clip.getMesh();
+                return com.fadcam.ui.faditor.compositor.PipBend.meshIsPuppet(clip)
+                        ? null : clip.getMesh();
             }
             @Override public void setMesh(com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec m) {
+                if (com.fadcam.ui.faditor.compositor.PipBend.meshIsPuppet(clip)) return;
                 clip.setMesh(m);
             }
             @Override public void installMeshCurve() { clip.installMeshCurve(); }
@@ -31582,7 +31597,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         // The PIN SURFACE belongs to one picture: another selection takes it down (its toolbar
         // stayed over the next object's drawer on the Note 9, 2026-09-25).
-        if (puppetItem != null && (item == null || item.getTextOverlay() != puppetItem)) {
+        // P010: the pins may be on a video PiP too; the same rule, by the object underneath.
+        if (puppetItem != null && (item == null
+                || (!com.fadcam.ui.faditor.puppet.PuppetSubjects.isOn(puppetItem, item.getTextOverlay())
+                    && !com.fadcam.ui.faditor.puppet.PuppetSubjects.isOn(puppetItem, item.getClip())))) {
             syncPuppetOverlay(null);
         }
         // And a SPRITE (found on the Note 9, 2026-09-25: the star's handles stayed up after the
@@ -35617,6 +35635,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 getString(R.string.studio_label_move_pip_in_time),
                 this::settleTimeline, c.isLockedObject());
         if (pipMoveTab != null) tabs.add(pipMoveTab);
+        // P010 stage 2: PINS ON A VIDEO PiP, the picture's own Puppet tab (one pin tool, one
+        // solver, one stamp). Last, as on a picture. Null for an image clip on the overlay track.
+        final com.fadcam.ui.faditor.puppet.PuppetSubject pipPins = pipPuppetTab(c, tabs);
 
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles =
                 new java.util.ArrayList<>();
@@ -35714,11 +35735,83 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // The drawer wears the OBJECT's colour, so its own controls say what you
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
+        // P010: the pin surface follows THIS drawer's Puppet tab (the listener a picture's drawer
+        // left behind would otherwise answer for that picture).
+        watchPipPuppetTab(pipPins);
         ensureObjectDrawer().show(tabs, toggles, true);
         offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
         ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);
+    }
+
+    /**
+     * P010 stage 2: add the PUPPET tab to a video PiP's drawer, the picture drawer's own tab on
+     * the clip's rig. While a colour key or a track matte is on, the clip draws without its mesh
+     * on both sides (PipBend.offReason), so the tab says why instead of offering pins that would
+     * not show. A rigged clip opens on this tab, as a rigged picture does.
+     *
+     * @return the clip's pin subject, or null when it is not a video PiP (no tab added)
+     */
+    @Nullable
+    private com.fadcam.ui.faditor.puppet.PuppetSubject pipPuppetTab(@NonNull Clip c,
+            @NonNull java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs) {
+        if (!com.fadcam.ui.faditor.compositor.PipBend.offersPins(c)) return null;
+        final com.fadcam.ui.faditor.puppet.PuppetSubject pins =
+                com.fadcam.ui.faditor.puppet.PuppetSubjects.of(c);
+        // Repaint and save only: each pin edit records its own undo step in the shared puppet code
+        // (puppetHostFor's actions, puppetCommitPose), exactly as on a picture.
+        final Runnable applyPins = () -> { refreshPipAfterHandleWrite(); scheduleAutoSave(); };
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                getString(R.string.drawer_tab_puppet), R.drawable.ic_person_24,
+                ctx -> com.fadcam.ui.faditor.compositor.PipBend.canBend(c)
+                        ? com.fadcam.ui.faditor.tools.PuppetDrawerTabs.build(
+                                ctx, puppetHostFor(pins, applyPins))
+                        : pipPinsOffNote(ctx, c))
+                .peek(com.fadcam.ui.faditor.tools.PuppetDrawerPeek.rows(
+                        getResources().getConfiguration().orientation
+                                == android.content.res.Configuration.ORIENTATION_LANDSCAPE,
+                        c.getPuppet() == null ? 0 : c.getPuppet().pinCount())));
+        if (c.getPuppet() != null && c.getPuppet().pinCount() > 0) {
+            ensureObjectDrawer().openOnTab(tabs.size() - 1);
+        }
+        return pins;
+    }
+
+    /** Why a keyed or matted video takes no pins, in the tab's own place. */
+    @NonNull
+    private View pipPinsOffNote(@NonNull android.content.Context ctx, @NonNull Clip c) {
+        TextView note = new TextView(ctx);
+        com.fadcam.ui.faditor.compositor.PipBend.Off off =
+                com.fadcam.ui.faditor.compositor.PipBend.offReason(c);
+        note.setText(off == com.fadcam.ui.faditor.compositor.PipBend.Off.MATTE
+                ? R.string.pip_pins_off_matte : R.string.pip_pins_off_key);
+        note.setTextColor(0xFFA1A1AA);
+        float dd = ctx.getResources().getDisplayMetrics().density;
+        int pad = Math.round(14f * dd);
+        note.setPadding(pad, pad, pad, pad);
+        return note;
+    }
+
+    /**
+     * The pin surface follows the open PiP drawer's Puppet tab, as a picture's drawer does
+     * (showImageOverlayDrawer). Always set, even with no tab, so a listener a picture's drawer
+     * left behind cannot put that picture's pins up from this drawer.
+     */
+    private void watchPipPuppetTab(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject pins) {
+        final com.fadcam.ui.faditor.tools.ObjectDrawer drawer = ensureObjectDrawer();
+        drawer.setOnTabChanged(() -> drawer.post(() -> {
+            if (pins != null && getString(R.string.drawer_tab_puppet).equals(drawer.currentTabTitle())
+                    && pins.getPuppet() != null && pins.getPuppet().locked) {
+                // Showing the pins again is view state, not an edit: no undo step, as on a picture
+                // (showImageOverlayDrawer's tab listener).
+                pins.getPuppet().locked = false;
+                scheduleAutoSave();
+            }
+            syncPuppetOverlay(pins);
+        }));
+        puppetWorkingRig = null;
+        puppetSelectedPin = -1;
     }
 
     private void showAudioDrawer(@NonNull AudioClip ac) {
@@ -37655,7 +37748,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     @NonNull
     private com.fadcam.ui.faditor.tools.PuppetDrawerTabs.Host puppetHostFor(
-            @NonNull com.fadcam.ui.faditor.model.TextOverlayItem o,
+            @NonNull com.fadcam.ui.faditor.puppet.PuppetSubject o,
             @NonNull Runnable applyComp) {
         return new com.fadcam.ui.faditor.tools.PuppetDrawerTabs.Host() {
             @NonNull @Override
@@ -37780,6 +37873,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void keyEasingAutomatic() {
                 puppetKeyEasingEdit(null);
             }
+
+            // P010: a pinned video wears the video's colour and has no edge to trace.
+            @Override public int accent() {
+                return o.isVideoFrame() ? com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO
+                        : com.fadcam.ui.faditor.layers.ObjectPalette.IMAGE;
+            }
+
+            @Override public boolean tracesEdge() { return !o.isVideoFrame(); }
         };
     }
 
@@ -37803,7 +37904,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** The rig the puppet tab and overlay should read — the item's own, or the scratch one. */
     @NonNull
     private com.fadcam.ui.faditor.puppet.PuppetRig puppetRigFor(
-            @Nullable com.fadcam.ui.faditor.model.TextOverlayItem it) {
+            @Nullable com.fadcam.ui.faditor.puppet.PuppetSubject it) {
         if (it != null && it.getPuppet() != null) return it.getPuppet();
         if (puppetWorkingRig == null) {
             puppetWorkingRig = new com.fadcam.ui.faditor.puppet.PuppetRig();
@@ -37818,7 +37919,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * leaves an attached rig that serialises to nothing, which is the same as not having one.
      */
     private void adoptPuppetRigIfRigged(
-            @Nullable com.fadcam.ui.faditor.model.TextOverlayItem it) {
+            @Nullable com.fadcam.ui.faditor.puppet.PuppetSubject it) {
         if (it == null || puppetWorkingRig == null) return;
         if (it.getPuppet() != null) { puppetWorkingRig = null; return; }
         if (puppetWorkingRig.pinCount() == 0) return;
@@ -37843,7 +37944,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * doing the opposite job (locking). Two of the same glyph on screen at once, one waking the
      * rig and one sleeping it, would be nonsense.
      */
-    private void syncPuppetBadge(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem o) {
+    private void syncPuppetBadge(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject o) {
         boolean pinsUp = puppetOverlay != null && puppetOverlay.getVisibility() == View.VISIBLE;
         // AND IT HIDES WHEN THE PREVIEW IS POPPED OUT. The pin surface already refuses to draw
         // over a shrunken preview (previewIsSmall) for the obvious reason — a 38dp badge over a
@@ -37863,7 +37964,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         ensurePuppetBadge().bringToFront();
     }
 
-    @Nullable private com.fadcam.ui.faditor.model.TextOverlayItem puppetBadgeItem;
+    @Nullable private com.fadcam.ui.faditor.puppet.PuppetSubject puppetBadgeItem;
 
     @NonNull
     private com.fadcam.ui.faditor.puppet.PuppetBadgeView ensurePuppetBadge() {
@@ -37907,7 +38008,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * way back to them.
      */
     private void puppetEnterFromBadge(boolean withDrawer) {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetBadgeItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetBadgeItem;
         if (it == null) return;
         if (withDrawer) { puppetOpenDrawerOn(it); return; }
         if (it.getPuppet() != null) it.getPuppet().locked = false;
@@ -37928,14 +38029,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * "I am going to set something up", and on the preview it means the same thing from the other
      * side, which is why both land here rather than in two arrangements of the same four calls.
      */
-    private void puppetOpenDrawerOn(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem it) {
+    private void puppetOpenDrawerOn(@NonNull com.fadcam.ui.faditor.puppet.PuppetSubject it) {
         if (it.getPuppet() != null) it.getPuppet().locked = false;
         puppetPinsForced = true;
         puppetTool = com.fadcam.ui.faditor.tools.PuppetDrawerTabs.Tool.GRAB;
         puppetScope = com.fadcam.ui.faditor.tools.PuppetDrawerTabs.Scope.SELECTED;
         // showImageOverlayDrawer already asks the drawer to open on Puppet for a rigged picture,
         // so this is one call rather than a tab index this method would have to keep in step.
-        showImageOverlayDrawer(it);
+        // P010: a video PiP's drawer does the same for a rigged clip (showPipDrawer).
+        Clip pinnedClip = com.fadcam.ui.faditor.puppet.PuppetSubjects.clipOf(it);
+        com.fadcam.ui.faditor.model.TextOverlayItem pinnedPicture =
+                com.fadcam.ui.faditor.puppet.PuppetSubjects.pictureOf(it);
+        if (pinnedClip != null) showObjectMenuSheetForPipClip(pinnedClip);
+        else if (pinnedPicture != null) showImageOverlayDrawer(pinnedPicture);
         syncPuppetOverlay(it);
         scheduleAutoSave();
     }
@@ -37952,7 +38058,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * and the caller then simply moves that one pin.
      */
     private boolean puppetSolveChain(int pin, float ux, float uy) {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         if (it == null) return false;
         com.fadcam.ui.faditor.puppet.PuppetRig rig = it.getPuppet();
         // THE GESTURE'S POSE, not the static array: with a track the static handles are only a
@@ -38023,7 +38129,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     @Nullable
     private com.fadcam.ui.faditor.puppet.PuppetMeshWire puppetMeshWire() {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         if (it == null) return null;
         com.fadcam.ui.faditor.puppet.PuppetRig rig = it.getPuppet();
         if (rig == null || !rig.showMesh) return null;
@@ -38048,7 +38154,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * renumbers nothing, but an empty redo would still lose it, and a user who presses redo and
      * sees nothing happen concludes that undo ate their work.
      */
-    private void puppetMakeBone(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem it,
+    private void puppetMakeBone(@NonNull com.fadcam.ui.faditor.puppet.PuppetSubject it,
                                 @NonNull com.fadcam.ui.faditor.puppet.PuppetRig rig,
                                 int rootPin, int tipPin) {
         float dx = rig.pin(tipPin).restX - rig.pin(rootPin).restX;
@@ -38080,13 +38186,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * could in principle disagree.
      */
     @Nullable
-    private View puppetItemView(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem o) {
-        if (o == null) return null;
+    private View puppetItemView(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject o) {
+        // A video PiP has no child view: it is drawn in GL (see readPuppetItemRect).
+        if (o == null || o.isVideoFrame()) return null;
         com.fadcam.ui.faditor.overlay.TextOverlayLayer[] layers = {overlayLayer, overlayLayerBelow};
         for (com.fadcam.ui.faditor.overlay.TextOverlayLayer layer : layers) {
             if (layer == null) continue;
             for (int i = 0; i < layer.getChildCount(); i++) {
-                if (layer.getChildAt(i).getTag() == o) return layer.getChildAt(i);
+                if (layer.getChildAt(i).getTag() == o.model()) return layer.getChildAt(i);
             }
         }
         return null;
@@ -38139,7 +38246,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** The puppet item's spec, or null when it has no puppet mesh. */
     @Nullable
     private com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec puppetSpec() {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         if (it == null || it.getMesh() == null) return null;
         return (it.getMesh().topology()
                 instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology)
@@ -38154,8 +38261,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * where the item used to be.
      */
     private long puppetClockMs() {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         long abs = playheadNowMs();   // smoothed: keys land every take step, each with its own pose (W1-P004)
+        // P010: a video PiP reads its bend on the CORRECTED overlay clock (the one its preview
+        // layer is set to, refreshPipAfterHandleWrite), so its keys are written on that clock.
+        if (it != null && it.isVideoFrame()) abs = overlayClockMs(abs);
         return it == null ? abs : it.meshLocalTime(abs);
     }
 
@@ -38205,7 +38315,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * everything" needs to know the door swings both ways before they will use the feature the
      * spec built it for, which is getting unstuck.
      */
-    private void puppetConfirmReset(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o) {
+    private void puppetConfirmReset(@NonNull com.fadcam.ui.faditor.puppet.PuppetSubject o) {
         com.fadcam.ui.faditor.puppet.PuppetRig rig = o.getPuppet();
         if (rig == null || rig.pinCount() == 0) return;
 
@@ -38237,7 +38347,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * Ledger C4: a picture rig's pin follows the sound under the picture (the sound layer covering most of it), baked
      * to ordinary keys as ONE undo step.
      */
-    private void puppetFollowVoice(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o, int pin,
+    private void puppetFollowVoice(@NonNull com.fadcam.ui.faditor.puppet.PuppetSubject o, int pin,
                                    float dx, float dy) {
         if (project == null || o.getPuppet() == null) return;
         com.fadcam.ui.faditor.model.AudioClip under = null;
@@ -38289,7 +38399,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     /** Put {@code mesh} on the picture. The undo step is recorded by the caller, {@link #puppetFollowVoice}. */
-    private void puppetTakeMesh(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o,
+    private void puppetTakeMesh(@NonNull com.fadcam.ui.faditor.puppet.PuppetSubject o,
                                 @NonNull com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec mesh) {
         // no undo step here: puppetFollowVoice records it, and its undo and redo come back through this
         o.setMesh(mesh);
@@ -38300,7 +38410,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     /** The reset itself, as ONE undo step covering the rig AND the mesh together. */
-    private void puppetResetRig(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o) {
+    private void puppetResetRig(@NonNull com.fadcam.ui.faditor.puppet.PuppetSubject o) {
         final com.fadcam.ui.faditor.puppet.PuppetRig hadRig =
                 o.getPuppet() == null ? null : o.getPuppet().copy();
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec hadMesh =
@@ -38589,7 +38699,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // ONE step for the whole gesture, take or not. The snapshot already holds the entire
         // spec, so this restores the static pose AND every key the take wrote, together.
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec after = spec.copy();
-        final com.fadcam.ui.faditor.model.TextOverlayItem target = puppetItem;
+        final com.fadcam.ui.faditor.puppet.PuppetSubject target = puppetItem;
         if (target == null) return;
         undoManager.recordAction(new EditActions.LambdaAction(
                 wasTake ? "Record " + label : label,
@@ -38619,7 +38729,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private long puppetKeyTimeNow() {
         long t = puppetClockMs();
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         com.fadcam.ui.faditor.puppet.PuppetRig rig = it == null ? null : it.getPuppet();
         if (rig == null || !rig.snapToKeys) return t;
 
@@ -38640,14 +38750,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private static final long SNAP_TO_KEY_MS = 66L;
 
     /** Undo/redo of a depth scrub: put {@code pin}'s depth back on {@code it}'s mesh. */
-    private void puppetSetDepthOf(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem it,
+    private void puppetSetDepthOf(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject it,
                                   @NonNull com.fadcam.ui.faditor.puppet.PuppetPin pin, float v) {
         pin.depth = v;
         if (it != null && it.getMesh() != null && it.getMesh().topology()
                 instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology) {
             com.fadcam.ui.faditor.puppet.PuppetMeshBuilder.applyDepth(it.getMesh(), it.getPuppet());
         }
-        if (it == puppetItem) repaintPuppetPicture();
+        if (com.fadcam.ui.faditor.puppet.PuppetSubjects.same(it, puppetItem)) repaintPuppetPicture();
         if (objectDrawer != null) objectDrawer.refreshCurrentTab();
         scheduleAutoSave();
     }
@@ -38655,7 +38765,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** Drop or delete a key for the selected pin, as one undo step. */
     private void puppetKeyEdit(@NonNull String label, boolean drop) {
         com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec = puppetSpec();
-        com.fadcam.ui.faditor.model.TextOverlayItem target = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject target = puppetItem;
         if (spec == null || target == null) return;
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec before = spec.copy();
         long t = puppetKeyTimeNow();
@@ -38675,7 +38785,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** P053: pick the easing of the key under the playhead by hand ({@code null} = back to automatic), as one undo step. */
     private void puppetKeyEasingEdit(@Nullable String easingName) {
         com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec = puppetSpec();
-        com.fadcam.ui.faditor.model.TextOverlayItem target = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject target = puppetItem;
         if (spec == null || target == null) return;
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec before = spec.copy();
         long t = puppetKeyTimeNow();
@@ -38701,7 +38811,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void puppetJumpKey(boolean forward) {
         com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec = puppetSpec();
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         if (spec == null || it == null) return;
         long local = puppetClockMs();
         long target = forward
@@ -38784,7 +38894,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 @Override public void setType(
                         @NonNull com.fadcam.ui.faditor.puppet.PuppetPin.Type type) {
                     final com.fadcam.ui.faditor.puppet.PuppetPin p = puppetSelectedPinOrNull();
-                    final com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+                    final com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
                     if (p == null || it == null || p.type == type) return;
                     final com.fadcam.ui.faditor.puppet.PuppetPin.Type was = p.type;
                     // THE KEYS SURVIVE. JoyRaptor's condition for letting Dangle into the cycle:
@@ -38868,7 +38978,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 @Override public void depthScrubEnded(float before, float after) {
                     final com.fadcam.ui.faditor.puppet.PuppetPin p = puppetSelectedPinOrNull();
                     if (p == null || Math.abs(after - before) < 1e-4f) return;
-                    final com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+                    final com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
                     undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.undo_step_pin_depth),
                             () -> puppetSetDepthOf(it, p, after),
                             () -> puppetSetDepthOf(it, p, before)));
@@ -38953,7 +39063,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** Place a pin dragged out of the strip, in the OVERLAY's pixels. */
     private void puppetPlacePin(float x, float y,
             @NonNull com.fadcam.ui.faditor.puppet.PuppetPin.Type type) {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         if (it == null || puppetOverlay == null) return;
         android.graphics.RectF r = new android.graphics.RectF();
         if (!readPuppetItemRect(it, r) || r.width() <= 1f) return;
@@ -38998,7 +39108,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** Remove a pin, as ONE undo step, with its mesh rebuilt around what is left. */
     private void puppetDeletePin(int index) {
-        final com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        final com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         com.fadcam.ui.faditor.puppet.PuppetRig rig = it == null ? null : it.getPuppet();
         if (it == null || rig == null || index < 0 || index >= rig.pinCount()) return;
         final com.fadcam.ui.faditor.puppet.PuppetRig before = rig.copy();
@@ -39037,7 +39147,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     @Nullable
     private float[] puppetHandles() {
-        com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+        com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
         if (it == null || it.getMesh() == null) return null;
         if (!(it.getMesh().topology()
                 instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology)) {
@@ -39054,6 +39164,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** Re-run the compositing the same way the image drawer's own applyComp does. */
     private void repaintPuppetPicture() {
         puppetInvalidatePose();
+        // P010: a pinned video PiP is drawn by the GL composite from the PiP layer's Pip
+        // snapshot; the PiP write path refreshes both (the hand bend's own refresh).
+        if (puppetItem != null && puppetItem.isVideoFrame()) {
+            refreshPipAfterHandleWrite();
+            if (puppetOverlay != null) puppetOverlay.refresh();
+            return;
+        }
+        // An undo pressed after the pins came down may belong to either kind: refresh both.
+        if (puppetItem == null) refreshPipAfterHandleWrite();
         refreshAfterMarqueeBatchDelete();
         syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
         if (puppetOverlay != null) puppetOverlay.refresh();
@@ -39069,11 +39188,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * <p>Below two pins there is nothing to solve, so the mesh is cleared rather than left stale:
      * a picture bent by a rig that no longer exists is worse than a straight one.
      */
-    private void rebuildPuppetMesh(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem it) {
+    private void rebuildPuppetMesh(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject it) {
         rebuildPuppetMesh(it, -1);
     }
 
-    private void rebuildPuppetMesh(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem it,
+    private void rebuildPuppetMesh(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject it,
                                    int removedPin) {
         if (it == null) return;
         com.fadcam.ui.faditor.puppet.PuppetRig rig = it.getPuppet();
@@ -39088,22 +39207,29 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return;
         }
 
-        android.graphics.Bitmap bmp =
-                overlayLayer != null ? overlayLayer.decodedImageFor(it) : null;
-        if (bmp == null && overlayLayerBelow != null) {
-            bmp = overlayLayerBelow.decodedImageFor(it);
-        }
-        if (bmp == null) {
-            FLog.w(TAG, "Puppet: no decoded bitmap yet — mesh not built");
-            return;      // the next change will catch it
-        }
-
         com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec old =
                 (it.getMesh() != null && it.getMesh().topology()
                         instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology)
                         ? it.getMesh() : null;
-        com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec fresh =
-                com.fadcam.ui.faditor.puppet.PuppetMeshBuilder.rebuild(bmp, rig, old, removedPin);
+        // P010: a VIDEO frame is opaque edge to edge, so its mesh is the frame's rectangle; no
+        // decoded picture is needed and there are no islands to warn about. Same solver after.
+        android.graphics.Bitmap bmp = null;
+        com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec fresh;
+        if (it.isVideoFrame()) {
+            fresh = com.fadcam.ui.faditor.puppet.PuppetMeshBuilder.rebuildFrame(rig, old, removedPin);
+        } else {
+            com.fadcam.ui.faditor.model.TextOverlayItem pic =
+                    com.fadcam.ui.faditor.puppet.PuppetSubjects.pictureOf(it);
+            bmp = overlayLayer != null && pic != null ? overlayLayer.decodedImageFor(pic) : null;
+            if (bmp == null && overlayLayerBelow != null && pic != null) {
+                bmp = overlayLayerBelow.decodedImageFor(pic);
+            }
+            if (bmp == null) {
+                FLog.w(TAG, "Puppet: no decoded bitmap yet — mesh not built");
+                return;      // the next change will catch it
+            }
+            fresh = com.fadcam.ui.faditor.puppet.PuppetMeshBuilder.rebuild(bmp, rig, old, removedPin);
+        }
         if (fresh == null) {
             // NOT SILENT. A null here means the artwork could not be turned into anything the
             // renderer will draw, and the user's only clue would otherwise be a picture that
@@ -39121,7 +39247,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // triangles around ONE limb and nothing around the rest, so pins on the others move a
         // dot and no pixels. JoyRaptor hit exactly this — ten pins, each limb on its own island.
         // Silence was the worst possible answer, so say it out loud once per rebuild.
-        int islands = com.fadcam.ui.faditor.puppet.PuppetMeshBuilder.countIslands(
+        int islands = bmp == null ? 1 : com.fadcam.ui.faditor.puppet.PuppetMeshBuilder.countIslands(
                 bmp, rig.edgeThreshold);
         if (islands > 1 && islands != puppetLastIslandWarning) {
             puppetLastIslandWarning = islands;
@@ -39162,7 +39288,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     @Nullable private com.fadcam.ui.faditor.puppet.PuppetOverlayView puppetOverlay;
     /** The overlay the pins are currently drawn over, so the view can be handed the right rect. */
-    @Nullable private com.fadcam.ui.faditor.model.TextOverlayItem puppetItem;
+    @Nullable private com.fadcam.ui.faditor.puppet.PuppetSubject puppetItem;
 
     /**
      * Put the pins up while the PUPPET tab is showing, and take them down otherwise.
@@ -39172,7 +39298,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * things underneath become ungrabbable. So while the pins are up the ordinary handle surfaces
      * are hidden, and they come straight back when the tab changes or the drawer closes.
      */
-    private void syncPuppetOverlay(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem o) {
+    private void syncPuppetOverlay(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject o) {
         // TWO WAYS IN, and they are not the same gesture. The drawer's Puppet tab puts the pins
         // up because you went looking for them; the corner badge puts them up because you want
         // to pose, right now, with nothing covering the picture. Either is enough.
@@ -39186,6 +39312,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // still have them away tomorrow, because that is the state you work in most of the time.
         com.fadcam.ui.faditor.puppet.PuppetRig awayRig = (o == null) ? null : o.getPuppet();
         boolean away = awayRig != null && awayRig.locked;
+        // P010: a keyed or matted video draws without its mesh on both sides, so no pins go up
+        // over it (its Puppet tab says why instead).
+        Clip pinClip = com.fadcam.ui.faditor.puppet.PuppetSubjects.clipOf(o);
+        if (pinClip != null && !com.fadcam.ui.faditor.compositor.PipBend.canBend(pinClip)) away = true;
         boolean want = o != null && !away && (viaDrawer || puppetPinsForced);
         if (!want) {
             if (puppetOverlay != null) puppetOverlay.setVisibility(View.GONE);
@@ -39344,7 +39474,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }
 
                 @Override public void putPinsAway() {
-                    com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
+                    com.fadcam.ui.faditor.puppet.PuppetSubject it = puppetItem;
                     if (it == null || it.getPuppet() == null) return;
                     it.getPuppet().locked = true;
                     puppetPinsForced = false;
@@ -39393,6 +39523,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 @Override public boolean reachPreview() { return puppetReachPreview; }
 
                 @Override public float itemRotationDeg() {
+                    Clip pinnedClip = com.fadcam.ui.faditor.puppet.PuppetSubjects.clipOf(puppetItem);
+                    if (pinnedClip != null) return pinnedPipRotationDeg(pinnedClip);
                     View v = puppetItemView(puppetItem);
                     return v == null ? 0f : v.getRotation();
                 }
@@ -39476,9 +39608,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * rotate gesture (JoyRaptor: "sloppy, and I'd like to kill it properly") because those bounds
      * grow and shrink as the angle sweeps.
      */
-    private boolean readPuppetItemRect(@Nullable com.fadcam.ui.faditor.model.TextOverlayItem o,
+    private boolean readPuppetItemRect(@Nullable com.fadcam.ui.faditor.puppet.PuppetSubject o,
                                        @NonNull android.graphics.RectF out) {
         if (puppetOverlay == null) return false;
+        Clip pinnedClip = com.fadcam.ui.faditor.puppet.PuppetSubjects.clipOf(o);
+        if (pinnedClip != null) return readPinnedPipRect(pinnedClip, out);
         View found = puppetItemView(o);
         if (found == null || found.getWidth() <= 0 || found.getHeight() <= 0) return false;
 
@@ -39501,6 +39635,31 @@ public class FaditorEditorActivity extends AppCompatActivity {
         float h = found.getHeight() * Math.abs(found.getScaleY());
         out.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
         return out.width() > 1f && out.height() > 1f;
+    }
+
+    /**
+     * P010 stage 2: a pinned video PiP's box, UPRIGHT, in the pin surface's pixels. The PiP is
+     * drawn in GL, so there is no view to measure: the box is the one the PiP layer itself drew
+     * ({@code drawnRectFor}, the selection box's source too), moved from the layer's pixels into
+     * the pin surface's. Rotation is applied by the pin surface ({@link #pinnedPipRotationDeg}).
+     */
+    private boolean readPinnedPipRect(@NonNull Clip clip, @NonNull android.graphics.RectF out) {
+        if (overlayVideoLayer == null || puppetOverlay == null) return false;
+        android.graphics.RectF drawn = overlayVideoLayer.drawnRectFor(clip);
+        if (drawn == null) return false;
+        int[] lw = new int[2], ow = new int[2];
+        overlayVideoLayer.getLocationInWindow(lw);
+        puppetOverlay.getLocationInWindow(ow);
+        out.set(drawn);
+        out.offset(lw[0] - ow[0], lw[1] - ow[1]);
+        return out.width() > 1f && out.height() > 1f;
+    }
+
+    /** The pinned PiP's rotation now, clockwise degrees: the PiP layer's own reading of it. */
+    private float pinnedPipRotationDeg(@NonNull Clip clip) {
+        com.fadcam.ui.faditor.keyframe.KeyframeSet kf = clip.getOverlayTransform();
+        return kf == null ? 0f : kf.valueAt(com.fadcam.ui.faditor.keyframe.KeyframeSet.ROTATION,
+                overlayClockMs(lastPlayheadAbsoluteMs), 0f);
     }
 
     // ── SPEC_20260915_PUPPET_UI: the Puppet tab's UI state ───────────────────────────────
@@ -39666,7 +39825,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // pin-restore (drawer audit 2026-09-24, I4).
                 getString(R.string.drawer_tab_puppet), R.drawable.ic_person_24,
                 ctx -> com.fadcam.ui.faditor.tools.PuppetDrawerTabs.build(
-                        ctx, puppetHostFor(o, applyComp)))
+                        ctx, puppetHostFor(com.fadcam.ui.faditor.puppet.PuppetSubjects.of(o),
+                                applyComp)))
                 // Landscape: open on the pin-placing rows so the drawer doesn't cover the picture.
                 .peek(com.fadcam.ui.faditor.tools.PuppetDrawerPeek.rows(
                         getResources().getConfiguration().orientation
@@ -39729,7 +39889,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     getResources().getConfiguration().screenWidthDp)) {
                 replaceObjectDrawer();
             }
-            syncPuppetOverlay(o);
+            syncPuppetOverlay(com.fadcam.ui.faditor.puppet.PuppetSubjects.of(o));
         }));
         // A fresh item starts with no working rig: the scratch below belongs to whichever
         // overlay is open, and carrying one across items would put another picture's pins on

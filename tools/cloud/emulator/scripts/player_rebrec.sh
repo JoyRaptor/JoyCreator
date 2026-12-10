@@ -163,6 +163,9 @@ adb shell ls "$REC/$NAME" >/dev/null 2>&1 && say "PASS cancelling keeps the vide
 # Back keeps the place; reopening offers Start over.
 case "$(front)" in *ChatAssistantActivity*) key 4; settle 2 ;; esac
 settle 4
+# Leave it well past the start (the slides above can end near 0 s; Start over shows from 3 s on): paused, skip +10 s.
+dump player_place >/dev/null 2>&1
+if has player_place "=Play"; then tap_text "Forward 10 seconds" >/dev/null 2>&1; settle 2; fi
 key 4; settle 3
 case "$(front)" in *ui.player.PlayerActivity*) say "FAIL Back did not close the player" ;; *) say "PASS Back closes the player" ;; esac
 adb logcat -d -s PlayerActivity:* PlayerHolder:I 2>/dev/null | grep -v "Seeked to" | tail -25 | sed "s/^/before reopening: /"

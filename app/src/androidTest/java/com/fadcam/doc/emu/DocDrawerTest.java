@@ -72,6 +72,26 @@ public class DocDrawerTest {
         return n;
     }
 
+    /** Where two windows differ: the document rows touched (and the strip seams near them) and a few pixels' colours. */
+    private static String where(Bitmap a, Bitmap b, int scroll) {
+        int[] x = new int[W], y = new int[W];
+        StringBuilder rows = new StringBuilder();
+        int shown = 0;
+        for (int r = 0; r < VIEW; r++) {
+            a.getPixels(x, 0, W, 0, r, W, 1);
+            b.getPixels(y, 0, W, 0, r, W, 1);
+            int n = 0, first = -1, last = -1;
+            for (int i = 0; i < W; i++) if (x[i] != y[i]) { n++; if (first < 0) first = i; last = i; }
+            if (n == 0) continue;
+            int docY = r + scroll;
+            rows.append(" y=").append(docY).append("(seam+").append(docY % DocDrawer.DEFAULT_STRIP_PX).append(") n=").append(n)
+                    .append(" x=").append(first).append("..").append(last);
+            if (shown++ < 3) rows.append(String.format(" [%08x vs %08x]", x[first], y[first]));
+            if (rows.length() > 1500) { rows.append(" ..."); break; }
+        }
+        return rows.toString();
+    }
+
     private static void save(Bitmap b, String name) {
         try {
             Context c = InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -104,8 +124,10 @@ public class DocDrawerTest {
             d.setDocument(lp);
             for (int y : new int[]{0, 700, 2048}) {
                 Bitmap s = strips(d, y);
-                int n = differ(s, direct(lp, y));
-                Log.i(TAG, "DOC " + look.id + " strips vs direct at " + y + ": " + n + " pixels differ");
+                Bitmap dir = direct(lp, y);
+                int n = differ(s, dir);
+                Log.i(TAG, "DOC " + look.id + " strips vs direct at " + y + ": " + n + " pixels differ" + where(s, dir, y));
+                if (n > 0) { save(s, "doc_" + look.id + "_" + y + "_strips.png"); save(dir, "doc_" + look.id + "_" + y + "_direct.png"); }
                 if (y == 700) save(s, "doc_" + look.id + "_700.png");
                 assertEquals(look.id + ": strip window equals a direct paint at scroll " + y, 0, n);
             }

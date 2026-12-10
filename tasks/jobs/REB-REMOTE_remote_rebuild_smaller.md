@@ -94,3 +94,37 @@ JVM tests (card asks for login throttling and stream start/stop).
 2. Keep camera switch, or only watch/start-stop/torch? (I say keep, it is one route.)
 3. Drop alarms, zoom, exposure and mirror from the web page? (I say yes; any wanted later is a new row.)
 4. Web `avatar/` folder: the Avatar lead should confirm the page does not use it before it goes.
+## Owner's picks (12-10)
+Remote picks: mixed · A1 B1 C2 D2 E1 F2 G2 H2 I1 J2 K1
+
+What that builds (owner's words condensed; the build follows this list, not the older keep/cut table where they differ):
+- **Browser page (J2: picture fills the page, controls on a frosted strip).** A1 pairing code only; the code stays the same
+  until "New code" is pressed and the browser remembers it; the lock-out stays. Record button = the new Capture's shared
+  `RecordButton` (Joybot punched out of a circle; recording: happy, colours inverted, red pulsing glow); C2 pause/resume are
+  part of it (a tap while recording opens Pause and Stop). D2 zoom by pinch or drag on the video. B1 camera picker = a row of
+  small camera icons, one per lens, greyed except the active one, each marked front / wide / telephoto / ultra-wide where known.
+  F2 alarm stays but lives with Joybot. E1 focus, exposure, mirror cut. G2 quality picker (Auto default, Low / High) in
+  Joybot's panel, live view only. H2 status is read-only information (small mono text or thin band, no button shapes);
+  full details (uptime, data sent, watchers, network) in Joybot's panel. Joybot's icon in the top corner right of the
+  address and port; his panel holds quality, alarm, full status, camera setup as straight buttons plus the chat line
+  ("Can I help you with any of this?"); he warns when storage fills fast or the battery trend looks bad. Background
+  behind a picture that does not fill the screen: the trademark canvas wallpaper, not black.
+- **Phone Remote screen (K1 one card; I1 debug panels cut).** The power ring turns Remote on, then becomes the readout:
+  battery, storage and memory as arcs of that one ring. The same camera-icons row. Fleet view (extra phones popping up
+  beside the ring) is NEW work: POINTS row REM-fleet, linked to FLD-e. Not built.
+- **Floating helper overlay** (fadrec `FloatingControlsService` and its bubble): camera icons for its webcam bubble and the
+  same record button: POINTS row REM-overlay.
+- Honour: strings in `res/values` (browser page text in one place), hover label on every control, ON = solid cyan with
+  cut-out icon, tick box for on/off, greys fade and colour guides, drawers never opaque, phone-first.
+- FR1-r (the owner's four questions) is answered and off POINTS.
+### Two more owner asks (12-10, via the coordinator) - they override "A1 code only / password cut"
+- **Password stays available** (POINTS REM-pass): the pairing code is the default sign-in; a small "Use password instead" link on the sign-in page; setting or changing the password lives in Joybot's panel. The lock-out applies to BOTH code and password tries. Password stored as a salted hash, constant-time compare, never logged.
+- **Trusted home network** (POINTS REM-trust): opt-in "Trust this Wi-Fi" in Joybot's panel, OFF by default, says in plain words that anyone on that Wi-Fi can then watch. Tied to the network name (SSID) and, when readable without a prompt, the gateway; turns itself off on any other network. The decision is made on the phone (opt-in AND network matches AND the request comes from the local network), never from a header the browser sends. Unknown network = not trusted, code required. Caveat: Android 8+ only gives the SSID with the location permission; without it the network is "unknown" and the feature stays off.
+- Lens icons come from free1-screens' `LensRow` (distinct shapes: wide, telephoto, front as a phone with a person, fallback); the browser page draws its own matching icons.
+## Progress 12-10 (REB-REMOTE worker, branch claude/reb-remote-20261210)
+- [x] Browser page rebuilt: `assets/web/index.html`, `css/remote.css`, `js/strings.js` (every word, one place), `js/trend.js`, `js/remote.js`; old 276 KB page, its 8 scripts, avatar folder, spare fonts and the server-room picture removed. `HlsService.js` + `config.js` kept. Needs hls.js from a CDN as before (a Wi-Fi with no internet shows no picture: owed, bundle it).
+- [x] Server: pairing code stays until New code and the session lasts 30 days (cookie Max-Age); password = salted PBKDF2 (`RemotePassword`), one lock-out for code and password (`RemoteLogin`), Trust this Wi-Fi decision on the phone (`RemoteTrust`, `RemoteTrustStore`), `/camera/list` (`RemoteLens`, `RemoteLensReader`), `/trust/set`. Old unsalted password hashes no longer match: set the password again.
+- [x] Proof so far: JVM `remotelogin` 43/43 with 12 planted faults each caught (`tools/jvm-harness/run-remotelogin.sh`); `tools/check_remote_page.py` (words in one place, hover label on every control, 4 faults caught); `tools/remote-page-tests/run-trend.sh` 11/11 with 5 faults caught. Screens on a PC against a stand-in server (`tools/remote-page-tests/mock_server.py`): `tasks/screens/remote/` (before_ and after_).
+- [ ] Not proven: the real stream and controls against the phone; Android build (cloud run owed); lens switching beyond front/back (the recorder only knows front and back, so ultra-wide/telephoto icons show but are not tappable, said in their hover text); "recordings untouched" by the quality picker (setStreamQuality was not audited); Trust this Wi-Fi on a real network (the Wi-Fi name needs the location permission); the owner's look.
+- [ ] Assumed: "trademark canvas wallpaper" = the studio backdrop picture (`studio_backdrop_graffiti.jpg`). Owner to confirm.
+- [ ] Phone Remote screen (K1, I1) and the floating overlay wait for free1-screens' `RecordButton` and `LensRow` to land on joy-creator (they are on `claude/capture-rebuild`, last seen 5ca1fa707, not cloud-built). Fleet view: REM-fleet, not built.

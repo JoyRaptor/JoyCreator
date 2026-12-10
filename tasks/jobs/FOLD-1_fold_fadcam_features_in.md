@@ -107,3 +107,24 @@ on sound on the camera screen ([result](../cloud-jobs/results/capture-detect-202
 - [x] Library: **Pin to Story Board** on an item's sheet (`ui/library/LibraryStoryPin`; files of material and work kinds, not supplies or pack items); the newest board gets the pin (one called "Story Board" is made on the first pin); the row says **Unpin from <board>** once the file is on it; a small pin at the card's lower left and "On a Story Board" in its description. Each Library load relinks the boards, so renames anywhere keep pins.
 - Proof: cloud tests run 48511039024 (studio 333 pass); emulator run 48511601194 `library_storyboard`, 10/10 (pin, board file, fingerprint, card pin, Unpin row, rename outside the app kept, unpin leaves the file). Not on a phone.
 - Left for free1-screens after the picks: the board screen (layout, story strip, drag order), choosing among several boards when pinning, tags and notes UI, Send to Studio, the Detect door (`pinSnapshot` is ready).
+- 12-10 later: **Note 9 (queue 242-door-storyboard-r3, agent):** the Library pin works on a real phone: found the test picture through the debug Library door, Pin to Story Board wrote a board file with a fingerprint, the card shows the pin, the sheet then says Unpin and unpinning removes it; test picture and the new board removed after. (240 and 241 were script faults: screen dumps fail while Joybot animates, then the real folder took ~21 s to read.)
+
+## Story Board: owner picks locked 12-10
+His line from the options page ([FLD-storyboard-options.html](../../.claude/artifacts/FLD-storyboard-options.html)): `Story Board picks: L1 · A3 B2 C2 D2 E2 F2 G2 H3 I3 J2` (the lead's whole look L1).
+
+| Row | Pick | Meaning |
+|---|---|---|
+| A3 | Anything in the Library | Recordings, clips, photos, pictures, drawings, sounds, Detect's snapshots, and note cards. |
+| B2 | Pin from the Library | "Pin to Story Board" on any Library sheet (and Detect's moments); a pin on pinned cards. **Built** (30b168b05, Note 9 queue 242). |
+| C2 | Board + story strip | Cards above; a strip of small pictures in story order along the bottom. |
+| D2 | Numbered, drag to reorder | Each card shows its place; hold and drag; one undo per move. |
+| E2 | Your own tags | Typed tags (the Library's project tags); Detect's labels become tags. |
+| F2 | Note cards | A note is a card in the order; in Studio it becomes a timeline mark with its words. |
+| G2 | Send the board | One button: a new Studio project in story order, notes and Detect moments as marks; the board stays. |
+| H3, **inverted by the owner** | **Pinboard look is the DEFAULT** | Tape, binder clip, torn paper by default; house cards are the alternative, kept in Joybot's settings. His reason: "the pin board actually puts people in a different frame of mind where they don't feel like they're looking at files. I think it might get the creative juices going more." Keep it tidy and legible: numbers, tags and pins readable on the paper colour. |
+| I3 | Detect and the Library | Both doors open the same boards; Joybot and search find it too. |
+| J2 | A board per story | Named boards, switched from the title; Detect's snapshots have a board of their own. |
+
+**Top bar (owner 12-10):** the ⋮ goes. **Joybot** sits rightmost: a tap opens his chat starting with the old ⋮ actions as plain buttons, plus an offer to help explain anything (the JoyBrush model). To his left **Send to Studio**, with the existing Send to Studio icon (Studio with an arrow): send to Studio, or export from there. Left of that, **Search**.
+
+Build: front door + files lane, after DOC-1c (POINTS FLD-d 6, FLD-d1 3, FLD-d2 3). The player's pin-by-link (`StoryBoardPins`) stays as free1-screens uses it.

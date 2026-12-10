@@ -184,7 +184,7 @@ object InkReplay {
             return Replayed(out, replayed.strokeHardness, replayed.strokeOpacity, replayed.strokeGrain)
         }
         val dabber = BrushDabber(preset, record.seed, StrokeColors(record.colorArgb, record.secondaryColorArgb ?: -1), sampledTips, dualMask)
-        val placer = DabPlacer(spacing = dabber.spacing, look = dabber::look)
+        val placer = dabber.placer()
         val smoother = cc.joycreator.joybrush.core.input.StrokeStabilizer(record.stabilizer, record.smoothing, record.screenPerDoc)
         val scatter = SplitMix(record.seed xor Scatter.SALT)
         val scale = widthScaleOf(record.widthScale)
@@ -262,7 +262,7 @@ object InkReplay {
         for (s in record.samples) out.addAll(smoother.add(preset.response.apply(s)))
         out.addAll(smoother.finish())
         if (out.isEmpty()) return emptyList()
-        return DabPlacer(spacing = dabber.spacing, look = dabber::look).add(out)
+        return dabber.placer().add(out)
     }
 
     /**

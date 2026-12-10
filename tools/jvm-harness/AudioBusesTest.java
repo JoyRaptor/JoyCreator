@@ -426,7 +426,7 @@ public class AudioBusesTest {
         String mpe = read(SRC + "compositor/MasterPlaybackEngine.java");
         check(mpe.contains("AudioFxChainFactory.previewSinkChain("), "preview spine sink: voice, then cards");
         String acr = read(SRC + "compositor/AudioCardRenderersFactory.java");
-        check(acr.contains("previewSinkChain(voice, cards)") && acr.contains("isVoiceFxEnabled()"),
+        check(acr.contains("previewSinkChain(voice, cards") && acr.contains("isVoiceFxEnabled()"),   // AUD-1b: then the pan step
                 "preview PiP sink: the clip's voice clean-up, then cards");
 
         // ── 6. Wiring: preview hears group volume/mute; export pre-mixes; registered ─────

@@ -50,23 +50,10 @@ public final class PuppetMeshBuilder {
     private static final int SCAN_MAX = 256;
 
     /** Below two pins there is nothing to solve: MLS needs two points to have a direction. */
-    public static final int MIN_PINS = 2;
+    public static final int MIN_PINS = PuppetRingMesh.MIN_PINS;
 
     /** How hard the outline is simplified, in unit space. */
-    private static final float SIMPLIFY_EPS = 0.004f;
-
-    /**
-     * Interior seeding density, mapped from the rig's Mesh detail slider.
-     *
-     * <p><b>This is points ALONG ONE AXIS, not a total.</b> {@code PuppetTriangulator} documents
-     * the parameter that way and calls 4-8 "a sensible range". The first version of this file
-     * read it as a total and passed 12..160, so the top of the Mesh detail slider asked for a
-     * 160x160 grid — tens of thousands of candidate points. The resulting mesh sailed past
-     * {@link com.fadcam.ui.faditor.compositor.MeshStampGl#MAX_VERTS}, the stamp refused it in
-     * silence, and the picture simply never bent. That was the whole of "nothing happens".
-     */
-    private static final int INTERIOR_MIN = 3;
-    private static final int INTERIOR_MAX = 10;
+    private static final float SIMPLIFY_EPS = PuppetRingMesh.SIMPLIFY_EPS;
 
     /**
      * Vertex ceiling this builder will hand the renderer.
@@ -80,12 +67,18 @@ public final class PuppetMeshBuilder {
             com.fadcam.ui.faditor.compositor.MeshStampGl.MAX_VERTS,
             com.fadcam.ui.faditor.compositor.MeshStampGl.MAX_INDICES / 6);
 
+    /** Index ceiling, the renderer's own. */
+    private static final int INDEX_BUDGET = com.fadcam.ui.faditor.compositor.MeshStampGl.MAX_INDICES;
+
     /**
      * Build a fresh spec for this rig, or null when the picture cannot carry one.
      *
      * <p>Null is a normal answer, not a failure: fewer than {@link #MIN_PINS} pins, or artwork
      * with no opaque region to trace (a fully transparent PNG, or a threshold set so high that
      * nothing survives it). The caller leaves the item unwarped, which is exactly right.
+     *
+     * <p>The outline is traced here; the triangles, the weights and the budget loop are
+     * {@link PuppetRingMesh#build}, the video frame's path too.
      */
     @Nullable
     public static MeshWarpSpec build(@Nullable Bitmap bmp, @Nullable PuppetRig rig) {
@@ -94,89 +87,28 @@ public final class PuppetMeshBuilder {
 
         float[][] rings = outlines(bmp, rig.edgeThreshold, rig.edgeExpansion, SIMPLIFY_EPS);
         if (rings == null || rings.length == 0) return null;
-
-        int interior = INTERIOR_MIN
-                + Math.round(clamp01(rig.meshDetail) * (INTERIOR_MAX - INTERIOR_MIN));
-
-        // EVERY AUTHORED KNOB, not just the positions. Softness, each pin's stiff patch and
-        // each pin's mute all shape the weight table rather than the triangles, so they belong
-        // here at build time — a slider that only reaches the model is a dead knob, which is
-        // precisely what the engine lane found five of.
-        int n = rig.pinCount();
-        float[] pins = new float[n * 2];
-        float[] stiffArea = new float[n];
-        float[] stiffStrength = new float[n];
-        // 1 is automatic — the density-adaptive falloff, untouched. PuppetPin.weight stores -1
-        // for "auto", which is the value the model has always used and nothing has ever read.
-        float[] weightScale = new float[n];
-        boolean[] muted = new boolean[n];
-        for (int i = 0; i < n; i++) {
-            PuppetPin p = rig.pin(i);
-            pins[i * 2] = clamp01(p.restX);
-            pins[i * 2 + 1] = clamp01(p.restY);
-            // Only a Stiff pin has a stiff patch. Sending a Free pin's defaults would starch
-            // the whole character, which is the opposite of what Free means.
-            boolean stiff = p.type == PuppetPin.Type.STIFF;
-            stiffArea[i] = stiff ? clamp01(p.stiffArea) : 0f;
-            stiffStrength[i] = stiff ? clamp01(p.stiffStrength) : 0f;
-            muted[i] = p.muted;
-            weightScale[i] = p.weightIsAuto() ? 1f : Math.max(0f, p.weight);
-        }
-
-        // BUILD SOMETHING THE RENDERER WILL ACTUALLY DRAW. A mesh over budget is not an error
-        // anywhere — it is accepted by the topology, stored on the item, and then quietly
-        // dropped at draw time. So the check belongs HERE, where there is still something to do
-        // about it: step the density down and try again rather than hand over a mesh that will
-        // be ignored. Three attempts is plenty; the first almost always fits.
-        // BUILD SOMETHING THE RENDERER WILL ACTUALLY DRAW. A mesh over budget is not an error
-        // anywhere -- the topology accepts it, the item stores it, and MeshStampGl then drops it
-        // at draw time. So the whole check belongs here, where there is still something to do
-        // about it. Two dials, in the order that matters: thin the OUTLINES first, because with
-        // several islands they are most of the count, then the interior density.
-        float eps = SIMPLIFY_EPS;
-        try {
-            for (int attempt = 0; attempt < 7; attempt++) {
-                PuppetTopology topo = new PuppetTopology(
-                        rings, interior, pins, rig.softness, stiffArea, stiffStrength, muted,
-                        weightScale);
-                if (topo.handleCount() != rig.pinCount() || topo.vertexCount() < 3) return null;
-                if (topo.vertexCount() <= VERT_BUDGET
-                        && topo.indexCount() <= com.fadcam.ui.faditor.compositor
-                                .MeshStampGl.MAX_INDICES) {
-                    return withDepth(new MeshWarpSpec(topo), rig);
-                }
-                // Coarsen and go again. Interior first while there is any left -- it costs the
-                // least -- then the outlines, which is where the vertices actually are.
-                if (interior > 2) {
-                    interior = Math.max(2, interior / 2);
-                } else {
-                    eps *= 2f;
-                    float[][] coarser = outlines(bmp, rig.edgeThreshold, rig.edgeExpansion, eps);
-                    if (coarser == null || coarser.length == 0) break;
-                    rings = coarser;
-                }
-            }
-            return null;    // a picture this busy stays straight rather than silently broken
-        } catch (Exception e) {
-            // A picture that cannot be triangulated costs the RIG, never the overlay. The pins
-            // stay, the drawer stays, and the user sees an un-bent picture rather than a crash.
-            return null;
-        }
+        return PuppetRingMesh.build(rings, rig, VERT_BUDGET, INDEX_BUDGET,
+                eps -> outlines(bmp, rig.edgeThreshold, rig.edgeExpansion, eps));
     }
 
     /**
-     * Copy each pin's DEPTH onto the spec, mapping the drawer's 0..1 onto the engine's -1..+1.
+     * P010 stage 2: a puppet for a VIDEO frame. A frame is opaque edge to edge, so there is no
+     * alpha to trace: the outline is the frame's own rectangle ({@link PuppetRingMesh#frameRing}).
+     * Everything after the outline is the picture path's own, so a pinned video and a pinned
+     * picture are one solver and one stamp.
      *
-     * <p>One place where a slider becomes a z, so the mapping is argued about here rather than
-     * rediscovered in three files. 0.5 is flat, which is what every rig made before depth existed
-     * carries — so nothing already drawn moves.
+     * @return the spec, or null below {@link #MIN_PINS} pins
      */
-    @NonNull
-    private static MeshWarpSpec withDepth(@NonNull MeshWarpSpec spec, @NonNull PuppetRig rig) {
-        for (int i = 0; i < rig.pinCount(); i++) {
-            spec.setHandleZ(i, (clamp01(rig.pin(i).depth) - 0.5f) * 2f);
-        }
-        return spec;
+    @Nullable
+    public static MeshWarpSpec buildFrame(@Nullable PuppetRig rig) {
+        return PuppetRingMesh.buildFrame(rig, VERT_BUDGET, INDEX_BUDGET);
+    }
+
+    /** {@link #rebuild} for a video frame: the pose and its keys carried across by pin index. */
+    @Nullable
+    public static MeshWarpSpec rebuildFrame(@Nullable PuppetRig rig, @Nullable MeshWarpSpec old,
+                                            int removedPin) {
+        return PuppetRingMesh.rebuildFrame(rig, old, removedPin, VERT_BUDGET, INDEX_BUDGET);
     }
 
     /**
@@ -203,56 +135,11 @@ public final class PuppetMeshBuilder {
                                        @Nullable MeshWarpSpec old, int removedPin) {
         MeshWarpSpec fresh = build(bmp, rig);
         if (fresh == null || rig == null) return fresh;
-        if (old != null) carryPose(old, fresh, rig.pinCount(), removedPin);
+        if (old != null) PuppetRingMesh.carryPose(old, fresh, rig.pinCount(), removedPin);
         rig.meshSignature = signatureOf(rig);
         return fresh;
     }
 
-    /**
-     * Move the old pose onto the new topology — the STATIC handles and every KEYFRAME.
-     *
-     * <p>The old code copied the handle array and stopped there, which lost a whole animation the
-     * moment a pin was added to a rig that had one. {@code MeshWarpSpec.retopologize} rewrites
-     * every pose in the track through one remapper, which is what that method exists for.
-     */
-    private static void carryPose(@NonNull MeshWarpSpec old, @NonNull MeshWarpSpec fresh,
-                                  int newPinCount, int removedPin) {
-        int oldPins = old.topology() == null ? 0 : old.topology().handleCount();
-        int[] newToOld = new int[Math.max(0, newPinCount)];
-        for (int i = 0; i < newToOld.length; i++) {
-            if (removedPin >= 0 && i >= removedPin) newToOld[i] = i + 1;   // everything shifted
-            else newToOld[i] = i;
-            if (newToOld[i] >= oldPins) newToOld[i] = -1;                  // a brand new pin
-        }
-        try {
-            MeshPoseTrack.Remapper remap = PuppetPoseRemap.byPinIndex(newToOld, 2);
-            // Static handles first, then the track, both through the SAME map so a bent rig and
-            // an animated one survive a pin change identically.
-            float[] before = old.handles();
-            float[] after = fresh.handles();
-            if (before != null && after != null) {
-                float[] moved = remap.remap(before);
-                if (moved != null && moved.length == after.length) {
-                    System.arraycopy(moved, 0, after, 0, after.length);
-                }
-            }
-            MeshPoseTrack track = old.track();
-            if (track != null && !track.isEmpty()) {
-                fresh.setTrack(track);
-                fresh.retopologize(fresh.topology(), remap);
-            }
-        } catch (Exception ignored) {
-            // A pose that cannot be carried costs the POSE, never the rig.
-        }
-    }
-
-    /**
-     * Everything about a rig that changes what the mesh looks like.
-     *
-     * <p>Pin count alone is not enough, and that is the whole point: softness, a stiff patch and
-     * a mute all change the WEIGHT TABLE without changing a single triangle, so a rig compared by
-     * count goes on bending the old way while the slider insists otherwise.
-     */
     /**
      * Push every pin's depth onto the spec WITHOUT rebuilding anything.
      *
@@ -274,32 +161,10 @@ public final class PuppetMeshBuilder {
         }
     }
 
+    /** Everything about a rig that changes what the mesh looks like: {@link PuppetRingMesh#signatureOf}. */
     public static long signatureOf(@Nullable PuppetRig rig) {
-        if (rig == null) return 0L;
-        long h = 1469598103934665603L;
-        h = mix(h, rig.pinCount());
-        h = mix(h, Math.round(rig.softness * 1000f));
-        h = mix(h, Math.round(rig.meshDetail * 1000f));
-        h = mix(h, Math.round(rig.edgeThreshold * 1000f));
-        h = mix(h, Math.round(rig.edgeExpansion * 1000f));
-        for (int i = 0; i < rig.pinCount(); i++) {
-            PuppetPin p = rig.pin(i);
-            h = mix(h, p.type.ordinal());
-            h = mix(h, p.muted ? 1 : 0);
-            // The override is part of what the mesh IS, so a change to one must invalidate the
-            // cached topology — otherwise the slider moves and nothing bends any differently.
-            h = mix(h, Math.round((p.weightIsAuto() ? 1f : p.weight) * 1000f));
-            h = mix(h, Math.round(p.restX * 4096f));
-            h = mix(h, Math.round(p.restY * 4096f));
-            if (p.type == PuppetPin.Type.STIFF) {
-                h = mix(h, Math.round(p.stiffArea * 1000f));
-                h = mix(h, Math.round(p.stiffStrength * 1000f));
-            }
-        }
-        return h;
+        return PuppetRingMesh.signatureOf(rig);
     }
-
-    private static long mix(long h, int v) { return (h ^ v) * 1099511628211L; }
 
     /**
      * True when the spec no longer matches the rig and must be rebuilt before it is drawn.

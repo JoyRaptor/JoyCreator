@@ -38,6 +38,8 @@ final class LibraryCardView extends LinearLayout {
     boolean sizeFirst;
     private final ImageView picture;
     private final TextView glyph, name, meta, size, shared, mark, pin;
+    /** DOC-1c: a document's words, in the grid card's picture area (null in the list: its tile is too small). */
+    private TextView page;
     private final CornerCut cut;
     private final int thumbPx;
 
@@ -70,6 +72,15 @@ final class LibraryCardView extends LinearLayout {
         FrameLayout wrap = new AspectFrame(c);
         wrap.setBackgroundColor(Studio.LANE_B);
         fillThumb(c, wrap, 22);
+        page = LibraryViews.line(c, 8.5f, Studio.INK_DIM, false, Type.REGULAR);
+        page.setSingleLine(false);
+        page.setMaxLines(9);
+        page.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        page.setLineSpacing(0, 1.1f);
+        page.setPadding(LibraryViews.dp(c, 10), LibraryViews.dp(c, 9), LibraryViews.dp(c, 14), LibraryViews.dp(c, 6));
+        page.setVisibility(GONE);
+        page.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);   // the card's description says what it is
+        wrap.addView(page, 1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         shared.setBackground(LibraryViews.fill(Studio.alpha(Studio.GROUND, 0x99), LibraryViews.dp(c, 99)));
         FrameLayout.LayoutParams sLp = new FrameLayout.LayoutParams(LibraryViews.dp(c, 20), LibraryViews.dp(c, 20));
         sLp.gravity = Gravity.TOP | Gravity.START;
@@ -185,6 +196,7 @@ final class LibraryCardView extends LinearLayout {
             size.setVisibility(s.isEmpty() ? GONE : VISIBLE);
         }
         LibraryThumbs.bind(it, picture, glyph, thumbPx);
+        LibraryDocPreview.bind(it, page, glyph);
         String what = described(c, it);
         setContentDescription(what);
         // The platform call, not TooltipCompat: below API 26 the compat helper takes over the

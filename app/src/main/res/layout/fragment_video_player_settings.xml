@@ -270,6 +270,49 @@
 
                 <View style="@style/SettingsDivider" />
 
+                <!-- Classic Capture screen (REB-CAM): the old camera home stays selectable beside the new Capture screen -->
+                <LinearLayout
+                    android:id="@+id/row_capture_classic"
+                    style="@style/SettingsGroupRow">
+                    <TextView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginEnd="16dp"
+                        android:gravity="center"
+                        android:text="videocam"
+                        android:textSize="20sp"
+                        android:textColor="@color/s_ink_dim"
+                        android:fontFamily="@font/materialicons" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/capture_ui_classic_title"
+                            android:textColor="?attr/colorHeading"
+                            android:fontFamily="@font/joy_body"
+                            android:textSize="14sp"/>
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/capture_ui_classic_sub"
+                            android:textColor="@color/s_ink_dim"
+                            android:textSize="12sp"/>
+                    </LinearLayout>
+                    <CheckBox
+                        android:id="@+id/check_capture_classic"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:importantForAccessibility="no" />
+                </LinearLayout>
+
+                <View style="@style/SettingsDivider" />
+
                 <!-- Keep Screen Awake Row -->
                 <LinearLayout
                     android:id="@+id/row_keep_screen_on"

@@ -2080,7 +2080,7 @@ public final class LayerRowRenderer {
         // §2 item preview images (video filmstrip / image thumb / sprite cells) over the
         // plain body — cache-served, viewport-culled, no decode/alloc on this draw path.
         lastArtRightPx = Float.NaN;   // this item's own art only; see the field's javadoc
-        drawItemPreviews(canvas, item, x0, x1, top, bottom, timeToX);
+        drawItemPreviews(canvas, item, x0, x1, top, bottom, timeToX, rowKind);
         // AUDIO volume-automation envelope (audio consolidation 2026-07-07): keep the blue
         // rubber-band + keyframe dots on the unified audio rows (legacy drawAudioTrack port).
         // Drawn for EVERY audio clip, not only keyframed ones. Gating this on
@@ -3070,7 +3070,7 @@ public final class LayerRowRenderer {
      */
     private void drawItemPreviews(@NonNull Canvas canvas, @NonNull TimedItem item,
                                    float x0, float x1, float top, float bottom,
-                                   @NonNull TimeToX timeToX) {
+                                   @NonNull TimeToX timeToX, @NonNull TrackKind rowKind) {
         float h = bottom - top;
         if (h < 6f * density || x1 - x0 < 3f * density) return; // too thin to be legible
         com.fadcam.ui.faditor.model.Clip clip = item.getClip();
@@ -3094,7 +3094,57 @@ public final class LayerRowRenderer {
         // SPRITE items: the pose/cell at each keyframe, drawn at that keyframe's x.
         if (item.getSprite() != null && spriteCellProvider != null) {
             drawSpriteKeyframeCells(canvas, item, x0, x1, top, bottom, timeToX);
+            return;
         }
+        // TEXT items (PRV-a, owner rule 11-20 "a tiny preview of the part"): the title's first letters in its own font and colour.
+        if (item.getTextOverlay() != null && !item.getTextOverlay().isImage()
+                && payloadKindOf(item, rowKind) == TrackKind.TEXT) {
+            drawTextSample(canvas, item.getTextOverlay(), x0, x1, top, bottom, rowKind);
+        }
+    }
+
+    private final Paint textSamplePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+    private final Paint textSampleGround = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint.FontMetrics textSampleMetrics = new Paint.FontMetrics();
+
+    /**
+     * PRV-a: a square just past the T badge showing the first one or two letters of the title, drawn in the title's own typeface
+     * and colour, so two text items on a lane are told apart by sight. It rides the left edge on scroll like an image thumbnail
+     * ({@link #drawPinnedThumb}) and the label starts after it. Nothing is allocated: the letters are drawn as a range of the text.
+     * The T badge stays (owner 09-17: a text item is a coloured bar and needs it); the sample sits beside it, not over it.
+     */
+    private void drawTextSample(@NonNull Canvas canvas, @NonNull com.fadcam.ui.faditor.model.TextOverlayItem t,
+                                float x0, float x1, float top, float bottom, @NonNull TrackKind rowKind) {
+        String text = t.getText();
+        if (text == null) return;
+        int n = text.length(), a = 0;
+        while (a < n && Character.isWhitespace(text.charAt(a))) a++;
+        if (a >= n) return;
+        int b = text.offsetByCodePoints(a, 1);
+        if (b < n && !Character.isWhitespace(text.charAt(b))) b = text.offsetByCodePoints(b, 1);   // two letters when the word has them
+        float h = bottom - top, inset = 2f * density, side = h - inset * 2f;
+        float left = x0 + (kindBadgeVisible(x0, x1, TrackKind.TEXT) ? KIND_BADGE_LABEL_INSET_DP * density : inset);
+        if (side < 10f * density || x1 - left < side + 4f * density) return;           // a sliver: the badge and colour say enough
+        float viewLeft = lastHScrollOffsetPx + HEADER_WIDTH_DP * density;
+        float sx = Math.max(left, Math.min(viewLeft, x1 - side - inset));
+        int ink = t.getColorInt() | 0xFF000000;
+        double luma = (0.299 * ((ink >> 16) & 0xFF) + 0.587 * ((ink >> 8) & 0xFF) + 0.114 * (ink & 0xFF)) / 255.0;
+        textSampleGround.setColor(luma < 0.3 ? Studio.alpha(Studio.INK, 0xD8) : Studio.alpha(Studio.GROUND, 0xD8));   // dark letters on a light square
+        canvas.save();
+        canvas.clipRect(x0, top, x1, bottom);
+        previewDst.set(sx, top + inset, sx + side, bottom - inset);
+        canvas.drawRoundRect(previewDst, 3f * density, 3f * density, textSampleGround);
+        textSamplePaint.setTypeface(t.getTypeface());
+        textSamplePaint.setColor(ink);
+        textSamplePaint.setTextSize(side * 0.62f);
+        float w = textSamplePaint.measureText(text, a, b);
+        if (w > side * 0.86f) textSamplePaint.setTextSize(side * 0.62f * (side * 0.86f / w));   // wide letters (W, M, a script face) still fit
+        w = textSamplePaint.measureText(text, a, b);
+        textSamplePaint.getFontMetrics(textSampleMetrics);
+        float base = previewDst.centerY() - (textSampleMetrics.ascent + textSampleMetrics.descent) / 2f;
+        canvas.drawText(text, a, b, previewDst.centerX() - w / 2f, base, textSamplePaint);
+        canvas.restore();
+        lastArtRightPx = sx + side;                                                       // the label starts after it
     }
 
     /**

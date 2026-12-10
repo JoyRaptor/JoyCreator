@@ -58,7 +58,10 @@ public final class TransitionRenderer {
         drawFull(canvas, a, rect, paint, 255);
         if (b == null || b.isRecycled()) return;
         if (transition.isWipe()) {
-            clipReveal(canvas, b, rect, paint, wipeRect(rect, transition.getDirection(), progress));
+            // As the export's wipe shader: the whole new frame squeezed into its band (WipeReveal, STU-5m).
+            float[] band = WipeReveal.band(rect.left, rect.top, rect.right, rect.bottom, transition.getDirection(), progress);
+            RectF reveal = new RectF(band[0], band[1], band[2], band[3]);
+            if (!reveal.isEmpty()) drawFull(canvas, b, reveal, paint, 255);
         } else if (transition.isPush()) {
             push(canvas, b, rect, paint, transition.getDirection(), progress);
         } else if (transition.type == Transition.Type.RADIAL) {
@@ -117,26 +120,6 @@ public final class TransitionRenderer {
         paint.setColorFilter(null);
         paint.setAlpha((int) (255f * p));
         canvas.drawBitmap(b, null, zr, paint);
-    }
-
-    private static void clipReveal(@NonNull Canvas canvas, @NonNull Bitmap b, @NonNull RectF rect,
-                                   @NonNull Paint paint, @NonNull RectF reveal) {
-        if (reveal.isEmpty()) return;
-        canvas.save();
-        canvas.clipRect(reveal);
-        drawFull(canvas, b, rect, paint, 255);
-        canvas.restore();
-    }
-
-    private static RectF wipeRect(@NonNull RectF rect, @NonNull String dir, float p) {
-        float w = rect.width(), h = rect.height();
-        switch (dir) {
-            case "left":  return new RectF(rect.left, rect.top, rect.left + w * p, rect.bottom);
-            case "right": return new RectF(rect.right - w * p, rect.top, rect.right, rect.bottom);
-            case "up":    return new RectF(rect.left, rect.top, rect.right, rect.top + h * p);
-            case "down":
-            default:      return new RectF(rect.left, rect.bottom - h * p, rect.right, rect.bottom);
-        }
     }
 
     private static void push(@NonNull Canvas canvas, @NonNull Bitmap b, @NonNull RectF rect,

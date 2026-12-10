@@ -31,10 +31,10 @@ public final class RoomDoorActivity extends Activity {
         Intent open = intentFor(room);
         Intent in = getIntent();
         if (open != null && in != null && ("library".equals(room) || "library-new".equals(room))
-                && (in.hasExtra("all") || in.hasExtra("q") || in.hasExtra("sheet"))) {
+                && (in.hasExtra("all") || in.hasExtra("q") || in.hasExtra("sheet") || in.hasExtra("kind"))) {
             // Phone-queue scripts can't read the screen: show every kind, fill the search, open the first match's sheet,
             // and the Library logs what it shows and where the sheet's rows are (logcat tag LibraryDoor).
-            com.fadcam.ui.library.LibraryDoor.ask(in.getBooleanExtra("all", false), in.getStringExtra("q"),
+            com.fadcam.ui.library.LibraryDoor.ask(in.getBooleanExtra("all", false), in.getStringExtra("kind"), in.getStringExtra("q"),
                     in.getBooleanExtra("sheet", false));
         }
         if (open == null) {
@@ -62,6 +62,9 @@ public final class RoomDoorActivity extends Activity {
             case "library": cls = "com.fadcam.MainActivity"; action = com.fadcam.Constants.ACTION_SHOW_RECORDS; break;
             case "joybrush": cls = "cc.joycreator.joybrush.android.JoyBrushActivity"; break;
             case "studio": cls = "com.fadcam.ui.faditor.FaditorEditorActivity"; break;
+            // "studio-new": a fresh blank project the door makes itself, named "TEST <name extra>" (default "TEST door"), so a
+            // check never has to touch anyone else's project. Opens it in Studio.
+            case "studio-new": cls = "com.fadcam.ui.faditor.FaditorEditorActivity"; break;
             case "vislab": cls = "com.fadcam.vislab.room.VisLabActivity"; break;
             case "textlab": cls = "cc.joycreator.textlab.TextLabActivity"; break;
             case "avatar": cls = "cc.joycreator.avatar.AvatarRoomActivity"; break;
@@ -80,6 +83,14 @@ public final class RoomDoorActivity extends Activity {
         if (action != null) i.setAction(action);
         if ("library-new".equals(room)) i.putExtra("open_overlay", "library");
         if ("capture".equals(room)) i.putExtra("navigate_to_tab", 0);
+        if ("studio-new".equals(room)) {
+            String nm = getIntent() != null ? getIntent().getStringExtra("name") : null;
+            com.fadcam.ui.faditor.project.ProjectStorage st = new com.fadcam.ui.faditor.project.ProjectStorage(this);
+            com.fadcam.ui.faditor.model.FaditorProject p = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder
+                    .newProject(this, st.uniqueName("TEST " + (nm == null || nm.trim().isEmpty() ? "door" : nm.trim())));
+            if (st.save(p)) i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
+            else { Log.w(TAG, "could not save the new TEST project"); return null; }
+        }
         if ("studio".equals(room)) {
             // The editor needs a project (without one it closes back to the lobby): the one changed last, if any.
             // With --ez test_only true (the tablet: TEST projects only) only a project named TEST... counts, and
@@ -90,6 +101,10 @@ public final class RoomDoorActivity extends Activity {
             for (com.fadcam.ui.faditor.project.ProjectStorage.ProjectSummary s
                     : new com.fadcam.ui.faditor.project.ProjectStorage(this).listProjects()) {
                 if (testOnly && (s.name == null || !s.name.trim().toUpperCase(java.util.Locale.ROOT).startsWith("TEST"))) continue;
+                // --es project "<text>": only a project whose name contains the text (any case), newest of those.
+                String want = getIntent() != null ? getIntent().getStringExtra("project") : null;
+                if (want != null && (s.name == null || !s.name.toLowerCase(java.util.Locale.ROOT)
+                        .contains(want.toLowerCase(java.util.Locale.ROOT)))) continue;
                 if (s.lastModified > when) { when = s.lastModified; newest = s.id; }
             }
             if (newest != null) i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, newest);

@@ -11,7 +11,7 @@ ANN=$(find "$HOME/.gradle/caches/modules-2" -name 'annotation-jvm-1.8.1.jar' 2>/
 # The cloud's app compile never resolves testImplementation jars: fetch the project's own declared versions once
 # (org.json is app/build.gradle.kts testImplementation; androidx.annotation the app's own) into a cache folder.
 JARS="${JC_HARNESS_JARS:-$HOME/.cache/jc-harness-jars}"
-fetch() { mkdir -p "$JARS"; [ -s "$JARS/$2" ] || curl -fsSL "$1/$2" -o "$JARS/$2" || { rm -f "$JARS/$2"; return 1; }; echo "$JARS/$2" | sed 's|^/c/|C:/|'; }
+fetch() { mkdir -p "$JARS"; [ -s "$JARS/$2" ] || curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors "$1/$2" -o "$JARS/$2" || { rm -f "$JARS/$2"; return 1; }; echo "$JARS/$2" | sed 's|^/c/|C:/|'; }
 [ -n "$JSON" ] || JSON=$(fetch https://repo1.maven.org/maven2/org/json/json/20240303 json-20240303.jar)
 [ -n "$ANN" ] || ANN=$(fetch https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.8.1 annotation-jvm-1.8.1.jar)
 if [ -z "$JSON" ] || [ -z "$ANN" ]; then echo "org.json or androidx.annotation jar: not in the Gradle cache and could not be fetched"; exit 1; fi

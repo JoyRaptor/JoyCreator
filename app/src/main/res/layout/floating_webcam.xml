@@ -40,6 +40,7 @@
                  tap-to-close and tap-to-open land on the same spot. -->
             <TextView
                 android:id="@+id/btnWebcamMinimize"
+                android:contentDescription="@string/webcam_hv_minimize"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:gravity="center"
@@ -55,6 +56,7 @@
 
             <TextView
                 android:id="@+id/btnWebcamLens"
+                android:contentDescription="@string/webcam_hv_lens"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:gravity="center"
@@ -66,6 +68,7 @@
 
             <TextView
                 android:id="@+id/btnWebcamSwitch"
+                android:contentDescription="@string/webcam_hv_switch"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:gravity="center"
@@ -76,6 +79,7 @@
 
             <TextView
                 android:id="@+id/btnWebcamClose"
+                android:contentDescription="@string/close"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:gravity="center"
@@ -98,6 +102,7 @@
 
             <TextView
                 android:id="@+id/btnWebcamAvatar"
+                android:contentDescription="@string/webcam_hv_avatar"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:gravity="center"
@@ -111,6 +116,7 @@
                  Shown in avatar mode only. -->
             <TextView
                 android:id="@+id/btnWebcamAvatarBg"
+                android:contentDescription="@string/webcam_hv_avatar_bg"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:layout_marginStart="6dp"
@@ -123,6 +129,7 @@
 
             <TextView
                 android:id="@+id/btnWebcamRotate"
+                android:contentDescription="@string/webcam_hv_rotate"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:layout_marginStart="6dp"
@@ -134,6 +141,7 @@
 
             <TextView
                 android:id="@+id/btnWebcamMirrorH"
+                android:contentDescription="@string/webcam_hv_mirror_h"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:layout_marginStart="6dp"
@@ -145,6 +153,7 @@
 
             <TextView
                 android:id="@+id/btnWebcamMirrorV"
+                android:contentDescription="@string/webcam_hv_mirror_v"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:layout_marginStart="6dp"

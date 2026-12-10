@@ -29,6 +29,8 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
      * the export applied it.
      */
     @NonNull private final FxChain voice = FxChain.createVoiceChain(48000, true);
+    /** AUD-1b: the bound clip's pan and channel choice, after the cards. */
+    @NonNull private final PreviewPan pan = new PreviewPan();
 
     AudioCardRenderersFactory(@NonNull Context context) {
         super(context);
@@ -47,6 +49,11 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
                 || com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed);
     }
 
+    /** AUD-1b: the clip's pan at {@code clipMs} on its own clock (called every tick, cheap). */
+    void pan(@NonNull com.fadcam.ui.faditor.model.Clip clip, long clipMs) {
+        pan.apply(clip, clipMs);
+    }
+
     @Override
     @Nullable
     protected AudioSink buildAudioSink(@NonNull Context context, boolean enableFloatOutput,
@@ -54,7 +61,7 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
         return new DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                .setAudioProcessors(AudioFxChainFactory.previewSinkChain(voice, cards))
+                .setAudioProcessors(AudioFxChainFactory.previewSinkChain(voice, cards, pan.processor()))
                 .build();
     }
 }

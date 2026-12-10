@@ -95,8 +95,9 @@ function Find-ByModel([string]$model) {
 $modelForbidden = "SM_N986U"
 function Test-Forbidden([string]$serial) {
     if (-not $serial) { return $false }
-    $line = @(& $adb devices -l | Select-String -SimpleMatch $serial | Select-Object -First 1)
-    return ($line.Count -ge 1 -and ($line[0].ToString() -match "\bmodel:$modelForbidden\b"))
+    $lines = @(& $adb devices -l | Select-String -SimpleMatch $serial)
+    $global:LASTEXITCODE = 0
+    return ($lines.Count -ge 1 -and ($lines[0].ToString() -match "\bmodel:$modelForbidden\b"))
 }
 
 # Never "the first device": with both phones on USB the first one may be the Note 20.
@@ -127,8 +128,9 @@ function Test-FocusOk {
                "com.android.permissioncontroller", "com.android.systemui", "com.android.intentresolver", "android")
     $last = "unknown"
     for ($i = 0; $i -lt 4; $i++) {
-        $f = (& $adb -s $Serial shell dumpsys window 2>$null | Select-String "mCurrentFocus" | Select-Object -First 1)
-        $line = if ($f) { $f.Line } else { "" }
+        $f = @(& $adb -s $Serial shell dumpsys window 2>$null | Select-String "mCurrentFocus")
+        $global:LASTEXITCODE = 0
+        $line = if ($f.Count -ge 1) { $f[0].Line } else { "" }
         if ($line -match '([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+') { $last = $Matches[1] }
         elseif ($line -match 'mCurrentFocus=null') { $last = "none" }
         if ($allow -contains $last) { return $true }
@@ -148,6 +150,19 @@ function Adb {
     for ($i = 0; $i -lt $argList.Count - 1; $i++) { if ($argList[$i] -eq "-s" -and (Test-Forbidden $argList[$i + 1])) { Write-Output "REFUSED: that device is the owner's own phone and is never touched."; exit 5 } }
     if ($env:JB_FOCUS_GUARD -and ((@($args) -join " ") -match '\binput\s+(tap|swipe|text|draganddrop|motionevent|touchscreen|roll|press)\b')) {
         if (-not (Test-FocusOk $s)) { exit 4 }
+    }
+    # adb shell joins its arguments with spaces and the DEVICE shell splits them again, so an argument that holds a space
+    # ("--es project Agent transitions") arrived as several words. When shell gets its command as separate arguments
+    # (not one string like "dumpsys window | grep x"), single-quote every argument that has whitespace for the device shell.
+    if ($args.Count -ge 3 -and "$($args[0])" -eq "shell") {
+        $q = @("shell")
+        foreach ($a in @($args | Select-Object -Skip 1)) {
+            $t = "$a"
+            if ($t -match '\s') { $t = "'" + $t.Replace("'", "'\''") + "'" }
+            $q += $t
+        }
+        & $adb -s $s @q
+        return
     }
     & $adb -s $s @args
 }

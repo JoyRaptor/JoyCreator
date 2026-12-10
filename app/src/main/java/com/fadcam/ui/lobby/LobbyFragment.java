@@ -1589,7 +1589,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
      * Hidden recycle bin: long-hold on the upper-left logo banner opens the trash
      * overlay. Same contract as the old Faditor main window's center-top button hold
      * (see {@code HomeFragment.setupAppLogoLongPressListener}): haptic tick, then
-     * Recently deleted, which keeps the classic TrashFragment one tap away.
+     * Recently deleted.
      */
     private void openHiddenTrash(View anchor) {
         try {
@@ -1597,8 +1597,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         } catch (Exception ignored) { }
         FLog.i("Lobby", "Logo banner long-pressed. Opening Recently deleted.");
         try {
-            // The new Recently deleted lists the classic Trash's recordings too and keeps the
-            // classic screen one tap away ("Classic trash"), so every way in now lands there.
+            // Recently deleted lists the classic Trash's recordings too; every way in lands there.
             com.fadcam.ui.trash.RecentlyDeletedFragment.open(requireActivity());
         } catch (Exception e) {
             FLog.e("Lobby", "Failed to open hidden trash.", e);

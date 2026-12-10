@@ -1,0 +1,345 @@
+package com.fadcam.markdoc;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * DOC-1a: blocks laid out at a width into line boxes, top to bottom, with y offsets the drawer paints and the scroll math reads.
+ * Words wrap greedily; a word wider than the column breaks by character; a kept line break ({@code \n} in a span) always breaks.
+ * Tables take their natural column widths when they fit, else every column keeps at least its widest word and the rest of the
+ * width is shared in proportion to what each column would like; cells wrap and a row is as tall as its tallest cell.
+ * Same blocks, width, style and measurer give the same boxes, every time. Pure Java.
+ */
+public final class DocLayout {
+
+    public enum LineKind { TEXT, CODE, RULE, TABLE_ROW }
+
+    /** One piece of text at an x (and a dy inside its line, for table cells that wrap), in one font with one span's marks. */
+    public static final class Run {
+        public final float x, dy;
+        public final String text;
+        public final TextMeasurer.Font font;
+        public final Span span;
+
+        Run(float x, float dy, String text, TextMeasurer.Font font, Span span) {
+            this.x = x;
+            this.dy = dy;
+            this.text = text;
+            this.font = font;
+            this.span = span;
+        }
+    }
+
+    /** One line box. */
+    public static final class Line {
+        public final LineKind kind;
+        public final int block;
+        public float y, h;
+        /** Where the line's content starts (after indent), in px from the page's left edge. */
+        public float x;
+        public final List<Run> runs = new ArrayList<>();
+        /** A list marker ("•", "3.", a task box "☐" / "☑") drawn left of {@link #x}, or null. */
+        public String marker;
+        /** Quote depth (bars drawn left of the text), 0 for none. */
+        public int quote;
+        /** Table rows: column left edges and the right edge (n+1 values); whether this is the header row. */
+        public float[] cols;
+        public boolean header;
+        /** First line of its block (block decorations such as a code box start here). */
+        public boolean first;
+
+        Line(LineKind kind, int block) {
+            this.kind = kind;
+            this.block = block;
+        }
+    }
+
+    /** A heading's place, for "jump to heading" and the Outline tab. */
+    public static final class Heading {
+        public final int block, level;
+        public final String text;
+        public final float y;
+
+        Heading(int block, int level, String text, float y) {
+            this.block = block;
+            this.level = level;
+            this.text = text;
+            this.y = y;
+        }
+    }
+
+    public final float width;
+    public final List<Line> lines;
+    public final List<Heading> headings;
+    public final float height;
+
+    private DocLayout(float width, List<Line> lines, List<Heading> headings, float height) {
+        this.width = width;
+        this.lines = Collections.unmodifiableList(lines);
+        this.headings = Collections.unmodifiableList(headings);
+        this.height = height;
+    }
+
+    public static DocLayout of(List<Block> blocks, float width, DocStyle st, TextMeasurer m) {
+        List<Line> out = new ArrayList<>();
+        List<Heading> heads = new ArrayList<>();
+        float y = 0;
+        float left = st.margin, right = Math.max(st.margin + 1, width - st.margin);
+        for (int bi = 0; bi < blocks.size(); bi++) {
+            Block b = blocks.get(bi);
+            if (b.kind == Block.Kind.HEADING && bi > 0) y += st.base * st.headingGapAbove;
+            int start = out.size();
+            switch (b.kind) {
+                case HEADING: {
+                    heads.add(new Heading(bi, b.level, b.text(), y));
+                    y = flow(out, bi, b.spans, left, right, y, m, sp -> st.heading(b.level, sp), null, 0);
+                    break;
+                }
+                case PARAGRAPH:
+                    y = flow(out, bi, b.spans, left, right, y, m, st::body, null, 0);
+                    break;
+                case QUOTE: {
+                    float x = left + st.quoteIndent * b.level;
+                    y = flow(out, bi, b.spans, x, right, y, m, sp -> st.body(new Span("", sp != null && sp.bold, true, sp != null && sp.code,
+                            sp != null && sp.strike, sp == null ? null : sp.link, false)), null, b.level);
+                    break;
+                }
+                case BULLET_ITEM:
+                case ORDERED_ITEM: {
+                    float x = left + st.listIndent * (b.level + 1);
+                    String marker = b.checked != null ? (b.checked ? "☑" : "☐")
+                            : b.kind == Block.Kind.ORDERED_ITEM ? b.number + "." : (b.level % 2 == 0 ? "•" : "◦");
+                    List<Span> spans = b.spans.isEmpty() ? Collections.singletonList(Span.plain(" ")) : b.spans;
+                    y = flow(out, bi, spans, x, right, y, m, st::body, marker, 0);
+                    break;
+                }
+                case CODE: {
+                    TextMeasurer.Font f = st.codeBlock();
+                    float lh = m.lineHeight(f);
+                    y += st.codePad;
+                    List<String> ls = b.lines.isEmpty() ? Collections.singletonList("") : b.lines;
+                    for (String l : ls) {
+                        for (String piece : breakChars(l, f, right - left - 2 * st.codePad, m)) {   // code wraps by character, never by word
+                            Line line = new Line(LineKind.CODE, bi);
+                            line.y = y;
+                            line.h = lh;
+                            line.x = left + st.codePad;
+                            line.runs.add(new Run(line.x, 0, piece, f, new Span(piece, false, false, true, false, null, false)));
+                            out.add(line);
+                            y += lh;
+                        }
+                    }
+                    y += st.codePad;
+                    break;
+                }
+                case RULE: {
+                    Line line = new Line(LineKind.RULE, bi);
+                    line.y = y;
+                    line.h = st.rule;
+                    line.x = left;
+                    out.add(line);
+                    y += st.rule;
+                    break;
+                }
+                case TABLE:
+                    y = table(out, bi, b, left, right, y, st, m);
+                    break;
+            }
+            if (out.size() > start) out.get(start).first = true;
+            y += st.base * st.blockGap;
+        }
+        if (!blocks.isEmpty()) y -= st.base * st.blockGap;                             // no gap after the last block
+        return new DocLayout(width, out, heads, Math.max(0, y));
+    }
+
+    interface FontOf {
+        TextMeasurer.Font of(Span sp);
+    }
+
+    /** Wrap spans into lines between x0 and x1 from y; returns the y under the last line. */
+    private static float flow(List<Line> out, int bi, List<Span> spans, float x0, float x1, float y, TextMeasurer m,
+                              FontOf fonts, String marker, int quote) {
+        float width = Math.max(1, x1 - x0);
+        List<Line> mine = new ArrayList<>();
+        Line line = newLine(bi, x0, marker, quote);
+        float x = 0, tallest = 0;
+        for (Span sp : spans) {
+            TextMeasurer.Font f = fonts.of(sp);
+            float lh = m.lineHeight(f);
+            for (String tok : tokens(sp.text)) {
+                if (tok.equals("\n")) {                                                   // a kept break
+                    line.h = Math.max(tallest, lh);
+                    mine.add(line);
+                    line = newLine(bi, x0, null, quote);
+                    x = 0;
+                    tallest = 0;
+                    continue;
+                }
+                boolean space = tok.trim().isEmpty();
+                if (space && x == 0) continue;                                            // no space at a line's start
+                float w = m.width(tok, f);
+                if (!space && x + w > width && x > 0) {                                   // wrap before this word
+                    line.h = Math.max(tallest, lh);
+                    trimTrailingSpace(line, m);
+                    mine.add(line);
+                    line = newLine(bi, x0, null, quote);
+                    x = 0;
+                    tallest = 0;
+                }
+                if (!space && w > width) {                                                // one word wider than the column
+                    List<String> parts = breakChars(tok, f, width - x, m);
+                    for (int k = 0; k < parts.size(); k++) {
+                        if (k > 0) {
+                            line.h = Math.max(tallest, lh);
+                            mine.add(line);
+                            line = newLine(bi, x0, null, quote);
+                            x = 0;
+                            tallest = 0;
+                        }
+                        String part = parts.get(k);
+                        line.runs.add(new Run(x0 + x, 0, part, f, sp));
+                        x += m.width(part, f);
+                        tallest = Math.max(tallest, lh);
+                    }
+                    continue;
+                }
+                line.runs.add(new Run(x0 + x, 0, tok, f, sp));
+                x += w;
+                tallest = Math.max(tallest, lh);
+            }
+        }
+        if (!line.runs.isEmpty() || mine.isEmpty()) {
+            line.h = tallest > 0 ? tallest : m.lineHeight(fonts.of(null));
+            trimTrailingSpace(line, m);
+            mine.add(line);
+        }
+        for (Line l : mine) {
+            l.y = y;
+            y += l.h;
+            out.add(l);
+        }
+        return y;
+    }
+
+    private static Line newLine(int bi, float x0, String marker, int quote) {
+        Line l = new Line(LineKind.TEXT, bi);
+        l.x = x0;
+        l.marker = marker;
+        l.quote = quote;
+        return l;
+    }
+
+    private static void trimTrailingSpace(Line line, TextMeasurer m) {
+        while (!line.runs.isEmpty() && line.runs.get(line.runs.size() - 1).text.trim().isEmpty()) line.runs.remove(line.runs.size() - 1);
+    }
+
+    /** Words and the spaces between them, and "\n" for each kept break. */
+    static List<String> tokens(String s) {
+        List<String> out = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        Boolean inSpace = null;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\n') {
+                if (cur.length() > 0) out.add(cur.toString());
+                cur.setLength(0);
+                out.add("\n");
+                inSpace = null;
+                continue;
+            }
+            boolean sp = c == ' ';
+            if (inSpace != null && sp != inSpace) {
+                out.add(cur.toString());
+                cur.setLength(0);
+            }
+            cur.append(c);
+            inSpace = sp;
+        }
+        if (cur.length() > 0) out.add(cur.toString());
+        return out;
+    }
+
+    /** Break a string into pieces no wider than {@code first} for the first piece; a piece always holds at least one character. */
+    static List<String> breakChars(String s, TextMeasurer.Font f, float max, TextMeasurer m) {
+        List<String> out = new ArrayList<>();
+        if (s.isEmpty()) { out.add(""); return out; }
+        int start = 0;
+        while (start < s.length()) {
+            int end = start + 1;
+            while (end < s.length() && m.width(s.substring(start, end + 1), f) <= Math.max(1, max)) end++;
+            out.add(s.substring(start, end));
+            start = end;
+        }
+        return out;
+    }
+
+    private static float table(List<Line> out, int bi, Block b, float left, float right, float y, DocStyle st, TextMeasurer m) {
+        int n = b.header.size();
+        if (n == 0) return y;
+        float avail = right - left, pad = st.cellPad;
+        float[] natural = new float[n], least = new float[n];
+        List<List<List<Span>>> all = new ArrayList<>();
+        all.add(b.header);
+        all.addAll(b.rows);
+        for (int r = 0; r < all.size(); r++) {
+            for (int c = 0; c < n; c++) {
+                List<Span> cell = all.get(r).get(c);
+                float w = 0, word = 0;
+                for (Span sp : cell) {
+                    TextMeasurer.Font f = r == 0 ? st.tableHead(sp) : st.body(sp);
+                    for (String tok : tokens(sp.text)) {
+                        float tw = m.width(tok, f);
+                        w += tw;
+                        if (!tok.trim().isEmpty()) word = Math.max(word, tw);
+                    }
+                }
+                natural[c] = Math.max(natural[c], w + 2 * pad);
+                least[c] = Math.max(least[c], word + 2 * pad);
+            }
+        }
+        float[] cw = new float[n];
+        float sumNat = 0, sumLeast = 0;
+        for (int c = 0; c < n; c++) { sumNat += natural[c]; sumLeast += least[c]; }
+        if (sumNat <= avail) {
+            System.arraycopy(natural, 0, cw, 0, n);
+        } else if (sumLeast >= avail) {                                                  // even the widest words do not fit: scale down
+            for (int c = 0; c < n; c++) cw[c] = least[c] * avail / sumLeast;
+        } else {
+            float spare = avail - sumLeast, want = sumNat - sumLeast;
+            for (int c = 0; c < n; c++) cw[c] = least[c] + (want <= 0 ? 0 : spare * (natural[c] - least[c]) / want);
+        }
+        float[] cols = new float[n + 1];
+        cols[0] = left;
+        for (int c = 0; c < n; c++) cols[c + 1] = cols[c] + cw[c];
+        for (int r = 0; r < all.size(); r++) {
+            Line row = new Line(LineKind.TABLE_ROW, bi);
+            row.x = left;
+            row.cols = cols;
+            row.header = r == 0;
+            float rowH = 0;
+            for (int c = 0; c < n; c++) {
+                final boolean head = r == 0;
+                List<Line> cellLines = new ArrayList<>();
+                flow(cellLines, bi, all.get(r).get(c), cols[c] + pad, cols[c + 1] - pad, 0, m,
+                        sp -> head ? st.tableHead(sp) : st.body(sp), null, 0);
+                float cellH = 0;
+                Block.Align al = c < b.align.size() ? b.align.get(c) : Block.Align.LEFT;
+                for (Line cl : cellLines) {
+                    float used = 0;
+                    for (Run run : cl.runs) used = Math.max(used, run.x - (cols[c] + pad) + m.width(run.text, run.font));
+                    float inner = cols[c + 1] - cols[c] - 2 * pad;
+                    float shift = al == Block.Align.RIGHT ? inner - used : al == Block.Align.CENTER ? (inner - used) / 2 : 0;
+                    for (Run run : cl.runs) row.runs.add(new Run(run.x + Math.max(0, shift), pad + cl.y, run.text, run.font, run.span));
+                    cellH = Math.max(cellH, cl.y + cl.h);
+                }
+                rowH = Math.max(rowH, cellH + 2 * pad);
+            }
+            row.y = y;
+            row.h = rowH;
+            out.add(row);
+            y += rowH;
+        }
+        return y;
+    }
+}

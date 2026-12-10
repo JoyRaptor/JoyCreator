@@ -168,6 +168,7 @@ public final class SearchPalette {
         });
         showing = dialog;
         dialog.show();
+        com.fadcam.ui.faditor.util.HoverLabels.watch(dialog);   // HOV-b: result rows (named "title, detail")
 
         // It drops in from the top, the way the swipe that opened it moved (swap, 170ms).
         if (!Motion.reduced(c)) column.setTranslationY(-dp(12));
@@ -271,7 +272,7 @@ public final class SearchPalette {
         row.setMinimumHeight(dp(46));
 
         // The row Enter opens wears the ON mark: a solid cyan disc with its glyph punched out.
-        TextView g = glyph(glyphName, enterTarget ? Studio.GROUND : Studio.DRAWER_DIM, 17f);
+        View g = mark(glyphName, enterTarget ? Studio.GROUND : Studio.DRAWER_DIM);
         if (enterTarget) {
             GradientDrawable disc = new GradientDrawable();
             disc.setShape(GradientDrawable.OVAL);
@@ -309,6 +310,27 @@ public final class SearchPalette {
         row.setOnClickListener(tap);
         Motion.press(row);
         return row;
+    }
+
+    /**
+     * ICON-a: a row's mark. An ICON-1 name ({@code ic_room_studio}, {@code ic_make_paint}...) or Joybot's own face
+     * ({@code joybot_neutral}) draws that art, tinted like the words; anything else is a symbol-font glyph as before.
+     */
+    private View mark(String name, int colour) {
+        int id = "joybot_neutral".equals(name) ? R.drawable.joybot_neutral
+                : com.fadcam.ui.faditor.ai.joybot.IconViews.res(name);
+        if (id == 0) return glyph(name, colour, 17f);
+        android.widget.ImageView v = new android.widget.ImageView(c);
+        android.graphics.drawable.Drawable d = androidx.core.content.ContextCompat.getDrawable(c, id);
+        if (d != null) {
+            d = androidx.core.graphics.drawable.DrawableCompat.wrap(d.mutate());
+            androidx.core.graphics.drawable.DrawableCompat.setTint(d, colour);
+            v.setImageDrawable(d);
+        }
+        v.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        v.setPadding(dp(5), dp(5), dp(5), dp(5));
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return v;
     }
 
     private TextView glyph(String name, int colour, float sp) {

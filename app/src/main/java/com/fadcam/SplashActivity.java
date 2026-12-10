@@ -28,15 +28,7 @@ public class SplashActivity extends Activity {
             Class<?> destination = RuntimeCompat.shouldUseWatchUi(SplashActivity.this)
                     ? WatchMainActivity.class
                     : MainActivity.class;
-            Intent next = new Intent(SplashActivity.this, destination);
-            // Debug builds only: adb-driven screen checks (a broken-screen test phone cannot tap) open a
-            // screen by name through MainActivity's open_overlay. Release builds ignore it, so no other
-            // app can open screens through this exported door.
-            String overlay = getIntent().getStringExtra("open_overlay");
-            if (BuildConfig.DEBUG && overlay != null && destination == MainActivity.class) {
-                next.putExtra("open_overlay", overlay);
-            }
-            startActivity(next);
+            startActivity(new Intent(SplashActivity.this, destination));
             // Apply fade transition instead of default activity animation
             overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
             finish();

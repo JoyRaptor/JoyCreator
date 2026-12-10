@@ -158,9 +158,26 @@ public final class MeshStampGl {
                              float alpha, float reveal,
                              @Nullable float[] cornerPin8,
                              float mirrorX, float mirrorY) {
-        return render(src, spec, localMs, false, cx, cy, wNorm, hNorm, pivOffX, pivOffY, applyPivot,
+        return render(src, 0, spec, localMs, false, cx, cy, wNorm, hNorm, pivOffX, pivOffY, applyPivot,
                 rotDeg, presetScaleX, presetScaleY, presetDxNorm, presetDyNorm, alpha, reveal,
                 cornerPin8, mirrorX, mirrorY);
+    }
+
+    /**
+     * P010: the same stamp, sampling a 2D texture the caller already owns instead of uploading a
+     * Bitmap. The texture must be laid out like a Bitmap upload (row 0 = top of the picture);
+     * {@link OesFrameCopy} produces exactly that from a decoded video frame. Everything after the
+     * source (engine, placement, shader, blend, restore discipline) is the picture path's own.
+     * No pivot, no entrance preset, no wipe and no corner pin: a PiP clip has none of those.
+     *
+     * @return stamp texture id, or 0 to draw the ordinary unbent way
+     */
+    public int renderTextureToStamp(int srcTex, @Nullable MeshWarpSpec spec, long localMs,
+                                    float cx, float cy, float wNorm, float hNorm, float rotDeg,
+                                    float alpha, float mirrorX, float mirrorY) {
+        if (srcTex == 0) return 0;
+        return render(null, srcTex, spec, localMs, false, cx, cy, wNorm, hNorm, 0f, 0f, false,
+                rotDeg, 1f, 1f, 0f, 0f, alpha, 1f, null, mirrorX, mirrorY);
     }
 
     /**
@@ -171,17 +188,19 @@ public final class MeshStampGl {
                                  float cx, float cy, float wNorm, float hNorm,
                                  float pivOffX, float pivOffY, boolean applyPivot, float rotDeg,
                                  float alpha, @Nullable float[] cornerPin8, float mirrorX, float mirrorY) {
-        return render(src, spec, localUs, true, cx, cy, wNorm, hNorm, pivOffX, pivOffY, applyPivot,
+        return render(src, 0, spec, localUs, true, cx, cy, wNorm, hNorm, pivOffX, pivOffY, applyPivot,
                 rotDeg, 1f, 1f, 0f, 0f, alpha, 1f, cornerPin8, mirrorX, mirrorY);
     }
 
-    private int render(@Nullable Bitmap src, @Nullable MeshWarpSpec spec, long time, boolean exposure,
+    private int render(@Nullable Bitmap src, int srcTex, @Nullable MeshWarpSpec spec, long time,
+                       boolean exposure,
                        float cx, float cy, float wNorm, float hNorm,
                        float pivOffX, float pivOffY, boolean applyPivot, float rotDeg,
                        float presetScaleX, float presetScaleY, float presetDxNorm, float presetDyNorm,
                        float alpha, float reveal, @Nullable float[] cornerPin8, float mirrorX, float mirrorY) {
         if (degraded) return 0;
-        if (src == null || src.isRecycled() || src.getWidth() <= 0 || src.getHeight() <= 0) return 0;
+        if (srcTex == 0 && (src == null || src.isRecycled()
+                || src.getWidth() <= 0 || src.getHeight() <= 0)) return 0;
         if (spec == null || (!exposure && !spec.hasWarp()) || alpha <= 0.001f) return 0;
         MeshEngine drawEngine = engine;
         if (exposure) {
@@ -195,7 +214,9 @@ public final class MeshStampGl {
         if (!b.hasGeometry()) return 0;
         if (!ensureGlInitialized()) return 0;
         if (!fitStamp()) return 0;
-        if (!uploadSource(src)) return 0;
+        // A caller's texture is sampled as it is; only a Bitmap is uploaded (and mipmapped).
+        if (srcTex == 0 && !uploadSource(src)) return 0;
+        final int drawTex = srcTex != 0 ? srcTex : sourceTexId;
 
         // Single placement authority: fold (pivot+preset) then unit-square->clip. The SAME
         // aspect feeds both — SPEC Q: the fold's rotation about a non-centre pivot is only a
@@ -280,7 +301,7 @@ public final class MeshStampGl {
             GLES20.glBlendFuncSeparate(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA,
                     GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, sourceTexId);
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, drawTex);
             if (uImageLoc >= 0) GLES20.glUniform1i(uImageLoc, 0);
             if (uHomographyLoc >= 0) {
                 GLES20.glUniformMatrix3fv(uHomographyLoc, 1, false, homogCol9, 0);

@@ -499,7 +499,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         //
         // The object's OWN effect stack rides along, so a PiP with effects on it finally shows
         // them in the editor instead of only in the export.
-        return FxPreviewTextureView.Pip.of(
+        FxPreviewTextureView.Pip flat = FxPreviewTextureView.Pip.of(
                 x, 1f - y,
                 (baseW * scale) / r.width() * 0.5f,
                 (baseH * scale) / r.height() * 0.5f,
@@ -516,6 +516,19 @@ public class OverlayVideoPreviewView extends FrameLayout {
                 compositeFrameW > 0 ? compositeFrameW : Math.max(1, srcW),
                 compositeFrameH > 0 ? compositeFrameH : Math.max(1, srcH),
                 clip.getId(), still, liveSlot);
+        // P010: a BENT video PiP carries its bend to the GL thread, which stamps it through the
+        // shared MeshStampGl (the export's GlPipFrameOverlay does the same). Placement in model
+        // space: top-left origin, clockwise rotation, the same fit box as the flat quad above.
+        com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec bend = PipBend.frameSpec(clip);
+        if (flat == null || bend == null) return flat;
+        FxPreviewTextureView.MeshInputs mi = new FxPreviewTextureView.MeshInputs(
+                bend, PipBend.localMs(clip, currentTimeMs),
+                x, y, (baseW * scale) / r.width(), (baseH * scale) / r.height(),
+                0f, 0f, false, rot,
+                1f, 1f, 0f, 0f,
+                alpha, 1f, null,
+                1f, 1f, null);
+        return flat.withMesh(mi);
     }
 
     /**

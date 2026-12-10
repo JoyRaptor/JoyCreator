@@ -39,6 +39,7 @@ public final class LaneRouteTest {
         pipPicturesKeepTheirSpeed();
         twoPipsAreOrderedInBoth();
         letterTitleIsOrderedInBoth();
+        presetSpriteIsOrderedInBoth();
         agree("a fading title", fadingTitle(), 1);
         agree("a sequence atlas", sequenceAtlas(), 1);
         transitionElsewhereIsOrderedInBoth();
@@ -242,6 +243,28 @@ public final class LaneRouteTest {
         return f;
     }
 
+    /** The rigid sprite plays a frame preset (a walk cycle) instead of holding authored cells. */
+    static Fixture presetSprite() {
+        Fixture f = base();
+        SpriteSheet.Preset walk = new SpriteSheet.Preset("walk", "Walk");
+        walk.frames.add(0);
+        walk.frames.add(1);
+        f.sheets.get(0).getPresets().add(walk);
+        f.timeline.getSpriteOverlays().get(0).getFrameTrack()
+                .put(com.fadcam.ui.faditor.sprite.FrameTrack.Key.ofPreset(0, "walk"));
+        return f;
+    }
+
+    /**
+     * STU-7g (12-10): a sprite playing a frame preset draws in true order in both hosts (emulator:
+     * MotionOrderParityTest's preset-sprite case). Negative control {@code --refuse-preset-sprites}.
+     */
+    static void presetSpriteIsOrderedInBoth() {
+        Fixture f = presetSprite();
+        check(preview(f, 1) == null, "a preset sprite: preview ordered, got " + preview(f, 1));
+        check(export(f, 1) == null, "a preset sprite: export ordered, got " + export(f, 1));
+    }
+
     /** A title with a fade-in still keeps the old order. */
     static Fixture fadingTitle() {
         Fixture f = base();
@@ -305,6 +328,11 @@ public final class LaneRouteTest {
                 .anyMatch(e -> e.kind == LanePlan.Kind.TEXT && com.fadcam.ui.faditor.transcript.CaptionAnimator.parsePreset(e.item.getTextOverlay().getTextAnimPreset())
                         != com.fadcam.ui.faditor.transcript.CaptionAnimator.Preset.NONE)) {
             return "title letters";   // the rule before 12-10
+        }
+        if (mutant.equals("--refuse-preset-sprites") && reason == null && plan.entries().stream()
+                .anyMatch(e -> e.kind == LanePlan.Kind.SPRITE && e.item.getSprite().getFrameTrack().keys().stream()
+                        .anyMatch(k -> k.presetId != null))) {
+            return "sprite preset";   // the rule before 12-10
         }
         return reason;
     }

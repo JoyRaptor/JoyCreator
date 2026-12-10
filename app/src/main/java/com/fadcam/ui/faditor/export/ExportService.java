@@ -103,6 +103,8 @@ public class ExportService extends Service {
      */
     public static final String EXTRA_DEBUG_PROJECT_LANE_ORDER = "debug_project_lane_order";
     public static final String EXTRA_DEBUG_LANE_SAMPLE_US = "debug_lane_sample_us";
+    /** Boolean (timing runs): write to the temporary folder and copy after, the route before STU-5e. */
+    public static final String EXTRA_DEBUG_COPY_AFTER = "debug_copy_after";
     /** Optional extension-free output basename for this export job. */
     public static final String EXTRA_OUTPUT_FILE_NAME = "output_file_name";
     /** Boolean: export only the composed audio mix to an {@code .m4a} (no video track). */
@@ -431,6 +433,7 @@ public class ExportService extends Service {
             long rangeEnd = intent.getLongExtra(EXTRA_RANGE_END_MS, -1L);
             long[] range = rangeStart >= 0 && rangeEnd > rangeStart
                     ? new long[]{rangeStart, rangeEnd} : null;
+            ExportManager.copyAfterForTiming = intent.getBooleanExtra(EXTRA_DEBUG_COPY_AFTER, false);
             startExportInternal(intent.getStringExtra(EXTRA_PROJECT_SNAPSHOT_PATH),
                     intent.getBooleanExtra(EXTRA_AUDIO_ONLY, false), loudName,
                     singleFrame ? intent.getLongExtra(EXTRA_FRAME_TIME_MS, -1L) : null,
@@ -743,7 +746,7 @@ public class ExportService extends Service {
                 // the completion under its own id.
                 leaveForegroundUnlessQueued();
                 showCompletionNotification(audioOnly, outputPath, copyFailed);
-                com.fadcam.ui.lobby.JoybotShowOff.milestone(ExportService.this, com.fadcam.ui.lobby.JoybotShowOff.FIRST_EXPORT);   // BOT5-d: once ever
+                com.fadcam.ui.lobby.JoybotFirsts.reached(ExportService.this, com.fadcam.ui.lobby.JoybotFirsts.FIRST_EXPORT);   // BOT5-d: once ever
                 Intent broadcast = new Intent(ACTION_EXPORT_COMPLETED);
                 broadcast.putExtra(EXTRA_OUTPUT_PATH, outputPath);
                 broadcast.putExtra(EXTRA_AUDIO_ONLY, audioOnly);

@@ -1,6 +1,6 @@
 # DOC-1: One Markdown document object, everywhere (teleprompter, JoyBrush board, Studio object)
 
-**Milestone:** M1 (cross-wing; owner idea 12-10)  ·  **State:** ⬜ spec  ·  **Owner:** open  ·  **Checked:** 2026-12-10 against `18002da90` (and `origin/claude/capture-rebuild` at `48ef9639e`)
+**Milestone:** M1 (cross-wing; owner idea 12-10)  ·  **State:** ⬜ spec, owner picks locked 12-10  ·  **Owner:** open  ·  **Checked:** 2026-12-10 against `18002da90` (and `origin/claude/capture-rebuild` at `48ef9639e`)
 
 ## Why it matters (for the user)
 Write words once as a plain `.md` or `.txt` file and use them anywhere in Joy Creator: read them off the screen
@@ -113,6 +113,19 @@ a webcam on the other, a screen recording, then cropping the text out afterwards
 - Export a document board or Studio doc as PNG/PDF; Obsidian `[[wiki links]]` and callouts.
 - Landscape / Fold layouts beyond "it fits": a side column when the phone is sideways.
 
+## A0 built 12-10 (DOC-1a, room-sweep worker)
+- **Where:** pure Java in `studiokit/src/main/java/com/fadcam/markdoc/`, not JoyBrush core: `studiokit` is already a dependency of
+  both `:app` and `:joybrush-android`, so every host reaches it and JoyBrush's KMP engine files stay untouched. Files: `Span`,
+  `Inline` (bold/italic/code/strike/links/images, escapes, unclosed marks stay as typed), `Block`, `MdParser` (ATX + setext headings,
+  soft and kept breaks, nested bullet/ordered lists, task boxes, GFM tables with alignment and escaped pipes, fences, nested quotes,
+  rules, plain .txt, Windows line ends; never throws), `TextMeasurer` (the host's Paint, or a fake on the PC), `DocStyle` (sizes and
+  spacing; looks fill it in E1), `DocLayout` (line boxes with y, runs, markers, quote depth, table column edges; greedy wrap, long
+  words by character, tables at natural widths or shared by need with wrapping cells; headings listed for the Outline tab),
+  `DocScroll` (progress both ways for Studio keys, jump to heading, heading under a y, line under a y, by lines, visible window).
+- **Proof:** `MarkdocTest` 60/60 (`run-markdoc.sh`, in `run-studio-all.sh`; cloud Studio 340/1, the one red was exportsafe's Maven
+  429, run on `claude/doc1a-engine`); planted faults caught: table cell dropped (4 FAIL), wrong wrap (2), heading jump off by a px (1).
+- **Not yet:** the release-notes and Joybot-bubble parsers still use their own subsets (switch them when DOC-1b draws).
+
 ## Slices in build order (each: fail-first tests, then the phone)
 | # | Slice | Wing | Points | Acceptance (tests fail first on the old code or a planted fault) |
 |---|---|---|---|---|
@@ -137,14 +150,37 @@ a webcam on the other, a screen recording, then cropping the text out afterwards
 parallel lanes; E after D1. B waits for `claude/capture-rebuild` to land (do not build on the classic HomeFragment).
 
 ## Owner picks needed
+Options page (12-10, true-size phone pictures, one letter per question, copy-picks line): [DOC-1-document-options.html](../design/DOC-1-document-options.html). Row C takes 3-4 looks.
 1. **Speed scrubber position:** right edge (thumb side) or left; full height or a short strip.
 2. **Prompter shape:** a short column under the lens, the top ticker, or both available with one switch (default?).
 3. **Default looks:** which 3-4 document looks ship (e.g. Clean dark, Paper, Big prompter, Obsidian-like).
-4. **Hidden-UI finger over a document board:** scroll the document (pan the page elsewhere), or always pan.
+4. ~~Hidden-UI finger over a document board~~ **Decided 12-10 (owner, in chat): web-page scroll chaining.** A finger on a document board scrolls the document vertically until it reaches its end, then the page takes over; horizontal drags still pan the page; off the document a finger pans the page in every direction. His words: "Similar to how in web pages you can scroll the whole web page, or you can scroll a little side within the web page, and it doesn't steal the vertical from the whole page."
 5. **Tap on an animation, the default:** tap starts/stops a loop, or plays only while held.
 6. **Tile toggle by tap while hidden:** an undo step or not (today showing a hidden layer is not one, JB-2.04 D7).
 7. **Before a pen is seen one finger draws:** hidden-UI taps then do nothing (agent proposal), or taps win.
-8. **Screen-mode recording with the prompter on:** hide it automatically, or warn and let him choose.
+8. ~~Screen-mode recording with the prompter on~~ **Decided 12-10 (owner, in chat): the teleprompter is for Camera mode only.** It never appears in Screen mode, so there is no warning card (gap 1 and slice B4's Screen-mode rule reduce to "not offered in Screen mode").
+
+**Owner clarifications 12-10:** placement means the general area near the camera (near the top centre), not an exact punch-hole fit; the Note 9 and Note 20 lenses are a few mm apart. Style sheets are imported theme packs, files only, as Obsidian does.
+
+## Owner picks, locked 12-10
+His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H2`.
+
+| # | Pick | Meaning |
+|---|---|---|
+| A2 | Speed scrubber: right edge, short strip | Where the thumb rests. Long-press and drag moves the bar anywhere (addition below). |
+| B3 | Both shapes, column first | A switch on the panel flips column / top ticker; opens as the column. |
+| C | C1+C2+C3+C4+C5 | All five looks ship: Clean dark, Paper, Big prompter, Obsidian-like, Typewriter. |
+| D1 | Finger scrolls the document (web-page scroll chaining) | Vertical drags scroll the document until its end, then the page takes over; horizontal drags pan the page; off the document a finger pans in every direction. Same as his chat ruling (quoted above). |
+| E1 | Tap starts, tap stops | Default for an animation board with the UI hidden; each board can switch to play-while-held. |
+| F2 | Tile toggle is not an undo step | Like showing or hiding a layer today (JB-2.04 D7). |
+| G1 | Before a pen is seen, hidden-UI taps do nothing | The finger keeps drawing; board taps start working once a pen has been seen. |
+| H2 | Screen mode: warn, then he chooses | A glass card before recording: hide the words, or record them. **This replaces the earlier chat ruling "Camera mode only"**: he picked H2 on the page afterwards, so the page pick stands. Slice B4 builds the warning card. |
+
+**His additions with the picks (12-10), now part of the slices:**
+- **Capture (B1/B2):** long-press-and-drag moves the speed bar anywhere on screen. A finger scrubs the prompter text directly, with momentum: a fling keeps going at its speed, and that speed becomes the speed bar's setting, which he then fine-tunes on the bar.
+- **JoyBrush (C1/C2):** the document board's side options gain **Lock**: locked, it stays put and a finger scrolls it; unlocked, no scrolling, and it moves and resizes like a board. **Collapse** shrinks it to a small document icon; a tap on the icon opens it again (a document kept out of the way until he reaches it).
+- **Studio (D1/D2):** keyframe the document's **progress** (two keys = two scroll positions, eased between). The drawer gains an **Outline** tab listing the headings; a tap jumps there (for long documents), then he fine-tunes the key.
+- Clarifications kept: placement is the general area near the camera (top centre), not an exact punch-hole fit; style sheets are imported theme files, as Obsidian does.
 
 ## Files and traps
 - Capture: build only on `ui/capture/` from REB-CAM once landed; the recording engine is untouched (REB-CAM rule:
@@ -189,3 +225,10 @@ parallel lanes; E after D1. B waits for `claude/capture-rebuild` to land (do not
 ```
 - 2026-12-10 DOC-1 card (owner's Markdown document idea: Capture teleprompter, JoyBrush document board + hidden-UI taps, Studio doc object, looks/CSS): +72 (69 worker, 3 owner). Totals re-added by script.
 ```
+
+## 12-10 DOC-1c built (front door + files)
+- `DocText` (studiokit, pure, 46 tests): Library preview (first heading or file name, first lines, marks out, Obsidian front matter skipped), decode/encode keeping BOM and line endings, save only on change (atomic, earlier version kept), create, names for shared words.
+- Library: grid cards of .md/.txt show their words (`LibraryDocPreview`, first 4 KB read off the main thread, cached); tap opens `DocEditActivity`; the Documents chip's pill is **New document** (`LibraryNewDoc`, "Untitled.md" at the top).
+- Share-in: `.md`/`.markdown`/`.txt` (or text/plain with no ending) is `ShareInRoute.Home.DOCUMENT`, new work at the top; words shared with no file become "<first line>.md". The result offers "Open the document".
+- Debug door: `-e kind <chip>` picks a Library chip for scripts. Emulator `library_doc` run 48636221695: all checks pass.
+- Waiting on DOC-1a/1b for the rendered preview beside the editor; a Note 9 look is owed.

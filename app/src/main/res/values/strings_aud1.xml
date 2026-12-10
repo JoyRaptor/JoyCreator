@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AUD-1: the one sound drawer (owner's picks A1 B1 C1 D3 E1 F1 G1, 2026-12-10). -->
+<resources>
+    <string name="aud1_tab_sound">Sound</string>
+
+    <!-- Effects tab -->
+    <string name="aud1_fx_title">EFFECTS</string>
+    <string name="aud1_fx_dry">Hear dry</string>
+    <string name="aud1_fx_dry_hover">Hold to hear this clip with every effect off. Let go to hear them again. Nothing is changed.</string>
+    <string name="aud1_fx_empty">No effects yet. Pick one to add it.</string>
+    <string name="aud1_fx_add">+ Add effect</string>
+    <string name="aud1_fx_add_hover">Add an effect or clean-up to this clip</string>
+    <string name="aud1_fx_on">On</string>
+    <string name="aud1_fx_on_hover">%1$s on or off</string>
+    <string name="aud1_fx_remove_hover">Remove %1$s</string>
+    <string name="aud1_fx_up_hover">Move %1$s up: it is heard earlier</string>
+    <string name="aud1_fx_down_hover">Move %1$s down: it is heard later</string>
+    <string name="aud1_fx_open_hover">Open %1$s</string>
+    <string name="aud1_fx_fold_hover">Fold %1$s</string>
+    <string name="aud1_fx_coming_chip">%1$s · coming</string>
+    <string name="aud1_fx_coming_toast">%1$s is coming in a later update.</string>
+    <string name="aud1_fx_one_cleanup">One clean-up at a time. Remove the current one (×) first.</string>
+
+    <!-- the clean-up card -->
+    <string name="aud1_fx_cleanup_generic">Clean-up</string>
+    <string name="aud1_fx_cleanup_on_hover">Off plays the original recording; On plays the cleaned copy</string>
+    <string name="aud1_fx_cleanup_remove_hover">Revert: go back to the original recording</string>
+    <string name="aud1_fx_cleanup_note_on">Playing the cleaned copy.</string>
+    <string name="aud1_fx_cleanup_note_off">Off: playing the original. The cleaned copy is kept.</string>
+    <string name="aud1_fx_making_copy">Making the copy…</string>
+    <string name="aud1_fx_making_copy_pct">Making the copy… %1$d%%</string>
+
+    <!-- picker families and entries -->
+    <string name="aud1_family_clean_up">CLEAN UP</string>
+    <string name="aud1_family_tone">TONE</string>
+    <string name="aud1_family_space">SPACE</string>
+    <string name="aud1_family_character">CHARACTER</string>
+    <string name="aud1_fx_studio_voice">Studio Voice</string>
+    <string name="aud1_fx_studio_voice_hover">Makes a clean studio-sounding copy of speech (takes a moment)</string>
+    <string name="aud1_fx_reduce_noise">Reduce noise</string>
+    <string name="aud1_fx_reduce_noise_hover">Makes a copy with steady background noise taken out (takes a moment)</string>
+    <string name="aud1_fx_fix_audio">Fix audio</string>
+    <string name="aud1_fx_fix_audio_hover">Makes a copy with noise, hum and level fixed in one go (takes a moment)</string>
+    <string name="aud1_fx_normalize">Normalize</string>
+    <string name="aud1_fx_normalize_hover">Makes a copy at an even, standard loudness (takes a moment)</string>
+    <string name="aud1_fx_voice_cleanup">Voice clean-up</string>
+    <string name="aud1_fx_voice_cleanup_hover">Live voice polish: tone, gate, compressor and de-ess. Heard as you play.</string>
+    <string name="aud1_fx_eq">EQ</string>
+    <string name="aud1_fx_low_high_cut">Low / high cut</string>
+    <string name="aud1_fx_compressor">Compressor</string>
+    <string name="aud1_fx_de_ess">De-ess</string>
+    <string name="aud1_fx_reverb">Reverb</string>
+    <string name="aud1_fx_reverb_hover">A room around the sound</string>
+    <string name="aud1_fx_echo">Echo</string>
+    <string name="aud1_fx_echo_hover">Repeats of the sound that fade away</string>
+    <string name="aud1_fx_pitch">Pitch</string>
+    <string name="aud1_fx_telephone">Telephone</string>
+    <string name="aud1_fx_megaphone">Megaphone</string>
+    <string name="aud1_fx_voice_changer">Voice changer</string>
+
+    <!-- card knobs -->
+    <string name="aud1_param_delay">Delay</string>
+    <string name="aud1_param_repeats">Repeats</string>
+    <string name="aud1_param_mix">Mix</string>
+    <string name="aud1_param_room">Room</string>
+    <string name="aud1_param_damping">Damping</string>
+    <string name="aud1_value_ms">%1$d ms</string>
+    <string name="aud1_value_pct">%1$d%%</string>
+
+    <!-- undo step names -->
+    <string name="aud1_fx_undo_add">Add %1$s</string>
+    <string name="aud1_fx_undo_remove">Remove %1$s</string>
+    <string name="aud1_fx_undo_move">Move %1$s</string>
+    <string name="aud1_fx_undo_on">%1$s on</string>
+    <string name="aud1_fx_undo_off">%1$s off</string>
+    <string name="aud1_fx_undo_param">Change %1$s</string>
+    <string name="aud1_fx_undo_voice_on">Voice clean-up on</string>
+    <string name="aud1_fx_undo_voice_off">Voice clean-up off</string>
+    <string name="aud1_fx_undo_cleanup_on">Clean-up on</string>
+    <string name="aud1_fx_undo_cleanup_off">Clean-up off</string>
+
+    <!-- pan and channel (E1) -->
+    <string name="aud1_pan_key_hover">Add a pan key here, or remove the one under the playhead</string>
+    <string name="aud1_pan_key_added">Add pan key</string>
+    <string name="aud1_pan_key_removed">Remove pan key</string>
+    <string name="aud1_channel_both">Both</string>
+    <string name="aud1_channel_left">Left only</string>
+    <string name="aud1_channel_right">Right only</string>
+    <string name="aud1_channel_mono">Mono</string>
+    <string name="aud1_channel_swap">Swap</string>
+    <string name="aud1_channel_both_hover">Both channels as recorded</string>
+    <string name="aud1_channel_left_hover">Use only the left channel, on both sides (fixes a one-sided mic)</string>
+    <string name="aud1_channel_right_hover">Use only the right channel, on both sides (fixes a one-sided mic)</string>
+    <string name="aud1_channel_mono_hover">Mix left and right into one, on both sides</string>
+    <string name="aud1_channel_swap_hover">Swap left and right</string>
+    <string name="aud1_channel_undo">Channel</string>
+
+    <!-- video clips and picture-in-picture (D1/D3) -->
+    <string name="aud1_sound_cards_heading">SOUND EFFECTS</string>
+    <string name="aud1_fx_cleanup_video_coming">%1$s makes a cleaned copy of a sound clip. For a video clip\'s sound it is coming in a later update.</string>
+
+    <!-- A/V Sync moved to Studio settings (F1) -->
+    <string name="aud1_avsync_title">Sound delay on this phone</string>
+    <string name="aud1_avsync_desc">If sound plays late against the picture on this phone (Bluetooth headphones, some speakers), line it up here. It is a setting of the phone, not of any clip.</string>
+    <string name="aud1_sound_late_link">Sound late on this phone?</string>
+    <string name="aud1_sound_late_hover">Opens the phone\'s sound delay setting (A/V Sync)</string>
+</resources>

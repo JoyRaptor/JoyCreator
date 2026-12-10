@@ -10,7 +10,6 @@ import cc.joycreator.joybrush.core.brush.SplitMix
 import cc.joycreator.joybrush.core.brush.StrokeColors
 import cc.joycreator.joybrush.core.input.PenSample
 import cc.joycreator.joybrush.core.paint.Dab
-import cc.joycreator.joybrush.core.paint.DabPlacer
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
@@ -62,7 +61,7 @@ object SampleStroke {
         val shown = ToolMemory.sized(preset, size, preset.opacity.base)
         if (shown.engine == ENGINE_TUFT) return tuftDabs(shown, path(width, height, inset = size / 2f + 1f).map { shown.response.apply(it) })
         val dabber = BrushDabber(shown, SEED, colors, sampledTips, dualMask)
-        val placer = DabPlacer(spacing = dabber.spacing, look = dabber::look)
+        val placer = dabber.placer()
         val placed = placer.add(path(width, height, inset = size / 2f + 1f).map { shown.response.apply(it) })
         return Scatter.expand(placed, shown.scatter, SplitMix(SEED xor SCATTER_SALT)) { dab ->
             DabInputs(

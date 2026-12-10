@@ -120,6 +120,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val symmetry: Int? = null,
                /** `jb_keeps_water`: watercolour brushes keep their water between strokes for this run (P035). */
                val keepsWater: Boolean = false,
+               /** `jb_ground_pick` (0..1): how readily oil picks up the layer's own pixels for this run (P034); none = as set. */
+               val groundPick: Float? = null,
                /** Strokes kept as editable lines on or off for this run (`jb_lines`); none = as the canvas has it. */
                val lines: Boolean? = null,
                /** lineParity: the shaped redraw at the lift fails, to prove the stroke survives it (`jb_lift_fail`). */
@@ -330,6 +332,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     /** `jb_symmetry`: a radial symmetry of that many copies about the middle of the view, set on the canvas as the guide widget would. */
     private fun applySymmetry() {
         if (spec.keepsWater && !canvas.mediaKeepsWater) { canvas.mediaKeepsWater = true; Log.i(TAG, "keeps its water: on for this run") }
+        spec.groundPick?.let { g -> if (cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.groundPick != g) {
+            cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.groundPick = g; Log.i(TAG, "oil picks up the layer underneath: $g") } }
         val n = spec.symmetry ?: return
         if (n == 0) { if (canvas.symmetryGuide != null) Log.i(TAG, "symmetry: none for this run"); canvas.symmetryGuide = null; return }
         val c = canvas.view.screenToDoc(canvas.width / 2f, canvas.height / 2f)
@@ -1347,6 +1351,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 pasteHeap = intent.getStringExtra("jb_paste_heap")?.toDoubleOrNull()?.coerceIn(0.0, 1.0),
                 symmetry = intent.getIntExtra("jb_symmetry", -1).takeIf { it == 0 || it in 2..16 },
                 keepsWater = intent.getBooleanExtra("jb_keeps_water", false),
+                groundPick = intent.getFloatExtra("jb_ground_pick", -1f).takeIf { it in 0f..1f },
                 lines = if (intent.hasExtra("jb_lines")) intent.getBooleanExtra("jb_lines", false) else null,
                 failLiftRedraw = intent.getBooleanExtra("jb_lift_fail", false),
                 sizeOverridePx = if (intent.hasExtra("jb_bench_size_px")) intent.getFloatExtra("jb_bench_size_px", Float.NaN) else null,

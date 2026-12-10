@@ -64,8 +64,8 @@ public class SpriteFrameArgsTest {
         s.setCellName(3, "Walk 10");
         eq("family by number (Walk 1, walk_2, Walk 10)", "[1, 2, 3]", frames("walk", s));
         // ... a tag beats a family, and plays in reading order; a hold repeats one cell.
-        s.cellAt(5).tags.add("blink");
-        s.cellAt(4).tags.add("Blink");
+        SpriteSheet.Cell c5 = new SpriteSheet.Cell(5, ""); c5.tags.add("blink"); s.getCells().add(c5);
+        SpriteSheet.Cell c4 = new SpriteSheet.Cell(4, ""); c4.tags.add("Blink"); s.getCells().add(c4);
         eq("tag group in reading order", "[4, 5]", frames("blink", s));
         eq("hold a named cell", "[0, 0, 0]", frames("idle x3", s));
         eq("a whole performance", "[0, 0, 4, 5, 1, 2, 3]", frames(new JSONArray("[\"idle*2\", \"blink\", \"walk\"]"), s));

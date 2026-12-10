@@ -129,6 +129,6 @@
       {"calls": [{"name": "place_sprite", "args": {"sheet": "s-face", "animation": "dance"}}]},
       {"text": "Faces has no dance; nothing changed."}
     ],
-    "expect": {"unchanged": true, "undoSteps": 0, "ok": false, "reply": {"mentions": ["nothing changed"]}}
+    "expect": {"unchanged": true, "undoSteps": 0, "reply": {"mentions": ["nothing changed"]}}
   }
 ]

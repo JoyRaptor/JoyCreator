@@ -165,7 +165,15 @@ call("list_library", {"query": "cutout_test"}, name="library_find")
 call("cut_out_picture", {"item": "cutout_test_disc"}, expect=["Cut out", "the original is unchanged"], name="cut_out")
 call("list_library", {"query": "cut out"}, expect="cut out", name="library_has_cutout")
 call("cut_out_picture", {"item": "cutout_test_disc", "tolerance": 1.0}, expect="whole picture", name="cut_out_refused")
-# 4b. W1-P071: the AI hands the person a file (an SVG it wrote), reads it back, and opens the share sheet for it
+# 4a. BOT4-d: a picture the AI designs as SVG, drawn by the app (no picture model), kept in the Library
+BADGE = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">'
+         '<defs><linearGradient id="g"><stop offset="0" stop-color="#E0115F"/><stop offset="1" stop-color="#00B3C7"/></linearGradient></defs>'
+         '<circle cx="100" cy="100" r="90" fill="url(#g)"/><polygon points="100,30 120,85 175,85 130,118 148,172 100,140 52,172 70,118 25,85 80,85" fill="white"/>'
+         '<text x="100" y="196" font-size="18" text-anchor="middle" fill="#222">JOY</text><filter id="f"/></svg>')
+call("design_picture", {"svg": BADGE, "name": "Joybot test badge", "size": 512, "keep_svg": True},
+     expect=["Drew 3 shapes", "Joybot test badge.png", "512", "Skipped", "gradients"], name="design")
+call("design_picture", {"svg": "a star please", "name": "nope"}, expect="isn't SVG", name="design_refused")
+call("list_library", {"query": "Joybot test badge"}, expect="Joybot test badge", name="design_in_library")# 4b. W1-P071: the AI hands the person a file (an SVG it wrote), reads it back, and opens the share sheet for it
 SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#00B3C7"/></svg>'
 call("save_file", {"name": "Joybot test logo", "ending": "svg", "text": SVG}, expect=["Kept it as", "Joybot test logo.svg"], name="file_saved")
 call("save_file", {"name": "bad", "ending": "exe", "text": "x"}, expect="I can keep text files", name="file_refused")

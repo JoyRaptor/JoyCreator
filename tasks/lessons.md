@@ -1369,3 +1369,10 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
   the app to open must write them into every `*/Supplies/Looks` it finds, or check which one the app is using.
 - Test-run the script's FIRST phone-facing lookup by hand (a raw read is allowed) before queueing, not only its
   refusal path: the refusal test never reaches the lookup.
+
+
+## 2026-12-09 Cloud emulator runs use joy-creator's scripts (Joybot lane)
+- `tools/cloud-build.ps1 emulator <branch> <script>` builds the branch's APK but takes the workflow, and with it
+  `tools/cloud/emulator/scripts/<script>.sh`, from **joy-creator**. A script edited on a branch is ignored until it lands:
+  three runs checked old expectations against new code. Set `$env:CLOUD_BUILD_WORKFLOW_REF=<your pushed branch>` first.
+  Tell-tale: a step you just added is missing from the `mcp_*.json` files.

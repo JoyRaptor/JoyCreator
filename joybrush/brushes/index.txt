@@ -9,6 +9,7 @@ bristle
 flatpaint
 marker
 softair
+sponge
 smudge
 eraser
 lineeraser

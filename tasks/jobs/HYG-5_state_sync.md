@@ -85,3 +85,8 @@ Still open: the whole-product pass, inherited "~" rows, and the many "Help: pend
 - [x] Commits of 12-05 evening and 12-06 read (Avatar ship checklist lanes C to P, HERO-1, TWEEN-LIVE, Smart Detection, hover sweep, lobby idle): STATE already had rows for all but the Avatar checklist; `avatar.room` now records 42 of 43 ticked on the Note 9 by the checker, the new Use it / Export / Sprite sheet / Layers tree / tips / frost, and item 43 still open.
 - [x] The four stale wordings from the 12-05 help sweep fixed, each checked in the code: Avatar characters in Studio move (`CharacterPosers` defaults to `SolverPoser`); the small-file export is Quality Low or the Draft chip (`ExportProfilePlan`); the live pill is attached in `MainActivity` only; motion Sensitivity and Post-roll are in Settings › Motion Lab. TextLab's last row no longer says the room is planned.
 - [ ] Still open: the whole-product pass, the inherited "~" rows, re-checking every 🔴 / 🟡 row.
+
+**2026-12-10 HYG5-b desk pass (front door + files lane):**
+- [x] Every "~" row in STATE checked against today's code and tests (a read-only subagent listed code, reachability and evidence per row; I spot-checked the tests and the three corrections). 19 rows upgraded, 3 corrected (Word Sync; the Vosk pair stale since 0.3.75), 26 keep the "~" with a dated note on what proof is missing.
+- Found: `WordScrubView` is dead code (nothing references it); the "auto-hiding recorder controls" are really only the webcam bubble's controls (FloatingControlsService has no auto-hide).
+- [ ] Left: the 26 remaining "~" rows want a device look or a test each; the whole-product pass (HYG5-a) is still open.

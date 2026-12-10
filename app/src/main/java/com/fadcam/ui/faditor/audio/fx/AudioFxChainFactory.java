@@ -60,6 +60,67 @@ public final class AudioFxChainFactory {
         out.add(FxChain.createVoiceChain(sampleRate > 0 ? sampleRate : 48000, bypassed));
     }
 
+    // ── Audio effect cards (echo, reverb, ...) ──────────────────────────────────────
+
+    /**
+     * Append the clip's effect cards, in card order, as ONE {@link AudioFxCardChain} — but only
+     * when at least one card is switched on, so a clip without cards gets exactly the chain it
+     * got before cards existed. Export's spine, PiP and loop-repeat paths call this.
+     *
+     * <p><b>Where callers put it: BEFORE the clip's {@code VolumeAudioProcessor}.</b> Volume,
+     * pan, fades and the volume curve then shape the effected sound: a fade-out fades the echoes
+     * and the room too, so the tail that is cut at the clip's end (see {@link EchoProcessor}) is
+     * already quiet instead of stopping with a click, and a clip turned down turns its reverb
+     * down with it. The voice clean-up, where a clip opted in, runs in front of the cards
+     * ({@link #addPreVolumeTo}).</p>
+     */
+    public static void addCardsTo(@NonNull List<AudioProcessor> out, @Nullable AudioParams clip) {
+        if (clip == null || clip.isMuted()) return;
+        AudioFxStack s = clip.getAudioFx();
+        if (s != null && s.hasActive()) out.add(new AudioFxCardChain(s));
+    }
+
+    /**
+     * EVERYTHING a clip's sound passes before its volume and fades, in the one order every path
+     * uses (design ruling 12-10, SPEC_AUDIO_DRAWER_20261209): voice clean-up (where the clip
+     * opted in), then the effect cards in the person's order. Volume, pan, fades and the volume
+     * curve come after, added by the caller.
+     *
+     * <p>The voice chain used to run AFTER volume, so its gate listened to the faded sound and
+     * chopped the quiet tail of a reverb card (and of every fade). Clean-up belongs to the raw
+     * recording: it now hears the voice as recorded, the cards hear the cleaned voice, and the
+     * fades shape the result. Export's spine, transition-free master items, loop repeats and PiP
+     * call this; the lane chain ({@link #buildLaneChain}) and the preview sinks
+     * ({@link #previewSinkChain}) keep the same order.</p>
+     */
+    public static void addPreVolumeTo(@NonNull List<AudioProcessor> out, @Nullable AudioParams clip,
+                                      boolean bypassed, boolean applyVoiceChain, int sampleRate) {
+        addTo(out, clip, bypassed, applyVoiceChain, sampleRate);
+        addCardsTo(out, clip);
+    }
+
+    /**
+     * A preview player's sink processors, in the order {@link #addPreVolumeTo} uses: the voice
+     * chain (null when not mounted) then the card chain. The player's own volume, applied after
+     * the sink's processors, plays the part of the export's volume step.
+     */
+    @NonNull
+    public static AudioProcessor[] previewSinkChain(@Nullable AudioProcessor voice,
+                                                    @NonNull AudioFxCardChain cards) {
+        return voice == null ? new AudioProcessor[] {cards} : new AudioProcessor[] {voice, cards};
+    }
+
+    /**
+     * A card chain for a PREVIEW player, mounted even when the clip has no cards yet: a preview
+     * chain is built once, and a card added later must still be heard (call
+     * {@link AudioFxCardChain#setStack} after an edit). With no switched-on card it copies the
+     * sound through unchanged.
+     */
+    @NonNull
+    public static AudioFxCardChain buildPreviewCardChain(@Nullable AudioParams clip) {
+        return new AudioFxCardChain(clip == null ? null : clip.getAudioFx());
+    }
+
     /**
      * Chain for a whole mix without a specific clip (the master-spine preview sink).
      * Same voice chain, so preview and export cannot disagree about what "the chain" is.
@@ -131,7 +192,7 @@ public final class AudioFxChainFactory {
                                                       boolean bypassed,
                                                       boolean applyVoiceChain) {
         if (clip.isMuted()) return new ArrayList<>();
-        return build(clip, sourceSampleRate, projectSampleRate, bypassed, applyVoiceChain);
+        return build(clip, sourceSampleRate, projectSampleRate, bypassed, applyVoiceChain, false);
     }
 
     /**
@@ -149,7 +210,7 @@ public final class AudioFxChainFactory {
                                                              int projectSampleRate,
                                                              boolean bypassed,
                                                              boolean applyVoiceChain) {
-        return build(clip, sourceSampleRate, projectSampleRate, bypassed, applyVoiceChain);
+        return build(clip, sourceSampleRate, projectSampleRate, bypassed, applyVoiceChain, true);
     }
 
     @NonNull
@@ -157,13 +218,28 @@ public final class AudioFxChainFactory {
                                               int sourceSampleRate,
                                               int projectSampleRate,
                                               boolean bypassed,
-                                              boolean applyVoiceChain) {
+                                              boolean applyVoiceChain,
+                                              boolean preview) {
         List<AudioProcessor> out = new ArrayList<>();
         // A6: resample to project rate when the source differs (BEFORE gain math).
         if (sourceSampleRate > 0 && projectSampleRate > 0
                 && sourceSampleRate != projectSampleRate) {
             out.add(new com.fadcam.ui.faditor.export.ResamplingAudioProcessor(
                     sourceSampleRate, projectSampleRate));
+        }
+        // Voice clean-up first (addPreVolumeTo says why), at the project rate.
+        if (applyVoiceChain && !bypassed) {
+            out.add(FxChain.createVoiceChain(
+                    projectSampleRate > 0 ? projectSampleRate : 48000));
+        }
+        // Effect cards: after the resampler (they work at the project rate), BEFORE volume, so
+        // the clip's level, pan and fades shape the echoes and the room (see addCardsTo). The
+        // preview mounts the chain even with no cards, for the reason the volume gate below
+        // spells out; export adds it only when a card is switched on.
+        if (preview) {
+            out.add(buildPreviewCardChain(clip));
+        } else {
+            addCardsTo(out, clip);
         }
         com.fadcam.ui.faditor.export.VolumeAudioProcessor vp =
                 new com.fadcam.ui.faditor.export.VolumeAudioProcessor();
@@ -207,10 +283,6 @@ public final class AudioFxChainFactory {
         // and it is the same object export mounts, so always mounting it changes no output —
         // only whether a later edit can be heard.
         out.add(vp);
-        if (applyVoiceChain && !bypassed) {
-            out.add(FxChain.createVoiceChain(
-                    projectSampleRate > 0 ? projectSampleRate : 48000));
-        }
         return out;
     }
 
@@ -223,6 +295,11 @@ public final class AudioFxChainFactory {
      */
     public static boolean refreshLaneChain(@NonNull List<AudioProcessor> chain,
                                            @NonNull AudioParams clip) {
+        // Cards first (the volume branch below returns): new knob values are tuned in place,
+        // an added/removed/moved card rebuilds the card chain on the audio thread.
+        for (AudioProcessor p : chain) {
+            if (p instanceof AudioFxCardChain) ((AudioFxCardChain) p).setStack(clip.getAudioFx());
+        }
         for (AudioProcessor p : chain) {
             if (p instanceof com.fadcam.ui.faditor.export.VolumeAudioProcessor) {
                 com.fadcam.ui.faditor.export.VolumeAudioProcessor vp =

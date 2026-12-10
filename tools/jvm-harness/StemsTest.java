@@ -92,10 +92,13 @@ public class StemsTest {
 
         // ── Wiring ──
         String em = read("app/src/main/java/com/fadcam/ui/faditor/export/ExportManager.java");
-        String comp = body(em, "private Composition buildAudioOnlyComposition(");
+        // The stem-taking overload builds the mix; the one-argument form reads the stem off the
+        // project's export settings (W1-P020 groups: the sub-mix pass calls the overload directly).
+        String comp = body(em, "@Nullable final String stem, long stemLengthMsIn)");
+        String compEntry = body(em, "private Composition buildAudioOnlyComposition(");
         check(comp.contains("StemPlan.takesFilm("), "audio-only composition drops the film sound for a lane stem");
         check(comp.contains("buildAudioSequences(timeline, stem)"), "audio-only composition keeps only the stem's lane");
-        check(comp.contains("getStemLengthMs()"), "a stem is anchored to the whole timeline length");
+        check(compEntry.contains("getStemLengthMs()") && comp.contains("stemLengthMsIn"), "a stem is anchored to the whole timeline length");
         String seqs = body(em, "private List<EditedMediaItemSequence> buildAudioSequences(@NonNull Timeline timeline,");
         check(seqs.contains("StemPlan.takesLane("), "lane sequences filtered by the stem");
 

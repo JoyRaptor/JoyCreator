@@ -1,6 +1,6 @@
 # Studio sound drawer: one place for a clip's sound (design spec, 2026-12-09)
 
-Status: **design, waiting on the owner's picks** (options page: `.claude/artifacts/UI-Audio-drawer-options.html`,
+Status: **picked 12-10: "A1 B1 C1 D3 E1 F1 G1"** (plus an empty Effects tab shows the picker); build tracked on [AUD-1](../jobs/AUD-1_sound_drawer.md). Was: design, waiting on the owner's picks (options page: `.claude/artifacts/UI-Audio-drawer-options.html`,
 published by the orchestrator). No app code changes with this spec. The audio worker
 (stu4-phonecheck) keeps building the engine (`claude/audio-fx-cards`) and holds drawer UI until he picks.
 
@@ -46,6 +46,11 @@ and Reverb (room size, damping, mix), applied in order in preview and export by
 are cut at the clip end. P019 5.1 and P020 stems are export-sheet ticks only (no drawer UI);
 P020's later slices (groups/buses, per-object effects) belong in this drawer.
 
+**Sound groups (stu4, 12-10, `claude/audio-buses`).** A group's volume and mute play in the preview;
+its effect cards are heard only in the export and stems (Media3 cannot put an effect on a sub-mix).
+The drawer says so on a group with a card: "Group effects play in the export". A group with a card
+is one stem (its sub-mix).
+
 ## The design rule this spec proposes
 
 1. **One sound drawer, the same for every clip that makes sound** (sound clip, main-track video
@@ -59,6 +64,14 @@ P020's later slices (groups/buses, per-object effects) belong in this drawer.
    *bake cards*: they sit first in the stack, show a progress ring while they render, and can be
    bypassed or removed (Revert = remove). Live cards follow them. (Part B offers the old Clean tab
    instead.)
+   **Signal order (decided 12-10, after the audio-fx-cards engine landed):** the live voice clean-up
+   chain (gate, de-ess) moves in front of the card stack as its first card. Today it runs after
+   volume, so a gate after a reverb chops the tail. The order is then clean-ups, then the live
+   cards in the person's order, then volume and fades (which shape the echoes too, as the engine
+   does now). Engine API for the drawer: `clip.getOrCreateAudioFx()` with add / move / remove /
+   setEnabled (bypass) / setParam, undo via copy() / copyFrom(), then refresh the player for that
+   kind of clip (lanes, spine, PiP). Known limit: about 0.1-0.2 s after a cut, the spine preview
+   still uses the previous clip's cards; export is exact.
 4. **Video gets parity.** Pan on `Clip` (and PiP), fades through the real clip, clean-up bakes for
    a clip's sound, the card stack, Move. Per-clip effects on main-track clips need
    `MasterPlaybackEngine` to stop treating the spine as one sink (known limit; engine side).

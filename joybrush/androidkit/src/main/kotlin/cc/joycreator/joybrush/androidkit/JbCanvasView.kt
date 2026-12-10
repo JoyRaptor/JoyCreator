@@ -608,6 +608,22 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** The watercolour brush's water now while a stroke is going on, else null (the tilt pad's water gauge, UI-JBRAND). */
     val mediaLiveWater: Double? get() = mediaCanvas.liveWater
 
+    /** P035 "Keeps its water" for the brush in hand (off by default): the next watercolour stroke starts with what the last left. */
+    var mediaKeepsWater: Boolean
+        get() = mediaCanvas.keepsWater
+        set(v) { mediaCanvas.keepsWater = v }
+
+    /** With [mediaKeepsWater] on: the water the brush holds between strokes (the gauge at rest), or null when it starts full. */
+    val mediaRestingWater: Double? get() = mediaCanvas.restingWater
+
+    /** P034: oil picks up the colour of the layer's own pixels it crosses (on by default; off = as before 12-09). */
+    var oilPicksUpUnderneath: Boolean
+        get() = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.groundPick > 0f
+        set(v) { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.groundPick = if (v) 1f else 0f }
+
+    /** The jar: a brush that keeps its water starts its next stroke full. */
+    fun mediaRefillWater() = onGl { mediaCanvas.refillWater() }
+
     /** Debug A/B only: the media window's pre-2026-10-10 placement and write-back (see MediaCanvas.legacyWindow). */
     var mediaLegacyWindow: Boolean
         get() = mediaCanvas.legacyWindow
@@ -2281,7 +2297,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // A settings preview lays thinned (wet) oil without its thinner: its water needs 12 areas held at once for one dab and
         // the preview's atlas holds 10 (Note 9, 11-16); a bigger atlas is more than the atlas session signs for beside the
         // drawing (145 MB). The owner's rule (11-16): the stage always shows a stroke, never a blank pad. Off for the drawing.
-        val p = given.media?.takeIf { m -> smallMediaPreview && m.medium != MEDIUM_WET && m.thinner > 0 }
+        val p = given.media?.takeIf { m -> smallMediaPreview && !previewKeepsThinner && m.medium != MEDIUM_WET && m.thinner > 0 }
             ?.let { m -> android.util.Log.i("JoyBrushSheet", "settings preview: thinned oil laid without its thinner (no room for its water)"); given.copy(media = m.copy(thinner = 0)) }
             ?: given
         // JBX-31: a mask is a grey, not a paint, so a media brush with a mask selected paints the layer itself for this
@@ -2870,6 +2886,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * first stroke. Off for the drawing.
      */
     var smallMediaPreview = false
+
+    /**
+     * BUI-c probe (12-10, debug bench only): a settings preview lays thinned oil WITH its thinner, to see whether the atlas's
+     * park (water too wide runs block by block) now holds it. Off everywhere else: the preview drops the thinner as before.
+     */
+    var previewKeepsThinner = false
         set(v) {
             field = v
             mediaCanvas.slotGrid = if (v) PREVIEW_SLOTS else null

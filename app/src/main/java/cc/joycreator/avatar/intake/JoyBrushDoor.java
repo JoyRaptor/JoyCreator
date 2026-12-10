@@ -19,7 +19,9 @@ import java.util.Set;
 
 /**
  * The JoyBrush door (W1-P026): a puppet board staged by JoyBrush ({@code art.png} + {@code puppet.json}, see the hand-off
- * contract) becomes a character pinned where the artist put the pins. Pure Java: reads the stage, never saves or shows.
+ * contract) becomes a character pinned where the artist put the pins; the drawing's other boards listed in its
+ * {@code "drawings"} become its mouth shapes and expression buttons ({@link BoardDrawings}). Pure Java: reads the stage,
+ * never saves or shows.
  */
 public final class JoyBrushDoor {
     public static final String FORMAT = "joybrush.puppet/1";
@@ -38,7 +40,13 @@ public final class JoyBrushDoor {
         /** The puppet's size is missing, zero, or not the picture's size. */
         BAD_SIZE,
         /** Everything was there but the character could not be made. */
-        NOT_MADE
+        NOT_MADE,
+        /** A board's drawing (a mouth shape or an expression) is missing, not a PNG, or not the picture's size. */
+        BAD_DRAWING,
+        /** A board was given a mouth shape the room does not know, or a button with no name. */
+        BAD_SLOT,
+        /** Two boards were given the same mouth shape, or two buttons the same name. */
+        SAME_SLOT
     }
 
     /** Turns bytes into base64 text (the caller's own: android.util.Base64 on the phone, java.util.Base64 on the PC). */
@@ -81,11 +89,14 @@ public final class JoyBrushDoor {
         if (puppet == null || !FORMAT.equals(puppet.optString("format"))) return fail(Problem.NOT_PUPPET);
         int w = puppet.optInt("w", 0), h = puppet.optInt("h", 0);
         if (w <= 0 || h <= 0 || w != size[0] || h != size[1]) return fail(Problem.BAD_SIZE);
+        BoardDrawings.Checked boards = BoardDrawings.read(stage, puppet.opt("drawings"), w, h);
+        if (boards.problem != null) return fail(boards.problem);
         String name = puppet.optString("name", "").trim();
         if (name.isEmpty()) name = "New character";
         try {
             JSONObject doc = WholeDrawing.build(name, w, h, "data:image/png;base64," + base64.encode(art));
             WholeDrawing.pin(doc, pins(puppet.optJSONArray("pins"), w, h));
+            BoardDrawings.attach(doc, boards.drawings, base64);
             CharacterDoc made = CharacterOpen.read(doc.toString());
             return made == null ? fail(Problem.NOT_MADE) : new Result(made, null);
         } catch (Exception e) {

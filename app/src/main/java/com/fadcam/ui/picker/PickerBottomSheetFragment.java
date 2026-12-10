@@ -1044,7 +1044,13 @@ public class PickerBottomSheetFragment extends BottomSheetDialogFragment {
                         }
                         leadingIcon.setImageTintList(null);
                         leadingIcon.setVisibility(View.VISIBLE);
-                    } else if (item.colorInt != null) {
+                    } else if (item.swatch != null && item.swatch.length >= 3) {
+                        // P094: a theme's honest preview (its page, text and accent colours).
+                        colorSwatch.setBackground(new com.fadcam.ui.theme.ThemeSwatchDrawable(
+                            item.swatch, getResources().getDisplayMetrics().density));
+                        colorSwatch.setVisibility(View.VISIBLE);
+                    } else if (item.colorInt != null
+                            && colorSwatch.getBackground() instanceof android.graphics.drawable.GradientDrawable) {
                         android.graphics.drawable.GradientDrawable gd =
                             (android.graphics.drawable.GradientDrawable) colorSwatch.getBackground();
                         gd.setColor(item.colorInt);

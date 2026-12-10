@@ -72,6 +72,8 @@ export const STICKS = {
   // The owner's wish list (P033, 12-09): soft, very dark charcoal in a pencil; tilt it for broad edge shading.
   'Charcoal pencil': { tipR: 0.28, tipMax: 0.9, side1: 4.5, side2: 14, face: 1.4, soft: 0.92, rInf: 0.003, blend: 1, build: 1.4 },
   'Charcoal pencil thin': { tipR: 0.14, tipMax: 0.45, side1: 3.0, side2: 9, face: 0.9, soft: 0.9, rInf: 0.004, blend: 1, build: 1.2 },
+  // A broad soft shading pencil (P033 12-10).
+  'Shaded': { tipR: 0.35, tipMax: 1.2, side1: 6.0, side2: 18, face: 1.8, soft: 0.85, rInf: 0.003, blend: 0.8, build: 1.0 },
 };
 
 // When each zone comes in, as a fraction t of the pen tilt range (0 upright … 1 the flattest the device

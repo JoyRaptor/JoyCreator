@@ -114,8 +114,34 @@ class BrushImportFlow(
         return outcome.sentence
     }
 
+    /**
+     * P064: a brush Joybot made, written into Supplies/Brushes exactly as an imported one is; the list is read again and
+     * published. [done] answers on the UI thread: the brush as saved (its name and id from its file), or null and why.
+     */
+    fun save(p: BrushPreset, images: FrozenBrushPngs?, done: (BrushPreset?, String?) -> Unit) {
+        JoyFolderHome.io().execute {
+            try {
+                val jf = JoyFolderHome.open(activity)
+                if (jf == null) {
+                    ui { done(null, "JoyBrush keeps brushes in your Joy Creator folder. Choose the folder in Setup, then try again.") }
+                    return@execute
+                }
+                val written = SuppliesBrushes.add(jf, listOf(BrushFileImport.Brush(p, images ?: FrozenBrushPngs.empty(), emptyList())))
+                if (written.isEmpty()) { ui { done(null, "The brush couldn't be saved in your folder.") }; return@execute }
+                val saved = SuppliesBrushes.named(p, written.first().substringAfterLast('/'))
+                val list = SuppliesBrushes.load(jf)
+                ui { publish(list); done(saved, null) }
+            } catch (t: Throwable) {
+                Log.w(TAG, "brush not saved", t)
+                ui { done(null, "The brush couldn't be saved in your folder.") }
+            }
+        }
+    }
+
     private fun publish(list: List<SuppliesBrushes.Brush>) {
         brushes = list.map { it.preset }
+        // One line per load, for phone checks: how many came in, and the pack ones by file.
+        Log.i(TAG, "folder brushes: ${list.size}, from packs: ${list.filter { it.rel.startsWith("Supplies/Packs/") }.joinToString { it.rel }}")
         images = list.associate { it.preset.id to it.images }
         loaded = true
         changed()

@@ -14,6 +14,8 @@ about 6,500 lines of FadCam's code with its own web server, login and streaming.
 - [ ] STATE.md Remote row updated.
 
 ## Where it stands
+- 12-10: options page for the owner's keep/cut calls published (`.claude/artifacts/REB-remote-options.html`); the
+  rebuild waits for his picks (POINTS FR1-r).
 - FREE-1 verdict "rebuild smaller" ([FREE-1](FREE-1_fadcam_inventory.md)). Files today: `streaming/`
   (`LiveM3U8Server`, `RemoteAuthManager`, `RemoteStreamManager`, `RemoteStreamService`, `LoginThrottle`, about
   4,600 lines) plus the Remote screens and web assets.
@@ -79,8 +81,10 @@ Write, one piece per session, old class deleted when its replacement is proven:
 5. `FragmentRing` (the fragment/init-segment buffer pulled out of `RemoteStreamManager`) plus `RemoteControls` (thin calls into `RecordingService` and `TorchService`).
 6. `RemoteStreamService` slimmed; `RemoteFragment` slimmed; one small web page.
 
-JVM tests (card asks for login throttling and stream start/stop). None exist today: no test file for `LoginThrottle` or Remote was found under `app/src/test`.
-- `LoginThrottleTest`: 5 free misses, 6th locks 30 s, doubling, cap 15 min, a right code clears, addresses independent.
+JVM tests (card asks for login throttling and stream start/stop).
+- `LoginThrottleTest` already exists (12-10 correction: it lives in `tools/jvm-harness/remotelock/`, not `app/src/test`)
+  and passes 8/8 (`javac` LoginThrottle + the test, run on the PC 12-10). Note the real rule: the 5th miss already locks
+  for 30 s (misses >= 5), doubling after, cap 15 min; a right code clears; addresses independent. Keep it when rebuilding.
 - `RemoteRoutesTest`: no token gets 401 on every control and stream route (never exposed without a password); wrong code 401 and throttled with wait time; right code gets a token.
 - `RemoteStreamStartStopTest`: toggle from stopped starts, from running stops; status shows the new state; init segment and fragments served only while running; ring drops oldest at its limit.
 - Then the Note 9 + browser check on home Wi-Fi from the card.

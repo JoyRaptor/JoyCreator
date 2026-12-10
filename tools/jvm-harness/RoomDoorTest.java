@@ -87,11 +87,43 @@ public class RoomDoorTest {
         ok(ClassicCharacter.build("Empty", "k", Collections.singletonList(new ClassicCharacter.Part("head", 0, null))) == null,
                 "a classic character with no pictures at all gives nothing to open (the room says so)", null);
 
+        // 2b. P056: the classic pins and poses come along
+        List<ClassicCharacter.Part> pinned = new ArrayList<>();
+        pinned.add(new ClassicCharacter.Part("body", 0, new LooseCharacter.Pic("x", 200, 100, "data:image/png;base64,BBBB")));
+        pinned.add(new ClassicCharacter.Part("armL", 1, new LooseCharacter.Pic("x", 100, 50, "data:image/png;base64,AAAA"),
+                Arrays.asList(new float[] {0f, 0.5f}, new float[] {0.5f, 0.5f}, new float[] {1f, 0.5f})));
+        ClassicCharacter.Pose wave = new ClassicCharacter.Pose("Arm L 3");
+        wave.parts.put("armL", new float[] {0.25f, -0.125f, 1.5f, 30f});
+        wave.parts.put("body", new float[] {0f, 0f, 1f, 0f});                   // at rest in this pose: not written
+        ClassicCharacter.Pose still = new ClassicCharacter.Pose("Body 1");
+        still.parts.put("body", new float[] {0f, 0f, 1f, 0f});                  // moves nothing: no stance
+        JSONObject posed = ClassicCharacter.build("Pat", "project:p1/r1", pinned, Arrays.asList(wave, still));
+        ok(posed != null && FormatCheck.check(posed).isEmpty(), "P056: the copy with pins and poses follows the format", posed == null ? "null" : FormatCheck.check(posed).toString());
+        JSONArray pk = posed.getJSONObject("root").getJSONArray("kids").getJSONObject(0).getJSONArray("kids");
+        JSONObject arm = pk.getJSONObject(1), body = pk.getJSONObject(0);
+        JSONArray pins = arm.has("mesh") ? arm.getJSONObject("mesh").getJSONArray("pins") : new JSONArray();
+        double ax = arm.getDouble("x"), ay = arm.getDouble("y");
+        ok(pins.length() == 3, "P056: the arm's three resting pins come along", pins.length() + "");
+        ok(pins.length() == 3 && pins.getJSONObject(0).getDouble("x") == Math.round(ax) && pins.getJSONObject(1).getDouble("x") == Math.round(ax + 50)
+                        && pins.getJSONObject(2).getDouble("x") == Math.round(ax + 100) && pins.getJSONObject(1).getDouble("y") == Math.round(ay + 25),
+                "P056: each pin lands on the same spot of the picture (cell fractions to the character's space)", pins.toString());
+        ok(!body.has("mesh"), "P056: a part with no pins gets no bend mesh", null);
+        JSONArray stances = posed.getJSONArray("poses");
+        ok(stances.length() == 1 && "Arm L 3".equals(stances.getJSONObject(0).getString("name")),
+                "P056: each classic pose that moves something is a stance (a pose that moves nothing is left out)", stances.toString());
+        JSONObject sd = stances.length() == 1 ? stances.getJSONObject(0).getJSONObject("d") : new JSONObject();
+        JSONObject armD = sd.optJSONObject(arm.getString("id"));
+        double pw = posed.getDouble("w"), ph = posed.getDouble("h");
+        ok(armD != null && armD.getDouble("rot") == 30 && armD.getDouble("sc") == 1.5 && armD.getDouble("x") == Math.round(0.25 * pw * 10) / 10.0
+                        && armD.getDouble("y") == Math.round(-0.125 * ph * 10) / 10.0 && !sd.has(body.getString("id")),
+                "P056: the stance turns, sizes and moves the arm as the classic pose did; the resting body is not written", sd.toString());
+        ok(posed.getJSONArray("triggers").length() == 1, "P056: each stance has its own button", posed.getJSONArray("triggers").toString());
+
         // 3. every main door opens the new room; the classic room only from the new room's menu
         String[] doors = {
                 "app/src/main/java/com/fadcam/MainActivity.java",
                 "app/src/main/java/com/fadcam/ui/library/LibraryOpener.java",
-                "app/src/main/java/com/fadcam/ui/faditor/ai/ChatAssistantActivity.java",
+                "app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java",                 // the chat body moved here (TAB-1 K7b, 3499f4af4)
                 "app/src/main/java/com/fadcam/ui/FaditorMiniFragment.java",
                 "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java",
                 "app/src/main/java/com/fadcam/ui/lobby/LobbyFragment.java"};

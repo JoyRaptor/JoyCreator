@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P101 fewer themes: Joy Creator plus one dark alternative. -->
+<resources>
+    <string name="theme_fadednight" translatable="false">Faded Night</string>
+    <string name="theme_joycreator_sub">Black and zinc greys, colour where you act</string>
+    <string name="theme_fadednight_sub">Pure black, grey controls, no colour</string>
+    <!-- Shown once, on the first start after a retired theme is moved. %1$s old theme, %2$s new theme. -->
+    <string name="theme_retired_notice">The %1$s theme was retired. You are on %2$s now; change it in Settings, Appearance.</string>
+
+    <!-- P094 theme packs: themes from installed Joy packs, beside the built-ins in the theme picker. -->
+    <plurals name="theme_pack_count">
+        <item quantity="one">%d app theme</item>
+        <item quantity="other">%d app themes</item>
+    </plurals>
+    <!-- A pack theme's line under its name. %1$s pack name. -->
+    <string name="theme_pack_from">From the %1$s pack</string>
+    <!-- A pack theme that cannot be used. %1$s its file name, %2$s the pack. -->
+    <string name="theme_refused_title">%1$s (%2$s pack)</string>
+    <string name="theme_refused_unreadable">Can\'t be used: the theme file could not be read.</string>
+    <string name="theme_refused_no_id">Can\'t be used: the theme has no id.</string>
+    <!-- %1$s a colour's part, e.g. "text" -->
+    <string name="theme_refused_missing">Can\'t be used: it has no %1$s colour.</string>
+    <string name="theme_refused_bad_colour">Can\'t be used: its %1$s colour is not a colour like #1A2B3C.</string>
+    <string name="theme_refused_see_through">Can\'t be used: its %1$s colour is see-through.</string>
+    <!-- %1$s the colour that does not read, %2$s what it sits on -->
+    <string name="theme_refused_contrast">Can\'t be used: %1$s on %2$s would be too hard to read.</string>
+    <string name="theme_key_ground">background</string>
+    <string name="theme_key_surface">bars</string>
+    <string name="theme_key_panel">panels</string>
+    <string name="theme_key_ink">text</string>
+    <string name="theme_key_ink_dim">quiet text</string>
+    <string name="theme_key_heading">headings</string>
+    <string name="theme_key_accent">accent</string>
+    <string name="theme_key_on_accent">text on the accent</string>
+    <!-- %1$s pack name -->
+    <string name="theme_pack_gone">The %1$s pack is gone, so its theme is too. You are on Joy Creator now.</string>
+</resources>

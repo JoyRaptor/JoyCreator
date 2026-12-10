@@ -42,6 +42,8 @@ final class LibraryDock {
         void onSharedCycle();
         void onOptions();
         void onNewProject();
+        /** BOT2-d: Joybot's orb at the dock's end opens his chat about the Library. */
+        void onJoybot(@NonNull View from);
     }
 
     /** New project's height, the pill's own: what the grid's floor rises by while it shows. */
@@ -160,6 +162,22 @@ final class LibraryDock {
         LinearLayout.LayoutParams oLp = new LinearLayout.LayoutParams(LibraryViews.dp(c, 42), LibraryViews.dp(c, 42));
         oLp.setMarginStart(LibraryViews.dp(c, 8));
         controls.addView(options, oLp);
+    
+        // ── Joybot (BOT2-d): his orb, the size of the buttons beside it, in the thumb's reach like the rest of the dock ──
+        android.widget.ImageView joy = new android.widget.ImageView(c);
+        joy.setImageResource(R.drawable.joybot_neutral);
+        joy.setBackgroundResource(R.drawable.joybot_orb);
+        joy.setImageTintList(android.content.res.ColorStateList.valueOf(Studio.INK));
+        joy.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        int jp = LibraryViews.dp(c, 5);
+        joy.setPadding(jp, jp, jp, jp);
+        SheetKit.label(joy, c.getString(R.string.library_joybot));
+        SheetKit.press(joy);
+        com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);
+        joy.setOnClickListener(l::onJoybot);
+        LinearLayout.LayoutParams jLp = new LinearLayout.LayoutParams(LibraryViews.dp(c, 42), LibraryViews.dp(c, 42));
+        jLp.setMarginStart(LibraryViews.dp(c, 8));
+        controls.addView(joy, jLp);
     }
 
     /**

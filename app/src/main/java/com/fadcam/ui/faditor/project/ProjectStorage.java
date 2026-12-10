@@ -1357,6 +1357,12 @@ public class ProjectStorage {
         return new File(projectsRoot, projectId);
     }
 
+    /** A project's own folder (P070: Joybot's kept chat sits there, so it goes wherever the project goes). */
+    @NonNull
+    public File projectFolder(@NonNull String projectId) {
+        return getProjectDir(projectId);
+    }
+
     /**
      * The on-disk directory for a project (created on demand). Slide HTML and the
      * slide render cache live under here so they travel with the project.
@@ -1966,6 +1972,12 @@ public class ProjectStorage {
             if (clip.isVoiceFxEnabled()) {
                 clipJson.addProperty("voiceFx", true);
             }
+            // Audio effect cards (echo, reverb, ...), spine and PiP alike. Omit-when-empty, so a
+            // project without them stays byte-identical. Same {"cards":[...],"nextSlot":N} shape
+            // as the visual "fx" stack.
+            if (clip.getAudioFx() != null && !clip.getAudioFx().isEmpty()) {
+                clipJson.add("audioFx", clip.getAudioFx().toJson());
+            }
             if (!"NORMAL".equals(clip.getOverlayBlendMode())) {
                 clipJson.addProperty("overlayBlendMode", clip.getOverlayBlendMode());
             }
@@ -2211,6 +2223,12 @@ public class ProjectStorage {
                 cropL, cropT, cropR, cropB);
         if (hasValue(clipObj, "imageClip")) {
             clip.setImageClip(clipObj.get("imageClip").getAsBoolean());
+        }
+        // STU-5c (code review D11): a saved end past the film's real length (an older save, a source that turned out
+        // shorter) played that extra stretch in the editor while the export cut the clip at the film's end, so
+        // everything after it ran early in the file. Hold the end to the film here, exactly as the export does.
+        if (!clip.isImageClip() && sourceDurationMs > 0 && outPointMs > sourceDurationMs) {
+            clip.setOutPointMs(sourceDurationMs);
         }
         // FADE_KNOBS §2.5 (tolerant, absent = 0)
         if (hasValue(clipObj, "masterFadeInMs")) clip.setMasterFadeInMs(clipObj.get("masterFadeInMs").getAsLong());
@@ -2476,6 +2494,12 @@ public class ProjectStorage {
         // Per-clip voice-chain opt-in — tolerant absence = false.
         if (hasValue(clipObj, "voiceFx")) {
             clip.setVoiceFxEnabled(clipObj.get("voiceFx").getAsBoolean());
+        }
+        if (hasValue(clipObj, "audioFx") && clipObj.get("audioFx").isJsonObject()) {
+            com.fadcam.ui.faditor.audio.fx.AudioFxStack afx =
+                    com.fadcam.ui.faditor.audio.fx.AudioFxStack.fromJson(
+                            clipObj.getAsJsonObject("audioFx"));
+            if (!afx.isEmpty()) clip.setAudioFx(afx);
         }
         // Audit 1.3: `.has()` alone is not an optional-field guard — an EXPLICIT
         // `"layerId": null` satisfies it and then JsonNull.getAsString() throws. Here that
@@ -2829,6 +2853,10 @@ public class ProjectStorage {
                 if (ac.isVoiceFxEnabled()) {
                     acJson.addProperty("voiceFx", true);
                 }
+                // Audio effect cards. Omit-when-empty: projects without them stay byte-identical.
+                if (ac.getAudioFx() != null && !ac.getAudioFx().isEmpty()) {
+                    acJson.add("audioFx", ac.getAudioFx().toJson());
+                }
                 acJson.addProperty("label", ac.getLabel());
                 // Serialize waveform as int array
                 int[] waveform = ac.getWaveform();
@@ -2946,6 +2974,10 @@ public class ProjectStorage {
                     xfArr.add(xj);
                 }
                 timelineJson.add("audioCrossfades", xfArr);
+            }
+            // W1-P020 sound groups: omitted when empty, so a project without groups is unchanged.
+            if (!src.getTimeline().getAudioGroups().isEmpty()) {
+                timelineJson.add("audioGroups", src.getTimeline().getAudioGroups().toJson());
             }
 
             // Serialize text overlays
@@ -3764,6 +3796,12 @@ public class ProjectStorage {
             if (hasValue(obj, "timeline")) {
                 JsonObject tl = obj.getAsJsonObject("timeline");
                 // B2: tolerant absence — every project written before this predates the field.
+                // W1-P020 sound groups: tolerant absence (older projects have none).
+                if (hasValue(tl, "audioGroups") && tl.get("audioGroups").isJsonObject()) {
+                    project.getTimeline().getAudioGroups().copyFrom(
+                            com.fadcam.ui.faditor.audio.bus.AudioGroups.fromJson(
+                                    tl.getAsJsonObject("audioGroups")));
+                }
                 if (hasValue(tl, "audioCrossfades")) {
                     JsonArray xfArr = tl.getAsJsonArray("audioCrossfades");
                     for (int i = 0; i < xfArr.size(); i++) {
@@ -3826,6 +3864,12 @@ public class ProjectStorage {
                         // Per-clip voice-chain opt-in — tolerant absence = false.
                         if (hasValue(acObj, "voiceFx")) {
                             ac.setVoiceFxEnabled(acObj.get("voiceFx").getAsBoolean());
+                        }
+                        if (hasValue(acObj, "audioFx") && acObj.get("audioFx").isJsonObject()) {
+                            com.fadcam.ui.faditor.audio.fx.AudioFxStack afx =
+                                    com.fadcam.ui.faditor.audio.fx.AudioFxStack.fromJson(
+                                            acObj.getAsJsonObject("audioFx"));
+                            if (!afx.isEmpty()) ac.setAudioFx(afx);
                         }
                         if (hasValue(acObj, "label")) {
                             ac.setLabel(acObj.get("label").getAsString());

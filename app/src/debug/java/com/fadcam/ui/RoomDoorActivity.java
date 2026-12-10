@@ -1,0 +1,90 @@
+package com.fadcam.ui;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.os.Bundle;
+import android.util.Log;
+
+/**
+ * DEBUG BUILDS ONLY. The room sweep (tools/queue-room-sweep.ps1, a phone-queue entry) opens every room over adb, but on
+ * a real phone `am start` from the shell may only start exported activities, and the rooms are not exported (only the
+ * emulator, whose adb runs as root, can start them directly). This exported door opens the named room from inside the
+ * app, then closes:
+ *
+ * <pre>adb shell am start -W -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio</pre>
+ *
+ * Rooms: lobby, library, joybrush, studio, vislab, textlab, avatar, joybot-chat; and the overlays packs (the Library with
+ * the Joy packs sheet open), trash, settings, projects, supplies. An unknown room logs and does nothing
+ * (logcat tag RoomDoor).
+ */
+public final class RoomDoorActivity extends Activity {
+
+    private static final String TAG = "RoomDoor";
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        String room = getIntent() != null ? getIntent().getStringExtra("room") : null;
+        Intent open = intentFor(room);
+        if (open == null) {
+            Log.w(TAG, "unknown room: " + room);
+        } else {
+            try {
+                // The door lives in a task of its own (manifest taskAffinity ""), so the room goes to the app's own task;
+                // a door at the base of the app's task made every later door call only bring that task forward.
+                startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                Log.i(TAG, "opened " + room);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "could not open " + room + ": " + e);
+            }
+        }
+        finish();
+    }
+
+    private Intent intentFor(String room) {
+        if (room == null) return null;
+        String cls;
+        String action = null;
+        String overlay = null;
+        switch (room) {
+            case "lobby": cls = "com.fadcam.MainActivity"; break;
+            case "library": cls = "com.fadcam.MainActivity"; action = com.fadcam.Constants.ACTION_SHOW_RECORDS; break;
+            case "joybrush": cls = "cc.joycreator.joybrush.android.JoyBrushActivity"; break;
+            case "studio": cls = "com.fadcam.ui.faditor.FaditorEditorActivity"; break;
+            case "vislab": cls = "com.fadcam.vislab.room.VisLabActivity"; break;
+            case "textlab": cls = "cc.joycreator.textlab.TextLabActivity"; break;
+            case "avatar": cls = "cc.joycreator.avatar.AvatarRoomActivity"; break;
+            case "joybot-chat": cls = "com.fadcam.ui.faditor.ai.ChatAssistantActivity"; break;
+            // Screens that live inside the main screen as overlays: MainActivity's open_overlay hook opens them.
+            // "packs" is the Library with the Joy packs sheet already open (P092's Update button).
+            case "packs": case "trash": case "settings": case "projects": case "supplies":
+                cls = "com.fadcam.MainActivity"; overlay = room; break;
+            // BOT2-d: the Library people see (LibraryFragment over the lobby) and Capture (the record tab), as Joybot opens them.
+            case "library-new": cls = "com.fadcam.MainActivity"; break;
+            case "capture": cls = "com.fadcam.MainActivity"; break;
+            default: return null;
+        }
+        Intent i = new Intent().setClassName(this, cls);
+        if (overlay != null) i.putExtra("open_overlay", overlay);
+        if (action != null) i.setAction(action);
+        if ("library-new".equals(room)) i.putExtra("open_overlay", "library");
+        if ("capture".equals(room)) i.putExtra("navigate_to_tab", 0);
+        if ("studio".equals(room)) {
+            // The editor needs a project (without one it closes back to the lobby): the one changed last, if any.
+            // With --ez test_only true (the tablet: TEST projects only) only a project named TEST... counts, and
+            // with none the door opens nothing rather than someone's real project.
+            boolean testOnly = getIntent() != null && getIntent().getBooleanExtra("test_only", false);
+            String newest = null;
+            long when = Long.MIN_VALUE;
+            for (com.fadcam.ui.faditor.project.ProjectStorage.ProjectSummary s
+                    : new com.fadcam.ui.faditor.project.ProjectStorage(this).listProjects()) {
+                if (testOnly && (s.name == null || !s.name.trim().toUpperCase(java.util.Locale.ROOT).startsWith("TEST"))) continue;
+                if (s.lastModified > when) { when = s.lastModified; newest = s.id; }
+            }
+            if (newest != null) i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, newest);
+            else if (testOnly) { Log.w(TAG, "no TEST project to open: Studio not opened"); return null; }
+            else Log.w(TAG, "no Studio project to open");
+        }
+        return i;
+    }
+}

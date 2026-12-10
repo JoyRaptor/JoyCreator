@@ -27,13 +27,13 @@ public class BakedAudioParseTest {
         apply.setAccessible(true);
         String[] fields = {"inputI", "inputTp", "inputLra", "inputThresh", "targetOffset"};
 
-        // ── Real pass-1 log from a noisy tone ─────────────────────────────────────────
+        // ── Real pass-1 log from a noisy tone (desktop ffmpeg 7.0.2, measureCommand's exact filter; AVA-t 12-10) ─────────────────────────────────────────
         String log = new String(Files.readAllBytes(Paths.get(args[0])),
                 java.nio.charset.StandardCharsets.UTF_8);
         Object m = parse.invoke(null, log);
         check(m != null, "parseMeasured finds the JSON block in a real session log");
         if (m != null) {
-            String[] want = {"-17.84", "-10.07", "0.00", "-27.84", "-0.01"};
+            String[] want = {"-32.18", "-26.32", "0.00", "-42.18", "-0.00"};   // fixtures/bakedparse/tone-pass1.log
             for (int i = 0; i < fields.length; i++) {
                 java.lang.reflect.Field f = measured.getDeclaredField(fields[i]);
                 f.setAccessible(true);
@@ -41,8 +41,8 @@ public class BakedAudioParseTest {
                         fields[i] + " == " + want[i]);
             }
             String params = (String) apply.invoke(m);
-            check(params.contains("measured_I=-17.84") && params.contains("linear=true")
-                            && params.contains("offset=-0.01"),
+            check(params.contains("measured_I=-32.18") && params.contains("linear=true")
+                            && params.contains("offset=-0.00"),
                     "pass-2 param string carries measured_* + linear=true");
         }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FACE-2: making the face mask on the phone (MaskModel, MaskPoses), then phone/pilot parity (needs node). Pure Java; no Gradle.
+# FACE-2: making the face mask on the phone (MaskModel, MaskPoses; MaskDrive.raw for Make the face), then phone/pilot parity (needs node). Pure Java; no Gradle.
 # Usage:  bash tools/jvm-harness/run-avatar-mask.sh
 #         MASK_PLANT_DIR=<dir with planted copies> bash tools/jvm-harness/run-avatar-mask.sh   (mask_plants.py uses this)
 set -u
@@ -15,7 +15,7 @@ if [ -n "${MASK_PLANT_DIR:-}" ]; then
 fi
 javac -nowarn -encoding UTF-8 -d "$OUT" \
   $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java') \
-  "$SRC/file/Js.java" "$SRC/file/Marks.java" "$MM" "$MPZ" tools/jvm-harness/MaskModelTest.java || exit 2
+  "$SRC/file/Js.java" "$SRC/file/Marks.java" "$MM" "$MPZ" "$SRC/face/MaskDrive.java" tools/jvm-harness/MaskModelTest.java || exit 2
 java -cp "$OUT" MaskModelTest "$OUT/mask_parity.json"; RC=$?
 if command -v node >/dev/null 2>&1; then
   node tools/jvm-harness/mask_parity.mjs "$OUT/mask_parity.json" || RC=1

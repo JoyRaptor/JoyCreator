@@ -286,7 +286,7 @@ final class VisualizerActions {
      * same list the drawer's Style carousel shows.
      */
     @NonNull
-    private static String[] visLook(@NonNull StudioCtx ctx, @NonNull String ref) throws ActionError {
+    static String[] visLook(@NonNull StudioCtx ctx, @NonNull String ref) throws ActionError {
         String r = ref.trim();
         if (r.equalsIgnoreCase("classic") || r.equalsIgnoreCase("none")) return new String[]{null, "classic"};
         com.fadcam.vislab.room.VisLabSession s = com.fadcam.vislab.room.VisLabSession.get(ctx.app);

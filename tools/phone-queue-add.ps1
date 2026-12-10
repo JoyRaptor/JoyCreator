@@ -5,7 +5,10 @@
   downloaded (build\cloud\ empty, a wrong path) used to fail only after it had its turn. This checks first.
 
   Usage:
-    .\tools\phone-queue-add.ps1 -Script <your entry .ps1> -Name <NN-worker-what> [-Queue note9|tablet|fold] [-Apk <file> ...]
+    .\tools\phone-queue-add.ps1 -Script <your entry .ps1> -Name <NN-worker-what> [-Device any|note9|tablet|fold] [-Apk <file> ...]
+
+  Default is the shared bucket pending-any\ (12-09): any free device takes the oldest entry. Use -Device note9, tablet
+  or fold only when the check needs that exact device (-Queue is the old name for -Device).
 
   It fails (exit 1, a plain message, nothing queued) when:
     - the script does not start with  param([string]$Out)
@@ -14,12 +17,12 @@
     - the script names a tools\phone.ps1 that does not exist
     - the queue folder has an entry of that name already
   Then it copies each -Apk to D:\phone-queue-apk\<entry name>\ (C:\Temp\phone-queue-apk without a D: drive), points the
-  script at that copy, and puts the script into the queue folder (pending, pending-tablet or pending-fold).
+  script at that copy, and puts the script into the queue folder (pending-any by default; pending, pending-tablet or pending-fold with -Device).
 #>
 param(
     [Parameter(Mandatory)][string] $Script,
     [Parameter(Mandatory)][string] $Name,
-    [ValidateSet("note9", "tablet", "fold")][string] $Queue = "note9",
+    [Alias("Queue")][ValidateSet("any", "note9", "tablet", "fold")][string] $Device = "any",
     [string[]] $Apk = @(),
     [string] $QueueRoot = "C:\Temp\phone-queue"
 )
@@ -43,7 +46,7 @@ foreach ($m in [regex]::Matches($text, '[A-Za-z]:\\[^"''\r\n<>|*?]+?\\tools\\pho
     if ($m.Value -notmatch '[\$%]' -and -not (Test-Path -LiteralPath $m.Value)) { $problems.Add("the script uses a phone.ps1 that does not exist: $($m.Value)") }
 }
 
-$dir = Join-Path $QueueRoot @{ note9 = "pending"; tablet = "pending-tablet"; fold = "pending-fold" }[$Queue]
+$dir = Join-Path $QueueRoot @{ any = "pending-any"; note9 = "pending"; tablet = "pending-tablet"; fold = "pending-fold" }[$Device]
 if (-not (Test-Path -LiteralPath $dir)) { $problems.Add("queue folder not found: $dir") }
 $target = Join-Path $dir ($Name -replace '\.ps1$', '')
 $target += ".ps1"

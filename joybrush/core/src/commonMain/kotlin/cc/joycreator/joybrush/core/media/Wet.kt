@@ -93,6 +93,11 @@ object WetBrushes {
         "Mop" to WetBrush(11.0, 3.0, 0.14, 400.0, 0.7, 1.0, 0.2, 4.0, 5.0, 2.5),
         // A small damp clear brush: touch a wet edge to feather it, or a dry one to wake it up and lose it.
         "Edge softener" to WetBrush(2.2, 0.4, 0.045, 60.0, 0.5, 1.0, 0.0, 0.5, 0.3, 0.6, clear = true),
+        // The owner's wish list (P033, 12-09; Infinite Painter's names), from the existing knobs only.
+        // A pale, very watery tint: much water, little pigment, a soft first layer that stays light.
+        "Light wash" to WetBrush(6.5, 2.0, 0.12, 280.0, 0.35, 0.8, 0.2, 3.0, 4.0, 2.0),
+        // A big clear brush that soaks the paper: wet an area first, then drop colour into it to spread.
+        "Wet paper" to WetBrush(9.0, 3.0, 0.2, 400.0, 1.0, 1.0, 0.0, 5.0, 5.0, 3.0, clear = true),
     )
 }
 

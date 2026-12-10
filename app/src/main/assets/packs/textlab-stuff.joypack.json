@@ -38,6 +38,10 @@
     },
     {
       "socket": "text-look",
+      "file": "textlab/looks/wildwood.text.json"
+    },
+    {
+      "socket": "text-look",
       "file": "textlab/looks/water.text.json"
     },
     {

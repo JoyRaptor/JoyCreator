@@ -270,6 +270,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
      *  rate-capped, so Media3's early 25%-in-30-seconds jump reads as steady motion. */
     private float lastUiProgress = -1f;
     private boolean lastExportWasAudioOnly = false;
+    /** W1-P020: the export dialog asked for stems; consumed by the next export start. */
+    private boolean pendingStemExport = false;
     private boolean exportEventsReceiverRegistered = false;
     // X5 (Avatar build): the broadcasts are read by ExportSheetParts, shared with Avatar Studio's room.
     private final android.content.BroadcastReceiver exportEventsReceiver =
@@ -3088,6 +3090,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Camera single-owner: a rolling performance take must not outlive the
         // visible editor (the studio's onPause stopTracking rule).
         stopPerformanceRecording();
+        // A puppet take cut off by leaving (a call, a turn of the phone) is closed and kept like a lift, so its old
+        // keys are replaced and thinned and its undo step exists before the save below (W1-P004).
+        puppetEndPose(true);
         if (voiceoverRecorder != null && voiceoverRecorder.isRecording()) stopVoiceoverRecording();
         hideTransitionPreview();
         // M-COMP-2: park the overlay decoder while backgrounded.
@@ -15519,6 +15524,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     R.string.faditor_clean_audio_label, R.string.faditor_clean_audio_desc, pad);
             cleanAudio.setChecked(project.getExportSettings().isCleanAudio());
 
+            // W1-P019: 5.1 surround sound (6-channel AAC). Hidden on a phone whose AAC encoder
+            // lists fewer than six channels: no dead control.
+            final android.widget.CheckBox surround51Box = exportCheckbox(root,
+                    R.string.export_surround_51, 0, pad);
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(surround51Box,
+                    getString(R.string.export_surround_51_hint));
+            surround51Box.setChecked(project.getExportSettings().isSurround51());
+            if (!com.fadcam.ui.faditor.export.SurroundSupport.encoderListsSixChannels()) {
+                surround51Box.setChecked(false);
+                surround51Box.setVisibility(View.GONE);
+            }
+
             // ── C4 Loudness targets + measured LUFS (ebur128) ──
             final com.fadcam.ui.faditor.export.ExportManager.LoudnessTarget[] loudValues = {
                     com.fadcam.ui.faditor.export.ExportManager.LoudnessTarget.OFF,
@@ -15623,6 +15640,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 qualSpinner.setAlpha(checked ? 0.4f : 1f);
             });
 
+            // ── W1-P020 Stems: one .m4a per sound lane + one for the film's own sound, each the
+            //    whole timeline long. Offered only when a sound lane is heard (no dead control);
+            //    a named-region batch has its own ranges, so not there either. ──
+            final android.widget.CheckBox stemsBox = exportCheckbox(root,
+                    R.string.export_stems, R.string.export_stems_desc, pad);
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(stemsBox,
+                    getString(R.string.export_stems_tooltip));
+            if (namedRegionExport || com.fadcam.ui.faditor.export.StemPlan.create(project.getName(),
+                    hasFilmSound(tl), stemLanesOf(tl)).isEmpty()) {
+                stemsBox.setVisibility(View.GONE);
+                // exportCheckbox adds its explanatory note as the next sibling.
+                int stemsDescIndex = root.indexOfChild(stemsBox) + 1;
+                if (stemsDescIndex < root.getChildCount()) {
+                    root.getChildAt(stemsDescIndex).setVisibility(View.GONE);
+                }
+            }
+
             // ── SPEC_C: single-frame image export (PNG/JPG) ──
             // Either where the playhead is (pre-filled) or a typed timecode. The frame is
             // rendered by the SAME pipeline as a video export at the export resolution,
@@ -15680,6 +15714,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 frameExtras.setVisibility(checked ? View.VISIBLE : View.GONE);
                 if (checked && audioOnlyBox.isEnabled()) audioOnlyBox.setChecked(false);
                 audioOnlyBox.setEnabled(!checked);
+                stemsBox.setEnabled(!checked);   // W1-P020: a picture has no stems
                 // Resolution shapes the image size and Quality shapes its fidelity —
                 // BOTH stay live. The frame is pulled out of a real H.264 encode of the
                 // composition (ExportManager.exportSingleFrame), so the quality/bitrate
@@ -15847,6 +15882,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 frameBox.setVisibility(View.GONE);
                 frameExtras.setVisibility(View.GONE);
             }
+            // W1-P020: stems are sound files, so ticking Stems ticks Audio only and holds it there;
+            // a frame is a picture, so it steps aside while Stems is on.
+            stemsBox.setOnCheckedChangeListener((b, checked) -> {
+                if (checked) audioOnlyBox.setChecked(true);
+                audioOnlyBox.setEnabled(!checked && !audioProject);
+                if (checked) frameBox.setChecked(false);
+                frameBox.setEnabled(!checked);
+            });
 
             // SPEC_C: the positive button is INTERCEPTED rather than set as a listener, so
             // an invalid frame time keeps the dialog open with an inline error instead of
@@ -15894,6 +15937,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     pendingRangeEndMs = res.endMs;
                 }
                 project.getExportSettings().setCleanAudio(cleanAudio.isChecked());
+                project.getExportSettings().setSurround51(surround51Box.isChecked());
                 project.getExportSettings().setResolution(
                         resValues[Math.max(0, resSpinner.getSelectedItemPosition())]);
                 project.getExportSettings().setQuality(
@@ -15915,6 +15959,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // The marks popup can open this sheet; it must not stay drawn over the export screens.
                 if (markerPopup != null) markerPopup.dismiss();
                 pendingMarkerExportRegions = copyMarkerExportRegions(namedRegions);
+                pendingStemExport = frameAtMs < 0 && stemsBox.getVisibility() == View.VISIBLE
+                        && stemsBox.isChecked();
                 if (frameAtMs >= 0) {
                     startFrameExportViaService(frameAtMs, frameJpeg);
                 } else {
@@ -15984,6 +16030,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project != null && project.getTimeline().getClipCount() == 0
                 && !project.getTimeline().hasAudioClips()) {
             pendingMarkerExportRegions = null;
+            pendingStemExport = false;
             pendingRangeStartMs = pendingRangeEndMs = -1L;
             JoyToast.selectFirst(this,
                     R.string.studio_export_nothing_to_export,
@@ -15992,6 +16039,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         if (countMissingMedia() > 0) {
             pendingMarkerExportRegions = null;
+            pendingStemExport = false;
             pendingRangeStartMs = pendingRangeEndMs = -1L;
             JoyToast.error(this,
                     getString(R.string.studio_export_missing_media, countMissingMedia()),
@@ -16097,6 +16145,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project != null && project.getTimeline().getClipCount() == 0
                 && !project.getTimeline().hasAudioClips()) {
             pendingMarkerExportRegions = null;
+            pendingStemExport = false;
             pendingRangeStartMs = pendingRangeEndMs = -1L;
             JoyToast.selectFirst(this,
                     R.string.studio_export_nothing_to_export,
@@ -16107,6 +16156,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Pre-flight check for missing media
         if (countMissingMedia() > 0) {
             pendingMarkerExportRegions = null;
+            pendingStemExport = false;
             pendingRangeStartMs = pendingRangeEndMs = -1L;
             JoyToast.error(this,
                     getString(R.string.studio_export_missing_media, countMissingMedia()),
@@ -16194,6 +16244,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final java.util.List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Region> namedRegions =
                 frameTimeMs == null ? copyMarkerExportRegions(pendingMarkerExportRegions) : null;
         pendingMarkerExportRegions = null;
+        final boolean stems = frameTimeMs == null && pendingStemExport;
+        pendingStemExport = false;
         final long rangeStartMs = pendingRangeStartMs;
         final long rangeEndMs = pendingRangeEndMs;
         pendingRangeStartMs = pendingRangeEndMs = -1L;
@@ -16206,14 +16258,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         getWindow().getDecorView().postDelayed(
                 () -> startOutOfProcessExportNow(audioOnly, frameTimeMs, frameJpeg, queued,
-                        namedRegions, rangeStartMs, rangeEndMs), 48);
+                        namedRegions, rangeStartMs, rangeEndMs, stems), 48);
     }
 
     private void startOutOfProcessExportNow(boolean audioOnly,
                                             @Nullable Long frameTimeMs, boolean frameJpeg,
                                             boolean queued,
                                             @Nullable java.util.List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Region> namedRegions,
-                                            long rangeStartMs, long rangeEndMs) {
+                                            long rangeStartMs, long rangeEndMs, boolean stems) {
         if (isFinishing() || isDestroyed()) return;
         // ensureGeneratedSlidesRendered pre-pass: slides render HERE, in the editor
         // process — the :export process can't host the WebView capture. The rendered
@@ -16235,8 +16287,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
             slideProjectDir = null;
         }
         if (pendingSlides.isEmpty() && pendingOverlaySlides.isEmpty()) {
-            doStartOutOfProcessExport(audioOnly, frameTimeMs, frameJpeg, queued,
-                    namedRegions, rangeStartMs, rangeEndMs);
+            if (stems) {
+                doStartStemExports(queued);
+            } else {
+                doStartOutOfProcessExport(audioOnly, frameTimeMs, frameJpeg, queued,
+                        namedRegions, rangeStartMs, rangeEndMs);
+            }
             return;
         }
 
@@ -16263,8 +16319,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return;
                 }
                 resolvableCache.clear();
-                doStartOutOfProcessExport(audioOnly, frameTimeMs, frameJpeg, queued,
-                        namedRegions, rangeStartMs, rangeEndMs);
+                if (stems) {
+                    doStartStemExports(queued);
+                } else {
+                    doStartOutOfProcessExport(audioOnly, frameTimeMs, frameJpeg, queued,
+                            namedRegions, rangeStartMs, rangeEndMs);
+                }
             });
         });
     }
@@ -16452,6 +16512,102 @@ public class FaditorEditorActivity extends AppCompatActivity {
             JoyToast.error(this, getString(R.string.faditor_export_error,
                     detail == null ? "could not export named regions" : detail), Toast.LENGTH_LONG).show();
         }
+    }
+
+    /**
+     * W1-P020 Export stems: queue one audio-only job per stem (each sound lane heard in the mix,
+     * plus the film's own sound) from one edit-immune project document. Every job is padded to
+     * the whole timeline so the files line up; no loudness target, so they add back up to the mix.
+     * Modelled on {@link #doStartNamedRegionExports}.
+     */
+    private void doStartStemExports(boolean queued) {
+        java.util.List<String> snapshotPaths = new java.util.ArrayList<>();
+        int attempted = 0;
+        int dispatched = 0;
+        try {
+            Timeline tl = project.getTimeline();
+            java.util.List<com.fadcam.ui.faditor.export.StemPlan.Stem> stems =
+                    com.fadcam.ui.faditor.export.StemPlan.create(project.getName(), hasFilmSound(tl),
+                            stemLanesOf(tl), getString(R.string.export_stems_film));
+            if (stems.isEmpty()) throw new IllegalArgumentException("no sound lane to split into stems");
+            final long lengthMs = tl.getTotalDurationMs();
+            if (!queued) prepareMemoryForExport();
+            String json = new com.fadcam.ui.faditor.project.ProjectStorage(this).toJson(project);
+            java.util.List<android.content.Intent> intents = new java.util.ArrayList<>();
+            // Every snapshot first: a storage failure must not queue only some of the stems.
+            for (com.fadcam.ui.faditor.export.StemPlan.Stem stem : stems) {
+                String snapshotPath = writeExportSnapshotFile(json);
+                if (snapshotPath == null) throw new java.io.IOException("could not snapshot the stems");
+                snapshotPaths.add(snapshotPath);
+                android.content.Intent intent = new android.content.Intent(this, ExportService.class);
+                intent.setAction(ExportService.ACTION_START_EXPORT);
+                intent.putExtra(ExportService.EXTRA_PROJECT_SNAPSHOT_PATH, snapshotPath);
+                intent.putExtra(ExportService.EXTRA_AUDIO_ONLY, true);
+                if (StudioLayerOrder.enabled(this)) intent.putExtra(ExportService.EXTRA_DEBUG_PROJECT_LANE_ORDER, true);
+                intent.putExtra(ExportService.EXTRA_OUTPUT_FILE_NAME, stem.fileName);
+                intent.putExtra(ExportService.EXTRA_STEM_KEY, stem.key);
+                intent.putExtra(ExportService.EXTRA_STEM_LENGTH_MS, lengthMs);
+                intent.putExtra("extra_loudness_target", "OFF");
+                intents.add(intent);
+            }
+            for (android.content.Intent intent : intents) {
+                attempted++;
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    startForegroundService(intent);
+                } else {
+                    startService(intent);
+                }
+                dispatched++;
+            }
+            if (!queued) {
+                lastExportWasAudioOnly = true;
+                exportStartedLocallyAtMs = System.currentTimeMillis();
+                showExportInfoOnScreen();
+            }
+        } catch (Exception exception) {
+            for (int index = attempted; index < snapshotPaths.size(); index++) {
+                //noinspection ResultOfMethodCallIgnored
+                new java.io.File(snapshotPaths.get(index)).delete();
+            }
+            if (!queued && dispatched == 0) {
+                exportStartedLocallyAtMs = 0L;
+                hideExportProgress();
+                reacquirePreviewIfReleased();
+            } else if (!queued) {
+                lastExportWasAudioOnly = true;
+                exportStartedLocallyAtMs = System.currentTimeMillis();
+                showExportInfoOnScreen();
+            }
+            FLog.e(TAG, "Stem export failed after " + dispatched + " queued jobs", exception);
+            String detail = dispatched > 0
+                    ? dispatched + " stem exports queued; could not queue the rest"
+                    : exception.getMessage();
+            JoyToast.error(this, getString(R.string.faditor_export_error,
+                    detail == null ? "could not export stems" : detail), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** W1-P020: the sound lanes top to bottom, each marked heard when a clip on it reaches the mix. */
+    @NonNull
+    private static java.util.List<com.fadcam.ui.faditor.export.StemPlan.Lane> stemLanesOf(
+            @NonNull Timeline tl) {
+        java.util.List<com.fadcam.ui.faditor.export.StemPlan.Lane> lanes = new java.util.ArrayList<>();
+        for (var track : tl.getAudioTracks()) {
+            boolean heard = false;
+            if (!track.isMuted()) {
+                for (var item : track.getItems()) {
+                    com.fadcam.ui.faditor.model.AudioClip ac = item.getAudioClip();
+                    if (ac != null && !ac.isMuted()) { heard = true; break; }
+                }
+            }
+            lanes.add(new com.fadcam.ui.faditor.export.StemPlan.Lane(track.getId(), track.getName(), heard));
+        }
+        return lanes;
+    }
+
+    /** W1-P020: the film has its own sound to stem (spine clips or picture-in-picture clips). */
+    private static boolean hasFilmSound(@NonNull Timeline tl) {
+        return tl.getClipCount() > 0 || !tl.getOverlayClips().isEmpty();
     }
 
     /**
@@ -28819,6 +28975,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Nullable private com.fadcam.ui.faditor.avatar.AvatarParamTrack perfRecordBefore;
     /** FACE-1: the take is written as a pass: only the stretch recorded, only {@link #perfLanes}; the rest is kept. */
     @Nullable private com.fadcam.ui.faditor.avatar.face.FacePass perfRecordPass;
+    /** This face take started playback (so its Stop stops it again, through the play button). */
+    private boolean perfRolledForTake;
+    /** This face take saw the transport rolling (its stopping then ends the take). */
+    private boolean perfSawRolling;
+    /** The last item-local time a face sample was written at (one sample per playhead time, W1-P004). */
+    private long perfLastLocalMs = Long.MIN_VALUE;
+
+    /** The smooth playhead live takes are written against (W1-P004, {@link PlayheadClock}). */
+    private final PlayheadClock playheadClock = new PlayheadClock();
+
+    /** The playhead now, smoothed between the 50 ms ticks while the transport rolls; the raw value at rest. */
+    private long playheadNowMs() {
+        return Math.max(0, playheadClock.now(lastPlayheadAbsoluteMs, android.os.SystemClock.uptimeMillis(),
+                puppetTransportRolling()));
+    }
     /** The parts a take records (hold Record to choose); all of them by default. */
     @NonNull private final java.util.Set<String> perfLanes = new java.util.LinkedHashSet<>(PERF_LANES);
     private static final java.util.List<String> PERF_LANES = java.util.Arrays.asList(
@@ -28863,15 +29034,27 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (perfRecordBus == null || perfRecordItem == null || perfRecordTrack == null) {
                 return;
             }
+            long nowMs = playheadNowMs();
             // Playhead ran past the item's end: the take is over.
             if (perfRecordItem.getEndMs() != Long.MAX_VALUE
-                    && lastPlayheadAbsoluteMs > perfRecordItem.getEndMs()) {
+                    && nowMs > perfRecordItem.getEndMs()) {
+                stopPerformanceRecording();
+                return;
+            }
+            // W1-P004: Studio stopped after rolling (its pause, the end of the timeline), or the playhead was scrubbed
+            // back: the take ends there, instead of stamping minutes of face 1 ms apart over the old take.
+            boolean rolling = puppetTransportRolling();
+            if (rolling) perfSawRolling = true;
+            if ((perfSawRolling && !rolling) || playheadClock.takeJump()) {
                 stopPerformanceRecording();
                 return;
             }
             java.util.Map<String, Float> p = perfRecordBus.latest();
-            long localMs = perfRecordItem.toLocalMs(lastPlayheadAbsoluteMs);
-            if (p != null && localMs >= 0) {
+            long localMs = perfRecordItem.toLocalMs(nowMs);
+            // one sample per playhead time: a fast screen draws several frames per playhead step, and the track
+            // nudged each repeat 1 ms later, so replay rushed then held (a 20 Hz stutter)
+            if (p != null && localMs >= 0 && localMs > perfLastLocalMs) {
+                perfLastLocalMs = localMs;
                 perfRecordTrack.add(localMs, p);
                 if (perfRecordPass != null) perfRecordPass.add(localMs, p);
                 if (spriteOverlayView != null) spriteOverlayView.invalidate();
@@ -28930,8 +29113,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (spriteOverlayView != null) spriteOverlayView.resetAvatarPuppet(item.getId());
         perfRecordBus = new com.fadcam.ui.faditor.avatar.TrackingDriverBus();
         perfRecordBus.start(source, 20260711L);
-        // Roll playback so the performance lines up with the video under it.
-        if (playerManager != null && !playerManager.isPlaying()) playerManager.play();
+        // Roll playback so the performance lines up with the video under it: the play button's own path (it rewinds
+        // from the end, starts image clips and the sound players), and only stopped again if this take started it.
+        playheadClock.reset();
+        perfLastLocalMs = Long.MIN_VALUE;
+        perfSawRolling = false;
+        perfRolledForTake = puppetStartRolling();
         if (spriteOverlayView != null) spriteOverlayView.postOnAnimation(perfRecordTick);
         JoyToast.makeText(this, face
                 ? getString(R.string.studio_opt_recording_performance_tap_stop_to) : getString(R.string.studio_opt_recording_synthetic_tap_stop_to),
@@ -28945,7 +29132,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         perfRecordBus.stop();
         perfRecordBus = null;
         if (spriteOverlayView != null) spriteOverlayView.removeCallbacks(perfRecordTick);
-        if (playerManager != null && playerManager.isPlaying()) playerManager.pause();
+        if (perfRolledForTake && puppetTransportRolling() && btnPlayPause != null) btnPlayPause.performClick();
+        perfRolledForTake = false;
+        perfSawRolling = false;
         final com.fadcam.ui.faditor.sprite.SpriteOverlayItem item = perfRecordItem;
         final com.fadcam.ui.faditor.avatar.AvatarParamTrack before = perfRecordBefore;
         final com.fadcam.ui.faditor.avatar.face.FacePass pass = perfRecordPass;
@@ -37864,7 +38053,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private long puppetClockMs() {
         com.fadcam.ui.faditor.model.TextOverlayItem it = puppetItem;
-        long abs = Math.max(0, lastPlayheadAbsoluteMs);
+        long abs = playheadNowMs();   // smoothed: keys land every take step, each with its own pose (W1-P004)
         return it == null ? abs : it.meshLocalTime(abs);
     }
 
@@ -42564,6 +42753,29 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         // The Kit's section label, in drawer ink: screen INK_FAINT on the see-through drawer
         // was the 1.09:1 case (drawer audit 2026-09-24, E12).
+        // P017: save this box's whole look (colour, font, outline, glow, shadow, plate...) and put
+        // it on any other text. Applying re-opens the drawer: drawer.show closes this session
+        // first, so the change lands as this visit's one undo step and every control re-reads.
+        if (!item.isTimer()) {
+            box.addView(com.fadcam.ui.faditor.tools.PresetRow.build(this, "textlook",
+                    new com.fadcam.ui.faditor.tools.PresetRow.Tool() {
+                        @NonNull @Override public com.google.gson.JsonObject capture() {
+                            return com.fadcam.ui.faditor.undo.TextBoxLook.of(item).toJson();
+                        }
+                        @Override public boolean apply(@NonNull com.google.gson.JsonObject s,
+                                                       @NonNull String name) {
+                            com.fadcam.ui.faditor.undo.TextBoxLook look =
+                                    com.fadcam.ui.faditor.undo.TextBoxLook.fromJson(s);
+                            if (look == null) return false;
+                            look.applyTo(item);
+                            refreshOverlayPreview();
+                            scheduleAutoSave();
+                            showTextOverlayEditor(item, false);
+                            return true;
+                        }
+                    }, () -> showTextOverlayEditor(item, false)));
+        }
+
         box.addView(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.sectionLabel(this,
                 getString(R.string.faditor_text_decor_section)));
 
@@ -48083,12 +48295,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 return Math.max(0, lastPlayheadAbsoluteMs);
             }
 
+            @Override public long takeClockMs(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem it) {
+                return Math.max(0, playheadNowMs() - it.getStartMs()) + it.getCharacterTakeOffsetMs();
+            }
+
+            // W1-P004: "playing" is the whole transport (an image clip, the sound-only tail, a buffering start), not
+            // only the video player, or a pass over a still picture never paused and a tap while buffering stopped it
             @Override public void play() {
-                if (playerManager != null && !playerManager.isPlaying()) btnPlayPause.performClick();
+                if (btnPlayPause != null && !puppetTransportRolling()) btnPlayPause.performClick();
             }
 
             @Override public void pause() {
-                if (playerManager != null && playerManager.isPlaying()) btnPlayPause.performClick();
+                if (btnPlayPause != null && puppetTransportRolling()) btnPlayPause.performClick();
             }
 
             @Override public void passDone(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem it, @NonNull String takeJson,
@@ -48097,7 +48315,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override public boolean isPlaying() {
-                return playerManager != null && playerManager.isPlaying();
+                return puppetTransportRolling();
             }
 
             @Override public boolean takeBackPass(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem it) {

@@ -225,3 +225,6 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
   Bend slot are live. Picture-in-picture, the spine and visualizers say `setBendAvailable(false)` on purpose (no warped
   render path in both surfaces yet; that is STU-G6 in the post-launch list). Joybot tip `studio_bend` and help topic
   `puppet` describe it. Nothing hidden, so no code change.
+
+- 2026-12-09 STU-1q: the transform box Done and Bend pills are screen-reader buttons (TransformPillsAccess; Bend reports on/off). Cloud emulator run 48447099290: found, off, on after a tap. Owed after the rush: a TalkBack pass on a real phone.
+- 2026-12-09 SHELL-20 follow-up: the pill percent and the lobby hairline read export progress as the float it is (LiveJobsTest).

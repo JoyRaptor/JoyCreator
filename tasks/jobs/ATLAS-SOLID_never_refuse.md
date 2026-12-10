@@ -665,10 +665,14 @@ is ever seen, and a long mixed session reading the incident log.
       review's case (600 MB free, 226 MB threshold) water on a 36-slot atlas is now refused rather than let through; a
       Note 9 with 2.76 GB free still makes it. Checked against `memoryReport` on the phone by `mediaAtlasProbe`'s ledger
       (the first run compared nothing: every probe engine is coarse on the phone, so memoryReport now lists the coarse
-      stores too; rerun on the next build). Not counted yet: history and export read-back (E4); the wet sheet's own check (ATL-f). The UI thread's
+      stores too). **Rerun on the Note 9 12-09 (queue 69 and 103): ledgerMismatches=0 over every engine.** Not counted yet: history and export read-back (E4); the wet sheet's own check (ATL-f). The UI thread's
       early check still uses the window figures; the GL-thread check is the one that decides.
-- [ ] `mediaAtlasProbe` catchUp engine differs from the window (1.3-1.9 M px, main 5f9f17533 and the 12-09 branch; 0 on
-      10-30; not the 10-23 job reuse, edc30cd9a, which predates the pass). POINTS ATL-i.
+- [x] `mediaAtlasProbe` catchUp engine differs from the window (1.3-1.9 M px, main 5f9f17533 and the 12-09 branch; 0 on
+      10-30; not the 10-23 job reuse, edc30cd9a, which predates the pass). POINTS ATL-i. **Cause, 12-09:** coarse water
+      (the phone's "Fast" water detail, made the default after 10-30) builds its terrain once per water job
+      (`MediaLayerEngine.startJob`), so two 2-step jobs read a fresher terrain than the window's one 4-step job. Not a
+      lost square or a seam: with full-resolution water the same probe reads catchUp = 0 px (queue 68). The probe now
+      compares catchUp only with full-resolution water and still reports it for coarse (c8902d2c2; queue 103 PASS).
 - [x] Ledger C2 (12-09, 5dd5ab6f7): Undo/Redo read as off when the wet sheet let go of the step's copy.
 - [x] Symmetry for realistic paint in the atlas (11-11 code, 11-13 Note 9 pictures). The owner's own use is owed.
 - [ ] A tile boundary can show where set paint meets live thick paint that is re-lit. Not seen in the runs; ask the owner to look.

@@ -17,6 +17,12 @@ uniform vec2  uChip;     // crystal chips: how deep a chip bites (em), crystals 
 uniform float uGrow;     // crystal growth: how far a shard stands proud of the outline (em)
 uniform vec4  uDrip;     // drips from undersides: longest (em), drips per em, thickness (em), speed
 uniform vec4  uSplash;   // drops that leap off the tops: how high (em), drops per em, drop size (em), speed
+#ifdef SOFTEN_EDGE_TABLE
+// TX-n: where each drip column's edge is (r) and each splash column's edge is (g), as a field y, for every row of
+// the field; -1e4 = none in reach. Column c sits at texel x c + 2. Worked out once a frame (SOFTEN_EDGES_ONLY), so the
+// drip and splash passes look up one texel instead of walking seven along the column on every pixel.
+uniform highp sampler2D uEdges;
+#endif
 
 // Which pieces this program holds. The engine names them (SOFTEN_PARTS plus each piece in use, or SOFTEN_BLUR_ONLY,
 // and SOFTEN_SHAPE_ONLY for a pass that only changes the shape); an engine that names nothing gets them all.
@@ -44,6 +50,16 @@ float edgeAlong(float x, float y, float dir, float reach) {
     return (d > -0.012 && t <= reach) ? t : -1.0;
 }
 
+#ifdef SOFTEN_EDGE_TABLE
+// The edge's y for column colm (channel 0 drips, 1 splashes) at this point's row, or -1e4.
+float edgeAt(float colm, float y, int ch) {
+    ivec2 sz = textureSize(uEdges, 0);
+    ivec2 at = ivec2(clamp(int(colm) + 2, 0, sz.x - 1), clamp(int(y / uField.y * float(sz.y)), 0, sz.y - 1));
+    vec4 e = texelFetch(uEdges, at, 0);
+    return ch == 0 ? e.r : e.g;
+}
+#endif
+
 // One column's drip: how far inside it this point is (em, negative outside; -1 = this column has none),
 // and the facts (reveal, letter, line height) of the letter it hangs from.
 // From an edge that faces down the stuff runs: a thread with a bead at its end. It lengthens, the bead
@@ -54,9 +70,14 @@ float dripOf(vec2 p, float colm, out vec3 facts) {
     if (r.y < 0.2) return -1.0;                                   // not every column drips
     float cx = (colm + 0.25 + 0.5 * r.x) / uDrip.y;
     float reach = uDrip.x * 2.4;
+#ifdef SOFTEN_EDGE_TABLE
+    float edgeY = edgeAt(colm, p.y, 0);
+    if (edgeY < -1e3 || edgeY < p.y || edgeY - p.y > reach) return -1.0;
+#else
     float up = edgeAlong(cx, p.y, 1.0, reach);                    // the letter's underside straight above, in this drip's column
     if (up < 0.0) return -1.0;
     float edgeY = p.y + up;
+#endif
     facts = texture(uSrc, vec2(cx, edgeY + 0.03) / uField.xy).gba;
     float cyc = fract(uTime * uDrip.w * (0.06 + 0.1 * r.y) + r.z);
     float len = uDrip.x * (0.3 + 0.7 * r.w), rad = uDrip.z * (0.65 + 0.5 * r.x);
@@ -80,9 +101,14 @@ float splashOf(vec2 p, float colm, out vec3 facts) {
     vec4 r = hash41(colm * 5.9 + 11.0);
     if (r.y < 0.3) return -1.0;
     float cx = (colm + 0.35 + 0.3 * r.x) / uSplash.y;
+#ifdef SOFTEN_EDGE_TABLE
+    float edgeY = edgeAt(colm, p.y, 1);
+    if (edgeY < -1e3 || edgeY > p.y || p.y - edgeY > uSplash.x * 1.3 + uSplash.z) return -1.0;
+#else
     float dn = edgeAlong(cx, p.y, -1.0, uSplash.x * 1.3 + uSplash.z);    // the letter's top edge straight below, in this drop's column
     if (dn < 0.0) return -1.0;
     float edgeY = p.y - dn;
+#endif
     facts = texture(uSrc, vec2(cx, edgeY - 0.03) / uField.xy).gba;
     float t = fract(uTime * uSplash.w * (0.28 + 0.3 * r.y) + r.z);              // 0 leaves .. 1 lands
     float top = uSplash.x * (0.35 + 0.65 * r.w);
@@ -101,6 +127,23 @@ float splashOf(vec2 p, float colm, out vec3 facts) {
 }
 
 void main() {
+#ifdef SOFTEN_EDGES_ONLY
+    {   // TX-n: the edge table (see uEdges): this texel's column, at this row of the field
+        float colm = floor(gl_FragCoord.x) - 2.0, y = vUv.y * uField.y, e0 = -1e4, e1 = -1e4;
+        if (uDrip.x > 0.0) {
+            float cx = (colm + 0.25 + 0.5 * hash41(colm * 7.3 + 1.0).x) / uDrip.y;
+            float up = edgeAlong(cx, y, 1.0, uDrip.x * 2.4);
+            if (up >= 0.0) e0 = y + up;
+        }
+        if (uSplash.x > 0.0) {
+            float cx = (colm + 0.35 + 0.3 * hash41(colm * 5.9 + 11.0).x) / uSplash.y;
+            float dn = edgeAlong(cx, y, -1.0, uSplash.x * 1.3 + uSplash.z);
+            if (dn >= 0.0) e1 = y - dn;
+        }
+        o = vec4(e0, e1, 0.0, 0.0);
+        return;
+    }
+#endif
     vec2 uv = vUv;
 #ifdef SOFTEN_WOBBLE
     if (uWobble.w > 0.5 && uWobble.x > 0.0) {

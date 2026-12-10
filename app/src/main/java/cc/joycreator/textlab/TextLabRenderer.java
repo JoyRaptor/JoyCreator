@@ -159,12 +159,37 @@ public final class TextLabRenderer {
         return wobT;
     }
 
+    /** TX-n: the drip and splash edge table (soften.frag uEdges), cols across by the field's rows; null when no floats. */
+    @Nullable private TlGl.Target edgeT;
+    private int edgeCols;
+    /** The debug bench's switch (--ez noedgetable true) to draw without the table, for a side-by-side check. */
+    static volatile boolean edgeTableOff;
+
+    @Nullable
+    private TlGl.Target edgeTarget(int cols) {
+        if (edgeT != null && edgeCols != cols) {
+            glw.free(edgeT);
+            edgeT = null;
+        }
+        if (edgeT == null && !floatsRefused) {
+            try {
+                edgeT = glw.floatTarget(cols, H);
+                edgeCols = cols;
+            } catch (RuntimeException e) {
+                refuseFloats(e);
+            }
+        }
+        return edgeT;
+    }
+
     private void refuseFloats(@NonNull RuntimeException e) {
         floatsRefused = true;
         glw.free(march);
         glw.free(wobT);
+        glw.free(edgeT);
         march = null;
         wobT = null;
+        edgeT = null;
         android.util.Log.w("TextLab", "no 32-bit float targets here: looks draw the old way", e);
     }
     /** Where this frame's shape work left the field (a still runs the fire on it). */
@@ -448,7 +473,7 @@ public final class TextLabRenderer {
     // ---- build and the sphere ---------------------------------------------------------------
 
     private void freeTargets() {
-        TlGl.Target[] single = {field, fa, fb, scene, back, screen, out, outHdr, march, wobT};
+        TlGl.Target[] single = {field, fa, fb, scene, back, screen, out, outHdr, march, wobT, edgeT};
         for (TlGl.Target t : single) glw.free(t);
         if (heat != null) for (TlGl.Target t : heat) glw.free(t);
         if (bloom != null) for (TlGl.Target t : bloom) glw.free(t);
@@ -486,6 +511,7 @@ public final class TextLabRenderer {
         // most looks never run the march or the wobble pass (R3-TXT-01).
         march = null;
         wobT = null;
+        edgeT = null;
         floatsRefused = false;
         bloomBlack = false;   // new bloom pictures below hold nothing yet
         outHdr = null;   // made when a linear clear picture is first asked for
@@ -861,6 +887,7 @@ public final class TextLabRenderer {
                 for (String p : new String[]{"SOFTEN_CHIPS", "SOFTEN_DRIP", "SOFTEN_SPLASH"}) if (parts.contains(p)) pieces.add(p);
                 boolean wobbleRead = parts.contains("SOFTEN_WOBBLE") && pieces.size() > 1 && wobbleTarget() != null;
                 if (wobbleRead) {
+                    TlGpuTimer.mark("soften.wobble");   // TX-n: each soften pass timed on its own
                     glw.program("quad.vert", "soften.frag", java.util.Arrays.asList("SOFTEN_PARTS", "SOFTEN_WOBBLE", "SOFTEN_WOBBLE_ONLY"))
                             .use().setAll(U).set("uWobble", shape);
                     glw.pass(wobT);
@@ -868,8 +895,21 @@ public final class TextLabRenderer {
                 List<String> wobDefs = new ArrayList<>();
                 wobDefs.add("SOFTEN_PARTS");
                 if (parts.contains("SOFTEN_WOBBLE")) wobDefs.add(wobbleRead ? "SOFTEN_WOBBLE_READ" : "SOFTEN_WOBBLE");
+                // TX-n: the drips' and splashes' letter edges, worked out once per column instead of on every pixel
+                // (a column 2 either side of the field for the wobble and the neighbour column)
+                int cols = (int) Math.ceil(lay.fieldW * Math.max(knob("drip") > 0 ? knob("dripCount") : 0,
+                        knob("splash") > 0 ? knob("splashCount") : 0)) + 5;
+                TlGl.Target edges = edgeTableOff ? null : edgeTarget(cols);
+                if (edges != null) {
+                    TlGpuTimer.mark("soften.edges");
+                    glw.program("quad.vert", "soften.frag", java.util.Arrays.asList("SOFTEN_PARTS", "SOFTEN_EDGES_ONLY"))
+                            .use().setAll(U).tex("uSrc", field.tex(), 0);
+                    glw.pass(edges);
+                    wobDefs.add("SOFTEN_EDGE_TABLE");
+                }
                 TlGl.Target src = field, dst = fa;
                 for (int i = 0; i < pieces.size(); i++) {
+                    TlGpuTimer.mark("soften." + pieces.get(i).substring(7).toLowerCase(java.util.Locale.ROOT));
                     List<String> st = new ArrayList<>(wobDefs);
                     st.add(pieces.get(i));
                     st.add("SOFTEN_SHAPE_ONLY");
@@ -878,11 +918,13 @@ public final class TextLabRenderer {
                             .set("uRadius", 0).set("uWobble", shape).set("uStep", new double[]{1.0 / W, 0}).tex("uSrc", field.tex(), 0);
                     if (i > 0) p.tex("uPrev", src.tex(), 1);
                     if (wobbleRead) p.tex("uWob", wobT.tex(), 2);
+                    if (edges != null) p.tex("uEdges", edges.tex(), 3);
                     glw.pass(dst);
                     src = dst;
                     dst = dst == fa ? fb : fa;
                 }
                 // then the rounding: across into the other target, and up back into this one
+                TlGpuTimer.mark("soften.blur");
                 TlProgram blur = glw.program("quad.vert", "soften.frag", blurDefs);
                 blur.use().setAll(U).set("uRadius", soft).set("uWobble", zero4).set("uStep", new double[]{1.0 / W, 0}).tex("uSrc", src.tex(), 0);
                 glw.pass(dst);

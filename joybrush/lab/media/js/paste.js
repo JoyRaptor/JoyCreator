@@ -35,6 +35,10 @@ export const PASTE_BRUSHES = {
   'Filbert': { shape: 0, widthMm: 7, lenMm: 5, thickMm: 0.5, scrape: 0.5, hairDepth: 0.4, ridge: 0.3, rate: 2.3, mix: 0.16, swap: 0.6, loadLenMm: 130, wick: 0.003, bow: 0.75, lump: 0.1, rigid: 0, fingers: 0.5, force: 0.5, vary: 1, pull: 0.7, heap: 1 },
   // A long thin round with fluid paint: stems, whiskers, highlights and signatures over wet paint.
   'Oil liner': { shape: 0, allround: true, tipHalfMm: 0.05, widthMm: 1.6, lenMm: 11, thickMm: 0.22, thinMm: 0.05, scrape: 0.2, hairDepth: 0.15, ridge: 0.15, rate: 2.6, mix: 0.05, swap: 0.25, loadLenMm: 300, wick: 0.003, bow: 0.2, lump: 0, rigid: 0, fingers: 0, rag: 0.2, vary: 0, cover: 0.8, pull: 0.7, heap: 1 },
+  // The owner's wish list (P033, 12-09). A worn stiff flat with little paint: broken, scumbled strokes.
+  'Old oil': { shape: 1, widthMm: 6, lenMm: 4, thickMm: 0.35, scrape: 0.7, hairDepth: 0.7, ridge: 0.4, rate: 1.6, mix: 0.1, swap: 0.4, loadLenMm: 70, wick: 0.002, bow: 0.4, lump: 0.3, rigid: 0, fingers: 1, sparse: 0.35, force: 0.7, vary: 1, pull: 0.5, heap: 1 },
+  // Long soft wet bristles that pick up and drag the wet paint under them.
+  'Wet bristles': { shape: 0, widthMm: 6, lenMm: 9, thickMm: 0.4, scrape: 0.3, hairDepth: 0.5, ridge: 0.2, rate: 2, mix: 0.4, swap: 0.7, loadLenMm: 150, wick: 0.004, bow: 0.5, lump: 0.05, rigid: 0, fingers: 0.8, force: 0.5, vary: 1, pull: 0.9, heap: 1 },
 };
 
 // Opaque paint: the colour it covers with when thick. Strong scattering; K from the KM masstone.

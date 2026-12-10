@@ -7,6 +7,8 @@
     <string name="onboarding_promise_1">Your work stays on your phone, in the Joy Creator folder you choose.</string>
     <string name="onboarding_promise_2">No account, no ads, no tracking. Nothing about you is sold or shared.</string>
     <string name="onboarding_promise_3">Something leaves your phone only when you use a feature that needs the internet, like an AI you connect.</string>
+    <string name="hover_intro_start">Go on to the last page of the intro</string>
+    <string name="hover_intro_continue">Open Joy Creator</string>
     <string name="hover_intro_ai_add">Connect your own AI to Joybot now</string>
     <string name="hover_intro_ai_later">Hide this; you can connect an AI later from Joybot\'s chat</string>
 </resources>

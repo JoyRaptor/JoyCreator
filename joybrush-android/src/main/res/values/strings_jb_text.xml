@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- JB-TEXT (W1-P037): the words of JoyBrush's Text tool. -->
+<resources>
+    <string name="jb_text_button">Text: type words and place them on this layer in a TextLab look</string>
+    <string name="jb_text_title">Text</string>
+    <string name="jb_text_words_hint">Your words</string>
+    <string name="jb_text_words_label">The words to place on the drawing</string>
+    <string name="jb_text_look_label">Look</string>
+    <string name="jb_text_place">Place</string>
+    <string name="jb_text_drawing">Drawing…</string>
+    <string name="jb_text_need_words">Type a few words first</string>
+    <string name="jb_text_need_look">Pick a look first</string>
+    <string name="jb_text_not_drawn">That look could not be drawn here. Try another look.</string>
+    <string name="jb_text_sample">Text</string>
+</resources>

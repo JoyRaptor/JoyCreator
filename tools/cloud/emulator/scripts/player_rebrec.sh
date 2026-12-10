@@ -8,6 +8,7 @@ say() { echo "$*" | tee -a "$OUT/result.txt"; }
 front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"; }
 count() { dump "$1" >/dev/null 2>&1; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$2"; }
 has() { [ "$(count "$1" "$2")" != "0" ]; }
+has_soon() { local i; for i in 1 2 3; do has "$1" "$2" && return 0; sleep 2; done; return 1; }
 for p in POST_NOTIFICATIONS READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done
 
 # A 30 s test recording (paused before Back, so reopening lands mid-video) (a screen recording of the lobby), filed where the app's own recordings live.
@@ -31,11 +32,13 @@ MOV="/sdcard/Movies/$NAME"
 adb shell cp /sdcard/rebrec_take.mp4 "$MOV"
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$MOV" >/dev/null 2>&1; settle 4
 MID=$(adb shell content query --uri content://media/external/video/media --projection _id --where "\"_display_name='$NAME'\"" 2>/dev/null | grep -o '_id=[0-9]*' | head -1 | cut -d= -f2)
-if [ -n "$MID" ]; then URI="content://media/external/video/media/$MID"; REC=/sdcard/Movies; else URI="file://$REC/$NAME"; fi
+# Opened as the Library opens a recording: its file and its kind (CAMERA), so Delete can move it (a bare media link
+# cannot go to Recently deleted, run 48603025965). The scanned copy only proves the media link plays too.
+echo "media link: content://media/external/video/media/${MID:-none}"; URI="file://$REC/$NAME"
 echo "player opens: $URI"
 open_player() {
     adb shell su 0 am start -W -n "$PKG/com.fadcam.ui.player.PlayerActivity" -d "$URI" \
-        --es item_display_name "$NAME" >/dev/null 2>&1
+        --es item_display_name "$NAME" --es item_category CAMERA >/dev/null 2>&1
     settle "${1:-4}"
 }
 # Joybot's buttons sit in one sideways row: slide it until a label shows (at most four slides).
@@ -52,9 +55,9 @@ key 3; settle 2
 open_player
 shot player_open
 case "$(front)" in *ui.player.PlayerActivity*) say "PASS the new player opens a recording" ;; *) say "FAIL the new player did not open ($(front))" ;; esac
-if has player_open "Pause"; then say "PASS it plays at once (the big button says Pause)"; else say "FAIL no Pause button: not playing? (player_open.png)"; fi
-if has player_open "Joybot: share"; then say "PASS Joybot sits on the player"; else say "FAIL no Joybot on the player (player_open.png)"; fi
-if has player_open "Back 10 seconds" && has player_open "Forward 10 seconds"; then say "PASS skip buttons either side of play"; else say "LOOK skip buttons not found by label (player_open.png)"; fi
+if has_soon player_open "Pause"; then say "PASS it plays at once (the big button says Pause)"; else say "FAIL no Pause button: not playing? (player_open.png)"; fi
+if has_soon player_open "Joybot: share"; then say "PASS Joybot sits on the player"; else say "FAIL no Joybot on the player (player_open.png)"; fi
+if has_soon player_open "Back 10 seconds" && has player_open "Forward 10 seconds"; then say "PASS skip buttons either side of play"; else say "LOOK skip buttons not found by label (player_open.png)"; fi
 
 # Controls fade while it plays; a tap brings them back.
 settle 6

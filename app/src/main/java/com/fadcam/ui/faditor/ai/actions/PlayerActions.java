@@ -63,7 +63,8 @@ final class PlayerActions {
                 .wing("APP", FAMILY).effect(Effect.DESTRUCTIVE).where("the video player › Joybot › Delete")
                 .build(), (c, a) -> {
                     PlayerHands.Result r0 = onMain(() -> video().askToTrash());
-                    c.route = "room";                                  // the question shows on the player
+                    // The question shows on the player: go back to it, but only when it is asking (a refusal stays here).
+                    if (r0.said.equals(c.app.getString(com.fadcam.R.string.player_trash_asked))) c.route = "room";
                     return ActionResult.unchanged(r0.said);
                 });
 

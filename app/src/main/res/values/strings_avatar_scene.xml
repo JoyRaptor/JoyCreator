@@ -141,9 +141,9 @@
     <string name="avatar_sc_export_file_hover">The scene, still alive, to send or keep; it opens in Avatar Studio and the pilot</string>
     <string name="avatar_sc_export_frame_hover">A picture of the scene as the frame shows it now</string>
     <string name="avatar_sc_export_video_hover">A video of the scene, made by Video Studio\'s exporter</string>
-    <string name="avatar_sc_export_file_note">The scene <b>%1$s</b>, still alive: every character with its rig and its take, the set and the camera. What is ticked off above is left out.</string>
+    <string name="avatar_sc_export_file_note">The scene <b>%1$s</b>, still alive: every character with its rig and its take, the set and the camera. What is greyed out above is left out.</string>
     <string name="avatar_sc_export_frame_note">A picture of the scene as the frame shows it now.</string>
-    <string name="avatar_sc_export_video_note">Opens a new Video Studio project with the scene, one clip as long as the longest take, and Studio\'s export sheet. What is ticked off above is left out.</string>
+    <string name="avatar_sc_export_video_note">Opens a new Video Studio project with the scene, one clip as long as the longest take, and Studio\'s export sheet. What is greyed out above is left out.</string>
     <string name="avatar_sc_export_go_file">Share the scene file</string>
     <string name="avatar_sc_export_go_file_hover">Share the scene\'s own file, to send or keep</string>
     <string name="avatar_sc_export_go_frame_hover">Share a picture of the scene as the frame shows it now</string>

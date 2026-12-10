@@ -144,7 +144,7 @@ public final class OffscreenGl {
     }
 
     /** Ends the thread and the context (shared objects live on in the share group's other contexts). */
-    void quit() {
+    public void quit() {
         handler.post(() -> {
             if (display != EGL14.EGL_NO_DISPLAY) {
                 EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
@@ -157,7 +157,7 @@ public final class OffscreenGl {
     }
 
     /** GL thread: a framebuffer of {@code w} x {@code h} (re-made on a size change). */
-    int framebuffer(int w, int h) {
+    public int framebuffer(int w, int h) {
         if (fbo != 0 && w == fbW && h == fbH) return fbo;
         if (fbo != 0) {
             GLES30.glDeleteFramebuffers(2, new int[]{fbo, flipFbo}, 0);

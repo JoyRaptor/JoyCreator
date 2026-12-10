@@ -27,6 +27,43 @@ out float vLook;
 #define PITCH    uP[11].y
 #define VIEWD    uP[11].z
 
+#ifdef PSPRITE
+// Look = Sprite (its own program variant, so the other looks' program does not grow): each
+// particle shows a frame of the layer's sprite sheet, all from one atlas. Which frame comes from
+// the particle's age alone: ParticleSpriteFrames.frame, line for line. Change one, change both.
+#define LIFE     uP[2].x
+#define LIFEVAR  uP[2].y
+uniform vec4 uSprA;          // frames in the play order, frames a second, mode (0 loop, 1 back and forth, 2 random start), play over its life
+uniform vec4 uSprB;          // turn with motion, colour the sprite (frag), grid columns, frame width / height
+uniform vec4 uSprGrid;       // one grid step x, y; gutter x, y (0..1 of the sheet)
+uniform vec2 uSprCell;       // one frame's picture w, h (0..1 of the sheet)
+uniform vec4 uSprOrder[32];  // the play order as grid slots, 4 a vec4 (ParticleSpriteFrames.MAX_ORDER)
+out vec2 vSprUv;
+
+float sprFrame(float mode, float n, float fps, float age, float life, float seed, bool tie) {
+    if (n < 1.5) return 0.0;
+    if (!(age > 0.0)) age = 0.0;
+    if (tie) {
+        if (!(life > 0.0)) return 0.0;
+        float p = min(1.0, age / life);
+        if (mode > 0.5 && mode < 1.5) {
+            float q = p < 0.5 ? p * 2.0 : (1.0 - p) * 2.0;
+            return clamp(floor(q * (n - 1.0) + 0.5), 0.0, n - 1.0);
+        }
+        return clamp(floor(p * n), 0.0, n - 1.0);
+    }
+    if (!(fps > 0.0)) return 0.0;
+    float st = floor(age * fps);
+    if (mode > 1.5) st += min(n - 1.0, floor(clamp(seed, 0.0, 1.0) * n));
+    if (mode > 0.5 && mode < 1.5) {
+        float period = 2.0 * n - 2.0;
+        float k = st - period * floor((st + 0.5) / period);
+        return k < n ? k : period - k;
+    }
+    return st - n * floor((st + 0.5) / n);
+}
+#endif
+
 vec3 view(vec3 p) {
     vec3 q = p - vec3(EPOS, 0.0);
     float yaw = YAW * TIME * TAU;
@@ -76,6 +113,30 @@ void main() {
     if (LOOK > 5.5 && LOOK < 6.5) col = mix(col, vec3(1.0, 0.75, 0.4), 0.25 * s1.w);
 
     vec2 pos;
+#ifdef PSPRITE
+    // The frame fits inside Size, its own shape kept; optionally turned to face where it flies
+    // (the sheet's right = forward, as in side-on games).
+    float asp = max(uSprB.w, 1e-3);
+    vec2 off = c * (asp >= 1.0 ? vec2(size, size / asp) : vec2(size * asp, size));
+    if (uSprB.x > 0.5) {
+        float st;
+        vec2 d = sp - project(view(s0.xyz - s1.xyz * 0.02), st);
+        float len = length(d);
+        if (len > 1e-6) { d /= len; off = vec2(off.x * d.x - off.y * d.y, off.x * d.y + off.y * d.x); }
+    }
+    pos = sp + off;
+    float life = max(0.05, LIFE * (1.0 + LIFEVAR * (hash11(float(id) * 0.1371 + uSeed) * 2.0 - 1.0)));   // particles_sim lifeOf
+    int fi = int(sprFrame(uSprA.z, uSprA.x, uSprA.y, lf * life, life, h, uSprA.w > 0.5) + 0.5);
+    float slot = uSprOrder[fi >> 2][fi & 3];
+    float row = floor((slot + 0.5) / max(uSprB.z, 1.0));
+    vec2 org = vec2(slot - row * max(uSprB.z, 1.0), row) * uSprGrid.xy + uSprGrid.zw;
+    vSprUv = org + vec2(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5) * uSprCell;   // y from the top, as the bitmap uploads
+    vQ = c;
+    vCol = col;
+    vA = a;   // Brightness is applied to the colour in the frag, so it never makes a sprite less see-through
+    vLook = LOOK;
+    gl_Position = vec4(placeOut(pos) / EXT, 0.0, 1.0);
+#else
     float isStreak = (LOOK > 0.5 && LOOK < 1.5) || LOOK > 7.5 ? 1.0 : 0.0;
     if (isStreak > 0.5 && STRETCH > 0.0) {
         float st;
@@ -97,4 +158,5 @@ void main() {
     vA = a * BRIGHTN;
     vLook = LOOK;
     gl_Position = vec4(placeOut(pos) / EXT, 0.0, 1.0);
+#endif
 }

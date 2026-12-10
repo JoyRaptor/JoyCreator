@@ -158,6 +158,54 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private int pendingPoint = -1;
     private String pickedPin;
     private final cc.joycreator.avatar.face.FacePinsLayer facePinsLayer = new cc.joycreator.avatar.face.FacePinsLayer(this);
+    /** FACE-2: the face mask screen on the head's card (its own state; the room only lends it the stage, the pictures and undo). */
+    private final cc.joycreator.avatar.face.FaceMaskRoom faceMask = new cc.joycreator.avatar.face.FaceMaskRoom(new cc.joycreator.avatar.face.FaceMaskRoom.Room() {
+        @Override
+        public android.content.Context context() {
+            return AvatarRoomActivity.this;
+        }
+
+        @Override
+        public CharacterDoc doc() {
+            return character;
+        }
+
+        @Override
+        public double[] matrix(String id) {
+            return glStage.matrix(id);
+        }
+
+        @Override
+        public cc.joycreator.avatar.solve.Pics pics() {
+            return stage == null || stage.renderer() == null ? null : stage.renderer().pics();
+        }
+
+        @Override
+        public void apply(int stepName, cc.joycreator.avatar.face.FaceMaskRoom.Change c) {
+            final cc.joycreator.avatar.face.MaskModel.Sizes sz = faceMask.sizes();
+            edit.apply(getString(stepName), d -> {
+                org.json.JSONObject head = cc.joycreator.avatar.solve.MaskBend.headSet(d.json.optJSONObject("root"));
+                if (head != null) c.run(head, sz);
+            });
+        }
+
+        @Override
+        public void force(String setId, String kidId) {
+            tryDrawing(setId, kidId);
+        }
+
+        @Override
+        public void refresh() {
+            refreshPins();
+            redraw();
+            if (parts != null && character != null) parts.show(character, inHand, stageIndex);
+        }
+
+        @Override
+        public void say(String s) {
+            JoyToast.makeText(AvatarRoomActivity.this, s, Toast.LENGTH_SHORT).show();
+        }
+    });
     private cc.joycreator.avatar.face.WalkerLegs legs;
     private cc.joycreator.avatar.perform.Walker legsOf;
     private final Inputs inputs = new Inputs();
@@ -274,6 +322,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         stage.setHint(getString(R.string.avatar_hint_rest));
         android.widget.FrameLayout stageBox = new android.widget.FrameLayout(this);
         glStage = new cc.joycreator.avatar.ui.SolverStage(this);
+        glStage.setMotionBlur(puppetBlur());                  // W1-P055: off unless ticked in the Menu
         glStage.setFailure(() -> {                             // the GPU drawing could not start: the stand-in draws instead
             glWorks = false;
             updateGl();
@@ -926,6 +975,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (stage == null || (landmarks != null && landmarks.isOpen())) return;
         boolean on = inHand != null && !showLayers;
         boolean whole = inHand == null && !showLayers && stageIndex == 0 && character != null;   // the whole character: its body pins (item 21)
+        if (faceMask.isOpen() && stageIndex == 0 && !showLayers) {   // FACE-2: the face mask has the stage while it is open
+            stage.setLandmarks(faceMask.layer());
+            return;
+        }
         stage.setLandmarks(whole ? (facePinsOpen ? facePinsLayer : pins)
                 : on && stageIndex == 0 ? (facePinsOpen ? facePinsLayer : posingShape() != null ? reshapeLayer : pins) : on && stageIndex == 1 ? (reshaping ? reshapeLayer : box) : null);
     }
@@ -2194,6 +2247,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** A drawing tried on Set up is not kept: it goes when the stage or the character changes. */
     private void clearTried() {
+        faceMask.close();                                               // (the mask's drawing is a tried one too)
         if (!forced.isEmpty()) {
             forced.clear();
             glStage.setForce(new java.util.HashMap<>(forced));
@@ -2779,7 +2833,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public android.view.View facePinsSection(CharacterDoc.Node node) {
         String r = node == null || node.role == null ? "" : node.role;
         if (node == null || r.startsWith("arm") || r.startsWith("leg") || r.startsWith("hand") || r.startsWith("foot")) return null;
-        return new cc.joycreator.avatar.face.FacePinsSection(this, this, node.id);
+        android.view.View pins = new cc.joycreator.avatar.face.FacePinsSection(this, this, node.id);
+        org.json.JSONObject head = character == null ? null : cc.joycreator.avatar.solve.MaskBend.headSet(character.json.optJSONObject("root"));
+        android.view.View mask = head != null && (node.id.equals(head.optString("id")) || "head".equals(r)) ? faceMask.section() : null;
+        if (mask == null) return pins;                                  // FACE-2: the head's card also carries the face mask, beside Face pins
+        android.widget.LinearLayout both = new android.widget.LinearLayout(this);
+        both.setOrientation(android.widget.LinearLayout.VERTICAL);
+        both.addView(pins);
+        both.addView(mask);
+        return both;
     }
 
     @Override
@@ -4311,6 +4373,17 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void setLongCard(boolean on) {
         getSharedPreferences("avatar_room", MODE_PRIVATE).edit().putBoolean("long_card", on).apply();
         if (character != null) parts.show(character, inHand, stageIndex);
+    }
+
+    @Override
+    public boolean puppetBlur() {
+        return getSharedPreferences("avatar_room", MODE_PRIVATE).getBoolean("puppet_blur", false);
+    }
+
+    @Override
+    public void setPuppetBlur(boolean on) {
+        getSharedPreferences("avatar_room", MODE_PRIVATE).edit().putBoolean("puppet_blur", on).apply();
+        glStage.setMotionBlur(on);
     }
 
     @Override

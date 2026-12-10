@@ -42,7 +42,6 @@ import com.fadcam.MainActivity;
 import com.fadcam.R;
 import com.fadcam.ui.BaseFragment;
 import com.fadcam.ui.OverlayNavUtil;
-import com.fadcam.ui.TrashFragment;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.SharedPreferencesManager;

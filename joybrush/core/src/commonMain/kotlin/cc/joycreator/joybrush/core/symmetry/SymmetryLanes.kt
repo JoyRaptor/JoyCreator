@@ -51,7 +51,9 @@ sealed class LaneBrush {
 
     /** A brush FILE. The lane builds its own dabber and its own placer. */
     class File(val preset: BrushPreset, val colors: cc.joycreator.joybrush.core.brush.StrokeColors? = null,
-        val sampled: cc.joycreator.joybrush.core.brush.SampledTipSet? = null) : LaneBrush()
+        val sampled: cc.joycreator.joybrush.core.brush.SampledTipSet? = null,
+        /** The stroke's one baked dual-tip mask (P029): every lane draws through it, so every lane has the stroke's seed. */
+        val dual: cc.joycreator.joybrush.core.brush.DualMask? = null) : LaneBrush()
 
     /** The app's hard-coded round brush. The lane builds its own placer. */
     class Hardcoded(val tip: HardcodedTip) : LaneBrush()
@@ -279,10 +281,14 @@ object SymmetryLanes {
         val limit = copyCapFor(family)
         val kept = copies.take(limit)
         val lanes = ArrayList<SymmetryLane>(kept.size + 1)
-        lanes.add(lane(null, AngleFrame.IDENTITY, brush, guide.symmetric, seedFor(guide, 0, seed), smoothing, screenPerDoc, stabilizer))
+        // A dual tip's mask is baked from the stroke's seed and the engine holds ONE per stroke, so its copies share that seed
+        // even with `symmetric` off (P029): each copy's own seed would need a mask of its own.
+        val oneSeed = (brush as? LaneBrush.File)?.preset?.tip?.dual != null
+        fun seedOf(index: Int) = if (oneSeed) seed else seedFor(guide, index, seed)
+        lanes.add(lane(null, AngleFrame.IDENTITY, brush, guide.symmetric, seedOf(0), smoothing, screenPerDoc, stabilizer))
         for (i in kept.indices) {
             val copy = kept[i]
-            lanes.add(lane(copy, frameFor(copy), brush, guide.symmetric, seedFor(guide, i + 1, seed), smoothing, screenPerDoc, stabilizer))
+            lanes.add(lane(copy, frameFor(copy), brush, guide.symmetric, seedOf(i + 1), smoothing, screenPerDoc, stabilizer))
         }
         return SymmetryLaneSet(lanes, requested, family, limit)
     }
@@ -368,6 +374,7 @@ object SymmetryLanes {
             screenPerDoc = screenPerDoc,
             colors = brush.colors,
             sampled = brush.sampled,
+            dual = brush.dual,
             stabilizer = stabilizer,
         )
         is LaneBrush.Hardcoded -> SymmetryLane.forHardcoded(

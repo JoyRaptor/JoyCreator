@@ -100,6 +100,14 @@ public final class RoomMenu {
         default void setLongCard(boolean on) {
         }
 
+        /** "Motion blur on the puppet" (W1-P055): a faint smear on fast moves, off unless ticked. */
+        default boolean puppetBlur() {
+            return false;
+        }
+
+        default void setPuppetBlur(boolean on) {
+        }
+
         /** The Menu's Share icon (P054): the open character as one file, sent through the phone's share sheet. */
         default void shareNow() {
         }
@@ -227,6 +235,8 @@ public final class RoomMenu {
         box.addView(action(c, dp, "help_outline", c.getString(R.string.avatar_about_title), c.getString(R.string.avatar_hover_about), v -> about(c)));
         box.addView(WalkSections.tick(c, c.getString(R.string.avatar_long_card), host.longCard(), c.getString(R.string.avatar_hover_long_card), dp,
                 on -> { d.dismiss(); host.setLongCard(on); }));
+        box.addView(WalkSections.tick(c, c.getString(R.string.avatar_puppet_blur), host.puppetBlur(), c.getString(R.string.avatar_hover_puppet_blur), dp,
+                on -> { d.dismiss(); host.setPuppetBlur(on); }));
         box.addView(section(c, R.string.avatar_menu_sec_more));
         box.addView(action(c, dp, "face", c.getString(R.string.avatar_face_test), c.getString(R.string.avatar_hover_face_test), v -> { d.dismiss(); host.openFaceTest(); }));
         box.addView(action(c, dp, "history", c.getString(R.string.avatar_classic_room), c.getString(R.string.avatar_hover_classic_room), v -> { d.dismiss(); host.openClassicRoom(); }));

@@ -1440,7 +1440,8 @@ public class ProjectStorage {
                     wj.get("s").getAsLong(),
                     wj.get("e").getAsLong(),
                     hasValue(wj, "x") && wj.get("x").getAsBoolean(),
-                    hasValue(wj, "b") && wj.get("b").getAsBoolean()));
+                    hasValue(wj, "b") && wj.get("b").getAsBoolean(),
+                    hasValue(wj, "bold") && wj.get("bold").getAsBoolean()));
         }
         return tr;
     }
@@ -3585,6 +3586,7 @@ public class ProjectStorage {
 
             // Serialize export settings
             JsonObject exportJson = new JsonObject();
+            if (src.getExportSettings().isSurround51()) exportJson.addProperty("surround51", true);   // W1-P019
             exportJson.addProperty("resolution", src.getExportSettings().getResolution().name());
             exportJson.addProperty("quality", src.getExportSettings().getQuality().name());
             exportJson.addProperty("format", src.getExportSettings().getFormat().name());
@@ -4767,6 +4769,9 @@ public class ProjectStorage {
             if (hasValue(obj, "exportSettings")) {
                 JsonObject expObj = obj.getAsJsonObject("exportSettings");
                 ExportSettings settings = project.getExportSettings();
+                if (hasValue(expObj, "surround51")) {   // W1-P019 5.1 surround export
+                    settings.setSurround51(expObj.get("surround51").getAsBoolean());
+                }
                 if (hasValue(expObj, "resolution")) {
                     try {
                         settings.setResolution(

@@ -1,0 +1,15 @@
+{
+  "id": "glowgrid",
+  "label": "Glow grid",
+  "about": "A soft neon grid that scrolls and breathes with the bass.",
+  "draw": "fullscreen",
+  "frag": "elements/glowgrid.frag",
+  "res": 1,
+  "params": [
+    {"id": "speed", "label": "Speed", "slot": "0x", "rate": true, "min": 0, "max": 3, "def": 0.4},
+    {"id": "cells", "label": "Cells", "slot": "0y", "min": 2, "max": 24, "def": 8},
+    {"id": "brightness", "label": "Brightness", "slot": "0z", "min": 0, "max": 2, "def": 1},
+    {"id": "palShift", "label": "Colour shift", "slot": "0w", "min": 0, "max": 1, "def": 0},
+    {"id": "pulse", "label": "Bass pulse", "slot": "1x", "music": true, "min": 0, "max": 2, "def": 0.8}
+  ]
+}

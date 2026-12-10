@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- W1-P007: any FX knob follows an object's movement or size (baked to keys). -->
+<resources>
+    <string name="fx_follow_label">⇢ follows</string>
+    <string name="fx_follow_pick">An object…</string>
+    <string name="fx_follow_hint">Make %1$s follow an object: how far across or up it is, its size, or its turn</string>
+    <string name="fx_follow_across">Across</string>
+    <string name="fx_follow_up">Up</string>
+    <string name="fx_follow_size">Size</string>
+    <string name="fx_follow_turn">Turn</string>
+    <string name="fx_follow_still">%1$s does not change its %2$s, so there is nothing to follow</string>
+    <string name="fx_follow_undo">%1$s follows %2$s</string>
+</resources>

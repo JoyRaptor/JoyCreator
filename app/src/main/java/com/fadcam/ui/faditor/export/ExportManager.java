@@ -3573,7 +3573,7 @@ public class ExportManager {
             }
             sequences.add(new EditedMediaItemSequence.Builder(tiny).build());
         }
-        return new Composition.Builder(withStereoOutput(sequences)).build();
+        return new Composition.Builder(withStereoOutput(sequences, surroundOut(project))).build();
     }
 
     /** Append chunked silence totalling {@code durationMs} to {@code items} (no-op if there
@@ -4977,7 +4977,7 @@ public class ExportManager {
             sequences.addAll(buildOverlayAudioSequences(timeline, projectSampleRate));
         }
 
-        return new Composition.Builder(withStereoOutput(sequences)).build();
+        return new Composition.Builder(withStereoOutput(sequences, surroundOut(project))).build();
     }
 
     /**
@@ -5404,12 +5404,50 @@ public class ExportManager {
         }
         for (Clip c : timeline.getClips()) {
             if (!c.isImageClip()) continue;
-            // Image clips don't have source dims; use a reasonable portrait default (the same one the preview uses
-            // for a project with no film, NoFilmCanvas, so the two agree).
+            // A real picture decides the shape, as it does in the preview (resolveCanvasAspect takes the first clip
+            // that is not the black spacer). Before 12-09 every picture was letterboxed into 1080x1920 (DR4-d).
+            android.net.Uri u = c.getSourceUri();
+            if (u != null && !com.fadcam.ui.faditor.model.NoFilmCanvas.isSpacer(String.valueOf(u))) {
+                int[] wh = pictureDisplayDims(u);
+                int[] fit = com.fadcam.ui.faditor.model.NoFilmCanvas.fitPicture(wh[0], wh[1]);
+                if (fit != null) return fit;
+            }
+            // Only the spacer, or an unreadable picture: the no-film portrait canvas (the preview's answer too).
             return new int[]{com.fadcam.ui.faditor.model.NoFilmCanvas.WIDTH,
                     com.fadcam.ui.faditor.model.NoFilmCanvas.HEIGHT};
         }
         return null;
+    }
+
+    /** A still picture's size as displayed: stored bounds with an EXIF quarter turn applied (as the editor reads it). */
+    @NonNull
+    private int[] pictureDisplayDims(@NonNull android.net.Uri u) {
+        int w, h;
+        try (java.io.InputStream is = context.getContentResolver().openInputStream(u)) {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeStream(is, null, o);
+            w = o.outWidth;
+            h = o.outHeight;
+        } catch (Exception e) {
+            return new int[]{0, 0};
+        }
+        try (java.io.InputStream is = context.getContentResolver().openInputStream(u)) {
+            if (is != null) {
+                int ori = new androidx.exifinterface.media.ExifInterface(is).getAttributeInt(
+                        androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION,
+                        androidx.exifinterface.media.ExifInterface.ORIENTATION_NORMAL);
+                if (ori == androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_90
+                        || ori == androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_270
+                        || ori == androidx.exifinterface.media.ExifInterface.ORIENTATION_TRANSPOSE
+                        || ori == androidx.exifinterface.media.ExifInterface.ORIENTATION_TRANSVERSE) {
+                    int t = w; w = h; h = t;
+                }
+            }
+        } catch (Exception ignored) {
+            // no EXIF: the stored bounds stand
+        }
+        return new int[]{w, h};
     }
 
 
@@ -6320,10 +6358,14 @@ public class ExportManager {
      * in both channels (unity gain, so a mono voice is as loud as it was), stereo passes
      * through untouched, and 3-8 channel sources fold to stereo at constant power.
      * Fresh processors per item - they are stateful.
+     *
+     * <p>5.1 SURROUND (W1-P019): with {@code surround} every item ends in 48 kHz SIX channels
+     * instead ({@link #surroundOutputChain}), for the same first-input reason: one stereo item
+     * would fold the whole mix to stereo.</p>
      */
     @NonNull
     private static List<EditedMediaItemSequence> withStereoOutput(
-            @NonNull List<EditedMediaItemSequence> sequences) {
+            @NonNull List<EditedMediaItemSequence> sequences, boolean surround) {
         List<EditedMediaItemSequence> out = new ArrayList<>(sequences.size());
         for (EditedMediaItemSequence seq : sequences) {
             List<EditedMediaItem> items = new ArrayList<>(seq.editedMediaItems.size());
@@ -6333,7 +6375,7 @@ public class ExportManager {
                     continue;
                 }
                 List<AudioProcessor> aps = new ArrayList<>(it.effects.audioProcessors);
-                aps.addAll(stereoOutputChain());
+                aps.addAll(surround ? surroundOutputChain() : stereoOutputChain());
                 items.add(it.buildUpon()
                         .setEffects(new Effects(aps, it.effects.videoEffects))
                         .build());
@@ -6371,6 +6413,51 @@ public class ExportManager {
         chain.add(rate);
         chain.add(mix);
         return chain;
+    }
+
+    /**
+     * The 5.1 twin of {@link #stereoOutputChain}: 48 kHz, then every input count 1 to 6 mixed
+     * to six channels by {@link SurroundUpmix} (mono to the centre, stereo to the front pair,
+     * 5.1 untouched). 7 channels and up are refused, as in stereo.
+     */
+    @NonNull
+    private static List<AudioProcessor> surroundOutputChain() {
+        SonicAudioProcessor rate = new SonicAudioProcessor();
+        rate.setOutputSampleRateHz(EXPORT_AUDIO_SAMPLE_RATE);
+        androidx.media3.common.audio.ChannelMixingAudioProcessor mix =
+                new androidx.media3.common.audio.ChannelMixingAudioProcessor();
+        for (int n : SurroundUpmix.inputCounts()) {
+            mix.putChannelMixingMatrix(new androidx.media3.common.audio.ChannelMixingMatrix(
+                    n, SurroundUpmix.OUT, SurroundUpmix.coefficients(n)));
+        }
+        List<AudioProcessor> chain = new ArrayList<>(2);
+        chain.add(rate);
+        chain.add(mix);
+        return chain;
+    }
+
+    /** Per-export answer of {@link #surroundOut}, keyed like the bitrate choice. */
+    @Nullable private String surroundKey = null;
+    private boolean surroundChosen = false;
+
+    /**
+     * Does this export write 5.1? Only when the sheet's tick box is on AND this phone's AAC
+     * encoder really configures for six channels; otherwise stereo, and the export finishes
+     * (W1-P019: never a failed export for want of a 5.1 encoder).
+     */
+    private boolean surroundOut(@Nullable FaditorProject project) {
+        if (project == null || project.getExportSettings() == null
+                || !project.getExportSettings().isSurround51()) {
+            return false;
+        }
+        String key = project.getId() + "@" + project.getLastModified();
+        if (key.equals(surroundKey)) return surroundChosen;
+        boolean ok = SurroundSupport.encoderConfiguresSixChannels();
+        trace(ok ? "AUDIO_OUT 5.1 surround AAC " + (SurroundSupport.bitrate() / 1000) + "kbps"
+                : "AUDIO_OUT 5.1 asked but no 6-channel AAC encoder: exporting stereo");
+        surroundKey = key;
+        surroundChosen = ok;
+        return ok;
     }
 
     /** Top AAC bitrate, used when the project holds lossless or high-bitrate sound. */
@@ -6467,7 +6554,8 @@ public class ExportManager {
         DefaultEncoderFactory.Builder b = new DefaultEncoderFactory.Builder(context)
                 .setRequestedAudioEncoderSettings(
                         new androidx.media3.transformer.AudioEncoderSettings.Builder()
-                                .setBitrate(chooseExportAudioBitrate(project)).build());
+                                .setBitrate(surroundOut(project) ? SurroundSupport.bitrate()
+                                        : chooseExportAudioBitrate(project)).build());
         if (video != null) b.setRequestedVideoEncoderSettings(video);
         return b.build();
     }

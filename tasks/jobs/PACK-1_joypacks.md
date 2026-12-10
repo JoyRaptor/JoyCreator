@@ -138,7 +138,9 @@ the audio branch records one).
 
 ## What is left
 - [x] Studio's LUT list and caption ticker with a pack's grade and style, seen on the phone (11-13, above).
-- [ ] JoyBrush's shelf (spec above) when its lead takes it; `vis-element` (new shader pieces) with VisLab.
+- [ ] JoyBrush's shelf (spec above) when its lead takes it.
+- [x] `vis-element` (new shader pieces) with VisLab: landed 12-09 (W1-P038, `vislab/packs/`), emulator-proved; a Note 9
+      run of the turn-on test on a real GPU is owed (POINTS VL-k).
 - [ ] Signing, the shop (owner).
 
 ## 12-05 Note 9 ("Phone sweep" session, cloud build of `c5048bb75`): 🔴 opening any `.joypack` CRASHES the app

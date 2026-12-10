@@ -162,6 +162,16 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 - **New find (STU-1g):** "hello 2" has a per-letter Neon flicker entrance. At 0 s the paused preview draws the whole text bright, while the export draws the entrance state (the "e" faint). Not the corner pin; logged for a decision.
 - Still owed: transition types (the "Agent overlap test" project has the same picture on both sides of its dissolve, so a pass needs two different clips), the rest of STU-C6.
 - Evidence: `tasks/screens/stu1-corner-duck-note9-20261209/`.
+- [x] **STU-1g fixed (12-09, emulator, stu1g lane).** Reproduced first: both surfaces drew the same entrance (the same letters
+  lit), but the export's faint letters and glow came out nearly black, the preview's light in the text's colour. Cause: the
+  export's GL text route (`GlImageOverlayEffect` text frames) gave the Pip composite a Canvas's premultiplied colour and
+  the shader mixed it in by alpha again, so an 18% letter became a dark smudge; that read as "export faint, preview bright".
+  Fix: `Pip.premultipliedPicture()` + `uPipPremul` unpremultiply before the blend, for Canvas text only (export text frames
+  and ordered titles, the preview's GL text rasters); video, images and captions keep the old maths.
+  `motion/emu/TextEntranceParityTest` (plain, pinned, bent+pinned, under an Invert layer; 0 and 300 ms; workflow
+  `stu7-motion-emulator.yml` tests=entrance): test-only commit 4/4 fail (preview vs export 8-12% in the text box), fix 4/4
+  pass (0.7-2.1%). Not looked at on the Note 9. Side find, not chased: on the emulator, this project's one-frame export at
+  300 ms under the Invert layer draws no film (white), with or without the entrance.
 
 ## 12-09 (later): preview freeze fixed; transition types found broken (stu4-phonecheck)
 
@@ -206,3 +216,12 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 
 - [x] Trim selected at the playhead (STU-F4, run 47244480322): Note 9, 5 objects cut, one Undo restores. Fixed on the way: text titles were selected but skipped; a playhead past a short object's end left it untouched. [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md)
 - [x] Draft/Low export is H.264 Baseline (run 47245324580): ffprobe profile=Baseline 720x1280 on a Note 9 export.
+
+## 12-09: STU-1e mesh warp is shown to users (stu4-phonecheck, source check)
+
+- [x] Yes. Bend (the mesh warp, `transform/MeshBendSeam`) is offered on pictures, text and sprites: their transform hosts call
+  `setBendAvailable(true)` (`FaditorEditorActivity` ~30017 picture, ~30166 text, ~30268 sprite), so the selection's top-right
+  Bend switch (`TransformOverlayView.bendPillVisible`, default on; only Joy Brush turns it off) and the long-press ring's
+  Bend slot are live. Picture-in-picture, the spine and visualizers say `setBendAvailable(false)` on purpose (no warped
+  render path in both surfaces yet; that is STU-G6 in the post-launch list). Joybot tip `studio_bend` and help topic
+  `puppet` describe it. Nothing hidden, so no code change.

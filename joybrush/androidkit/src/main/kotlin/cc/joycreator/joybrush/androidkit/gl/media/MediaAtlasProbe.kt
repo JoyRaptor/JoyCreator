@@ -248,7 +248,12 @@ internal object MediaAtlasProbe {
             }
             report.put("ledger", ledger).put("ledgerMismatches", ledgerBad)
             report.put("glError", GLES30.glGetError())
-            report.put("pass", atlasBad == 0L && scrambledBad == 0L && pasteBad == 0L && bandedBad == 0L && catchUpBad == 0L && parkedBad == 0L && brokenSeen > 0L && !vacuous &&
+            // Coarse water builds its terrain once a job (MediaLayerEngine.startJob), so two 2-step jobs read a fresher terrain
+            // than the window's one 4-step job: catchUp equals the window only with full-resolution water (Note 9 12-09: 0 px
+            // fine, 1.3-1.9 M px coarse). It is still reported for coarse water.
+            val catchUpCoarse = engines[kinds.indexOf("catchUp")].coarseWater
+            report.put("catchUpCompared", !catchUpCoarse)
+            report.put("pass", atlasBad == 0L && scrambledBad == 0L && pasteBad == 0L && bandedBad == 0L && (catchUpCoarse || catchUpBad == 0L) && parkedBad == 0L && brokenSeen > 0L && !vacuous &&
                 (MediaLayerEngine.pasteBands < 2 || engines[2].pasteBandedSteps > 0L) && ledgerBad == 0 && ledger.length() > 0)
         } catch (e: Throwable) {
             report.put("pass", false).put("error", e.toString()).put("at", e.stackTrace.take(8).joinToString(" < ") { "${it.fileName}:${it.lineNumber}" })

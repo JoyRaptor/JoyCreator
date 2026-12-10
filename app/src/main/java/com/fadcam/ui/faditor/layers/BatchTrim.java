@@ -54,6 +54,28 @@ public final class BatchTrim {
         return out;
     }
 
+    /**
+     * W1-P012: trim every object by the SAME amount from one edge. START moves each front edge
+     * later by {@code amountMs}; END moves each back edge earlier. Each object is clamped on its own
+     * so it keeps at least {@link #MIN_MS}; one already that short is left alone. An open-ended
+     * object ({@link Long#MAX_VALUE}) has no back edge to pull in, so END leaves it as it is.
+     */
+    public static List<Change> planBy(long[] startMs, long[] endMs, long amountMs, Edge edge) {
+        List<Change> out = new ArrayList<>(startMs.length);
+        long amt = Math.max(0, amountMs);
+        for (int i = 0; i < startMs.length; i++) {
+            long s = startMs[i], e = endMs[i];
+            long ns = s, ne = e;
+            if (edge == Edge.START) {
+                ns = e == Long.MAX_VALUE ? s + amt : Math.max(s, Math.min(s + amt, e - MIN_MS));
+            } else if (e != Long.MAX_VALUE) {
+                ne = Math.min(e, Math.max(e - amt, s + MIN_MS));
+            }
+            out.add(new Change(i, s, e, ns, ne));
+        }
+        return out;
+    }
+
     public static boolean anyChanged(List<Change> plan) {
         for (Change c : plan) if (c.changed()) return true;
         return false;

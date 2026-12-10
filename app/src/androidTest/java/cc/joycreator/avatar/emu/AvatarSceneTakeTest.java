@@ -124,11 +124,14 @@ public class AvatarSceneTakeTest {
             shot(out, "3-two-takes");
             View play = byDesc(root, "Play the whole scene");
             assertNotNull("the strip's Play the whole scene", play);
+            intoView(play);                                                    // AVA-f: with three on the strip the card is past the right edge; a tap there is lost
             Emu.tap(play);
             Emu.sleep(1500);
             shot(out, "4-playing-together");
             assertTrue("the scene is playing", call(a[0], "playingAll"));
-            Emu.tap(must(root, "Stop the scene"));
+            View stop = must(root, "Stop the scene");
+            intoView(stop);
+            Emu.tap(stop);
             Emu.sleep(1000);
             assertFalse("the scene stopped", call(a[0], "playingAll"));
             // shots: the Shots part turns the frame on; a two-shot and a close-up on Topps move the camera
@@ -252,6 +255,17 @@ public class AvatarSceneTakeTest {
             }
         });
         return v[0];
+    }
+
+    /** Scrolls the strip the way a finger would until {@code v} is wholly on the screen (a tap only lands on what is shown). */
+    private static void intoView(View v) {
+        Emu.ins().runOnMainSync(() -> v.requestRectangleOnScreen(new android.graphics.Rect(0, 0, v.getWidth(), v.getHeight()), true));
+        Emu.sleep(600);
+        int[] at = new int[2];
+        Emu.ins().runOnMainSync(() -> v.getLocationOnScreen(at));
+        int w = v.getResources().getDisplayMetrics().widthPixels;
+        Log.i(Emu.TAG, "TAKETEST into view: x " + at[0] + ".." + (at[0] + v.getWidth()) + " of " + w);
+        assertTrue("\"" + v.getContentDescription() + "\" is on the screen", at[0] >= 0 && at[0] + v.getWidth() <= w);
     }
 
     /** The scene's character in hand (null: nobody yet). */

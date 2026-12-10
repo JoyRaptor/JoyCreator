@@ -309,7 +309,7 @@ of the kit's branch `claude/hungry-wing-3ba6ce`; landed on `joy-creator` after t
 
 ## What is left
 - [ ] Load the owner's labelled sheet; check each mood on the phone. (Owner: the sheet, and OK the names.)
-- [ ] Fly-to-corner and show-off moves. **12-10: [options page](../design/UI-Joybot-pairing-flight-sends-options.html) section B** (when, path, how close, landing, which moves, when he shows off, a Settings switch; lead's picks marked); waiting on the owner's picks.
+- [~] Fly-to-corner and show-off moves. **12-10: the owner picked** on the [options page](../design/UI-Joybot-pairing-flight-sends-options.html) (section B): his line "Joybot picks (pairing, flight, sends): A1 code, A2 round, A3 tabs, A4 both, A5 badge, A6 qr, A7 phone, B1 always, B2 swoop, B3 2.5, B4 plop, B5 loop+barrel+spin+salute, B6 taps, B7 none, B8 1.8, C1 both, C2 ask, C3 top, C4 ask, C5 ball, C6 banner". He flies to his corner after the guide and whenever a chat closes; a swoop (a big arc toward you, then down) peaking at 2.5x; a plop landing (squash, spring, a ring); 1.8 s, a tap skips; show-off moves loop-the-loop, barrel roll, spin and salute on milestones (first drawing, first export, first project) and on three quick taps; **no Settings switch** (B7 none). Building 12-10.
 - [ ] Guide the first run, then fly to his corner ([DOOR-3](DOOR-3_first_run.md)); the tour stays with him
       ("what would you like to see?" with intent-shaped choices).
 - [ ] Owner idea, undecided: tap him for a quick voice ask, hold for the full chat.
@@ -323,3 +323,4 @@ of the kit's branch `claude/hungry-wing-3ba6ce`; landed on `joy-creator` after t
 - `ui/lobby/JoybotView`, `JoybotFilm`, `ai/joybot/JoybotPulse`, `ui/lobby/arrival/**`. He ALWAYS animates, whatever the
   phone's animation setting (owner, 11-14): his flights and the chat's opening run on Choreographer, never on system
   animators (the owner's Note 9 has "remove animations" on, which makes a ValueAnimator jump to its end).
+- 12-10 built to his picks (B1-B8): swoop back to the button he came from after any chat (2.5x peak, plop, 1.8 s, a tap skips); show-off moves loop / barrel roll (his own turn drawings) / spin / salute on three quick taps and first export/project (first drawing still to be called from JoyBrush); no switch. JoybotShowOffTest 3006 checks. Phone look owed; the first-run guide (DOOR-3) will use the same swoop.

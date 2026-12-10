@@ -649,7 +649,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.8 B-2; tasks/audits/launch_triage_20261114.md BOT-A34",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P068",
@@ -1012,7 +1012,8 @@
   "title": "Find my work by describing it",
   "detail": "Ask Joybot \"the 50-minute video about security from a while back\" or \"my last five projects\": he searches names, dates and transcripts, shows ranked thumbnails in the chat, and a tap opens one or Take me there flies you to it in the Library. Grows from \"Search everything\".",
   "size": 8,
-  "source": "Owner ideas 12-05 (sent 12-09)"
+  "source": "Owner ideas 12-05 (sent 12-09)",
+  "status": "built, parked: find_work on branch claude/p108-findwork-parked (1d43b3c76), lands when the gate opens"
  },
  {
   "id": "P109",

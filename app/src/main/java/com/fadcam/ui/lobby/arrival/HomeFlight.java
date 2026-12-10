@@ -8,6 +8,7 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -22,6 +23,11 @@ import androidx.annotation.Nullable;
  * little toward us on the way, tumbles small into the button (his arrival's tumble, played backwards in spirit) and
  * leaves a pink ring where he went in. Drawn from his home pose and his tumble, the pictures the arrival flies with,
  * on the clock (he always animates).</p>
+ *
+ * <p>BOT5-d (owner's picks of 12-10, B1 to B4 and B8): when a chat closes he now flies to his corner with the swoop
+ * ({@link #swoop}, {@link CornerSwoop}): a wind-up, one big arc toward you at 2.5 times his size, down onto his seat at
+ * the seat's size, a plop and a ring; 1.8 s in the air, and a tap anywhere skips to the landing. The dive into the
+ * button ({@link #go}) is kept as it was.</p>
  */
 final class HomeFlight extends View {
 
@@ -72,8 +78,49 @@ final class HomeFlight extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
-    /** How long from lift-off to his going into the button, ms. */
-    long flightMs() { return LIFT_MS + fly; }
+    /** The swoop to his corner while it flies (BOT5-d); null for the dive into the button. */
+    @Nullable private CornerSwoop swoop;
+    private final CornerSwoop.Pose pose = new CornerSwoop.Pose();
+
+    /** How long from lift-off to his going into the button (or landing on his seat), ms. */
+    long flightMs() { return swoop != null ? CornerSwoop.landsAtMs() : LIFT_MS + fly; }
+
+    /**
+     * Swoop from his body centre ({@code fromX, fromY}) to his corner seat ({@code toX, toY}), screen px, landing at
+     * {@code endScale} of his size (the seat's size); {@code then} runs once the plop and its ring are over.
+     */
+    void swoop(float fromX, float fromY, float toX, float toY, float endScale, @NonNull Runnable then) {
+        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+        swoop = new CornerSwoop(fromX, fromY, toX, toY, m.widthPixels, m.heightPixels, d, endScale);
+        sx = fromX;
+        sy = fromY;
+        ex = toX;
+        ey = toY;
+        face = 1;                                              // his home pose faces you; he lands facing you
+        done = then;
+        t0 = SystemClock.uptimeMillis();
+        running = true;
+        postInvalidateOnAnimation();
+    }
+
+    // B8: a tap anywhere skips the flight to the landing
+    @Override
+    public boolean onTouchEvent(@NonNull MotionEvent e) {
+        if (swoop == null || !running) return false;
+        if (e.getActionMasked() == MotionEvent.ACTION_UP) performClick();
+        return true;
+    }
+
+    @Override
+    public boolean performClick() {
+        super.performClick();
+        if (swoop != null && running) {
+            long t = SystemClock.uptimeMillis() - t0;
+            t0 -= CornerSwoop.skipTo(t) - t;
+            postInvalidateOnAnimation();
+        }
+        return true;
+    }
 
     /**
      * Fly from his body centre ({@code fromX, fromY}) to the button's centre ({@code toX, toY}), screen px; {@code then}
@@ -102,6 +149,7 @@ final class HomeFlight extends View {
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         if (!running) return;
+        if (swoop != null) { drawSwoop(canvas); return; }
         long t = SystemClock.uptimeMillis() - t0;
         getLocationOnScreen(at);
         canvas.save();
@@ -173,6 +221,72 @@ final class HomeFlight extends View {
         canvas.scale(sxq * scale * face, syq * scale);
         canvas.drawBitmap(b, src, dst, pic);
         canvas.restoreToCount(s);
+    }
+
+    private void drawSwoop(@NonNull Canvas canvas) {
+        CornerSwoop sw = swoop;
+        if (sw == null) return;
+        long t = SystemClock.uptimeMillis() - t0;
+        getLocationOnScreen(at);
+        canvas.save();
+        canvas.translate(-at[0], -at[1]);                      // draw in screen px
+        sw.at(t, pose);
+        drawTrail(canvas);
+        if (pose.ring >= 0f) drawPlopRing(canvas, sw, pose.ring);
+        if (pose.phase != CornerSwoop.DONE) {
+            // into the seat as the plop settles: the seat's own Joybot (the room's button) is under him
+            float fade = pose.phase == CornerSwoop.PLOP ? 1f - Flight.smooth((pose.ring - .7f) / .3f) : 1f;
+            drawPose(canvas, pose.x, pose.y, pose.rot, pose.sx, pose.sy, pose.scale, fade, pose.phase == CornerSwoop.FLY);
+        }
+        canvas.restore();
+        if (t < CornerSwoop.totalMs()) {
+            postInvalidateOnAnimation();
+        } else {
+            running = false;
+            Runnable r = done;
+            done = null;
+            if (r != null) post(r);
+        }
+    }
+
+    /** His home pose at a place, roll, squash and size; {@code thrust}: his thruster trails from his peg. */
+    private void drawPose(@NonNull Canvas canvas, float x, float y, float rot, float sxq, float syq, float scale,
+                          float alpha, boolean thrust) {
+        int cw = idle.getWidth() / idleCols, ch = idle.getHeight() / idleRows;
+        if (thrust) {
+            double r = Math.toRadians(rot);
+            float peg = cellDp * ch * (focus.bottom - focus.centerY()) * d * scale;
+            emit(x - (float) Math.sin(r) * peg, y + (float) Math.cos(r) * peg);
+        }
+        src.set(0, 0, cw, ch);
+        float px = cellDp * d;
+        float left = -cw * focus.centerX() * px, top = -ch * focus.centerY() * px;
+        dst.set(left, top, left + cw * px, top + ch * px);
+        pic.setAlpha(Math.round(255 * Flight.clamp(alpha, 0f, 1f)));
+        int s = canvas.save();
+        canvas.translate(x, y);
+        canvas.rotate(rot);
+        canvas.scale(sxq * scale * face, syq * scale);
+        canvas.drawBitmap(idle, src, dst, pic);
+        canvas.restoreToCount(s);
+    }
+
+    /** B4: the plop's ring, spreading flat on the seat under his base in his orb's violet, fading as it grows. */
+    private void drawPlopRing(@NonNull Canvas canvas, @NonNull CornerSwoop sw, float v) {
+        int ch = idle.getHeight() / idleRows;
+        float base = ey + cellDp * ch * (focus.bottom - focus.centerY()) * d * pose.scale;
+        float r = sw.ringRadius(v), a = 1f - v;
+        dst.set(ex - r, base - r * .36f, ex + r, base + r * .36f);
+        glow.setStyle(Paint.Style.STROKE);
+        glow.setStrokeWidth(6f * d);
+        glow.setColor(Color.argb(Math.round(255 * .30f * a), 0xCC, 0x27, 0xFF));
+        canvas.drawOval(dst, glow);
+        core.setStyle(Paint.Style.STROKE);
+        core.setStrokeWidth(2f * d);
+        core.setColor(Color.argb(Math.round(255 * a), 0xE4, 0x9B, 0xFF));
+        canvas.drawOval(dst, core);
+        glow.setStyle(Paint.Style.FILL);
+        core.setStyle(Paint.Style.FILL);
     }
 
     private void emit(float x, float y) {

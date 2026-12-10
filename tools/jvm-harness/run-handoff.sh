@@ -9,6 +9,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/cc/joycreator/handoff/HandoffMoves.java \
   app/src/main/java/cc/joycreator/handoff/HandoffScript.java \
+  app/src/main/java/cc/joycreator/handoff/HandoffLoads.java \
   tools/jvm-harness/handoff/cc/joycreator/handoff/HandoffTestDoor.java \
   tools/jvm-harness/HandoffMovesTest.java || exit 1
 [ -f "$OUT/HandoffMovesTest.class" ] || { echo "no HandoffMovesTest class: compile did not run"; exit 1; }

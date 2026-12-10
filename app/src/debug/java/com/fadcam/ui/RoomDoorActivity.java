@@ -16,6 +16,9 @@ import android.util.Log;
  * Rooms: lobby, library, joybrush, studio, vislab, textlab, avatar, joybot-chat; and the overlays packs (the Library with
  * the Joy packs sheet open), trash, settings, projects, supplies. An unknown room logs and does nothing
  * (logcat tag RoomDoor).
+ *
+ * <p>The Library door also takes {@code --ez all true} (every kind, whatever chip was left on), {@code -e q <words>}
+ * (the search) and {@code --ez sheet true} (open the first match's sheet); see {@code LibraryDoor} for what it logs.</p>
  */
 public final class RoomDoorActivity extends Activity {
 
@@ -26,6 +29,14 @@ public final class RoomDoorActivity extends Activity {
         super.onCreate(state);
         String room = getIntent() != null ? getIntent().getStringExtra("room") : null;
         Intent open = intentFor(room);
+        Intent in = getIntent();
+        if (open != null && in != null && ("library".equals(room) || "library-new".equals(room))
+                && (in.hasExtra("all") || in.hasExtra("q") || in.hasExtra("sheet"))) {
+            // Phone-queue scripts can't read the screen: show every kind, fill the search, open the first match's sheet,
+            // and the Library logs what it shows and where the sheet's rows are (logcat tag LibraryDoor).
+            com.fadcam.ui.library.LibraryDoor.ask(in.getBooleanExtra("all", false), in.getStringExtra("q"),
+                    in.getBooleanExtra("sheet", false));
+        }
         if (open == null) {
             Log.w(TAG, "unknown room: " + room);
         } else {

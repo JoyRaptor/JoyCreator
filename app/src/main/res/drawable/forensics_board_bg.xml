@@ -3,9 +3,9 @@
     The ground behind the Story Board cards: the old black, flat.
 
     It used to be a gradient with a tiled pattern of FadCam / FADSEC detective doodles over it
-    (forensics_board_doodles). That pattern is gone: it was brand art on a screen whose only
+    (a tiled doodle drawable). That pattern is gone: it was brand art on a screen whose only
     job is to hold the dossier cards, and it showed through the empty state too. The doodle
-    files stay in the project, unused, until the owner says to delete them.
+    files were removed in FR1-e (the owner's S10 yes).
 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/s_ground" />

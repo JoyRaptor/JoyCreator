@@ -38,6 +38,10 @@ public final class JoybotLanguageWords {
             {"pl", "Polish", "Polski"},
             {"nl", "Dutch", "Nederlands"},
             {"uk", "Ukrainian", "Українська"},
+            // The app's own other languages (its values-el, -et, -ps), so Joybot speaks every one the app does.
+            {"el", "Greek", "Ελληνικά"},
+            {"et", "Estonian", "Eesti"},
+            {"ps", "Pashto", "پښتو"},
     };
 
     private JoybotLanguageWords() {}

@@ -13,7 +13,8 @@
   "title": "Lecture mode",
   "detail": "A mode built for recording and editing talks and lessons.",
   "size": 8,
-  "source": "tasks/ROADMAP.md After launch; tasks/jobs/BOT-4_joybot_reach.md (after launch)"
+  "source": "tasks/ROADMAP.md After launch; tasks/jobs/BOT-4_joybot_reach.md (after launch)",
+  "status": "underway"
  },
  {
   "id": "P003",
@@ -159,7 +160,7 @@
   "detail": "Every tool can save your settings as a preset you can reuse.",
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.2 S22; tasks/audits/launch_triage_20261114.md STU-G8",
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P018",
@@ -625,7 +626,7 @@
   "size": 5,
   "source": "tasks/ROADMAP.md After launch; tasks/SPEC_20260910_SEMANTIC_CELLS.md",
   "wave": 1,
-  "status": "moved"
+  "status": "done"
  },
  {
   "id": "P066",
@@ -675,7 +676,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.8 B-6; tasks/audits/launch_triage_20261114.md BOT-A35",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P072",
@@ -685,7 +686,7 @@
   "size": 2,
   "source": "tasks/audits/launch_triage_20261114.md BOT-A35",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P073",
@@ -747,13 +748,12 @@
  },
  {
   "id": "P080",
-  "status": "done",
   "wing": "Lobby & first run",
   "title": "Hold a word to fan out choices",
   "detail": "Hold a lobby word or tile and its choices arc out under your thumb.",
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.4 L3; tasks/NAV_SPEC.md P4; tasks/audits/launch_triage_20261114.md SHELL-21",
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P081",
@@ -776,7 +776,7 @@
  },
  {
   "id": "P083",
-  "status": "underway",
+  "status": "done",
   "wing": "Library & files",
   "title": "Free up space",
   "detail": "See each project's size and reclaim space from the list.",
@@ -789,7 +789,8 @@
   "title": "Presets and settings in your folder, with version history",
   "detail": "Your presets and settings live in the Joy Creator folder, and you can go back to earlier versions of your work.",
   "size": 8,
-  "source": "tasks/jobs/FILE-1_folder_leftovers.md (Later, owner's list); tasks/audits/launch_triage_20261114.md SHELL-32"
+  "source": "tasks/jobs/FILE-1_folder_leftovers.md (Later, owner's list); tasks/audits/launch_triage_20261114.md SHELL-32",
+  "status": "underway"
  },
  {
   "id": "P085",
@@ -809,7 +810,7 @@
   "size": 3,
   "source": "tasks/audits/work_loss_20261110.md VL3 (parked)",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P087",
@@ -842,7 +843,7 @@
   "detail": "Nine 'coming soon' gadgets: finish them or cut them (your call).",
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.1 C2 and 2.12 D-2; tasks/NAV_SPEC.md D2",
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P091",
@@ -878,7 +879,8 @@
   "title": "Theme packs",
   "detail": "Packs that change the app's colours and look.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch (pack manager, theme packs)"
+  "source": "tasks/ROADMAP.md After launch (pack manager, theme packs)",
+  "status": "underway"
  },
  {
   "id": "P095",
@@ -887,7 +889,7 @@
   "detail": "Ready-made project templates to start from.",
   "size": 5,
   "source": "tasks/ROADMAP.md After launch; tasks/STATE.md section 10",
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P096",
@@ -935,7 +937,8 @@
   "title": "Fewer themes",
   "detail": "Cut the nine old themes down to Joy Creator plus one dark alternative.",
   "size": 2,
-  "source": "tasks/FUTURE_PLANS.md 1.11 O2 and 2.12 D-3; tasks/audits/launch_triage_20261114.md L36"
+  "source": "tasks/FUTURE_PLANS.md 1.11 O2 and 2.12 D-3; tasks/audits/launch_triage_20261114.md L36",
+  "status": "underway"
  },
  {
   "id": "P102",

@@ -125,7 +125,78 @@ public final class SpriteFrameArgs {
         }
         int named = byName(s, sheet, count);
         if (named >= 0) { out.add(named); return null; }
-        return "no cell is called \"" + s + "\" (" + onSheet(sheet) + ").";
+        // W1-P065: "smile x3" holds a cell for three ticks; "walk" is every cell tagged walk, or Walk 1, Walk 2, ... in order.
+        Matcher hold = HOLD.matcher(s);
+        if (hold.matches()) {
+            int times = Integer.parseInt(hold.group(2));
+            if (times < 1 || times > MAX_HOLD) return "hold a cell 1 to " + MAX_HOLD + " times, not " + times + ".";
+            List<Integer> one = new ArrayList<>();
+            String bad = add(hold.group(1), sheet, count, one);
+            if (bad != null) return bad;
+            for (int i = 0; i < times; i++) out.addAll(one);
+            return null;
+        }
+        List<Integer> group = group(s, sheet, count);
+        if (!group.isEmpty()) { out.addAll(group); return null; }
+        return "no cell or group is called \"" + s + "\" (" + onSheet(sheet) + ").";
+    }
+
+    /** "smile x3", "smile ×3", "smile*3". */
+    private static final Pattern HOLD = Pattern.compile("^(.+?)\\s*[x×*]\\s*(\\d+)$", Pattern.CASE_INSENSITIVE);
+    private static final int MAX_HOLD = 64;
+
+    /**
+     * W1-P065: the cells a word means as a group, in order: those TAGGED with it (reading order), else the numbered family
+     * of names it starts ("walk" → Walk 1, Walk 2, Walk 10 by their number). Empty when it means none.
+     */
+    @NonNull
+    static List<Integer> group(@NonNull String s, @NonNull SpriteSheet sheet, int count) {
+        String want = key(s);
+        List<Integer> out = new ArrayList<>();
+        if (want.isEmpty()) return out;
+        for (int i = 0; i < count; i++) {
+            SpriteSheet.Cell c = sheet.cellAt(i);
+            if (c == null) continue;
+            for (String t : c.tags) if (key(t).equals(want)) { out.add(i); break; }
+        }
+        if (!out.isEmpty()) return out;
+        List<int[]> family = new ArrayList<>();   // {number, cell}
+        for (int i = 0; i < count; i++) {
+            String n = sheet.cellName(i);
+            if (n == null) continue;
+            String k = key(n);
+            if (k.length() > want.length() && k.startsWith(want) && k.substring(want.length()).matches("\\d{1,4}")) {
+                family.add(new int[]{Integer.parseInt(k.substring(want.length())), i});
+            }
+        }
+        java.util.Collections.sort(family, (a, b) -> a[0] != b[0] ? Integer.compare(a[0], b[0]) : Integer.compare(a[1], b[1]));
+        for (int[] f : family) out.add(f[1]);
+        return out;
+    }
+
+    /** "walk (4 cells), mouth (6 cells)": the tags on the sheet, for a refusal or the sheet's description. */
+    @NonNull
+    static String tagsOn(@NonNull SpriteSheet sheet) {
+        java.util.LinkedHashMap<String, Integer> seen = new java.util.LinkedHashMap<>();
+        java.util.Map<String, String> spelt = new java.util.HashMap<>();   // one entry per tag, any case; its first spelling
+        int count = Math.max(0, sheet.cellCount());
+        for (int i = 0; i < count; i++) {
+            SpriteSheet.Cell c = sheet.cellAt(i);
+            if (c == null) continue;
+            for (String t : c.tags) {
+                String n = t.trim();
+                if (n.isEmpty()) continue;
+                String k = key(n);
+                if (!spelt.containsKey(k)) spelt.put(k, n);
+                seen.put(k, seen.containsKey(k) ? seen.get(k) + 1 : 1);
+            }
+        }
+        StringBuilder b = new StringBuilder();
+        for (java.util.Map.Entry<String, Integer> e : seen.entrySet()) {
+            if (b.length() > 0) b.append(", ");
+            b.append(spelt.get(e.getKey())).append(" (").append(e.getValue()).append(e.getValue() == 1 ? " cell)" : " cells)");
+        }
+        return b.toString();
     }
 
     @Nullable
@@ -164,6 +235,8 @@ public final class SpriteFrameArgs {
             if (n == null || n.trim().isEmpty()) continue;
             b.append(shown++ == 0 ? "; named: " : ", ").append(i).append(' ').append(n.trim());
         }
+        String tags = tagsOn(sheet);
+        if (!tags.isEmpty()) b.append("; groups by tag: ").append(tags);
         return b.toString();
     }
 }

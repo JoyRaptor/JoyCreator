@@ -22,6 +22,11 @@ RJAR=$(built "app/build/intermediates/compile_and_runtime_not_namespaced_r_class
 [ -f "$RJAR" ] || { echo "no R.jar — run a real Gradle build once"; exit 1; }
 
 LIBS="$RJAR"
+# The cache holds several androidx.core versions and javac takes the first on the path: an old one (no
+# ContextCompat.RECEIVER_NOT_EXPORTED, 12-09) made "APP COMPILE FAILED" come and go with find's order. Newest first.
+CORE=$(find "$HOME/.gradle/caches" -path '*/transforms/*' -path '*/transformed/core-1.*' -name 'classes.jar' 2>/dev/null \
+  | while read -r f; do v=${f##*/transformed/core-}; echo "${v%%/*} $f"; done | sort -V | tail -1 | cut -d' ' -f2- | sed 's|^/c/|C:/|')
+[ -n "$CORE" ] && LIBS="$LIBS;$CORE"
 LIBS="$LIBS;$(find "$HOME/.gradle/caches" -path '*/transforms/*' -name '*.jar' 2>/dev/null | sed 's|^/c/|C:/|' | tr '\n' ';')"
 LIBS="$LIBS$(find "$M3/libraries" -path '*compile_library_classes_jar*' -name 'classes.jar' 2>/dev/null | tr '\n' ';')"
 LIBS="$LIBS$(find "$HOME/.gradle/caches/modules-2" -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -path '*robolectric*' 2>/dev/null | sed 's|^/c/|C:/|' | tr '\n' ';')"

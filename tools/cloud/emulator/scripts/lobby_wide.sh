@@ -56,6 +56,9 @@ for step in 1 2 3 4 5 6 7 8; do
     fi
     # the editor's own way out first (its system Back is taken by the selection), then Back
     # ("Close Editor?" asks first: Close & Save)
+    # A shot each step: on the tablet (run 48447518963) "Close & Save" was tapped and the editor stayed open,
+    # while the phone left; the shot shows what was over the button.
+    shot "back_step_$step"
     tap_text "Close & Save" >/dev/null 2>&1 || tap_text "Back to your projects" >/dev/null 2>&1 || key KEYCODE_BACK
     settle 5
 done

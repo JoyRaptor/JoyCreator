@@ -417,7 +417,7 @@ public class LibraryFragment extends BaseFragment {
         }
         List<LibraryItem> shown = filter.apply(items);
         adapter.submit(LibrarySections.rows(shown, filter.sort() == LibraryFilter.Sort.NEWEST,
-                LibraryFormat.startOfToday()), dense);
+                LibraryFormat.startOfToday()), dense, filter.sort() == LibraryFilter.Sort.SIZE);
         Map<LibraryKind, Integer> counts = filter.counts(items);
         Set<LibraryKind> present = EnumSet.noneOf(LibraryKind.class);
         for (LibraryItem it : items) present.add(it.kind);

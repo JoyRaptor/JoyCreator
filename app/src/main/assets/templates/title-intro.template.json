@@ -1,0 +1,19 @@
+{
+  "format": "joy.template/1",
+  "id": "title-intro",
+  "name": "@string/template_title_intro_name",
+  "about": "@string/template_title_intro_about",
+  "canvas": "16:9",
+  "slots": [
+    { "id": "background", "kind": "picture", "label": "@string/template_slot_background", "standIn": "templates/media/picture_1.jpg", "seconds": 5 }
+  ],
+  "track": ["background"],
+  "fadeInMs": 800,
+  "fadeOutMs": 800,
+  "texts": [
+    { "text": "@string/template_text_title", "field": "@string/template_field_title",
+      "x": 0.5, "y": 0.45, "size": 0.11, "color": "#FFFFFF", "bold": true },
+    { "text": "@string/template_text_subtitle", "field": "@string/template_field_subtitle",
+      "x": 0.5, "y": 0.6, "size": 0.045, "color": "#A1A1AA" }
+  ]
+}

@@ -636,6 +636,7 @@ public class AIToolExecutor {
     private String toolDetectSilence(@NonNull JSONObject args) {
         String clipId = args.optString("clipId", "");
         float sensitivity = (float) args.optDouble("sensitivity", 0.5);
+        final boolean cutNow = args.optBoolean("cut", false);
         FaditorProject proj = storage.load(projectId);
         if (proj == null) return "Error: project not found";
         Clip clip = findClip(proj, clipId);
@@ -674,6 +675,31 @@ public class AIToolExecutor {
                                 || target.getOutPointMs() != clip.getOutPointMs()) {
                             resultRef.set("Error: that clip was removed or changed while it was being"
                                     + " checked for silences, so nothing was saved. Run it again if it's still wanted.");
+                            latch.countDown();
+                            return;
+                        }
+                        if (cutNow) {
+                            // P002: cut them in this same save. Found spans are not written with the project, so a
+                            // separate remove_silence call afterwards (a new load) would find nothing to cut.
+                            List<long[]> spans = new ArrayList<>(target.getRemovedSpans());
+                            int cut = 0;
+                            long cutMs = 0;
+                            for (long[] g : silenceSpans) {
+                                if (g[1] <= g[0] || com.fadcam.ui.faditor.ai.joybot.Fillers.isCut(g[0], g[1], spans)) continue;
+                                spans.add(new long[]{g[0], g[1]});
+                                cut++;
+                                cutMs += g[1] - g[0];
+                            }
+                            if (cut > 0) {
+                                target.setRemovedSpans(mergeSpans(spans));
+                                storage.save(fresh);
+                                AIChatState.signalModified(projectId, "Remove " + cut + " silences");
+                            }
+                            resultRef.set(String.format(java.util.Locale.US, cut == 0
+                                    ? "No silences to cut in clip %3$s."
+                                    : "Cut %1$d silent spans (%2$.1fs) from clip %3$s. Each cut can be tapped back on the timeline.",
+                                    cut, cutMs / 1000.0, clipId));
+                            notifyProgress("Silences cut", 100);
                             latch.countDown();
                             return;
                         }
@@ -3537,7 +3563,43 @@ public class AIToolExecutor {
                     .append(String.format(java.util.Locale.US, "%02d", s % 60))
                     .append(" — ").append(first.toString().trim()).append("…\n");
         }
-        sb.append("\n(Ask me to add these as chapter titles if you want them on screen.)");
+        if (!args.optBoolean("titles", false)) {
+            sb.append("\n(Ask me to add these as chapter titles if you want them on screen.)");
+            return sb.toString();
+        }
+        // P002 lecture mode: each chapter after the first gets a short title card near the top (captions own the
+        // bottom), in the spine clip's place on the timeline. A title already there is not added twice.
+        Timeline tl = proj.getTimeline();
+        int ci = -1;
+        for (int i = 0; i < tl.getClipCount(); i++) if (tl.getClip(i).getId().equals(clipId)) { ci = i; break; }
+        if (ci < 0) return sb.append("\n(Chapter titles go on clips in the main row only.)").toString();
+        long clipStart = tl.getClipStartMs(ci);
+        int added = 0;
+        for (int c = 1; c < starts.size(); c++) {
+            int wi = (int) starts.get(c)[0];
+            java.util.List<String> words = new ArrayList<>();
+            for (int k = wi; k < Math.min(kept.size(), wi + 12); k++) words.add(kept.get(k).text);
+            String title = com.fadcam.ui.faditor.ai.joybot.ChapterTitles.titleFrom(words);
+            long at = com.fadcam.ui.faditor.ai.joybot.ChapterTitles.toTimeline(clipStart, clip.getLoopBeforeMs(),
+                    clip.getInPointMs(), clip.getOutPointMs(), clip.getSpeedMultiplier(), kept.get(wi).startMs);
+            if (title.isEmpty() || at < 0) continue;
+            boolean there = false;
+            for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
+                if (title.equals(o.getText()) && Math.abs(o.getStartMs() - at) < 1000) { there = true; break; }
+            }
+            if (there) continue;
+            com.fadcam.ui.faditor.model.TextOverlayItem item =
+                    new com.fadcam.ui.faditor.model.TextOverlayItem(title, Studio.INK, 0.5f, 0.12f, 0.055f, 0f);
+            item.setTimeRange(at, at + com.fadcam.ui.faditor.ai.joybot.ChapterTitles.SHOW_MS);
+            item.setName("Chapter " + (c + 1));
+            tl.addTextOverlay(item);
+            added++;
+        }
+        if (added > 0) {
+            storage.save(proj);
+            AIChatState.signalModified(projectId, "Add " + added + " chapter titles");
+        }
+        sb.append("\nAdded ").append(added).append(" chapter title").append(added == 1 ? "" : "s").append(" on screen.");
         return sb.toString();
     }
 

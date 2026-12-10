@@ -47,6 +47,55 @@ final class PictureActions {
                 .number("tolerance", false, "0-1, how close to the background a colour may be (default 0.12)", 0.0, 1.0)
                 .flag("keep_specks", false, "true keeps small separate bits")
                 .build(), PictureActions::cutOut);
+
+        // BOT4-d (12-09): a picture designed as SVG, drawn here: no paid picture model, exact shapes and colours.
+        r.add(ActionSpec.of("design_picture", "Design a picture as SVG")
+                .help("Draws a picture YOU design as SVG (a logo, badge, icon, geometric poster, simple diagram) and keeps it as a"
+                        + " see-through PNG in the Library; free, no picture model. Write plain SVG with a viewBox: rect, circle,"
+                        + " ellipse, line, polyline, polygon, path, text, g; fill, stroke, stroke-width, opacity, transform. A"
+                        + " gradient fills with its first colour; filters, masks, clip paths and images are skipped (the reply"
+                        + " names them). size: the longest side in px (default 1024, at most 2048). keep_svg=true also keeps the"
+                        + " .svg file. Then place it in a drawing (joybrush_place_picture) or a video, or trace it into lines.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Library")
+                .text("svg", true, "The whole SVG document, <svg viewBox=\"...\">...</svg>")
+                .text("name", true, "A readable name for the picture")
+                .number("size", false, "Longest side in px (default 1024)", 64.0, 2048.0)
+                .flag("keep_svg", false, "true also keeps the .svg file beside the PNG")
+                .build(), PictureActions::design);
+    }
+
+    @NonNull
+    private static ActionResult design(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        String svg = a.str("svg"), name = a.str("name");
+        if (svg == null || svg.trim().isEmpty()) throw new ActionError("Write the picture as SVG in svg.");
+        if (name == null || name.trim().isEmpty()) throw new ActionError("Give the picture a name.");
+        Double size = a.num("size");
+        com.fadcam.ui.faditor.ai.joybot.SvgPicture.Result drawn;
+        try {
+            drawn = com.fadcam.ui.faditor.ai.joybot.SvgPicture.render(svg, size == null ? 1024 : (int) Math.round(size));
+        } catch (com.fadcam.ui.faditor.ai.joybot.SvgPicture.Problem p) {
+            throw new ActionError(p.getMessage());
+        }
+        int w = drawn.bitmap.getWidth(), h = drawn.bitmap.getHeight();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        drawn.bitmap.compress(Bitmap.CompressFormat.PNG, 100, bytes);
+        drawn.bitmap.recycle();
+        JoybotPictures.Saved saved;
+        String svgWhere = "";
+        try {
+            saved = JoybotPictures.saveBytes(ctx.app, ctx.projectId, bytes.toByteArray(), "image/png", name.trim());
+            if (Boolean.TRUE.equals(a.bool("keep_svg"))) {
+                svgWhere = " and the SVG as " + com.fadcam.ui.faditor.ai.joybot.JoybotFiles.keep(ctx.app, ctx.projectId,
+                        new java.io.ByteArrayInputStream(svg.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                        name.trim(), "svg", "SVG").where();
+            }
+        } catch (JoybotPictures.Problem p) {
+            throw new ActionError(p.getMessage());
+        }
+        return ActionResult.changed("Drew " + drawn.shapes + (drawn.shapes == 1 ? " shape" : " shapes") + " and kept the picture as "
+                + saved.where() + svgWhere + ", " + w + "×" + h + " px, see-through around the shapes."
+                + (drawn.skipped.isEmpty() ? "" : " Skipped: " + String.join(", ", drawn.skipped) + "."), new java.util.ArrayList<>());
     }
 
     /** A Library picture by name or key, and the picture itself (read at most {@link #MAX_SIDE}). For other families too. */

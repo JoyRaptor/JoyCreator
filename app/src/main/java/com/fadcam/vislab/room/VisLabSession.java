@@ -848,7 +848,9 @@ public final class VisLabSession {
                 if (rel != null && j.oldName != null && !j.oldName.equals(j.name)) {
                     rel = LookFiles.follow(h, rel, j.oldName, j.name);
                 }
-                files.put(j.id, LookFiles.write(h, rel, j.name, j.text));
+                // W1-P086: the look's sprite pictures go into the folder beside it, so a new phone brings them back.
+                String out = h.folder != null ? LookPictures.carry(h.fs, h.dir, j.name, j.text) : j.text;
+                files.put(j.id, LookFiles.write(h, rel, j.name, out));
                 // A copy that is exactly the factory text is untouched: it may follow app updates.
                 if (j.factoryText != null && j.factoryText.equals(j.text)) ed.putString(PREF_FACTORY + j.id, fingerprint(j.text));
                 else ed.remove(PREF_FACTORY + j.id);
@@ -929,6 +931,11 @@ public final class VisLabSession {
                     if (!o.has("id") || !o.get("id").isJsonPrimitive()) {
                         String file = f.rel.substring(f.rel.lastIndexOf('/') + 1);
                         o.addProperty("id", slug(file.substring(0, file.length() - LookFiles.ENDING.length())));
+                    }
+                    // W1-P086: on a new phone (or after a reinstall) a sheet picture the app no longer holds comes
+                    // back from the folder's copy beside the look.
+                    if (h.folder != null) {
+                        LookPictures.restore(h.fs, h.dir, o, new java.io.File(app.getFilesDir(), SheetCopies.FOLDER));
                     }
                     List<String> notes = LookValidator.fix(o, VisLab.get(app).types());
                     if (!notes.isEmpty()) FLog.w(TAG, f.rel + ": " + String.join("; ", notes));

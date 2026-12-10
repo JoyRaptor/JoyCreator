@@ -1487,6 +1487,8 @@ public class FxPreviewTextureView extends TextureView
      * export effect thread owns its own instances. Released with the context.
      */
     @NonNull private final MeshStampGl meshStamp = new MeshStampGl();
+    /** P010: copies a bent live PiP's decoder frame into a 2D texture for {@link #meshStamp}. */
+    @NonNull private final OesFrameCopy liveMeshCopy = new OesFrameCopy();
     @Nullable private MeshExposureGl authoredMeshExposure;
     private boolean loggedMeshExposureFailure;
 
@@ -1975,6 +1977,7 @@ public class FxPreviewTextureView extends TextureView
             // names is a defined no-op) so the next meshed frame rebuilds them lazily. No bend
             // still costs nothing: renderToStamp returns before creating anything when idle.
             try { meshStamp.release(); } catch (Exception ignored) { }
+            liveMeshCopy.release();
             releaseAuthoredMeshExposure();
             releaseAvatarShutter();
             // Same for the PiP inputs: whatever sits in these slots names objects in a context
@@ -3935,7 +3938,8 @@ public class FxPreviewTextureView extends TextureView
 
     private int drawMeshStamp(Pip p, MeshInputs mi, int src, int vw, int vh) {
         android.graphics.Bitmap bmp = p.still;
-        if (bmp == null || bmp.isRecycled()) return src;
+        if (bmp == null) return drawLiveMeshStamp(p, mi, src, vw, vh);
+        if (bmp.isRecycled()) return src;
         int dst = src == 0 ? 1 : 0;
         meshStamp.configure(vw, vh);
         int stampTex = 0;
@@ -3957,6 +3961,37 @@ public class FxPreviewTextureView extends TextureView
         }
         Pip comp = p.meshCompositePip();
         return drawPip(comp, src, dst, vw, vh, stampTex) ? dst : src;
+    }
+
+    /**
+     * P010: a BENT live PiP. Its decoder frame is copied out of the OES texture into a plain 2D
+     * texture ({@link OesFrameCopy}, the export's copy too), stamped by the shared mesh stamp and
+     * composited exactly as a bent picture is. If the copy or the stamp cannot run, the frame is
+     * drawn flat from the decoder, as an unbent PiP would be.
+     */
+    private int drawLiveMeshStamp(Pip p, MeshInputs mi, int src, int vw, int vh) {
+        int slot = p.liveSlot;
+        SurfaceTexture st = slot >= 0 && slot < livePipInputs ? pipTextures[slot] : null;
+        if (st == null || !pipHasFrame[slot]) return src;
+        st.updateTexImage();
+        st.getTransformMatrix(pipTexMatrix[slot]);
+        int dst = src == 0 ? 1 : 0;
+        int stampTex = 0;
+        try {
+            int[] size = OesFrameCopy.sizeFor(mi.wNorm, mi.hNorm, vw, vh);
+            int frameTex = liveMeshCopy.copy(pipTexIds[slot], pipTexMatrix[slot], size[0], size[1]);
+            if (frameTex != 0) {
+                meshStamp.configure(vw, vh);
+                stampTex = meshStamp.renderTextureToStamp(frameTex, mi.spec, mi.localMs,
+                        mi.cx, mi.cy, mi.wNorm, mi.hNorm, mi.rotDeg, mi.alpha,
+                        mi.mirrorX, mi.mirrorY);
+            }
+        } catch (Exception e) {
+            FLog.w(TAG, "bent PiP stamp failed; drawing flat", e);
+            stampTex = 0;
+        }
+        if (stampTex == 0) return drawPip(p, src, dst, vw, vh, 0) ? dst : src;
+        return drawPip(p.meshCompositePip(), src, dst, vw, vh, stampTex) ? dst : src;
     }
 
     private boolean drawAuthoredMesh(AuthoredMeshSource authored,
@@ -4580,6 +4615,7 @@ public class FxPreviewTextureView extends TextureView
                 overlayKeysInFrame.clear();
                 // SPEC E mesh stamp owns GL objects in this context — free them while current.
                 try { meshStamp.release(); } catch (Exception ignored) { }
+                liveMeshCopy.release();
                 releaseAuthoredMeshExposure();
                 releaseAvatarShutter();
                 releaseAvatarBaseStage();

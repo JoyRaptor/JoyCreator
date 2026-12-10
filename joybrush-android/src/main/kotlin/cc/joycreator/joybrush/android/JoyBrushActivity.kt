@@ -907,6 +907,9 @@ class JoyBrushActivity : Activity() {
     /** DOOR-4: the Studio project this drawing came from (Studio's "Paint on this frame in JoyBrush"), or null. */
     private val studioReturn: String?
         get() = intent?.getStringExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_PROJECT)?.takeIf { it.isNotEmpty() }
+    /** W1-P027: the Studio picture layer this drawing was painted from (Back to Studio replaces it), or null. */
+    private val studioItem: String?
+        get() = intent?.getStringExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_ITEM)?.takeIf { it.isNotEmpty() }
 
     private var activeBench: cc.joycreator.joybrush.android.bench.BenchRunner? = null
 
@@ -1793,6 +1796,10 @@ class JoyBrushActivity : Activity() {
             box.addView(menuRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
             box.addView(menuRow("Recent drawings…", "Recover one of the last drawings kept before Open") { recentDrawings(anchor) })
             box.addView(menuRow("Export…", "Export this board or the whole drawing, as a flat picture or a layered file") { exportMenu(anchor) })
+            // W1-P026: pin the parts and open the drawing in Avatar Studio (board/PuppetPinsOverlay, handoff/AvatarExport).
+            box.addView(menuRow(getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_row), getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_label)) {
+                cc.joycreator.joybrush.android.board.PuppetPinsOverlay.open(this, kit, boardOverlay.parent as android.view.ViewGroup, canvas, workingFile(), joybotEnv.drawingName() ?: canvas.boardDocument?.name ?: "New character")
+            })
 
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.LAYERS) {
@@ -2475,6 +2482,41 @@ class JoyBrushActivity : Activity() {
             val doc = canvas.boardDocument ?: return "The drawing is still opening; try again in a moment."
             val page = if (studioReturn != null) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
             return startSendToStudio(doc, page, prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true))
+        }
+        override fun sendBoard(board: String?, spriteLab: Boolean): String {
+            val doc = canvas.boardDocument ?: throw HandsException("The drawing is still opening; try again in a moment.")
+            val boards = doc.boards
+            if (boards.isEmpty()) throw HandsException("This drawing has no boards. Make an animation first (joybrush_frames \"new board <name>\").")
+            val names = boards.joinToString { "“${it.name}”" }
+            val hit = if (!board.isNullOrBlank()) {
+                val q = board.trim().lowercase(java.util.Locale.US)
+                boards.firstOrNull { it.name.lowercase(java.util.Locale.US) == q }
+                    ?: boards.filter { it.name.lowercase(java.util.Locale.US).contains(q) }.let { m ->
+                        if (m.size > 1) throw HandsException("Several boards match “$board”: ${m.joinToString { it.name }}.")
+                        m.firstOrNull()
+                    } ?: throw HandsException("No board is called “$board”. Boards: $names.")
+            } else boards.firstOrNull { it.id == boardController?.selectedBoardId }
+                ?: boards.filter { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.ANIMATION }.singleOrNull()
+                ?: throw HandsException("Which board? Boards: $names.")
+            val animation = hit.kind == cc.joycreator.joybrush.core.doc.BoardKind.ANIMATION
+            if (animation && hit.frames.isEmpty()) throw HandsException("“${hit.name}” has no frames yet.")
+            val first = hit.frames.firstOrNull()?.id ?: hit.id
+            val last = hit.frames.lastOrNull()?.id ?: hit.id
+            val format = if (spriteLab) cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.SPRITE_LAB
+                else cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.STUDIO
+            val scope = if (animation) cc.joycreator.joybrush.core.chrome.BoardExportLayout.Scope.ANIMATION
+                else cc.joycreator.joybrush.core.chrome.BoardExportLayout.Scope.BOARD
+            val target = try {
+                cc.joycreator.joybrush.androidkit.io.BoardExportRequest.capture(doc,
+                    cc.joycreator.joybrush.core.chrome.BoardExportLayout.Choice(hit.id, scope, format, first, first, last),
+                    prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true))
+            } catch (x: Exception) { throw HandsException(x.message ?: "That board can't be sent.") }
+            popovers.close()
+            toast("Preparing board…"); saves.request(SaveReason.EXPLICIT, SaveDest.BoardHandoff(target))
+            val room = if (spriteLab) "SpriteLab" else "Studio"
+            return if (animation) "Sending the animation “${hit.name}” (${hit.frames.size} frames at ${Math.round(hit.fps)} fps) to $room as a sprite sheet; $room opens with it" +
+                (if (spriteLab) "." else " and asks where it goes. In Studio it plays as a sprite (place_sprite / set_sprite_playback change it).")
+                else "Sending the board “${hit.name}” to $room as a picture; $room opens with it."
         }
         override fun selectTool() = selection?.tool
         override fun traceToLines(loop: List<cc.joycreator.joybrush.core.shape.Pt>, keepPaint: Boolean, report: (String, Boolean) -> Unit): Boolean {
@@ -4021,7 +4063,8 @@ class JoyBrushActivity : Activity() {
         val back = studioReturn != null
         val page = if (back) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
         if (back || (whole && !layered)) box.addView(menuRow(if (back) "Back to Studio  ›" else "Send to Studio  ›",
-            if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture") {
+            if (back && studioItem != null) "Put this drawing back in place of the Studio picture you painted on"
+            else if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture") {
             popovers.close()
             startSendToStudio(doc, page, paper)?.let { toast(it) }
         })
@@ -4050,6 +4093,7 @@ class JoyBrushActivity : Activity() {
             .putExtra("joybrush_board_studio", true)
             .putExtra("joybrush_board_image", true)
             .putExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_PROJECT, studioReturn)
+            .putExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_ITEM, studioItem)
         if (cc.joycreator.joybrush.android.handoff.RoomShot.wanted(this))
             cc.joycreator.joybrush.android.handoff.RoomShot.capture(this, canvas, joybotBtn) {
                 if (destroyed) stage.deleteRecursively() else { startActivity(go); overridePendingTransition(0, 0) }

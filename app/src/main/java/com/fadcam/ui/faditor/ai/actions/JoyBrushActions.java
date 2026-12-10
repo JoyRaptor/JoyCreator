@@ -171,8 +171,8 @@ final class JoyBrushActions {
         r.add(ActionSpec.of("joybrush_place_picture", "Put a Library picture into the drawing")
                 .help("Puts a picture from the Library (a cut-out, a generated picture, a photo) into the open drawing as paint on a"
                         + " NEW layer named after it, fitted inside place (\"x,y w,h\" percent of the page; default the whole page)"
-                        + " without stretching, never enlarged. It arrives selected, as a Paste does: joybrush_select can move,"
-                        + " scale or rotate it, and \"none\" settles it. One Undo takes it away. To turn it into editable lines"
+                        + " without stretching, never enlarged, through Select's own Paste, and settles there. One Undo takes"
+                        + " it away; to move it, Undo and place it again. To turn it into editable lines"
                         + " afterwards, use joybrush_trace. item: its name or key from list_library.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("Joy Brush › Select › Paste paint")
@@ -180,6 +180,19 @@ final class JoyBrushActions {
                 .text("place", false, "\"x,y w,h\" percent of the page, or \"all\"")
                 .text("layer_name", false, "Name for the new layer (default: the picture's name)")
                 .build(), JoyBrushActions::placePicture);
+
+        r.add(ActionSpec.of("joybrush_send_board", "Send an animation or board to Studio or SpriteLab")
+                .help("Sends one board of the open drawing, as the board export sheet's \"Send to Studio\" / \"Open in SpriteLab\""
+                        + " does. An animation goes as a sprite sheet with all its frames and its speed: in Studio it lands as a"
+                        + " playing sprite on the video (then place_sprite / set_sprite_playback / set_layer_transform adjust"
+                        + " it); in SpriteLab it opens for cells, pivots and named animations. An image board goes as a picture."
+                        + " board: its name (default: the board open now, or the only animation). to: studio (default) or"
+                        + " spritelab. The other room opens, so do this last in a JoyBrush request.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › a board › Export › Send to Studio / Open in SpriteLab")
+                .text("board", false, "The board's name (see joybrush_describe)")
+                .text("to", false, "studio (default) or spritelab")
+                .build(), JoyBrushActions::sendBoard);
 
         r.add(ActionSpec.of("joybrush_send_to_studio", "Send the drawing to Studio")
                 .help("Sends the whole open drawing to Studio as one picture, as Export › Send to Studio does (a drawing that came"
@@ -334,6 +347,17 @@ final class JoyBrushActions {
         } finally {
             found.bitmap.recycle();
         }
+    }
+
+    @NonNull
+    private static ActionResult sendBoard(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        String to = a.str("to");
+        String where = to == null ? "studio" : to.trim().toLowerCase(java.util.Locale.US).replace(" ", "");
+        if (!where.equals("studio") && !where.equals("spritelab")) {
+            throw new ActionError("Send it to studio or spritelab.");
+        }
+        String board = a.str("board");
+        return run(() -> JoybotHands.sendBoard(board, where.equals("spritelab")));
     }
 
     @NonNull

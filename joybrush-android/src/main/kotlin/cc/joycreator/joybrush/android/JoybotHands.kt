@@ -46,6 +46,13 @@ interface JoybotEnv {
     fun paperChanged() {}
     /** Starts "Send to Studio" for the whole drawing as the Export menu does; null = started, else why not. */
     fun sendToStudio(): String? = "Send to Studio isn't available here."
+    /**
+     * Starts the board export sheet's own "Send to Studio" / "Open in SpriteLab" for one board (an animation goes as a sprite
+     * sheet with its frames and speed); [board] = its name, null = the board open now or the only animation. Answers what was
+     * sent, or throws why not.
+     */
+    @Throws(HandsException::class)
+    fun sendBoard(board: String?, spriteLab: Boolean): String = throw HandsException("Boards can't be sent from here.")
     /** The Select tool (its row's own one-step actions), or null before the screen made it. */
     fun selectTool(): cc.joycreator.joybrush.androidkit.select.SelectTool? = null
     /** A fresh line id (Duplicate), as the Select row makes them. */
@@ -218,6 +225,13 @@ object JoybotHands {
         "Sending the whole drawing to Studio as a picture; Studio opens and asks where it goes."
     }
 
+    /** BOT4-c: one board (an animation as a sprite sheet) to Studio or SpriteLab, the board export sheet's own way. */
+    @JvmStatic @Throws(HandsException::class)
+    fun sendBoard(board: String?, spriteLab: Boolean): String = onUi(group = false) { e ->
+        if (e.canvas.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+        e.sendBoard(board, spriteLab)
+    }
+
     /**
      * Select commands, one per line, on the editable LINES of the layer being painted on (the Select tool's own actions, each
      * the one step its row button makes; the whole request is one Undo). See [JoybotSelect].
@@ -292,10 +306,11 @@ object JoybotHands {
         if (!c.addLayer()) throw HandsException("No room for another layer.")
         c.renameLayer(c.activeLayerId, name)
         e.pastePicture(clip)?.let { throw HandsException(it) }
+        e.selectTool()?.end()   // settled where it was put: joybrush_select works on lines, not on pasted paint
         val pct = { v: Int, of: Int -> Math.round(v * 100f / of) }
         "Put the picture on a new layer “$name”, ${at.w}×${at.h} px at ${pct(at.x, pw)},${pct(at.y, ph)}% of the page" +
             (if (at.w < picture.width) " (made smaller to fit)" else "") +
-            ". It is still selected: joybrush_select can move or scale it; \"none\" settles it."
+            ". To put it somewhere else, Undo and place it again with another place."
     }
 
     /**

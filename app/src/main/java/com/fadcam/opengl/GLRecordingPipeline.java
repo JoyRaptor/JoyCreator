@@ -244,6 +244,8 @@ public class GLRecordingPipeline {
     private volatile boolean isPaused = false;       // Track pause state for audio thread
     /** Hears the microphone, paused or not (sound-triggered capture); null otherwise. */
     private volatile SoundListener soundListener;
+    /** Capture gadgets (P090) laid over the picture, preview and recording alike; made with the renderer. */
+    private volatile com.fadcam.gadgets.CaptureGadgets gadgets;
 
     /** What the microphone hears, 16-bit PCM, on the audio thread. Must not block. */
     public interface SoundListener {
@@ -631,6 +633,8 @@ public class GLRecordingPipeline {
                 glRenderer.setUserOrientationSetting(orientation);
                 glRenderer.setRecordingPipeline(this); // Set reference for timestamp synchronization
                 glRenderer.setFrontVideoMirrorEnabled(frontVideoMirrorEnabled);
+                if (gadgets == null) gadgets = new com.fadcam.gadgets.CaptureGadgets(context);
+                glRenderer.setGadgetSource(gadgets);
                 // Propagate encoder dimensions that were computed during initializeEncoder().
                 // initializeEncoder() runs BEFORE the renderer is created, so its
                 // setEncoderDimensions() call hits null and is silently skipped.
@@ -789,6 +793,8 @@ public class GLRecordingPipeline {
 
                 // Mark as recording and set up audio first
                 isRecording = true;
+                // Gadgets in recording mode: the sound meter hears only this recording's own microphone.
+                if (gadgets != null) gadgets.start(true);
                 setupAudio();
                 if (audioRecordingEnabled) {
                     startAudioThread();
@@ -1976,6 +1982,8 @@ public class GLRecordingPipeline {
             return;
         }
         boolean wasPreviewOnly = previewOnlyRendering && !isRecording;
+        // Gadgets let go of their sensors, thread and any noise monitor they started.
+        if (gadgets != null) gadgets.stop();
         isStopped = true;
         released = true;
         isRecording = false;
@@ -2605,6 +2613,7 @@ public class GLRecordingPipeline {
         if (renderThread == null || handler == null) {
             startRenderLoop();
         }
+        if (gadgets != null && !isRecording) gadgets.start(false);
         ensureWatermarkUpdaterRunning();
         updateWatermark();
         if (handler != null) {
@@ -2614,6 +2623,7 @@ public class GLRecordingPipeline {
 
     public void stopPreviewOnlyRendering() {
         previewOnlyRendering = false;
+        if (gadgets != null && !isRecording) gadgets.stop();
         watermarkUpdateHandler.removeCallbacks(updateWatermarkRunnable);
     }
 
@@ -2941,8 +2951,10 @@ public class GLRecordingPipeline {
                 while (audioThreadRunning) {
                     // Check if we're paused - wait for resume
                     SoundListener ear = soundListener;
-                    // Short reads while listening for a trigger: a full buffer is over a second.
-                    int readSize = ear != null ? Math.min(readBuffer.length, aacFrameSize * 2) : readBuffer.length;
+                    com.fadcam.gadgets.CaptureGadgets meterTap = gadgets;
+                    boolean meterWants = meterTap != null && meterTap.wantsPcm();
+                    // Short reads while listening for a trigger or showing the sound meter: a full buffer is over a second.
+                    int readSize = (ear != null || meterWants) ? Math.min(readBuffer.length, aacFrameSize * 2) : readBuffer.length;
                     if (isPaused && ear != null
                             && audioRecord.getRecordingState() == android.media.AudioRecord.RECORDSTATE_RECORDING) {
                         // Waiting for a sound: listen, keep nothing.
@@ -2974,6 +2986,7 @@ public class GLRecordingPipeline {
                     int read = audioRecord.read(readBuffer, 0, readSize);
                     if (read > 0) {
                         if (ear != null) ear.onSound(readBuffer, read);
+                        if (meterWants) meterTap.onPcm(readBuffer, read);
                         int offset = 0;
                         while (offset < read && audioThreadRunning && !isPaused) {
                             int inputBufferIndex = audioEncoder.dequeueInputBuffer(10000);

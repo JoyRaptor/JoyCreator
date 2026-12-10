@@ -241,6 +241,8 @@
         <activity android:name="com.fadcam.ui.faditor.waveform.WaveformDebugActivity" android:exported="true" android:excludeFromRecents="true" />
         <!-- The TextLab room (TEXT-1): a look's every slider, its pieces, light, font, background; save, rename, delete, export -->
         <activity android:name="cc.joycreator.avatar.AvatarRoomActivity" android:exported="false" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize|stateHidden" />
+        <!-- W1-P026: a JoyBrush puppet board staged in the cache becomes a character, then the Avatar room opens on it -->
+        <activity android:name="cc.joycreator.avatar.intake.JoyBrushAvatarImportActivity" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" android:exported="false" />
         <activity android:name="cc.joycreator.textlab.TextLabActivity" android:exported="true" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize|stateHidden" android:screenOrientation="portrait" />
         <!-- TextLab phone engine check: one look on real words, its still saved for the look book comparison -->
         <activity android:name="cc.joycreator.textlab.TextLabDebugActivity" android:exported="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" android:windowSoftInputMode="adjustResize" />

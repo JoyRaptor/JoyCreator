@@ -267,21 +267,16 @@ public class HomeSidebarFragment extends DialogFragment {
             });
         }
 
-        // Compass Mini App - Coming Soon
-        View compassRow = view.findViewById(R.id.row_mini_app_compass);
-        if (compassRow != null) {
-            compassRow.setOnClickListener(v -> {
-                showMiniAppComingSoon(this, "compass");
-            });
-        }
-
-        // Sound Meter Mini App - Coming Soon
-        View soundMeterRow = view.findViewById(R.id.row_mini_app_sound_meter);
-        if (soundMeterRow != null) {
-            soundMeterRow.setOnClickListener(v -> {
-                showMiniAppComingSoon(this, "sound_meter");
-            });
-        }
+        // P090 capture gadgets: compass, sound meter, level (old Clinometer row) and metal finder are
+        // on/off toggles for overlays on the camera picture (recorded into the video too).
+        com.fadcam.gadgets.GadgetToggles.bindRow(view.findViewById(R.id.row_mini_app_compass),
+                com.fadcam.gadgets.GadgetPrefs.COMPASS);
+        com.fadcam.gadgets.GadgetToggles.bindRow(view.findViewById(R.id.row_mini_app_sound_meter),
+                com.fadcam.gadgets.GadgetPrefs.SOUND_METER);
+        com.fadcam.gadgets.GadgetToggles.bindRow(view.findViewById(R.id.row_mini_app_clinometer),
+                com.fadcam.gadgets.GadgetPrefs.LEVEL);
+        com.fadcam.gadgets.GadgetToggles.bindRow(view.findViewById(R.id.row_mini_app_metal_detector),
+                com.fadcam.gadgets.GadgetPrefs.METAL);
 
         // Sensor Dashboard Mini App - Coming Soon
         View sensorDashboardRow = view.findViewById(R.id.row_mini_app_sensor_dashboard);
@@ -293,9 +288,6 @@ public class HomeSidebarFragment extends DialogFragment {
         // Speedometer Mini App - Coming Soon
         View speedometerRow = view.findViewById(R.id.row_mini_app_speedometer);
         if (speedometerRow != null) speedometerRow.setOnClickListener(v -> showMiniAppComingSoon(this, "speedometer"));
-        // Clinometer Mini App - Coming Soon
-        View clinometerRow = view.findViewById(R.id.row_mini_app_clinometer);
-        if (clinometerRow != null) clinometerRow.setOnClickListener(v -> showMiniAppComingSoon(this, "clinometer"));
         // QR Scanner Mini App - ready to use
         View qrScannerRow = view.findViewById(R.id.row_mini_app_qr_scanner);
         if (qrScannerRow != null) qrScannerRow.setOnClickListener(v -> {
@@ -306,9 +298,6 @@ public class HomeSidebarFragment extends DialogFragment {
         // Pedometer Mini App - Coming Soon
         View pedometerRow = view.findViewById(R.id.row_mini_app_pedometer);
         if (pedometerRow != null) pedometerRow.setOnClickListener(v -> showMiniAppComingSoon(this, "pedometer"));
-        // Metal Detector Mini App - Coming Soon
-        View metalDetectorRow = view.findViewById(R.id.row_mini_app_metal_detector);
-        if (metalDetectorRow != null) metalDetectorRow.setOnClickListener(v -> showMiniAppComingSoon(this, "metal_detector"));
         // Parking Marker Mini App - Coming Soon
         View parkingMarkerRow = view.findViewById(R.id.row_mini_app_parking_marker);
         if (parkingMarkerRow != null) parkingMarkerRow.setOnClickListener(v -> showMiniAppComingSoon(this, "parking_marker"));

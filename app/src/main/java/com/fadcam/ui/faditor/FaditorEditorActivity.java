@@ -2894,6 +2894,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }
                 onImageAsNewLayerPicked(u);
             }
+            // W1-P027: paintings of one picture layer, back from JoyBrush, take that picture's place.
+            for (String[] r : com.fadcam.ui.faditor.ai.AIChatState.takePictureReplaces(project.getId())) {
+                replacePictureFromJoyBrush(r[0], Uri.parse(r[1]));
+            }
         }
 
         // Joybot glows when he has an idea for this project that hasn't been seen yet.
@@ -4883,6 +4887,63 @@ public class FaditorEditorActivity extends AppCompatActivity {
         saveProjectNow();
         StudioFramePaint.start(this, projectStorage.toJson(project), project.getId(), project.getName(),
                 Math.max(0, lastPlayheadAbsoluteMs));
+    }
+
+    /** W1-P027: the picture drawer's Paint tab: what it does, and the one button. */
+    @NonNull
+    private View buildPicturePaintTab(@NonNull Context ctx, @NonNull com.fadcam.ui.faditor.model.TextOverlayItem o) {
+        LinearLayout col = new LinearLayout(ctx);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView say = new TextView(ctx);
+        say.setText(R.string.studio_picture_paint_say);
+        say.setTextSize(com.fadcam.ui.faditor.SheetKit.DESC_SP);
+        say.setTextColor(Studio.INK_DIM);
+        col.addView(say);
+        TextView go = com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chip(ctx, getString(R.string.studio_picture_paint_go));
+        String hover = getString(R.string.studio_picture_paint_hover);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(go, hover);
+        go.setContentDescription(hover);
+        go.setOnClickListener(v -> paintPictureInJoyBrush(o));
+        LinearLayout.LayoutParams lp = com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chipLp(ctx);
+        lp.topMargin = Math.round(10 * ctx.getResources().getDisplayMetrics().density);
+        col.addView(go, lp);
+        return col;
+    }
+
+    /** W1-P027: one picture layer painted in JoyBrush; Back to Studio puts the painting in its place (one undo step). */
+    private void paintPictureInJoyBrush(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem picture) {
+        if (project == null || picture.getImageUri() == null) return;
+        if (playerManager != null) playerManager.pause();
+        // Changes nothing here (the save only writes what is on screen); the painting that comes back is one undo step,
+        // recorded by replacePictureFromJoyBrush.
+        saveProjectNow();
+        StudioFramePaint.startPicture(this, Uri.parse(picture.getImageUri()), project.getId(), picture.getId(), project.getName());
+    }
+
+    /**
+     * W1-P027: the painting comes back in place of the picture it was painted from: the same layer, place, size, turn
+     * and blend, only its picture changed, as one undo step. A picture deleted meanwhile: the painting is added as a new
+     * layer instead (never lost).
+     */
+    private void replacePictureFromJoyBrush(@NonNull String itemId, @NonNull Uri painted) {
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        com.fadcam.ui.faditor.model.TextOverlayItem target = null;
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : project.getTimeline().getTextOverlays())
+            if (o.isImage()) { ids.add(o.getId()); if (o.getId().equals(itemId)) target = o; }
+        if (com.fadcam.ui.faditor.sprite.BoardReturn.replaceTarget(itemId, ids) == null || target == null) {
+            onImageAsNewLayerPicked(painted);
+            return;
+        }
+        final com.fadcam.ui.faditor.model.TextOverlayItem picture = target;
+        final String was = picture.getImageUri();
+        final String now = importInsertedAsset(painted, com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE, null).toString();
+        Runnable apply = () -> { resolvableCache.clear(); picture.setImageUri(now); refreshAfterOverlayLayerChange(); };
+        Runnable restore = () -> { resolvableCache.clear(); picture.setImageUri(was); refreshAfterOverlayLayerChange(); };
+        apply.run();
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_picture_paint_undo), apply, restore));
+        scheduleAutoSave();
+        selectAndRevealNewObject(picture.getId());
+        JoyToast.done(this, R.string.studio_picture_paint_back, Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -39494,6 +39555,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 getString(R.string.faditor_tool_sticker), getString(R.string.drawer_tab_transform),   // drawer audit 2026-09-24, I2
                 R.drawable.ic_transform_24,
                 ctx -> buildImageTransformTab(o, tabHost)));
+        // W1-P027: paint on this picture in JoyBrush; Back to Studio puts the painting in its place.
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                getString(R.string.studio_picture_paint_tab), com.fadcam.studiokit.R.drawable.ic_room_joybrush,
+                ctx -> buildPicturePaintTab(ctx, o)));
         // ── Mask / Chroma key / Effects ──────────────────────────────────────────────────────
         // NO LONGER INERT. This block used to say all three "reach NEITHER renderer for an image
         // overlay" and that the preview draws an image as a plain ImageView. Both halves stopped

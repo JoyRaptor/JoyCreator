@@ -58,6 +58,13 @@ class JoybotBrushMakerTest {
 
     // ------------------------------------------------------------------ the trial stroke
 
+    @Test fun brushesThatWorkOnPaintAlreadyThereAreNotJudgedByTheScore() {
+        assertTrue(JoybotBrushMaker.judged(ink))
+        assertFalse(JoybotBrushMaker.judged(ink.copy(engine = "smudge")))
+        assertFalse(JoybotBrushMaker.judged(ink.copy(engine = "push")))
+        assertFalse(JoybotBrushMaker.judged(ink.copy(blend = "erase")))
+    }
+
     private val w = 100
     private val h = 40
     private val strip = 0x59F2F2F5

@@ -357,12 +357,13 @@ object JoybotHands {
     /** Draws the trial stroke for [made] (and [before], to compare; both with [images], the base brush's tip pictures), refuses a brush that fails, and keeps the picture. */
     private fun tryOut(made: BrushPreset, before: BrushPreset, images: cc.joycreator.joybrush.core.brush.FrozenBrushPngs?): Tried {
         val (madeBmp, madeScore) = trialStroke(made, images) ?: throw HandsException("I couldn't draw a trial stroke with it, so I didn't hand it over. Try again in a moment.")
-        val beforeScore = trialStroke(before, images)?.let { (b, s) -> b.recycle(); s }
+        val judged = JoybotBrushMaker.judged(made)
+        val beforeScore = if (judged) trialStroke(before, images)?.let { (b, s) -> b.recycle(); s } else null
         try {
-            JoybotBrushMaker.refusal(madeScore, beforeScore)?.let { throw HandsException(it) }
+            if (judged) JoybotBrushMaker.refusal(madeScore, beforeScore)?.let { throw HandsException(it) }
             val out = java.io.ByteArrayOutputStream()
             madeBmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
-            return Tried(madeScore.words(), out.toByteArray())
+            return Tried(if (judged) madeScore.words() else JoybotBrushMaker.UNJUDGED, out.toByteArray())
         } finally { madeBmp.recycle() }
     }
 

@@ -141,11 +141,13 @@ Options page (12-10, true-size phone pictures, one letter per question, copy-pic
 1. **Speed scrubber position:** right edge (thumb side) or left; full height or a short strip.
 2. **Prompter shape:** a short column under the lens, the top ticker, or both available with one switch (default?).
 3. **Default looks:** which 3-4 document looks ship (e.g. Clean dark, Paper, Big prompter, Obsidian-like).
-4. **Hidden-UI finger over a document board:** scroll the document (pan the page elsewhere), or always pan.
+4. ~~Hidden-UI finger over a document board~~ **Decided 12-10 (owner, in chat): web-page scroll chaining.** A finger on a document board scrolls the document vertically until it reaches its end, then the page takes over; horizontal drags still pan the page; off the document a finger pans the page in every direction. His words: "Similar to how in web pages you can scroll the whole web page, or you can scroll a little side within the web page, and it doesn't steal the vertical from the whole page."
 5. **Tap on an animation, the default:** tap starts/stops a loop, or plays only while held.
 6. **Tile toggle by tap while hidden:** an undo step or not (today showing a hidden layer is not one, JB-2.04 D7).
 7. **Before a pen is seen one finger draws:** hidden-UI taps then do nothing (agent proposal), or taps win.
-8. **Screen-mode recording with the prompter on:** hide it automatically, or warn and let him choose.
+8. ~~Screen-mode recording with the prompter on~~ **Decided 12-10 (owner, in chat): the teleprompter is for Camera mode only.** It never appears in Screen mode, so there is no warning card (gap 1 and slice B4's Screen-mode rule reduce to "not offered in Screen mode").
+
+**Owner clarifications 12-10:** placement means the general area near the camera (near the top centre), not an exact punch-hole fit; the Note 9 and Note 20 lenses are a few mm apart. Style sheets are imported theme packs, files only, as Obsidian does.
 
 ## Files and traps
 - Capture: build only on `ui/capture/` from REB-CAM once landed; the recording engine is untouched (REB-CAM rule:

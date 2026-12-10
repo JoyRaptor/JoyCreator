@@ -57,7 +57,7 @@ if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "5.1 surround sound" | grep -q '
     key 4; settle 2
 else
     tap_text "5.1 surround sound"; settle 1; shot surround_ticked
-    tap_text "=Export" || tap_text "Export video" || tap_text "Start export"
+    tap_text "=Export Now" || tap_text "Export Now" || tap_text "Start export"
     settle 3
     if wait_done; then
         shot surround_done
@@ -81,13 +81,13 @@ fi
 adb shell touch /sdcard/p019_marker; sleep 1
 tap_text "Export" || tap 953 47
 settle 3
-tap_text "Audio only" >/dev/null 2>&1; settle 2
+# an audio-only project already has "Export audio only" ticked; tapping it would untick it
 listing stems_sheet 60; shot stems_sheet
 if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Stems" | grep -q '^0$'; then
     echo "VERDICT FAIL stems-count: no Stems tick under Audio only"
 else
     tap_text "Stems"; settle 1; shot stems_ticked
-    tap_text "=Export" || tap_text "Export audio" || tap_text "Start export"
+    tap_text "=Export Now" || tap_text "Export Now" || tap_text "Start export"
     settle 3
     if wait_done; then
         shot stems_done

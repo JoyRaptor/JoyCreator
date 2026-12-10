@@ -222,13 +222,24 @@ public class AvatarWave1LookTest {
             if (laughChip != null) {
                 String moodBefore = in.moodName();
                 Bitmap before = Emu.screen();
+                long t0 = android.os.SystemClock.uptimeMillis();
                 Emu.tap(laughChip);
                 Emu.sleep(450);
                 boolean laughing = in.laughing(System.currentTimeMillis());
                 String moodMid = in.moodName();
-                Bitmap mid = Emu.screen();
-                Emu.save(mid, new File(out, "07-laugh-mid.png"));
-                double d = stageDiff(a, before, mid);
+                // the laugh's face comes and goes (a shake, the mouth): sample across it and keep the frame furthest from before,
+                // as Jump does; one frame at 450 ms sat at the noise line on one run (0.0066 against idle 0.0047)
+                Bitmap mid = null;
+                double d = -1;
+                for (int k = 3; k <= 12; k++) {
+                    long due = t0 + k * 150L, now = android.os.SystemClock.uptimeMillis();
+                    if (due > now) Emu.sleep(due - now);
+                    if (!in.laughing(System.currentTimeMillis()) && k > 3) break;
+                    Bitmap f = Emu.screen();
+                    double fd = stageDiff(a, before, f);
+                    if (fd > d) { d = fd; mid = f; }
+                }
+                if (mid != null) Emu.save(mid, new File(out, "07-laugh-mid.png"));
                 check(laughing && Behaviours.LAUGH_MOOD.equals(moodMid), "Laugh: laughing, the face goes " + moodMid + " (was " + moodBefore + ")");
                 check(moved(d, idle), String.format(Locale.ROOT, "...the mouth and face change (%.4f of the stage changed, idle %.4f)", d, idle));
                 Emu.sleep(Behaviours.LAUGH_MS + 800);

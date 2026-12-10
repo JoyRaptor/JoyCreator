@@ -218,6 +218,8 @@ public class ExportDebugActivity extends Activity {
         si.setAction(ExportService.ACTION_START_EXPORT);
         si.putExtra(ExportService.EXTRA_PROJECT_SNAPSHOT_PATH, snap.getAbsolutePath());
         si.putExtra(ExportService.EXTRA_AUDIO_ONLY, in.getBooleanExtra("audio_only", false));
+        // STU-5e: copy_after = the route before it (temporary folder, then a copy), for a before/after timing
+        si.putExtra(ExportService.EXTRA_DEBUG_COPY_AFTER, in.getBooleanExtra("copy_after", false));
         si.putExtra(ExportService.EXTRA_DEBUG_LANE_COMPOSITOR,
                 in.getBooleanExtra("motion_lane_compositor", false));
         si.putExtra(ExportService.EXTRA_DEBUG_PROJECT_LANE_ORDER,

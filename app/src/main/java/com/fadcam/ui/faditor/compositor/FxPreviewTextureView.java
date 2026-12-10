@@ -1853,12 +1853,37 @@ public class FxPreviewTextureView extends TextureView
     public void requestFrame() {
         Handler h = glHandler;
         if (h == null) return;
+        // STU-6a: while the decoder is delivering frames, a state change rides the next one
+        // instead of drawing the same picture again (see PreviewDrawPacer for the Note 9 numbers).
+        paced(h, drawPacer.onStateChange(System.nanoTime()));
+    }
+
+    /** Act on a {@link PreviewDrawPacer} answer: draw now, nothing, or check again later. */
+    private void paced(@NonNull Handler h, long answer) {
+        if (answer == PreviewDrawPacer.RIDES_NEXT_FRAME) return;
+        if (answer == PreviewDrawPacer.DRAW_NOW) { drawSoon(); return; }
+        h.postDelayed(() -> paced(h, drawPacer.onCheck(System.nanoTime())),
+                answer / 1_000_000L + 1L);
+    }
+
+    /** A new decoder (or PiP decoder) frame: always drawn, and it carries any pending state. */
+    private void frameArrived() {
+        drawPacer.onDecoderFrame(System.nanoTime());
+        drawSoon();
+    }
+
+    /** One coalesced draw on the GL thread. */
+    private void drawSoon() {
+        Handler h = glHandler;
+        if (h == null) return;
         if (!drawPending.compareAndSet(false, true)) return;
         h.post(() -> {
             drawPending.set(false);
             drawFrame();
         });
     }
+
+    private final PreviewDrawPacer drawPacer = new PreviewDrawPacer();
 
     private final java.util.concurrent.atomic.AtomicBoolean drawPending =
             new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -1913,7 +1938,7 @@ public class FxPreviewTextureView extends TextureView
 
     @Override
     public void onFrameAvailable(SurfaceTexture st) {
-        requestFrame();
+        frameArrived();
     }
 
     // ── GL thread ────────────────────────────────────────────────────────────────────────────
@@ -2042,7 +2067,7 @@ public class FxPreviewTextureView extends TextureView
             SurfaceTexture st = new SurfaceTexture(pipTexIds[s]);
             st.setOnFrameAvailableListener(t -> {
                 pipHasFrame[s] = true;
-                requestFrame();
+                frameArrived();
             });
             pipTextures[s] = st;
             final Surface surface = new Surface(st);
@@ -2214,6 +2239,7 @@ public class FxPreviewTextureView extends TextureView
     private void drawFrame() {
         if (eglSurface == EGL14.EGL_NO_SURFACE || inputTexture == null) return;
         long frameStartNs = System.nanoTime();
+        drawPacer.onDrawStart();   // this draw reads the newest state (STU-6a)
         try {
             EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext);
             // Retired stills are freed HERE, before any upload can touch them — see stillTrash.

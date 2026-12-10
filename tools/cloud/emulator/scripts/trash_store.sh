@@ -26,19 +26,25 @@ EXT="/sdcard/Android/data/$PKG/files"
 NOW=$(( $(adb shell date +%s | tr -d '\r') * 1000 ))
 DAY=86400000
 asapp mkdir -p "$EXT/Trash/VideoRecordings"
-asapp sh -c "printf OLDTRASHBYTES > '$EXT/Trash/VideoRecordings/old_rec.mp4'"
-asapp sh -c "printf KEEPBYTES > '$EXT/Trash/VideoRecordings/keep_rec.mp4'"
-asapp sh -c "printf STALE > '$EXT/Trash/stale_rec.mp4'"          # an old item at the Trash's root, from before kind folders
+asapp sh -c "'printf OLDTRASHBYTES > $EXT/Trash/VideoRecordings/old_rec.mp4'"
+asapp sh -c "'printf KEEPBYTES > $EXT/Trash/VideoRecordings/keep_rec.mp4'"
+asapp sh -c "'printf STALE > $EXT/Trash/stale_rec.mp4'"          # an old item at the Trash's root, from before kind folders
 LIST="[{\"originalUriString\":\"file://$EXT/FadCam/old_rec.mp4\",\"originalDisplayName\":\"old_rec.mp4\",\"trashFileName\":\"VideoRecordings/old_rec.mp4\",\"dateTrashed\":$((NOW - 2*DAY)),\"isFromSaf\":false,\"sizeBytes\":13},"
 LIST="$LIST{\"originalUriString\":\"file://$EXT/FadCam/keep_rec.mp4\",\"originalDisplayName\":\"keep_rec.mp4\",\"trashFileName\":\"VideoRecordings/keep_rec.mp4\",\"dateTrashed\":$((NOW - DAY)),\"isFromSaf\":false,\"sizeBytes\":9},"
 LIST="$LIST{\"originalUriString\":\"file:///sdcard/FadCam/stale_rec.mp4\",\"originalDisplayName\":\"stale_rec.mp4\",\"trashFileName\":\"stale_rec.mp4\",\"dateTrashed\":$((NOW - 40*DAY)),\"isFromSaf\":false}]"
-echo "$LIST" | asapp sh -c 'mkdir -p files && cat > files/trash_metadata.json'
-say "seeded: $(asapp cat files/trash_metadata.json | tr -d '\r' | head -c 120)..."
+B64=$(printf '%s' "$LIST" | base64 | tr -d '\n')      # adb shell does not pass stdin through to run-as; base64 has no quotes to mangle
+asapp mkdir -p files
+asapp sh -c "'echo $B64 | base64 -d > files/trash_metadata.json'"     # quoted twice: adb shell re-parses its joined arguments
+SEEDED=$(asapp cat files/trash_metadata.json | tr -d '\r')
+case "$SEEDED" in *old_rec*keep_rec*stale_rec*) say "seeded the old-format list (3 rows)";; *) say "FAIL setup: the list did not seed: '$(echo "$SEEDED" | head -c 80)'"; exit 0;; esac
 asapp ls -R "$EXT/Trash" | tr -d '\r' | tee -a "$OUT/result.txt"
 
 # ── 1 + 2: Recently deleted ──
 launch_app; settle 8
-main_start --es open_overlay trash; settle 8
+# the overlay intent left the lobby showing (run 48597746332): go the way a person does, as trash_close.sh does
+main_start --es open_overlay library; settle 6
+tap_text "Sort, view and more" >/dev/null 2>&1; settle 3
+tap_text "=Trash" >/dev/null 2>&1 || tap_text "Recently deleted" >/dev/null 2>&1; settle 6
 shot trash_open; texts trash_open 60 > "$OUT/trash_open.txt"
 if has "old_rec.mp4"; then say "PASS a 2-day-old recording from the old Trash lists"; else say "FAIL old_rec.mp4 not listed"; fi
 if has "keep_rec.mp4"; then say "PASS a 1-day-old recording from the old Trash lists"; else say "FAIL keep_rec.mp4 not listed"; fi

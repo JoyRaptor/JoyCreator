@@ -81,7 +81,7 @@ final class LaneCompositeGlEffect implements GlEffect {
                 }
                 case TEXT -> {
                     var title = entry.item.getTextOverlay();
-                    if (title == null || !RigidTitleRaster.supportsPlain(title)
+                    if (title == null || !RigidTitleRaster.supportsOrdered(title)
                             || !RigidTitleRaster.measure(title, title.getStartMs(), totalDurationMs,
                                     frameHeight).fits()) {
                         return new Candidate(null, "title " + entry.id);

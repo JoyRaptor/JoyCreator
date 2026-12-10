@@ -445,6 +445,9 @@ public final class FxLivePreviewController {
         boolean objectFx = false;
         for (Clip c : timeline.getOverlayClips()) {
             if (c.getFx() != null && !c.getFx().active().isEmpty()) { objectFx = true; break; }
+            // P010: a BENT video PiP routes too. Only this chain can bend it (the sibling View
+            // tier is a rectangle), and the export bends it in GlPipFrameOverlay.
+            if (PipBend.bends(c)) { objectFx = true; break; }
         }
         // A MASTER (spine) clip's OWN FxStack routes too. This loop walked getOverlayClips()
         // only, so a spine clip's stack reached no renderer at all in the editor while

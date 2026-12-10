@@ -81,3 +81,16 @@ run 45309374777 on `0543b0c06`: green. Still owed: everything under "Not started
 ## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
 
 - emulator screenshot pass ([shots](../screens/phone-sweep-20261208/rooms_1.jpg)): TextLab, VisLab strip and Avatar draw. Studio's own pickers were not captured. Blank previews on JoyBrush's Unibrush shelf: see ART-1.
+
+**12-10 (PRV-a, room-sweep worker, branch `claude/prv-a`):**
+- **Studio text lanes:** a text item now shows the first one or two letters of its title, in the title's own typeface and colour, in a
+  small square beside the T badge (`LayerRowRenderer.drawTextSample`). It rides the left edge on scroll like an image thumbnail and the
+  label starts after it; dark letters get a light square. Nothing is allocated on the draw path.
+- **VisLab look strip:** each look card shows a still of the look (40 dp tall, above its name; the colour stops stay). Stills are drawn
+  one at a time through one StudioVis preview key (`LookStripPictures`), so the strip never holds a renderer per look, and are cached
+  by the look's text. A look that does not answer in 5 s keeps its swatch.
+- **Avatar room stage tabs:** already drew the waiting character's picture (`SceneRoom.castPic`, Avatar lane); the owed list was stale.
+- **Unibrush tips:** JoyBrush's files, left to that lane. Studio's VisLab style chips still show colour dots (stays owed).
+- Host check: `tools/check_part_previews.py` names the three new places by the call that draws them; owed 6 -> 4.
+- **Owed after the rush:** a Note 9 look at a Studio project with two titles in different fonts, and at the VisLab strip (the strip is
+  about 46 dp taller, which comes out of the look picture above it: judge whether that is too much).

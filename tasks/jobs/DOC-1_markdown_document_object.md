@@ -110,6 +110,8 @@ line.heading; line.text                       // heading level of a line (0 = bo
 val sc = DocScroll(lay, viewportPx)
 sc.clamp(y); sc.maxScroll; sc.progress(y)     // 0..1
 sc.byLines(y, n); sc.nextHeading(y); sc.prevHeading(y); sc.lineAt(y)
+sc.outline()                                  // Studio's Outline tab: OutlineEntry(title, level, scroll px, progress 0..1)
+sc.atProgress(p)                              // keyframe value 0..1 -> scroll px (progress(y) is the inverse)
 sc.speedFromScrubber(offset, halfRange, maxPxPerSec)   // B2's scrubber curve: centre stops, sign = direction
 ```
 Drawing (A1, built 12-10): hosts never lay text out themselves, so preview, board and export agree by construction.
@@ -123,9 +125,9 @@ d.draw(canvas, scrollY, viewportPx);                        // per frame: only p
 d.release();                                                // host gone / document closed
 DocDrawer.paintRange(canvas, lay, style, m, pictures, top, bottom);  // export frame or still, no cache, same pixels
 ```
-Looks (E1, built 12-10): `DocLooks.ALL` (Clean dark default, Paper, Big prompter, Obsidian-like; owner pick 3 trims),
+Looks (E1, built 12-10): `DocLooks.ALL` (all five ship, owner 12-10: Clean dark default, Paper, Big prompter, Obsidian-like, Typewriter),
 `DocLooks.byId(id)` falls back to Clean dark. `com.fadcam.doc.DocLookShelf.all(ctx, dark)` (`:app`, folder thread) =
-built-in + every `.css` in `Supplies/Looks/` through `DocCss` (no url/@import/fonts, refusals listed per look);
+built-in + every imported Obsidian theme (`.css` in `Supplies/Looks/`; the only style sheets, owner 12-10) through `DocCss` (no url/@import/fonts, refusals listed per look);
 `DocLookShelf.style(ctx, key, dark)` for a saved key `builtin:<id>` / `folder:<path>`.
 
 Heading looks (E2, built 12-10): `new cc.joycreator.textlab.DocHeadingLooks(ctx, Map<level, TitleLook>, onReady)`

@@ -1,8 +1,7 @@
 package cc.joycreator.joybrush.core.markdoc
 
 /**
- * DOC-1 E1: the document looks that ship. The owner picks which stay (card pick 3); until then all four are offered,
- * Clean dark first (unsure calls become settings). A user's own `.css` in Supplies/Looks goes through [DocCss].
+ * DOC-1 E1: the document looks that ship: all five (owner pick 3, 12-10), Clean dark the default. A user's own `.css` in Supplies/Looks goes through [DocCss].
  */
 object DocLooks {
 
@@ -40,8 +39,20 @@ object DocLooks {
         headingScale = listOf(1.8f, 1.6f, 1.4f, 1.2f, 1.1f, 1.0f), lineSpacing = 1.3f,
     ))
 
+    /** Typed-page feel: monospaced everywhere on warm off-white, ink-dark letters, a little extra air. */
     @kotlin.jvm.JvmField
-    val ALL: List<Look> = listOf(CLEAN_DARK, PAPER, BIG_PROMPTER, OBSIDIAN)
+    val TYPEWRITER = Look("typewriter", "Typewriter", DocStyle(
+        background = 0xFFF3EEE3.toInt(), text = 0xFF222222.toInt(), heading = 0xFF111111.toInt(), link = 0xFF8C2F1B.toInt(),
+        muted = 0xFF6E6A62.toInt(), codeText = 0xFF222222.toInt(), codeBg = 0xFFE6DFD0.toInt(), quoteBar = 0xFF8C2F1B.toInt(),
+        quoteText = 0xFF3E3A34.toInt(), rule = 0xFFCFC6B4.toInt(), tableLine = 0xFFCFC6B4.toInt(), tableHeaderBg = 0xFFE9E2D4.toInt(),
+        checkbox = 0xFF6E6A62.toInt(), checkboxOn = 0xFF8C2F1B.toInt(),
+        bodyFamily = DocFont.Family.MONO, headingFamily = DocFont.Family.MONO, headingScale = listOf(1.5f, 1.3f, 1.15f, 1.05f, 1f, 1f),
+        lineSpacing = 1.5f,
+    ))
+
+    /** Owner's ruling 12-10: all five ship, Clean dark the default. */
+    @kotlin.jvm.JvmField
+    val ALL: List<Look> = listOf(CLEAN_DARK, PAPER, BIG_PROMPTER, OBSIDIAN, TYPEWRITER)
 
     /** A look by id; Clean dark when the id is unknown (a document saved with a look this build lacks still opens). */
     @kotlin.jvm.JvmStatic

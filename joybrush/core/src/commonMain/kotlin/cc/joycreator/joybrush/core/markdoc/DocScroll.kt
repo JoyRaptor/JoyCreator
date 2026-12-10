@@ -8,6 +8,9 @@ import kotlin.math.sign
  * JoyBrush board, Studio's keyed scroll) moves by these, so "next heading" or "two lines down" means the same thing.
  * A scroll value is the document y at the window's top.
  */
+/** One heading in the outline: [scroll] in px lands it at the top; [progress] is the same place as 0..1. */
+data class OutlineEntry(val title: String, val level: Int, val scroll: Float, val progress: Float)
+
 class DocScroll(private val lay: DocLayout, val viewportPx: Float) {
     val maxScroll: Float get() = maxOf(0f, lay.height - viewportPx)
 
@@ -49,6 +52,15 @@ class DocScroll(private val lay: DocLayout, val viewportPx: Float) {
     fun prevHeading(y: Float): Float = land(lay.headings.lastOrNull { it.y < y - 1f }?.y ?: 0f)
 
     /** A target on the document's first line means the very top (its margin shows, as when it opened). */
+    /**
+     * Studio's Outline tab: every heading with its level and the scroll that lands it at the window's top, plus the
+     * same place as 0..1 (the keyframe value). Headings past the end share the end.
+     */
+    fun outline(): List<OutlineEntry> = lay.headings.map { h ->
+        val s = land(h.y)
+        OutlineEntry(h.text, h.level, s, progress(s))
+    }
+
     private fun land(y: Float): Float = if (lay.lines.isNotEmpty() && y <= lay.lines[0].y + 0.5f) 0f else clamp(y)
 
     companion object {

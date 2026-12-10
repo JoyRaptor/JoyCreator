@@ -66,6 +66,11 @@ object DocLayoutTest {
         val two = sc.byLines(0f, 2)
         check("two lines down lands on the third line's top", abs(two - l.lines[2].y) < 0.01f, two)
         check("lines in a window", l.linesIn(500f, 600f).all { it.y < 600f && it.y + it.height > 500f } && l.linesIn(500f, 600f).isNotEmpty())
+        val ol = sc.outline()
+        check("outline: titles, levels, in order", ol.map { it.title } == listOf("Top", "Middle", "End") && ol.map { it.level } == listOf(1, 2, 2), ol)
+        check("outline: the first heading is the very top, progress 0", ol[0].scroll == 0f && ol[0].progress == 0f, ol[0])
+        check("outline: scroll lands the heading (same as next heading)", ol[1].scroll == sc.nextHeading(0f) && abs(ol[1].progress - ol[1].scroll / sc.maxScroll) < 1e-5f, ol[1])
+        check("outline: progress is 0..1 and round-trips", ol.all { it.progress in 0f..1f } && ol.all { abs(sc.atProgress(it.progress) - it.scroll) < 0.01f })
         check("a short document cannot scroll", DocScroll(lay("hi"), 2000f).maxScroll == 0f)
 
         // lists and tasks

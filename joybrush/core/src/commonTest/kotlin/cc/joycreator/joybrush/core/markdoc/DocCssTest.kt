@@ -55,7 +55,8 @@ object DocCssTest {
                 && DocCss.parse("").style == DocStyle.DEFAULT)
         check("css: a var loop resolves to nothing", DocCss.parse(":root{--a:var(--b);--b:var(--a);--text-normal:var(--a)}").style.text == DocStyle.DEFAULT.text)
 
-        check("looks: four, unique ids", DocLooks.ALL.size == 4 && DocLooks.ALL.map { it.id }.toSet().size == 4)
+        check("looks: five, unique ids, Clean dark first", DocLooks.ALL.size == 5 && DocLooks.ALL.map { it.id }.toSet().size == 5 && DocLooks.ALL[0] === DocLooks.CLEAN_DARK)
+        check("looks: Typewriter is monospaced", DocLooks.byId("typewriter").style.body().family == DocFont.Family.MONO)
         check("looks: unknown id opens Clean dark", DocLooks.byId("gone") === DocLooks.CLEAN_DARK && DocLooks.byId(null) === DocLooks.CLEAN_DARK)
         check("looks: every look's text reads on its background", DocLooks.ALL.all { contrast(it.style.text, it.style.background) >= 7.0 }, DocLooks.ALL.map { it.id to contrast(it.style.text, it.style.background) })
         check("looks: links and headings readable too", DocLooks.ALL.all { contrast(it.style.link, it.style.background) >= 4.5 && contrast(it.style.heading, it.style.background) >= 4.5 })

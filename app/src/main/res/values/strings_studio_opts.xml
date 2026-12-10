@@ -150,6 +150,7 @@
     <string name="studio_trim_edge_end">Trim the end</string>
     <string name="studio_trim_nothing_fits">Trim works on pictures, text, sprites and visualizers. None of these can be trimmed here.</string>
     <string name="studio_trim_none_under_playhead">Move the playhead inside the objects you want to trim.</string>
+    <string name="studio_word_bold_in_captions">Bold in captions</string>
     <string name="studio_trim_at_playhead">To the playhead</string>
     <string name="studio_trim_all_too_short">They are already too short to trim that much.</string>
     <string name="studio_trim_undo_label">Trim %1$d objects</string>

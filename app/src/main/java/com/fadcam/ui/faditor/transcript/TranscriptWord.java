@@ -30,6 +30,18 @@ public class TranscriptWord {
      */
     public boolean forceLineBreakAfter;
 
+    /**
+     * W1-P016 rich text inside captions: this word is drawn bold in its caption ("bold reference, plain body").
+     * Every caption renderer (editor canvas, GL texture, export) measures and draws it with the bold face.
+     */
+    public boolean bold;
+
+    public TranscriptWord(@NonNull String text, long startMs, long endMs,
+                          boolean struck, boolean forceLineBreakAfter, boolean bold) {
+        this(text, startMs, endMs, struck, forceLineBreakAfter);
+        this.bold = bold;
+    }
+
     public TranscriptWord(@NonNull String text, long startMs, long endMs) {
         this.text = text;
         this.startMs = startMs;

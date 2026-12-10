@@ -89,7 +89,17 @@ function Connect-Known {
     if ($l.Line -like "*$hw*") { & $adb connect (($l.Line -split '\s+')[-1]) *> $null }
   }
 }
+# The adb server auto-connects wireless devices it has seen before, including the owner's own phone (model SM_N986U).
+# Every pass: drop its transport. Only `adb disconnect` is sent to it; nothing else ever touches it.
+function Drop-Forbidden {
+  foreach ($l in (& $adb devices -l 2>$null | Select-String 'model:SM_N986U')) {
+    $fs = ($l.ToString() -split '\s+')[0]
+    & $adb disconnect $fs *> $null
+    Log "owner's own phone showed up on adb: disconnected it (never used)"
+  }
+}
 function Update-Offline {
+  Drop-Forbidden
   # Device gone from adb (wireless debugging off, cable out...): note it after 5 minutes. The loop already leaves the
   # shared bucket alone while DeviceUp is false, so the other devices take those entries; own-queue entries just wait.
   if (DeviceUp) {

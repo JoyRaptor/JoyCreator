@@ -364,18 +364,39 @@ public class AvatarWave1LookTest {
             check(picker, "the pill opens the ease picker");
             shot(out, "11-ease-picker");
             if (picker) Emu.tapText("=bounce", 3000);
-            Emu.sleep(1500);
+            // the picker closes 150 ms after a pick, then animates away; while it is up it takes the next touch (an outside touch only
+            // closes it). Wait until its tiles are gone: "stairs 4" is a tile's label and nothing else's (the pill itself now says Bounce)
+            long gone = android.os.SystemClock.uptimeMillis() + 2500;
+            boolean pickerUp = true;
+            while (android.os.SystemClock.uptimeMillis() < gone) {
+                if (Emu.find("=stairs 4", 0) == null) { pickerUp = false; break; }
+                Emu.sleep(150);
+            }
+            Emu.sleep(500);
+            check(!pickerUp, "the picker closes after the pick");
             spec = pic[0].getMesh();
             check("BOUNCE".equals(PuppetKeys.easingAt(spec, 0)) && PuppetKeys.easingOverriddenAt(spec, 0),
                     "picked: the key eases out with Bounce, picked by hand (" + PuppetKeys.easingAt(spec, 0) + ")");
             check(a.getString(R.string.puppet_ease_undo_pick).equals(undo(a).peekUndoDescription()), "...one undo step (\"" + undo(a).peekUndoDescription() + "\")");
-            View autoBtn = find(a, a.getString(R.string.puppet_ease_auto));
-            check(find(a, "Bounce") != null && autoBtn != null, "...the pill says Bounce and Automatic appears beside it");
+            // the Automatic button is the pill's own neighbour in the ease row (found from the pill, not any "Automatic" words on screen)
+            View bouncePill = find(a, "Bounce");
+            View autoBtn = bouncePill == null ? null : sibling(bouncePill, a.getString(R.string.puppet_ease_auto));
+            check(bouncePill != null && autoBtn != null, "...the pill says Bounce and Automatic appears beside it");
             shot(out, "12-ease-bounce");
 
             // Automatic: one tap back to the guess
-            if (autoBtn != null) tapInSightView(autoBtn);
+            int stepsBefore = undo(a).getUndoCount();
+            if (autoBtn != null) {
+                inSight(autoBtn);
+                int[] at = new int[2];
+                final View ab = autoBtn;
+                Emu.ins().runOnMainSync(() -> ab.getLocationOnScreen(at));
+                log.append(String.format(Locale.ROOT, "info  tapping %s \"%s\" at %d,%d size %dx%d (clickable %b), undo steps %d%n",
+                        ab.getClass().getSimpleName(), ((TextView) ab).getText(), at[0], at[1], ab.getWidth(), ab.getHeight(), ab.isClickable(), stepsBefore));
+                Emu.tap(ab);
+            }
             Emu.sleep(1500);
+            log.append("info  undo steps after the Automatic tap: ").append(undo(a).getUndoCount()).append('\n');
             spec = pic[0].getMesh();
             check(auto != null && auto.equals(PuppetKeys.easingAt(spec, 0)) && !PuppetKeys.easingOverriddenAt(spec, 0),
                     "Automatic: back to the automatic curve (" + PuppetKeys.easingAt(spec, 0) + "), one undo step (\"" + undo(a).peekUndoDescription() + "\")");
@@ -548,6 +569,20 @@ public class AvatarWave1LookTest {
             Emu.sleep(1500);
         }
         return (Integer) field(a, "puppetSelectedPin") == index;
+    }
+
+    /** The shown TextView saying exactly {@code txt} in the same row as {@code v}, or null. */
+    private static View sibling(View v, String txt) {
+        View[] hit = new View[1];
+        Emu.ins().runOnMainSync(() -> {
+            if (!(v.getParent() instanceof ViewGroup)) return;
+            ViewGroup row = (ViewGroup) v.getParent();
+            for (int i = 0; i < row.getChildCount(); i++) {
+                View c = row.getChildAt(i);
+                if (c != v && c instanceof TextView && c.isShown() && txt.equals(((TextView) c).getText().toString())) hit[0] = c;
+            }
+        });
+        return hit[0];
     }
 
     /** A chip's words: a TextView saying exactly {@code txt} that is not the picked pin's name box (an EditText). */

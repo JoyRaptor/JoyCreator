@@ -296,9 +296,15 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private void tick() {
         if (player == null) return;
         long pos = player.getCurrentPosition(), dur = duration();
-        time.setText(PlayerRule.clock(pos));
-        length.setText(dur > 0 ? PlayerRule.clock(dur) : "");
+        // Only when the words change: a label rewritten four times a second keeps the screen from ever going idle
+        // (screen readers re-announce it; adb's screen dump never finishes, emulator run 48514598157).
+        setIfChanged(time, PlayerRule.clock(pos));
+        setIfChanged(length, dur > 0 ? PlayerRule.clock(dur) : "");
         if (dur > 0) wave.setProgress(Math.max(0f, Math.min(1f, pos / (float) dur)));
+    }
+
+    private static void setIfChanged(@NonNull TextView v, @NonNull String words) {
+        if (!words.contentEquals(v.getText())) v.setText(words);
     }
 
     long duration() {
@@ -446,7 +452,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
     // ── where you were ───────────────────────────────────────────────────────
 
-    void savePosition(long ms) {
+    void savePosition(long at) {
+        long ms = PlayerRule.placeToSave(at, duration());
         try {
             prefs.setSavedPlaybackPositionMs(uri.toString(), ms);
             if (item.fileName != null) prefs.setSavedPlaybackPositionMsByFilename(item.fileName, ms);

@@ -46,6 +46,10 @@ public final class PlayerRuleTest {
         check(PlayerRule.resumeAt(30_000, 60_000) == 30_000, "a video left half way carries on there");
         check(PlayerRule.resumeAt(58_500, 60_000) == 0, "a watched video starts again from the top");
         check(PlayerRule.resumeAt(30_000, -1) == 30_000, "an unknown length trusts the saved place");
+        check(PlayerRule.placeToSave(30_000, 60_000) == 30_000, "leaving half way remembers the place");
+        check(PlayerRule.placeToSave(58_500, 60_000) == 0, "leaving at the end remembers the top (opens from the start)");
+        check(PlayerRule.placeToSave(22_734, 22_725) == 0, "a place past the reported length is the end (emulator run)");
+        check(PlayerRule.placeToSave(-4, 60_000) == 0, "a negative place is the top");
         // labels
         check(PlayerRule.clock(65_000).equals("1:05"), "clock m:ss");
         check(PlayerRule.clock(3_725_000).equals("1:02:05"), "clock h:mm:ss from an hour");

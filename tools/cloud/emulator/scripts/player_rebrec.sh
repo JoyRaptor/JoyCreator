@@ -10,13 +10,13 @@ count() { dump "$1" >/dev/null 2>&1; python3 "$HERE_LIB/uia.py" count /tmp/ui.xm
 has() { [ "$(count "$1" "$2")" != "0" ]; }
 for p in POST_NOTIFICATIONS READ_MEDIA_IMAGES WRITE_EXTERNAL_STORAGE; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done
 
-# A 20 s test recording (a screen recording of the lobby), filed where the app's own recordings live.
+# A 60 s test recording (long enough that reopening lands mid-video) (a screen recording of the lobby), filed where the app's own recordings live.
 through_intro
 settle 3
 REC="/sdcard/Android/data/$PKG/files/FadCam/Camera"
 NAME="FadCam_20261210_120000.mp4"
 adb shell mkdir -p "$REC"
-adb shell screenrecord --time-limit 20 /sdcard/rebrec_take.mp4 >/dev/null 2>&1
+adb shell screenrecord --time-limit 60 /sdcard/rebrec_take.mp4 >/dev/null 2>&1
 adb shell cp /sdcard/rebrec_take.mp4 "$REC/$NAME"
 URI="file://$REC/$NAME"
 open_player() {
@@ -47,8 +47,15 @@ adb logcat -d -s PlayerHolder:* | tail -4
 shot player_seek
 say "LOOK sideways slide: compare player_tapped.png and player_seek.png time labels (media_session before: ${before:-n/a})"
 
-# Joybot: his chat with the player's buttons.
-tap_text "Joybot: share" >/dev/null; settle 6
+# Joybot: his chat with the player's buttons. If the screen dump fails, his place: 40 dp in, 108 dp up from the bottom.
+DEN=$(adb shell wm density | grep -o '[0-9]*' | tail -1); DEN=${DEN:-420}
+if ! tap_text "Joybot: share" >/dev/null; then
+    # by place: the first tap shows the controls if they had faded; a second only while still on the player
+    JX=$((40 * DEN / 160)); JY=$((HT - 108 * DEN / 160)); echo "Joybot tapped by place at $JX $JY"
+    tap $JX $JY; settle 3
+    case "$(front)" in *ui.player.PlayerActivity*) dump >/dev/null 2>&1; tap $JX $JY ;; esac
+fi
+settle 6
 shot player_chat
 case "$(front)" in
     *ChatAssistantActivity*|*ui.player.PlayerActivity*) : ;;

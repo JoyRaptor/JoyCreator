@@ -79,6 +79,16 @@ public final class PlayerRule {
         return savedMs;
     }
 
+    /**
+     * The place to remember on leaving: where it is, except the last seconds (watched to the end), which is
+     * remembered as the top, so a finished video opens from the start (emulator run 48514598157 reopened it at its end).
+     */
+    public static long placeToSave(long positionMs, long durationMs) {
+        if (positionMs < 0) return 0L;
+        if (durationMs > 0 && positionMs > durationMs - RESUME_END_MS) return 0L;
+        return positionMs;
+    }
+
     /** The playing-time label: "m:ss", or "h:mm:ss" from an hour. */
     public static String clock(long ms) {
         long s = Math.max(0L, ms) / 1000L;

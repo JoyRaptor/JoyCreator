@@ -91,6 +91,16 @@ object MediaAtlasPlacement {
     fun fits(capacity: Int, keys: Set<Long>, held: Set<Long>): Boolean = keys.size + held.count { it !in keys } <= capacity
 
     /**
+     * Running water may stay whole beside the frame (MediaAtlas.admitWater): the frame, what the water must keep ([must]) and
+     * what is [held] fit the slots ([fits]) AND one page table ([tableFits]). Otherwise the water runs block by block from the
+     * park, or settles. Until 12-10 (ATL-d) only the slots were counted: water held at one end of a very large drawing and a
+     * stroke at the other fitted the slots but not one table, and the stroke was refused in words ("too far from paint that is
+     * still wet").
+     */
+    fun waterFitsWhole(capacity: Int, frame: Set<Long>, must: Set<Long>, held: Set<Long>): Boolean =
+        fits(capacity, frame + must, held) && tableFits(frame + must + held)
+
+    /**
      * What a stroke's start loads (MediaAtlas.place): the [ring] of tiles round the pen, so water lying there can run again.
      * Loading is only a cache (the first frame's admission decides what the stroke needs), so it must never refuse the
      * stroke: the ring when it fits beside what must stay ([held]: running water's tiles), else the pen's [own] tiles, else

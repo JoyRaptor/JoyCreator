@@ -124,6 +124,23 @@ public class AudioWaveformView extends View {
     }
 
     /**
+     * Shows bars the caller already measured (0..1 each), instead of analysing a video: the voice
+     * recorder's saved view reads its WAV parts itself. Main thread.
+     */
+    public void setLevels(float[] bars) {
+        stopAudioAnalysis();
+        currentVideoUri = null;
+        realWaveformData.clear();
+        for (float v : bars) realWaveformData.add(Math.max(0.02f, Math.min(1f, v)));
+        invalidate();
+    }
+
+    /** The bars' side padding (the drawing leaves this much at each end), for overlays that line up with them. */
+    public float barPaddingPx() {
+        return 6f * getContext().getResources().getDisplayMetrics().density;
+    }
+
+    /**
      * Analyze real audio from video file using MediaExtractor.
      */
     public void analyzeAudioFromVideo(Uri videoUri) {

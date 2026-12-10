@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Capture's "Allow the camera" pill: solid cyan, fully rounded (ON = solid cyan). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/s_armed" />
+    <corners android:radius="22dp" />
+</shape>

@@ -19,6 +19,13 @@ public final class VoiceStrip {
         return left + f * width;
     }
 
+    /** The inverse of {@link #flagX}: the time under {@code x}, kept inside 0..span. */
+    public static long timeAt(float x, long spanMs, float left, float width) {
+        if (spanMs <= 0 || width <= 0) return 0;
+        float f = Math.max(0f, Math.min(1f, (x - left) / width));
+        return Math.round(f * (double) spanMs);
+    }
+
     /** The flag nearest {@code x} within {@code slop}; on a tie the later one (drawn on top). -1 when none. */
     public static int hit(float x, float[] flagXs, float slop) {
         int best = -1;

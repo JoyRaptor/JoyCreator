@@ -78,7 +78,30 @@ json=$(adb shell "run-as $PKG sh -c 'cat files/voice/*/voice.json 2>/dev/null'" 
 echo "voice.json: $json"
 echo "$json" | grep -q '"bookmarks":\[{' && say "PASS the bookmark is in the saved recording" || say "LOOK no bookmark in voice.json"
 
+# Step 5: after Stop and save the Audio pane plays the recording back.
+ok=1; for d in "=Play" "Back 3 s" "Back 1 s" "Forward 1 s" "Forward 3 s" "Skip silences" "Record more"; do
+    has_soon cap_play "$d" || { ok=0; echo "missing playback part: $d"; }
+done
+[ $ok = 1 ] && say "PASS the playback view shows (play, -3/-1/+1/+3, skip silences, record more)" || say "FAIL a playback part is missing (cap_play.png)"
+has cap_play "Repeat a part" && has cap_play "Playback speed" && say "PASS A-B and speed are there" || say "FAIL A-B or speed missing (cap_play.png)"
+has cap_play "Show the bookmarks as a list" || has cap_play "Show the bookmarks as pills" && say "PASS the list/bookmarks toggle is there" || say "FAIL no list/bookmarks toggle (cap_play.png)"
+tap_text "=Play" >/dev/null; settle 3
+shot cap_playing
+if adb logcat -d 2>/dev/null | grep -qi "VoicePlayer.*\(READY\|playing\)\|isPlaying.*true"; then say "PASS the recording plays back"
+elif [ "$(count cap_playing "Pause playback")" != "0" ]; then say "PASS the recording plays back (Pause shows)"
+else say "LOOK no sign of playback (cap_playing.png)"; fi
+tap_text "Pause playback" >/dev/null 2>&1; settle 1
+
 tap_text "Record with the camera" >/dev/null; settle 3
 shot cap_back_to_camera
 if adb logcat -d 2>/dev/null | grep -A2 "FATAL EXCEPTION" | grep -q "$PKG"; then say "FAIL a crash (logcat)"; else say "PASS no crash"; fi
+
+# No camera permission: the picture says so and offers "Allow the camera" (it was an empty black box, phone sweep 260).
+# Taking the permission away stops the app; it is opened again, then the permission is given back.
+adb shell pm revoke "$PKG" android.permission.CAMERA >/dev/null 2>&1; settle 2
+open_capture
+tap_text "Record with the camera" >/dev/null 2>&1; settle 2
+if has_soon cap_no_camera "Allow the camera"; then say "PASS without the camera permission Capture asks for it"; else say "FAIL no camera ask without the permission (cap_no_camera.png)"; fi
+shot cap_no_camera
+adb shell pm grant "$PKG" android.permission.CAMERA >/dev/null 2>&1
 adb shell "run-as $PKG sh -c 'rm -rf files/voice'" >/dev/null 2>&1

@@ -77,7 +77,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private View root;
     private LinearLayout content, side, modes;
     private FrameLayout picture, voiceSlot;
-    private View sleep, screenNote, recLine, focusRing, sideGap, row, whenSlot;
+    private View cameraAsk_, sleep, screenNote, recLine, focusRing, sideGap, row, whenSlot;
     private TextureView texture;
     private TextView eye, hint, fullHint, timePill, torch, flip, pause, photo;
     private TextView[] modeButtons;
@@ -111,6 +111,21 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     private final ActivityResultLauncher<Intent> fullscreen = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), r -> backFromFullscreen());
+
+    /** No camera permission: ask; a phone that will not ask again gets its settings page instead. */
+    private final ActivityResultLauncher<String> cameraAsk = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {
+                if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
+                    Context c = getContext();
+                    if (c != null) {
+                        try {
+                            startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    android.net.Uri.fromParts("package", c.getPackageName(), null)));
+                        } catch (Exception ignored) { }
+                    }
+                }
+                syncPreview();
+            });
 
     private final ActivityResultLauncher<Intent> consent = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), r -> {
@@ -155,6 +170,10 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         voiceSlot = v.findViewById(R.id.capture_voice_slot);
         sleep = v.findViewById(R.id.capture_sleep);
         screenNote = v.findViewById(R.id.capture_screen_note);
+        cameraAsk_ = v.findViewById(R.id.capture_camera_ask);
+        View allow = v.findViewById(R.id.capture_camera_allow);
+        SheetKit.label(allow, getString(R.string.capture_ui_camera_allow_tip));
+        allow.setOnClickListener(x -> cameraAsk.launch(Manifest.permission.CAMERA));
         recLine = v.findViewById(R.id.capture_rec_line);
         focusRing = v.findViewById(R.id.capture_focus_ring);
         texture = v.findViewById(R.id.capture_texture);
@@ -470,6 +489,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private void syncPreview() {
         Context c = getContext();
         if (c == null || root == null) return;
+        if (cameraAsk_ != null) cameraAsk_.setVisibility(
+                mode == Mode.CAMERA && !camera.live() && !cameraAllowed(c) ? View.VISIBLE : View.GONE);
         if (camera.live()) return;                 // a take owns the camera; the surface follows it instead
         boolean want = shown() && mode == Mode.CAMERA && previewOn() && !dualChosen() && cameraAllowed(c)
                 && !launchingFull;

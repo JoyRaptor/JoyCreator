@@ -255,13 +255,13 @@ object UnibrushModes {
         val webs = pressure(base("webs", "Webs", 3f, hardness = .7f), PressureBehavior.ink).copy(
             opacity = Param(.35f), accumulate = "buildup", smoothing = 0f,
             stabilizer = StabilizerSpec(mode = StabilizerMode.off, strength = 0f),
-            connect = ConnectSpec(reach = 16f, width = .3f, flow = .3f, density = .2f, inset = 0f, maxLinks = 6, everyPx = 3f))
+            connect = ConnectSpec(reach = 16f, width = .3f, flow = .35f, density = .5f, inset = 0f, maxLinks = 3, everyPx = 5f))
 
         // Shorter, denser links that leave both ends open, so curves fill in with floating chrome-like strokes.
         val chrome = pressure(base("chrome", "Chrome", 3f, hardness = .7f), PressureBehavior.ink).copy(
             opacity = Param(.35f), accumulate = "buildup", smoothing = 0f,
             stabilizer = StabilizerSpec(mode = StabilizerMode.off, strength = 0f),
-            connect = ConnectSpec(reach = 10f, width = .3f, flow = .4f, density = .6f, inset = .2f, maxLinks = 8, everyPx = 3f))
+            connect = ConnectSpec(reach = 10f, width = .3f, flow = .45f, density = .7f, inset = .2f, maxLinks = 4, everyPx = 4f))
 
         return listOf(soft, hard, calligraphy, taper, fade, texture, round, chisel, living, dry, sparkle,
             chalk, charcoal, technical, airbrush, pastel, ribbon, rainbow, foliage, stipple, dashes, hatch,

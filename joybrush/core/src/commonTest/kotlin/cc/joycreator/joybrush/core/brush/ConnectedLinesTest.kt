@@ -99,7 +99,7 @@ class ConnectedLinesTest {
     /**
      * A long thread is drawn whole: its dabs spread out to fit the per-link budget instead of the
      * budget cutting it off. Fails first on the version that stepped every link at the brush spacing
-     * (a 0.5 px step and 64 dabs could never reach past 31.5 px).
+     * (a 0.5 px step and 64 dabs could never reach past 31.5 px); now one source spends at most 32 dabs in all.
      */
     @Test fun aLongLinkIsDrawnWholeNotCutOffByTheBudget() {
         val p = modes.getValue("webs").copy(connect = ConnectSpec(reach = 64f, width = .3f, flow = .5f, density = 1f, maxLinks = 1, everyPx = 3f))
@@ -118,6 +118,29 @@ class ConnectedLinesTest {
             farthest = maxOf(farthest, kotlin.math.hypot(dab.x - m.x, dab.y - m.y))
         }
         assertTrue(farthest > 45f, "the longest link reached only $farthest px of the 50 px gap")
+    }
+
+    /**
+     * The cost is bounded per source point, whatever the brush asks: never more than
+     * [cc.joycreator.joybrush.core.paint.DabLinker.DABS_PER_SOURCE] link dabs follow one main dab. Fails first on the
+     * version where every link could spend 64 dabs (maxLinks 32 x 64 = 2048 per point; the Note 9 took 3.3 s frames).
+     */
+    @Test fun linksSpendAFixedSmallBudgetPerPointWhateverTheBrushAsks() {
+        val greedy = modes.getValue("webs").copy(size = Param(8f),
+            connect = ConnectSpec(reach = 64f, width = 1f, flow = 1f, density = 1f, maxLinks = 32, everyPx = .5f))
+        for (p in listOf(modes.getValue("webs"), modes.getValue("chrome"), greedy)) {
+            val main = plain(p)
+            val all = placed(p)
+            var i = 0
+            var run = 0
+            var worst = 0
+            for (dab in all) {
+                if (i < main.size && dab == main[i]) { i++; run = 0 } else { run++; worst = maxOf(worst, run) }
+            }
+            assertTrue(worst <= cc.joycreator.joybrush.core.paint.DabLinker.DABS_PER_SOURCE,
+                "${p.id}: $worst link dabs after one point")
+            assertTrue(all.size > main.size, "${p.id}: still draws links")
+        }
     }
 
     @Test fun linksAreTheSameHoweverThePenSamplesArrive() {

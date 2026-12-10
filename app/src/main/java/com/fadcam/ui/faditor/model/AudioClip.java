@@ -142,6 +142,15 @@ public class AudioClip implements AudioParams {
     private String bakedFromUri;
     @Nullable
     private String bakedFromFile;
+    /**
+     * AUD-1 (B1 clean-up cards): a clean-up switched Off plays the original, and this keeps the
+     * processed file so On brings it straight back. Null when no clean-up is parked.
+     */
+    @Nullable
+    private String parkedBakeFile;
+    /** AUD-1: the name of the clean-up that made the processed copy (shown on its card), or null. */
+    @Nullable
+    private String bakeKind;
 
     // ── Transcripts (speech-to-text) ─────────────────────────────────
 
@@ -343,6 +352,8 @@ public class AudioClip implements AudioParams {
         for (long[] s : other.removedSpans) this.removedSpans.add(new long[]{s[0], s[1]});
         this.bakedFromUri = other.bakedFromUri;
         this.bakedFromFile = other.bakedFromFile;
+        this.parkedBakeFile = other.parkedBakeFile;
+        this.bakeKind = other.bakeKind;
     }
 
     // ── Getters ──────────────────────────────────────────────────────
@@ -877,6 +888,21 @@ public class AudioClip implements AudioParams {
     }
 
     public boolean isBakedSource() { return bakedFromUri != null; }
+
+    /** AUD-1: the processed file of a clean-up switched Off (the clip plays its original), or null. */
+    @Nullable
+    public String getParkedBakeFile() { return parkedBakeFile; }
+
+    public void setParkedBakeFile(@Nullable String path) { this.parkedBakeFile = path; }
+
+    /** AUD-1: which clean-up made the processed copy ("Studio Voice", "Reduce noise"...), or null. */
+    @Nullable
+    public String getBakeKind() { return bakeKind; }
+
+    public void setBakeKind(@Nullable String kind) { this.bakeKind = kind; }
+
+    /** AUD-1: a clean-up card belongs on this clip (playing its processed copy, or switched Off). */
+    public boolean hasCleanUpCard() { return bakedFromUri != null || parkedBakeFile != null; }
 
     // ── AudioParams interface implementation (A7 shared carrier) ───────
 

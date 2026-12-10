@@ -142,6 +142,18 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
 
         // ── Settings rows ────────────────────────────────────────
         // Future rows: just call addSwitchRow(...) (or a new row helper) again.
+        // AUD-1 (F1): A/V Sync is this phone's sound delay, not a clip's, so it lives here now
+        // (it was a tab on every sound clip's drawer). The Move tab links back to it.
+        if (getActivity() instanceof FaditorEditorActivity) {
+            addButtonRow(content, dp,
+                    getString(R.string.aud1_avsync_title),
+                    getString(R.string.aud1_avsync_desc),
+                    () -> {
+                        FaditorEditorActivity a = (FaditorEditorActivity) getActivity();
+                        dismiss();
+                        if (a != null) a.showAvSyncSheet();
+                    });
+        }
         addSwitchRow(content, dp,
                 getString(R.string.faditor_settings_ask_transcribe_title),
                 getString(R.string.faditor_settings_ask_transcribe_desc),

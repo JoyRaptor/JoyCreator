@@ -105,7 +105,7 @@
     <string name="studio_toast_no_project">No project</string>
     <string name="studio_toast_select_an_audio_clip_first">Select an audio clip first</string>
     <string name="studio_toast_audio_has_no_duration">Audio has no duration</string>
-    <string name="studio_toast_audio_fixed_revert_in_clean_tab">Audio fixed — Revert in Clean tab</string>
+    <string name="studio_toast_audio_fixed_revert_in_clean_tab">Audio fixed. To undo it, press the × on its card in the clip\'s Effects</string>
     <string name="studio_toast_waveform_not_ready_try_again_after">Waveform not ready — try again after it loads</string>
     <string name="studio_toast_no_beats_found_try_different_sensitivity">No beats found (try different sensitivity)</string>
     <string name="studio_toast_beats_cleared">Beats cleared</string>

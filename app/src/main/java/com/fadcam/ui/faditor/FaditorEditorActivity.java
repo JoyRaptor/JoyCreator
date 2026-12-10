@@ -35729,7 +35729,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
         lastAudioDrawerId = ac.getId();
         audioDrawerClip = ac;
         lastClipAudioDrawerId = null;
-        com.fadcam.ui.faditor.tools.AudioDrawerTabs.Host host = new com.fadcam.ui.faditor.tools.AudioDrawerTabs.Host() {
+        // AUD-1: the Effects tab needs a little more than the drawer's usual host (card refresh,
+        // Studio Voice, Hear dry, the clean-up cache), so the one host serves every tab.
+        com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host host = new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
+            private com.fadcam.ui.faditor.audio.BakedAudioCache cache;
+            @Override public void refreshCards() { refreshAudioClipCards(ac); }
+            @Override public void runStudioVoice() { applyStudioVoice(ac); }
+            @Override public void hearDry(boolean dry) { soundHearDry(ac, dry); }
+            @NonNull @Override public java.io.File projectDir() { return projectStorage.projectDir(project.getId()); }
+            @NonNull @Override public com.fadcam.ui.faditor.audio.BakedAudioCache cache() {
+                if (cache == null) cache = new com.fadcam.ui.faditor.audio.BakedAudioCache(FaditorEditorActivity.this);
+                return cache;
+            }
             @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
             @Override public void seekTo(long ms) { if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms); }
             @Override public void onChanged() { if (editorTimeline != null) editorTimeline.invalidate(); applyAudioLivePlayerGain(ac); scheduleAutoSave(); }
@@ -35743,23 +35754,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void onAudioReactiveLinkRequested() { showAudioReactiveLinkSheet(ac); }
         };
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs = new java.util.ArrayList<>();
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab("Audio", getString(R.string.drawer_tab_level), R.drawable.ic_volume_up_24, ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, ac, host)));
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab("A/V Sync", 0, ctx -> createAvSyncView(ctx)));
-        // C6: the FX tab — compressor gain-reduction bar. Tuning blind is guesswork.
-        // Carries the per-clip voice-chain switch (the clip IS the real AudioClip here).
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxTab(ctx, host, ac)));
-        // CLEAN: Reduce noise, Normalize loudness, and Revert to original (which also undoes
-        // Fix audio: its message says "Revert in Clean tab"). Built in C2.U and never added to
-        // the drawer until 11-13 (STU-B2), so that message pointed at nothing.
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_clean), 0,
-                ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.cleanTab(ctx, ac, host,
-                        projectStorage.projectDir(project.getId()),
-                        new com.fadcam.ui.faditor.audio.BakedAudioCache(this), () -> applyStudioVoice(ac))));
+        // AUD-1 (owner's picks A1, B1, F1, 12-10): three tabs, Sound · Effects · Move. The old
+        // A/V Sync tab (a setting of this PHONE, not the clip) moved to Studio settings, with a
+        // link on Move; the old Clean tab's clean-ups are now cards at the top of Effects.
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.aud1_tab_sound), getString(R.string.aud1_tab_sound), R.drawable.ic_volume_up_24, ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, ac, host)));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.build(ctx, ac, host)));
         com.fadcam.ui.faditor.tools.ObjectDrawer.Tab audioMoveTab = moveInTimeTab(ac.getId(),
                 ac::getOffsetMs, ac::getTrimmedDurationMs, ac::setOffsetMs,
                 getString(R.string.studio_label_move_sound_in_time),
                 () -> { settleTimeline(); prepareAudioPlayer(); }, ac.isLocked());
-        if (audioMoveTab != null) tabs.add(audioMoveTab);
+        if (audioMoveTab != null) {
+            tabs.add(audioMoveTab.withFooter(this::soundLateLink));
+        } else {
+            // A locked clip has no Move controls, but the phone's sound delay is still one tap away.
+            tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_move_in_time), 0, this::soundLateLink));
+        }
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles = new java.util.ArrayList<>();
         // JoyRaptor 2026-08-23: the ⇤/⇥ range CHIPS moved out of the bottom peek sheet and up here,
         // "on the left side of the mute button ... start here, end here, break, mute, shield".
@@ -35814,6 +35823,76 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * Test / Reset as record 06 chips beside a round flash light.
      */
     @NonNull
+    /** AUD-1 (F1): the Move tab's small "Sound late on this phone?" link to the A/V Sync setting. */
+    @NonNull
+    private android.view.View soundLateLink(@NonNull android.content.Context ctx) {
+        float d = ctx.getResources().getDisplayMetrics().density;
+        android.widget.TextView link = new android.widget.TextView(ctx);
+        link.setText(R.string.aud1_sound_late_link);
+        link.setTextColor(Studio.ARMED);
+        link.setTextSize(12);
+        link.setMinHeight(Math.round(44 * d));
+        link.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        link.setPadding(Math.round(14 * d), 0, Math.round(14 * d), 0);
+        link.setTooltipText(getString(R.string.aud1_sound_late_hover));
+        link.setContentDescription(getString(R.string.aud1_sound_late_hover));
+        link.setOnClickListener(v -> showAvSyncSheet());
+        return link;
+    }
+
+    /** AUD-1 (F1): A/V Sync on its own sheet, opened from Studio settings and the Move tab's link. */
+    public void showAvSyncSheet() {
+        StudioDialog.builder(this)
+                .setTitle(R.string.aud1_avsync_title)
+                .setView(createAvSyncView(this))
+                .setPositiveButton(R.string.studio_ui_done, null)
+                .show();
+    }
+
+    /** AUD-1: push a sound clip's card stack to its live player (rebuild every lane player if it is not ready). */
+    private void refreshAudioClipCards(@NonNull AudioClip ac) {
+        if (project == null) return;
+        int idx = project.getTimeline().getAudioClips().indexOf(ac);
+        com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer p = readyAudioPlayer(idx);
+        if (p != null) p.refresh(); else prepareAudioPlayer();
+    }
+
+    /** AUD-1 (G1): what Hear dry turned off, per clip, to put back on release. Never saved. */
+    private final java.util.Map<String, Object[]> soundDryRestore = new java.util.HashMap<>();
+
+    /**
+     * AUD-1 (G1): while Hear dry is held, this clip plays with every card off: the live cards, the
+     * voice clean-up and a clean-up's processed copy. Letting go puts them back exactly; nothing is
+     * recorded for undo and nothing new is saved.
+     */
+    private void soundHearDry(@NonNull AudioClip ac, boolean dry) {
+        String id = ac.getId();
+        if (dry) {
+            if (soundDryRestore.containsKey(id)) return;
+            com.fadcam.ui.faditor.audio.fx.AudioFxStack fx = ac.getAudioFx();
+            soundDryRestore.put(id, new Object[]{fx == null ? null : fx.copy(),
+                    ac.isVoiceFxEnabled(), ac.getSourceUri().toString()});
+            if (fx != null) for (int i = 0; i < fx.size(); i++) fx.setEnabled(i, false);
+            boolean rebuild = false;
+            if (ac.isVoiceFxEnabled()) { ac.setVoiceFxEnabled(false); rebuild = true; }
+            if (ac.isBakedSource() && ac.getBakedFromUri() != null) {
+                ac.setSourceUri(android.net.Uri.parse(ac.getBakedFromUri()));
+                rebuild = true;
+            }
+            if (rebuild) prepareAudioPlayer(); else refreshAudioClipCards(ac);
+        } else {
+            Object[] was = soundDryRestore.remove(id);
+            if (was == null) return;
+            if (was[0] != null) ac.getOrCreateAudioFx().copyFrom((com.fadcam.ui.faditor.audio.fx.AudioFxStack) was[0]);
+            boolean voice = (Boolean) was[1];
+            String source = (String) was[2];
+            boolean rebuild = voice != ac.isVoiceFxEnabled() || !source.equals(ac.getSourceUri().toString());
+            ac.setVoiceFxEnabled(voice);
+            ac.setSourceUri(android.net.Uri.parse(source));
+            if (rebuild) prepareAudioPlayer(); else refreshAudioClipCards(ac);
+        }
+    }
+
     private android.view.View createAvSyncView(@NonNull android.content.Context ctx) {
         float d = ctx.getResources().getDisplayMetrics().density;
         android.widget.LinearLayout root = new android.widget.LinearLayout(ctx);
@@ -50679,18 +50758,27 @@ public class FaditorEditorActivity extends AppCompatActivity {
             prepareAudioPlayer();
             scheduleAutoSave();
         };
+        // AUD-1: the clean-up card is named after what made it, and a parked (Off) one is replaced.
+        String beforeParked = target.getParkedBakeFile();
+        String beforeKind = target.getBakeKind();
         target.setSourceUri(bakedUri);
         target.setBakedFrom(originalUri, bakedPath);
+        target.setParkedBakeFile(null);
+        target.setBakeKind(label);
         undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
                 label,
                 () -> {
                     target.setSourceUri(bakedUri);
                     target.setBakedFrom(originalUri, bakedPath);
+                    target.setParkedBakeFile(null);
+                    target.setBakeKind(label);
                     afterSwap.run();
                 },
                 () -> {
                     target.setSourceUri(android.net.Uri.parse(beforeUri));
                     target.setBakedFrom(beforeBakedUri, beforeBakedFile);
+                    target.setParkedBakeFile(beforeParked);
+                    target.setBakeKind(beforeKind);
                     afterSwap.run();
                 }));
         afterSwap.run();

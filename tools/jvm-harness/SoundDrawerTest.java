@@ -1,0 +1,105 @@
+import com.fadcam.ui.faditor.tools.sound.SoundEffectCatalog;
+import com.fadcam.ui.faditor.tools.sound.SoundEffectCatalog.Entry;
+import com.fadcam.ui.faditor.tools.sound.SoundEffectCatalog.Family;
+import com.fadcam.ui.faditor.tools.sound.SoundEffectCatalog.Kind;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.List;
+
+/**
+ * AUD-1 sound drawer (owner's picks A1 B1 C1 D3 E1 F1 G1): the picker's families and entries, the
+ * empty-state rule, one clean-up at a time, and the sound clip drawer's tabs read from source.
+ */
+public class SoundDrawerTest {
+    static int fails = 0, total = 0;
+    static void check(boolean c, String n) {
+        total++;
+        System.out.println((c ? "PASS  " : "FAIL  ") + n);
+        if (!c) fails++;
+    }
+
+    static String read(String p) throws Exception {
+        return new String(Files.readAllBytes(Paths.get(p)), StandardCharsets.UTF_8);
+    }
+
+    /** The text of one method, from its signature to the next method at the same indent. */
+    static String method(String src, String signature) {
+        int s = src.indexOf(signature);
+        if (s < 0) return "";
+        int e = src.indexOf("\n    private ", s + signature.length());
+        int e2 = src.indexOf("\n    public ", s + signature.length());
+        if (e < 0 || (e2 > 0 && e2 < e)) e = e2;
+        return e < 0 ? src.substring(s) : src.substring(s, e);
+    }
+
+    public static void main(String[] args) throws Exception {
+        // C1: four families, in the owner's order
+        Family[] fam = Family.values();
+        check(fam.length == 4 && fam[0] == Family.CLEAN_UP && fam[1] == Family.TONE
+                && fam[2] == Family.SPACE && fam[3] == Family.CHARACTER, "picker families: Clean up, Tone, Space, Character");
+        List<Entry> clean = SoundEffectCatalog.family(Family.CLEAN_UP);
+        check(clean.size() >= 4 && clean.get(0).key.equals("studio_voice") && clean.get(1).key.equals("reduce_noise")
+                && clean.get(2).key.equals("fix_audio") && clean.get(3).key.equals("normalize"),
+                "Clean up: Studio Voice, Reduce noise, Fix audio, Normalize (as on the options page)");
+        boolean bakes = true;
+        for (int i = 0; i < 4; i++) bakes &= clean.get(i).kind == Kind.BAKE;
+        check(bakes, "the four clean-ups are bake cards (B1)");
+        List<Entry> space = SoundEffectCatalog.family(Family.SPACE);
+        check(space.size() == 2 && space.get(0).ref.equals("reverb") && space.get(1).ref.equals("echo")
+                && space.get(0).available() && space.get(1).available(), "Space: Reverb and Echo, both live and available");
+        boolean characterComing = true;
+        for (Entry e : SoundEffectCatalog.family(Family.CHARACTER)) characterComing &= !e.available() && e.kind == Kind.COMING;
+        check(characterComing && SoundEffectCatalog.family(Family.CHARACTER).size() == 4,
+                "Character: Pitch, Telephone, Megaphone, Voice changer all marked coming, never a dead control");
+        check(SoundEffectCatalog.forCardType("echo") != null && SoundEffectCatalog.forCardType("echo").key.equals("echo")
+                && SoundEffectCatalog.forCardType("nope") == null, "a card type finds its picker entry");
+        boolean unique = true;
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Entry e : SoundEffectCatalog.all()) unique &= seen.add(e.key);
+        check(unique, "entry keys are unique");
+
+        // the owner's empty-state rule
+        check(SoundEffectCatalog.showPickerOnly(false, false, 0), "a clip with nothing on it shows the picker straight away");
+        check(!SoundEffectCatalog.showPickerOnly(false, false, 1) && !SoundEffectCatalog.showPickerOnly(true, false, 0)
+                && !SoundEffectCatalog.showPickerOnly(false, true, 0), "anything added turns it into the card stack");
+        check(SoundEffectCatalog.canStartCleanUp(false, false) && !SoundEffectCatalog.canStartCleanUp(true, false)
+                && !SoundEffectCatalog.canStartCleanUp(false, true), "one clean-up at a time, and not while one is being made");
+
+        // the catalogue's chain ids are the clean-up renderer's own
+        String cache = read("app/src/main/java/com/fadcam/ui/faditor/audio/BakedAudioCache.java");
+        check(cache.contains("CHAIN_DENOISE = \"" + SoundEffectCatalog.CHAIN_DENOISE + "\"")
+                        && cache.contains("CHAIN_FIX = \"" + SoundEffectCatalog.CHAIN_FIX + "\"")
+                        && cache.contains("CHAIN_LOUDNORM = \"" + SoundEffectCatalog.CHAIN_LOUDNORM + "\""),
+                "clean-up chain ids match BakedAudioCache");
+        String types = read("app/src/main/java/com/fadcam/ui/faditor/audio/fx/AudioFxTypes.java");
+        check(types.contains("ECHO = \"echo\"") && types.contains("REVERB = \"reverb\""), "live card ids match AudioFxTypes");
+
+        // A1 / F1: the sound clip drawer's tabs, read from source
+        String fea = read("app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java");
+        String drawer = method(fea, "private void showAudioDrawer(@NonNull AudioClip ac)");
+        check(!drawer.isEmpty(), "found showAudioDrawer");
+        check(!drawer.contains("createAvSyncView(ctx)"), "A/V Sync is no longer a tab on the sound clip drawer (F1)");
+        check(!drawer.contains("AudioDrawerTabs.cleanTab("), "no separate Clean tab: clean-ups are cards (B1)");
+        check(drawer.contains("SoundEffectsTab.build(ctx, ac, host)"), "the Effects tab is the card stack");
+        check(drawer.contains("R.string.aud1_tab_sound") && drawer.contains("withFooter(this::soundLateLink)"),
+                "Sound tab, and Move carries the \"Sound late on this phone?\" link");
+        int tabsAdded = drawer.split("tabs\\.add\\(", -1).length - 1;
+        check(tabsAdded == 4, "Sound, Effects, and Move (or the link alone when locked): " + tabsAdded + " adds, 3 shown");
+        String settings = read("app/src/main/java/com/fadcam/ui/faditor/FaditorSettingsBottomSheet.java");
+        check(settings.contains("showAvSyncSheet()"), "Studio settings opens A/V Sync");
+
+        // G1 + B1 safety: Hear dry never records undo; clean-up Off keeps the processed file
+        String dry = method(fea, "private void soundHearDry(");
+        check(!dry.isEmpty() && !dry.contains("recordAction") && !dry.contains("scheduleAutoSave"),
+                "Hear dry records no undo step and asks for no save");
+        String tab = read("app/src/main/java/com/fadcam/ui/faditor/tools/sound/SoundEffectsTab.java");
+        String off = method(tab, "private static void setCleanUpOn(");
+        check(off.contains("setParkedBakeFile(baked)") && !off.contains(".delete()"), "clean-up Off parks the processed file, never deletes it");
+        check(!tab.contains("getIdentifier("), "words are looked up by id, not by name (resource shrinking keeps them)");
+
+        System.out.println("SoundDrawerTest: " + (total - fails) + " passed, " + fails + " failed");
+        if (fails != 0) System.exit(1);
+    }
+}

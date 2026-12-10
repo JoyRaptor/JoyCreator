@@ -2888,6 +2888,9 @@ public class ProjectStorage {
                     acJson.addProperty("bakedFromUri", ac.getBakedFromUri());
                     acJson.addProperty("bakedFromFile", ac.getBakedFromFile());
                 }
+                // AUD-1 clean-up card: a parked (switched Off) processed file and its name; omit-at-null.
+                if (ac.getParkedBakeFile() != null) acJson.addProperty("parkedBakeFile", ac.getParkedBakeFile());
+                if (ac.getBakeKind() != null) acJson.addProperty("bakeKind", ac.getBakeKind());
                 // Serialize transcripts + caption settings
                 if (ac.hasTranscript()) {
                     JsonArray versionsArr = new JsonArray();
@@ -3900,6 +3903,8 @@ public class ProjectStorage {
                                     hasValue(acObj, "bakedFromFile")
                                             ? acObj.get("bakedFromFile").getAsString() : null);
                         }
+                        if (hasValue(acObj, "parkedBakeFile")) ac.setParkedBakeFile(acObj.get("parkedBakeFile").getAsString());
+                        if (hasValue(acObj, "bakeKind")) ac.setBakeKind(acObj.get("bakeKind").getAsString());
                         if (hasValue(acObj, "waveform")) {
                             JsonArray wfArr = acObj.getAsJsonArray("waveform");
                             int[] waveform = new int[wfArr.size()];

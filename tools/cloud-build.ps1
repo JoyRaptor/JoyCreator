@@ -585,6 +585,10 @@ switch ($Cmd) {
         try { Get-EmulatorResults $id } catch { Write-Host "no results to fetch: $($_.Exception.Message)" }
         if (-not $ok) { exit 1 }
     }
+    "emu-fetch" {
+        # The screenshots and logs of an emulator run that was started earlier (or whose wait was cut off).
+        Get-EmulatorResults (Get-RunId)
+    }
     "avatar-emu" {
         $script:Workflow = "avatar-emulator.yml"
         $x = @{ tests = $(if ($Rest.Count -ge 2) { $Rest[1] } else { "all" }); fault = $(if ($Rest.Count -ge 3) { $Rest[2] } else { "none" }) }

@@ -136,10 +136,10 @@
     <string name="library_no_app">На телефоне нет приложения, которое открывает такие файлы.</string>
     <string name="library_restoring">Возвращаю проект из твоей папки…</string>
     <string name="library_restore_failed">Не получилось вернуть проект из твоей папки.</string>
-    <string name="library_sort_cycle_newest">Сначала новые. Нажми, чтобы сначала старые.</string>
-    <string name="library_sort_cycle_name">Сортировка по названию, А–Я. Нажми, чтобы сначала новые.</string>
-    <string name="library_sort_cycle_oldest">Сначала старые. Нажми, чтобы сначала большие.</string>
-    <string name="library_sort_cycle_largest">Сначала большие. Нажми, чтобы сортировать по названию, А–Я.</string>
+    <string name="library_sort_cycle_newest">Сначала новые. Нажми, чтобы сортировать по названию, А–Я.</string>
+    <string name="library_sort_cycle_name">Сортировка по названию, А–Я. Нажми, чтобы сначала большие.</string>
+    <string name="library_sort_cycle_size">Сначала большие, чтобы освободить место. Нажми, чтобы сначала старые.</string>
+    <string name="library_sort_cycle_oldest">Сначала старые. Нажми, чтобы сначала новые.</string>
     <string name="library_view_cycle_grid">Вид: сетка. Нажми, чтобы выбрать список.</string>
     <string name="library_view_cycle_list">Вид: список. Нажми, чтобы выбрать сетку.</string>
     <string name="library_select_start">Выбрать несколько</string>

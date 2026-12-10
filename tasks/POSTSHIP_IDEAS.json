@@ -31,7 +31,8 @@
   "title": "Live-performance polish",
   "detail": "Smoother, more reliable live performing of characters and effects while recording.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch"
+  "source": "tasks/ROADMAP.md After launch",
+  "status": "underway"
  },
  {
   "id": "P005",
@@ -61,7 +62,7 @@
   "size": 8,
   "source": "tasks/FUTURE_PLANS.md 1.2 S10; tasks/VISLAB_TODO.md G7; tasks/audits/launch_triage_20261114.md STU-G7",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P008",
@@ -89,7 +90,8 @@
   "title": "Bend video and puppets on video",
   "detail": "Bend, mesh-warp and pin puppets on picture-in-picture video, text and the main video track.",
   "size": 13,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S13; tasks/STATE.md section 2 (Bend VIDEO, Mesh bend 🔵); tasks/audits/launch_triage_20261114.md STU-G6, AN-18"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S13; tasks/STATE.md section 2 (Bend VIDEO, Mesh bend 🔵); tasks/audits/launch_triage_20261114.md STU-G6, AN-18",
+  "status": "underway"
  },
  {
   "id": "P011",
@@ -97,7 +99,8 @@
   "title": "Move-in-time scrubber for every object",
   "detail": "Slide sprites, sounds and picture-in-picture clips through time with the same scrubber text already has.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S3; tasks/SPEC_OBJECT_TIME_SCRUBBER.md; tasks/audits/launch_triage_20261114.md STU-F5"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S3; tasks/SPEC_OBJECT_TIME_SCRUBBER.md; tasks/audits/launch_triage_20261114.md STU-F5",
+  "status": "underway"
  },
  {
   "id": "P012",
@@ -155,7 +158,8 @@
   "title": "Save as preset, everywhere",
   "detail": "Every tool can save your settings as a preset you can reuse.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S22; tasks/audits/launch_triage_20261114.md STU-G8"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S22; tasks/audits/launch_triage_20261114.md STU-G8",
+  "status": "underway"
  },
  {
   "id": "P018",
@@ -205,7 +209,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 2.3 O-44; tasks/PLAN_LAYERS_UX_ADDENDUM.md",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P023",
@@ -359,7 +363,7 @@
   "size": 8,
   "source": "tasks/VISLAB_TODO.md section F; tasks/FUTURE_PLANS.md 1.6 V1; tasks/STATE.md 5.5 (🔵); tasks/audits/launch_triage_20261114.md VL-09",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P039",
@@ -399,7 +403,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.1 C5; tasks/VISLAB_BRIEF.md",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P043",
@@ -428,7 +432,7 @@
   "size": 5,
   "source": "tasks/jobs/TEXT-1_textlab.md (owner's wish list)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P046",
@@ -725,6 +729,7 @@
  },
  {
   "id": "P078",
+  "status": "done",
   "wing": "Lobby & first run",
   "title": "Search everything",
   "detail": "Swipe down to find any room, setting, project, recording or action, offline.",
@@ -733,6 +738,7 @@
  },
  {
   "id": "P079",
+  "status": "done",
   "wing": "Lobby & first run",
   "title": "Live strip for long jobs",
   "detail": "One strip shows recording, export, AI and transcribing progress, even after you leave the editor.",
@@ -741,11 +747,13 @@
  },
  {
   "id": "P080",
+  "status": "done",
   "wing": "Lobby & first run",
   "title": "Hold a word to fan out choices",
   "detail": "Hold a lobby word or tile and its choices arc out under your thumb.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.4 L3; tasks/NAV_SPEC.md P4; tasks/audits/launch_triage_20261114.md SHELL-21"
+  "source": "tasks/FUTURE_PLANS.md 1.4 L3; tasks/NAV_SPEC.md P4; tasks/audits/launch_triage_20261114.md SHELL-21",
+  "status": "underway"
  },
  {
   "id": "P081",
@@ -753,7 +761,8 @@
   "title": "Example project to download",
   "detail": "The launch video's own project offered as a downloadable example to learn from.",
   "size": 2,
-  "source": "tasks/show/SIZZLE_STORYBOARD.md (after the project format is frozen)"
+  "source": "tasks/show/SIZZLE_STORYBOARD.md (after the project format is frozen)",
+  "status": "underway"
  },
  {
   "id": "P082",
@@ -763,10 +772,11 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.3 F-3; tasks/DESIGN_JOY_CREATOR.md",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P083",
+  "status": "underway",
   "wing": "Library & files",
   "title": "Free up space",
   "detail": "See each project's size and reclaim space from the list.",
@@ -789,7 +799,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.3 F-2",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P086",
@@ -831,7 +841,8 @@
   "title": "Little gadgets: compass, sound meter, level",
   "detail": "Nine 'coming soon' gadgets: finish them or cut them (your call).",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.1 C2 and 2.12 D-2; tasks/NAV_SPEC.md D2"
+  "source": "tasks/FUTURE_PLANS.md 1.1 C2 and 2.12 D-2; tasks/NAV_SPEC.md D2",
+  "status": "underway"
  },
  {
   "id": "P091",
@@ -841,7 +852,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.1 C3; tasks/INBOX.md 09-24",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P092",
@@ -851,7 +862,7 @@
   "size": 5,
   "source": "tasks/ROADMAP.md After launch; tasks/jobs/PACK-1_joypacks.md (after launch)",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P093",
@@ -875,7 +886,8 @@
   "title": "Template gallery",
   "detail": "Ready-made project templates to start from.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch; tasks/STATE.md section 10"
+  "source": "tasks/ROADMAP.md After launch; tasks/STATE.md section 10",
+  "status": "underway"
  },
  {
   "id": "P096",
@@ -975,7 +987,9 @@
   "title": "Automatic tests for Studio",
   "detail": "Studio gets automatic tests that run on every change, like JoyBrush has.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch, Restored 10-28; tasks/audits/launch_triage_20261114.md L21"
+  "source": "tasks/ROADMAP.md After launch, Restored 10-28; tasks/audits/launch_triage_20261114.md L21",
+  "wave": 1,
+  "status": "underway"
  },
  {
   "id": "P108",

@@ -155,23 +155,25 @@ public final class LibraryTests {
         eq(Arrays.asList("Take 10", "Take 1", "take 2", "Ábaco"), names(f.apply(all)));
         f.setSort(LibraryFilter.Sort.NAME);
         eq(Arrays.asList("Ábaco", "Take 1", "take 2", "Take 10"), names(f.apply(all)));
-        // REB-REC 12-09: the classic Records sorts, oldest first and largest first.
+        // REB-REC 12-09: the classic Records sort, oldest first (biggest first is P083's, below).
         f.setSort(LibraryFilter.Sort.OLDEST);
         eq(Arrays.asList("\u00c1baco", "take 2", "Take 1", "Take 10"), names(f.apply(all)));
-        List<LibraryItem> sized = new ArrayList<>();
-        sized.add(new LibraryItem("c:small", LibraryKind.CLIPS, "small", TODAY + 9, 10, false));
-        sized.add(new LibraryItem("p:proj-old", LibraryKind.PROJECTS, "proj-old", TODAY + 1, -1, false));
-        sized.add(new LibraryItem("c:big", LibraryKind.CLIPS, "big", TODAY, 5000, false));
-        sized.add(new LibraryItem("p:proj-new", LibraryKind.PROJECTS, "proj-new", TODAY + 5, -1, false));
-        for (LibraryItem it : sized) it.fileKind = FileKind.OTHER;
-        f.setSort(LibraryFilter.Sort.LARGEST);
-        eq(Arrays.asList("big", "small", "proj-new", "proj-old"), names(f.apply(sized)));
-        eq(LibraryFilter.Sort.OLDEST, LibraryFilter.nextSort(LibraryFilter.Sort.NEWEST));
-        eq(LibraryFilter.Sort.LARGEST, LibraryFilter.nextSort(LibraryFilter.Sort.OLDEST));
-        eq(LibraryFilter.Sort.NAME, LibraryFilter.nextSort(LibraryFilter.Sort.LARGEST));
-        eq(LibraryFilter.Sort.NEWEST, LibraryFilter.nextSort(LibraryFilter.Sort.NAME));
+        eq(LibraryFilter.Sort.OLDEST, LibraryFilter.Sort.SIZE.next());
+        eq(LibraryFilter.Sort.NEWEST, LibraryFilter.Sort.OLDEST.next());
         eq(0, LibraryFilter.naturalCompare("Take 02", "Take 2"));
         check(LibraryFilter.naturalCompare("a", "a1") < 0, "shorter first");
+        // P083 free up space: biggest first, unknown sizes last, and the header cycle visits all three
+        List<LibraryItem> sized = new ArrayList<>();
+        sized.add(new LibraryItem("a", LibraryKind.CLIPS, "Small", TODAY + 1, 10, false));
+        sized.add(new LibraryItem("b", LibraryKind.CLIPS, "Unknown", TODAY + 9, -1, false));
+        sized.add(new LibraryItem("c", LibraryKind.CLIPS, "Huge", TODAY, 5_000_000, false));
+        sized.add(new LibraryItem("d", LibraryKind.CLIPS, "Middle", TODAY + 2, 4_000, false));
+        for (LibraryItem it : sized) it.fileKind = FileKind.OTHER;
+        f.setSort(LibraryFilter.Sort.SIZE);
+        eq(Arrays.asList("Huge", "Middle", "Small", "Unknown"), names(f.apply(sized)));
+        eq(LibraryFilter.Sort.NAME, LibraryFilter.Sort.NEWEST.next());
+        eq(LibraryFilter.Sort.SIZE, LibraryFilter.Sort.NAME.next());
+        // (SIZE -> OLDEST -> NEWEST: checked above with the classic Records sorts)
     }
 
     static void bands() {

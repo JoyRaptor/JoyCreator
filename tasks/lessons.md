@@ -1369,3 +1369,6 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
   the app to open must write them into every `*/Supplies/Looks` it finds, or check which one the app is using.
 - Test-run the script's FIRST phone-facing lookup by hand (a raw read is allowed) before queueing, not only its
   refusal path: the refusal test never reaches the lookup.
+
+## Auto-resolving rebase conflicts (2026-12-09)
+- A retry loop that resolves conflicts with a helper must STOP when the helper refuses, never `git add` the file anyway. Mine did and pushed conflict markers in `run-studio-all.sh` to joy-creator (repaired 6b67fd194 minutes later). Check `grep -c '<<<<<<<'` on every resolved file before `git add`, and again on the pushed tree.

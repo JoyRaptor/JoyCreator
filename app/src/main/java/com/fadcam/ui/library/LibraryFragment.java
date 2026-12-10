@@ -563,29 +563,18 @@ public class LibraryFragment extends BaseFragment {
 
     /** Sort and view are always one tap away in the header, each a cycle that shows what it is now. */
     private void paintHeaderCycles() {
-        switch (filter.sort()) {
-            case OLDEST:
-                sortBtn.setText("history");
-                SheetKit.label(sortBtn, getString(R.string.library_sort_cycle_oldest));
-                break;
-            case LARGEST:
-                sortBtn.setText("data_usage");
-                SheetKit.label(sortBtn, getString(R.string.library_sort_cycle_largest));
-                break;
-            case NAME:
-                sortBtn.setText("sort_by_alpha");
-                SheetKit.label(sortBtn, getString(R.string.library_sort_cycle_name));
-                break;
-            default:
-                sortBtn.setText("schedule");
-                SheetKit.label(sortBtn, getString(R.string.library_sort_cycle_newest));
-        }
+        LibraryFilter.Sort s = filter.sort();
+        sortBtn.setText(s == LibraryFilter.Sort.NEWEST ? "schedule" : s == LibraryFilter.Sort.NAME ? "sort_by_alpha"
+                : s == LibraryFilter.Sort.OLDEST ? "history" : "data_usage");
+        SheetKit.label(sortBtn, getString(s == LibraryFilter.Sort.NEWEST ? R.string.library_sort_cycle_newest
+                : s == LibraryFilter.Sort.NAME ? R.string.library_sort_cycle_name
+                : s == LibraryFilter.Sort.OLDEST ? R.string.library_sort_cycle_oldest : R.string.library_sort_cycle_size));
         viewBtn.setText(dense ? "view_list" : "grid_view");
         SheetKit.label(viewBtn, getString(dense ? R.string.library_view_cycle_list : R.string.library_view_cycle_grid));
     }
 
     private void cycleSort() {
-        LibraryFilter.Sort next = LibraryFilter.nextSort(filter.sort());
+        LibraryFilter.Sort next = filter.sort().next();
         filter.setSort(next);
         LibraryPrefs.setSort(requireContext(), next);
         paintHeaderCycles();

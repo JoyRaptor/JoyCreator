@@ -132,10 +132,10 @@
     <string name="library_no_app">Keine App auf diesem Handy öffnet diese Art von Datei.</string>
     <string name="library_restoring">Das Projekt wird aus deinem Ordner zurückgeholt …</string>
     <string name="library_restore_failed">Das Projekt ließ sich nicht aus deinem Ordner zurückholen.</string>
-    <string name="library_sort_cycle_newest">Neueste zuerst sortiert. Tippe für älteste zuerst.</string>
-    <string name="library_sort_cycle_name">Nach Name sortiert, A bis Z. Tippe für neueste zuerst.</string>
-    <string name="library_sort_cycle_oldest">Älteste zuerst sortiert. Tippe für größte zuerst.</string>
-    <string name="library_sort_cycle_largest">Größte zuerst sortiert. Tippe für Name, A bis Z.</string>
+    <string name="library_sort_cycle_newest">Neueste zuerst sortiert. Tippe für Name, A bis Z.</string>
+    <string name="library_sort_cycle_name">Nach Name sortiert, A bis Z. Tippe für größte zuerst.</string>
+    <string name="library_sort_cycle_size">Größte zuerst, um Platz zu schaffen. Tippe für älteste zuerst.</string>
+    <string name="library_sort_cycle_oldest">Älteste zuerst sortiert. Tippe für neueste zuerst.</string>
     <string name="library_view_cycle_grid">Rasteransicht. Tippe für Liste.</string>
     <string name="library_view_cycle_list">Listenansicht. Tippe für Raster.</string>
     <string name="library_select_start">Mehrere auswählen</string>

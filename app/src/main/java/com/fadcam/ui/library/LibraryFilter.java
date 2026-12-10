@@ -34,8 +34,16 @@ public final class LibraryFilter {
         }
     }
 
-    /** REB-REC (12-09): OLDEST and LARGEST bring back the classic Records sorts; names are saved, so only append. */
-    public enum Sort { NEWEST, NAME, OLDEST, LARGEST }
+    /** SIZE (P083 "free up space", 12-09): biggest first, so what to clear out is at the top of the list. */
+    public enum Sort {
+        // OLDEST (REB-REC 12-09, the classic Records sort). Names are saved in settings: only ever append.
+        NEWEST, NAME, SIZE, OLDEST;
+
+        /** The header button cycles newest, name, biggest, oldest, newest. */
+        public Sort next() {
+            return values()[(ordinal() + 1) % values().length];
+        }
+    }
 
     private LibraryKind kind;
     private Shared shared = Shared.ANY;
@@ -158,17 +166,6 @@ public final class LibraryFilter {
 
     // ── ordering ────────────────────────────────────────────────────────────────
 
-    /** The header button's cycle: newest, oldest, largest, name, then newest again. */
-    public static Sort nextSort(Sort s) {
-        if (s == null) return Sort.NEWEST;
-        switch (s) {
-            case NEWEST:  return Sort.OLDEST;
-            case OLDEST:  return Sort.LARGEST;
-            case LARGEST: return Sort.NAME;
-            default:      return Sort.NEWEST;
-        }
-    }
-
     public static Comparator<LibraryItem> comparator(Sort sort) {
         if (sort == Sort.OLDEST) {
             return (a, b) -> {
@@ -176,10 +173,10 @@ public final class LibraryFilter {
                 return c != 0 ? c : naturalCompare(a.name, b.name);
             };
         }
-        if (sort == Sort.LARGEST) {
-            // Unknown sizes (-1: projects, drawings) go after every known one, newest first among themselves.
+        if (sort == Sort.SIZE) {
+            // Biggest first; anything whose size is not known yet (-1) goes last, newest first among equals.
             return (a, b) -> {
-                int c = Long.compare(Math.max(b.size, -1), Math.max(a.size, -1));
+                int c = Long.compare(b.size, a.size);
                 return c != 0 ? c : Long.compare(b.modified, a.modified);
             };
         }

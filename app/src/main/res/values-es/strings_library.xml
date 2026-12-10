@@ -132,10 +132,10 @@
     <string name="library_no_app">Ninguna app de este teléfono abre este tipo de archivo.</string>
     <string name="library_restoring">Recuperando el proyecto de tu carpeta…</string>
     <string name="library_restore_failed">No se pudo recuperar el proyecto de tu carpeta.</string>
-    <string name="library_sort_cycle_newest">Ordenado por los más nuevos. Toca para ver los más antiguos primero.</string>
-    <string name="library_sort_cycle_name">Ordenado por nombre, de la A a la Z. Toca para ver los más nuevos primero.</string>
-    <string name="library_sort_cycle_oldest">Ordenado por los más antiguos. Toca para ver los más grandes primero.</string>
-    <string name="library_sort_cycle_largest">Ordenado por los más grandes. Toca para ordenar por nombre, de la A a la Z.</string>
+    <string name="library_sort_cycle_newest">Ordenado por los más nuevos. Toca para ordenar por nombre, de la A a la Z.</string>
+    <string name="library_sort_cycle_name">Ordenado por nombre, de la A a la Z. Toca para ver los más grandes primero.</string>
+    <string name="library_sort_cycle_size">Los más grandes primero, para liberar espacio. Toca para ver los más antiguos primero.</string>
+    <string name="library_sort_cycle_oldest">Ordenado por los más antiguos. Toca para ver los más nuevos primero.</string>
     <string name="library_view_cycle_grid">Vista de cuadrícula. Toca para ver en lista.</string>
     <string name="library_view_cycle_list">Vista de lista. Toca para ver en cuadrícula.</string>
     <string name="library_select_start">Elegir varios</string>

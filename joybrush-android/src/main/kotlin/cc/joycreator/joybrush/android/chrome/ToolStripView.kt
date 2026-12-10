@@ -58,6 +58,8 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         fun selectTapped(anchor: View) {}
         /** JB-2.06b: the paint bucket was tapped (it fills the closed shape you tap next). Shown only via [showFill]. */
         fun fillTapped(anchor: View) {}
+        /** JB-TEXT (W1-P037): the Text button was tapped (type words, pick a TextLab look). Shown only via [showText]. */
+        fun textTapped(anchor: View) {}
         /**
          * The brush button's drag (owner, 12-04) is offered now. False while lines are selected: the button then
          * re-brushes them, and the size button beside it already changes their weight.
@@ -88,6 +90,8 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
     private val select = Item(Kind.TOOL, JbIcon.SELECT).apply { visibility = GONE }
     /** JB-2.06b: the paint bucket (tap fill). Not a [ToolSlot] either: it holds no brush. */
     private val bucket = Item(Kind.TOOL, JbIcon.BUCKET).apply { visibility = GONE }
+    /** JB-TEXT (W1-P037): words in a TextLab look. An action, not a held tool: it opens its pop-up. */
+    private val text = Item(Kind.TOOL, JbIcon.TEXT).apply { visibility = GONE }
     private val size = Item(Kind.SIZE)
     private val swatchItem = Item(Kind.SWATCH)
     val swatch: View get() = swatchItem
@@ -106,11 +110,11 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
      */
     fun inkTargets(): List<View> =
         if (!kit.stripInvisible) emptyList()
-        else (listOf(grip) + tools.values + listOf(select, bucket, size, swatchItem, opacity)).filter { it.isShown && it.width > 0 }
+        else (listOf(grip) + tools.values + listOf(select, bucket, text, size, swatchItem, opacity)).filter { it.isShown && it.width > 0 }
 
     /** Redraws every mark (the backing changed: Invisible marks take their ink, the others go back to the drawer ink). */
     fun invalidateMarks() {
-        for (v in listOf(grip) + tools.values + listOf(select, bucket, size, swatchItem, opacity)) v.invalidate()
+        for (v in listOf(grip) + tools.values + listOf(select, bucket, text, size, swatchItem, opacity)) v.invalidate()
     }
 
     /** A mark's current ink (so the reading keeps its hysteresis), or null for a view that is not one. */
@@ -144,6 +148,9 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         column.addView(bucket, LayoutParams(touch, touch))
         kit.label(bucket, "Paint bucket — tap inside a closed shape to fill it with the colour; one Undo takes it back")
         bucket.setOnClickListener { host.fillTapped(bucket) }
+        column.addView(text, LayoutParams(touch, touch))
+        kit.label(text, context.getString(cc.joycreator.joybrush.android.R.string.jb_text_button))
+        text.setOnClickListener { host.textTapped(text) }
         column.addView(size, LayoutParams(touch, touch))
         column.addView(swatchItem, LayoutParams(touch, touch))
         column.addView(opacity, LayoutParams(touch, touch))
@@ -301,6 +308,11 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         bucket.visibility = if (shown) VISIBLE else GONE
         bucket.chosen = chosen
         bucket.invalidate()
+    }
+
+    /** JB-TEXT: whether the Text button is offered (only when TextLab's looks are to hand). */
+    fun showText(shown: Boolean) {
+        text.visibility = if (shown) VISIBLE else GONE
     }
 
     /**

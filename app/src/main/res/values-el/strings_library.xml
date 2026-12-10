@@ -132,10 +132,10 @@
     <string name="library_no_app">Καμία εφαρμογή σε αυτό το κινητό δεν ανοίγει αυτό το είδος αρχείου.</string>
     <string name="library_restoring">Επαναφορά του έργου από τον φάκελό σου…</string>
     <string name="library_restore_failed">Δεν μπόρεσα να επαναφέρω το έργο από τον φάκελό σου.</string>
-    <string name="library_sort_cycle_newest">Ταξινόμηση με τα νεότερα πρώτα. Πάτα για τα παλαιότερα πρώτα.</string>
-    <string name="library_sort_cycle_name">Ταξινόμηση κατά όνομα, Α έως Ω. Πάτα για τα νεότερα πρώτα.</string>
-    <string name="library_sort_cycle_oldest">Ταξινόμηση με τα παλαιότερα πρώτα. Πάτα για τα μεγαλύτερα πρώτα.</string>
-    <string name="library_sort_cycle_largest">Ταξινόμηση με τα μεγαλύτερα πρώτα. Πάτα για όνομα, Α έως Ω.</string>
+    <string name="library_sort_cycle_newest">Ταξινόμηση με τα νεότερα πρώτα. Πάτα για όνομα, Α έως Ω.</string>
+    <string name="library_sort_cycle_name">Ταξινόμηση κατά όνομα, Α έως Ω. Πάτα για τα μεγαλύτερα πρώτα.</string>
+    <string name="library_sort_cycle_size">Τα μεγαλύτερα πρώτα, για να ελευθερώσεις χώρο. Πάτα για τα παλαιότερα πρώτα.</string>
+    <string name="library_sort_cycle_oldest">Ταξινόμηση με τα παλαιότερα πρώτα. Πάτα για τα νεότερα πρώτα.</string>
     <string name="library_view_cycle_grid">Προβολή πλέγματος. Πάτα για λίστα.</string>
     <string name="library_view_cycle_list">Προβολή λίστας. Πάτα για πλέγμα.</string>
     <string name="library_select_start">Επιλογή πολλών</string>

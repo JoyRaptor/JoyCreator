@@ -132,6 +132,15 @@ public final class FxPanel {
 
         /** True while such an object effect is on: the "changes nothing yet" note stays away. */
         default boolean hasObjectEffect() { return false; }
+
+        /**
+         * W1-P007: the objects a knob here can follow (titles, pictures, sprites), with their
+         * readings by timeline ms. Empty hides the "follows" chip.
+         */
+        @NonNull
+        default java.util.List<KnobFollow.Source> followSources() {
+            return java.util.Collections.emptyList();
+        }
     }
 
     /**
@@ -433,6 +442,10 @@ public final class FxPanel {
             if (subject == FxPreviewTier.Subject.LAYER && param.kind == FxParam.Kind.FLOAT) {
                 card.addView(musicRow(ctx, stack, fx, param, host, rebuild, d));
             }
+            // W1-P007: any FLOAT knob can follow an object's movement or size, baked to keys.
+            if (param.kind == FxParam.Kind.FLOAT && !host.followSources().isEmpty()) {
+                card.addView(followRow(ctx, stack, fx, param, host, rebuild, d));
+            }
         }
 
         // The non-curve gradient shapes get the SAME preview manipulation the Curve does, bound
@@ -551,6 +564,69 @@ public final class FxPanel {
             lp.leftMargin = Math.round(6 * d);
             row.addView(amt, lp);
         }
+        return row;
+    }
+
+    // ── Follows an object (W1-P007) ─────────────────────────────────────────
+
+    /**
+     * "This knob follows that object": a chip listing each object and what of it to follow
+     * (across, up, size, turn). Picking one writes ordinary keys on this knob over the object's
+     * time on screen — its lowest reading at the knob's current value, its highest half the range
+     * away — replacing the knob's keys in one undo step. The keys stay editable like any others.
+     */
+    @NonNull
+    private static View followRow(@NonNull Context ctx, @NonNull FxStack stack, @NonNull FxInstance fx,
+                                  @NonNull FxParam param, @NonNull Host host, @NonNull Runnable rebuild,
+                                  float d) {
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, 0, 0, Math.round(4 * d));
+        row.addView(label(ctx, ctx.getString(com.fadcam.R.string.fx_follow_label), d));
+        TextView pick = chip(ctx, ctx.getString(com.fadcam.R.string.fx_follow_pick), d);
+        ObjectDrawer.Kit.describe(pick, ctx.getString(com.fadcam.R.string.fx_follow_hint, param.label));
+        pick.setOnClickListener(v -> {
+            java.util.List<KnobFollow.Source> sources = host.followSources();
+            android.widget.PopupMenu menu = new android.widget.PopupMenu(ctx, pick);
+            String[] words = {
+                    ctx.getString(com.fadcam.R.string.fx_follow_across),
+                    ctx.getString(com.fadcam.R.string.fx_follow_up),
+                    ctx.getString(com.fadcam.R.string.fx_follow_size),
+                    ctx.getString(com.fadcam.R.string.fx_follow_turn)};
+            for (int s = 0; s < sources.size(); s++) {
+                android.view.SubMenu sub = menu.getMenu().addSubMenu(sources.get(s).label);
+                for (int p = 0; p < words.length; p++) sub.add(0, s * 8 + p, p, words[p]);
+            }
+            menu.setOnMenuItemClickListener(item -> {
+                if (item.hasSubMenu()) return false;
+                KnobFollow.Source src = sources.get(item.getItemId() / 8);
+                int prop = item.getItemId() % 8;
+                String track = fx.track(param, 0);
+                long t0 = Math.max(0, src.startMs);
+                float now = stack.keys != null ? stack.keys.valueAt(track, t0, fx.getScalar(param))
+                        : fx.getScalar(param);
+                KnobFollow.Keys keys = KnobFollow.bake(src.readings[prop], t0, src.endMs, now,
+                        KnobFollow.target(now, param.min, param.max), 0.02f);
+                if (keys == null) {
+                    android.widget.Toast.makeText(ctx, ctx.getString(com.fadcam.R.string.fx_follow_still,
+                            src.label, words[prop]), android.widget.Toast.LENGTH_SHORT).show();
+                    return true;
+                }
+                structural(stack, host, rebuild, ctx.getString(com.fadcam.R.string.fx_follow_undo,
+                        param.label, src.label), () -> {
+                    if (stack.keys == null) stack.keys = new com.fadcam.ui.faditor.keyframe.KeyframeSet();
+                    stack.keys.removeProperty(track);
+                    com.fadcam.ui.faditor.keyframe.KeyframeTrack k = stack.keys.getOrCreate(track);
+                    for (int i = 0; i < keys.size(); i++) {
+                        k.put(keys.ms[i], keys.value[i], com.fadcam.ui.faditor.keyframe.Easing.LINEAR);
+                    }
+                });
+                return true;
+            });
+            menu.show();
+        });
+        row.addView(pick);
         return row;
     }
 

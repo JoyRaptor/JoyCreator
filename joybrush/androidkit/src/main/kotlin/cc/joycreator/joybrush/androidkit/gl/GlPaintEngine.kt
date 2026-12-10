@@ -4696,6 +4696,7 @@ class GlPaintEngine(
             hardness = replay.strokeHardness, minPx = preset.tip.minPx, sampled = replay.dabs.firstOrNull()?.sampled,
             dual = replay.dabs.firstOrNull()?.dual)
         val targets = LinkedHashMap<Long, Int>()
+        val pooledTargets = HashSet<Int>()   // the outputs taken from the RGBA8 pool (the rest came from glGenTextures)
         val physical = physicalContextEpoch
         // Free RGBA8 pool entries are intentionally available as fresh replay outputs.
         val borrowed = (protectedRecordedTextureHandles() - freeLayerTex.toSet()) +
@@ -4756,7 +4757,9 @@ class GlPaintEngine(
             GLES30.glBindVertexArray(tileVao)
             for ((key, source) in strokeTiles) {
                 if (onlyTiles != null && key !in onlyTiles) continue   // DRG-e: not needed by the caller; the scratch tile goes with the stroke
+                val pooled = freeLayerTex.isNotEmpty()
                 val output = newLayerTile()
+                if (pooled) pooledTargets.add(output)
                 check(output != 0) { "Could not allocate a recorded line tile" }
                 targets[key] = output
                 initializeTile(output, null, false)
@@ -4774,8 +4777,11 @@ class GlPaintEngine(
                 check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "Recorded line rendering failed" }
             }
             check(current()) { "Recorded replay lost its physical context" }
-            require(targets.values.all { it != 0 && it !in borrowed && it !in floatNames } &&
-                targets.values.distinct().size == targets.size) { "Recorded replay returned borrowed or aliased source names" }
+            val aliased = targets.values.all { it != 0 && it !in borrowed && it !in floatNames } &&
+                targets.values.distinct().size == targets.size
+            // DRG-e alias (Note 9 12-10): which name broke which condition, and who holds it now, said before the refusal.
+            if (!aliased) cc.joycreator.joybrush.androidkit.diag.TileIncidents.e(recordedAliasReport(targets, borrowed, pooledTargets))
+            require(aliased) { "Recorded replay returned borrowed or aliased source names" }
             val unit = RecordedLineUnit(preset.blend, targets.toMap(), physical)
             recordedWorkingTiles.register(physical, unit.tiles.values, size.toLong() * size * 4)
             succeeded = true
@@ -5689,6 +5695,55 @@ class GlPaintEngine(
         addAll(wcLineRenderer?.heldTextureHandles().orEmpty())
         add(look.tipGrainTex); add(look.paperGrainTex); look.fluidTexture?.let(::add)
         remove(0)
+    }
+
+    /**
+     * DRG-e alias diagnostic: every replay output that broke [prepareRecordedLine]'s ownership check, with the conditions it
+     * broke ([borrowed] was taken before the replay's setup), where it came from (the RGBA8 pool or glGenTextures), and every
+     * owner list that holds it NOW (none = it was let go after [borrowed] was taken). Reads only; never throws.
+     */
+    private fun recordedAliasReport(targets: Map<Long, Int>, borrowed: Set<Int>, pooled: Set<Int>): String = try {
+        val counts = targets.values.groupingBy { it }.eachCount()
+        val bad = targets.entries.filter { (_, t) -> t == 0 || t in borrowed || t in floatNames || (counts[t] ?: 0) > 1 }
+        val lines = bad.take(8).map { (key, t) ->
+            val broke = buildList {
+                if (t == 0) add("zero")
+                if (t in borrowed) add("borrowed at start")
+                if (t in floatNames) add("float")
+                if ((counts[t] ?: 0) > 1) add("twice among outputs")
+            }
+            val owners = buildList {
+                for (layer in layers.values) {
+                    if (t in layer.ownedTextures()) add("layer ${layer.id}")
+                    if (layer.visibleProjection?.values?.contains(t) == true) add("projection ${layer.id}")
+                    layer.mask?.let { m -> if (t in m.ownedTextures() || m.visibleProjection?.values?.contains(t) == true) add("mask ${layer.id}") }
+                }
+                if (t in strokeTiles.values) add("strokeTiles")
+                if (t in stampColors.heldTextureHandles()) add("stampColors")
+                if (t in sampledMasks.heldTextureHandles() || t in dualMasks.heldTextureHandles()) add("tip masks")
+                if (mediaStroke?.any { it.before == t || it.after == t } == true) add("mediaStroke")
+                if (t in undo.heldTextures()) add("undo")
+                if (t in recordedScene?.heldCacheTextures().orEmpty()) add("recordedScene cache")
+                if (t in freeLayerTex) add("freeLayerTex"); if (t in freeStrokeTex) add("freeStrokeTex")
+                if (t in freeSmudgeTex) add("freeSmudgeTex"); if (t in freeFloatTex) add("freeFloatTex")
+                if (t in floatNames) add("floatNames")
+                if (t == clearTex || t == whiteTex || t == thumbTex) add("fixed")
+                if (t == lookTexture || t == surfaceTexture || t == fluidTexture || t in agreedLook.values) add("paper look")
+                if (t == compositor.target || t == compositor.backdrop || t == boardCompositor.target || t == boardCompositor.backdrop) add("compositor")
+                if (t in grains.heldTextureHandles()) add("grains")
+                if (t in boardPreview.heldTextureHandles()) add("boardPreview")
+                if (t in paperBackground.heldTextureHandles()) add("paperBackground")
+                if (t in wcPass?.heldTextureHandles().orEmpty() || t in wcLineRenderer?.heldTextureHandles().orEmpty()) add("watercolour")
+                if (t == look.tipGrainTex || t == look.paperGrainTex || t == look.fluidTexture) add("stroke look")
+                if (t in recordedWorkingTiles.snapshot(physicalContextEpoch)) add("recordedWorkingTiles")
+                if (t in deadTextures) add("deadTextures")
+            }
+            "tile $key -> texture $t (${if (t in pooled) "pool" else "glGen"}): broke ${broke.joinToString()}; held now by " +
+                (owners.joinToString().ifEmpty { "nobody" }) + "; glIsTexture=${GLES30.glIsTexture(t)}"
+        }
+        "Recorded replay aliased ${bad.size} of ${targets.size} outputs (${pooled.size} from the pool): " + lines.joinToString(" | ")
+    } catch (failure: Throwable) {
+        "Recorded replay aliased its outputs; the report failed: ${failure.javaClass.simpleName}: ${failure.message}"
     }
 
     /** Borrowed identities plus detached contents; inspection never transfers or releases names. */

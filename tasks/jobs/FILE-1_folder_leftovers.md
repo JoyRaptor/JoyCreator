@@ -159,3 +159,45 @@ chip, its shelf row, the pack preset sheet and the pack size on screen (the scri
 sits past the end of the kind row's scroll and the swipe did not bring it into view); TextLab/VisLab saving a
 pack preset opened from the Library (the rooms already list pack looks and save the person's own copy, not
 re-checked here); the voiceover line on a project that has voiceovers (host tests only).
+
+## 12-09 FILE-b: the storage roots outside the folder (inventory, no phone)
+Branch `claude/fileb-roots-20261209`. Read from the code at `21fabf84b` (grep of `getFilesDir`, `getExternalFilesDir`,
+`Environment.DIRECTORY_*`, "FadCam" paths and the named SharedPreferences). The 11-24 line "avatars, fonts and voiceovers
+are done" stands (F6 `AvatarFolderCopy`/`FontFolderCopy`; `StudioMirror` copies a project's pictures, extracted audio
+and voiceovers beside its `.joyproject`). Real work lost on uninstall is only the rows marked **work**.
+
+| Root (under the app's own storage) | Holds | Work or cache | Wing | Fix / state |
+|---|---|---|---|---|
+| `files/faditor/projects/<id>/` | Studio project files | work | Studio | already mirrored by `StudioMirror` (4 s after each save) |
+| `files/faditor_audio/`, `files/images/` | voiceovers, extracted audio, solid colours, imported pictures | work | Studio | already copied beside the project by `StudioMirror`; an unattached voiceover (recorded, never put on a project) is only here: owed, small |
+| `files/avatar_library/`, `files/fonts/` | the person's characters, imported fonts | work | Studio / Avatar | already in `Supplies/` (F6) |
+| `files/textlab/` (looks), `Supplies/Looks` | TextLab looks | work | TextLab | already in the folder (`TlLookFiles`); `draft.json` here is only the unsaved room, transient |
+| VisLab looks/parts (`LookFiles`), Joybot recipes (`RecipeStore`) | VisLab looks, recipes | work | VisLab / Joybot | already in the folder, with an app-own fallback and `bringHome` for VisLab |
+| `getExternalFilesDir/TextLab exports` | a finished TextLab export made while the folder was out of reach | **work** | TextLab | **MOVED, root 1** (`StrandedCopy`, copy forward) |
+| `SharedPreferences "caption_styles"` | the caption styles the person saved in Studio (`custom_*`) | **work** | Studio | **MOVED, root 2** (`CaptionStyleFolderCopy`, `Supplies/Looks/<name>.caption.json`) |
+| `getExternalFilesDir/FadCam/**` (Camera, Screen, Faditor exports, Dual, Stream...) | recordings and Studio exports made before a folder was chosen, or while it was unreachable | **work** (large) | Library / Recorder | **not auto-moved:** needs the person's consent (`copyMediaAllowed`; files of GB size). Space and the Library already offer Bring in, default Move. A "bring forward at next start" prompt is owed (owner call) |
+| `getExternalFilesDir/joybrush/` (`current.joybrush`, library, working copies) | JoyBrush drawings | work (the folder holds the finished `.joybrush`; the working copy is app-private on purpose) | JoyBrush | **owed, JoyBrush team's** (engine code): not touched |
+| `files/avatar_room/`, `files/avatar_scene_drops/` | the room's generated stage art and scene drops | scene drops may be work | Avatar | **owed, Avatar room is mid-edit:** not touched; whoever owns it should decide whether a drop is rebuildable |
+| `SharedPreferences "faditor_export"`, `"faditor_ui"`, `"faditor_prefs"`, `"joy_bridge"`, ShortcutsPreferences (`files/shortcut_icons`) | export defaults, UI memory, bridge pairing, shortcut icons | settings | Studio / app | the owner's "presets and settings into the folder" later list; not a safe single move |
+| `files/library_tags.json` (`LibraryTagStore`) | the AI tag index for the Library | cache (costs AI credits to rebuild) | Library | leave; the person's own tags are in `Tags.json` in the folder (W1-P082) |
+| `files/hero/`, `files/joybot/job.json`, `files/joybot-reports/`, `files/exitlogs/`, `faditor_export_errors/`, `slide_frames/`, `Download/` log copies | hero pointers, Joybot job state, reports, diagnostics, slide frames | disposable | various | leave |
+| `files/whisper/`, `files/vosk/`, `files/faditor/{chunks,pretrim,remuxed}`, `files/<DurableCache dirs>`, `files/packs/` | speech models (download), export chunks, caches, pack copies (the folder holds the packs) | cache | Studio | leave (Space already clears the rebuildable ones) |
+| `getCacheDir()/faditor_export` | an export in flight | cache | Studio | leave (a failed copy is moved to the app's exports by `keepOutOfCache`; those then sit under `FadCam/Faditor`, row above) |
+| Trash metadata (`TrashManager`, `files/trash*.json`) | the old FadCam trash list | disposable | Library | leave; the one Trash is the folder's |
+
+**Moved this session (each one commit, copy forward only, the old copy is never deleted):**
+1. **TextLab exports** (`StrandedCopy`, hooked into `SuppliesFolderCopy.sync`): each finished file under `TextLab exports`
+   that the folder does not already hold (by contents, anywhere in it) is added to the folder's exports under its own name.
+   Test `bash tools/jvm-harness/run-stranded.sh`, 13 checks: copies two finished files and skips a `.part` and an empty one,
+   never again on a second run or a fresh open, finds a copy the person moved inside the folder, a different file with a taken
+   name gets a free name, the app's files stay. It does not compile without the class, which is how it "fails before".
+2. **Saved caption styles** (`CaptionStyleFolderCopy`, `CaptionStyleStore.put/delete` and `sync`): each named style gets
+   a readable `Supplies/Looks/<name>.caption.json` holding its own id; a change writes through; a sync never overwrites a
+   file (a hand edit survives); after a reinstall the folder's styles not in the app come back; a delete moves the file to the
+   one Trash so it is not brought back. Test `bash tools/jvm-harness/run-captionstylecopy.sh`, 20 checks.
+   `sync` runs after choosing the folder and when the Library opens (the same hook as characters and fonts).
+
+**Not proven:** anything on a phone or emulator (the effects are in the folder after the Library opens; a TextLab export
+made with the folder away, then the folder back, was not driven), a caption style saved on a phone and seen as a file (slider
+edits write only the per-clip `customdraft_` copy, which is not mirrored, so the folder write happens on Save only), and the Android glue (`syncCaptionStyles`, the store hooks) beyond the
+cloud compile.

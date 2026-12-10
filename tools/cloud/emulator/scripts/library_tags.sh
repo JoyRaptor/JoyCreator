@@ -50,7 +50,15 @@ adb shell ls -la "$F" | head -20
 
 # the Supplies chip: shelves, pack presets "in Film titles", sizes in the list view
 # the kind chips scroll to their end (with the tag row showing they sit at y 1806; choosing a kind clears the tag)
-swipe 1000 1806 80 1806 400; settle 2; swipe 1000 1806 80 1806 400; settle 2
+# The chip is the last in the kinds row: scroll the row until its centre is on screen (two fixed swipes fell short).
+row_y=$(dump; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Projects" 0 | awk '{print $2; exit}')
+[ -n "$row_y" ] || row_y=1806
+for i in 1 2 3 4 5 6 7 8; do
+    xy=$(dump; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Supplies and presets" 0 | head -1)
+    x=${xy%% *}
+    if [ -n "$x" ] && [ "$x" -gt 40 ] && [ "$x" -lt 1040 ]; then echo "Supplies chip on screen at $xy after $i look(s)"; break; fi
+    swipe 1000 "$row_y" 200 "$row_y" 500; settle 2
+done
 tap_text "Supplies and presets" >/dev/null 2>&1; settle 4; shot supplies_shelves
 dump supplies; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40
 tap_text "=Packs" >/dev/null 2>&1; settle 3; shot supplies_packs

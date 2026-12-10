@@ -49,6 +49,8 @@ public final class CharacterGl {
     private View view;
     /** a scene draws many things into one picture: do not clear first */
     public boolean keep;
+    /** every piece drawn at this share of its own strength (1 = as solved): the motion blur's faint earlier poses (W1-P055) */
+    public float fade = 1f;
 
     private int buf() { int[] b = new int[1]; GLES20.glGenBuffers(1, b, 0); return b[0]; }
 
@@ -233,7 +235,7 @@ public final class CharacterGl {
         for (Item it : out.items) {
             Item.Mask mk0 = it.mask;
             if (mk0 != null && !mk0.key.equals(last)) { paintMask(mk0, pics); last = mk0.key; }
-            one(it, it.a, tint != null ? tint.of(it) : null, mk0 != null, pics);
+            one(it, it.a * fade, tint != null ? tint.of(it) : null, mk0 != null, pics);
         }
         GLES20.glDisableVertexAttribArray(P.p);                      // (both are buffer-backed, so harmless as they were; but nothing that draws
         GLES20.glDisableVertexAttribArray(P.t);                      // next, in this context, should inherit them enabled)

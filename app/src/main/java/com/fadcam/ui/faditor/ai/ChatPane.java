@@ -1656,6 +1656,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             if (f.ok && f.step != null) com.fadcam.ui.lobby.JoybotDirector.noteUser(actor, "job-done");   // a bow a while after
             playPendingTrick();
             renderFinishedExtras(f);
+            addBeforeAfterPictures(f.step);
             if (f.held != null) showHeld(f.held, f.asked);
             else if (room == IdeaEngine.Room.LOBBY && lastProjectId != null
                     && com.fadcam.ui.faditor.ai.joybot.Preflight.offersToOpen(f.reply, lastProjectName())) {
@@ -2686,20 +2687,52 @@ public final class ChatPane extends android.content.ContextWrapper {
      */
     private void addBeforeAfterPictures(@NonNull JoybotChatViews.Card card, @NonNull DirectRunner.Result r) {
         if (r.before == null || r.after == null) return;
+        final com.fadcam.ui.faditor.ai.joybot.ProjectFacts before = r.before, after = r.after;
+        new Thread(() -> showBeforeAfter(card, before, after), "joybot-before-after").start();
+    }
+
+    /**
+     * The same "Before | After" strip for a request the connected AI carried out (W1-P072): the step's snapshot is the
+     * project before the whole request, the project on disk now is after it. Read off the UI thread; nothing to show,
+     * nothing added.
+     */
+    private void addBeforeAfterPictures(@Nullable AIChatState.Step step) {
+        if (step == null || step.before == null) return;
+        final JoybotChatViews.Card card = cardForStep.get(step);
+        if (card == null) return;
+        final android.content.Context app = getApplicationContext();
+        final String pid = step.projectId;
+        new Thread(() -> {
+            try {
+                com.fadcam.ui.faditor.project.ProjectStorage st = new com.fadcam.ui.faditor.project.ProjectStorage(app);
+                com.fadcam.ui.faditor.model.FaditorProject p0 = st.fromJson(step.before, pid);
+                com.fadcam.ui.faditor.model.FaditorProject p1 = st.load(pid);
+                if (p0 == null || p1 == null) return;
+                showBeforeAfter(card,
+                        com.fadcam.ui.faditor.ai.joybot.ProjectFactsReader.read(app, p0, false),
+                        com.fadcam.ui.faditor.ai.joybot.ProjectFactsReader.read(app, p1, false));
+            } catch (Exception ignored) {
+                // A snapshot that won't read back just means no pictures on this card.
+            }
+        }, "joybot-before-after").start();
+    }
+
+    /** Worker thread: plan the two frames, read them and put the strip on the card. */
+    private void showBeforeAfter(@NonNull JoybotChatViews.Card card,
+                                 @NonNull com.fadcam.ui.faditor.ai.joybot.ProjectFacts before,
+                                 @NonNull com.fadcam.ui.faditor.ai.joybot.ProjectFacts after) {
         final com.fadcam.ui.faditor.ai.joybot.BeforeAfter.Pair pair =
-                com.fadcam.ui.faditor.ai.joybot.BeforeAfter.plan(r.before, r.after);
+                com.fadcam.ui.faditor.ai.joybot.BeforeAfter.plan(before, after);
         if (pair == null) return;
         final android.content.Context app = getApplicationContext();
-        new Thread(() -> {
-            final android.graphics.Bitmap b = pair.before == null ? null : frameOf(app, pair.before);
-            final android.graphics.Bitmap a = pair.after == null ? null : frameOf(app, pair.after);
-            if (b == null && a == null) return;
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                JoybotChatViews.addBeforeAfter(this, card, b, a);
-                scrollToBottom();
-            });
-        }, "joybot-before-after").start();
+        final android.graphics.Bitmap b = pair.before == null ? null : frameOf(app, pair.before);
+        final android.graphics.Bitmap a = pair.after == null ? null : frameOf(app, pair.after);
+        if (b == null && a == null) return;
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            JoybotChatViews.addBeforeAfter(this, card, b, a);
+            scrollToBottom();
+        });
     }
 
     @Nullable

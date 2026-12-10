@@ -245,3 +245,9 @@ Waits for the Note 9 (unreachable 12-08: no USB device, Wi-Fi times out). Phone 
   `MarkerClockShiftTest` 21/0, cloud Studio 191/0. Landed 8d80c56cf. **Owed after the rush:** Note 9 look on an older
   project with a mark after a transition.
 - **STU-5a, owed after the rush:** Tab S8, the moved text block redraws at once after a drag trim (1f53ecd19).
+
+## 12-09 night: STU-5k LANDED (transitions under an adjustment layer)
+
+- While the GL chain owns the picture (an adjustment layer is on), a wipe, push, radial, mirror... is painted by the editor's own transition painter (`TransitionPreviewOverlayView`, which matches the export) into a layer the chain composites over the picture, before the layers above (`FxPreviewTextureView` uOver). Shader transitions run the export's own shader and parameters inside the chain; colour fades keep their veil; a dissolve still mixes in.
+- Proof: emulator `MotionOrderParityTest.otherTransitionsUnderALayerDrawTheExportsBlend` with a no-layer control: wipe under a layer 1.25% from the export, the same as with no layer (was 14.4%). Studio CI 190/190.
+- Left: shader transitions (DefocusBlur) are far from the export even with no layer, now STU-5l. Owed after the rush: Note 9 look at a wipe under a layer.

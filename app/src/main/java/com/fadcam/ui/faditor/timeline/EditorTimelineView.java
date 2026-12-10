@@ -378,6 +378,10 @@ public class EditorTimelineView extends View {
     // ── KineMaster playhead lane state (JoyRaptor 2026-07-19) ─────────────────
     /** True while the user is actively scrubbing the playhead (chip grows/bolds). */
     private boolean playheadScrubbing = false;
+    /** W1-P013: a scrubbing playhead is caught by a bookmark it passes close to (see PlayheadCatch). */
+    private final PlayheadCatch playheadCatch = new PlayheadCatch();
+    /** Catch reach for a bookmark, before the shared snap-reach setting scales it. */
+    private static final float PLAYHEAD_CATCH_DP = 6f;
     /** Animated (current) playhead+chip-border colour, and its target. */
     @Nullable private android.graphics.LinearGradient playheadGrad;
     private float playheadGradTop = Float.NaN, playheadGradBot = Float.NaN;
@@ -8011,12 +8015,17 @@ if (sd.clip.hasVolumeKeyframes()) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 gestureActive = true;
+                playheadCatch.reset();
                 // SPEC_U §2: the finger always wins over a reveal slide in flight.
                 cancelBandRevealAnim();
                 break;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 gestureActive = false;
+                // W1-P013: the chip shrinks back the moment the finger lifts. This flag used to be
+                // cleared here and set in updatePlayheadFromX; both lines were lost in a rewrite,
+                // so the chip never grew while scrubbing (checklist item 1).
+                if (playheadScrubbing) { playheadScrubbing = false; invalidate(); }
                 // DIAGNOSTIC (2026-07-27, additive only — no control flow depends on this).
                 // The device confirmation of the stranded-latch fix showed the SELF-HEAL firing
                 // once, which means a stranding path OTHER than the post-pinch pan (fixed
@@ -8097,8 +8106,7 @@ if (sd.clip.hasVolumeKeyframes()) {
                     if (rowScrubVelocityTracker != null) rowScrubVelocityTracker.addMovement(e);
                     float distanceX = postPinchLastX - px;
                     postPinchLastX = px;
-                    float centerX = getWidth() / 2f;
-                    updatePlayheadFromX(centerX + scrollOffsetPx + distanceX);
+                    scrubPlayheadBy(distanceX);
                 }
                 invalidate();
                 return true;
@@ -9620,9 +9628,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             // axis-resolution below).
             float distanceX = m6RowPendingLastX - x; // raw prev - raw cur (GestureDetector convention)
             m6RowPendingLastX = x;
-            float centerX = getWidth() / 2f;
-            float newPlayheadX = centerX + scrollOffsetPx + distanceX;
-            updatePlayheadFromX(newPlayheadX);
+            scrubPlayheadBy(distanceX);
             getParent().requestDisallowInterceptTouchEvent(true);
             invalidate();
             return true;
@@ -11113,11 +11119,40 @@ if (sd.clip.hasVolumeKeyframes()) {
      * This prevents the "snapping" behavior users experience when dragging near split points.
      */
     private void updatePlayheadFromX(float x) {
+        updatePlayheadFromX(x, Long.MIN_VALUE);
+    }
+
+    /**
+     * W1-P013: a finger scrub by {@code distanceX} (GestureDetector convention: previous raw x
+     * minus current raw x). Every finger scrub of the centred playhead goes through here so a
+     * bookmark it passes catches it: the playhead parks on the mark exactly (and lights up),
+     * with one haptic tick. The finger's own position is kept apart, so it walks off the mark
+     * the moment it is out of reach. Reach 0 in the snap settings turns the catch off.
+     */
+    private void scrubPlayheadBy(float distanceX) {
+        float centerX = getWidth() / 2f;
+        float fingerX = playheadCatch.fingerX(centerX + scrollOffsetPx) + distanceX;
+        long fingerMs = xToTime(fingerX);
+        float pxPerMs = dpPerSecondPx / 1000f;
+        long reachMs = pxPerMs <= 0f ? 0L
+                : (long) (PLAYHEAD_CATCH_DP * clipSnapReach * density / pxPerMs);
+        long before = playheadCatch.caughtMs();
+        long shown = playheadCatch.step(fingerX, fingerMs, bookmarksMs, reachMs, pxPerMs);
+        if (PlayheadCatch.newlyCaught(before, playheadCatch.caughtMs())) {
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        }
+        if (playheadCatch.caughtMs() == Long.MIN_VALUE) updatePlayheadFromX(fingerX);
+        else updatePlayheadFromX(timeToX(shown), shown);
+    }
+
+    /** @param exactMs when not {@link Long#MIN_VALUE}, the playhead lands on exactly this ms. */
+    private void updatePlayheadFromX(float x, long exactMs) {
         float playheadX = x;
         if (VLOG) FLog.d(TAG, "updatePlayheadFromX: x=" + x);
-        
+        if (gestureActive) playheadScrubbing = true;
+
         long timelineEndMs = getTimelineEndMs();
-        long newPlayheadMs = xToTime(playheadX);
+        long newPlayheadMs = exactMs != Long.MIN_VALUE ? exactMs : xToTime(playheadX);
         newPlayheadMs = Math.max(0, Math.min(newPlayheadMs, timelineEndMs));
         playheadPositionMs = newPlayheadMs;
         
@@ -11557,14 +11592,8 @@ if (sd.clip.hasVolumeKeyframes()) {
                 return false;
             }
             
-            // Horizontal drag on timeline = seek playhead
-            float centerX = getWidth() / 2f;
-            float newPlayheadX = centerX + scrollOffsetPx + distanceX;
-            
-            if (VLOG) FLog.d(TAG, "GestureListener.onScroll: newPlayheadX=" + newPlayheadX);
-            
-            // Find which segment and position this corresponds to
-            updatePlayheadFromX(newPlayheadX);
+            // Horizontal drag on timeline = seek playhead (W1-P013: bookmarks catch it)
+            scrubPlayheadBy(distanceX);
             
             getParent().requestDisallowInterceptTouchEvent(true);
             return true;

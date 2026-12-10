@@ -32,7 +32,27 @@ public final class SpaceErrors {
         if (isOutOfSpace(t)) {
             return "the phone ran out of room, so nothing half-finished was kept. Free some space and share again";
         }
+        // A refused read must not show the system's line ("com.fadcam.beta has no access to content://..."): the
+        // owner's rule is no technical errors on screen (test Fold, Library paste, 12-09).
+        if (isRefusedRead(t)) {
+            return "the app it came from didn't let Joy Creator read it. Save it in that app first, then share it again";
+        }
         String m = t == null ? null : t.getMessage();
         return m == null || m.trim().isEmpty() ? "an unknown problem" : m;
+    }
+
+    /** True when Android refused to hand over the file (a permission it never granted, or one that has lapsed). */
+    public static boolean isRefusedRead(Throwable t) {
+        for (int depth = 0; t != null && depth < 8; depth++, t = t.getCause()) {
+            if (t instanceof SecurityException) return true;
+            String m = t.getMessage();
+            if (m == null) continue;
+            String s = m.toLowerCase(Locale.US);
+            if (s.contains("permission denial") || s.contains("has no access to content:")
+                    || s.contains("does not have permission")) {
+                return true;
+            }
+        }
+        return false;
     }
 }

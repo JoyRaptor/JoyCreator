@@ -140,6 +140,8 @@ final class GlImageOverlayEffect implements GlEffect {
             final MotionBreaks breaks;
             int texture;
             boolean uploadFailed;
+            /** The time its texture was drawn at (a letter animation redraws it every frame, STU-7g). */
+            long drawnMs = Long.MIN_VALUE;
 
             UprightTitle(RigidTitleRaster raster, TextOverlayItem item,
                          int layoutW, int layoutH, int frameW, int frameH, MotionBreaks breaks) {
@@ -367,7 +369,9 @@ final class GlImageOverlayEffect implements GlEffect {
             if (!title.raster.fits() || title.uploadFailed) {
                 throw new VideoFrameProcessingException("Ordered title raster unavailable");
             }
-            if (title.texture == 0 && !uploadTitle(item, title, timeMs, opacity)) {
+            boolean redraw = title.texture == 0
+                    || (RigidTitleRaster.hasLetterAnimation(item) && title.drawnMs != timeMs);
+            if (redraw && !uploadTitle(item, title, timeMs, opacity)) {
                 title.uploadFailed = true;
                 throw new VideoFrameProcessingException("Could not upload ordered title raster");
             }
@@ -387,14 +391,21 @@ final class GlImageOverlayEffect implements GlEffect {
         private boolean uploadTitle(TextOverlayItem item, UprightTitle title, long timeMs, float opacity) {
             Bitmap bitmap = title.raster.draw(item, timeMs, projectDurationMs, opacity);
             if (bitmap == null) return false;
+            boolean fresh = title.texture == 0;
             int texture = 0;
             try {
-                texture = PipGl.newStillTexture();
+                if (fresh) {
+                    texture = PipGl.newStillTexture();
+                } else {
+                    texture = title.texture;   // a letter title's next frame, into the same texture
+                    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture);
+                }
                 android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0);
                 title.texture = texture;
+                title.drawnMs = timeMs;
                 return true;
             } catch (RuntimeException | OutOfMemoryError e) {
-                if (texture != 0) GLES20.glDeleteTextures(1, new int[]{texture}, 0);
+                if (fresh && texture != 0) GLES20.glDeleteTextures(1, new int[]{texture}, 0);
                 FLog.w("GlImageOverlay", "Upright title unavailable; drawing sharp", e);
                 return false;
             } finally {

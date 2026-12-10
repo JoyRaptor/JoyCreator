@@ -161,11 +161,15 @@ public final class LanePlan {
 
     /** The host checks atlas metadata and can fall back if its cell source is missing. */
     public static boolean supportsOrderedSprite(@Nullable SpriteOverlayItem sprite) {
+        // A sprite playing a preset draws in true order too (STU-7g, 12-10): the export resolves its cell
+        // each frame and the preview's cell carries the preset's exact window
+        // (MotionTimelineBreaks.cellWindow). A bent (mesh) sprite with a preset keeps the old route.
+        boolean preset = sprite != null
+                && sprite.getFrameTrack().keys().stream().anyMatch(key -> key.presetId != null);
         return sprite != null && !sprite.isLinked() && !sprite.hasAvatarPerformance()
                 && (!sprite.wantsGl()
-                || AuthoredSpriteMeshExposure.supportsDirectMesh(sprite))
-                && !sprite.hasCornerPin()
-                && sprite.getFrameTrack().keys().stream().noneMatch(key -> key.presetId != null);
+                || (AuthoredSpriteMeshExposure.supportsDirectMesh(sprite) && !preset))
+                && !sprite.hasCornerPin();
     }
 
     private static int surfaceRank(Kind kind) {

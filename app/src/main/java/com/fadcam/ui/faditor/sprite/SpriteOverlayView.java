@@ -390,7 +390,10 @@ public class SpriteOverlayView extends View {
         var sheet = callback.lookupSheet(item.getSheetId());
         var renderer = callback.lookupRenderer(item.getSheetId());
         if (sheet == null || renderer == null || renderer.isSequence()) return null;
-        var window = MotionTimelineBreaks.directCellWindow(sheet, item, playheadMs);
+        // A preset too (STU-7g); a bent sprite keeps the direct window its mesh exposure (and the
+        // export's, AuthoredSpriteMeshExposure.plan) uses.
+        var window = item.hasMesh() ? MotionTimelineBreaks.directCellWindow(sheet, item, playheadMs)
+                : MotionTimelineBreaks.cellWindow(sheet, item, playheadMs);
         if (window == null) return null;
         var key = new MotionCellKey(renderer, sheet.sourceCell(window.cell()), renderer.cellRectBitmap(window.cell()));
         Bitmap bitmap = motionCells.get(key);

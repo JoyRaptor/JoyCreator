@@ -236,8 +236,9 @@ public final class LaneRouteTest {
 
     static Fixture outlinedTitle() {
         Fixture f = base();
-        // An outline, glow or shadow draws in true order since STU-7g (12-09); a per-letter animation still does not.
-        f.timeline.getTextOverlays().get(0).setTextAnimPreset("NEON_FLICKER");
+        // An outline, glow or shadow (12-09) and a per-letter animation (12-10) draw in true order since
+        // STU-7g; a timer still does not.
+        f.timeline.getTextOverlays().get(0).setTimerSpec(new com.fadcam.ui.faditor.model.TimerSpec());
         return f;
     }
 

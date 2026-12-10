@@ -19,6 +19,7 @@ import com.fadcam.ui.faditor.fx.FxRegistry;
 import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.BlendModes;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.model.WaveformOverlayInstance;
 import com.fadcam.ui.faditor.motion.MotionBreaks;
 import com.fadcam.ui.faditor.motion.MotionFrameCadence;
 import com.fadcam.ui.faditor.motion.MotionShutter;
@@ -26,6 +27,7 @@ import com.fadcam.ui.faditor.sprite.SpriteSheet;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.LongPredicate;
 
 /** Media3 host for the ordered compositor. The spine has already been placed by the clip chain. */
@@ -55,9 +57,15 @@ final class LaneCompositeGlEffect implements GlEffect {
         this.exactScope = exactScope;
     }
 
+    /**
+     * @param visualizers the GPU pass drawing one visualizer over the frame beneath it on this piece
+     *                    (ExportManager.laneVisualizer), or null when it has no slot on this clip (the
+     *                    old route does not draw it here either)
+     */
     static Candidate create(Context context, LanePlan plan, long totalDurationMs, long editorOffsetMs,
                             long pieceStartMs, long motionDurationMs, int frameHeight,
-                            List<SpriteSheet> sheets) {
+                            List<SpriteSheet> sheets,
+                            Function<WaveformOverlayInstance, GlEffect> visualizers) {
         var bindings = new ArrayList<Binding>();
         ExactScope exactScope = null;
         boolean replayablePrefix = true;
@@ -81,7 +89,7 @@ final class LaneCompositeGlEffect implements GlEffect {
                 }
                 case TEXT -> {
                     var title = entry.item.getTextOverlay();
-                    if (title == null || !RigidTitleRaster.supportsPlain(title)
+                    if (title == null || !RigidTitleRaster.supportsOrdered(title)
                             || !RigidTitleRaster.measure(title, title.getStartMs(), totalDurationMs,
                                     frameHeight).fits()) {
                         return new Candidate(null, "title " + entry.id);
@@ -121,6 +129,17 @@ final class LaneCompositeGlEffect implements GlEffect {
                     long end = start + Math.max(0L, pip.getTrimmedDurationMs());
                     var effect = new BlendModeGlEffect(context, pip, null, editorOffsetMs,
                             pieceStartMs, motionDurationMs);
+                    bindings.add(new Binding(entry.kind.name() + ":" + entry.id, c -> effect.toGlShaderProgram(c, false),
+                            editorMs -> editorMs >= start && editorMs <= end));
+                }
+                case VISUALIZER -> {
+                    // STU-7g: a visualizer in its lane, drawn by its blend pass over the prefix.
+                    replayablePrefix = false;
+                    var wf = entry.item.getWaveform();
+                    if (wf == null) return new Candidate(null, "visualizer " + entry.id);
+                    GlEffect effect = visualizers.apply(wf);
+                    if (effect == null) continue;
+                    long start = wf.getStartMs(), end = wf.getEndMs();
                     bindings.add(new Binding(entry.kind.name() + ":" + entry.id, c -> effect.toGlShaderProgram(c, false),
                             editorMs -> editorMs >= start && editorMs <= end));
                 }

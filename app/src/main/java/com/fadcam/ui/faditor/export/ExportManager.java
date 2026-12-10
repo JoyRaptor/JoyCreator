@@ -6259,6 +6259,33 @@ public class ExportManager {
     }
 
     /**
+     * STU-7g: one visualizer of the true-order lane composite, drawn by the same pass a blended one
+     * gets ({@link VisualizerBlendGlEffect} over a {@link CompositeExportOverlay} holding just it; a
+     * Normal blend is a plain over), from this clip's slots. Null when it has no slot on this clip,
+     * where the old route does not draw it either.
+     */
+    @Nullable
+    private androidx.media3.effect.GlEffect laneVisualizer(
+            @NonNull WaveformOverlayInstance wf,
+            @NonNull List<CompositeExportOverlay.WaveformSlot> plainSlots,
+            @NonNull List<CompositeExportOverlay.WaveformSlot> blendSlots,
+            @NonNull Clip clip, @NonNull FaditorProject project, long timelineCursorMs,
+            int overlayW, int overlayH, long overlayOffsetMs, long pieceClipStartMs) {
+        CompositeExportOverlay.WaveformSlot slot = null;
+        for (var s : plainSlots) if (s.instance == wf) slot = s;
+        for (var s : blendSlots) if (s.instance == wf) slot = s;
+        if (slot == null) return null;
+        CompositeExportOverlay one = new CompositeExportOverlay(
+                context, timelineCursorMs, clip, overlayW, overlayH,
+                Collections.emptyList(), Collections.singletonList(slot),
+                Collections.emptyList(), Collections.emptyList(),
+                project.getSpriteSheets(), project.getAvatarRigs(),
+                project.getTimeline().getTotalDurationMs(), overlayOffsetMs, pieceClipStartMs, false);
+        one.setCaptionsViaGl(true);   // captions ride their own pass after the lanes
+        return new VisualizerBlendGlEffect(one, wf.getOverlayBlendMode());
+    }
+
+    /**
      * One GPU pass per visualizer that chose a BLEND MODE, so it mixes with the frame beneath it
      * for real. The final overlay pass is a {@code BitmapOverlay}: it can only alpha-over the
      * frame, which is Normal and nothing else.
@@ -7741,9 +7768,12 @@ public class ExportManager {
                         !projectLaneOrder || project.isTrueLayerOrder(), project.getSpriteSheets());
                 if (unavailable == null) {
                     long offset = editorTimeOffsetForChunk(timeline, clip, timelineCursorMs);
+                    final int laneW = overlayW, laneH = overlayH;   // the visualizer passes' frame (STU-7g)
                     var candidate = LaneCompositeGlEffect.create(context, lanePlan,
                             timeline.getTotalDurationMs(), offset, timelineCursorMs, shutterPieceDurationMs,
-                            overlayH, project.getSpriteSheets());
+                            overlayH, project.getSpriteSheets(),
+                            wf -> laneVisualizer(wf, clipWaveformSlots, clipBlendSlots, clip, project,
+                                    timelineCursorMs, laneW, laneH, offset, pieceClipStartMs));
                     if (candidate.effect() != null) {
                         videoEffects.add(candidate.effect());
                         if (hasAnyVisibleCaptionBinding(clip) || audioCaptionOverlaps) {

@@ -124,4 +124,29 @@ public final class MotionTimelineBreaks {
         return new CellWindow(cell, start * 1000L,
                 end == Long.MAX_VALUE ? end : end * 1000L);
     }
+    /** How far {@link #cellWindow} looks either side for a preset cell's edges, ms. */
+    private static final long PRESET_WINDOW_REACH_MS = 5_000L;
+
+    /**
+     * STU-7g: the holding interval of the cell shown at {@code timeMs}, for a sprite playing a preset
+     * too (a direct-cell sprite gets {@link #directCellWindow}). A preset swaps cells at its fps, so the
+     * edges are found by the playback resolver itself, ms by ms, as {@link #addSprite} does, up to
+     * {@link #PRESET_WINDOW_REACH_MS} either side (a held "once" frame then reports an edge there).
+     */
+    @Nullable
+    public static CellWindow cellWindow(SpriteSheet sheet, SpriteOverlayItem item, long timeMs) {
+        boolean preset = false;
+        for (var key : item.getFrameTrack().keys()) preset |= key.presetId != null;
+        if (!preset) return directCellWindow(sheet, item, timeMs);
+        int cell = supportedCell(sheet, item, timeMs);
+        if (cell == SpriteFrameResolver.NO_CELL) return null;
+        long itemStart = item.getStartMs(), itemEnd = item.getEndMs();
+        long start = timeMs;
+        while (start - 1 >= itemStart && timeMs - (start - 1) <= PRESET_WINDOW_REACH_MS
+                && SpriteFrameResolver.resolveCellAt(sheet, item, start - 1) == cell) start--;
+        long end = timeMs + 1;
+        while (end < itemEnd && end - timeMs <= PRESET_WINDOW_REACH_MS
+                && SpriteFrameResolver.resolveCellAt(sheet, item, end) == cell) end++;
+        return new CellWindow(cell, start * 1000L, end * 1000L);
+    }
 }

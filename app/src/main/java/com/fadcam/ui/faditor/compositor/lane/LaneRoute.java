@@ -85,7 +85,9 @@ public final class LaneRoute {
         if (piece.transition() || piece.cut() || otherLoop || clip.hasRemovedSpans()) {
             return TIME_MAPPED;
         }
-        if (timeline.hasWaveformOverlays()) return "waveforms";
+        // Visualizers draw in true order too (STU-7g, 12-10): each is one lane entry, bound by the export
+        // (VisualizerBlendGlEffect over the lane prefix) and drawn by the preview as one rung
+        // (visualizerPipFor); MotionOrderParity7gTest's visualizer case proves both.
         // A picture lane (TrackKind.IMAGE) holds overlay clips the ordered PiP route was never
         // proven on; the preview has always refused it.
         if (!LayerPreviewController.visibleImageItems(timeline).isEmpty()) return "picture lane";
@@ -115,7 +117,8 @@ public final class LaneRoute {
                 return LanePlan.supportsOrderedPicture(entry.item.getTextOverlay()) ? null : "picture " + entry.id;
             case TEXT: {
                 var title = entry.item.getTextOverlay();
-                return title != null && RigidTitleRaster.supportsPlain(title) ? null : "title " + entry.id;
+                // A per-letter animation too (STU-7g): both hosts redraw its raster at each frame's time.
+                return title != null && RigidTitleRaster.supportsOrdered(title) ? null : "title " + entry.id;
             }
             case SPRITE: {
                 var sprite = entry.item.getSprite();
@@ -132,6 +135,8 @@ public final class LaneRoute {
             }
             case PIP:
                 return plainPip(entry.item.getClip()) ? null : "PiP " + entry.id;
+            case VISUALIZER:
+                return null;
             case ADJUSTMENT: {
                 var adjustment = entry.item.getAdjustment();
                 return adjustment != null && !adjustment.getFx().hearsMusic() ? null : "adjustment " + entry.id;

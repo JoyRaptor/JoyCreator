@@ -597,7 +597,9 @@ public final class FxLivePreviewController {
         }
         // The picture-lane refusal is LaneRoute's own (pieceFallback), so the reason is reported.
         LanePlan orderedLanes = orderedPreviewPlan(timeline, playheadMs);
-        if (!anyBlendedViz) host.onGlOwnedVisualizers(java.util.Collections.emptySet());
+        // The ordered rungs own their visualizers themselves (STU-7g); clearing them here first would
+        // drop the view's frames every tick.
+        if (!anyBlendedViz && orderedLanes == null) host.onGlOwnedVisualizers(java.util.Collections.emptySet());
         if (!anyRenders && g == null && !objectFx && !stacked && glImages.isEmpty() && !anyBlendedViz
                 && maskedImages.isEmpty() && belowBlendImages.isEmpty() && !anyBelowTextSprite && !anyCrop
                 && !anySpineTransform
@@ -1273,8 +1275,20 @@ public final class FxLivePreviewController {
         var rungs = new ArrayList<FxPreviewTextureView.Rung>();
         var ownedImages = new java.util.HashSet<String>();
         var ownedSprites = new java.util.HashSet<String>();
+        var ownedVisualizers = new java.util.HashSet<String>();
         var clock = host.motionBlurEnabled() ? motionClock.anchor() : null;
         for (LanePlan.Entry entry : plan.entries()) {
+            if (entry.kind == LanePlan.Kind.VISUALIZER) {
+                // STU-7g: a visualizer in its lane, its view's latest frame as one rung (the R11 route),
+                // owned even before its first frame (absent until ready, never painted twice).
+                var wf = entry.item.getWaveform();
+                if (wf == null) return null;
+                if (playheadMs < wf.getStartMs() || playheadMs > wf.getEndMs()) continue;
+                ownedVisualizers.add(wf.getId());
+                var p = host.visualizerPipFor(wf, size[0], size[1], playheadMs);
+                if (p != null) rungs.add(FxPreviewTextureView.Rung.pip(p));
+                continue;
+            }
             if (entry.kind == LanePlan.Kind.ADJUSTMENT) {
                 Integer index = layerIndex.get(entry.item.getAdjustment());
                 if (index != null) rungs.add(FxPreviewTextureView.Rung.layer(index));
@@ -1306,7 +1320,7 @@ public final class FxLivePreviewController {
             // Leave the entire frame on its usual route if any source is still decoding or editing.
             if (host.isManipulatingOverlay(item)) return null;
             if (entry.kind == LanePlan.Kind.TEXT) {
-                if (!RigidTitleRaster.supportsPlain(item)
+                if (!RigidTitleRaster.supportsOrdered(item)
                         || !addTitleMotion(rungs, item, size, playheadMs, projectDurationMs, clock)) return null;
                 ownedImages.add(entry.id);
                 continue;
@@ -1321,7 +1335,7 @@ public final class FxLivePreviewController {
         }
         host.onGlOwnedImages(ownedImages);
         publishPlannedGlSprites(ownedSprites);
-        host.onGlOwnedVisualizers(java.util.Collections.emptySet());
+        host.onGlOwnedVisualizers(ownedVisualizers);
         return new FxPreviewTextureView.CompositePlan(layers, rungs, spineLayerIndex);
     }
 
@@ -1643,7 +1657,9 @@ public final class FxLivePreviewController {
         if (width <= 0 || height <= 0 || opacity <= 0.001f) return false;
         String text = TextBoxRenderer.textAt(item, playheadMs, durationMs);
         String key = OverlayTextureCache.keyForTextAt(item, text, width, height, playheadMs)
-                + "|" + item.getWrapEm() + "|" + item.isFitWidth() + "|" + opacity;
+                + "|" + item.getWrapEm() + "|" + item.isFitWidth() + "|" + opacity
+                // a letter animation draws a new tile every moment (STU-7g)
+                + (RigidTitleRaster.hasLetterAnimation(item) ? "|t" + playheadMs : "");
         Bitmap raster = titleMotionTiles.get(key);
         if (raster == null) {
             raster = RigidTitleRaster.measure(item, playheadMs, durationMs, height)
@@ -1657,7 +1673,8 @@ public final class FxLivePreviewController {
                 raster.getWidth() / (2f * width), raster.getHeight() / (2f * height),
                 -position[3], 1f, null, playheadMs, null, 0f, width, height,
                 "title-motion#" + item.getId(), raster, 1f).premultipliedPicture();
-        if (clock == null || !item.blurInPreview()) {
+        // A letter-animated title stays sharp: the export's blur needs one upright raster (supports).
+        if (clock == null || !item.blurInPreview() || RigidTitleRaster.hasLetterAnimation(item)) {
             rungs.add(FxPreviewTextureView.Rung.pip(p));
             return true;
         }

@@ -13,17 +13,37 @@ import com.fadcam.ui.faditor.transcript.CaptionAnimator;
 /** An upright, padded title tile. Placement and the shutter are applied after rasterization. */
 public record RigidTitleRaster(String text, float fontPx, int width, int height, float left, float top) {
     private static final int MAX_EDGE = 2048;
+    /**
+     * How far a letter preset moves a letter from its place, in font sizes: UNSCRAMBLE's scatter
+     * radius (CaptionAnimator.SCATTER_RADIUS, 1.6), the farthest of them (RISE 0.9, GHOST 0.35 plus
+     * its 1.18 scale, BEAM's double height, NEON_FLICKER's glow 0.45 all stay inside it).
+     */
+    private static final float LETTER_REACH_EM = 1.6f;
 
     public static boolean supports(TextOverlayItem item) {
         return item.isAnimated() && supportsPlain(item);
     }
 
+    /** One upright raster for the whole title: no letter animation (the motion blur needs that). */
     public static boolean supportsPlain(TextOverlayItem item) {
+        return !hasLetterAnimation(item) && supportsOrdered(item);
+    }
+
+    /** A per-letter (or word, line) animation preset: its raster changes every frame. */
+    public static boolean hasLetterAnimation(TextOverlayItem item) {
+        return CaptionAnimator.parsePreset(item.getTextAnimPreset()) != CaptionAnimator.Preset.NONE;
+    }
+
+    /**
+     * STU-7g: drawn in true layer order as an upright raster placed after rasterization. A letter
+     * animation is fine here: the raster is redrawn at each frame's time (both hosts) and leaves room
+     * for the letters' travel ({@link #measure}).
+     */
+    public static boolean supportsOrdered(TextOverlayItem item) {
         if (item.isImage() || item.isLinked() || item.isProxy() || item.hasMesh()
                 || item.hasCornerPin() || item.hasTextLook() || item.isTimer() || item.isGeneratedSlide()
                 || item.hasStyleSpans() || item.hasActiveFx() || item.wantsGlExport()
-                || item.getImageFadeInMs() != 0 || item.getImageFadeOutMs() != 0
-                || CaptionAnimator.parsePreset(item.getTextAnimPreset()) != CaptionAnimator.Preset.NONE) {
+                || item.getImageFadeInMs() != 0 || item.getImageFadeOutMs() != 0) {
             return false;
         }
         for (var track : item.getKeyframes().tracks()) {
@@ -42,7 +62,8 @@ public record RigidTitleRaster(String text, float fontPx, int width, int height,
         TextBoxRenderer.measure(item, text, fontPx, size);
         // STU-7g: room for the outline, glow and shadow too (each a share of the font size, as
         // TextBoxRenderer draws them), so a styled title is never clipped at the raster's edge.
-        float pad = Math.max(4f, fontPx + decorReachPx(item, timeMs, fontPx));
+        float pad = Math.max(4f, fontPx + decorReachPx(item, timeMs, fontPx)
+                + (hasLetterAnimation(item) ? LETTER_REACH_EM * fontPx : 0f));
         int width = (int) Math.ceil(size[0] + 2f * pad);
         int height = (int) Math.ceil(size[1] + 2f * pad);
         return new RigidTitleRaster(text, fontPx, width, height,

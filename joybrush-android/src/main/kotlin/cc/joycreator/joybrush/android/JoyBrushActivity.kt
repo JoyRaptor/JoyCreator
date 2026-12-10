@@ -1613,7 +1613,27 @@ class JoyBrushActivity : Activity() {
      * rooms), else his own screen; null when the app installed no host (then the chat screen, as before).
      */
     private val roomChat: cc.joycreator.joybrush.android.chrome.JbRoomChat.Chat? by lazy {
-        cc.joycreator.joybrush.android.chrome.JbRoomChat.host()?.attach(this) { joybotStepped() }
+        cc.joycreator.joybrush.android.chrome.JbRoomChat.host()?.attach(this, { joybotStepped() }, { unwatchChatBack() })
+    }
+
+    /**
+     * JBR-d: Back closes the chat inside JoyBrush first. The app opts into Android 13's back callbacks
+     * (enableOnBackInvokedCallback), so there [onBackPressed] is never called and Back would end JoyBrush (tablet queue
+     * 91); a callback is registered while the chat stands here. Older Androids use [onBackPressed].
+     */
+    private var chatBack: Any? = null
+
+    private fun watchChatBack() {
+        if (android.os.Build.VERSION.SDK_INT < 33 || chatBack != null || roomChat?.isOpen() != true) return
+        val cb = android.window.OnBackInvokedCallback { if (roomChat?.back() != true) unwatchChatBack() }
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb)
+        chatBack = cb
+    }
+
+    private fun unwatchChatBack() {
+        val cb = chatBack ?: return
+        chatBack = null
+        if (android.os.Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.unregisterOnBackInvokedCallback(cb as android.window.OnBackInvokedCallback)
     }
 
     /** Joybot finished a step while JoyBrush stayed in front: show what he changed (layers, brush, frames). */
@@ -1628,7 +1648,7 @@ class JoyBrushActivity : Activity() {
         val i = Intent().setClassName(packageName, "com.fadcam.ui.faditor.ai.ChatAssistantActivity").putExtra("chat_room", "JOYBRUSH")
         if (!starter.isNullOrBlank()) i.putExtra("chat_starter_text", starter)
         val chat = roomChat
-        if (chat != null) { chatMade = true; chat.open(joybotBtn, i) } else startActivity(i)
+        if (chat != null) { chatMade = true; chat.open(joybotBtn, i); watchChatBack() } else startActivity(i)
     }
 
     /**

@@ -24,14 +24,18 @@ public final class JoyBrushRoomChatHost implements JbRoomChat.Host {
 
     @NonNull
     @Override
-    public JbRoomChat.Chat attach(@NonNull Activity activity, @NonNull Function0<Unit> afterStep) {
+    public JbRoomChat.Chat attach(@NonNull Activity activity, @NonNull Function0<Unit> afterStep,
+                                  @NonNull Function0<Unit> closed) {
         final RoomChat chat = new RoomChat(activity, new RoomChat.Room() {
             @Nullable @Override public View workArea() { return null; }
 
             @Override public void afterStep() { afterStep.invoke(); }
+
+            @Override public void chatClosed() { closed.invoke(); }
         });
         return new JbRoomChat.Chat() {
             @Override public void open(@Nullable View from, @NonNull Intent intent) { chat.open(from, intent, 0f); }
+            @Override public boolean isOpen() { return chat.isOpen(); }
             @Override public boolean back() { return chat.back(); }
             @Override public void onResume() { chat.onResume(); }
             @Override public void onPause() { chat.onPause(); }

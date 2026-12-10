@@ -17,6 +17,8 @@ object JbRoomChat {
     /** The chat as JoyBrush holds it: open it from Joybot's button, and forward the screen's life to it. */
     interface Chat {
         fun open(from: View?, intent: Intent)
+        /** True while the chat stands inside JoyBrush (not its own screen). */
+        fun isOpen(): Boolean
         /** Back closes the chat first; true when it did. */
         fun back(): Boolean
         fun onResume()
@@ -29,8 +31,11 @@ object JbRoomChat {
     }
 
     interface Host {
-        /** A chat for [activity]; [afterStep] runs when Joybot finished a step (JoyBrush never paused). */
-        fun attach(activity: Activity, afterStep: () -> Unit): Chat
+        /**
+         * A chat for [activity]; [afterStep] runs when Joybot finished a step (JoyBrush never paused), [closed] when the
+         * chat inside JoyBrush has gone.
+         */
+        fun attach(activity: Activity, afterStep: () -> Unit, closed: () -> Unit): Chat
     }
 
     @Volatile private var host: Host? = null

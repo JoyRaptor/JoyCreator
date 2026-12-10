@@ -45,6 +45,13 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- VL-c / review V3: one video at 1x and 2x through VideoHeads vs the old single restarting reader (a made test
+             video in the app's files); results: adb logcat -s V3Bench -->
+        <activity
+            android:name="com.fadcam.vislab.room.VideoHeadsBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Joybot benchmark, live runs with the app's own saved key (tools/jvm-harness/joybot-bench, -\-phone) -->
         <activity
             android:name="com.fadcam.ui.faditor.ai.joybot.JoybotBenchActivity"

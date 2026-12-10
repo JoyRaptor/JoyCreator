@@ -1108,6 +1108,12 @@ public final class HelpBook {
                     "In JoyBrush, hold any slider in a brush's settings (or Unibrush) and the panel fades away except "
                             + "that row, so you see the drawing while you set it. Let go and the panel comes back.",
                     "joybrush", null),
+            new Topic("joybrush_palettes", "palette in joybrush|colour palette|color palette|colour set|swatches"
+                    + "|my colours in joybrush|palette from a pack",
+                    "In JoyBrush, tap the colour button: your colour sets show under the wheel, one tap per colour. "
+                            + "Put your own in your Joy Creator folder under Supplies, Palettes, as a .palette.json file "
+                            + "(a name and a list of colours like #B5442A); Joy packs with palettes show there too, under "
+                            + "the pack's name.", "joybrush", null),
             new Topic("joybrush_words", "text in joybrush|words in joybrush|type words|add text to my drawing|lettering"
                     + "|text tool|write words on my drawing|textlab look in joybrush",
                     "In JoyBrush, tap Joybot, Layers, then Words: type your words and pick a TextLab look. They go "

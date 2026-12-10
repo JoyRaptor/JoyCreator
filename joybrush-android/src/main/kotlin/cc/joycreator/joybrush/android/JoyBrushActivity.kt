@@ -917,6 +917,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        loadPalettes()
         // Back in front after a newer screen had this drawing: what this one shows is older than the file. Start again
         // from the file, which claims it for this screen.
         if (workingSaveAllowed && !benchMode && workingPath()?.let { WorkingFileOwners.takenOver(it, this) } == true) {
@@ -3204,8 +3205,29 @@ class JoyBrushActivity : Activity() {
         }
         box.addView(wheel, LinearLayout.LayoutParams(dp(WHEEL_DP), dp(WHEEL_DP)))
         box.addView(pair, LinearLayout.LayoutParams(dp(WHEEL_DP) - dp(24), dp(22)).apply { topMargin = dp(8) })
+        // W1-P036: the person's own colour sets (Supplies/Palettes) and installed packs', one tap each.
+        if (palettes.isNotEmpty()) box.addView(cc.joycreator.joybrush.android.chrome.PaletteRows.build(this, kit, palettes, dp(WHEEL_DP)) { c ->
+            canvas.colorArgb = c
+            pair.now = c
+            Color.colorToHSV(c, hsv)
+            wheel.setHsb(hsv[0], hsv[1], hsv[2])
+            refreshColour()
+        })
         box.addView(menuRow("More colours…", "Open the full colour picker: sliders, hex, and saved colours") { openFullColourPicker() })
         popovers.show(box, strip.swatch, Popovers.Side.BESIDE)
+    }
+
+    /** W1-P036: colour sets for the wheel, read again on every return (the person may have edited or added one). */
+    @Volatile private var palettes: List<cc.joycreator.joybrush.android.library.SuppliesPalettes.Palette> = emptyList()
+
+    private fun loadPalettes() {
+        if (benchMode) return
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute {
+            val jf = com.fadcam.joyfolder.android.JoyFolderHome.open(this)
+            val list = if (jf == null) emptyList() else try { cc.joycreator.joybrush.android.library.SuppliesPalettes.load(jf) }
+                catch (t: Throwable) { android.util.Log.w("JoyBrushSupplies", "palettes not read", t); emptyList() }
+            runOnUiThread { if (!destroyed) palettes = list }
+        }
     }
 
     /** The Studio's full picker (JB-2.03a Decision 1), one press away from the wheel. */

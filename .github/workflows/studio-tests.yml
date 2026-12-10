@@ -1,0 +1,41 @@
+# Studio JVM harness on every change (P107). Runs the same `studio` suite as `cloud-build.ps1 test <branch> studio`
+# (tools/cloud/run-tests.sh -> tools/jvm-harness/run-studio-all.sh) by calling build.yml, so the outside sources, the
+# prebuild and the test summary stay in one place. Only pushes and pull requests that touch Studio code or the harness
+# start it, so unrelated pushes never wait on it; a newer push to the same branch cancels the older run.
+# No secrets, never signs, no live AI model.
+name: Studio tests
+
+on:
+  push:
+    paths:
+      - 'app/src/main/java/com/fadcam/ui/faditor/**'
+      - 'studiokit/**'
+      - 'tools/jvm-harness/**'
+      - 'tools/cloud/**'
+      - '.github/workflows/studio-tests.yml'
+      - '.github/workflows/build.yml'
+  pull_request:
+    paths:
+      - 'app/src/main/java/com/fadcam/ui/faditor/**'
+      - 'studiokit/**'
+      - 'tools/jvm-harness/**'
+      - 'tools/cloud/**'
+      - '.github/workflows/studio-tests.yml'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: studio-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  studio:
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ github.sha }}
+      variant: tests
+      suites: studio
+      request_id: studio-auto

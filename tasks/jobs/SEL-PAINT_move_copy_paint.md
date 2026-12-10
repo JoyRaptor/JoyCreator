@@ -36,9 +36,9 @@ one undo step.
 ## What is left
 - [ ] Owner's own try on the Note 20 (real pen, real pressure: the benches use a synthetic pen).
 - [ ] Paint on a layer that also holds editable lines crossing the same tiles: refused in words ("Move the lines on their own, or Rasterize them first").
-- [ ] Mask layers: refused in words. Animation-frame and board layers: the move works, but the preview draws the float over the unmoved paint until release.
-- [ ] Paint clip (a brush paints only inside a paint selection, H4), dim the rest (G7), Bend on the ring (G12), resting thumb count (G15).
-- [ ] Copy to other apps (system clipboard PNG).
+- [x] Mask layers: refused in words. Animation-frame and board layers: the paint leaves its place while it floats (SEL-g, 12-09: `paintLiftRegionProbe` PASS on the Note 9, queue 72).
+- [ ] Paint clip (a brush paints only inside a paint selection, H4), dim the rest (G7), Bend on the ring (G12; vector owner). Resting thumb count (G15) built 12-09 (`RestingFingers`, host tests); phone touch owed after the rush.
+- [x] Copy to other apps (system clipboard PNG) (SEL-f, 12-09, Note 9). Box select moves paint as one step (SEL-h, queue 72: `selectPaint` 12/12).
 
 ## Specs, handoffs and evidence
 - Gap list: [SELECT_LINES_GAPS_20261023](../joybrush/reviews/SELECT_LINES_GAPS_20261023.md); spec [JB-5.20e](../joybrush/specs/JB-5.20e_select_ui.md); [pixels design](../joybrush/specs/SELECT_PIXELS_20261114.md).

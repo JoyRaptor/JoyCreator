@@ -325,6 +325,12 @@
     <string name="avatar_wizard_pinned">Pinned. Drag any pin to move it in Set up.</string>
     <string name="avatar_new_sheet">Create new avatar: a sheet of parts</string>
     <string name="avatar_hover_new_sheet">One picture with the parts laid out: tap each part</string>
+    <string name="avatar_new_cutout">Create new avatar: cut out parts</string>
+    <string name="avatar_door_cutout">One picture on a plain background. The app cuts out every drawing on it; keep or drop each.</string>
+    <string name="avatar_hover_new_cutout">Cut every drawing out of a picture with a plain background</string>
+    <string name="avatar_cutout_title">Cut out parts</string>
+    <string name="avatar_cutout_note">Found %1$d parts, biggest first. Tap a picture below to drop it or keep it, then Make.</string>
+    <string name="avatar_hover_cutout_tick">Keep or drop this part</string>
     <string name="avatar_part_n">Part %1$d</string>
     <string name="avatar_cutter_title">Cut parts from a sheet</string>
     <string name="avatar_cutter_note_found">Found %1$d parts. Tap every drawing you want, in the order you want them, then Make.</string>

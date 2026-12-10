@@ -48,6 +48,16 @@ public class Uri {
         return s >= 0 ? p.substring(s + 1) : p;
     }
 
+    /** P107: SafJoyFs compares tree authorities: the part after scheme:// up to the next '/'. */
+    public String getAuthority() {
+        if (value == null) return null;
+        int c = value.indexOf("://");
+        if (c < 0) return null;
+        String rest = value.substring(c + 3);
+        int s = rest.indexOf('/');
+        return s >= 0 ? rest.substring(0, s) : rest;
+    }
+
     @Override
     public String toString() { return value; }
 }

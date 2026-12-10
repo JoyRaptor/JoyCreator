@@ -155,6 +155,11 @@ public final class LibraryTests {
         eq(Arrays.asList("Take 10", "Take 1", "take 2", "Ábaco"), names(f.apply(all)));
         f.setSort(LibraryFilter.Sort.NAME);
         eq(Arrays.asList("Ábaco", "Take 1", "take 2", "Take 10"), names(f.apply(all)));
+        // REB-REC 12-09: the classic Records sort, oldest first (biggest first is P083's, below).
+        f.setSort(LibraryFilter.Sort.OLDEST);
+        eq(Arrays.asList("\u00c1baco", "take 2", "Take 1", "Take 10"), names(f.apply(all)));
+        eq(LibraryFilter.Sort.OLDEST, LibraryFilter.Sort.SIZE.next());
+        eq(LibraryFilter.Sort.NEWEST, LibraryFilter.Sort.OLDEST.next());
         eq(0, LibraryFilter.naturalCompare("Take 02", "Take 2"));
         check(LibraryFilter.naturalCompare("a", "a1") < 0, "shorter first");
         // P083 free up space: biggest first, unknown sizes last, and the header cycle visits all three
@@ -168,7 +173,7 @@ public final class LibraryTests {
         eq(Arrays.asList("Huge", "Middle", "Small", "Unknown"), names(f.apply(sized)));
         eq(LibraryFilter.Sort.NAME, LibraryFilter.Sort.NEWEST.next());
         eq(LibraryFilter.Sort.SIZE, LibraryFilter.Sort.NAME.next());
-        eq(LibraryFilter.Sort.NEWEST, LibraryFilter.Sort.SIZE.next());
+        // (SIZE -> OLDEST -> NEWEST: checked above with the classic Records sorts)
     }
 
     static void bands() {

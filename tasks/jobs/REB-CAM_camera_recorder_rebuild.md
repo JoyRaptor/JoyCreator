@@ -27,7 +27,8 @@ Until it is ours, every fix there fights the fork's code, and the landscape scre
 ## What is left
 - [ ] Design page for the Capture screen at phone / tablet / Fold sizes (house look, owner picks: mix-and-match page).
 - [ ] Build the new screen beside the old one, selectable (owner rule: keep the old behaviour selectable).
-- [ ] Recording-safety test script (Note 9 queue-friendly, coordinates only).
+- [x] Recording-safety test script, first half (12-09): `tools/phone-checks/reb-cam-recording-safety.ps1` (queue-friendly, no taps). Starts and stops takes the way the home-screen shortcuts do (debug builds export them, `app/src/debug/AndroidManifest.xml`): a 10-minute back take and a 90 s front take; checks a readable name, the size growing every minute, and the true length by ffprobe on a PC copy; deletes only its own videos. Baseline run queued on the Note 9.
+- [ ] Second half: screen recording, pause/resume, segment rollover, folder unreachable (each needs a system consent prompt or a settings change on the phone).
 - [ ] Switch the default once the owner prefers the new screen; retire `HomeFragment` after.
 - [ ] Engine split, one service piece per job, each with the safety test before and after.
 

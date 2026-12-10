@@ -19,6 +19,11 @@ public final class Build {
 
     private Build() {}
 
+    /** P107: Media3's Util reads these when it loads (AudioFormat in the audio harnesses); any text will do. */
+    public static final String DEVICE = "harness";
+    public static final String MODEL = "harness";
+    public static final String MANUFACTURER = "harness";
+
     public static final class VERSION {
         private VERSION() {}
         /** See the class note: 0, so {@code current()} is the most conservative tier. */
@@ -27,6 +32,7 @@ public final class Build {
 
     public static final class VERSION_CODES {
         private VERSION_CODES() {}
+        public static final int O = 26;
         public static final int S = 31;
         public static final int TIRAMISU = 33;
     }

@@ -178,7 +178,7 @@ merged plan's.
       Record coverage by model and OS. The owner removed the unavailable SM-N960F requirement on 11-27.
 - [ ] 20-shot blind A/B ≥ 80 % comparable or better; zero severe cut or alpha failures.
 - [ ] The owner has looked twice (§9 steps 2 and 6) and approved the defaults.
-- [ ] STATE.md row (proof level, entry point, help topic), help topic and Joybot tip written.
+- [x] STATE.md row (proof level, entry point, help topic), help topic and Joybot tip written. 12-09 checked: help topic `studio_motion_blur` (HelpBook ~60) and tip `studio_motion_blur` (TipBook ~52) are live; their LaunchList gate is a no-op because `assets/launch/hidden_features.json` hides nothing; STATE row "Studio rigid motion blur". Left of C7: the 20-shot blind A/B (a person judges) and owner look #2.
 
 ## Where it stands
 - 2026-11-22: C1 landed at `1205b80ce` with 62/62 GitHub Studio suites, a Snapdragon

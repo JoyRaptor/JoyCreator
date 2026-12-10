@@ -57,9 +57,9 @@ git -C "C:/+Projects/JoyCreator" worktree add C:/Temp/<topic>-<yyyymmdd> -b <har
 
 ## Building
 
-- **Disk (12-09, C: was full):** the cloud-build cache is `D:\jc-cloud-cache` now (set `JOY_CLOUD_CACHE` to override) and
+- **Disk (12-09, C: was full):** the cloud-build cache is `C:\Temp\jc-cloud-cache` (never D:, exFAT hangs) (set `JOY_CLOUD_CACHE` to override) and
   never evicts a build a pending queue entry names; `phone-queue-add.ps1 -Apk` keeps its own copy of the APK in
-  `D:\phone-queue-apk\<entry>\` and points the entry at it. **Worktrees go on C: only (12-09): `.\tools\new-worktree.ps1 -Name <topic>` makes `C:\Temp\jc-<topic>` with a timeout, `-Remove <topic>` after landing. D: is exFAT on removable media: `git worktree add` there hangs (a dozen did), so the helper refuses it.**
+  `C:\Temp\phone-queue-apk\<entry>\` and points the entry at it. **Worktrees go on C: only (12-09): `.\tools\new-worktree.ps1 -Name <topic>` makes `C:\Temp\jc-<topic>` with a timeout, `-Remove <topic>` after landing. D: is exFAT on removable media: `git worktree add` there hangs (a dozen did), so the helper refuses it.**
 - **Queueing a phone check (12-09):** use `tools\phone-queue-add.ps1 -Script <file.ps1> -Name NN-worker-what -Apk <apk>` instead of
   copying into `C:\Temp\phone-queue\pending\`. It refuses, with a plain message and nothing queued, when the APK was never
   downloaded (`build\cloud\` empty), is a half download, or a path in the script is missing, so no entry burns a slot.

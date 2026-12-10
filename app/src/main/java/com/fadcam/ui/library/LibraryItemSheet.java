@@ -78,6 +78,11 @@ final class LibraryItemSheet {
             actions.addView(SheetKit.row(c, "file_download", c.getString(R.string.library_action_save_gallery), false,
                     SheetKit.Trail.NONE, v -> { d.dismiss(); LibraryActions.saveToGallery(c, it, l::onDone); }).view);
         }
+        // REB-REC 12-09: the classic Records' "Open with...": hand a video or picture to another app (always the chooser).
+        if (LibraryActions.canOpenWith(it)) {
+            actions.addView(SheetKit.row(c, "open_in_browser", c.getString(R.string.video_menu_open_with), false,
+                    SheetKit.Trail.NONE, v -> { d.dismiss(); LibraryOpener.openWithChooser(c, it); }).view);
+        }
         if (LibraryActions.canOpenInStudio(it)) {
             actions.addView(SheetKit.row(c, "movie_edit", c.getString(R.string.library_action_open_studio), false,
                     SheetKit.Trail.NONE, v -> { d.dismiss(); LibraryActions.openInStudio(c, it); }).view);

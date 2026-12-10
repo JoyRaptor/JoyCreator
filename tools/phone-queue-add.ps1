@@ -16,7 +16,7 @@
     - the script mentions an absolute .apk / .aab path (C:\... or D:\...) that does not exist right now
     - the script names a tools\phone.ps1 that does not exist
     - the queue folder has an entry of that name already
-  Then it copies each -Apk to D:\phone-queue-apk\<entry name>\ (C:\Temp\phone-queue-apk without a D: drive), points the
+  Then it copies each -Apk to C:\Temp\phone-queue-apk\<entry name>\ (never D:, which is exFAT and hangs), points the
   script at that copy, and puts the script into the queue folder (pending-any by default; pending, pending-tablet or pending-fold with -Device).
 #>
 param(
@@ -35,6 +35,7 @@ $first = ($text -split "`r?`n" | Where-Object { $_.Trim() -ne "" -and $_.Trim() 
 if ($first -notmatch '^\s*param\(\s*\[string\]\s*\$Out\s*\)') { $problems.Add("first statement must be  param([string]`$Out)") }
 
 foreach ($a in $Apk) {
+    if ($a -match '^[Dd]:') { $problems.Add("APK is on D: (exFAT, hangs): copy it to C: first: $a") }
     if (-not (Test-Path -LiteralPath $a)) { $problems.Add("APK missing: $a (download it first: tools\cloud-build.ps1 fetch <run>)") }
     elseif ((Get-Item -LiteralPath $a).Length -lt 1MB) { $problems.Add("APK under 1 MB, a half download: $a") }
 }
@@ -59,7 +60,7 @@ if ($problems.Count -gt 0) {
 }
 # Give every named APK a stable copy that no cache clean-up or worktree removal can take away before the entry runs
 # (12-09: "APK missing" after the cloud cache evicted a build; C: was also full). It lives on D: when there is one.
-$apkHome = if ($env:JOY_PHONE_QUEUE_APK) { $env:JOY_PHONE_QUEUE_APK } elseif (Test-Path "D:\") { "D:\phone-queue-apk" } else { "C:\Temp\phone-queue-apk" }
+$apkHome = if ($env:JOY_PHONE_QUEUE_APK) { $env:JOY_PHONE_QUEUE_APK } else { "C:\Temp\phone-queue-apk" }
 $entryName = ($Name -replace '\.ps1$', '')
 $out = $text
 foreach ($a in $Apk) {

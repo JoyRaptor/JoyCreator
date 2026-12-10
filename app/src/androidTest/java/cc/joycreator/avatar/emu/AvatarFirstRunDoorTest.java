@@ -78,7 +78,10 @@ public class AvatarFirstRunDoorTest {
                 View doorCard = layer(a, FirstRunDoor.LAYER_TAG);
                 if (doorCard != null) Emu.untilTouchable(doorCard, 15_000);     // (the first frame of a cold start: the shot waits for the screen)
                 Emu.sleep(2000);                                                 // (the card's rise)
+                final View toppsCard = byDesc(layer(a, FirstRunDoor.LAYER_TAG), a.getString(R.string.avatar_door_topps_hover));
+                boolean littleTopps = until(() -> hasPicture(toppsCard), 20_000);   // (drawn off the main thread)
                 shot("01-first-visit");
+                check(littleTopps, "...Play with Topps shows a little Topps");
                 check(shown, "first visit: the door's card is over the room");
                 CharacterDoc d = (CharacterDoc) field(a, "character");
                 check(d != null && a.getString(R.string.avatar_topps).equals(d.name) && (Integer) field(a, "stageIndex") == 3,
@@ -95,6 +98,8 @@ public class AvatarFirstRunDoorTest {
                         && byText(layer, a.getString(R.string.avatar_door_topps)) != null && byText(layer, a.getString(R.string.avatar_door_walk)) != null,
                         "...each card shows its name, and Joybot's walk-through line is under them");
                 check(layer != null && byText(layer, a.getString(R.string.avatar_new_blank)) == null, "...no Start a blank page card");
+                check(fits(byText(layer, a.getString(R.string.avatar_door_joybrush))) && fits(byText(layer, a.getString(R.string.avatar_firstrun_pictures)))
+                        && fits(byText(layer, a.getString(R.string.avatar_door_topps))), "...every card's name fits whole (none cut off)");
                 check(rightOf(jb, pics) && rightOf(pics, topps), "...the three side by side, in the owner's order");
                 if (topps != null) {
                     Emu.tap(topps);
@@ -350,6 +355,35 @@ public class AvatarFirstRunDoorTest {
     }
 
     // ── views ──
+
+    /** An ImageView inside {@code v} that shows a picture. */
+    private static boolean hasPicture(View v) {
+        final boolean[] ok = {false};
+        if (v == null) return false;
+        Emu.ins().runOnMainSync(() -> ok[0] = picIn(v));
+        return ok[0];
+    }
+
+    private static boolean picIn(View v) {
+        if (v instanceof android.widget.ImageView) {
+            android.graphics.drawable.Drawable d = ((android.widget.ImageView) v).getDrawable();
+            if (d != null && d.getIntrinsicWidth() > 0 && v.getWidth() > 0) return true;
+        }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) if (picIn(((ViewGroup) v).getChildAt(i))) return true;
+        return false;
+    }
+
+    /** All of a label's lines are drawn: none past its line cap or below its bottom edge. */
+    private static boolean fits(View v) {
+        if (!(v instanceof TextView)) return false;
+        final boolean[] ok = {false};
+        Emu.ins().runOnMainSync(() -> {
+            TextView t = (TextView) v;
+            android.text.Layout l = t.getLayout();
+            ok[0] = l != null && l.getLineCount() <= t.getMaxLines() && l.getHeight() <= t.getHeight() - t.getPaddingTop() - t.getPaddingBottom() + 1;
+        });
+        return ok[0];
+    }
 
     private static View layer(Activity a, String tag) {
         final View[] v = {null};

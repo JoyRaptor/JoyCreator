@@ -213,11 +213,13 @@ public final class FirstRunDoor {
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.setPadding(px(dp, 6), px(dp, 14), px(dp, 6), px(dp, 10));
         FrameLayout pic = new FrameLayout(c);
-        pic.addView(icon, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        ViewGroup.LayoutParams own = icon.getLayoutParams();               // (the icon's own size, e.g. the little Topps' 56 dp, kept)
+        pic.addView(icon, new FrameLayout.LayoutParams(own != null ? own.width : ViewGroup.LayoutParams.WRAP_CONTENT,
+                own != null ? own.height : ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         col.addView(pic, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(dp, 56)));
         TextView n = RoomType.heading(words(c, label, 12.5f, Studio.DRAWER_INK));
         n.setGravity(Gravity.CENTER);
-        n.setMaxLines(2);
+        n.setMaxLines(3);                                                   // ("Bring pictures or a PSD" takes three lines on a phone)
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         nl.topMargin = px(dp, 10);
         col.addView(n, nl);
@@ -229,7 +231,7 @@ public final class FirstRunDoor {
     }
 
     private static LinearLayout.LayoutParams cell(float dp, boolean last) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(dp, 132), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(dp, 148), 1f);
         if (!last) lp.rightMargin = px(dp, 8);
         return lp;
     }
@@ -269,6 +271,7 @@ public final class FirstRunDoor {
             } catch (Exception | OutOfMemoryError e) {
                 Log.w(TAG, "first-run door: no little Topps", e);
             }
+            if (b == null) Log.w(TAG, "first-run door: the little Topps drew nothing");
             final Bitmap fb = b;
             if (fb != null) pic.post(() -> pic.setImageBitmap(fb));
         });

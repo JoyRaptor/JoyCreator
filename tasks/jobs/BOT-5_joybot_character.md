@@ -309,11 +309,11 @@ of the kit's branch `claude/hungry-wing-3ba6ce`; landed on `joy-creator` after t
 
 ## What is left
 - [ ] Load the owner's labelled sheet; check each mood on the phone. (Owner: the sheet, and OK the names.)
-- [ ] Fly-to-corner and show-off moves.
+- [ ] Fly-to-corner and show-off moves. **12-10: [options page](../design/UI-Joybot-pairing-flight-sends-options.html) section B** (when, path, how close, landing, which moves, when he shows off, a Settings switch; lead's picks marked); waiting on the owner's picks.
 - [ ] Guide the first run, then fly to his corner ([DOOR-3](DOOR-3_first_run.md)); the tour stays with him
       ("what would you like to see?" with intent-shaped choices).
 - [ ] Owner idea, undecided: tap him for a quick voice ask, hold for the full chat.
-- [ ] Replace the FadCam avatar toggle with Joybot (FadCam independence, [FREE-1](FREE-1_fadcam_inventory.md)).
+- [x] Replace the FadCam avatar toggle with Joybot (FadCam independence, [FREE-1](FREE-1_fadcam_inventory.md)). Found done 12-10: `JoybotSwitch` on every screen 11-13 (28da8b869), `AvatarToggleView` removed (ca3b84e5c), the Capture mascot replaced by `CameraJoybot` 12-08; POINTS BOT5-e closed.
 
 ## Specs, handoffs and evidence
 - **[Joybot animation: principles and toolkit](../joybot/JOYBOT_ANIMATION_PRINCIPLES.md)** (11-20): read first for any Joybot motion work.

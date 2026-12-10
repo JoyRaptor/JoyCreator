@@ -1378,3 +1378,11 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
   `tools/cloud/emulator/scripts/<script>.sh`, from **joy-creator**. A script edited on a branch is ignored until it lands:
   three runs checked old expectations against new code. Set `$env:CLOUD_BUILD_WORKFLOW_REF=<your pushed branch>` first.
   Tell-tale: a step you just added is missing from the `mcp_*.json` files.
+
+## 2026-12-10 Phone-queue scripts: two traps a cloud emulator hides (front door + files lane)
+- A room's own activity (JoyBrushActivity and others) is not exported: on a real phone `am start -n` from adb only
+  prints "Starting:" and nothing opens, while the cloud emulator starts it anyway. Open rooms through the debug door:
+  `am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room joybrush` (rooms: lobby, library, joybrush,
+  studio, vislab, textlab, avatar, joybot-chat, packs).
+- The Note 9 (Android 10) `dumpsys activity activities` has no `topResumedActivity` line; match
+  `topResumedActivity|mResumedActivity` when checking which app is in front.

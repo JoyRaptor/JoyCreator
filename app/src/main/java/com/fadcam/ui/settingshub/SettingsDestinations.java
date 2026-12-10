@@ -75,6 +75,7 @@ final class SettingsDestinations {
                         .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "LOBBY")
                         .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_OPEN_SETTINGS, true));
                 break;
+            case JOYBOT_LANGUAGE:    SettingsSwitchSheets.joybotLanguage(host); break;
             case HANDOFF:            SettingsSwitchSheets.handoff(host); break;
             case LOBBY_PICTURES:     SettingsSwitchSheets.lobbyPictures(host); break;
             case LOBBY_RECENTS:      SettingsSwitchSheets.lobbyRecents(host); break;

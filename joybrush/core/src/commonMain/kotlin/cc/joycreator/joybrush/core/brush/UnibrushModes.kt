@@ -229,9 +229,28 @@ object UnibrushModes {
             opacity = Param(.35f), accumulate = "buildup", sizeJitter = .15f, smoothing = 0f,
             stabilizer = StabilizerSpec(mode = StabilizerMode.off, strength = 0f))
 
+        // Krita's Shapes square: a hard square stamp that keeps its corners, for blocks, pixels and patterns.
+        val square = pressure(base("square", "Square", 20f, roundness = 0f, profile = TipProfile.hard),
+            PressureBehavior.width).copy(spacing = .08f)
+
+        // Krita's adjust dodge: a soft round that lightens what is under it (screen), building up as it is gone over.
+        val dodge = pressure(base("dodge", "Dodge", 120f, hardness = 0f, profile = TipProfile.gaussian),
+            PressureBehavior.ink).copy(flow = Param(.06f, listOf(pressureCurve(0f, 1f))), spacing = .15f,
+            accumulate = "buildup", blend = BLEND_SCREEN, smoothing = 0f,
+            stabilizer = StabilizerSpec(mode = StabilizerMode.off, strength = 0f))
+
+        // Krita's dry textured creases: a dry brush whose broken strands catch hard in the paper's creases and tooth.
+        val creasesBase = base("creases", "Creases", 36f, hardness = .8f)
+        val creases = pressure(creasesBase.copy(tip = creasesBase.tip.copy(dual = DualTipSpec(
+            shape = null, image = DualImageSpec(DRY_PATH), scale = .5f, spacing = .4f,
+            scatter = .3f, mode = DualMode.multiply)), flow = Param(.55f), spacing = .1f,
+            paperGrain = GrainSpec(enabled = true, depth = Param(.6f)),
+            paper = PaperResponse(influence = .9f, directional = 1f)),
+            PressureBehavior.ink)
+
         return listOf(soft, hard, calligraphy, taper, fade, texture, round, chisel, living, dry, sparkle,
             chalk, charcoal, technical, airbrush, pastel, ribbon, rainbow, foliage, stipple, dashes, hatch,
-            pen, nib, flat, sketchy)
+            pen, nib, flat, sketchy, square, dodge, creases)
     }
 
     /** Exact logical resource closure; the platform encodes R8 as WHITE RGB + R8 alpha PNG. */

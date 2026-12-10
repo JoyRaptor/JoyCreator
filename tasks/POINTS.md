@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 666 points**
+**Total open: 686 points**
 
 | Wing | Points |
 |---|---|
@@ -26,17 +26,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 187 |
 | VisLab | 14 |
 | TextLab | 24 |
-| Avatar/puppets/SpriteLab | 45 |
-| Joybot | 60 |
+| Avatar/puppets/SpriteLab | 50 |
+| Joybot | 63 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 62 |
 | Library/files/safety | 32 |
-| App-wide UI | 67 |
+| App-wide UI | 66 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 87 |
-| **Total** | **666** |
+| Wave 1 (owner picks, after the current list) | 100 |
+| **Total** | **686** |
 
-**Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 585.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -169,7 +169,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2): Fold 31.3 ms a frame, same picture (queue 72). **12-10 Note 9 (74): 56.6 ms a frame (old path 59.4), same picture; drip+splash 6.89 -> 4.11 ms, but shade alone is 19.0 ms of 35 ms GPU.** **12-10 shade fix landed (444f7b763; queue 76): unused ice/vessel code left out, flat relief in its own pass: shade 18.84 -> 12.5 ms, all 5 looks' pictures identical.** Frame still 55-61 ms against 34 ms GPU: next, a fair A/B (cooldown, alternating, timer off for one pair), then the CPU/GPU turn-taking or sync stall | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | TextLab looks on headings, VisLab look backgrounds | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (45)
+## Avatar/puppets/SpriteLab (50)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -198,7 +198,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (60)
+## Joybot (63)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -296,7 +296,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object: pick/new/share-in, text-only Library preview, in-app editor | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (67)
+## App-wide UI (66)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -324,7 +324,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1a | Markdown engine: parse (tables, tasks, code), layout, scroll math, default style; :app reaches it | 8 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1b | Shared Android document drawer with strip cache (all hosts) | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads) | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1o | Owner picks 1-8 on the DOC-1 card | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 
 ## Play build (10)
@@ -337,7 +336,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (87)
+## Wave 1 (100)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -590,3 +589,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-15 STU-6a fixed 2ed2ff14c (effect chain no longer drawn twice per video frame during playback); Note 9 re-time queued (33): 3 -> 1
 - 2026-12-10 PRV-a: Studio text lanes show the title's first letters in its font, VisLab look strip cards show a still of each look (emulator run 48612557738; first run 48606686261 caught a crash, fixed), Avatar stage tabs found already done; Unibrush tips + Note 9 look left: 3 -> 1. Re-total also corrected section headers other lanes left stale (rows added without the header).
 - 2026-12-15 STU-5e: export writes straight into the Joy Creator folder, no copy after (9aa824612); one-pass GPU stage dropped by the numbers (layers cost 1.4 s/min; the encoder sets the pace); Note 9 re-time queued (34): 8 -> 5
+- 2026-12-10 DOC-1o owner picks locked on the DOC-1 card (A2 B3 C1-C5 D1 E1 F2 G1 H2, plus his Capture/JoyBrush/Studio additions): -1

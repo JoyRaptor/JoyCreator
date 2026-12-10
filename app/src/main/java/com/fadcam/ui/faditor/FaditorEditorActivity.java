@@ -34300,7 +34300,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         com.fadcam.ui.faditor.tools.ObjectDrawer.Tab tab() {
             return new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.aud1_tab_sound),
                     getString(R.string.aud1_tab_sound), R.drawable.ic_volume_up_24,
-                    ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, synth, host, false));
+                    ctx -> withGroupSection(ctx, com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, synth, host, false),
+                            com.fadcam.ui.faditor.audio.bus.AudioGroups.FILM));
         }
 
         /** The clip's sound cards (written straight to the real clip, not the stand-in). */
@@ -34308,6 +34309,61 @@ public class FaditorEditorActivity extends AppCompatActivity {
         View cards(@NonNull android.content.Context ctx) {
             return com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.build(ctx, clip, host);
         }
+    }
+
+    /**
+     * W1-P020: the Sound tab's own rows, then the GROUP section (send this sound to a sound group;
+     * the group's volume, mute and effect cards). {@code source} is the routing key.
+     */
+    @NonNull
+    private View withGroupSection(@NonNull android.content.Context ctx, @NonNull View sound, @NonNull String source) {
+        if (project == null) return sound;
+        android.widget.LinearLayout col = new android.widget.LinearLayout(ctx);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        col.addView(sound);
+        View group = com.fadcam.ui.faditor.tools.sound.SoundGroupSection.build(ctx, source, soundGroupHost());
+        col.addView(group);
+        Object soundRefresh = sound.getTag(R.id.faditor_tag_row_refresh);
+        Object groupRefresh = group.getTag(R.id.faditor_tag_row_refresh);
+        col.setTag(R.id.faditor_tag_row_refresh, (Runnable) () -> {
+            if (soundRefresh instanceof Runnable) ((Runnable) soundRefresh).run();
+            if (groupRefresh instanceof Runnable) ((Runnable) groupRefresh).run();
+        });
+        return col;
+    }
+
+    @NonNull
+    private com.fadcam.ui.faditor.tools.sound.SoundGroupSection.Host soundGroupHost() {
+        return new com.fadcam.ui.faditor.tools.sound.SoundGroupSection.Host() {
+            @NonNull @Override public com.fadcam.ui.faditor.audio.bus.AudioGroups groups() {
+                return project.getTimeline().getAudioGroups();
+            }
+            @Override public void applyGroupGains() { applySoundGroupGainsLive(); }
+            @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) {
+                undoManager.recordAction(new EditActions.LambdaAction(label, redo, undo));
+            }
+            @Override public void refreshCards() { }
+            @Override public void onChanged() {
+                if (editorTimeline != null) editorTimeline.invalidate();
+                scheduleAutoSave();
+            }
+        };
+    }
+
+    /** W1-P020: group volume and mute reach every sound playing now (sound lanes, the film, PiPs). */
+    private void applySoundGroupGainsLive() {
+        if (project == null) return;
+        Timeline tl = project.getTimeline();
+        for (int i = 0; i < tl.getAudioClips().size(); i++) {
+            com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mp = readyAudioPlayer(i);
+            if (mp == null) continue;
+            float g = com.fadcam.ui.faditor.compositor.LayerPreviewController
+                    .effectivePreviewVolume(tl, tl.getAudioClips().get(i));
+            mp.setVolume(g, g);
+        }
+        Clip under = clipUnderPlayhead();
+        if (under != null && !under.isOverlayClip()) applyClipVolumeLive(under);
+        if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume();
     }
 
     /** AUD-1: a video clip's or picture-in-picture's sound cards or voice clean-up changed. */
@@ -35937,7 +35993,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // AUD-1 (owner's picks A1, B1, F1, 12-10): three tabs, Sound · Effects · Move. The old
         // A/V Sync tab (a setting of this PHONE, not the clip) moved to Studio settings, with a
         // link on Move; the old Clean tab's clean-ups are now cards at the top of Effects.
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.aud1_tab_sound), getString(R.string.aud1_tab_sound), R.drawable.ic_volume_up_24, ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, ac, host)));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.aud1_tab_sound), getString(R.string.aud1_tab_sound), R.drawable.ic_volume_up_24, ctx -> withGroupSection(ctx, com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, ac, host),
+                com.fadcam.ui.faditor.audio.bus.AudioGroups.laneSource(ac.getLayerId()))));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.build(ctx, ac, host)));
         com.fadcam.ui.faditor.tools.ObjectDrawer.Tab audioMoveTab = moveInTimeTab(ac.getId(),
                 ac::getOffsetMs, ac::getTrimmedDurationMs, ac::setOffsetMs,

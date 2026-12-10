@@ -133,6 +133,24 @@ public class SoundDrawerTest {
         check(shapes == 2,
                 "sound lanes get them when built and when refreshed live");
 
+        // W1-P020: the GROUP section on the Sound tab (sound clips by lane, video and PiP as the film)
+        java.io.File gsf = new java.io.File("app/src/main/java/com/fadcam/ui/faditor/tools/sound/SoundGroupSection.java");
+        String gs = gsf.exists() ? read(gsf.getPath()) : "";
+        check(gs.contains("gs.route(source, null)") && gs.contains("gs.route(source, id)")
+                && gs.contains("gs.add(name)") && gs.contains("gs.remove(gid)"),
+                "groups: send to none / a group / a new group, and remove a group");
+        check(gs.contains("g.setMuted(checked)") && gs.contains("g.setVolume(p / 100f)"),
+                "groups: volume and mute");
+        check(gs.contains("SoundEffectsTab.liveCard(ctx, ref, cards") && gs.contains("p020_group_export_only"),
+                "groups: effect cards are the Effects tab's cards, and say they play in the export");
+        check(gs.contains("host.groups().copyFrom(after)") && gs.contains("host.groups().copyFrom(before)"),
+                "groups: every change is one undo step over the whole group set");
+        String fea2 = read("app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java");
+        check(fea2.contains("AudioGroups.laneSource(ac.getLayerId()))))") && fea2.contains("AudioGroups.FILM));"),
+                "groups: the sound clip's Sound tab routes its lane; a video clip's routes the film");
+        check(fea2.contains("private void applySoundGroupGainsLive()") && fea2.contains(".effectivePreviewVolume(tl, tl.getAudioClips().get(i))"),
+                "groups: volume and mute are heard at once");
+
         System.out.println("SoundDrawerTest: " + (total - fails) + " passed, " + fails + " failed");
         if (fails != 0) System.exit(1);
     }

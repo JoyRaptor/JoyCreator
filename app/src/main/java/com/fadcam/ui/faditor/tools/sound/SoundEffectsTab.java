@@ -44,7 +44,20 @@ import java.util.Map;
 public final class SoundEffectsTab {
 
     /** What the editor supplies on top of the drawer's usual host. */
-    public interface Host extends AudioDrawerTabs.Host {
+    /**
+     * What the card list needs from its owner: one undo step per change, push the stack to the
+     * players, mark the work changed. A clip's Host is one; a sound group's drawer section is another.
+     */
+    public interface CardHost {
+        void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo);
+        void refreshCards();
+        void onChanged();
+    }
+
+    /** The effect stack a card list edits: a clip's own, or a sound group's. */
+    public interface StackRef { @NonNull AudioFxStack getOrCreateAudioFx(); }
+
+    public interface Host extends AudioDrawerTabs.Host, CardHost {
         /** Push this clip's card stack to its live player (no rebuild). */
         void refreshCards();
         /** Run Studio Voice on this clip (it shows its own progress and records its own undo). */
@@ -91,7 +104,7 @@ public final class SoundEffectsTab {
             }
             if (hasCleanUp) root.addView(cleanUpCard(ctx, audio, host, fill));
             if (clip.isVoiceFxEnabled()) root.addView(voiceCard(ctx, clip, host, fill));
-            for (int i = 0; i < cards; i++) root.addView(liveCard(ctx, clip, host, fill, i, cards));
+            for (int i = 0; i < cards; i++) root.addView(liveCard(ctx, clip::getOrCreateAudioFx, host, fill, i, cards));
             LinearLayout pickerHolder = new LinearLayout(ctx);
             pickerHolder.setOrientation(LinearLayout.VERTICAL);
             TextView add = ObjectDrawer.Kit.chip(ctx, ctx.getString(R.string.aud1_fx_add));
@@ -221,7 +234,7 @@ public final class SoundEffectsTab {
                 fill[0].run();
                 return;
             case LIVE:
-                changeStack(ctx, clip, host, ctx.getString(R.string.aud1_fx_undo_add, name),
+                changeStack(ctx, clip::getOrCreateAudioFx, host, ctx.getString(R.string.aud1_fx_undo_add, name),
                         s -> s.add(e.ref));
                 fill[0].run();
                 return;
@@ -432,10 +445,10 @@ public final class SoundEffectsTab {
 
     // ── live cards ────────────────────────────────────────────────────────────────────────
 
-    private interface StackChange { void apply(@NonNull AudioFxStack s); }
+    interface StackChange { void apply(@NonNull AudioFxStack s); }
 
     /** One undo step for a change to the card stack; heard at once. */
-    private static void changeStack(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull Host host,
+    static void changeStack(@NonNull Context ctx, @NonNull StackRef clip, @NonNull CardHost host,
                                     @NonNull String label, @NonNull StackChange change) {
         AudioFxStack stack = clip.getOrCreateAudioFx();
         AudioFxStack before = stack.copy();
@@ -450,7 +463,7 @@ public final class SoundEffectsTab {
     }
 
     @NonNull
-    private static View liveCard(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull Host host,
+    static View liveCard(@NonNull Context ctx, @NonNull StackRef clip, @NonNull CardHost host,
                                  @NonNull Runnable[] fill, int index, int count) {
         AudioFxCard c = clip.getOrCreateAudioFx().get(index);
         AudioFxTypes.Type type = c.type();
@@ -505,7 +518,7 @@ public final class SoundEffectsTab {
     }
 
     @NonNull
-    private static View paramRow(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull Host host,
+    private static View paramRow(@NonNull Context ctx, @NonNull StackRef clip, @NonNull CardHost host,
                                  int index, @NonNull AudioFxTypes.Param p) {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- W1-P020 sound groups: the GROUP section at the foot of the sound drawer's Sound tab. -->
+<resources>
+    <string name="p020_group_title">GROUP</string>
+    <string name="p020_group_note_lane">Send this whole lane to a group: one volume, mute and effects for everything in it. A group is one file when you export stems.</string>
+    <string name="p020_group_note_film">Send the film\'s own sound (every video clip and picture-in-picture) to a group: one volume, mute and effects. A group is one file when you export stems.</string>
+    <string name="p020_group_none">No group</string>
+    <string name="p020_group_none_hover">Take this lane out of its group</string>
+    <string name="p020_group_none_hover_film">Take the film\'s sound out of its group</string>
+    <string name="p020_group_send_hover">Send to %1$s</string>
+    <string name="p020_group_new">+ New group</string>
+    <string name="p020_group_new_hover">Make a new group and send this sound to it</string>
+    <string name="p020_group_default_name">Group %1$d</string>
+    <string name="p020_group_undo_route">Sound group</string>
+    <string name="p020_group_undo_new">New sound group</string>
+    <string name="p020_group_volume">Group</string>
+    <string name="p020_group_mute">Mute group</string>
+    <string name="p020_group_mute_hover">Silence everything in %1$s</string>
+    <string name="p020_group_effects">%1$s EFFECTS</string>
+    <string name="p020_group_export_only">Group effects play in the export and stems; the preview plays the group\'s volume and mute.</string>
+    <string name="p020_group_add_fx_hover">Add %1$s to the whole group</string>
+    <string name="p020_group_rename">Rename group</string>
+    <string name="p020_group_rename_hover">Rename %1$s</string>
+    <string name="p020_group_rename_ok">Rename</string>
+    <string name="p020_group_remove">Remove group</string>
+    <string name="p020_group_remove_hover">Remove %1$s: its sounds go back to no group</string>
+</resources>

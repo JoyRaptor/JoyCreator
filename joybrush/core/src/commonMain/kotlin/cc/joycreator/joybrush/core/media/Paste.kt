@@ -211,6 +211,8 @@ object PasteBrushes {
         // The owner's wish list (P033, 12-09; Infinite Painter's and Krita's names), from the existing knobs only.
         // A worn stiff flat with little paint: broken, scumbled strokes that let what is under them show through.
         "Old oil" to PasteBrush(shape = 1, widthMm = 6.0, lenMm = 4.0, thickMm = 0.35, scrape = 0.7, hairDepth = 0.7, ridge = 0.4, rate = 1.6, mix = 0.1, swap = 0.4, loadLenMm = 70.0, wick = 0.002, bow = 0.4, lump = 0.3, rigid = 0.0, fingers = 1.0, sparse = 0.35, force = 0.7, vary = 1.0, pull = 0.5, heap = 1.0),
+        // A palette roller: a broad stiff band that rolls paint onto the paper's tops and skips its dips, in even flat bands.
+        "Palette roller" to PasteBrush(shape = 1, widthMm = 16.0, lenMm = 3.0, thickMm = 0.6, scrape = 0.9, hairDepth = 0.0, ridge = 0.6, rate = 3.0, mix = 0.15, swap = 0.4, loadLenMm = 120.0, wick = 0.0, bow = 0.0, lump = 0.35, rigid = 1.0, fingers = 0.0),
         // Long soft wet bristles: they pick up and drag the wet paint under them, blending as they lay.
         "Wet bristles" to PasteBrush(shape = 0, widthMm = 6.0, lenMm = 9.0, thickMm = 0.4, scrape = 0.3, hairDepth = 0.5, ridge = 0.2, rate = 2.0, mix = 0.4, swap = 0.7, loadLenMm = 150.0, wick = 0.004, bow = 0.5, lump = 0.05, rigid = 0.0, fingers = 0.8, force = 0.5, vary = 1.0, pull = 0.9, heap = 1.0),
     )

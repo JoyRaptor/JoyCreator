@@ -33,19 +33,31 @@ public final class ClassicImport {
     private static final String TAG = "AvatarRoom";
     private static final String PREFS = "avatar_classic_copies";
 
-    /** A classic library character not copied yet: its folder name under files/avatar_library and its name. */
+    /**
+     * A classic character not copied yet: a library one (its folder name under files/avatar_library) or one inside a
+     * Studio project (P056: its project id and rig id; {@code dir} is null), and its name.
+     */
     public static final class Item {
-        public final String dir, name;
+        public final String dir, name, project, rig;
 
         Item(String dir, String name) {
+            this(dir, name, null, null);
+        }
+
+        Item(String dir, String name, String project, String rig) {
             this.dir = dir;
             this.name = name;
+            this.project = project;
+            this.rig = rig;
         }
     }
 
     private ClassicImport() {}
 
-    /** The classic library's characters that have no copy in the folder yet (a copied one is listed with the folder's own). */
+    /**
+     * The classic characters that have no copy in the folder yet (a copied one is listed with the folder's own): the
+     * classic library's, then those inside Studio projects (P056). Projects are only read.
+     */
     public static List<Item> notCopied(Context c) {
         List<Item> out = new ArrayList<>();
         try {
@@ -55,6 +67,33 @@ public final class ClassicImport {
             }
         } catch (RuntimeException e) {
             Log.w(TAG, "classic library not read", e);
+        }
+        try {
+            ProjectStorage store = new ProjectStorage(c);
+            for (ProjectStorage.ProjectSummary s : store.listProjects()) {
+                FaditorProject p = store.load(s.id);
+                if (p == null) continue;
+                for (AvatarRig r : p.getAvatarRigs()) {
+                    if (copyOf(c, "project:" + s.id + "/" + r.getId()) == null) out.add(new Item(null, r.getName(), s.id, r.getId()));
+                }
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "project characters not read", e);
+        }
+        return out;
+    }
+
+    /** The classic pose cells as stances: every cell of every pose grid but each grid's resting middle. */
+    static List<ClassicCharacter.Pose> posesOf(AvatarRig rig) {
+        List<ClassicCharacter.Pose> out = new ArrayList<>();
+        for (AvatarRig.PoseDomain d : rig.getDomains()) {
+            for (AvatarRig.Cell cell : d.cells) {
+                if (cell.col == d.cols / 2 && cell.row == d.rows / 2) continue;     // the rest: the character as drawn
+                String name = ClassicCharacter.readable(d.id) + " " + (cell.col + 1) + (d.rows > 1 ? "," + (cell.row + 1) : "");
+                ClassicCharacter.Pose pose = new ClassicCharacter.Pose(name);
+                for (AvatarRig.PartPose pp : cell.poses) pose.parts.put(pp.partId, new float[] {pp.x, pp.y, pp.scale, pp.rotationDeg});
+                out.add(pose);
+            }
         }
         return out;
     }
@@ -83,10 +122,10 @@ public final class ClassicImport {
             SpriteSheet s = null;
             if (project != null) s = project.spriteSheetById(p.sheetId);
             else for (SpriteSheet t : sheets) if (t.getId().equals(p.sheetId)) s = t;
-            parts.add(new ClassicCharacter.Part(p.id, p.z, s == null ? null : restPicture(c, s, restCell(rig, p.id))));
+            parts.add(new ClassicCharacter.Part(p.id, p.z, s == null ? null : restPicture(c, s, restCell(rig, p.id)), p.restPins));
         }
         try {
-            org.json.JSONObject doc = ClassicCharacter.build(rig.getName(), key, parts);
+            org.json.JSONObject doc = ClassicCharacter.build(rig.getName(), key, parts, posesOf(rig));
             CharacterDoc made = doc == null ? null : CharacterOpen.read(doc.toString());
             if (made == null) return null;
             String rel = CharacterStore.save(c, made, null);

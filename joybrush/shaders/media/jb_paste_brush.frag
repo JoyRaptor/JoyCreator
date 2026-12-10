@@ -22,6 +22,8 @@ uniform vec2 u_layerOrigin;
 uniform float u_layerScale;
 uniform float u_wick;            // per step, toward the neighbours (0 = none)
 uniform float u_active;          // 0: no contact this step (wicking only)
+uniform sampler2D u_ground;      // the layer's own pixels where the paint first touched it (premultiplied; P034)
+uniform float u_groundPick;      // 0..1: how readily bare ground dirties the hairs (0 = as before; the lab has no ground)
 
 layout(location = 0) out vec4 o_b0;
 layout(location = 1) out vec4 o_b1;
@@ -140,6 +142,19 @@ void main() {
             vec3 kv = mix(b0.rgb / b0.a, Kc, m);
             float sv = mix(b1.r / b0.a, dot(Sc, vec3(1.0 / 3.0)), m);
             b0.rgb = kv * b0.a; b1.r = sv * b0.a;
+        }
+        // P034, thick paint picks up colour underneath: where no paint lies yet, the layer's own pixels (ink, stamp paint, old
+        // paint that has set) dirty the hairs dragged over them, so their colour is carried on into what the brush lays next.
+        // The pixels themselves stay. Colour to paint as opaquePaint (Paste.kt): S = 30 per mm, K from the linear colour.
+        if (u_groundPick > 0.0 && b0.a > 1e-6) {
+            vec4 g = jb_bilinearL(u_ground, pos);
+            float gp = min(1.0, u_groundPick * u_mix * r * c * g.a * (1.0 - smoothstep(0.0, 0.05, t)));
+            if (gp > 0.0 && g.a > 0.02) {
+                vec3 lin = clamp(jb_srgbToLinear(clamp(g.rgb / g.a, 0.0, 1.0)), 0.06, 0.95);
+                vec3 Kg = 30.0 * (1.0 - lin) * (1.0 - lin) / (2.0 * lin);
+                b0.rgb = mix(b0.rgb / b0.a, Kg, gp) * b0.a;
+                b1.r = mix(b1.r / b0.a, 30.0, gp) * b0.a;
+            }
         }
     }
     // Seep (u_carry): paint moves along the hair between this cell and its neighbours nearer the ferrule and nearer the

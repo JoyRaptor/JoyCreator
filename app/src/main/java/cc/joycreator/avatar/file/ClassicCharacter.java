@@ -1,31 +1,55 @@
 package cc.joycreator.avatar.file;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * A character from the classic Avatar Studio, as a character file of the new room (cloud job 23).
+ * A character from the classic Avatar Studio, as a character file of the new room (cloud job 23; poses and pins P056).
  *
  * <p>The classic room kept a rig of parts drawn from sprite sheets; the new room keeps a tree of pictures. Each classic
  * part becomes one picture (its resting cell), named after the part and laid out as the "separate pictures" door
- * lays them out, back parts first, ready to be told what each one is. Pure JSON, so it is tested on the PC. The classic
- * files are only read, never changed or removed; {@code "classicFrom"} records where the copy came from.</p>
+ * lays them out, back parts first, ready to be told what each one is. Its resting pins come along as the picture's
+ * bend pins, and each classic pose (a cell of a pose grid) comes along as a stance with its own button. Pure JSON, so
+ * it is tested on the PC. The classic files are only read, never changed or removed; {@code "classicFrom"} records
+ * where the copy came from.</p>
  */
 public final class ClassicCharacter {
-    /** One classic part: its id, its stacking order and its resting picture. */
+    /** One classic part: its id, its stacking order, its resting picture and its resting pins (each {x, y} 0..1). */
     public static final class Part {
         public final String id;
         public final int z;
         public final LooseCharacter.Pic pic;
+        public final List<float[]> restPins;
 
         public Part(String id, int z, LooseCharacter.Pic pic) {
+            this(id, z, pic, null);
+        }
+
+        public Part(String id, int z, LooseCharacter.Pic pic, List<float[]> restPins) {
             this.id = id;
             this.z = z;
             this.pic = pic;
+            this.restPins = restPins == null ? Collections.<float[]>emptyList() : restPins;
+        }
+    }
+
+    /**
+     * One classic pose: a name and, per part id, {x, y, scale, rotationDeg}. The classic x and y are fractions of the
+     * classic canvas; they become the character's own pixels.
+     */
+    public static final class Pose {
+        public final String name;
+        public final Map<String, float[]> parts = new LinkedHashMap<>();
+
+        public Pose(String name) {
+            this.name = name;
         }
     }
 
@@ -33,6 +57,11 @@ public final class ClassicCharacter {
 
     /** The new character, or null when not one part had a picture (nothing to open). */
     public static JSONObject build(String name, String classicKey, List<Part> parts) throws JSONException {
+        return build(name, classicKey, parts, Collections.<Pose>emptyList());
+    }
+
+    /** The new character with its pins and poses carried over, or null when not one part had a picture. */
+    public static JSONObject build(String name, String classicKey, List<Part> parts, List<Pose> poses) throws JSONException {
         List<Part> drawn = new ArrayList<>();
         for (Part p : parts) if (p != null && p.pic != null) drawn.add(p);
         if (drawn.isEmpty()) return null;
@@ -42,7 +71,54 @@ public final class ClassicCharacter {
         String n = name == null || name.trim().isEmpty() ? "Classic character" : name.trim();
         JSONObject doc = LooseCharacter.build(n, pics);
         if (classicKey != null) doc.put("classicFrom", classicKey);
+
+        // The pictures, in the order they were laid out: node i is drawn part i.
+        JSONArray laid = doc.getJSONObject("root").getJSONArray("kids").getJSONObject(0).getJSONArray("kids");
+        Map<String, JSONObject> nodeOf = new LinkedHashMap<>();
+        for (int i = 0; i < drawn.size() && i < laid.length(); i++) nodeOf.put(drawn.get(i).id, laid.getJSONObject(i));
+
+        // Pins: fractions of the part's cell (its picture) become points in the character's space, where the room keeps them.
+        for (Part p : drawn) {
+            if (p.restPins.isEmpty()) continue;
+            JSONObject node = nodeOf.get(p.id);
+            double x0 = node.optDouble("x", 0), y0 = node.optDouble("y", 0);
+            JSONArray pins = new JSONArray();
+            int k = 0;
+            for (float[] pin : p.restPins) {
+                if (pin == null || pin.length < 2) continue;
+                k++;
+                pins.put(new JSONObject().put("id", "p" + k).put("name", "Pin " + k)
+                        .put("x", Math.round(x0 + clamp01(pin[0]) * p.pic.w))
+                        .put("y", Math.round(y0 + clamp01(pin[1]) * p.pic.h)));
+            }
+            if (pins.length() > 0) node.put("mesh", new JSONObject().put("pins", pins).put("quiet", true));
+        }
+
+        // Poses: each becomes a stance with its own button; only the parts it moves are written.
+        double w = doc.optDouble("w", 1), h = doc.optDouble("h", 1);
+        for (Pose pose : poses == null ? Collections.<Pose>emptyList() : poses) {
+            JSONObject d = new JSONObject();
+            for (Map.Entry<String, float[]> e : pose.parts.entrySet()) {
+                JSONObject node = nodeOf.get(e.getKey());
+                float[] v = e.getValue();
+                if (node == null || v == null || v.length < 4) continue;
+                if (v[0] == 0f && v[1] == 0f && v[2] == 1f && v[3] == 0f) continue;   // at rest in this pose
+                d.put(node.getString("id"), new JSONObject().put("x", round1(v[0] * w)).put("y", round1(v[1] * h))
+                        .put("rot", round1(v[3])).put("sc", v[2] <= 0f ? 1.0 : round1(v[2] * 100) / 100.0));
+            }
+            if (d.length() == 0) continue;
+            JSONObject stance = Stances.add(doc, pose.name == null || pose.name.trim().isEmpty() ? "Classic pose" : pose.name.trim());
+            stance.put("d", d);
+        }
         return doc;
+    }
+
+    private static double clamp01(float v) {
+        return Float.isNaN(v) ? 0 : Math.max(0, Math.min(1, v));
+    }
+
+    private static double round1(double v) {
+        return Math.round(v * 10) / 10.0;
     }
 
     /** "armL" → "Arm L", "left_hand" → "Left hand": the classic ids were written for code, the layers are read by a person. */

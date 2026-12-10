@@ -33,6 +33,12 @@ studio_opened() {   # studio_opened <tag>: Studio on top within ~40 s
 
 through_intro
 adb shell am force-stop "$PKG"; settle 2
+# The hand-off show is full-screen GL; on the GPU-less emulator it starved the device until it died (12-10 run). This
+# script checks the flow, so the show is off here (his setting "handoff/show"); the show itself is judged on a phone.
+printf '%s' '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="show" value="false" /></map>' > /tmp/handoff.xml
+adb push /tmp/handoff.xml /data/local/tmp/handoff.xml >/dev/null
+adb shell "run-as $PKG mkdir -p shared_prefs; run-as $PKG cp /data/local/tmp/handoff.xml shared_prefs/handoff.xml"
+adb shell "run-as $PKG cat shared_prefs/handoff.xml"; echo
 before=$(newest_project)
 
 # ---- VisLab ----

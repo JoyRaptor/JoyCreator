@@ -1885,6 +1885,12 @@ public class FxPreviewTextureView extends TextureView
 
     private final PreviewDrawPacer drawPacer = new PreviewDrawPacer();
 
+    /** GL thread: waits for the GPU, then swaps (STU-6a round 2; see FinishedFrameSwap). */
+    private final FinishedFrameSwap finishedSwap = new FinishedFrameSwap(new FinishedFrameSwap.Gl() {
+        @Override public void finish() { GLES20.glFinish(); }
+        @Override public boolean swap() { return EGL14.eglSwapBuffers(eglDisplay, eglSurface); }
+    });
+
     private final java.util.concurrent.atomic.AtomicBoolean drawPending =
             new java.util.concurrent.atomic.AtomicBoolean(false);
 
@@ -2434,7 +2440,8 @@ public class FxPreviewTextureView extends TextureView
 
             // 4 — present the finished frame, fit-centred, at view resolution.
             drawPresent(targets[cur][0]);
-            boolean swapped = EGL14.eglSwapBuffers(eglDisplay, eglSurface);
+            // STU-6a: only a frame the GPU has finished goes to the TextureView (FinishedFrameSwap).
+            boolean swapped = finishedSwap.swap(System::nanoTime);
             // Pilot measurement: frame time
             long frameNs = System.nanoTime() - frameStartNs;
             if (motionPreviewTiming && swapped && !degraded && capture == null && motionFrame != null
@@ -2448,7 +2455,7 @@ public class FxPreviewTextureView extends TextureView
             if (frameNs > pilotMaxFrameNs) pilotMaxFrameNs = frameNs;
             pilotLastFrameNs = frameNs;
             if ((pilotFrameCount % 60) == 0) {
-                FLog.d("GLPilot", "frame " + pilotFrameCount + " last=" + (frameNs/1_000_000) + "ms avg=" + ((pilotTotalFrameNs/pilotFrameCount)/1_000_000) + "ms max=" + (pilotMaxFrameNs/1_000_000) + "ms layerBytes=" + getPilotLayerBitmapBytes());
+                FLog.d("GLPilot", "frame " + pilotFrameCount + " last=" + (frameNs/1_000_000) + "ms avg=" + ((pilotTotalFrameNs/pilotFrameCount)/1_000_000) + "ms max=" + (pilotMaxFrameNs/1_000_000) + "ms layerBytes=" + getPilotLayerBitmapBytes() + " gpuAvg=" + (finishedSwap.avgWaitNs()/1_000_000) + "ms gpuMax=" + (finishedSwap.maxWaitNs()/1_000_000) + "ms");
             }
         } catch (Exception e) {
             // A lost preview must never take the editor down, and it cannot affect the export.

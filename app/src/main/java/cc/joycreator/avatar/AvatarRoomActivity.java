@@ -1118,7 +1118,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final CharacterDoc d = character;
         if (d == null) return;
         saveCurrent(rel -> {
-            if (!isFinishing() && character == d) cc.joycreator.avatar.intake.PartPaintDoor.send(this, d, rel, artId);
+            if (!isFinishing()) cc.joycreator.avatar.intake.PartPaintDoor.send(this, d, rel, artId);
         });
     }
 

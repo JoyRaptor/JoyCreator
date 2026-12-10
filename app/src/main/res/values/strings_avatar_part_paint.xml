@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AVA-k: one part of a character painted in JoyBrush, and back in its place. -->
+<resources>
+    <string name="avatar_part_paint_label">Paint it</string>
+    <string name="avatar_part_paint">Paint in JoyBrush</string>
+    <string name="avatar_hover_part_paint">Open this part\'s picture in JoyBrush at its own size. Back to Avatar Studio puts your painting in its place.</string>
+    <!-- %1$s the character's name, %2$s the part's name: the drawing's name in JoyBrush's Library -->
+    <string name="avatar_part_paint_name">%1$s – %2$s</string>
+    <string name="avatar_part_paint_working">Opening the part in JoyBrush…</string>
+    <string name="avatar_part_paint_not_saved">The character could not be saved first, so the part was not sent. Try again.</string>
+    <string name="avatar_part_paint_unreadable">This part\'s picture could not be read, so it cannot be painted.</string>
+    <string name="avatar_part_paint_failed">JoyBrush could not open the part: %1$s</string>
+    <string name="avatar_step_painted_part">Painted in JoyBrush</string>
+    <string name="avatar_part_painted_back">Your painting is in place. Undo puts the old picture back.</string>
+    <string name="avatar_part_painted_added">That part was gone, so your painting came in as a new part in Extras.</string>
+    <string name="avatar_part_painted_kept">Your painting could not be put in yet. It is kept and will be tried again.</string>
+    <string name="avatar_part_return_opening">Bringing your painting back…</string>
+    <string name="avatar_part_return_failed">Your painting could not be brought back: %1$s</string>
+</resources>

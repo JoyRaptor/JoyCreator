@@ -67,6 +67,16 @@ final class LookStrip extends HorizontalScrollView {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(c, 122), LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.setMarginEnd(Ui.dp(c, 7));
             card.setLayoutParams(lp);
+            // PRV-a: a still of the look itself above its name (drawn one at a time, cached); the colour stops stay below it
+            android.widget.ImageView pic = new android.widget.ImageView(c);
+            pic.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            pic.setBackground(Ui.round(Ui.parse(s.background(), Studio.SUNK), Ui.dp(c, 6)));
+            pic.setClipToOutline(true);
+            int pw = Ui.dp(c, 104), ph = Ui.dp(c, 40);   // short: the strip's height comes out of the picture above it
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(pw, ph);
+            plp.bottomMargin = Ui.dp(c, 6);
+            card.addView(pic, plp);
+            LookStripPictures.show(c, s, pic, pw, ph);
             TextView name = Ui.text(c, s.name(), 12.5f, Studio.INK, true, 650);
             name.setSingleLine(true);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);

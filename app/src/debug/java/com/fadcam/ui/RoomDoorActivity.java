@@ -55,6 +55,17 @@ public final class RoomDoorActivity extends Activity {
         }
         Intent i = new Intent().setClassName(this, cls);
         if (action != null) i.setAction(action);
+        if ("studio".equals(room)) {
+            // The editor needs a project (without one it closes back to the lobby): the one changed last, if any.
+            String newest = null;
+            long when = Long.MIN_VALUE;
+            for (com.fadcam.ui.faditor.project.ProjectStorage.ProjectSummary s
+                    : new com.fadcam.ui.faditor.project.ProjectStorage(this).listProjects()) {
+                if (s.lastModified > when) { when = s.lastModified; newest = s.id; }
+            }
+            if (newest != null) i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, newest);
+            else Log.w(TAG, "no Studio project to open");
+        }
         return i;
     }
 }

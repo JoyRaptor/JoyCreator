@@ -3984,6 +3984,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         openDoor(new Intent().putExtra(RoomDoor.EXTRA_LIBRARY_DIR, libraryDir));
     }
 
+    @Override
+    public void openClassicProject(String projectId, String rigId) {
+        openDoor(new Intent().putExtra(RoomDoor.EXTRA_PROJECT_ID, projectId).putExtra(RoomDoor.EXTRA_RIG_ID, rigId));
+    }
+
     /** The face test bench (FACE-1), until now only behind the classic room. Leaving here turns the room's camera off (onPause). */
     @Override
     public void openFaceTest() {

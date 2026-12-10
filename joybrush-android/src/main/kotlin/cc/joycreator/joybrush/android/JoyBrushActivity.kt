@@ -303,6 +303,8 @@ private val workingSaves = WorkingSaveBarrier()
 class JoyBrushActivity : Activity() {
 
     private lateinit var canvas: JbCanvasView
+    /** A real stroke since the last pause (BOT5-d: leaving after drawing reports [JoyBrushEvents.drew]). */
+    private var drewThisVisit = false
 
     /**
      * The brush drawer's pictures, drawn by the engines on the canvas's GL thread and kept per brush version in memory and in
@@ -801,7 +803,7 @@ class JoyBrushActivity : Activity() {
         canvas.onBoardsChanged = { boardController?.documentChanged(it); updateAnimationLayerMarkers() }
         canvas.onTileBoardChanged = { boardController?.tileChanged(it) }
         // A pen stroke over a line selection ends it, as in Concepts (D12).
-        canvas.onBeforeStroke = { boardController?.stopPreview(); endLineSelection() }
+        canvas.onBeforeStroke = { boardController?.stopPreview(); endLineSelection(); drewThisVisit = true }
         // The Select tool and its box, row and bar go in before the chrome so the chrome's panels open over them.
         setUpSelect(root)
         root.addView(overlays, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -962,6 +964,7 @@ class JoyBrushActivity : Activity() {
     }
 
     override fun onPause() {
+        if (drewThisVisit && !benchMode) { drewThisVisit = false; JoyBrushEvents.drew() }   // BOT5-d: the app counts a first drawing
         if (chatMade) roomChat?.onPause()
         activeBench?.abortSelect()
         paperTilt.onPause()

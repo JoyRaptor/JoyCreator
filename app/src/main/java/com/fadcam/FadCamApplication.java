@@ -17,7 +17,9 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         com.fadcam.ui.lobby.arrival.DialogFlight.install();      // Joybot flies out of his button into big pop-ups
         com.fadcam.ui.dialogkit.JoyBrushPopups.install();        // JoyBrush's messages and questions draw through the kit
         cc.joycreator.textlab.JoyBrushWordsHost.install();       // W1-P037: JoyBrush's Words row draws with TextLab's looks
-        com.fadcam.ui.faditor.ai.JoyBrushRoomChatHost.install();   // JBR-d: Joybot's chat inside JoyBrush (RoomChat)
+        com.fadcam.ui.faditor.ai.JoyBrushRoomChatHost.install();
+        cc.joycreator.joybrush.android.JoyBrushEvents.setOnDrawn(() ->   // BOT5-d: a first drawing ever, Joybot shows off
+                com.fadcam.ui.lobby.JoybotFirsts.reached(this, com.fadcam.ui.lobby.JoybotFirsts.FIRST_DRAWING));   // JBR-d: Joybot's chat inside JoyBrush (RoomChat)
         com.fadcam.ui.dialogkit.KitSheet.install(this);          // every slide-up sheet wears the kit's card
         // FILE-b: a caption style saved in Studio gets its copy in the Joy Creator folder (hook, so the JVM suite stays Android-free)
         com.fadcam.ui.faditor.transcript.CaptionStyleStore.setFolderMirror(

@@ -20,7 +20,7 @@ public final class PackManager {
 
     /** The order a pack's contents are listed in, everywhere: matches {@link JoyPack#SOCKETS}. */
     static final String[] SOCKET_ORDER = {"text-look", "vis-look", "vis-part", "brush", "paper", "palette", "font",
-            "grade", "caption-style", "template"};
+            "grade", "caption-style", "template", "theme"};
 
     /** What state an installed pack is in. */
     public enum State {

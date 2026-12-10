@@ -82,7 +82,8 @@ Select, symmetry, Send to Studio. Hover labels: ~220 controls done 10-15; the ch
       naming the frame. JoyBrush closed or unreadable: the four general buttons. "Send this to Studio" waits for a
       joybrush Send tool (BOT-A30, JoyBrush lead). IdeaEngineTest pins describe()'s format against JoybotHands.kt;
       ideas 989/989, bench 58/58. Not seen on a phone.
-- [ ] **Avatar room**: a Joybot button and ideas (Avatar stays hidden for launch: decide with ANI-1).
+- [x] **Avatar room**: a Joybot button (his orb at the top bar's right end, opening his tips and chat; built by the avatar lane). Ideas wait for ANI-1.
+- [x] **Library and Capture buttons (BOT2-d, 12-10):** the new Library has his orb at the end of its dock (thumb reach; chat room LIBRARY, beside the Library on a wide window); Capture has it at the right end of its header (no Capture room in IdeaEngine, so it opens as from the lobby). Emulator 48496230277: 4/4 (both shown, both open his chat), shots by eye. Phone look owed after the rush.
 - [x] **Hover-label sweep re-run 11-13** (audit BOT-A37) over every `setOnClickListener` in `ai/**` after the 11-12
       TextLab additions: clean (the two script hits, Send and Attach, are labelled a few lines below). The app-wide
       sweep stays with UI-1.
@@ -144,4 +145,4 @@ Select, symmetry, Send to Studio. Hover labels: ~220 controls done 10-15; the ch
 - Five of the new help answers are right with no AI connected: record on motion, merge sprite sheets, remove a joy pack, the little pill at the top, export my avatar (runs 48105451604, 48113052672; [shots](../screens/phone-sweep-20261208/help_answers_1.jpg)). The other eleven asked did not reach the box (the emulator keyboard drops letters), so they are unproven, not failed.
 - Joybot opens with buttons in the lobby, Studio ("Make a title card"), VisLab and TextLab ("Something else?" only: their ideas need an AI, by design), JoyBrush and Avatar (five ideas) ([rooms](../screens/phone-sweep-20261208/joybot_rooms.jpg)).
 - Fixed on `claude/eloquent-visvesvaraya-098a94` (20ad957ca, not landed): with no AI, VisLab and TextLab greeted with "I can transcribe, add captions ... tap a button below" and had no such buttons. Only Studio says that now. `run-ideas.sh` 2027 pass (the new checks do not compile on the old code); on screen [after](../screens/phone-sweep-20261208/joybot_wording_after.jpg).
-- **Open: the Library has no Joybot button** on screen (the old records screen had one), so its ideas cannot be reached. Capture has none either (known). Where the button goes is a look decision.
+- **Closed 12-10 (BOT2-d): the Library had no Joybot button** on screen (the old records screen had one), so its ideas cannot be reached. Capture has none either (known). Where the button goes is a look decision.

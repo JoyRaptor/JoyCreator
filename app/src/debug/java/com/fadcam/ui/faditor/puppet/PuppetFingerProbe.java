@@ -1,0 +1,429 @@
+package com.fadcam.ui.faditor.puppet;
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.fadcam.FLog;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.project.ProjectStorage;
+import com.fadcam.ui.faditor.timeline.EditorTimelineView;
+import com.fadcam.ui.faditor.transform.mesh.MeshPoseTrack;
+import com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.ref.WeakReference;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * DEBUG BUILDS ONLY. The scripted-finger queue entry for ANI-1 (tools/phone-queue/entries/ani-a-scripted-finger.ps1):
+ * a TEST puppet project of its own, and readouts of where things are on the screen, because uiautomator cannot read
+ * Studio (Joybot always animates). The gestures themselves are adb input (DOWN/MOVE/UP), never this receiver; it only
+ * sets up, reports, and flips the one switch a finger would reach through the drawer (record on touch).
+ *
+ * <pre>
+ * adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.puppet.PuppetFingerProbe -e do seed
+ *     a new project "TEST scripted finger puppet (agent)": one figure picture (12 s) with a rig of three pins
+ *     (Hip pinned, Chest, Hand) and two bones Hip-Chest-Hand; opens it in Studio.
+ * ... -e do state     where the picture, the badge, every pin and bone, the helper strip, the play button and the
+ *                     puppet tape's marks are on screen; the pose track's key count and span
+ * ... -e do record -e on true|false      the rig's "record when I touch a pin"
+ * ... -e do seek -e ms N                 put the playhead at N ms, as a bookmark tap does
+ * ... -e do sample -e pin K -e n N -e every MS   N readings of pin K's place on screen and the playhead
+ * </pre>
+ * Results: {@code adb logcat -s PuppetFinger}, every line starts "PF ".
+ */
+public final class PuppetFingerProbe extends BroadcastReceiver {
+
+    private static final String TAG = "PuppetFinger";
+    static final String NAME = "TEST scripted finger puppet (agent)";
+
+    private static volatile WeakReference<Activity> front = new WeakReference<>(null);
+    private static boolean watching;
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        final Context app = context.getApplicationContext();
+        watch(app);
+        final String what = intent.getStringExtra("do");
+        final PendingResult done = goAsync();
+        new Thread(() -> {
+            try {
+                if ("seed".equals(what)) seed(app);
+                else if ("state".equals(what)) onMain(PuppetFingerProbe::state);
+                else if ("record".equals(what)) {
+                    final boolean on = Boolean.parseBoolean(intent.getStringExtra("on"));
+                    onMain(() -> record(on));
+                } else if ("seek".equals(what)) {
+                    final long ms = parse(intent.getStringExtra("ms"), 0L);
+                    onMain(() -> seek(ms));
+                } else if ("sample".equals(what)) {
+                    sample((int) parse(intent.getStringExtra("pin"), 0L), (int) parse(intent.getStringExtra("n"), 10L),
+                            parse(intent.getStringExtra("every"), 150L));
+                } else FLog.w(TAG, "PF unknown do=" + what);
+            } catch (Throwable t) {
+                FLog.e(TAG, "PF failed: " + what, t);
+            } finally {
+                done.finish();
+            }
+        }, "puppet-finger-probe").start();
+    }
+
+    private static long parse(@Nullable String s, long fallback) {
+        try { return s == null ? fallback : Long.parseLong(s.trim()); } catch (NumberFormatException e) { return fallback; }
+    }
+
+    private static synchronized void watch(Context app) {
+        if (watching || !(app instanceof Application)) return;
+        watching = true;
+        ((Application) app).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityResumed(@NonNull Activity a) { front = new WeakReference<>(a); }
+            @Override public void onActivityCreated(@NonNull Activity a, @Nullable Bundle b) { }
+            @Override public void onActivityStarted(@NonNull Activity a) { }
+            @Override public void onActivityPaused(@NonNull Activity a) { }
+            @Override public void onActivityStopped(@NonNull Activity a) { }
+            @Override public void onActivitySaveInstanceState(@NonNull Activity a, @NonNull Bundle b) { }
+            @Override public void onActivityDestroyed(@NonNull Activity a) { }
+        });
+    }
+
+    private static void onMain(Runnable r) throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        new Handler(Looper.getMainLooper()).post(() -> { try { r.run(); } finally { latch.countDown(); } });
+        if (!latch.await(30, TimeUnit.SECONDS)) FLog.w(TAG, "PF main thread did not answer in 30 s");
+    }
+
+    // ------------------------------------------------------------------ seed
+
+    private static void seed(Context app) throws Exception {
+        ProjectStorage storage = new ProjectStorage(app);
+        FaditorProject p = new FaditorProject(storage.uniqueName(NAME));
+        File assets = new File(storage.projectDir(p.getId()), "assets");
+        if (!assets.exists() && !assets.mkdirs()) FLog.w(TAG, "PF could not make " + assets);
+        File png = new File(assets, "finger-figure.png");
+        Bitmap b = figure();
+        try (FileOutputStream out = new FileOutputStream(png)) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, out);
+        }
+        b.recycle();
+
+        TextOverlayItem pic = TextOverlayItem.createImage(Uri.fromFile(png).toString(), 0.5f, 0.5f, 0.7f);
+        pic.setLayerId("text");
+        pic.setTimeRange(0L, 12_000L);
+        PuppetRig rig = new PuppetRig();
+        int hip = rig.addPin(PuppetPin.Type.PIN, 0.50f, 0.66f);
+        int chest = rig.addPin(PuppetPin.Type.FREE, 0.50f, 0.36f);
+        int hand = rig.addPin(PuppetPin.Type.FREE, 0.84f, 0.40f);
+        rig.renamePin(hip, "Hip");
+        rig.renamePin(chest, "Chest");
+        rig.renamePin(hand, "Hand");
+        rig.addBone(hip, chest, dist(rig, hip, chest));
+        rig.addBone(chest, hand, dist(rig, chest, hand));
+        rig.recordOnTouch = true;
+        pic.setPuppet(rig);
+        p.getTimeline().addTextOverlay(pic);
+        boolean ok = storage.save(p);
+        FLog.i(TAG, "PF seeded ok=" + ok + " project=" + p.getId() + " item=" + pic.getId() + " name=" + p.getName());
+        app.startActivity(new Intent().setClassName(app, "com.fadcam.ui.faditor.FaditorEditorActivity")
+                .putExtra("faditor_project_id", p.getId())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
+    private static float dist(PuppetRig rig, int a, int z) {
+        return (float) Math.hypot(rig.pin(z).restX - rig.pin(a).restX, rig.pin(z).restY - rig.pin(a).restY);
+    }
+
+    /** One connected figure (head, body, legs, an arm out to the right, a tail): a single opaque island. */
+    private static Bitmap figure() {
+        int w = 600, h = 800;
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStyle(Paint.Style.STROKE);
+        p.setColor(Color.rgb(255, 140, 40));            // tail, orange
+        p.setStrokeWidth(36f);
+        c.drawLine(300f, 530f, 120f, 700f, p);
+        p.setColor(Color.rgb(60, 200, 255));            // legs, cyan
+        p.setStrokeWidth(60f);
+        c.drawLine(270f, 520f, 230f, 770f, p);
+        c.drawLine(330f, 520f, 370f, 770f, p);
+        p.setColor(Color.rgb(255, 60, 160));            // arm, magenta, out to the Hand pin
+        p.setStrokeWidth(56f);
+        c.drawLine(300f, 290f, 504f, 320f, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Color.rgb(120, 230, 90));            // body, green
+        c.drawRoundRect(new RectF(220f, 200f, 380f, 560f), 50f, 50f, p);
+        p.setColor(Color.rgb(250, 220, 70));            // head, yellow
+        c.drawCircle(300f, 140f, 82f, p);
+        return b;
+    }
+
+    // ------------------------------------------------------------------ readouts
+
+    @Nullable
+    private static Activity editor() {
+        Activity a = front.get();
+        if (a == null || a.isFinishing() || a.getWindow() == null) return null;
+        return a.getClass().getSimpleName().equals("FaditorEditorActivity") ? a : null;
+    }
+
+    @Nullable
+    private static <T extends View> T find(@NonNull View v, @NonNull Class<T> type) {
+        if (type.isInstance(v)) return type.cast(v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                T hit = find(g.getChildAt(i), type);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    /** The view drawing the rigged test picture (the overlay layers tag each child with its item). */
+    @Nullable
+    private static View pictureView(@NonNull View v) {
+        Object tag = v.getTag();
+        if (tag instanceof TextOverlayItem && ((TextOverlayItem) tag).isImage()
+                && ((TextOverlayItem) tag).getPuppet() != null) return v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View hit = pictureView(g.getChildAt(i));
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    private static String rect(@Nullable View v) {
+        if (v == null) return "none";
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        return "[" + at[0] + "," + at[1] + "," + (at[0] + v.getWidth()) + "," + (at[1] + v.getHeight()) + "]";
+    }
+
+    private static final float[] SCRATCH = new float[2];
+
+    /** Pin {@code i}'s place on the screen, posed, the way PuppetOverlayView draws it; null when it cannot say. */
+    @Nullable
+    private static float[] pinOnScreen(@NonNull Activity a, int i) {
+        View decor = a.getWindow().getDecorView();
+        PuppetOverlayView ov = find(decor, PuppetOverlayView.class);
+        RectF r = new RectF();
+        float ox, oy, rot = 0f;
+        PuppetRig rig;
+        float dx = 0f, dy = 0f;
+        if (ov != null && ov.getVisibility() == View.VISIBLE && ov.host() != null && ov.host().readRect(r)) {
+            PuppetOverlayView.Host h = ov.host();
+            rig = h.rig();
+            int[] at = new int[2];
+            ov.getLocationOnScreen(at);
+            ox = at[0]; oy = at[1];
+            rot = h.itemRotationDeg();
+            if (h.readOffset(i, SCRATCH)) { dx = SCRATCH[0]; dy = SCRATCH[1]; }
+        } else {
+            View pv = pictureView(decor);
+            if (pv == null) return null;
+            rig = ((TextOverlayItem) pv.getTag()).getPuppet();
+            int[] at = new int[2];
+            pv.getLocationOnScreen(at);
+            ox = 0f; oy = 0f;
+            r.set(at[0], at[1], at[0] + pv.getWidth(), at[1] + pv.getHeight());
+        }
+        if (rig == null || i < 0 || i >= rig.pinCount()) return null;
+        PuppetPin p = rig.pin(i);
+        float ux = p.restX + dx, uy = p.restY + dy;
+        float x = r.left + ux * r.width(), y = r.top + uy * r.height();
+        if (rot != 0f) {
+            double rr = Math.toRadians(rot);
+            float cx = r.centerX(), cy = r.centerY();
+            float nx = cx + (float) ((x - cx) * Math.cos(rr) - (y - cy) * Math.sin(rr));
+            float ny = cy + (float) ((x - cx) * Math.sin(rr) + (y - cy) * Math.cos(rr));
+            x = nx; y = ny;
+        }
+        return new float[]{ox + x, oy + y, dx, dy};
+    }
+
+    private static long playhead(@NonNull Activity a) {
+        EditorTimelineView tl = find(a.getWindow().getDecorView(), EditorTimelineView.class);
+        return tl == null ? -1L : tl.getPlayheadPositionMs();
+    }
+
+    private static void state() {
+        Activity a = editor();
+        if (a == null) {
+            Activity f = front.get();
+            FLog.i(TAG, "PF state: Studio is not in front (front=" + (f == null ? "nothing" : f.getClass().getSimpleName()) + ")");
+            FLog.i(TAG, "PF state done");
+            return;
+        }
+        View decor = a.getWindow().getDecorView();
+        View pv = pictureView(decor);
+        TextOverlayItem item = pv == null ? null : (TextOverlayItem) pv.getTag();
+        PuppetOverlayView ov = find(decor, PuppetOverlayView.class);
+        PuppetBadgeView badge = find(decor, PuppetBadgeView.class);
+        PuppetHelperView helper = find(decor, PuppetHelperView.class);
+        PuppetOverlayView.Host h = ov == null ? null : ov.host();
+        boolean up = ov != null && ov.getVisibility() == View.VISIBLE;
+        PuppetRig rig = item == null ? null : item.getPuppet();
+        FLog.i(TAG, "PF front=" + a.getClass().getSimpleName() + " window=" + decor.getWidth() + "x" + decor.getHeight()
+                + " pinsUp=" + up + " playing=" + (h != null && h.isPlaying()) + " playhead=" + playhead(a)
+                + " record=" + (rig != null && rig.recordOnTouch) + " locked=" + (rig != null && rig.locked)
+                + " selPin=" + (h == null ? -9 : h.selectedPin()) + " selBone=" + (h == null ? -9 : h.selectedBone())
+                + " tool=" + (h == null ? "none" : h.tool().name())
+                + " pins=" + (rig == null ? 0 : rig.pinCount()) + " bones=" + (rig == null ? 0 : rig.boneCount()));
+        FLog.i(TAG, "PF picture " + rect(pv) + " item=" + (item == null ? "none" : item.getId()));
+        FLog.i(TAG, "PF badge " + rect(badge) + " shown=" + (badge != null && badge.isShown()));
+        if (up) {
+            // the pin surface's own badge (top right of the surface): taps there put the pins away
+            int[] at = new int[2];
+            ov.getLocationOnScreen(at);
+            float d = a.getResources().getDisplayMetrics().density;
+            FLog.i(TAG, "PF overlaybadge [" + Math.round(at[0] + ov.getWidth() - 47f * d) + "," + Math.round(at[1] + 9f * d)
+                    + "," + Math.round(at[0] + ov.getWidth() - 9f * d) + "," + Math.round(at[1] + 47f * d) + "]"
+                    + " drawerBottom=" + Math.round(at[1] + (h == null ? 0f : h.drawerBottomPx())));
+        }
+        FLog.i(TAG, "PF helper " + (helper != null && helper.isShown() ? rect(helper) : "none"));
+        FLog.i(TAG, "PF play " + rect(a.findViewById(com.fadcam.R.id.btn_play_pause)));
+        float density = a.getResources().getDisplayMetrics().density;
+        FLog.i(TAG, "PF density " + density);
+        if (rig != null) {
+            float[][] at = new float[rig.pinCount()][];
+            for (int i = 0; i < rig.pinCount(); i++) {
+                at[i] = pinOnScreen(a, i);
+                PuppetPin p = rig.pin(i);
+                FLog.i(TAG, "PF pin " + i + " name=" + p.name + " type=" + p.type.name()
+                        + (at[i] == null ? " x=? y=?" : String.format(java.util.Locale.US, " x=%.0f y=%.0f off=%.4f,%.4f",
+                        at[i][0], at[i][1], at[i][2], at[i][3])));
+            }
+            for (int i = 0; i < rig.boneCount(); i++) {
+                PuppetRig.Bone bn = rig.bone(i);
+                float[] ra = bn.rootPin < at.length ? at[bn.rootPin] : null;
+                float[] ta = bn.tipPin < at.length ? at[bn.tipPin] : null;
+                FLog.i(TAG, "PF bone " + i + " root=" + bn.rootPin + " tip=" + bn.tipPin
+                        + (ra == null || ta == null ? " mid=?" : String.format(java.util.Locale.US, " mid=%.0f,%.0f",
+                        (ra[0] + ta[0]) / 2f, (ra[1] + ta[1]) / 2f)));
+            }
+        }
+        MeshWarpSpec spec = item == null ? null : item.getMesh();
+        MeshPoseTrack track = spec == null ? null : spec.track();
+        long[] times = track == null ? null : track.times();
+        StringBuilder pk = new StringBuilder();
+        if (track != null && rig != null) {
+            for (int i = 0; i < rig.pinCount() && i * 2 + 1 < track.arity(); i++) {
+                long[] ct = track.componentTimes(new int[]{i * 2, i * 2 + 1}, 1e-4f);
+                pk.append(" pin").append(i).append("keys=").append(ct == null ? 0 : ct.length);
+                StringBuilder list = new StringBuilder();
+                for (int k = 0; ct != null && k < ct.length && k < 80; k++) list.append(k == 0 ? "" : ",").append(ct[k]);
+                FLog.i(TAG, "PF pinkeys " + i + ": " + list);
+            }
+        }
+        FLog.i(TAG, "PF mesh=" + (spec != null) + " track keys=" + (times == null ? 0 : times.length)
+                + " first=" + (times == null || times.length == 0 ? -1 : times[0])
+                + " last=" + (times == null || times.length == 0 ? -1 : times[times.length - 1]) + pk);
+        tape(a, decor, item, times, density);
+        FLog.i(TAG, "PF state done");
+    }
+
+    /** The puppet tape's marks on screen: what LayerRowRenderer.hitTestPuppetMark would grab, and where. */
+    private static void tape(@NonNull Activity a, @NonNull View decor, @Nullable TextOverlayItem item,
+                             @Nullable long[] times, float density) {
+        EditorTimelineView tl = find(decor, EditorTimelineView.class);
+        if (tl == null || item == null) { FLog.i(TAG, "PF tape none (no timeline or item)"); return; }
+        RectF body = tl.layerItemRectInView(item.getId());
+        if (body == null) { FLog.i(TAG, "PF tape row not on screen"); return; }
+        int[] at = new int[2];
+        tl.getLocationOnScreen(at);
+        float rowTop = body.top - 3f * density, rowBottom = body.bottom + 3f * density;
+        float centerY = (rowTop + rowBottom) / 2f;
+        float markY = Math.max(rowTop + 5f * density, centerY - 5f * density);
+        FLog.i(TAG, String.format(java.util.Locale.US, "PF tape row [%.0f,%.0f,%.0f,%.0f] markY=%.0f lowY=%.0f",
+                at[0] + body.left, at[1] + body.top, at[0] + body.right, at[1] + body.bottom,
+                at[1] + markY, at[1] + centerY + (rowBottom - centerY) * 0.5f));
+        if (times == null || times.length == 0) return;
+        PuppetTapeMarks.Mark[] marks = PuppetTapeMarks.group(times);
+        long base = item.getStartMs();   // a picture's keys are item-local (LayerRowRenderer.keyTimeToTimelineMs)
+        float onePx = tl.getViewXForTimelineMs(base + 1000L) - tl.getViewXForTimelineMs(base);
+        FLog.i(TAG, String.format(java.util.Locale.US, "PF tape pxPerSecond=%.2f", onePx));
+        for (int i = 0; i < marks.length; i++) {
+            PuppetTapeMarks.Mark m = marks[i];
+            float x0 = tl.getViewXForTimelineMs(base + m.fromMs) + at[0];
+            float x1 = tl.getViewXForTimelineMs(base + m.toMs) + at[0];
+            // A BODY grab must land clear of the caps (11 dp) and of every key kept inside the bar (9 dp), or the
+            // renderer reads it as a cap stretch or a key retime: the clearest spot, and how clear it is.
+            float bodyX = -1f, clear = -1f;
+            if (m.bar) {
+                long[] inside = PuppetTapeMarks.insideOf(times, m);
+                float lo = x0 + 11f * density + 2f, hi = x1 - 11f * density - 2f;
+                for (float x = lo; x <= hi; x += 1f) {
+                    float near = 9999f;
+                    for (long t : inside) near = Math.min(near, Math.abs(tl.getViewXForTimelineMs(base + t) + at[0] - x));
+                    if (near > clear) { clear = near; bodyX = x; }
+                }
+            }
+            FLog.i(TAG, String.format(java.util.Locale.US,
+                    "PF mark %d bar=%b from=%d to=%d count=%d x0=%.0f x1=%.0f y=%.0f bodyX=%.0f bodyClear=%.0f",
+                    i, m.bar, m.fromMs, m.toMs, m.count, x0, x1, at[1] + markY, bodyX, clear));
+        }
+    }
+
+    private static void record(boolean on) {
+        Activity a = editor();
+        View pv = a == null ? null : pictureView(a.getWindow().getDecorView());
+        if (pv == null) { FLog.i(TAG, "PF record: no rigged picture in front"); return; }
+        TextOverlayItem item = (TextOverlayItem) pv.getTag();
+        item.getPuppet().recordOnTouch = on;
+        FLog.i(TAG, "PF record=" + on);
+    }
+
+    private static void seek(long ms) {
+        Activity a = editor();
+        if (a == null) { FLog.i(TAG, "PF seek: Studio is not in front"); return; }
+        try {
+            java.lang.reflect.Method m = a.getClass().getDeclaredMethod("seekMarkerPosition", long.class);
+            m.setAccessible(true);
+            m.invoke(a, ms);
+            FLog.i(TAG, "PF seek ms=" + ms + " playhead=" + playhead(a));
+        } catch (ReflectiveOperationException e) {
+            FLog.w(TAG, "PF seek failed: " + e);
+        }
+    }
+
+    private static void sample(int pin, int n, long every) throws InterruptedException {
+        for (int i = 0; i < n; i++) {
+            final int k = i;
+            onMain(() -> {
+                Activity a = editor();
+                if (a == null) { FLog.i(TAG, "PF sample " + k + " Studio not in front"); return; }
+                float[] at = pinOnScreen(a, pin);
+                PuppetOverlayView ov = find(a.getWindow().getDecorView(), PuppetOverlayView.class);
+                boolean playing = ov != null && ov.host() != null && ov.host().isPlaying();
+                FLog.i(TAG, "PF sample " + k + " t=" + playhead(a) + " playing=" + playing
+                        + (at == null ? " x=? y=?" : String.format(java.util.Locale.US, " x=%.0f y=%.0f", at[0], at[1])));
+            });
+            Thread.sleep(Math.max(20L, every));
+        }
+        FLog.i(TAG, "PF sample done");
+    }
+}

@@ -35,6 +35,13 @@ public final class AvatarRoom {
         return a != null && !a.isFinishing();
     }
 
+    /** AVA-k: the character file the open room shows, or null (no room open, or its character is not saved yet). Main thread. */
+    @Nullable
+    public static String openCharacterPath() {
+        AvatarRoomActivity a = AvatarRoomActivity.current();
+        return a == null || a.isFinishing() ? null : a.openPath();
+    }
+
     @NonNull
     public static String describe() throws Refused {
         return onUi(AvatarRoomActivity::joybotDescribe);

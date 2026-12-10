@@ -906,6 +906,11 @@ class JoyBrushActivity : Activity() {
             if (!destroyed) cc.joycreator.joybrush.android.chrome.JbPopups.note(this,
                 "Your Studio frame is the bottom layer. Paint on top; then Joybot, Files, Export, Back to Studio")
         }, 1200L)
+        // AVA-k: an Avatar part to paint says, once, how it goes back.
+        if (savedInstanceState == null && studioReturn == null && avatarReturn != null) ui.postDelayed({
+            if (!destroyed) cc.joycreator.joybrush.android.chrome.JbPopups.note(this,
+                "Your Avatar part is the bottom layer. Paint on top; then Joybot, Files, Export, Back to Avatar Studio")
+        }, 1200L)
     }
 
     /** DOOR-4: the Studio project this drawing came from (Studio's "Paint on this frame in JoyBrush"), or null. */
@@ -914,6 +919,11 @@ class JoyBrushActivity : Activity() {
     /** W1-P027: the Studio picture layer this drawing was painted from (Back to Studio replaces it), or null. */
     private val studioItem: String?
         get() = intent?.getStringExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_ITEM)?.takeIf { it.isNotEmpty() }
+    /** AVA-k: the Avatar character one part of was painted here (Back to Avatar Studio puts it in that part's place), or null. */
+    private val avatarReturn: String?
+        get() = intent?.getStringExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_AVATAR_CHARACTER)?.takeIf { it.isNotEmpty() && studioItem != null }
+    /** AVA-k: the picture being written is for Back to Avatar Studio (not Send to Studio). */
+    private var pictureForAvatar = false
 
     private var activeBench: cc.joycreator.joybrush.android.bench.BenchRunner? = null
 
@@ -4131,12 +4141,20 @@ class JoyBrushActivity : Activity() {
             popovers.close()
             startSendToStudio(doc, page, paper)?.let { toast(it) }
         })
+        // AVA-k: a drawing that started as one Avatar part goes back into that part's place. Exactly the drawing's page (the
+        // part's own size), and never on paper: a puppet part keeps its clear surround.
+        if (avatarReturn != null) box.addView(menuRow("Back to Avatar Studio  ›", "Put this painting back in place of the Avatar part you painted") {
+            popovers.close()
+            val part = doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
+            startSendToStudio(doc, part, false, toAvatar = true)?.let { toast(it) }
+        })
         popovers.show(box, anchor, Popovers.Side.BESIDE, widthDp = 240f)
     }
 
     /** Send to / Back to Studio (the Export menu's row, and Joybot's hands): null = started, else why not, in words. */
-    private fun startSendToStudio(doc: cc.joycreator.joybrush.core.doc.JbDocument, page: String?, paper: Boolean): String? {
+    private fun startSendToStudio(doc: cc.joycreator.joybrush.core.doc.JbDocument, page: String?, paper: Boolean, toAvatar: Boolean = false): String? {
         boardController?.stopPreview()
+        pictureForAvatar = toAvatar
         val name = workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
         // The receiver owns exactly this kind of folder in the cache, and deletes it once it has the picture.
         val stage = File(cacheDir, "jb-board-export-" + java.util.UUID.randomUUID())
@@ -4151,6 +4169,15 @@ class JoyBrushActivity : Activity() {
     /** FX-1: the picture just written for Studio is handed over, as a board is (with a picture of this screen for the show). */
     private fun sendPictureToStudio(picture: Uri) {
         val stage = picture.path?.let { File(it).parentFile } ?: return
+        // AVA-k: back to the Avatar room, to the part it was painted from (the app's receiver, by name: no app classes here).
+        if (pictureForAvatar && avatarReturn != null) {
+            pictureForAvatar = false
+            startActivity(Intent().setClassName(packageName, "cc.joycreator.avatar.intake.JoyBrushPartReturnActivity")
+                .putExtra("joybrush_board_bundle", stage.absolutePath)
+                .putExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_AVATAR_CHARACTER, avatarReturn)
+                .putExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_ITEM, studioItem))
+            return
+        }
         val go = Intent().setClassName(packageName, "com.fadcam.ui.faditor.sprite.JoyBrushBoardImportActivity")
             .putExtra("joybrush_board_bundle", stage.absolutePath)
             .putExtra("joybrush_board_studio", true)

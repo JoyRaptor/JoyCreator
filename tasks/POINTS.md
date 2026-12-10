@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 685 points**
+**Total open: 683 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 185 |
 | VisLab | 15 |
 | TextLab | 19 |
-| Avatar/puppets/SpriteLab | 58 |
+| Avatar/puppets/SpriteLab | 56 |
 | Joybot | 71 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 51 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 53 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **685** |
+| **Total** | **683** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 608.
@@ -164,11 +164,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2, device check 66 queued); shade 18.8 ms next if still over | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
-## Avatar/puppets/SpriteLab (58)
+## Avatar/puppets/SpriteLab (56)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| AVA-t | Two Avatar harness suites fail on the cloud and are off the Studio list until fixed: avatar-face (FaceMaskLayer.java writes a grey the Studio palette does not name: Studio.INK, INK_DIM, INK_FAINT) and avatar-doors (RoomDoorTest: the ChatAssistantActivity door does not open the new room; the classic room is opened from more than the new room menu). Add each back to run-studio-all.sh when it passes. Also never wired: bakedparse (needs two log paths) and exportsafe (needs org.json and androidx.annotation jars the cloud has not) | 2 | [P107 run 48461385067](https://github.com/JoyRaptor/JoyCreator/actions/runs/48461385067) | worker |
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
 | AVA-b | Phone check of the 14 built-not-phone-tried parity rows (lids, mouth, angles, shapes, round, map, stances, pins, hold, onion, body angles, show-off, menu) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-d | Phone look at Add another angle by picture on the body card (built 12-10, BodyViewsTest; chips and picker not seen on a screen) | 2 | [Avatar PARITY](avatar/PARITY.md) | worker |
@@ -538,3 +537,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 JB paint engine (4): W1-P033 batch 3, eight wish-list brushes (Thick paint, Thick dry, Wet bristles rough, Wet paint plus, Rock, Impressionism, Wet textured soft, Shaded; phone queue 108): -1
 - 2026-12-10 STU-5c E5: the piece of a clip under a transition (and the sound-only pass of a long export) gets the clip's effect cards and voice chain too, through one helper (export/ClipPieceSound); cloud Studio 321/0. Code done; the row stays 1 for its Note 9 listen: -0
 - 2026-12-10 HYG5-b desk pass of STATE's inherited ~ rows (front door + files): 19 rows upgraded on code + named tests, Word-level retiming corrected to Word Sync, the two Vosk rows back to yellow (not re-proven since the upgrade): -2
+- 2026-12-10 AVA-t avatar-face, avatar-doors, bakedparse (now reads committed ffmpeg fixtures) and exportsafe (fetches its jars) back on run-studio-all.sh; cloud Studio 328/0 (run 48501392907): -2

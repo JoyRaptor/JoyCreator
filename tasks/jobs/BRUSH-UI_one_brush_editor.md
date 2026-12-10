@@ -94,6 +94,10 @@ Picked from `tasks/design/UI-Brush-editor-options.html`, told in words to the or
 - **"Pattern has to be set": not found yet.** The nearest text in the code is the validator's "source is image but no
   image path is set: …"; no shipped, Unibrush or imported brush in this checkout trips it on the PC. Owed: the
   every-brush sweep on the Note 9 with a screen dump of any refusal.
+  - **12-09 sweep (jb-tools, Note 9 queue 74, `matrix` canvas, build 07653263c):** all 47 shipped brushes ran; 45 paint
+    one undo step; the Scraper rightly does nothing on blank paper; watercolour refused only because a 4-copy symmetry guide
+    was left on (the bench now turns symmetry off). No "pattern has to be set". Unibrush and imported brushes are not on
+    the bench shelf: their sweep is still owed.
 - **Hover outline:** waiting for the paint-engine session's footprint function (asked 11-14 with a proposed signature).
 - Found for the brush lane: the drawer keeps old cached previews after the test stroke changed (the cache key lacks a
   stroke version).

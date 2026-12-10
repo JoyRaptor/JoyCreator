@@ -84,6 +84,9 @@ final class SettingsCatalog {
                     // Joybot himself, the flat line-art face, not a generic robot glyph (owner, 11-15).
                     new Row(SettingsKey.AI_JOYBOT, "smart_toy", R.drawable.joybot_neutral, R.string.settingshub_ai_joybot,
                             R.string.settingshub_ai_joybot_desc, R.string.settingshub_ai_joybot_names, Trail.OPEN),
+                    // P074: the language Joybot answers in.
+                    row(SettingsKey.JOYBOT_LANGUAGE, "translate", R.string.settingshub_joybot_language,
+                            R.string.settingshub_joybot_language_desc, R.string.settingshub_joybot_language_names),
                     // FX-1: Joybot carrying your work from room to room; on unless switched off.
                     row(SettingsKey.HANDOFF, "animation", R.string.settingshub_handoff,
                             R.string.settingshub_handoff_desc, R.string.settingshub_handoff_names)),

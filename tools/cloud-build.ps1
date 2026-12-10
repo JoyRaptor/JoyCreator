@@ -296,7 +296,7 @@ function Get-ArtifactZip($a, [string] $zip, [string] $dest) {
 # One copy of each debug build for the whole PC: no commit is downloaded twice, and the parts a new build shares with
 # an old one (papers, native libraries, assets: most of it) are copied from disk instead of downloaded.
 # Lives on D: when there is one (12-09: C: filled up and everything stopped); JOY_CLOUD_CACHE overrides.
-$cacheDir = if ($env:JOY_CLOUD_CACHE) { $env:JOY_CLOUD_CACHE } elseif (Test-Path "D:\") { "D:\jc-cloud-cache" } else { "C:\Temp\jc-cloud-cache" }
+$cacheDir = if ($env:JOY_CLOUD_CACHE) { $env:JOY_CLOUD_CACHE } else { "C:\Temp\jc-cloud-cache" }   # not D: (exFAT on removable media: fetches and apksigner hang there)
 
 # Builds that a queued phone check still points at must never be evicted (12-09: "APK missing" after an eviction).
 function Get-QueuedApkText {

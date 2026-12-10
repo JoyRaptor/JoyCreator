@@ -143,6 +143,7 @@ Six cloud builds, each tried on a device from JoyBrush's bench drawing (`JoyBrus
 - [ ] The Settings switch row (asked of the app-shell lane; the pref is there, on).
 - [ ] VisLab to Studio, TextLab to Studio: there is no send to hook (Studio pulls from VisLab; TextLab hands a look back to a
       Studio that is already open). Each needs its own design: ask the owner what he wants to see there.
+      **12-10: [options page](../design/UI-Joybot-pairing-flight-sends-options.html) section C** (the button in each room, what arrives, his move: beat ball for VisLab, banner tow for TextLab, or the four JoyBrush moves; lead's picks marked); waiting on the owner's picks.
 - [x] The speech tail from the question to Joybot; his squash and spring-back on the slap and the kick (last two builds, seen on the Note 9).
 - [ ] Owner's own look; tablet, landscape, the Fold unfolded; his pictures at 480 px only if he finds them blurry (his call 11-16: try 2 to 3 times first).
 - Idea for the owner, not built: JoyBrush shows only "Preparing board" for the 2 to 3 seconds it takes to save a board before

@@ -199,8 +199,58 @@ object UnibrushModes {
             tip = hatchBase.tip.copy(sampled = SampledTipSpec(HATCH_PATHS, pick = SamplePick.byPressure)),
             spacing = .5f), TipAngleSource.stroke)
 
+        // ---- The owner's wish list (P033, 2026-12-09; Krita's ink pens and Infinite Painter's Sketchy). Appended only. ----
+
+        // Krita's generic ink pen: a firm round line that swells a little with pressure and never quite vanishes.
+        val pen = pressure(base("pen", "Pen", 5f, profile = TipProfile.hard), PressureBehavior.width).let { p ->
+            p.copy(size = p.size.copy(inputs = p.size.inputs.map {
+                if (it.input == BrushInput.pressure) InputCurve(BrushInput.pressure,
+                    listOf(listOf(0f, .45f), listOf(.5f, .75f), listOf(1f, 1f))) else it
+            }), stabilizer = inkingStabilizer())
+        }
+
+        // A dip pen's flat nib: a hairline on the upstroke, swelling hard with pressure; leaning it flattens the nib.
+        val nibBase = base("nib", "Nib", 12f, roundness = .1f, profile = TipProfile.hard)
+        val nib = BrushBehaviors.tilt(pressure(nibBase.copy(
+            tip = nibBase.tip.copy(aspect = .7f, angle = Param(-30f))), PressureBehavior.width), TiltBehavior.flatten).let { p ->
+            p.copy(size = p.size.copy(inputs = p.size.inputs.map {
+                if (it.input == BrushInput.pressure) InputCurve(BrushInput.pressure,
+                    listOf(listOf(0f, .08f), listOf(.4f, .3f), listOf(1f, 1f))) else it
+            }), spacing = .04f, stabilizer = inkingStabilizer())
+        }
+
+        // Krita's ink flat brush: a broad flat band of ink that turns with the stroke, thinning as the pressure eases.
+        val flatBase = base("flat", "Flat", 30f, roundness = .15f, hardness = .9f)
+        val flat = BrushBehaviors.rotation(pressure(flatBase.copy(
+            tip = flatBase.tip.copy(aspect = .8f), spacing = .04f), PressureBehavior.both), TipAngleSource.stroke)
+
+        // Infinite Painter's Sketchy: a light grey line that builds as strokes cross, with no smoothing so it stays loose.
+        val sketchy = pressure(base("sketchy", "Sketchy", 3f, hardness = .7f), PressureBehavior.ink).copy(
+            opacity = Param(.35f), accumulate = "buildup", sizeJitter = .15f, smoothing = 0f,
+            stabilizer = StabilizerSpec(mode = StabilizerMode.off, strength = 0f))
+
+        // Krita's Shapes square: a hard square stamp that keeps its corners, for blocks, pixels and patterns.
+        val square = pressure(base("square", "Square", 20f, roundness = 0f, profile = TipProfile.hard),
+            PressureBehavior.width).copy(spacing = .08f)
+
+        // Krita's adjust dodge: a soft round that lightens what is under it (screen), building up as it is gone over.
+        val dodge = pressure(base("dodge", "Dodge", 120f, hardness = 0f, profile = TipProfile.gaussian),
+            PressureBehavior.ink).copy(flow = Param(.06f, listOf(pressureCurve(0f, 1f))), spacing = .15f,
+            accumulate = "buildup", blend = BLEND_SCREEN, smoothing = 0f,
+            stabilizer = StabilizerSpec(mode = StabilizerMode.off, strength = 0f))
+
+        // Krita's dry textured creases: a dry brush whose broken strands catch hard in the paper's creases and tooth.
+        val creasesBase = base("creases", "Creases", 36f, hardness = .8f)
+        val creases = pressure(creasesBase.copy(tip = creasesBase.tip.copy(dual = DualTipSpec(
+            shape = null, image = DualImageSpec(DRY_PATH), scale = .5f, spacing = .4f,
+            scatter = .3f, mode = DualMode.multiply)), flow = Param(.55f), spacing = .1f,
+            paperGrain = GrainSpec(enabled = true, depth = Param(.6f)),
+            paper = PaperResponse(influence = .9f, directional = 1f)),
+            PressureBehavior.ink)
+
         return listOf(soft, hard, calligraphy, taper, fade, texture, round, chisel, living, dry, sparkle,
-            chalk, charcoal, technical, airbrush, pastel, ribbon, rainbow, foliage, stipple, dashes, hatch)
+            chalk, charcoal, technical, airbrush, pastel, ribbon, rainbow, foliage, stipple, dashes, hatch,
+            pen, nib, flat, sketchy, square, dodge, creases)
     }
 
     /** Exact logical resource closure; the platform encodes R8 as WHITE RGB + R8 alpha PNG. */

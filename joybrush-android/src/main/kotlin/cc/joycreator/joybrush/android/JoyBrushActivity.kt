@@ -524,6 +524,8 @@ class JoyBrushActivity : Activity() {
                                  val layered: Boolean = false,
                                  /** FX-1: the picture is written into this screen's cache and handed to Studio, not to a file the person chose. */
                                  val toStudio: Boolean = false,
+                                 /** AVA-k: written into the cache like [toStudio], then handed to the room that asked (PartReturn). */
+                                 val toPart: Boolean = false,
                                  /** JBX-19: the editable lines written as an SVG, not pixels. */
                                  val svg: Boolean = false,
                                  /** JBX-19: with [layered], the layers go out as a Photoshop file instead of OpenRaster. */
@@ -706,8 +708,10 @@ class JoyBrushActivity : Activity() {
 
         val root = object : FrameLayout(this) {
             // No stroke or layer edit can race startup restore or preservation-before-Open.
-            override fun dispatchTouchEvent(event: MotionEvent): Boolean =
-                if (loadingDrawing || replacingDrawing || recoveringDrawing || canvas.needsRecovery || drawingUnopened) true else super.dispatchTouchEvent(event)
+            override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                restingFingers.seen(event) // G15: every pointer, before any child splits the stream
+                return if (loadingDrawing || replacingDrawing || recoveringDrawing || canvas.needsRecovery || drawingUnopened) true else super.dispatchTouchEvent(event)
+            }
         }
         root.addView(canvas, FrameLayout.LayoutParams(MATCH, MATCH))
         boardBackdrop=cc.joycreator.joybrush.android.board.BoardBackdrop(this,canvas)
@@ -788,6 +792,8 @@ class JoyBrushActivity : Activity() {
         initializeUnibrush()
         applyTool()
         brushImports.load()
+        // P036: papers from the person's folder and Joy packs join the Paper sheet after the shipped ones.
+        cc.joycreator.joybrush.android.library.SuppliesPapers.install(this, { canvas.documentPaper }) { p -> canvas.applyDocumentPaper(p) }
         restoreReference()
         // Four fingers tap: the chrome goes, the picture stays (JB-2.02's gesture, JB-2.01's one toggle).
         canvas.onToggleUi = { toggleChrome() }
@@ -915,6 +921,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        loadPalettes()
         // Back in front after a newer screen had this drawing: what this one shows is older than the file. Start again
         // from the file, which claims it for this screen.
         if (workingSaveAllowed && !benchMode && workingPath()?.let { WorkingFileOwners.takenOver(it, this) } == true) {
@@ -1355,6 +1362,7 @@ class JoyBrushActivity : Activity() {
         // A brush from the person's folder brings its own tip pictures; any other lookup stays behind it.
         if (brushImports.owns(wanted)) canvas.brushPngs = brushImports.pngs(canvas.brushPngs)
         canvas.preset = wanted
+        applyMediaChoices()
         showWaterGauge()
         canvas.editableLines = BrushLinePreferences(prefs).enabled(canvas.preset)
         strip.showTools(tools.slots.keys, if (selectInHand || fillInHand) null else tools.active)
@@ -1803,6 +1811,12 @@ class JoyBrushActivity : Activity() {
 
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.LAYERS) {
+            // W1-P037: words with a TextLab look, put down as paint on a new layer (one Undo, still selected to move or scale).
+            if (cc.joycreator.joybrush.android.chrome.JbTextLooks.installed()) {
+                box.addView(menuRow("Words…", "Type words, pick a TextLab look, and put them on a new layer as paint") {
+                    popovers.close(); addWords()
+                })
+            }
             val flattenPref = prefs.getString(PREF_FLATTEN_HIDDEN, "ask") ?: "ask"
             box.addView(menuRow("Hidden layers on Flatten: ${mapOf("ask" to "Ask", "keep" to "Keep", "discard" to "Discard")[flattenPref]}",
                 "What Flatten does with hidden layers. Tap to change: Ask, Keep, Discard") {
@@ -2024,7 +2038,8 @@ class JoyBrushActivity : Activity() {
                     cc.joycreator.joybrush.androidkit.preview.BrushPreviewStyle(ink = kit.p.drawerInk),
                     part = part, stripes = false, dabScalePx = dabScale), onReady)
                 ({ ask.cancel() })
-            }
+            },
+            mediaChoices = cc.joycreator.joybrush.android.chrome.MediaChoices.forBrush(brush),
         )
         // The pen dot and the curves' markers follow the pen on the drawing and on the preview alike.
         val reading: (Float, Float, Float) -> Unit = { p, t, o -> view.showReading(p, t, o) }
@@ -2123,6 +2138,26 @@ class JoyBrushActivity : Activity() {
         return android.graphics.Color.HSVToColor(hsv)
     }
 
+    /**
+     * W1-P037: the app's TextLab host asks for words and a look and draws them; they go down through Joybot's own
+     * picture path (a new layer named for the words, Select's Paste, one Undo, left selected), fitted to the page.
+     */
+    private fun addWords() {
+        val host = cc.joycreator.joybrush.android.chrome.JbTextLooks.host() ?: return
+        endSelection()
+        host.ask(this) { picture, name, why ->
+            if (destroyed) { picture?.recycle(); return@ask }
+            if (picture == null) { why?.let { toast(it) }; return@ask }
+            try {
+                JoybotHands.placePicture(picture, name?.takeIf { it.isNotBlank() } ?: "Words", null, null)
+            } catch (e: HandsException) {
+                toast(e.message ?: "The words could not be put down")
+            } finally {
+                picture.recycle()
+            }
+        }
+    }
+
     private fun menuRow(text: String, label: String, dot: Int? = null, icon: Int? = null, on: Boolean = false,
                         action: () -> Unit): View =
         drawerText(text, 14f).apply {
@@ -2194,6 +2229,8 @@ class JoyBrushActivity : Activity() {
                 applyTiltMode()
             }
             water.liveSource = { canvas.mediaLiveWater }
+            water.restingSource = { canvas.mediaRestingWater }
+            water.onRefill = { canvas.mediaRefillWater() }
             water.onStep = { step -> setWaterStep(step) }
         }
         paperTilt.onPhoneScreen = { tiltPad.phoneMoved(it) }
@@ -2201,6 +2238,7 @@ class JoyBrushActivity : Activity() {
         tiltPad.setWanted(prefs.getBoolean(PREF_TILT_PAD, false))
         paperTilt.flatIsLevel = prefs.getString(PREF_TILT_LEVEL, "flat") != "hold"
         applyTiltMode()
+        applyMediaChoices()
         showWaterGauge()
     }
 
@@ -2215,6 +2253,15 @@ class JoyBrushActivity : Activity() {
         paperTilt.phoneTilt = phone
         if (padShown) tiltPad.showPhoneMode(phone)
         lockRotationForTilt(phone)
+    }
+
+    /** W1-P034/P035: the brush in hand's own media choices (kept in its tuning, not its file) reach the engine. */
+    private fun applyMediaChoices() {
+        val p = canvas.preset
+        val mine = p?.id?.let { tuning[it] }
+        canvas.mediaKeepsWater = cc.joycreator.joybrush.android.chrome.MediaChoices.keepsWater(p, mine)
+        canvas.oilPicksUpUnderneath = cc.joycreator.joybrush.android.chrome.MediaChoices.oilPicksUp(p, mine)
+        if (::tiltPad.isInitialized) tiltPad.water.keepsWater = canvas.mediaKeepsWater
     }
 
     /** The water gauge shows on the tilt pad while a watercolour brush is in hand, at its Water step. */
@@ -2466,6 +2513,17 @@ class JoyBrushActivity : Activity() {
         override fun brushes(): List<BrushPreset> = tunedBrushes()
         override fun tools(): ToolMemory = tools
         override fun setTools(next: ToolMemory) { tools = next; applyTool() }
+        // P064: the brush maker tunes through the settings sheet's own saved positions and saves into Supplies/Brushes.
+        override fun tuningOf(id: String): Map<String, Float> = tuning[id] ?: emptyMap()
+        override fun setTuning(id: String, positions: Map<String, Float>) {
+            tuning = tuning + (id to positions)
+            applyTool()
+            prefs.edit().putString(PREF_TUNING, BrushTuning.encode(tuning)).apply()
+        }
+        override fun brushImages(p: BrushPreset): cc.joycreator.joybrush.core.brush.FrozenBrushPngs? =
+            brushImports.imagesFor(p) ?: super.brushImages(p)
+        override fun saveBrush(p: BrushPreset, images: cc.joycreator.joybrush.core.brush.FrozenBrushPngs?,
+                               done: (BrushPreset?, String?) -> Unit) = brushImports.save(p, images, done)
         override fun colourChanged() = refreshColour()
         override fun selectedBoardId(): String? = boardController?.selectedBoardId
         override fun drawingName(): String? = workingFile()?.let { f ->
@@ -3176,8 +3234,32 @@ class JoyBrushActivity : Activity() {
         }
         box.addView(wheel, LinearLayout.LayoutParams(dp(WHEEL_DP), dp(WHEEL_DP)))
         box.addView(pair, LinearLayout.LayoutParams(dp(WHEEL_DP) - dp(24), dp(22)).apply { topMargin = dp(8) })
+        // W1-P036: the person's own colour sets (Supplies/Palettes) and installed packs', one tap each.
+        if (palettes.isNotEmpty()) box.addView(cc.joycreator.joybrush.android.chrome.PaletteRows.build(this, kit, palettes, dp(WHEEL_DP)) { c ->
+            canvas.colorArgb = c
+            pair.now = c
+            Color.colorToHSV(c, hsv)
+            wheel.setHsb(hsv[0], hsv[1], hsv[2])
+            refreshColour()
+        })
         box.addView(menuRow("More colours…", "Open the full colour picker: sliders, hex, and saved colours") { openFullColourPicker() })
         popovers.show(box, strip.swatch, Popovers.Side.BESIDE)
+    }
+
+    /** W1-P036: colour sets for the wheel, read again on every return (the person may have edited or added one). */
+    @Volatile private var palettes: List<cc.joycreator.joybrush.android.library.SuppliesPalettes.Palette> = emptyList()
+
+    private fun loadPalettes() {
+        if (benchMode) return
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute {
+            val jf = com.fadcam.joyfolder.android.JoyFolderHome.open(this)
+            val list = if (jf == null) emptyList() else try { cc.joycreator.joybrush.android.library.SuppliesPalettes.load(jf) }
+                catch (t: Throwable) { android.util.Log.w("JoyBrushSupplies", "palettes not read", t); emptyList() }
+            // One line per load, for phone checks.
+            android.util.Log.i("JoyBrushSupplies", "palettes: ${list.size}: " +
+                list.joinToString { p -> p.name + (p.from?.let { " · $it" } ?: "") + " (" + p.colours.size + ")" })
+            runOnUiThread { if (!destroyed) palettes = list }
+        }
     }
 
     /** The Studio's full picker (JB-2.03a Decision 1), one press away from the wheel. */
@@ -3370,7 +3452,7 @@ class JoyBrushActivity : Activity() {
                             is SaveDest.Working -> "The autosave did not work: $problem"
                         },
                     )
-                    if (dest is SaveDest.Png && dest.target.toStudio) dest.uri.path?.let { File(it).parentFile?.deleteRecursively() }
+                    if (dest is SaveDest.Png && (dest.target.toStudio || dest.target.toPart)) dest.uri.path?.let { File(it).parentFile?.deleteRecursively() }
                     // A working save that failed is still owed: ask again after the usual quiet.
                     if (dest is SaveDest.Working) {
                         ui.removeCallbacks(idleSave)
@@ -3381,7 +3463,11 @@ class JoyBrushActivity : Activity() {
                     // working file is up to date: `changes` is left exactly as it was.
                     toast("Copy saved")
                 } else if (problem == null && dest is SaveDest.Png && !destroyed) {
-                    if (dest.target.toStudio) {
+                    if (dest.target.toPart) {
+                        sendPictureToPart(dest.uri)
+                        if (dest.warnings.isNotEmpty()) toast(dest.warnings.joinToString(". "))
+                    }
+                    else if (dest.target.toStudio) {
                         sendPictureToStudio(dest.uri)
                         if (dest.warnings.isNotEmpty()) toast(dest.warnings.joinToString(". "))
                     }
@@ -4068,6 +4154,13 @@ class JoyBrushActivity : Activity() {
             popovers.close()
             startSendToStudio(doc, page, paper)?.let { toast(it) }
         })
+        // AVA-k: a drawing opened from another room (an Avatar part) goes back to it, as its page with no paper.
+        partReturn?.let { ask ->
+            box.addView(menuRow("Back to ${ask.label}  ›", "Put this drawing back in ${ask.label}, in place of the picture you painted on") {
+                popovers.close()
+                startSendToPart(doc)?.let { toast(it) }
+            })
+        }
         popovers.show(box, anchor, Popovers.Side.BESIDE, widthDp = 240f)
     }
 
@@ -4083,6 +4176,34 @@ class JoyBrushActivity : Activity() {
             Uri.fromFile(File(stage, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")),
             PngTarget(doc.id, page, null, paper, layered = false, toStudio = true)))
         return null
+    }
+
+    /** AVA-k: the room this drawing goes back to (PartReturn), or null. */
+    private val partReturn: cc.joycreator.joybrush.android.handoff.PartReturn.Ask?
+        get() = cc.joycreator.joybrush.android.handoff.PartReturn.read(intent)
+
+    /** Back to the asking room: the drawing's page (else the whole drawing) as a transparent PNG. Null = started. */
+    private fun startSendToPart(doc: cc.joycreator.joybrush.core.doc.JbDocument): String? {
+        if (partReturn == null) return "Nowhere to send it back to"
+        boardController?.stopPreview()
+        val page = doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
+        val stage = File(cacheDir, "jb-part-return-" + java.util.UUID.randomUUID())
+        if (!stage.mkdirs()) return "Couldn't prepare the picture"
+        toast("Preparing picture…")
+        saves.request(SaveReason.EXPLICIT, SaveDest.Png(Uri.fromFile(File(stage, "part.png")),
+            PngTarget(doc.id, page, null, includePaper = false, layered = false, toPart = true)))
+        return null
+    }
+
+    private fun sendPictureToPart(picture: Uri) {
+        val png = picture.path?.let { File(it) } ?: return
+        val ask = partReturn ?: run { png.parentFile?.deleteRecursively(); return }
+        try {
+            startActivity(cc.joycreator.joybrush.android.handoff.PartReturn.handBack(this, ask, png))
+        } catch (e: android.content.ActivityNotFoundException) {
+            png.parentFile?.deleteRecursively()
+            toast("${ask.label} isn't there to take it back")
+        }
     }
 
     /** FX-1: the picture just written for Studio is handed over, as a board is (with a picture of this screen for the show). */
@@ -4261,6 +4382,7 @@ class JoyBrushActivity : Activity() {
 
     /** JB-2.06b: the strip's paint bucket is the tool in the hand: a tap on the canvas fills the closed shape there. */
     private var fillInHand = false
+    private val restingFingers = cc.joycreator.joybrush.android.select.RestingFingers()
     private fun leaveFill() {
         if (!fillInHand) return
         fillInHand = false
@@ -4412,8 +4534,8 @@ class JoyBrushActivity : Activity() {
 
         override fun setPaintMakesLines(on: Boolean) = setEditableLines(on)
 
-        // No resting-finger tracking exists yet; the + chip adds instead.
-        override fun hasRestingThumbForCount(): Boolean = false
+        // G15: a thumb resting anywhere while the pen scrubs the count adds, as the + chip does.
+        override fun hasRestingThumbForCount(): Boolean = restingFingers.count > 0
     }
 
     /** K25: the current brush's flag, also used by the brush sheet and badge; no global fallback. */

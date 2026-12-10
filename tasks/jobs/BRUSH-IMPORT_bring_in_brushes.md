@@ -112,6 +112,9 @@ the choice between embedding and a side picture file goes back to the lead, not 
        the PACK-1 spec).
 5. [~] Real Krita presets: reader built, Val's two bundles on the Note 9 and the tablet (11-14). Owed: the speed
        response (fast strokes vanish), Memileo Impasto and Metallics when the owner downloads them, a Procreate file.
+       **12-09 IMP-a (jb-tools, `2b5cf4b31`):** Krita's speed sensor reads full at 30 px/ms, Joy Brush's at 3 px/ms, so a
+       Krita speed curve is now laid on Joy Brush's axis (`KritaImport.kritaSpeedOnJoyAxis`, tests in `KritaImportTest`).
+       The 30 px/ms is from memory of Krita's source (it could not be fetched); owed: re-import Val's V2 and draw fast.
 6. [ ] Help mapping for the STATE row (Joybot HelpBook) with the Joybot lane.
 
 ## Specs, handoffs and evidence

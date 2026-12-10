@@ -47,8 +47,10 @@ public final class GradePresetStore {
     public static void save(@NonNull Context ctx, @NonNull String name, @NonNull EffectStack stack) {
         try {
             JSONObject root = loadRoot(ctx);
-            root.put(name, serialize(stack));
+            JSONObject preset = serialize(stack);
+            root.put(name, preset);
             storeRoot(ctx, root);
+            com.fadcam.joyfolder.android.PresetMirror.saved(ctx, com.fadcam.joyfolder.PresetFiles.Kind.GRADE, name, preset.toString());   // P084: its copy in the folder
         } catch (JSONException ignored) {}
     }
 
@@ -76,6 +78,7 @@ public final class GradePresetStore {
             if (!root.has(name)) return false;
             root.remove(name);
             storeRoot(ctx, root);
+            com.fadcam.joyfolder.android.PresetMirror.deleted(ctx, com.fadcam.joyfolder.PresetFiles.Kind.GRADE, name);   // P084
             return true;
         } catch (JSONException ignored) {
             return false;

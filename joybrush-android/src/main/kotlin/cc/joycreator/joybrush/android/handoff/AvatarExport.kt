@@ -9,10 +9,13 @@ import cc.joycreator.joybrush.android.R
 import cc.joycreator.joybrush.androidkit.JbCanvasView
 import cc.joycreator.joybrush.androidkit.io.CanvasPng
 import cc.joycreator.joybrush.androidkit.io.ExportPicture
+import cc.joycreator.joybrush.core.doc.Board
 import cc.joycreator.joybrush.core.doc.BoardKind
 import cc.joycreator.joybrush.core.doc.RectPx
+import cc.joycreator.joybrush.core.puppet.PuppetBoards
 import cc.joycreator.joybrush.core.puppet.PuppetJson
 import cc.joycreator.joybrush.core.puppet.PuppetPins
+import cc.joycreator.joybrush.core.puppet.PuppetStage
 import java.io.File
 import java.util.UUID
 
@@ -23,6 +26,8 @@ import java.util.UUID
  *
  *     <cacheDir>/jb-avatar-<uuid>/art.png      the drawing's [frame], flattened as the Export menu's PNG makes it
  *     <cacheDir>/jb-avatar-<uuid>/puppet.json  joybrush.puppet/1: name, art.png's size, the pins (0..1 of art.png)
+ *     <cacheDir>/jb-avatar-<uuid>/mouth-Aa.png, button-1.png, ...   the character board: each other board given a part,
+ *                                              art.png's size from that board's top-left, listed in puppet.json's "drawings"
  *
  * The receiver owns the folder from then on and deletes it. A failure here deletes it and says why in words.
  */
@@ -36,18 +41,31 @@ object AvatarExport {
      * Canvas board when it has one, as Send to Studio uses), else the canvas page. Null while the drawing is opening.
      */
     fun frame(canvas: JbCanvasView): RectPx? {
-        canvas.boardDocument?.boards?.firstOrNull { it.kind == BoardKind.CANVAS }?.rect
-            ?.takeIf { it.w > 0 && it.h > 0 }?.let { return it }
+        frameBoard(canvas)?.rect?.let { return it }
         val w = canvas.pageWidth
         val h = canvas.pageHeight
         return if (w > 0 && h > 0) RectPx(0, 0, w, h) else null
+    }
+
+    /** The board art.png is made from, or null when the drawing has none (art.png is then the canvas page). */
+    private fun frameBoard(canvas: JbCanvasView): Board? =
+        canvas.boardDocument?.boards?.firstOrNull { it.kind == BoardKind.CANVAS }?.takeIf { it.rect.w > 0 && it.rect.h > 0 }
+
+    /**
+     * The character board: the drawing's boards other than the one art.png is made from, each of which can be a mouth shape
+     * or a face button. None when the drawing has no board of its own.
+     */
+    fun otherBoards(canvas: JbCanvasView): List<Board> {
+        val main = frameBoard(canvas) ?: return emptyList()
+        return canvas.boardDocument?.boards.orEmpty().filter { it.id != main.id && it.rect.w > 0 && it.rect.h > 0 }
     }
 
     /**
      * Stage the drawing and open it in the Avatar room. [done] runs on the UI thread with null once the room was asked
      * to open, else the reason in plain words (nothing is left behind).
      */
-    fun open(activity: Activity, canvas: JbCanvasView, name: String, pins: PuppetPins, done: (String?) -> Unit) {
+    fun open(activity: Activity, canvas: JbCanvasView, name: String, pins: PuppetPins, boards: PuppetBoards = PuppetBoards(),
+        done: (String?) -> Unit) {
         val ui = Handler(Looper.getMainLooper())
         val region = frame(canvas) ?: return done(activity.getString(R.string.jb_puppet_not_ready))
         if (pins.isEmpty) return done(activity.getString(R.string.jb_puppet_no_pins))
@@ -62,10 +80,21 @@ object AvatarExport {
                 try {
                     // The lines as they look, the paper left out: a character is cut out of its paper (as the Export
                     // menu's "without paper" picture is).
-                    val png = CanvasPng.encodeRegion(ExportPicture.asShown(snap), region, false)
+                    val shown = ExportPicture.asShown(snap)
+                    val png = CanvasPng.encodeRegion(shown, region, false)
                     val size = pngSize(png) ?: throw IllegalStateException("The picture could not be made.")
                     File(stage, "art.png").writeBytes(png)
-                    File(stage, "puppet.json").writeText(PuppetJson.encodeStage(name, size.first, size.second, pins), Charsets.UTF_8)
+                    // Each board given a part: the same picture path, art.png's size from the board's own top-left, so a
+                    // face drawn in the same spot on its board lands on the same spot of the character.
+                    val byId = shown.doc.boards.associateBy { it.id }
+                    val drawings = PuppetStage.plan(boards, byId.mapValues { it.value.name })
+                    for (d in drawings) {
+                        val b = byId.getValue(d.boardId).rect
+                        val extra = CanvasPng.encodeRegion(shown, RectPx(b.x, b.y, region.w, region.h), false)
+                        if (pngSize(extra) != size) throw IllegalStateException("The board \"${byId.getValue(d.boardId).name}\" could not be made.")
+                        File(stage, d.file).writeBytes(extra)
+                    }
+                    File(stage, "puppet.json").writeText(PuppetJson.encodeStage(name, size.first, size.second, pins, drawings), Charsets.UTF_8)
                     ui.post {
                         if (activity.isFinishing || activity.isDestroyed) { stage.deleteRecursively(); return@post }
                         try {

@@ -862,8 +862,8 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
 
     @NonNull
     private static LinearLayout row(@NonNull Context ctx) {
-        LinearLayout l = new LinearLayout(ctx);
-        l.setOrientation(LinearLayout.HORIZONTAL);
+        // STU-4b (audit fix 8): the drawer's own row (.dr: centred, 46dp), with this tab's padding
+        LinearLayout l = ObjectDrawer.Kit.row(ctx);
         l.setPadding(0, dp(ctx, 6), 0, dp(ctx, 2));
         return l;
     }

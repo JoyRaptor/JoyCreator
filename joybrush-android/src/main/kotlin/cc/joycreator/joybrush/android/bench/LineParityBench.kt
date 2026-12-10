@@ -35,10 +35,12 @@ class LineParityBench(
     private var notice: UnibrushProbeNoticeLease? = null
     private val priorColor = canvas.colorArgb
     private lateinit var timeout: Runnable
+    private var upAt = 0L
 
     fun start() {
         timeout = Runnable { inconclusive("Timed out waiting for the canvas") }
-        ui.postDelayed(timeout, 60_000L)
+        // A very large line (DRG-b's "wideWash") is timed, not cut off: it gets three minutes.
+        ui.postDelayed(timeout, if (spec.lineStroke == "slowC") 60_000L else 180_000L)
         // Every sentence the canvas says during the run, so "kept as pixels" is read from what the person would be told.
         notice = UnibrushProbeNoticeLease(lifetime, { canvas.onNotice }, { canvas.onNotice = it }) { m -> notices.add(m) }
         canvas.benchFailLiftRedraw = spec.failLiftRedraw
@@ -56,11 +58,12 @@ class LineParityBench(
             guarded {
                 if (before == null) return@guarded inconclusive("before read: $why")
                 val known = canvas.lineSnapshot.planes.values.flatten().mapTo(HashSet()) { it.id }
-                val samples = StrokeReplay.case("slowC", canvas.width, canvas.height) ?: return@guarded inconclusive("no replay stroke")
+                val samples = StrokeReplay.case(spec.lineStroke, canvas.width, canvas.height) ?: return@guarded inconclusive("no replay stroke")
                 val baseline = frame(before)
                 // At pen-down, as the plain cases do: the screen's start-up (applyTool, once Unibrush is ready) sets the lines flag
                 // from the brush in hand after the bench set it, so every stroke was refused (BRUSH-DRAG, Note 9 12-05).
                 StrokeReplay.play(canvas, samples, null, onDown = { spec.lines?.let { canvas.editableLines = it } }, onUp = {
+                    upAt = android.os.SystemClock.uptimeMillis()
                     ui.postDelayed({ guarded { committed(baseline, known) } }, TAIL_MS)
                 })
             }
@@ -83,20 +86,30 @@ class LineParityBench(
                         .put("crc", crc(a.visible())).put("undoSteps", a.undoDepth - baseline.undoDepth))
                 }
                 val drawnFrame = frame(a)
+                val committedMs = android.os.SystemClock.uptimeMillis() - upAt
                 val (plane, record) = found
                 val other = if (record.colorArgb == OTHER) DRAW else OTHER
-                recolour(plane, record, record.copy(colorArgb = other)) { m ->
-                    recolour(plane, record, record) { b ->
+                recolour(plane, record, record.copy(colorArgb = other)) { m, editMs1 ->
+                    recolour(plane, record, record) { b, editMs2 ->
                         val verdict = UnibrushParityEvidence.evaluate(baseline, drawnFrame, frame(m), frame(b))
                         val report = json().put("keptAsLine", true).put("notice", kept ?: NULL).put("tiles", a.visible().size)
                             .put("crc", crc(a.visible())).put("parity", verdict.matchingRecolourReplay).put("verdict", verdict.reason)
                             .put("undoSteps", b.undoDepth - baseline.undoDepth)
+                            .put("stroke", spec.lineStroke).put("samples", record.samples.size)
+                            .put("timing", org.json.JSONObject().put("penUpToCommittedMs", committedMs)
+                                .put("recolourMs", org.json.JSONArray().put(editMs1).put(editMs2)))
                         // Back through the same pictures: undo, undo, then redo, redo.
                         walk(listOf(m, a), { canvas.undo() }, "undo", report) {
                             walk(listOf(m, b), { canvas.redo() }, "redo", report) {
                                 val owned = notice?.ownerChanged != true
-                                finish(report.put("pass", verdict.matchingRecolourReplay && owned &&
-                                    report.getBoolean("undo") && report.getBoolean("redo")))
+                                // DRG-b: move the whole line (as Select's drag writes it) and time the redraw; ONE step.
+                                val moved = record.copy(samples = record.samples.map { it.copy(x = it.x + 40f, y = it.y + 30f) })
+                                recolour(plane, record, moved) { mv, moveMs ->
+                                    report.getJSONObject("timing").put("moveMs", moveMs)
+                                    report.put("moveOneStep", mv.undoDepth == b.undoDepth + 1)
+                                    finish(report.put("pass", verdict.matchingRecolourReplay && owned &&
+                                        report.getBoolean("undo") && report.getBoolean("redo") && report.getBoolean("moveOneStep")))
+                                }
                             }
                         }
                     }
@@ -122,12 +135,14 @@ class LineParityBench(
         step(0)
     }
 
-    /** Replaces [original] by [after] as one Select edit, then reads the tiles; [then] gets that read. */
-    private fun recolour(plane: LinePlane, original: StrokeRecord, after: StrokeRecord, then: (JbCanvasView.BenchState) -> Unit) {
+    /** Replaces [original] by [after] as one Select edit, then reads the tiles; [then] gets that read and the ms from the
+     *  edit's submission to the read (the read queues behind the redraw on the GL thread, so this is the redraw's time). */
+    private fun recolour(plane: LinePlane, original: StrokeRecord, after: StrokeRecord, then: (JbCanvasView.BenchState, Long) -> Unit) {
+        val t0 = android.os.SystemClock.uptimeMillis()
         canvas.submitLineEdit(LineEdit.Replace(listOf(AddressedStroke(plane.address(original.id), after)))) { result ->
             guarded {
                 if (!result.ok) return@guarded inconclusive("edit refused: ${result.message}")
-                canvas.benchState { s, why -> guarded { if (s == null) inconclusive("edit read: $why") else then(s) } }
+                canvas.benchState { s, why -> guarded { if (s == null) inconclusive("edit read: $why") else then(s, android.os.SystemClock.uptimeMillis() - t0) } }
             }
         }
     }

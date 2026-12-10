@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story Board: design options</title>
+<meta name="claude:search" content="Story Board design options: pin, order, tag and note clips before editing, send a rough cut to Studio">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0&display=block">
+<style>
+/* Shared mix-and-match shell (REB pages, 12-10): live true-size previews left, every option in one scrolling panel right.
+   Each option's thumbnail is the real preview with that option applied, cropped to the part it changes. */
+:root {
+  --ground: #050507; --panel: #111114; --raised: #1c1c22; --raised2: #26262e; --line: #2c2c35;
+  --ink: #e4e4e7; --dim: #a1a1aa; --faint: #71717a;
+  --armed: #22d3ee; --live: #f43f8e; --careful: #fbbf24; --destroys: #fa3d5d; --on-armed: #050507;
+  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--body); font-size: 14px; line-height: 1.45; }
+.ms { font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased; font-feature-settings: "liga"; }
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: 100vh; }
+.left { overflow: auto; padding: 18px 20px 120px; }
+.right { overflow: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 16px 16px 120px; }
+h1 { font-family: var(--display); font-size: 22px; margin: 0 0 4px; }
+.lede { color: var(--dim); margin: 0 0 12px; max-width: 70ch; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.tools button { all: unset; cursor: pointer; font-size: 12px; padding: 6px 12px; border-radius: 99px; background: var(--raised); color: var(--dim); }
+.tools button[aria-pressed="true"] { background: var(--armed); color: var(--on-armed); }
+.tools button:focus-visible, .opt:focus-visible, #copy:focus-visible { outline: 2px solid var(--armed); outline-offset: 2px; }
+.stages { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+.stagebox { display: grid; gap: 6px; }
+.stagebox .cap { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.stagefit { overflow: hidden; border-radius: 22px; outline: 1px solid var(--line); }
+.stage { position: relative; overflow: hidden; background: #000; transform-origin: 0 0; }
+.flash { animation: flash .6s ease-out; }
+@keyframes flash { 0% { box-shadow: 0 0 0 3px var(--armed); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
+.row { border-top: 1px solid var(--line); padding: 14px 0 10px; display: grid; gap: 8px; }
+.row:first-child { border-top: 0; padding-top: 0; }
+.row h2 { font-family: var(--display); font-size: 14px; margin: 0; display: flex; gap: 8px; align-items: baseline; }
+.row h2 .key { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.row .q { color: var(--dim); font-size: 12px; margin: 0; }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.opt { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 5px; align-content: start; padding: 6px; border-radius: 10px; background: var(--raised); border: 1px solid transparent; min-width: 0; }
+.opt[aria-pressed="true"] { border-color: var(--armed); box-shadow: inset 0 0 0 1px var(--armed); }
+.opt .mini { height: 74px; border-radius: 6px; overflow: hidden; position: relative; background: #000; }
+.opt .mini > div { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.opt .head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.opt .tag { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--raised2); color: var(--dim); }
+.opt[aria-pressed="true"] .tag { background: var(--armed); color: var(--on-armed); }
+.opt .name { font-size: 12px; font-weight: 500; }
+.opt .badge { font-size: 9px; font-family: var(--mono); padding: 1px 5px; border-radius: 99px; color: var(--armed); border: 1px solid var(--armed); }
+.opt .badge.today { color: var(--dim); border-color: var(--line); }
+.opt .badge.new { color: var(--live); border-color: var(--live); }
+.opt p { margin: 0; font-size: 11px; color: var(--dim); }
+.notes { color: var(--faint); font-size: 12px; margin: 16px 0 0; max-width: 70ch; }
+.notes b { color: var(--dim); font-weight: 500; }
+.foot { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 5; }
+.foot .r { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#picks { font-family: var(--mono); font-size: 13px; flex: 1 1 260px; min-width: 0; user-select: all; }
+#copy { all: unset; cursor: pointer; font-weight: 500; font-size: 13px; padding: 8px 16px; border-radius: 99px; background: var(--armed); color: var(--on-armed); }
+@media (max-width: 900px) {
+  .wrap { display: block; height: auto; }
+  .left { position: sticky; top: 0; z-index: 3; background: var(--ground); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .right { border-left: 0; }
+  .lede { display: none; }
+}
+/* ---------- preview parts (1 CSS px = 1 dp) ---------- */
+.frost { background: rgba(17,17,20,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.pill { border-radius: 99px; }
+.abs { position: absolute; }
+.ic { color: #e4e4e7; font-size: 24px; }
+.t { font-family: var(--body); color: #e4e4e7; }
+.mono { font-family: var(--mono); }
+.zone { position: absolute; border: 1.5px dashed rgba(34,211,238,.7); border-radius: 14px; color: #22d3ee; font: 500 11px var(--body); display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; background: rgba(34,211,238,.06); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="left">
+    <h1>Story Board: plan a video before you edit it</h1>
+    <p class="lede">The owner's idea (07-02): "pin, tag and sequence clips, assets and notes before editing; hand a rough cut to the editor. No mobile competitor has this." Today, the screen called Story Board is FadCam's evidence gallery, renamed: it only shows the snapshots Detect takes by itself, with no order, no notes and no way to Studio. This page shows what it could become. Nothing is lost: Detect's snapshots stay, and FadCam's pinboard look (tape, binder clip, torn paper) stays selectable. Pick a whole look or mix parts. The phone preview is true size (1 px = 1 dp); the tablet is scaled to fit, sizes approximate.</p>
+    <div class="tools" id="tools"></div>
+    <div class="stages" id="stages"></div>
+    <p class="notes"><b>Stays the same whatever you pick:</b> Detect keeps taking its snapshots and they keep their people / vehicle / pet / object labels; nothing on the board is a copy (a card points at the real file in the Joy Creator folder, so deleting a card never deletes the video); Send to Studio makes a new project and never changes the files; one Undo takes back one step. <b>Built after your picks:</b> the board, pinning from the Library, the order, tags and notes, and Send to Studio. Detect's own moments already become timeline marks in Studio (built 11-24), and the board reuses that.</p>
+  </div>
+  <div class="right" id="panel"></div>
+</div>
+<div class="foot"><div class="r"><span id="picks"></span><button id="copy" type="button">Copy picks</button></div></div>
+
+<script>
+var PAGE = { title: 'Story Board picks' };
+var SIZES = [
+  { id: 'phone', name: 'Note 9 upright', w: 412, h: 846 },
+  { id: 'tab', name: 'Tab S8 Ultra sideways', w: 1480, h: 924 }
+];
+var VIEW = { sizes: { phone: true, tab: true } };
+var ROWS = [
+  { key: 'L', title: 'Whole look', q: 'Sets every row below at once. "Today" is the screen as it is now, for comparing.', look: true, opts: [
+    { id: 'L0', name: 'Today', today: true, desc: 'Detect\'s snapshot gallery under a new name.', set: { A: 'A1', B: 'B1', C: 'C1', D: 'D1', E: 'E1', F: 'F1', G: 'G1', H: 'H1', I: 'I1', J: 'J1' } },
+    { id: 'L1', name: 'A board for each story', lead: true, desc: 'Pin anything from the Library to a named board, put it in order, add notes, send it to Studio as a rough cut.', set: { A: 'A3', B: 'B2', C: 'C2', D: 'D2', E: 'E2', F: 'F2', G: 'G2', H: 'H3', I: 'I3', J: 'J2' } },
+    { id: 'L2', name: 'A shot list', desc: 'The same abilities as a plain numbered list, scene by scene, like a film crew\'s shot list.', set: { A: 'A3', B: 'B3', C: 'C3', D: 'D3', E: 'E3', F: 'F3', G: 'G2', H: 'H2', I: 'I3', J: 'J2' } }
+  ]},
+  { key: 'A', title: 'What goes on it', q: 'Today only Detect\'s own snapshots can be on it.', focus: 'body', opts: [
+    { id: 'A1', name: 'Detect snapshots', today: true, desc: 'Only the pictures Detect takes when it sees a person, vehicle, pet or object.' },
+    { id: 'A2', name: '+ recordings and photos', desc: 'Your own recordings and photos as well as Detect\'s snapshots.' },
+    { id: 'A3', name: 'Anything in the Library', lead: true, desc: 'Recordings, clips, photos, pictures, drawings, sounds, Detect\'s snapshots, and notes you write on the board.' }
+  ]},
+  { key: 'B', title: 'How things get on it', q: '', focus: 'body', opts: [
+    { id: 'B1', name: 'By itself only', today: true, desc: 'Detect adds snapshots; you cannot add anything.' },
+    { id: 'B2', name: 'Pin from the Library', lead: true, desc: '"Pin to Story Board" on any Library card\'s sheet (and on Detect\'s moments). A small pin shows on pinned cards.' },
+    { id: 'B3', name: 'An Add card on the board', desc: 'A "+" card at the end opens a Library picker without leaving the board.' }
+  ]},
+  { key: 'C', title: 'Layout', q: 'How the board lays out its cards.', focus: 'body', opts: [
+    { id: 'C1', name: 'Grid', today: true, desc: 'A grid of picture cards, newest first.' },
+    { id: 'C2', name: 'Board + story strip', lead: true, desc: 'The cards above; along the bottom, a strip of small pictures in story order, the shape of the rough cut.' },
+    { id: 'C3', name: 'List', desc: 'One row per card: picture, name, note, length. Most words, fewest pictures.' }
+  ]},
+  { key: 'D', title: 'Order', q: 'The heart of it: the order the rough cut will play in.', focus: 'body', opts: [
+    { id: 'D1', name: 'By time only', today: true, desc: 'Cards sort by when they were made; you cannot change it.' },
+    { id: 'D2', name: 'Numbered, drag to reorder', lead: true, desc: 'Each card carries its place in the story; hold and drag to move it. One undo per move.' },
+    { id: 'D3', name: 'Scenes', desc: 'Numbered cards grouped under scene headings you name ("1 Arrival", "2 The race"); drag cards or whole scenes.' }
+  ]},
+  { key: 'E', title: 'Tags', q: 'The chips along the top.', focus: 'top', opts: [
+    { id: 'E1', name: 'What Detect saw', today: true, desc: 'All / Person / Vehicle / Pet / Object.' },
+    { id: 'E2', name: 'Your own tags', lead: true, desc: 'Tags you type (#opening, #park), the same tags the Library already gives projects; Detect\'s labels become tags too.' },
+    { id: 'E3', name: 'Colour labels', desc: 'Five house colours you mark cards with; tap a colour to show only those.' }
+  ]},
+  { key: 'F', title: 'Notes', q: '"Use the wide shot", "needs music here".', focus: 'body', opts: [
+    { id: 'F1', name: 'None', today: true, desc: 'No notes today.' },
+    { id: 'F2', name: 'Note cards', lead: true, desc: 'A note is a card of its own on the board, in the order like any clip. In Studio it becomes a timeline mark with its words.' },
+    { id: 'F3', name: 'A note under each card', desc: 'One line of words under any card\'s name.' }
+  ]},
+  { key: 'G', title: 'Send to Studio', q: 'The rough-cut hand-off.', focus: 'bottom', opts: [
+    { id: 'G1', name: 'None', today: true, desc: 'Only Export (a zip file) exists today.' },
+    { id: 'G2', name: 'Send the board', lead: true, desc: 'One button: a new Studio project with every clip and picture in story order, notes and Detect\'s moments as marks. The board stays.' },
+    { id: 'G3', name: 'Send what you choose', desc: 'Tick cards, then "Send 3 to Studio"; the rest stay on the board.' }
+  ]},
+  { key: 'H', title: 'Look of the cards', q: 'FadCam\'s pinboard look today: tape, a binder clip and torn paper edges (already off unless ticked).', focus: 'body', opts: [
+    { id: 'H1', name: 'Pinboard', today: true, desc: 'Tape strips, binder clips, torn paper.' },
+    { id: 'H2', name: 'House cards', desc: 'The same flat cards as the Library.' },
+    { id: 'H3', name: 'House cards, pinboard as a setting', lead: true, desc: 'Library cards by default; the pinboard stays one tick away in the board\'s menu.' }
+  ]},
+  { key: 'I', title: 'Where it lives', q: 'Today: inside Detect.', focus: 'top', opts: [
+    { id: 'I1', name: 'Inside Detect', today: true, desc: 'Reached from Detect only.' },
+    { id: 'I2', name: 'A Library tab', desc: 'A Story Board chip in the Library, beside Recordings and Photos.' },
+    { id: 'I3', name: 'Detect and the Library', lead: true, desc: 'Both doors open the same boards; Joybot and search find it too.' }
+  ]},
+  { key: 'J', title: 'One board or many', q: '', focus: 'top', opts: [
+    { id: 'J1', name: 'One board', today: true, desc: 'Everything on a single board.' },
+    { id: 'J2', name: 'A board per story', lead: true, desc: 'Named boards ("Saturday at the park"); switch from the title. Detect\'s snapshots have a board of their own.' }
+  ]}
+];
+
+/* ---- drawing ---- */
+function icon(n, sz, col) { return '<span class="ms" style="font-size:' + (sz || 24) + 'px;color:' + (col || '#e4e4e7') + '">' + n + '</span>'; }
+function el(x, y, w, h, html, st) { return '<div class="abs" style="left:' + x + 'px;top:' + y + 'px;' + (w != null ? 'width:' + w + 'px;' : '') + (h != null ? 'height:' + h + 'px;' : '') + (st || '') + '">' + (html || '') + '</div>'; }
+function txt(s, sz, col, wt, mono) { return '<span style="font:' + (wt || 400) + ' ' + sz + 'px ' + (mono ? 'var(--mono)' : 'var(--body)') + ';color:' + (col || '#e4e4e7') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + s + '</span>'; }
+function circle(cx, cy, d, inner, bg) { return el(cx - d / 2, cy - d / 2, d, d, inner, 'display:flex;align-items:center;justify-content:center;border-radius:50%;background:' + bg + ';'); }
+function chip(label, on, col) { return '<span style="flex:none;padding:6px 12px;border-radius:99px;font:500 12px var(--body);background:' + (on ? (col || '#22d3ee') : '#1c1c22') + ';color:' + (on ? '#050507' : '#a1a1aa') + '">' + label + '</span>'; }
+
+var PICS = {
+  door:  'linear-gradient(160deg,#2a3140,#11151c 70%)',
+  park:  'linear-gradient(180deg,#9fc3e0 0%,#cfe3ef 45%,#5f8f4e 46%,#3f6b35 100%)',
+  race:  'linear-gradient(180deg,#f2c27b 0%,#e59a5c 40%,#6a5a4a 41%,#3d342c 100%)',
+  dog:   'radial-gradient(circle at 50% 60%,#c58a4a 0 22%,transparent 23%),linear-gradient(180deg,#7fa86a,#4d7a3e)',
+  cake:  'radial-gradient(circle at 50% 62%,#f7d2e0 0 26%,transparent 27%),linear-gradient(180deg,#3b2f3a,#1d171c)',
+  draw:  'radial-gradient(circle at 35% 45%,#22d3ee 0 10%,transparent 11%),radial-gradient(circle at 62% 55%,#f43f8e 0 13%,transparent 14%),#f1efe9',
+  car:   'linear-gradient(170deg,#3b4656,#1b1f26 60%),#222'
+};
+// every kind of thing a board can hold; A1 keeps only Detect snapshots
+var ITEMS = [
+  { k: 'snap', pic: 'door', name: 'Back door · person', meta: 'DETECT · 21:14', tag: '#opening', col: '#f43f8e', note: 'Start on him walking in' },
+  { k: 'rec',  pic: 'park', name: 'Camera 2026-12-06 10.12', meta: 'RECORDING · 4:12', tag: '#park', col: '#22d3ee', note: 'Use the wide part, 0:40 to 1:10' },
+  { k: 'note', name: 'Music comes in here', meta: 'NOTE', tag: '#park', col: '#a3e635' },
+  { k: 'photo', pic: 'dog', name: 'Photo 2026-12-06 10.31', meta: 'PHOTO', tag: '#park', col: '#22d3ee', note: 'Hold for 2 s' },
+  { k: 'rec',  pic: 'race', name: 'Front camera 2026-12-06 11.02', meta: 'RECORDING · 1:48', tag: '#race', col: '#fbbf24', note: 'Slow it down at the finish' },
+  { k: 'draw', pic: 'draw', name: 'Title card', meta: 'DRAWING', tag: '#ending', col: '#a78bfa', note: 'Last frame' },
+  { k: 'snap', pic: 'car', name: 'Driveway · vehicle', meta: 'DETECT · 07:52', tag: '#opening', col: '#f43f8e' },
+  { k: 'photo', pic: 'cake', name: 'Photo 2026-12-06 16.20', meta: 'PHOTO', tag: '#ending', col: '#a78bfa' }
+];
+var SNAPS = [
+  { k: 'snap', pic: 'door', name: 'Back door · person', meta: 'DETECT · 21:14' },
+  { k: 'snap', pic: 'car', name: 'Driveway · vehicle', meta: 'DETECT · 07:52' },
+  { k: 'snap', pic: 'dog', name: 'Garden · pet', meta: 'DETECT · 15:03' },
+  { k: 'snap', pic: 'door', name: 'Back door · person', meta: 'DETECT · 19:40' },
+  { k: 'snap', pic: 'car', name: 'Street · vehicle', meta: 'DETECT · 08:15' },
+  { k: 'snap', pic: 'dog', name: 'Hall · pet', meta: 'DETECT · 12:22' }
+];
+function items(s) {
+  if (s.A === 'A1') return SNAPS;
+  var list = ITEMS.filter(function (it) { return s.A === 'A3' || it.k === 'snap' || it.k === 'rec' || it.k === 'photo'; });
+  if (s.F !== 'F2') list = list.filter(function (it) { return it.k !== 'note'; });
+  return list;
+}
+var KIND_ICON = { snap: 'visibility', rec: 'videocam', photo: 'photo_camera', note: 'sticky_note_2', draw: 'brush' };
+
+function cardHtml(s, it, i, w, h) {
+  var out = '', picH = Math.round(h * .62), pin = s.H === 'H1';
+  var bg = pin ? '#e9e2d3' : '#111114', ink = pin ? '#2b2620' : '#e4e4e7', dim = pin ? '#6d6458' : '#71717a';
+  if (it.k === 'note') {
+    out += el(0, 0, w, h, el(12, 12, w - 24, h - 24, icon('sticky_note_2', 22, '#a3e635') + '<div style="font:500 14px var(--body);color:' + ink + ';white-space:normal;line-height:1.3">' + it.name + '</div>', 'display:grid;gap:6px;align-content:start;'), 'background:' + (pin ? '#f3edb8' : '#18181d') + ';border-radius:' + (pin ? '3px' : '14px') + ';border:1px dashed ' + (pin ? 'transparent' : '#3f3f46') + ';box-sizing:border-box;');
+  } else {
+    out += el(0, 0, w, h, el(pin ? 6 : 0, pin ? 6 : 0, w - (pin ? 12 : 0), picH - (pin ? 6 : 0), '', 'background:' + PICS[it.pic] + ';' + (pin ? '' : 'border-radius:14px 14px 0 0;')) +
+      el(10, picH + 8, w - 20, 18, txt(it.name, 13, ink, 600), 'display:flex;') +
+      el(10, picH + 27, w - 20, 16, txt(it.meta, 10, dim, 500, true), 'display:flex;') +
+      (s.F === 'F3' && it.note ? el(10, picH + 45, w - 20, 16, txt('“' + it.note + '”', 11, pin ? '#4b4339' : '#a1a1aa', 400), 'display:flex;') : ''),
+      'background:' + bg + ';border-radius:' + (pin ? '3px' : '14px') + ';overflow:hidden;' + (pin ? 'box-shadow:0 2px 6px rgba(0,0,0,.5);transform:rotate(' + ((i % 3) - 1) * 1.4 + 'deg);' : ''));
+    out += el(8, 8, 26, 26, icon(KIND_ICON[it.k], 16, '#e4e4e7'), 'display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(17,17,20,.6);');
+  }
+  if (pin) {
+    out += el(w / 2 - 26, -8, 52, 18, '', 'background:rgba(240,226,170,.8);transform:rotate(' + ((i % 2) ? 4 : -3) + 'deg);');
+    if (i % 3 === 0) out += el(w - 34, -10, 22, 30, '', 'background:linear-gradient(180deg,#d33,#811);border-radius:4px 4px 2px 2px;');
+  }
+  if (s.D === 'D2' || s.D === 'D3') out += el(w - 34, 8, 26, 26, txt(String(i + 1), 13, '#050507', 700), 'display:flex;align-items:center;justify-content:center;border-radius:50%;background:#22d3ee;');
+  if (s.B === 'B2' && it.k !== 'snap' && it.k !== 'note') out += el(w - 30, picH - 30, 22, 22, icon('push_pin', 15, '#f43f8e'), 'display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(17,17,20,.7);');
+  if (s.E === 'E3' && it.col) out += el(0, picH - 4, w, 4, '', 'background:' + it.col + ';');
+  if (s.E === 'E2' && it.tag && it.k !== 'note') out += el(10, h - 22, w - 20, 16, txt(it.tag, 10, s.H === 'H1' ? '#7a5a14' : '#22d3ee', 500, true), 'display:flex;');
+  if (s.G === 'G3' && i < 3) out += el(8, 8, 26, 26, icon('check', 18, '#050507'), 'display:flex;align-items:center;justify-content:center;border-radius:6px;background:#22d3ee;');
+  return out;
+}
+
+function topBar(s, x, y, w) {
+  var out = el(x + 2, y + 12, 32, 32, icon('arrow_back', 26), '');
+  var title = s.J === 'J2' ? (s.A === 'A1' ? 'Detect snapshots' : 'Saturday at the park') : 'Story Board';
+  out += el(x + 44, y + 6, w - 160, 26, txt(title, 20, '#e4e4e7', 700) + (s.J === 'J2' ? icon('expand_more', 22, '#a1a1aa') : ''), 'display:flex;align-items:center;gap:2px;font-family:var(--display);');
+  var crumb = s.I === 'I1' ? 'DETECT · STORY BOARD' : s.I === 'I2' ? 'LIBRARY · STORY BOARD' : (s.J === 'J2' ? 'STORY BOARD · 3 BOARDS' : 'STORY BOARD');
+  out += el(x + 44, y + 34, w - 160, 16, txt(crumb, 10, '#71717a', 500, true), 'display:flex;');
+  out += el(x + w - 92, y + 12, 92, 32, icon('search', 24, '#a1a1aa') + icon('more_vert', 24, '#a1a1aa'), 'display:flex;justify-content:flex-end;gap:14px;');
+  return out;
+}
+function tagRow(s, x, y, w) {
+  var c;
+  if (s.E === 'E1') c = chip('All', true) + chip('Person') + chip('Vehicle') + chip('Pet') + chip('Object');
+  if (s.E === 'E2') c = chip('All', true) + chip('#opening') + chip('#park') + chip('#race') + chip('#ending') + chip('+ tag');
+  if (s.E === 'E3') c = chip('All', true) + ['#f43f8e', '#22d3ee', '#a3e635', '#fbbf24', '#a78bfa'].map(function (k) { return '<span style="flex:none;width:28px;height:28px;border-radius:50%;background:' + k + '"></span>'; }).join('');
+  return el(x, y, w, 34, c, 'display:flex;gap:8px;align-items:center;overflow:hidden;');
+}
+function strip(s, x, y, w, list) {
+  var vids = list.filter(function (it) { return it.k !== 'note'; }), tw = 64, out = '';
+  out += el(x, y, w, 20, txt('STORY ORDER · ' + vids.length + ' PIECES · ABOUT 7:40', 10, '#71717a', 500, true), 'display:flex;');
+  var cx = x;
+  list.forEach(function (it, i) {
+    if (cx + tw > x + w) return;
+    if (it.k === 'note') { out += el(cx, y + 24, 10, 44, '', 'border-left:2px dashed #a3e635;margin-left:4px;'); cx += 16; return; }
+    out += el(cx, y + 24, tw, 44, '', 'background:' + PICS[it.pic] + ';border-radius:6px;');
+    out += el(cx + 3, y + 27, 16, 16, txt(String(i + 1), 9, '#050507', 700), 'display:flex;align-items:center;justify-content:center;border-radius:50%;background:#22d3ee;');
+    cx += tw + 4;
+  });
+  return out;
+}
+function sendBar(s, x, y, w) {
+  if (s.G === 'G1') return el(x, y, w, 46, icon('ios_share', 20, '#a1a1aa') + txt('Export', 14, '#a1a1aa', 500), 'display:flex;gap:8px;align-items:center;justify-content:center;border-radius:99px;background:#1c1c22;');
+  var label = s.G === 'G2' ? 'Send to Studio' : 'Send 3 to Studio';
+  return el(x, y, w, 46, icon('movie_edit', 22, '#050507') + txt(label, 15, '#050507', 600), 'display:flex;gap:8px;align-items:center;justify-content:center;border-radius:99px;background:#22d3ee;');
+}
+function listRows(s, x, y, w, maxY, list) {
+  var out = '', rh = 72, cy = y;
+  list.forEach(function (it, i) {
+    if (s.D === 'D3' && (i === 0 || i === 3)) { if (cy + 30 > maxY) return; out += el(x, cy, w, 26, txt(i === 0 ? 'SCENE 1 · ARRIVAL' : 'SCENE 2 · THE RACE', 11, '#a1a1aa', 600, true), 'display:flex;align-items:center;border-bottom:1px solid #27272a;'); cy += 32; }
+    if (cy + rh > maxY) return;
+    var row = '';
+    row += el(0, 0, 34, rh - 8, s.D === 'D1' ? '' : txt(String(i + 1), 15, '#22d3ee', 700, true), 'display:flex;align-items:center;justify-content:center;');
+    if (it.k === 'note') row += el(36, 8, 84, rh - 24, icon('sticky_note_2', 24, '#a3e635'), 'display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px dashed #3f3f46;');
+    else row += el(36, 4, 84, rh - 16, '', 'background:' + PICS[it.pic] + ';border-radius:8px;' + (s.E === 'E3' ? 'border-left:4px solid ' + it.col + ';' : ''));
+    row += el(130, 8, w - 180, 18, txt(it.name, 14, '#e4e4e7', 600), 'display:flex;');
+    row += el(130, 28, w - 180, 16, txt(it.meta + (s.E === 'E2' && it.tag ? ' · ' + it.tag : ''), 10, '#71717a', 500, true), 'display:flex;');
+    if (it.note && s.F === 'F3') row += el(130, 46, w - 180, 16, txt('“' + it.note + '”', 12, '#a1a1aa'), 'display:flex;');
+    row += el(w - 36, rh / 2 - 20, 32, 32, icon(s.D === 'D1' ? 'chevron_right' : 'drag_indicator', 22, '#52525b'), 'display:flex;align-items:center;justify-content:center;');
+    out += el(x, cy, w, rh - 8, row, 'background:#111114;border-radius:12px;');
+    cy += rh;
+  });
+  if (s.B === 'B3' && cy + 52 < maxY) out += el(x, cy, w, 48, icon('add', 22, '#a1a1aa') + txt('Add from the Library', 14, '#a1a1aa', 500), 'display:flex;gap:8px;align-items:center;justify-content:center;border-radius:12px;border:1px dashed #3f3f46;');
+  return out;
+}
+function grid(s, x, y, w, maxY, list, cols) {
+  var gap = 12, cw = (w - gap * (cols - 1)) / cols, ch = s.F === 'F3' ? 196 : 176, out = '', cy = y, i = 0, sceneAt = s.D === 'D3' ? [0, 3] : [];
+  var all = list.slice(); if (s.B === 'B3') all.push({ k: 'add' });
+  var col = 0;
+  all.forEach(function (it, n) {
+    if (sceneAt.indexOf(n) >= 0) { if (col) { cy += ch + gap; col = 0; } if (cy + 28 < maxY) out += el(x, cy, w, 24, txt(n === 0 ? 'SCENE 1 · ARRIVAL' : 'SCENE 2 · THE RACE', 11, '#a1a1aa', 600, true), 'display:flex;align-items:center;'); cy += 30; }
+    if (cy + ch > maxY + ch * .45) return;
+    var cx = x + col * (cw + gap);
+    if (it.k === 'add') out += el(cx, cy, cw, ch, '<div style="display:grid;justify-items:center;gap:6px">' + icon('add', 32, '#a1a1aa') + txt('Add', 13, '#a1a1aa', 500) + '</div>', 'display:flex;align-items:center;justify-content:center;border-radius:14px;border:1px dashed #3f3f46;box-sizing:border-box;');
+    else out += el(cx, cy, cw, ch, cardHtml(s, it, n, cw, ch), 'overflow:visible;');
+    col++; if (col === cols) { col = 0; cy += ch + gap; }
+  });
+  return out;
+}
+
+function draw(s, size) {
+  var w = size.w, h = size.h, side = w > h, out = '', pad = 14;
+  var ground = s.H === 'H1' ? 'background:#2a2622 radial-gradient(circle at 30% 20%,#3a342d,#1f1c19 70%);' : 'background:#050507;';
+  out += el(0, 0, w, h, '', ground);
+  out += el(0, 0, w, 24, txt('5:34', 12, '#a1a1aa', 500), 'padding:4px 16px;');
+  var top = 24;
+  out += topBar(s, pad, top, w - 2 * pad); top += 58;
+  out += tagRow(s, pad, top, w - 2 * pad); top += 44;
+  var list = items(s);
+  var bottomH = 46 + 16 + (s.C === 'C2' ? 84 : 0);
+  var bodyBottom = h - bottomH - 10;
+  if (s.C === 'C3') out += listRows(s, pad, top, side ? Math.min(w - 2 * pad, 900) : w - 2 * pad, bodyBottom, list);
+  else out += grid(s, pad, top + 6, w - 2 * pad, bodyBottom, list, side ? 6 : 2);
+  out += el(0, bodyBottom - 30, w, 40, '', 'background:linear-gradient(180deg,transparent,' + (s.H === 'H1' ? '#1f1c19' : '#050507') + ');');
+  var by = h - bottomH - 4;
+  out += el(0, by - 6, w, bottomH + 10, '', s.H === 'H1' ? 'background:#1f1c19;' : 'background:#050507;');
+  if (s.C === 'C2') { out += strip(s, pad, by, w - 2 * pad, list); by += 84; }
+  var bw = side ? 360 : w - 2 * pad;
+  out += sendBar(s, side ? w - pad - bw : pad, by, bw);
+  if (s.A === 'A1' && s.G === 'G1') out += el(pad, by - 0, side ? w - bw - 3 * pad : 0, 46, side ? txt('Snapshots Detect took by itself', 12, '#71717a') : '', 'display:flex;align-items:center;');
+  return out;
+}
+var FOCUS = { top: [0, 0, 412, 150], body: [0, 110, 412, 520], bottom: [0, 600, 412, 246], all: [0, 0, 412, 846] };
+</script>
+<script>
+/* ===== shared engine (same block on every REB options page) ===== */
+var state = {}, lookOf = {}, lastRow = null;
+ROWS.forEach(function (r) { if (!r.look) { var d = r.opts.filter(function (o) { return o.lead; })[0] || r.opts[0]; state[r.key] = d.id; } });
+var lookRow = ROWS.filter(function (r) { return r.look; })[0];
+if (lookRow) { var l0 = lookRow.opts.filter(function (o) { return o.lead; })[0]; Object.keys(l0.set).forEach(function (k) { state[k] = l0.set[k]; }); }
+function currentLook() {
+  if (!lookRow) return null;
+  for (var i = 0; i < lookRow.opts.length; i++) { var o = lookRow.opts[i], ok = true; for (var k in o.set) if (state[k] !== o.set[k]) ok = false; if (ok) return o.id; }
+  return null;
+}
+function drawStages(flash) {
+  var host = document.getElementById('stages'); host.innerHTML = '';
+  var avail = Math.max(260, host.clientWidth || 700);
+  SIZES.forEach(function (sz) {
+    if (VIEW.sizes && VIEW.sizes[sz.id] === false) return;
+    var scale = Math.min(1, (window.innerWidth <= 900 ? Math.min(avail, 420) * .62 : avail) / sz.w);
+    if (window.innerWidth <= 900 && sz.h > sz.w) scale = Math.min(scale, 300 / sz.h);
+    var box = document.createElement('div'); box.className = 'stagebox';
+    box.innerHTML = '<div class="cap">' + sz.name + ' · ' + sz.w + ' × ' + sz.h + ' dp' + (scale < 1 ? ' · shown at ' + Math.round(scale * 100) + '%' : ' · true size') + '</div>' +
+      '<div class="stagefit' + (flash ? ' flash' : '') + '" style="width:' + Math.round(sz.w * scale) + 'px;height:' + Math.round(sz.h * scale) + 'px"><div class="stage" style="width:' + sz.w + 'px;height:' + sz.h + 'px;transform:scale(' + scale + ')">' + draw(state, sz) + '</div></div>';
+    host.appendChild(box);
+  });
+}
+function miniFor(row, opt) {
+  var s = {}; for (var k in state) s[k] = state[k];
+  if (row.look) { for (var k2 in opt.set) s[k2] = opt.set[k2]; } else s[row.key] = opt.id;
+  var sz = SIZES.filter(function (x) { return x.id === row.size; })[0] || SIZES[0], f = (FOCUS[row.focus] || FOCUS.all || [0, 0, sz.w, sz.h]);
+  var zones = VIEW.zones; if (row.zones) VIEW.zones = true;
+  var html = draw(s, sz); VIEW.zones = zones;
+  var sc = Math.min(130 / f[2], 74 / f[3]);
+  var offX = Math.max(0, (130 - f[2] * sc) / 2);
+  return '<div style="width:' + sz.w + 'px;height:' + sz.h + 'px;transform:translate(' + (offX - f[0] * sc) + 'px,' + (-f[1] * sc) + 'px) scale(' + sc + ')"><div class="stage" style="width:' + sz.w + 'px;height:' + sz.h + 'px">' + html + '</div></div>';
+}
+function buildPanel() {
+  var p = document.getElementById('panel'); p.innerHTML = '';
+  ROWS.forEach(function (r) {
+    var sec = document.createElement('section'); sec.className = 'row'; sec.dataset.key = r.key;
+    sec.innerHTML = '<h2><span class="key">' + r.key + '</span>' + r.title + '</h2>' + (r.q ? '<p class="q">' + r.q + '</p>' : '');
+    var g = document.createElement('div'); g.className = 'opts';
+    r.opts.forEach(function (o) {
+      var b = document.createElement('button'); b.className = 'opt'; b.type = 'button'; b.dataset.id = o.id;
+      b.innerHTML = (o.nomini || r.nomini ? '' : '<div class="mini"></div>') + '<div class="head"><span class="tag">' + o.id + '</span><span class="name">' + o.name + '</span>' +
+        (o.lead ? '<span class="badge">lead\'s pick</span>' : '') + (o.today ? '<span class="badge today">today</span>' : '') + (o.badge === 'new' ? '<span class="badge new">new</span>' : '') + '</div>' + (o.desc ? '<p>' + o.desc + '</p>' : '');
+      b.addEventListener('click', function () {
+        if (r.look) { for (var k in o.set) state[k] = o.set[k]; } else state[r.key] = o.id;
+        lastRow = r; if (r.zones) { VIEW.zones = true; syncTools(); }
+        refresh(true);
+      });
+      g.appendChild(b);
+    });
+    sec.appendChild(g); p.appendChild(sec);
+  });
+}
+function refresh(flash) {
+  var look = currentLook();
+  document.querySelectorAll('.row').forEach(function (sec) {
+    var r = ROWS.filter(function (x) { return x.key === sec.dataset.key; })[0];
+    sec.querySelectorAll('.opt').forEach(function (b) {
+      var o = r.opts.filter(function (x) { return x.id === b.dataset.id; })[0];
+      b.setAttribute('aria-pressed', String(r.look ? look === o.id : state[r.key] === o.id));
+      var m = b.querySelector('.mini'); if (m) m.innerHTML = miniFor(r, o);
+    });
+  });
+  var keys = ROWS.filter(function (r) { return !r.look; }).map(function (r) { return state[r.key]; });
+  document.getElementById('picks').textContent = PAGE.title + ': ' + (lookRow ? (look || 'mixed') + ' · ' : '') + keys.join(' ');
+  drawStages(flash);
+}
+function syncTools() { document.querySelectorAll('#tools button').forEach(function (b) { b.setAttribute('aria-pressed', String(b._on())); }); }
+function tool(label, on, act) {
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b._on = on;
+  b.addEventListener('click', function () { act(); syncTools(); refresh(false); });
+  document.getElementById('tools').appendChild(b);
+}
+document.getElementById('copy').addEventListener('click', function () {
+  var line = document.getElementById('picks'), copy = this;
+  function done() { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy picks'; }, 1500); }
+  function sel() { var r = document.createRange(); r.selectNodeContents(line); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = 'Selected: copy it'; }
+  try { navigator.clipboard.writeText(line.textContent).then(done, sel); } catch (e) { sel(); }
+});
+window.addEventListener('resize', function () { drawStages(false); });
+</script>
+<script>
+tool('Phone', function () { return VIEW.sizes.phone; }, function () { VIEW.sizes.phone = !VIEW.sizes.phone; });
+tool('Tablet sideways', function () { return VIEW.sizes.tab; }, function () { VIEW.sizes.tab = !VIEW.sizes.tab; });
+buildPanel(); syncTools(); refresh(false);
+</script>
+</body>
+</html>

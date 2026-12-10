@@ -78,26 +78,58 @@ object PuppetPinMath {
 object PuppetJson {
     const val FORMAT = "joybrush.puppet/1"
 
-    /** The stage's puppet.json: [w] x [h] is art.png's size in px. */
-    fun encodeStage(name: String, w: Int, h: Int, set: PuppetPins): String = buildJsonObject {
+    /**
+     * The stage's puppet.json: [w] x [h] is art.png's size in px. [drawings] (the character board's extra pictures, each
+     * art.png's size) add a `"drawings"` list, written only when there are some; a reader that knows only the pins skips it.
+     */
+    fun encodeStage(name: String, w: Int, h: Int, set: PuppetPins, drawings: List<StagedDrawing> = emptyList()): String = buildJsonObject {
         put("format", FORMAT)
         put("name", name)
         put("w", w)
         put("h", h)
         put("pins", pinsJson(set))
+        if (drawings.isNotEmpty()) put("drawings", buildJsonArray {
+            for (d in drawings) add(buildJsonObject {
+                put("slot", d.slot)
+                d.name?.let { put("name", it) }
+                put("file", d.file)
+            })
+        })
     }.toString()
 
-    /** The drawing's sidecar: the pins only. */
-    fun encodeSidecar(set: PuppetPins): String = buildJsonObject {
+    /** The drawing's sidecar: the pins, and the boards given a part (`"boards"`, written only when there are some). */
+    fun encodeSidecar(set: PuppetPins, boards: PuppetBoards = PuppetBoards()): String = buildJsonObject {
         put("format", FORMAT)
         put("pins", pinsJson(set))
+        if (!boards.isEmpty) put("boards", buildJsonArray {
+            for (b in boards.list) add(buildJsonObject {
+                put("board", b.boardId)
+                put("slot", b.slot)
+            })
+        })
     }.toString()
+
+    /**
+     * The boards of a sidecar. Not this format, not JSON, null or no `"boards"`: none. Bad entries are skipped; the first
+     * part a board was given, and the first board a sound was given to, win.
+     */
+    fun decodeBoards(text: String?): PuppetBoards {
+        val root = formatRoot(text) ?: return PuppetBoards()
+        val list = root["boards"] as? JsonArray ?: return PuppetBoards()
+        var out = PuppetBoards()
+        for (e in list) {
+            val o = e as? JsonObject ?: continue
+            val board = (o["board"] as? JsonPrimitive)?.contentOrNull ?: continue
+            val slot = (o["slot"] as? JsonPrimitive)?.contentOrNull ?: continue
+            if (out.of(board) != null || (PuppetSlots.isSound(slot) && out.list.any { it.slot == slot })) continue
+            out = PuppetBoardMath.assign(out, board, slot)
+        }
+        return out
+    }
 
     /** Pins from either shape. Not this format, not JSON, or null: no pins. Bad entries are skipped, the first of a role wins. */
     fun decode(text: String?): PuppetPins {
-        if (text.isNullOrBlank()) return PuppetPins()
-        val root = try { Json.parseToJsonElement(text) as? JsonObject } catch (_: Exception) { null } ?: return PuppetPins()
-        if ((root["format"] as? JsonPrimitive)?.contentOrNull != FORMAT) return PuppetPins()
+        val root = formatRoot(text) ?: return PuppetPins()
         val list = root["pins"] as? JsonArray ?: return PuppetPins()
         var out = PuppetPins()
         for (e in list) {
@@ -108,6 +140,13 @@ object PuppetJson {
             if (out.of(role) == null) out = PuppetPinMath.place(out, role, x, y)
         }
         return out
+    }
+
+    /** The JSON object of [text] when it is this format, else null. */
+    private fun formatRoot(text: String?): JsonObject? {
+        if (text.isNullOrBlank()) return null
+        val root = try { Json.parseToJsonElement(text) as? JsonObject } catch (_: Exception) { null } ?: return null
+        return if ((root["format"] as? JsonPrimitive)?.contentOrNull == FORMAT) root else null
     }
 
     private fun pinsJson(set: PuppetPins): JsonArray = buildJsonArray {

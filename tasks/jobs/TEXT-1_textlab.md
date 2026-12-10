@@ -736,12 +736,24 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
 - [x] **W1-P045 growing things** (925a39bb5): particle kinds 9 toadstool, 10 grass tuft (sways), 11 frost crystal, rooted
   and opening with the reveal like the leaves, each with a shadow (shared shaders, so phone and look book alike). New
   looks Wildwood (Stuff) and Hoarfrost (Film). Seen in the look book in a browser; `run-tlgrow.sh` compiles both shaders.
-  Device check `64-text1-p045-growing` queued (owed after the rush if the queue does not reach it).
+  Device check `71-text1-p045-growing` queued in pending-any on b4e058bae (12-10; replaces 64, which never reached the queue).
 - [ ] **TX-n Water 50 ms**: T13 *was* ported; `60-text1-water-steps` showed soften 12.95 ms of Water's 37 ms GPU frame
   (Blaze: 2.42). Cause: each drip and splash pass walked 7 chained field reads per column, 2 columns each, on every
   pixel. 215a5fbf2 works the edges out once per column into a small float table (`SOFTEN_EDGES_ONLY` pre-pass,
   `SOFTEN_EDGE_TABLE`); look book keeps the old walk (same picture). Bench `--ez noedgetable true` draws the old way.
-  Device check `66-text1-txn-edge-table` (same stills table on/off, Water steps on/off) queued; `62` (per-pass timer
-  on the old build) also queued. Shade (18.8 ms) is the next target if Water is still over 33 ms.
+  Device check `72-text1-txn-edge-table` (same stills table on/off, Water steps on/off) queued in pending-any on b4e058bae
+  (12-10). Shade (18.8 ms) is the next target if Water is still over 33 ms.
+- [x] **P002 Lecture mode** (f43bebb53, landed 910db8e87): Joybot's "Edit this as a talk" card on a talk of 5+ minutes;
+  one tap cuts ums and dead air, boxed captions, chapter titles; one undo. `run-ideas.sh` 2048 pass; cloud jb-android +
+  joybot suites green. Also fixed "Tighten the pauses" (found pauses, cut nothing). **Owed after the rush:** phone
+  check with a recorded talk on the phone (none there to script against).
+- [x] **P084 part 1 earlier versions** (5974904fd + b4e058bae, landed 2304a83dd): every save over work or a supply keeps
+  the replaced copy in `.joycreator/Versions/<path>/` (one per 10 min, newest 20, older to Trash); Library > item >
+  Earlier versions restores one as a copy beside it. `run-versions.sh` 22 checks; cloud Studio 226/226.
+  **Owed after the rush:** phone check (save a project, wait 10 minutes, save again, bring the old one back).
+- [x] **P084 part 2** (16ef93da3): grade/FX/text-look presets as files in `Supplies/Looks/` (folder copy wins at start;
+  save writes, delete trashes) and `.joycreator/settings.json` from an allow-list (secrets never written; fresh install
+  fills only missing keys). `PresetFilesTest` 37; cloud Studio 320/320. **Owed after the rush:** phone check (save a
+  grade preset, see its file in the folder; edit it there, restart, see the change).
 - [ ] TX-j JoyBrush text tool (JoyBrush lead's design call: check BOARD first).
   W1-P047 / TX-h fonts: closed as already done (12-09).

@@ -76,6 +76,18 @@ public class LibraryFragment extends BaseFragment {
         show(activity, b);
     }
 
+    /**
+     * Debug builds only (so a phone script can reach the pack manager without a tap): the Library with the Joy packs
+     * sheet already open over it. Release builds just open the Library.
+     */
+    public static void openPacks(@NonNull FragmentActivity activity) {
+        Bundle b = new Bundle();
+        b.putBoolean(ARG_PACKS, com.fadcam.BuildConfig.DEBUG);
+        show(activity, b);
+    }
+
+    private static final String ARG_PACKS = "open_packs";
+
     private static void show(@NonNull FragmentActivity activity, @NonNull Bundle args) {
         if (!com.fadcam.ui.OverlayDoor.admit(activity, TAG)) return;
         LibraryFragment f = new LibraryFragment();
@@ -135,6 +147,12 @@ public class LibraryFragment extends BaseFragment {
     @Override
     public void onViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(v, savedInstanceState);
+        if (com.fadcam.BuildConfig.DEBUG && savedInstanceState == null && getArguments() != null
+                && getArguments().getBoolean(ARG_PACKS, false)) {
+            v.post(() -> {
+                if (isAdded()) PackManagerSheet.show(requireContext(), () -> packPicker.launch(new String[]{"*/*"}));
+            });
+        }
         source = new LibrarySource(requireContext());
         dense = LibraryPrefs.list(requireContext());
         filter.setSort(LibraryPrefs.sort(requireContext()));
@@ -202,6 +220,7 @@ public class LibraryFragment extends BaseFragment {
             @Override public void onSharedCycle() { filter.setShared(filter.shared().next()); render(); }
             @Override public void onOptions() { options(); }
             @Override public void onNewProject() { startNewProject(); }
+            @Override public void onJoybot(@NonNull View from) { openJoybot(from); }
         });
         dockHost = v.findViewById(R.id.library_dock);
         batch = new LibraryBatchBar(v.findViewById(R.id.library_batch), new LibraryBatchBar.Listener() {
@@ -284,6 +303,17 @@ public class LibraryFragment extends BaseFragment {
         super.onDestroyView();
     }
 
+    /**
+     * BOT2-d: Joybot about the Library (its ideas: find, tidy, Space, open a sprite sheet), from his orb in the dock. On a
+     * wide window his chat stands beside the Library and it stays live (RoomChat, as the classic Records list does).
+     */
+    private void openJoybot(@NonNull View from) {
+        if (!isAdded()) return;
+        android.content.Intent i = new android.content.Intent(requireContext(), com.fadcam.ui.faditor.ai.ChatAssistantActivity.class);
+        i.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "LIBRARY");
+        com.fadcam.ui.faditor.ai.RoomChat.open(requireActivity(), from, i);
+        com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(from, false);
+    }
     /** Back while choosing stops choosing; with words in the search it clears them first. */
     @Override
     protected boolean onBackPressed() {

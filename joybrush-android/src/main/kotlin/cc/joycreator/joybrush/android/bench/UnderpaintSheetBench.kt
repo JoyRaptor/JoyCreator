@@ -46,8 +46,17 @@ class UnderpaintSheetBench(
     private var current: BrushPreset? = null
     private var sheetNo = 0
 
+    /** BUI-c probe (`jb_underpaint_wetoil`): Oil round at each thinner, laid WITH it, on the first underpaint only. */
+    private val wetOil = activity.intent?.getBooleanExtra("jb_underpaint_wetoil", false) == true
+
     fun start() {
         val byId = brushes.associateBy { it.id }
+        if (wetOil) {
+            val oil = byId["media:paste:Oil round"]
+            if (oil?.media == null) { android.util.Log.w(TAG, "wet oil probe: no Oil round"); return finish() }
+            for (t in 0..3) jobs.addLast(oil.copy(media = oil.media!!.copy(thinner = t)) to "Oil round, thinner $t")
+            return makeStage()
+        }
         val smudge = byId["joybrush.smudge"]
         val flat = byId["joybrush.flatpaint"]
         val list = ArrayList<Pair<BrushPreset, String>>()
@@ -67,6 +76,10 @@ class UnderpaintSheetBench(
             byId[id]?.let { list += it to label } ?: android.util.Log.w(TAG, "no brush $id: left out")
         }
         for (b in list) jobs.addLast(b)
+        makeStage()
+    }
+
+    private fun makeStage() {
         // A stage-sized canvas over the drawing, as the settings sheet lays it.
         val root = activity.findViewById<ViewGroup>(android.R.id.content)
         val w = (STAGE_W_DP * activity.resources.displayMetrics.density).toInt()
@@ -76,6 +89,7 @@ class UnderpaintSheetBench(
             longPressEyedropper = false
             colorArgb = INK
             smallMediaPreview = true
+            previewKeepsThinner = wetOil
         }
         root.addView(FrameLayout(activity).apply {
             setBackgroundColor(Color.BLACK)
@@ -94,7 +108,7 @@ class UnderpaintSheetBench(
         current = next.first
         label = next.second
         cells = ArrayList()
-        patterns = ArrayDeque(UnderpaintPatterns.ALL)
+        patterns = ArrayDeque(if (wetOil) UnderpaintPatterns.ALL.take(1) else UnderpaintPatterns.ALL)
         nextPattern()
     }
 

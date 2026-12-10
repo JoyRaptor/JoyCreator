@@ -118,10 +118,16 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                /** `jb_symmetry`: a radial symmetry of this many copies about the middle of the view (2 = a mirror), for the whole run;
                 *  0 = none for the run, whatever the drawing's own guide says (the canvas only: saved settings are never touched). */
                val symmetry: Int? = null,
+               /** `jb_keeps_water`: watercolour brushes keep their water between strokes for this run (P035). */
+               val keepsWater: Boolean = false,
+               /** `jb_ground_pick` (0..1): how readily oil picks up the layer's own pixels for this run (P034); none = as set. */
+               val groundPick: Float? = null,
                /** Strokes kept as editable lines on or off for this run (`jb_lines`); none = as the canvas has it. */
                val lines: Boolean? = null,
                /** lineParity: the shaped redraw at the lift fails, to prove the stroke survives it (`jb_lift_fail`). */
                val failLiftRedraw: Boolean = false,
+               /** lineParity: the replay stroke drawn (`jb_line_stroke`, a [StrokeReplay] case); DRG-b times "wideWash" big. */
+               val lineStroke: String = "slowC",
                /** Atlas A2 ledger probe: the squeezed atlas's slot grid (`jb_atlas_slots` "6x4"); none = 6 x 4, the app's smallest. */
                val atlasSlots: Pair<Int, Int>? = null,
                /** `jb_water_budget_k`: the water's work per frame, thousands of units, instead of the steered budget (calibration). */
@@ -200,6 +206,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var selectBench: SelectBench? = null
     private var selectBrushModeBench: SelectBrushModeBench? = null
     private var selectPaintBench: SelectPaintBench? = null
+    private var fillBench: FillBench? = null
     /** Null for ordinary/non-Select work; a request captures the exact Select session's read-only guard. */
     internal val selectCopyGuard: (() -> Boolean)? get() =
         selectBench?.acceptsCopyResult ?: selectBrushModeBench?.acceptsCopyResult
@@ -209,7 +216,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val selectStopped = selectBench?.abort() == true
         val a10Stopped = selectBrushModeBench?.abort() == true
         val paintStopped = selectPaintBench?.abort() == true
-        if (selectStopped || a10Stopped || paintStopped) onDone()
+        val fillStopped = fillBench?.abort() == true
+        if (selectStopped || a10Stopped || paintStopped || fillStopped) onDone()
     }
 
     fun start() {
@@ -295,6 +303,11 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             selectBench = SelectBench(canvas, spec.selectRunId, onDone).also { it.start() }
             return
         }
+        if ("fillBench" in spec.cases) {
+            // FILL: the paint bucket and the Fill pen on a fresh drawing (synthetic pen events, pixels read back).
+            fillBench = FillBench(canvas, spec.selectRunId, onDone).also { it.start() }
+            return
+        }
         if ("selectPaint" in spec.cases) {
             selectPaintBench = SelectPaintBench(canvas, spec.selectRunId, onDone).also { it.start() }
             return
@@ -327,6 +340,9 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
 
     /** `jb_symmetry`: a radial symmetry of that many copies about the middle of the view, set on the canvas as the guide widget would. */
     private fun applySymmetry() {
+        if (spec.keepsWater && !canvas.mediaKeepsWater) { canvas.mediaKeepsWater = true; Log.i(TAG, "keeps its water: on for this run") }
+        spec.groundPick?.let { g -> if (cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.groundPick != g) {
+            cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.groundPick = g; Log.i(TAG, "oil picks up the layer underneath: $g") } }
         val n = spec.symmetry ?: return
         if (n == 0) { if (canvas.symmetryGuide != null) Log.i(TAG, "symmetry: none for this run"); canvas.symmetryGuide = null; return }
         val c = canvas.view.screenToDoc(canvas.width / 2f, canvas.height / 2f)
@@ -906,6 +922,15 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             }
             return
         }
+        if (case == "paintLiftRegionProbe") {
+            // SEL-g: a paint lift on a frame/board layer shows the hole it leaves (a throwaway engine).
+            canvas.runPaintLiftRegionProbe { result ->
+                val report = try { org.json.JSONObject(result) } catch (e: Exception) { org.json.JSONObject().put("passed", false).put("error", result) }
+                logRecordedReport(report.put("case", case).put("run", run), preset.id, case, run)
+                ui.postDelayed({ next() }, spec.settleMs)
+            }
+            return
+        }
         if (case == "nativeFrameDuplicateProbe") {
             canvas.runNativeFrameDuplicateProbe { result ->
                 val report = org.json.JSONObject(result).put("case", case).put("run", run)
@@ -1343,8 +1368,11 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 pastePull = intent.getStringExtra("jb_paste_pull")?.toDoubleOrNull()?.coerceIn(0.0, 1.0),
                 pasteHeap = intent.getStringExtra("jb_paste_heap")?.toDoubleOrNull()?.coerceIn(0.0, 1.0),
                 symmetry = intent.getIntExtra("jb_symmetry", -1).takeIf { it == 0 || it in 2..16 },
+                keepsWater = intent.getBooleanExtra("jb_keeps_water", false),
+                groundPick = intent.getFloatExtra("jb_ground_pick", -1f).takeIf { it in 0f..1f },
                 lines = if (intent.hasExtra("jb_lines")) intent.getBooleanExtra("jb_lines", false) else null,
                 failLiftRedraw = intent.getBooleanExtra("jb_lift_fail", false),
+                lineStroke = intent.getStringExtra("jb_line_stroke") ?: "slowC",
                 sizeOverridePx = if (intent.hasExtra("jb_bench_size_px")) intent.getFloatExtra("jb_bench_size_px", Float.NaN) else null,
                 atlasSlots = intent.getStringExtra("jb_atlas_slots")?.split('x')?.mapNotNull { it.trim().toIntOrNull() }
                     ?.takeIf { it.size == 2 && it[0] in 2..16 && it[1] in 2..16 }?.let { it[0] to it[1] })

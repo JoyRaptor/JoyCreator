@@ -21,12 +21,16 @@ import java.util.Map;
  * where the copy came from.</p>
  */
 public final class ClassicCharacter {
-    /** One classic part: its id, its stacking order, its resting picture and its resting pins (each {x, y} 0..1). */
+    /**
+     * One classic part: its id, its stacking order, its resting picture, its resting pins (each {x, y} 0..1) and, for a
+     * mouth, one picture per sound by the room's shape names ("Aa", "Ee", "Oh", "M", "S"; the resting picture is "Neutral").
+     */
     public static final class Part {
         public final String id;
         public final int z;
         public final LooseCharacter.Pic pic;
         public final List<float[]> restPins;
+        public final Map<String, LooseCharacter.Pic> shapes = new LinkedHashMap<>();
 
         public Part(String id, int z, LooseCharacter.Pic pic) {
             this(id, z, pic, null);
@@ -94,6 +98,34 @@ public final class ClassicCharacter {
             if (pins.length() > 0) node.put("mesh", new JSONObject().put("pins", pins).put("quiet", true));
         }
 
+        // Mouths: the classic mouth showed one sprite cell per sound; here it is a set the voice picks from, one
+        // drawing per sound, the resting picture as Neutral. The set keeps the picture's id, so poses still move it.
+        JSONObject pictures = doc.getJSONObject("pictures");
+        for (Part p : drawn) {
+            if (p.shapes.isEmpty()) continue;
+            JSONObject node = nodeOf.get(p.id);
+            String nid = node.getString("id"), restImg = node.getString("img");
+            double x0 = node.optDouble("x", 0), y0 = node.optDouble("y", 0);
+            JSONObject mesh = node.optJSONObject("mesh");
+            JSONArray kids = new JSONArray();
+            kids.put(shapeKid(nid + "s0", "Neutral", restImg, x0, y0, mesh));
+            int k = 0;
+            for (Map.Entry<String, LooseCharacter.Pic> e : p.shapes.entrySet()) {
+                LooseCharacter.Pic pic = e.getValue();
+                if (pic == null || e.getKey() == null || "Neutral".equals(e.getKey())) continue;
+                k++;
+                String img = pic.dataUrl.equals(p.pic.dataUrl) ? restImg : nid + "v" + k;   // the same cell twice: one picture
+                if (!img.equals(restImg)) pictures.put(img, pic.dataUrl);
+                kids.put(shapeKid(nid + "s" + k, e.getKey(), img, round1(x0 + (p.pic.w - pic.w) / 2.0), round1(y0 + (p.pic.h - pic.h) / 2.0), mesh));
+            }
+            if (k == 0) continue;                                       // only a resting picture: it stays a picture
+            node.remove("img");
+            node.remove("x");
+            node.remove("y");
+            node.remove("mesh");
+            node.put("type", "set").put("role", "mouth").put("pick", new JSONObject().put("by", "viseme").put("rest", nid + "s0")).put("kids", kids);
+        }
+
         // Poses: each becomes a stance with its own button; only the parts it moves are written.
         double w = doc.optDouble("w", 1), h = doc.optDouble("h", 1);
         for (Pose pose : poses == null ? Collections.<Pose>emptyList() : poses) {
@@ -111,6 +143,13 @@ public final class ClassicCharacter {
             stance.put("d", d);
         }
         return doc;
+    }
+
+    private static JSONObject shapeKid(String id, String shape, String img, double x, double y, JSONObject mesh) throws JSONException {
+        JSONObject kid = new JSONObject().put("type", "art").put("id", id).put("name", shape).put("shape", shape)
+                .put("img", img).put("x", x).put("y", y);
+        if (mesh != null) kid.put("mesh", new JSONObject(mesh.toString()));   // the pins sit on every drawing of the mouth
+        return kid;
     }
 
     private static double clamp01(float v) {

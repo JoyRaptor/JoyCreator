@@ -94,7 +94,12 @@ public class AvatarSceneTakeTest {
             Emu.sleep(2000);
             shot(out, "2-perform-in-the-scene");
             Log.i(Emu.TAG, "TAKETEST in Perform");
-            // the first one in hand records a pass with the room's own Record button
+            // the first one in hand records a pass with the room's own Record button, once one IS in hand: the cast's loader can
+            // still be working after both files are in (AVA-f: Record tapped before the hand arrived made no take, half the runs)
+            long h0 = System.currentTimeMillis();
+            while (System.currentTimeMillis() - h0 < 60000 && handId(a[0]) == null) Emu.sleep(500);
+            Log.i(Emu.TAG, "TAKETEST hand " + handId(a[0]) + " after " + (System.currentTimeMillis() - h0) + " ms");
+            assertNotNull("a character is in hand before Record", handId(a[0]));
             View rec = byDesc(root, "Record a pass");
             assertNotNull("the room's Record button works in a scene (Perform's panel)", rec);
             Log.i(Emu.TAG, "TAKETEST tap Record (start)");
@@ -242,6 +247,20 @@ public class AvatarSceneTakeTest {
                 Field f = r.getClass().getDeclaredField("docs");
                 f.setAccessible(true);
                 v[0] = ((java.util.Map<?, ?>) f.get(r)).size();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return v[0];
+    }
+
+    /** The scene's character in hand (null: nobody yet). */
+    private static String handId(AvatarRoomActivity a) throws Exception {
+        Object r = field(a, "sceneRoom");
+        String[] v = new String[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                v[0] = (String) r.getClass().getMethod("hand").invoke(r);
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }

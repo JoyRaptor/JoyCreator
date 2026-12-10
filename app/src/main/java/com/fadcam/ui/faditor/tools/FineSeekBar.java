@@ -66,6 +66,21 @@ public class FineSeekBar extends SeekBar {
         }
         super.setOnSeekBarChangeListener(new OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
+                if (snapping) return;   // our own magnet move; reported below as the user's value
+                if (magnetsNow != null && (fromUser || driving) && getMax() > 0) {
+                    int hit = magnetsNow.pull(progress / (float) getMax());
+                    if (hit >= 0) {
+                        if (magnetsNow.entered()) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                        int target = Math.round(magnetsNow.pos(hit) * getMax());
+                        if (target != progress) {
+                            snapping = true;
+                            setProgress(target);
+                            snapping = false;
+                            rowListener.onProgressChanged(s, target, true);
+                            return;
+                        }
+                    }
+                }
                 rowListener.onProgressChanged(s, progress, fromUser);
             }
             @Override public void onStartTrackingTouch(SeekBar s) {
@@ -84,10 +99,116 @@ public class FineSeekBar extends SeekBar {
         density = ctx.getResources().getDisplayMetrics().density;
         hintPaint.setTextSize(9f * density);
         hintPaint.setColor(Studio.ROOM_AVATAR_DEEP);
+        ghostRing.setStyle(Paint.Style.STROKE);
+        ghostRing.setStrokeWidth(1.5f * density);
+        ghostRing.setColor(Studio.INK);
+        ghostFill.setStyle(Paint.Style.FILL);
+        ghostFill.setColor(Studio.INK);
     }
 
     /** @see #driving */
     public boolean isFineDriving() { return driving; }
+
+    /** For a row's listener: a change the user made (a drag, a fine drag), not a refresh from the model. */
+    public static boolean isUserEdit(@NonNull SeekBar s, boolean fromUser) {
+        return fromUser || (s instanceof FineSeekBar && ((FineSeekBar) s).isFineDriving());
+    }
+
+    // ── W1-P008: the ghost of the start value and the soft magnets (off unless a row asks) ──
+    private boolean magnetsOn;
+    private float magnetMin, magnetMax, magnetAngleStep;
+    /** This drag's magnets (zero, angle marks, where it started), or null between drags / when off. */
+    @androidx.annotation.Nullable private SliderMagnets magnetsNow;
+    private boolean snapping;
+    private boolean ghostOn;
+    /** The ghost ring's track position 0..1, or -1 for none; and its strength, 1 while held, easing to 0. */
+    private float ghostAt = -1f, ghostStrength;
+    @androidx.annotation.Nullable private android.animation.ValueAnimator ghostFade;
+    private final Paint ghostRing = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ghostFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    /**
+     * Soft magnets for a slider showing {@code min}..{@code max}: zero, every {@code angleStep} (0 for none) and
+     * where the slider stood when the finger came down. Every value in between stays reachable.
+     */
+    public void setMagnets(float min, float max, float angleStep) {
+        magnetsOn = max > min;
+        magnetMin = min;
+        magnetMax = max;
+        magnetAngleStep = angleStep;
+    }
+
+    /** Show a faint ring where the slider stood when the finger came down, fading 0.4 s after release. */
+    public void setGhost(boolean on) {
+        ghostOn = on;
+        if (!on) { ghostAt = -1f; invalidate(); }
+    }
+
+    /** The one Studio slider row's slider: ghost and magnets on (W1-P008). */
+    public void setStudioRow(float min, float max, float angleStep) {
+        setGhost(true);
+        setMagnets(min, max, angleStep);
+    }
+
+    private void dragBegins() {
+        float pos = getMax() > 0 ? getProgress() / (float) getMax() : 0f;
+        if (magnetsOn) {
+            magnetsNow = SliderMagnets.forRange(magnetMin, magnetMax, magnetAngleStep,
+                    magnetMin + (magnetMax - magnetMin) * pos);
+        }
+        if (ghostOn) {
+            if (ghostFade != null) ghostFade.cancel();
+            ghostAt = pos;
+            ghostStrength = 1f;
+            invalidate();
+        }
+    }
+
+    private void dragEnds() {
+        magnetsNow = null;
+        if (!ghostOn || ghostAt < 0f) return;
+        if (ghostFade != null) ghostFade.cancel();
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(ghostStrength, 0f);
+        a.setDuration(400);
+        a.addUpdateListener(v -> { ghostStrength = (float) v.getAnimatedValue(); invalidate(); });
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            private boolean cancelled;
+            @Override public void onAnimationCancel(android.animation.Animator x) { cancelled = true; }
+            @Override public void onAnimationEnd(android.animation.Animator x) {
+                if (cancelled) return;
+                ghostAt = -1f;
+                invalidate();
+            }
+        });
+        ghostFade = a;
+        a.start();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (ghostFade != null) ghostFade.cancel();
+        ghostAt = -1f;
+        magnetsNow = null;
+        super.onDetachedFromWindow();
+    }
+
+    private void drawGhost(@NonNull Canvas canvas) {
+        if (ghostAt < 0f || ghostStrength <= 0f) return;
+        float w = getWidth() - getPaddingLeft() - getPaddingRight();
+        boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+        float x = getPaddingLeft() + (rtl ? 1f - ghostAt : ghostAt) * w;
+        float thumbAt = getMax() > 0 ? getProgress() / (float) getMax() : 0f;
+        float tx = getPaddingLeft() + (rtl ? 1f - thumbAt : thumbAt) * w;
+        float r = 3.25f * density;
+        android.graphics.drawable.Drawable thumb = getThumb();
+        float half = thumb != null ? thumb.getIntrinsicWidth() / 2f : r * 2f;
+        if (Math.abs(x - tx) < half) return;   // under the thumb the ring would only smudge it
+        float y = (getHeight() + getPaddingTop() - getPaddingBottom()) / 2f;
+        ghostFill.setAlpha(Math.round(70 * ghostStrength));
+        ghostRing.setAlpha(Math.round(190 * ghostStrength));
+        canvas.drawCircle(x, y, r, ghostFill);
+        canvas.drawCircle(x, y, r, ghostRing);
+    }
 
     @SuppressLint("ClickableViewAccessibility")
     @Override
@@ -97,6 +218,7 @@ public class FineSeekBar extends SeekBar {
                 fine = false;
                 gesture.down();
                 downY = e.getY();
+                dragBegins();   // before super moves the thumb: the ghost and the start magnet mark where it was
                 // Claim the gesture up front. Entering fine mode requires a deliberate VERTICAL
                 // drag, and these rows live inside a ScrollView — which would otherwise take the
                 // gesture as a scroll before the finger ever got far enough down to qualify.
@@ -137,6 +259,7 @@ public class FineSeekBar extends SeekBar {
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 if (fine) {
+                    dragEnds();
                     fine = false;
                     // super still thinks it is mid-drag: it saw the DOWN. Swallowing the UP would
                     // leave it pressed with onStopTrackingTouch never called. Handing it the real
@@ -155,12 +278,17 @@ public class FineSeekBar extends SeekBar {
             default:
                 break;
         }
-        return super.onTouchEvent(e);
+        boolean handled = super.onTouchEvent(e);
+        int act = e.getActionMasked();
+        // After super: the UP's own last move still snaps to a magnet before this drag's magnets go.
+        if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) dragEnds();
+        return handled;
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        drawGhost(canvas);
         if (!fine) return;
         // Said, not guessed at. A precision mode nobody can tell is on reads as a broken slider —
         // the same discoverability complaint the drag affordance drew.

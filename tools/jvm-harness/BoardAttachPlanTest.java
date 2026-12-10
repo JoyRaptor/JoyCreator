@@ -48,6 +48,24 @@ public class BoardAttachPlanTest {
         String[] seq = {"a", "a", "c"};
         check("c".equals(BoardAttachPlan.sheetIdFor("a", taken, () -> seq[n[0]++])), "a fresh id that is also taken is drawn again");
 
+        // DOOR-4 (12-09): the same board sent twice. The sheet id is the board's own id, so a second send of it is a re-send.
+        java.util.Map<String, String> held = new java.util.HashMap<>();
+        held.put("board1", "v1:100:aaaa");
+        BoardAttachPlan.Resend again = BoardAttachPlan.onSend("board1", "v1:100:aaaa", held, () -> "x");
+        check(again.kind == BoardAttachPlan.Resend.UNCHANGED && "board1".equals(again.sheetId),
+            "same board, same picture: nothing new is added (no second sheet file, no second layer)");
+        BoardAttachPlan.Resend edited = BoardAttachPlan.onSend("board1", "v1:100:bbbb", held, () -> "x");
+        check(edited.kind == BoardAttachPlan.Resend.UPDATE && "board1".equals(edited.sheetId),
+            "same board, changed picture: the sheet it already has is updated in place");
+        BoardAttachPlan.Resend other = BoardAttachPlan.onSend("board2", "v1:100:aaaa", held, () -> "x");
+        check(other.kind == BoardAttachPlan.Resend.NEW && "board2".equals(other.sheetId), "a different board is new, keeps its id");
+        BoardAttachPlan.Resend none = BoardAttachPlan.onSend(null, "v1:1:c", held, () -> "x");
+        check(none.kind == BoardAttachPlan.Resend.NEW && "x".equals(none.sheetId), "no id: new, fresh id");
+        java.util.Map<String, String> noPrint = new java.util.HashMap<>();
+        noPrint.put("board1", null);
+        check(BoardAttachPlan.onSend("board1", "v1:100:aaaa", noPrint, () -> "x").kind == BoardAttachPlan.Resend.UPDATE,
+            "an existing sheet whose picture cannot be read is updated, not duplicated");
+
         System.out.println("BoardAttachPlanTest: " + passes + " passed, " + fails + " failed");
         if (fails > 0) System.exit(1);
     }

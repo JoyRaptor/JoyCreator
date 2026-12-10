@@ -31,8 +31,11 @@ Select, symmetry, Send to Studio. Hover labels: ~220 controls done 10-15; the ch
 ## What is left
 - [x] **Help for every STATE feature that said pending** (12-05). Pure Java, harness-tested (`IdeaEngineTest`). A
       phone ask of the new answers is owed.
-  - [ ] Left: Joybot's AI instructions carry every help answer, about 56,000 characters now (42,000 before): send only
-        the ones that fit the question.
+  - [x] Send only the help that fits the question (BOT2-b, 12-09, Joybot lane): each request carries the top 3 topics,
+        the last request's topics on a follow-up, else the room's first 4, plus the list of every topic id, about 4,000
+        characters instead of 56,749; the AI fetches any other with `help_topic` (`joybot/HelpPick`, `actions/HelpActions`).
+        `run-helppick.sh` 32 + 7 (9 fail on the old prompt). Not tried with a live model. Left: a small model's tool budget
+        could still trim `help_topic`; Studio's fallback includes the long motion-blur answer.
   - [ ] Seen in the app, not changed: the Flatten "Remember my choice" hint in JoyBrush still says "the ⋯ menu".
   - [x] VisLab (8 topics: the room, building a look and parts, music links, Words, MIDI/.mod, the floating
         visualiser, looks in Studio, the Studio effects) and Director mode: 10-28, from STATE 5.5/6; 422/422.

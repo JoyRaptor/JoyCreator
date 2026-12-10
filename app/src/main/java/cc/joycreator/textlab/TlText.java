@@ -18,6 +18,8 @@ final class TlText {
         String family = "archivo";
         double weight = Double.NaN, width = Double.NaN, slant = 0, tracking = Double.NaN, leading = Double.NaN;
         boolean caps;
+        /** P043 weld: each line is one piece (a script face's joined letters stay joined; they no longer move one by one). */
+        boolean weld;
 
         @NonNull
         static Font of(@Nullable JSONObject o) {
@@ -30,6 +32,7 @@ final class TlText {
             f.tracking = o.optDouble("tracking", Double.NaN);
             f.leading = o.optDouble("leading", Double.NaN);
             f.caps = o.optBoolean("caps", false);
+            f.weld = o.optBoolean("weld", false);
             return f;
         }
 

@@ -30,7 +30,7 @@ ARGS=$(mktemp); RUNARGS=$(mktemp)
   echo '-sourcepath "tools/jvm-harness/stubs;app/src/main/java;studiokit/src/main/java"'; } > "$ARGS"
 printf -- '-cp "%s;%s"\n' "$OUT" "$GSON" > "$RUNARGS"
 
-javac @"$ARGS" tools/jvm-harness/PuppetContourTest.java tools/jvm-harness/PuppetSolverTest.java tools/jvm-harness/PuppetWeightsTest.java tools/jvm-harness/PuppetIslandTest.java tools/jvm-harness/PuppetKnobsTest.java tools/jvm-harness/PuppetRigSolverTest.java tools/jvm-harness/PuppetDrawOrderTest.java tools/jvm-harness/PuppetDepthFieldTest.java tools/jvm-harness/PuppetDangleBakeTest.java tools/jvm-harness/PuppetHoleTest.java tools/jvm-harness/PuppetTangledRingTest.java tools/jvm-harness/PuppetRigTest.java tools/jvm-harness/PuppetTapeTest.java tools/jvm-harness/PuppetKeysTest.java tools/jvm-harness/PuppetVoiceDriveTest.java tools/jvm-harness/PuppetRetimeTest.java tools/jvm-harness/MeshEasingFitTest.java tools/jvm-harness/DangleTest.java tools/jvm-harness/PinWarpTest.java tools/jvm-harness/AvatarReplayStateTest.java || exit 1
+javac @"$ARGS" tools/jvm-harness/PuppetContourTest.java tools/jvm-harness/PuppetSolverTest.java tools/jvm-harness/PuppetWeightsTest.java tools/jvm-harness/PuppetIslandTest.java tools/jvm-harness/PuppetKnobsTest.java tools/jvm-harness/PuppetRigSolverTest.java tools/jvm-harness/PuppetDrawOrderTest.java tools/jvm-harness/PuppetDepthFieldTest.java tools/jvm-harness/PuppetDangleBakeTest.java tools/jvm-harness/PuppetHoleTest.java tools/jvm-harness/PuppetTangledRingTest.java tools/jvm-harness/PuppetRigTest.java tools/jvm-harness/PuppetTapeTest.java tools/jvm-harness/PuppetKeysTest.java tools/jvm-harness/PuppetVoiceDriveTest.java tools/jvm-harness/PuppetRetimeTest.java tools/jvm-harness/MeshEasingFitTest.java tools/jvm-harness/PuppetEasingOverrideTest.java tools/jvm-harness/DangleTest.java tools/jvm-harness/PinWarpTest.java tools/jvm-harness/AvatarReplayStateTest.java || exit 1
 javac @"$ARGS" tools/jvm-harness/RecordedAvatarReplayTest.java || exit 1
 
 # Positive control on the COMPILE itself: an empty out dir means the command never ran, which a
@@ -76,6 +76,8 @@ java @"$RUNARGS" PuppetRetimeTest || exit 1
 java @"$RUNARGS" PuppetVoiceDriveTest || exit 1
 # Thinning a take must not flatten the performance into a glide.
 java @"$RUNARGS" MeshEasingFitTest || exit 1
+# P053: one key's easing picked by hand survives drags, re-thinning and a save, and has one way back.
+java @"$RUNARGS" PuppetEasingOverrideTest || exit 1
 # The avatar package's OWN proofs. They existed with no runner driving them — orphaned
 # tests prove nothing. Same puppet problem, same suite.
 java @"$RUNARGS" DangleTest || exit 1

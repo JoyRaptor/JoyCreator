@@ -32,7 +32,7 @@ import java.util.function.LongUnaryOperator;
  */
 public final class ActingRun {
     public static final String MAIN = "main";
-    public static final String SOUND = "sound:";
+    public static final String SOUND = AutoLips.SOUND;
 
     /** A source the drawer can offer. */
     public static final class Choice {

@@ -163,6 +163,8 @@ public final class VisRenderer {
     private final IdentityHashMap<Object, LivingLayers.State> living = new IdentityHashMap<>();
     private final IdentityHashMap<Object, String> brokenLayers = new IdentityHashMap<>();
     private final IdentityHashMap<Object, int[]> imageTex = new IdentityHashMap<>();   // {tex, w, h}
+    /** Particles born off a picture: each layer's birthplaces (TX-i). */
+    private final ShapeEmitters shapes = new ShapeEmitters();
     private final IdentityHashMap<Object, Object> imageRef = new IdentityHashMap<>();
     /** The clock time each moving picture's texture was last filled at (R12), per layer. */
     private final IdentityHashMap<Object, Double> movingAt = new IdentityHashMap<>();
@@ -334,6 +336,15 @@ public final class VisRenderer {
         layerImages = pairs;
     }
 
+    /**
+     * GL thread: the birthplaces texture for a Particles layer born off a picture (Born from 9 or 10: its
+     * picture's outline and inside), or an empty one for any other emitter.
+     */
+    int shapeTexture(@NonNull CompiledScene.Layer L) {
+        if (L.knobs.value(L.type, "emitter", 1f) < 8.5f) return shapes.empty();
+        return shapes.texture(L.source, imageRefOf(L), images);
+    }
+
     /** The picture reference layer {@code L} shows this frame: Studio's (R9), else its own. */
     @Nullable
     private String imageRefOf(@NonNull CompiledScene.Layer L) {
@@ -369,16 +380,16 @@ public final class VisRenderer {
         wordsMaker = maker;
     }
 
-    /** GL thread: the feed for this typed text in this font, made on first use. */
+    /** GL thread: the feed for this typed text in this font at this pace, made on first use. */
     @Nullable
-    private com.fadcam.vislab.words.WordFeed typedFeed(@NonNull String text, @NonNull String font) {
-        String key = text + '\u0001' + font;
+    private com.fadcam.vislab.words.WordFeed typedFeed(@NonNull String text, @NonNull String font, double beat) {
+        String key = com.fadcam.vislab.words.TypedPace.key(text, font, beat);
         com.fadcam.vislab.words.WordFeed f = typedFeeds.get(key);
         if (f != null) return f;
         java.util.function.Function<String, com.fadcam.vislab.words.WordFeed> maker = wordsMaker;
         if (maker == null) return null;
         f = maker.apply(font);
-        f.setTyped(text);
+        f.setTyped(text, beat);
         typedFeeds.put(key, f);
         return f;
     }
@@ -408,6 +419,12 @@ public final class VisRenderer {
     private static String fontOf(@NonNull CompiledScene.Layer L) {
         com.google.gson.JsonElement fe = L.source.get("font");
         return fe != null && fe.isJsonPrimitive() ? fe.getAsString().trim() : "";
+    }
+
+    /** A Words layer's Word pace (W1-P041) as last drawn: the key its typed-words feed is kept under. */
+    private static double paceOf(@NonNull CompiledScene.Layer L) {
+        int i = L.type.indexOf("pace");
+        return com.fadcam.vislab.words.TypedPace.beat(i >= 0 ? L.knobs.values[i] : 0.6f);
     }
 
     @NonNull
@@ -512,6 +529,7 @@ public final class VisRenderer {
         brokenPrograms.clear();
         living.clear();
         imageTex.clear();
+        shapes.contextLost();
         imageRef.clear();
         movingAt.clear();
         movingGen.clear();
@@ -534,6 +552,7 @@ public final class VisRenderer {
         living.clear();
         for (int[] t : imageTex.values()) GLES30.glDeleteTextures(1, new int[]{t[0]}, 0);
         imageTex.clear();
+        shapes.free();
         imageRef.clear();
         movingAt.clear();
         movingGen.clear();
@@ -743,6 +762,7 @@ public final class VisRenderer {
                     ii.remove();
                 }
                 sprites.prune(alive);
+                shapes.prune(alive);
                 // Word feeds (typed text, or the song's words in a font) no layer shows any more.
                 java.util.Set<String> texts = new java.util.HashSet<>();
                 java.util.Set<String> fonts = new java.util.HashSet<>();
@@ -750,7 +770,7 @@ public final class VisRenderer {
                     if (!VisType.DRAW_WORDS.equals(L.type.draw)) continue;
                     String text = typedText(L);
                     if (text.isEmpty()) fonts.add(fontOf(L));
-                    else texts.add(text + '\u0001' + fontOf(L));
+                    else texts.add(com.fadcam.vislab.words.TypedPace.key(text, fontOf(L), paceOf(L)));
                 }
                 java.util.Iterator<Map.Entry<String, com.fadcam.vislab.words.WordFeed>> ti = typedFeeds.entrySet().iterator();
                 while (ti.hasNext()) {
@@ -880,7 +900,8 @@ public final class VisRenderer {
             // The layer's own words (typed, kept in the look) win over the song's.
             String text = typedText(L);
             String font = fontOf(L);
-            com.fadcam.vislab.words.WordFeed feed = text.isEmpty() ? songFeed(font) : typedFeed(text, font);
+            com.fadcam.vislab.words.WordFeed feed = text.isEmpty() ? songFeed(font)
+                    : typedFeed(text, font, com.fadcam.vislab.words.TypedPace.beat(L.knobs.value(t, "pace", 0.6f)));
             if (feed == null) return;
             double now = text.isEmpty() && !Double.isNaN(wordsTime) ? wordsTime : time;
             // Words = a path, a behaviour and a letter style (see words.frag). Keep each word in
@@ -903,11 +924,14 @@ public final class VisRenderer {
             back += L.knobs.value(t, "back", 0f);   // Look behind: keep the sung words longer
             feed.update(now, lead, back);
             // One small program per scene and letter style: all of them in one ran at 5 fps.
+            // Letters arrive (W1-P040): Studio's letter animations, one small program each; 0 = none of it compiled
+            int letterIn = Math.round(L.knobs.value(t, "letterIn", 0f));
             String defs = "#define WPATH " + path + "\n#define BEHAVIOUR " + beh + "\n#define LETTER_STYLE "
-                    + Math.round(L.knobs.value(t, "letters", 0f)) + "\n";
+                    + Math.round(L.knobs.value(t, "letters", 0f)) + "\n#define LETTER_IN " + letterIn + "\n";
             GlProgram p = program("fullscreen.vert", t.frag, defs);
             int unit = useDrawn(p, L, px, drawOpacity);
-            tex(p, "uWords", feed.texture(), unit);
+            tex(p, "uWords", feed.texture(), unit++);
+            if (letterIn > 0) tex(p, "uLetterEdges", feed.edgeTexture(), unit);
             GLES30.glUniform4fv(p.u("uWord"), com.fadcam.vislab.words.WordFeed.SLOTS, feed.u, 0);
             GLES30.glUniform4fv(p.u("uWordB"), com.fadcam.vislab.words.WordFeed.SLOTS, feed.ub, 0);
             GLES30.glUniform1f(p.u("uWordCount"), feed.count);
@@ -923,10 +947,14 @@ public final class VisRenderer {
             LivingLayers.State st = living.get(L.source);
             if (!(st instanceof LivingLayers.Particles) || ((LivingLayers.Particles) st).cur == null) return;
             LivingLayers.Particles ps = (LivingLayers.Particles) st;
-            GlProgram p = program(t.vert, t.frag);
+            // Look = Sprite builds its own variant of the program (PSPRITE in both stages), so
+            // the other looks' program stays exactly as it was: no extra size on the Note 9.
+            boolean sprite = ParticleSpriteFrames.isSpriteLook(L.knobs.value(t, "look", 0f));
+            GlProgram p = sprite ? program(t.vert, t.frag, PSPRITE, PSPRITE) : program(t.vert, t.frag);
             int unit = useDrawn(p, L, px, drawOpacity);
             tex(p, "uState0", ps.cur.texs[0], unit++);
-            tex(p, "uState1", ps.cur.texs[1], unit);
+            tex(p, "uState1", ps.cur.texs[1], unit++);
+            if (sprite) particleSheet(p, L, unit);
             GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLES, 0, 6, ps.n);
         } else if (VisType.DRAW_SLIME.equals(draw)) {
             LivingLayers.State st = living.get(L.source);
@@ -958,6 +986,46 @@ public final class VisRenderer {
         GLES30.glUniform1f(p.u("uOpacity"), opacity);
         GLES30.glUniform1f(p.u("uSoft"), soft);
         drawFullscreen();
+    }
+
+    /** The Particles program's sprite variant (Look = Sprite): particles.vert / .frag PSPRITE. */
+    private static final String PSPRITE = "#define PSPRITE 1\n";
+    private final float[] sprOrder = new float[ParticleSpriteFrames.MAX_ORDER];
+
+    /**
+     * A Particles layer drawing its sprite sheet: the whole atlas on {@code unit}, the play order
+     * and the grid as uniforms; each particle works out its own frame from its age in the shader
+     * (ParticleSpriteFrames' maths). No sheet chosen = the built-in record, as a Sprite layer.
+     */
+    private void particleSheet(@NonNull GlProgram p, @NonNull CompiledScene.Layer L, int unit) {
+        SpriteLayers.Sheet sh = sprites.sheet(L, spriteSource);
+        tex(p, "uSheet", sh.tex, unit);
+        SpriteAtlas a = sh.atlas;
+        VisType t = L.type;
+        int n = 0;
+        float fps = 0f, mode = 0f, cols = 1f, aspect = 1f;
+        float stepX = 0f, stepY = 0f, gutX = 0.5f, gutY = 0.5f, cellW = 0f, cellH = 0f;
+        if (a != null) {
+            n = ParticleSpriteFrames.packOrder(a.order, sprOrder);
+            fps = ParticleSpriteFrames.packedFps(a.order.length, a.fps, L.knobs.value(t, "spriteFps", 0f));
+            mode = ParticleSpriteFrames.mode(Math.round(L.knobs.value(t, "spritePlay", 0f)), a.pingpong);
+            float bw = a.bitmap.getWidth(), bh = a.bitmap.getHeight();
+            cols = a.cols;
+            aspect = a.aspect();
+            stepX = (a.cellW + 2f * a.gutter) / bw;
+            stepY = (a.cellH + 2f * a.gutter) / bh;
+            gutX = a.gutter / bw;
+            gutY = a.gutter / bh;
+            cellW = a.cellW / bw;
+            cellH = a.cellH / bh;
+        }
+        int l;
+        if ((l = p.u("uSprA")) >= 0) GLES30.glUniform4f(l, n, fps, mode, L.knobs.value(t, "spriteLife", 0f) > 0.5f ? 1f : 0f);
+        if ((l = p.u("uSprB")) >= 0) GLES30.glUniform4f(l, L.knobs.value(t, "spriteTurn", 0f) > 0.5f ? 1f : 0f,
+                Math.max(0f, Math.min(1f, L.knobs.value(t, "spriteTint", 0f))), cols, aspect);
+        if ((l = p.u("uSprGrid")) >= 0) GLES30.glUniform4f(l, stepX, stepY, gutX, gutY);
+        if ((l = p.u("uSprCell")) >= 0) GLES30.glUniform2f(l, cellW, cellH);
+        if ((l = p.u("uSprOrder[0]")) >= 0 && n > 0) GLES30.glUniform4fv(l, (n + 3) / 4, sprOrder, 0);
     }
 
     private int instances(@NonNull CompiledScene.Layer L) {
@@ -1070,13 +1138,19 @@ public final class VisRenderer {
 
     /** {@code defines}: lines put ahead of the fragment shader to build a smaller variant of it. */
     GlProgram program(@NonNull String vert, @NonNull String frag, @NonNull String defines) {
-        String key = vert + "|" + frag + (defines.isEmpty() ? "" : "|" + defines);
+        return program(vert, frag, "", defines);
+    }
+
+    /** As above, with lines ahead of the vertex shader too ({@code vertDefines}). */
+    GlProgram program(@NonNull String vert, @NonNull String frag, @NonNull String vertDefines, @NonNull String defines) {
+        String key = vert + "|" + frag + (defines.isEmpty() ? "" : "|" + defines)
+                + (vertDefines.isEmpty() ? "" : "|v:" + vertDefines);
         GlProgram p = programs.get(key);
         if (p != null) return p;
         String bad = brokenPrograms.get(key);
         if (bad != null) throw new IllegalStateException(bad);
         try {
-            p = GlProgram.link(key, lib.assemble(vert), lib.assemble(frag, defines));
+            p = GlProgram.link(key, lib.assemble(vert, vertDefines), lib.assemble(frag, defines));
         } catch (RuntimeException e) {
             brokenPrograms.put(key, String.valueOf(e.getMessage()));
             throw e;

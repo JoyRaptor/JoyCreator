@@ -12,6 +12,7 @@
     <string name="livestrip_done_recording">Recording saved</string>
     <string name="livestrip_done_other">Finished</string>
     <string name="livestrip_failed_export">Export failed. Tap to dismiss</string>
+    <string name="livestrip_died_export">Export did not finish. Tap to try again</string>
     <string name="livestrip_failed_other">Something failed. Tap to dismiss</string>
     <string name="livestrip_more">+%1$d more</string>
     <string name="livestrip_hover_done">Finished. Tap to hide this</string>

@@ -51,6 +51,7 @@ WINGS = [
      "Cut sprite sheets, build animations, and puppeteer a character on your timeline.",
      ["Cut a sheet into frames and line them up.",
       "Build animations from the frames.",
+      '<a href="spritelab-web.html">Try it on a big screen in your browser</a>: cut a sheet, preview it, download the files, and open them in the phone app.',
       "Puppeteer a character in Studio.",
       "Everything the sprite editor makes is stored with your project."],
      "SpriteLab began as a desktop helper; the phone editor is the real one."),
@@ -154,6 +155,39 @@ CONTACT = """
 <p>If you are a beta tester, the <a href="testers.html">tester page</a> has the feedback form.</p>
 <p>How your data is handled is in the <a href="privacy.html">privacy policy</a>.</p>
 """ % CONTACT_EMAIL
+
+SPRITELAB_WEB = """
+<div class="hero" style="--a:#f9f462;--b:#ffc341">
+<p class="eyebrow">SpriteLab on the web (a pilot)</p>
+<h1>Build a sprite sheet on a big screen</h1>
+<p class="lead">Open a picture or a sheet, cut it into frames on a grid, watch it play, line the frames up, and download
+a sheet and its description file. Then open them in Joy Creator on your phone. The phone is still the real home of
+SpriteLab; this page is a roomier place to do the fiddly part.</p>
+<p><a class="btn" href="spritelab-app.html">Open SpriteLab</a><a class="btn ghost" href="spritelab.html">Back to SpriteLab</a></p>
+</div>
+
+<h2>On the big screen</h2>
+<ol>
+<li>Open SpriteLab above and drop in your picture or sheet. It guesses the grid; fix the columns and rows if it is wrong.</li>
+<li>Tap the cells in the order you want them to play, and press play to watch the animation.</li>
+<li>Name your cells and save your clips if you like. Names help Joybot understand your character.</li>
+<li>Press <strong>Bake sheet + JSON</strong>. Your browser downloads two files with the same name:
+a picture (<code>name.png</code>) and a description (<code>name.sprite.json</code>).</li>
+</ol>
+
+<h2>On the phone</h2>
+<ol>
+<li>Move both files to your phone: put them in the Joy Creator folder you chose, or send them to yourself, or copy them over a cable.</li>
+<li>In Joy Creator, add a sprite sheet and pick the <code>.png</code>.</li>
+<li>In the sprite editor open the <strong>Out</strong> tab and tap <strong>Import .sprite.json</strong>. Pick the matching <code>.sprite.json</code>.
+Your grid, names, animations and speeds arrive with the picture, and the change can be undone.</li>
+</ol>
+
+<p class="note"><strong>Good to know.</strong> Nothing is uploaded: the page runs entirely in your browser and
+keeps its autosave on your own computer. The two files must be a pair; use Bake, which makes a matching picture, rather
+than <em>JSON only</em>. This page is a pilot. It has been checked by reading its files with the phone app's own file reader,
+but opening them on a real phone has not been tried yet.</p>
+"""
 
 EXTRA_CSS = """
 .hero{margin:1rem 0 1.5rem;padding:1.25rem 16px;border-radius:14px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--a,var(--sel))}

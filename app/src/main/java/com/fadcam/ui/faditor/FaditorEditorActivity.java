@@ -2218,7 +2218,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         JoyToast.error(this, R.string.studio_toast_could_not_read_that_file, Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    importSlideHtml(html, "external-file");
+                    importSlideHtml(html, "external-file", slideFileImportAsObject);
                 });
 
         // ── True fullscreen: hide status bar and nav bar ────────────
@@ -2694,6 +2694,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         showExportProgressStripe();
                     }
                 }
+                return;
+            }
+            // STU-1n: this project's export died while the editor was away (or closed): say it
+            // did not finish and offer Retry, instead of nothing at all.
+            String died = ExportService.diedExportProjectId(this);
+            if (died != null && project != null && died.equals(project.getId())) {
+                onExportProcessDied();
                 return;
             }
             android.content.SharedPreferences prefs =
@@ -8037,6 +8044,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * with whatever transform state it had (the leftover jank of the 2026-07-18 report).
      */
     private void resyncPlayerForTransitionChange() {
+        // STU-1o (Note 9 12-09): a transition is length now (clips overlap by its blend), and the
+        // total kept reading 00:05 after one was removed from a 0:06 project. Every add, remove,
+        // change, undo and redo of a transition comes through here, so the total follows them all.
+        refreshTotalTimeDisplay();
         if (playerManager == null) return;
         if (playerManager.isGapless()) {
             Clip sel = getSelectedClip();
@@ -14266,6 +14277,35 @@ public class FaditorEditorActivity extends AppCompatActivity {
             hideTransitionPreview();
             return;
         }
+        // STU-5i/5k: the GL chain owns the picture (an adjustment layer, say). playerView is held
+        // hidden there, so its alpha lands on nothing, and the overlay views would paint the
+        // incoming clip RAW over the layers above. The chain blends it in itself with the export's
+        // own shader for this transition, before those layers. Shader transitions only while
+        // paused: playing, they run their own live two-decoder blend.
+        boolean colourFade = transition.type == Transition.Type.FADE_IN_FROM_BLACK
+                || transition.type == Transition.Type.FADE_IN_FROM_WHITE
+                || transition.type == Transition.Type.FADE_OUT_TO_BLACK
+                || transition.type == Transition.Type.FADE_OUT_TO_WHITE;
+        if (fxLivePreview != null && fxLivePreview.isRouted() && !colourFade
+                && (!transition.isGlShader() || transitionExactFrames)) {
+            transitionPreviewOverlay.setVisibility(View.GONE);
+            if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
+            if (playerView != null) playerView.setAlpha(1f);
+            Bitmap incoming = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
+                    previewWidth(), previewHeight());
+            boolean painted = !transition.isGlShader() && transition.type != Transition.Type.CROSS_DISSOLVE;
+            // A wipe, push, radial...: the editor's own painter draws it (it matches the export),
+            // into a layer the chain lays over the picture. A shader transition or a dissolve
+            // hands over the frame itself.
+            dissolveFrame = painted && incoming != null
+                    ? paintTransitionLayer(incoming, transition, progress, incoming.getWidth(), incoming.getHeight())
+                    : incoming;
+            dissolveProgress = painted ? 1f : progress;
+            dissolveTransition = transition;
+            syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+            return;
+        }
+        clearDissolveFrame();
         int color = transitionColor(transition);
         if (transition.isGlShader()) {
             transitionPreviewOverlay.setVisibility(View.GONE);
@@ -14304,18 +14344,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
             transitionPreviewOverlay.renderColor(Color.TRANSPARENT, 0f);
             Bitmap frame = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
                     previewWidth(), previewHeight());
-            if (fxLivePreview != null && fxLivePreview.isRouted()) {
-                // STU-5i: the GL chain owns the picture. playerView is held hidden there, so its
-                // alpha lands on nothing, and the overlay would paint the incoming clip RAW over
-                // the layers above. The chain mixes it in itself, before those layers.
-                transitionPreviewOverlay.setVisibility(View.GONE);
-                if (playerView != null) playerView.setAlpha(1f);
-                dissolveFrame = frame;
-                dissolveProgress = progress;
-                syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
-                return;
-            }
-            clearDissolveFrame();
             if (frame != null) {
                 transitionPreviewOverlay.renderBitmap(frame, transition, progress);
             }
@@ -14587,6 +14615,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (dissolveFrame == null) return;
         dissolveFrame = null;
         dissolveProgress = 0f;
+        dissolveTransition = null;
         if (fxLivePreview != null && fxLivePreview.isRouted()) {
             syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
         }
@@ -16517,13 +16546,73 @@ public class FaditorEditorActivity extends AppCompatActivity {
         exportProgressStripe.setProgress(0f);
         exportProgressStripe.setVisibility(View.VISIBLE);
         exportProgressStripe.startAnimating();
+        startExportDeathWatch();
     }
 
     /** Hides the stripe and stops its animator so it doesn't keep drawing in the background. */
     private void hideExportProgressStripe() {
+        stopExportDeathWatch();
         if (exportProgressStripe == null) return;
         exportProgressStripe.stopAnimating();
         exportProgressStripe.setVisibility(View.GONE);
+    }
+
+    // ── STU-1n: an export whose process died ─────────────────────────
+    //
+    // The export runs in its own process and reports by broadcast. When that process dies outright
+    // (Kaleidoscope on the Note 9, 12-09) nothing is broadcast, and "Exporting... 33%" stayed up for
+    // good. While the export's progress shows, this looks every two seconds; gone for
+    // ExportLiveness.GRACE_MS with no ending in the ledger means it died, and the person gets the
+    // usual failure dialog with Retry.
+
+    private static final long EXPORT_DEATH_WATCH_MS = 2000L;
+    private final com.fadcam.ui.faditor.export.ExportLiveness exportLiveness =
+            new com.fadcam.ui.faditor.export.ExportLiveness();
+    private final Runnable exportDeathWatch = new Runnable() {
+        @Override
+        public void run() {
+            if (exportProgressStripe == null
+                    || exportProgressStripe.getVisibility() != View.VISIBLE) return;
+            boolean alive = (exportStartedLocallyAtMs > 0
+                    && System.currentTimeMillis() - exportStartedLocallyAtMs < EXPORT_START_GRACE_MS)
+                    || (exportManager != null && exportManager.isExporting())
+                    || ExportService.isAlive(FaditorEditorActivity.this);
+            if (!exportLiveness.goneFor(alive, android.os.SystemClock.elapsedRealtime())) {
+                exportProgressStripe.postDelayed(this, EXPORT_DEATH_WATCH_MS);
+                return;
+            }
+            exportLiveness.reset();
+            if (ExportService.lastExportVerdict(FaditorEditorActivity.this)
+                    == com.fadcam.ui.faditor.export.ExportLiveness.Verdict.DIED) {
+                onExportProcessDied();
+            } else {
+                // It ended and the broadcast was missed: the ledger has the ending.
+                hideExportProgress();
+                checkRunningExportState();
+            }
+        }
+    };
+
+    private void startExportDeathWatch() {
+        if (exportProgressStripe == null) return;
+        exportLiveness.reset();
+        exportProgressStripe.removeCallbacks(exportDeathWatch);
+        exportProgressStripe.postDelayed(exportDeathWatch, EXPORT_DEATH_WATCH_MS);
+    }
+
+    private void stopExportDeathWatch() {
+        if (exportProgressStripe != null) exportProgressStripe.removeCallbacks(exportDeathWatch);
+        exportLiveness.reset();
+    }
+
+    /** The export's process died without a word: say it did not finish and offer Retry. */
+    private void onExportProcessDied() {
+        FLog.w(TAG, "Export process died without reporting (STU-1n)");
+        ExportService.recordDiedExportSeen(this);
+        exportStartedLocallyAtMs = 0L;
+        restorePreviewAfterExport();
+        exportUiOnError(com.fadcam.ui.faditor.export.ExportFailureCause.PROCESS_DIED.userMessage,
+                com.fadcam.ui.faditor.export.ExportFailureCause.PROCESS_DIED_CLASS);
     }
 
     // ── Navigation ───────────────────────────────────────────────────
@@ -18111,9 +18200,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 getString(R.string.studio_trim_edge_end)};
         StudioDialog.builder(this)
                 .setTitle(getString(R.string.studio_trim_selected_title, items.size()))
-                .setItems(edges, (d, w) -> applyBatchTrim(items, w == 0
-                        ? com.fadcam.ui.faditor.layers.BatchTrim.Edge.START
-                        : com.fadcam.ui.faditor.layers.BatchTrim.Edge.END))
+                .setItems(edges, (d, w) -> {
+                    final com.fadcam.ui.faditor.layers.BatchTrim.Edge edge = w == 0
+                            ? com.fadcam.ui.faditor.layers.BatchTrim.Edge.START
+                            : com.fadcam.ui.faditor.layers.BatchTrim.Edge.END;
+                    // W1-P012: at the playhead (STU-F4), or every object by the same amount.
+                    final long[] amounts = {-1L, 250L, 500L, 1000L, 2000L};
+                    final CharSequence[] names = {getString(R.string.studio_trim_at_playhead),
+                            "0.25 s", "0.5 s", "1 s", "2 s"};
+                    StudioDialog.builder(this)
+                            .setTitle(edges[w])
+                            .setItems(names, (d2, w2) -> applyBatchTrim(items, edge, amounts[w2]))
+                            .setNegativeButton(R.string.studio_ui_cancel, null)
+                            .show();
+                })
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .show();
     }
@@ -18145,7 +18245,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     private void applyBatchTrim(@NonNull java.util.List<
             com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items,
-            @NonNull com.fadcam.ui.faditor.layers.BatchTrim.Edge edge) {
+            @NonNull com.fadcam.ui.faditor.layers.BatchTrim.Edge edge, long amountMs) {
         if (project == null) return;
         final long totalMs = project.getTimeline().getTotalDurationMs();
         final long playhead = Math.max(0, lastPlayheadAbsoluteMs);
@@ -18170,9 +18270,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
             en[i] = trimEndOf(targets.get(i));
         }
         final java.util.List<com.fadcam.ui.faditor.layers.BatchTrim.Change> plan =
-                com.fadcam.ui.faditor.layers.BatchTrim.plan(st, en, playhead, edge);
+                amountMs < 0
+                ? com.fadcam.ui.faditor.layers.BatchTrim.plan(st, en, playhead, edge)
+                : com.fadcam.ui.faditor.layers.BatchTrim.planBy(st, en, amountMs, edge);
         if (!com.fadcam.ui.faditor.layers.BatchTrim.anyChanged(plan)) {
-            JoyToast.warn(this, R.string.studio_trim_none_under_playhead, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, amountMs < 0 ? R.string.studio_trim_none_under_playhead
+                    : R.string.studio_trim_all_too_short, Toast.LENGTH_SHORT).show();
             return;
         }
         final Runnable redo = () -> {
@@ -18202,12 +18305,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @NonNull com.fadcam.ui.faditor.layers.BatchFade.Side side, long fadeMs) {
         if (project == null) return;
         final long totalMs = project.getTimeline().getTotalDurationMs();
+        if (editorTimeline == null) return;
+        // W1-P012: every kind the timeline can fade (pictures, text, sprites, sounds, visualizers,
+        // video clips, caption spans) goes through the renderer's one per-kind routing table.
+        final com.fadcam.ui.faditor.layers.LayerRowRenderer rr = editorTimeline.getLayerRowRenderer();
+        if (rr == null) return;
         final java.util.List<com.fadcam.ui.faditor.layers.TimedItem> targets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : items) {
             com.fadcam.ui.faditor.layers.TimedItem it = h.item;
-            if (it.isPayloadLocked()) continue;
-            if ((it.getTextOverlay() != null && it.getTextOverlay().isImage())
-                    || it.getSprite() != null || it.getAudioClip() != null) targets.add(it);
+            if (it.isPayloadLocked() || !rr.hasFadeHost(it)) continue;
+            if (it.getCaptionSpan() != null && it.getCaptionSpan().getBinding() == null) continue;
+            targets.add(it);
         }
         if (targets.isEmpty()) {
             JoyToast.warn(this, R.string.studio_fade_nothing_fits, Toast.LENGTH_SHORT).show();
@@ -18218,16 +18326,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         for (int i = 0; i < n; i++) {
             com.fadcam.ui.faditor.layers.TimedItem it = targets.get(i);
             dur[i] = it.getDisplayDurationMs(totalMs);
-            if (it.getAudioClip() != null) {
-                cin[i] = it.getAudioClip().getFadeInMs();
-                cout[i] = it.getAudioClip().getFadeOutMs();
-            } else if (it.getSprite() != null) {
-                cin[i] = it.getSprite().getFadeInMs();
-                cout[i] = it.getSprite().getFadeOutMs();
-            } else {
-                cin[i] = it.getTextOverlay().getImageFadeInMs();
-                cout[i] = it.getTextOverlay().getImageFadeOutMs();
-            }
+            cin[i] = rr.getFadeInMsForItem(it, totalMs);
+            cout[i] = rr.getFadeOutMsForItem(it, totalMs);
         }
         final java.util.List<com.fadcam.ui.faditor.layers.BatchFade.Change> plan =
                 com.fadcam.ui.faditor.layers.BatchFade.plan(dur, cin, cout, side, fadeMs);
@@ -18237,14 +18337,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         final Runnable redo = () -> {
             for (com.fadcam.ui.faditor.layers.BatchFade.Change c : plan) {
-                writeFade(targets.get(c.index), c.afterIn, c.afterOut, totalMs);
+                writeFade(rr, targets.get(c.index), c.afterIn, c.afterOut, totalMs);
             }
             refreshAfterMarqueeBatchDelete();
             scheduleAutoSave();
         };
         final Runnable undo = () -> {
             for (com.fadcam.ui.faditor.layers.BatchFade.Change c : plan) {
-                writeFade(targets.get(c.index), c.beforeIn, c.beforeOut, totalMs);
+                writeFade(rr, targets.get(c.index), c.beforeIn, c.beforeOut, totalMs);
             }
             refreshAfterMarqueeBatchDelete();
             scheduleAutoSave();
@@ -18255,18 +18355,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         JoyToast.done(this, getString(R.string.studio_fade_done, n), Toast.LENGTH_SHORT).show();
     }
 
-    private static void writeFade(@NonNull com.fadcam.ui.faditor.layers.TimedItem it,
-            long in, long out, long totalMs) {
-        if (it.getAudioClip() != null) {
-            it.getAudioClip().setFadeInMs(in);
-            it.getAudioClip().setFadeOutMs(out);
-        } else if (it.getSprite() != null) {
-            it.getSprite().setFadeInMs(in);
-            it.getSprite().setFadeOutMs(out);
-        } else if (it.getTextOverlay() != null) {
-            it.getTextOverlay().setImageFadeInMs(in, totalMs);
-            it.getTextOverlay().setImageFadeOutMs(out, totalMs);
-        }
+    private static void writeFade(@NonNull com.fadcam.ui.faditor.layers.LayerRowRenderer rr,
+            @NonNull com.fadcam.ui.faditor.layers.TimedItem it, long in, long out, long totalMs) {
+        rr.setFadeInMsForItem(it, in, totalMs);
+        rr.setFadeOutMsForItem(it, out, totalMs);
     }
 
     private void confirmMarqueeBatchDelete(@NonNull java.util.List<
@@ -21267,10 +21359,32 @@ public class FaditorEditorActivity extends AppCompatActivity {
         hint.setPadding(0, (int) (8 * dp), 0, 0);
         col.addView(hint);
 
+        // W1-P016 rich text inside captions: this word bold in its caption ("bold reference, plain body").
+        LinearLayout boldRow = new LinearLayout(this);
+        boldRow.setOrientation(LinearLayout.HORIZONTAL);
+        boldRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        boldRow.setPadding(0, (int) (10 * dp), 0, 0);
+        TextView boldLabel = new TextView(this);
+        boldLabel.setText(R.string.studio_word_bold_in_captions);
+        boldLabel.setTextColor(Studio.INK_DIM);
+        boldLabel.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        boldRow.addView(boldLabel);
+        final com.google.android.material.checkbox.MaterialCheckBox boldBox = SheetKit.tickBox(this);
+        com.fadcam.ui.faditor.transcript.TranscriptWord editing = transcriptView.getWord(index);
+        boldBox.setChecked(editing != null && editing.bold);
+        boldBox.setContentDescription(getString(R.string.studio_word_bold_in_captions));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(boldBox, getString(R.string.studio_word_bold_in_captions));
+        boldRow.addView(boldBox);
+        boldLabel.setOnClickListener(v -> boldBox.toggle());
+        col.addView(boldRow);
+
         StudioDialog.builder(this)
                 .setTitle(R.string.studio_ui_edit_word)
                 .setView(col)
                 .setPositiveButton(R.string.studio_ui_save, (d, w) -> {
+                    // editWord carries the old word's bold onto every word it becomes, so set it first.
+                    com.fadcam.ui.faditor.transcript.TranscriptWord cur = transcriptView.getWord(index);
+                    if (cur != null) cur.bold = boldBox.isChecked();
                     transcriptView.editWord(index, input.getText().toString());
                     syncRemovedSpansFromTranscript();
                     syncTimelineTranscript();
@@ -21559,7 +21673,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 com.fadcam.ui.faditor.transcript.TranscriptWord w = t.words.get(i);
                 long dur = Math.max(0, w.endMs - w.startMs);
                 long ns = Math.max(0, after[i]);
-                t.words.set(i, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter));
+                t.words.set(i, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter, w.bold));
             }
             long[] afterSnapshot = new long[t.words.size()];
             for (int i = 0; i < t.words.size(); i++) afterSnapshot[i] = t.words.get(i).startMs;
@@ -21574,7 +21688,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (idx < 0 || idx >= t.words.size()) continue;
                 com.fadcam.ui.faditor.transcript.TranscriptWord w = t.words.get(idx);
                 long srcStart = w.startMs + (long) (deltaMs * speed);
-                t.words.set(idx, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, Math.max(0, srcStart), Math.max(0, srcStart) + Math.max(0, w.endMs - w.startMs), w.struck, w.forceLineBreakAfter));
+                t.words.set(idx, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, Math.max(0, srcStart), Math.max(0, srcStart) + Math.max(0, w.endMs - w.startMs), w.struck, w.forceLineBreakAfter, w.bold));
             }
             long[] after = new long[t.words.size()];
             for (int i = 0; i < t.words.size(); i++) after[i] = t.words.get(i).startMs;
@@ -21878,7 +21992,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         com.fadcam.ui.faditor.transcript.TranscriptWord w = t.words.get(i);
                         long dur = Math.max(0, w.endMs - w.startMs);
                         long ns = Math.max(0, after[i]);
-                        t.words.set(i, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter));
+                        t.words.set(i, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter, w.bold));
                     }
                     refreshWordScrubChrome();
                     syncTimelineTranscript();
@@ -22051,7 +22165,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> out = new java.util.ArrayList<>(t.words.size());
         for (com.fadcam.ui.faditor.transcript.TranscriptWord w : t.words) {
             out.add(new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, w.startMs, w.endMs,
-                    w.struck, w.forceLineBreakAfter));
+                    w.struck, w.forceLineBreakAfter, w.bold));
         }
         return out;
     }
@@ -22068,7 +22182,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         t.words.clear();
         for (com.fadcam.ui.faditor.transcript.TranscriptWord w : words) {
             t.words.add(new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, w.startMs, w.endMs,
-                    w.struck, w.forceLineBreakAfter));
+                    w.struck, w.forceLineBreakAfter, w.bold));
         }
         if (transcriptView != null) transcriptView.refreshWordLayout();
         wordScrubGroupLength = 1;
@@ -22524,9 +22638,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         else nt = com.fadcam.ui.faditor.transcript.WordSyncMode.transformtt(w.text);
         if (nt.equals(w.text)) return;
         // Edit the word's text (preserves timing) — one undo step.
-        com.fadcam.ui.faditor.transcript.TranscriptWord before = new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, w.startMs, w.endMs, w.struck, w.forceLineBreakAfter);
+        com.fadcam.ui.faditor.transcript.TranscriptWord before = new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, w.startMs, w.endMs, w.struck, w.forceLineBreakAfter, w.bold);
         String afterText = nt;
-        w = new com.fadcam.ui.faditor.transcript.TranscriptWord(afterText, w.startMs, w.endMs, w.struck, w.forceLineBreakAfter);
+        w = new com.fadcam.ui.faditor.transcript.TranscriptWord(afterText, w.startMs, w.endMs, w.struck, w.forceLineBreakAfter, w.bold);
         com.fadcam.ui.faditor.transcript.Transcript t = getWordSyncTranscript();
         if (t == null) return;
         t.words.set(idx, w);
@@ -28462,6 +28576,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onAutoLipSync(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
+                autoLipSync(item);
+            }
+
+            @Override
             public void onPerformCharacter(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
                 openCharacterPerform(item);
             }
@@ -28954,8 +29073,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             public void onSpriteDoubleTapped(
                     @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
                 // Double-tap = the sprite's drawer and its frames palette, the same route as
-                // the timeline double-tap.
-                showSpriteDrawer(item, true);
+                // the timeline double-tap; again closes it (W1-P009).
+                doubleTapDrawer("sprite:" + item.getId(), () -> showSpriteDrawer(item, true));
             }
 
             @Override
@@ -29063,13 +29182,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
-            public float overlayVolumeFor(@NonNull Clip clip) {
+            public float overlayVolumeFor(@NonNull Clip clip, long timelineMs) {
                 // SPEC_PIP_AUDIO: one authority shared with the export audio sequence.
                 // 0 for every PiP that has not opted in — the default, and exactly the
                 // silence this view hardcoded before.
                 if (project == null) return 0f;
+                if (!clip.isOverlayAudioEnabled() || clip.isAudioMuted()) return 0f;
+                // W1-P015: the curve and the fade handles at the playhead, on the PiP's own
+                // clock (timeline ms minus its start), as the export reads them.
                 return com.fadcam.ui.faditor.compositor.LayerPreviewController
-                        .effectiveOverlayVolume(project.getTimeline(), clip);
+                        .effectiveOverlayVolumeAt(clip, project.getTimeline().getLayers(),
+                                Math.max(0L, timelineMs - clip.getOverlayStartMs()));
             }
 
             @Override
@@ -29943,7 +30066,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         v.setBendVisible(o.hasMesh());
         // Double-tap keeps meaning what it has always meant on a selected object: open its
         // editor. For an image that is the image drawer (showTextOverlayEditor routes it).
-        v.setOnDoubleTap(() -> showTextOverlayEditor(o));
+        v.setOnDoubleTap(() -> doubleTapDrawer("text:" + o.getId(), () -> showTextOverlayEditor(o)));
         // Hold opens it too, as it does for a visualiser. Set after setHost, which clears the hook.
         v.setOnBodyHold(() -> showTextOverlayEditor(o));
         // And a tap on the selected picture brings its drawer back once it was closed.
@@ -30091,7 +30214,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         v.setBendAvailable(true);
         // As for images: the net shows when the text is already bent, else it waits on the ring.
         v.setBendVisible(o.hasMesh());
-        v.setOnDoubleTap(() -> showTextOverlayEditor(o, true));
+        v.setOnDoubleTap(() -> doubleTapDrawer("text:" + o.getId(), () -> showTextOverlayEditor(o, true)));
         v.setOnBodyHold(() -> showTextOverlayEditor(o, true));
         v.setOnBodyTap(() -> reopenOverlayDrawerOnTap(o));
         v.bringToFront();
@@ -30192,7 +30315,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // And the bend is offered too, on the same rule: both surfaces draw it.
         v.setBendAvailable(true);
         v.setBendVisible(false);
-        v.setOnDoubleTap(() -> showSpriteDrawer(sp, true));
+        v.setOnDoubleTap(() -> doubleTapDrawer("sprite:" + sp.getId(), () -> showSpriteDrawer(sp, true)));
         v.bringToFront();
         v.refresh();
     }
@@ -30262,7 +30385,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         v.setRotateKnobBelow(true);
         // Double-tap and hold open the visualiser's drawer, as a picture's double-tap opens its own.
         // Set AFTER setHost, which clears a body-hold hook so none outlives the object it was for.
-        v.setOnDoubleTap(() -> showVisualizerStylePicker(wf));
+        v.setOnDoubleTap(() -> doubleTapDrawer("viz:" + wf.getId(), () -> showVisualizerStylePicker(wf)));
         v.setOnBodyHold(() -> showVisualizerStylePicker(wf));
         v.bringToFront();
         v.refresh();
@@ -30365,7 +30488,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // SPEC H — PiP stays bend-free: no pin/mesh render path in either surface.
         v.setBendAvailable(false);
         v.setBendVisible(false);
-        v.setOnDoubleTap(() -> showObjectMenuSheetForPipClip(clip));   // the full drawer
+        v.setOnDoubleTap(() -> doubleTapDrawer("pip:" + clip.getId(),
+                () -> showObjectMenuSheetForPipClip(clip)));   // the full drawer
         v.bringToFront();
         v.refresh();
     }
@@ -31307,8 +31431,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override
             public void onDoubleTapped() {
                 // Grammar: double-tap = type editor — works even while the handles
-                // consume in-box touches (JoyRaptor 2026-07-19 fix).
-                showTextOverlayEditor(o, true);
+                // consume in-box touches (JoyRaptor 2026-07-19 fix). Again closes it (W1-P009).
+                doubleTapDrawer("text:" + o.getId(), () -> showTextOverlayEditor(o, true));
             }
 
             @Override
@@ -31699,7 +31823,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
             @Override
             public void onDoubleTapped() {
-                showSpriteDrawer(s, true); // grammar: double-tap = the object's drawer
+                // grammar: double-tap = the object's drawer; again closes it (W1-P009)
+                doubleTapDrawer("sprite:" + s.getId(), () -> showSpriteDrawer(s, true));
             }
 
             @Override
@@ -31872,7 +31997,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 .DEFAULT_SCALE, t);
             }
 
-            @Override public void onDoubleTapped() { showObjectMenuSheetForPipClip(c); }
+            @Override public void onDoubleTapped() {
+                doubleTapDrawer("pip:" + c.getId(), () -> showObjectMenuSheetForPipClip(c));
+            }
 
             @Override
             public boolean frame(long timeMs, @NonNull android.graphics.RectF outRect) {
@@ -33231,6 +33358,29 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     @Nullable private Bitmap dissolveFrame;
     private float dissolveProgress;
+    /** STU-5k: the transition {@link #dissolveFrame} belongs to; the chain runs its export shader. */
+    @Nullable private Transition dissolveTransition;
+    /** STU-5k: an off-screen copy of the transition painter, for the chain's painted layer. */
+    @Nullable private com.fadcam.ui.faditor.player.TransitionPreviewOverlayView transitionLayerPainter;
+
+    /**
+     * STU-5k: what {@link #transitionPreviewOverlay} would paint for this transition (the incoming
+     * frame revealed, pushed, ... on transparent), as a w x h layer for the GL chain. Painted at the
+     * frame's own size, so the chain fits it exactly as it fits a dissolve's frame.
+     */
+    @Nullable
+    private Bitmap paintTransitionLayer(@NonNull Bitmap frame, @NonNull Transition t, float progress, int w, int h) {
+        if (w <= 0 || h <= 0) return null;
+        if (transitionLayerPainter == null) transitionLayerPainter = new com.fadcam.ui.faditor.player.TransitionPreviewOverlayView(this);
+        com.fadcam.ui.faditor.player.TransitionPreviewOverlayView painter = transitionLayerPainter;
+        painter.renderBitmap(frame, t, progress);
+        painter.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        painter.layout(0, 0, w, h);
+        Bitmap layer = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        painter.draw(new android.graphics.Canvas(layer));
+        return layer;
+    }
     /** STU-5i: a paused (scrub) transition decodes the exact frame, as the export draws it. */
     private boolean transitionExactFrames;
 
@@ -33346,6 +33496,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         }
                         @Override public float dissolveMix() {
                             return dissolveProgress;
+                        }
+                        @Override public Transition dissolveTransition() {
+                            return dissolveTransition;
                         }
                         @Override public float clipPictureAlphaAt(long absoluteMs) {
                             // segmentRelativeForAbsolute is the documented inverse of
@@ -33779,6 +33932,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms);
             }
             @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, layer.getId(), close); }
+            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(null); }
             @Override public boolean hasObjectEffect() { return motionBlurOn(layer.getId()); }
             @Override public String previewCaveat() {
                 // A PiP IS composited into the graded chain now — except a CHROMA-KEYED one,
@@ -34387,6 +34541,41 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Nullable private com.fadcam.ui.faditor.tools.ObjectDrawer objectDrawer;
     /** The open drawer's height, px; 0 when closed. */
     private int objectDrawerHeightPx;
+
+    /** W1-P009: a second double-tap on the picture closes the drawer the first one opened. */
+    private final com.fadcam.ui.faditor.tools.DoubleTapDrawer drawerDoubleTap =
+            new com.fadcam.ui.faditor.tools.DoubleTapDrawer();
+    private final com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel objectDrawerPanel =
+            new com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel() {
+        @Override public boolean isShowing() { return objectDrawer != null && objectDrawer.isShowing(); }
+        @Override public int closeCount() { return objectDrawer != null ? objectDrawer.closeCount() : 0; }
+        @Override public void hide() { if (objectDrawer != null) objectDrawer.hide(); }
+    };
+    /** The caption keyframe drawer is its own panel; it cannot count its closes, so a constant does. */
+    private final com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel captionKeyframePanel =
+            new com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel() {
+        @Override public boolean isShowing() {
+            View d = findViewById(R.id.caption_keyframe_drawer);
+            return d != null && d.getVisibility() == View.VISIBLE;
+        }
+        @Override public int closeCount() { return 0; }
+        @Override public void hide() {
+            View d = findViewById(R.id.caption_keyframe_drawer);
+            if (d != null) d.setVisibility(View.GONE);
+        }
+    };
+
+    /** A double-tap on the picture's object {@code key}: open its drawer, or close it if this object's double-tap opened it. */
+    private void doubleTapDrawer(@NonNull String key, @NonNull Runnable open) {
+        drawerDoubleTap.doubleTap(key, android.os.SystemClock.uptimeMillis() - lastLayerSelectionChangeAt,
+                () -> objectDrawerPanel, open);
+    }
+
+    /** The same for a caption on the picture, whose drawer is the caption keyframe drawer. */
+    private void doubleTapCaptionDrawer(@NonNull String key, @NonNull Runnable open) {
+        drawerDoubleTap.doubleTap(key, android.os.SystemClock.uptimeMillis() - lastLayerSelectionChangeAt,
+                () -> captionKeyframePanel, open);
+    }
 
     /**
      * Keep the canvas's own pills (Bend, Done) clear of an open drawer: tell the transform
@@ -37223,6 +37412,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void jumpToNextKey() {
                 puppetJumpKey(true);
             }
+
+            @Override @Nullable public String keyEasing() {
+                return com.fadcam.ui.faditor.puppet.PuppetKeys.easingAt(puppetSpec(), puppetKeyTimeNow());
+            }
+
+            @Override public boolean keyEasingOverridden() {
+                return com.fadcam.ui.faditor.puppet.PuppetKeys.easingOverriddenAt(puppetSpec(), puppetKeyTimeNow());
+            }
+
+            @Override public void setKeyEasing(@NonNull String easingName) {
+                puppetKeyEasingEdit(easingName);
+            }
+
+            @Override public void keyEasingAutomatic() {
+                puppetKeyEasingEdit(null);
+            }
         };
     }
 
@@ -38109,6 +38314,26 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (!changed) return;
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec after = spec.copy();
         undoManager.recordAction(new EditActions.LambdaAction(label,
+                () -> { target.setMesh(after.copy()); repaintPuppetPicture(); },
+                () -> { target.setMesh(before.copy()); repaintPuppetPicture(); }));
+        repaintPuppetPicture();
+        scheduleAutoSave();
+    }
+
+    /** P053: pick the easing of the key under the playhead by hand ({@code null} = back to automatic), as one undo step. */
+    private void puppetKeyEasingEdit(@Nullable String easingName) {
+        com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec = puppetSpec();
+        com.fadcam.ui.faditor.model.TextOverlayItem target = puppetItem;
+        if (spec == null || target == null) return;
+        final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec before = spec.copy();
+        long t = puppetKeyTimeNow();
+        boolean changed = easingName == null
+                ? com.fadcam.ui.faditor.puppet.PuppetKeys.easingBackToAutomatic(spec, t)
+                : com.fadcam.ui.faditor.puppet.PuppetKeys.setEasing(spec, t, easingName);
+        if (!changed) return;
+        final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec after = spec.copy();
+        undoManager.recordAction(new EditActions.LambdaAction(
+                getString(easingName == null ? com.fadcam.R.string.puppet_ease_undo_auto : com.fadcam.R.string.puppet_ease_undo_pick),
                 () -> { target.setMesh(after.copy()); repaintPuppetPicture(); },
                 () -> { target.setMesh(before.copy()); repaintPuppetPicture(); }));
         repaintPuppetPicture();
@@ -39163,6 +39388,33 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     /**
+     * W1-P007: the objects an FX knob can follow — titles, pictures and sprites — each read by
+     * absolute timeline ms through the same animated getters the preview draws with.
+     *
+     * @param excludeId the object whose own drawer this is (it does not follow itself), or null
+     */
+    @NonNull
+    private java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> fxFollowSources(
+            @Nullable String excludeId) {
+        java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> out = new java.util.ArrayList<>();
+        if (project == null) return out;
+        Timeline tl = project.getTimeline();
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
+            if (o.getId().equals(excludeId) || o.isGeneratedSlide()) continue;
+            String name = o.isImage() ? getString(R.string.studio_object_menu_image_title)
+                    : (o.getText().length() > 18 ? o.getText().substring(0, 18) + "…" : o.getText());
+            out.add(new com.fadcam.ui.faditor.tools.KnobFollow.Source(name, o.getStartMs(), o.getEndMs(),
+                    o::animatedCenterX, o::animatedCenterY, o::animatedSizeFraction, o::animatedRotation));
+        }
+        for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem s : tl.getSpriteOverlays()) {
+            if (s.getId().equals(excludeId)) continue;
+            out.add(new com.fadcam.ui.faditor.tools.KnobFollow.Source(linkName(s), s.getStartMs(), s.getEndMs(),
+                    s::animatedCenterX, s::animatedCenterY, s::animatedSizeFraction, s::animatedRotation));
+        }
+        return out;
+    }
+
+    /**
      * The FX panel host for ONE text/image overlay — hoisted stack, so {@code onFxChanged}
      * re-attaches the exact stack the panel is editing (see showTextFxDrawer's rationale).
      */
@@ -39172,6 +39424,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         return new com.fadcam.ui.faditor.tools.FxPanel.Host() {
             @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, item.getId(), close); }
             @Override public boolean hasObjectEffect() { return motionBlurOn(item.getId()); }
+            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(item.getId()); }
             // Curve gradients are placed in the PREVIEW, not on sliders — see
             // setGradientPreviewEdit.
             @Override public void editGradientInPreview(
@@ -44732,13 +44985,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     @Override
                     public void onDoubleTapped() {
                         // JoyRaptor 2026-07-16: double-tap the caption → its advanced UI
-                        // (style bar + the Caption Keyframes drawer).
-                        activeCaptionIsAudio = false;
-                        if (captionStyleBar != null) {
-                            captionStyleBarRequested = true;
-        captionStyleBar.setVisibility(View.VISIBLE);
-                        }
-                        openCaptionKeyframeDrawer();
+                        // (style bar + the Caption Keyframes drawer). Again closes the drawer (W1-P009).
+                        doubleTapCaptionDrawer("caption:video", () -> {
+                            activeCaptionIsAudio = false;
+                            if (captionStyleBar != null) {
+                                captionStyleBarRequested = true;
+                                captionStyleBar.setVisibility(View.VISIBLE);
+                            }
+                            openCaptionKeyframeDrawer();
+                        });
                     }
 
                     @Override
@@ -44830,12 +45085,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                     @Override
                     public void onDoubleTapped() {
-                        activeCaptionIsAudio = true;
-                        if (captionStyleBar != null) {
-                            captionStyleBarRequested = true;
-        captionStyleBar.setVisibility(View.VISIBLE);
-                        }
-                        openCaptionKeyframeDrawer();
+                        doubleTapCaptionDrawer("caption:audio", () -> {
+                            activeCaptionIsAudio = true;
+                            if (captionStyleBar != null) {
+                                captionStyleBarRequested = true;
+                                captionStyleBar.setVisibility(View.VISIBLE);
+                            }
+                            openCaptionKeyframeDrawer();
+                        });
                     }
                     @Override
                     public void onLongPressed() {
@@ -45019,9 +45276,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             selectCaptionBinding(cc != null ? cc : clip, null, bindingIdx);
                         }
                         @Override public void onDoubleTapped() {
-                            Clip cc = findClipById(clip.getId());
-                            selectCaptionBinding(cc != null ? cc : clip, null, bindingIdx);
-                            openCaptionKeyframeDrawer();
+                            doubleTapCaptionDrawer("caption:" + clip.getId() + ":" + bindingIdx, () -> {
+                                Clip cc = findClipById(clip.getId());
+                                selectCaptionBinding(cc != null ? cc : clip, null, bindingIdx);
+                                openCaptionKeyframeDrawer();
+                            });
                         }
                         @Override public void onLongPressed() {
                             // Select first so the sheet edits THIS track, then offer the box
@@ -45131,9 +45390,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             selectCaptionBinding(null, ac2 != null ? ac2 : clip, bindingIdx);
                         }
                         @Override public void onDoubleTapped() {
-                            AudioClip ac2 = findAudioClipById(clip.getId());
-                            selectCaptionBinding(null, ac2 != null ? ac2 : clip, bindingIdx);
-                            openCaptionKeyframeDrawer();
+                            doubleTapCaptionDrawer("caption:" + clip.getId() + ":" + bindingIdx, () -> {
+                                AudioClip ac2 = findAudioClipById(clip.getId());
+                                selectCaptionBinding(null, ac2 != null ? ac2 : clip, bindingIdx);
+                                openCaptionKeyframeDrawer();
+                            });
                         }
                         @Override public void onLongPressed() {
                             AudioClip ac2 = findAudioClipById(clip.getId());
@@ -46057,6 +46318,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         syncTimelineOverlays();
         if (editorTimeline != null) editorTimeline.setTransitions(project.getTimeline().getTransitions());
+        refreshTotalTimeDisplay();   // STU-1o: the blend's length is the project's length
     }
 
     /** The timeline drag let go: one length edit from where it started, and one undo step (none before). */
@@ -47600,7 +47862,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void readCharacterActing(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item,
                                      @NonNull cc.joycreator.avatar.studio.Acting.Plan plan, boolean shown) {
         if (project == null || actingRun != null) return;
-        if (!com.fadcam.ui.faditor.avatar.MediaPipeTrackingSource.isModelPresent(this)) {
+        // Lips from a sound need no face: only a plan that reads a video needs the face model.
+        if (!cc.joycreator.avatar.studio.AutoLips.soundsOnly(plan)
+                && !com.fadcam.ui.faditor.avatar.MediaPipeTrackingSource.isModelPresent(this)) {
             JoyToast.error(this, R.string.ava_act_could_not, Toast.LENGTH_LONG).show();
             return;
         }
@@ -47668,6 +47932,34 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     scheduleAutoSave();
                     if (shown) JoyToast.done(this, R.string.ava_act_done, Toast.LENGTH_SHORT).show();
                 });
+    }
+
+    /**
+     * W1-P003 automatic lip sync: find the voice under the character (its own voice first, else the sound that plays
+     * longest under it), tick lips from it, and read it. Keep as driver then re-reads it by itself whenever the voice
+     * or the character is moved or trimmed. One undo step, as any acting read.
+     */
+    private void autoLipSync(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
+        if (project == null || !item.isCharacter()) return;
+        if (actingRun != null) {
+            JoyToast.warn(this, R.string.ava_auto_lips_busy, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<com.fadcam.ui.faditor.model.AudioClip> clips = project.getTimeline().getAudioClips();
+        cc.joycreator.avatar.studio.AutoLips.Sound[] sounds = new cc.joycreator.avatar.studio.AutoLips.Sound[clips.size()];
+        for (int i = 0; i < sounds.length; i++) {
+            com.fadcam.ui.faditor.model.AudioClip a = clips.get(i);
+            sounds[i] = new cc.joycreator.avatar.studio.AutoLips.Sound(a.getId(), a.getLabel(), a.getOffsetMs(),
+                    a.getTrimmedDurationMs(), a.isMuted());
+        }
+        String own = getString(R.string.ava_studio_character_voice, item.getName() == null ? "" : item.getName());
+        String voice = cc.joycreator.avatar.studio.AutoLips.pickVoice(sounds, item.getStartMs(), item.getEndMs(), own);
+        if (voice == null) {
+            JoyToast.warn(this, R.string.ava_auto_lips_no_voice, Toast.LENGTH_LONG).show();
+            return;
+        }
+        readCharacterActing(item, cc.joycreator.avatar.studio.AutoLips.lipsFrom(
+                cc.joycreator.avatar.studio.ActFromVideoSheet.planOf(item), voice), true);
     }
 
     /** Bake: the keyframes stay, the plan goes, and its picture-in-picture videos leave the timeline. One undo step. */
@@ -52754,12 +53046,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onPasteHtml() {
-                importSlideHtmlFromClipboard();
+            public void onPasteHtml(boolean asObject) {
+                importSlideHtmlFromClipboard(asObject);
             }
 
             @Override
-            public void onImportFile() {
+            public void onImportFile(boolean asObject) {
+                slideFileImportAsObject = asObject;
                 slideHtmlImportLauncher.launch(
                         new String[]{"text/html", "text/plain", "application/octet-stream", "*/*"});
             }
@@ -52784,7 +53077,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         JoyToast.done(this, R.string.studio_slide_prompt_copied, Toast.LENGTH_LONG).show();
     }
 
-    private void importSlideHtmlFromClipboard() {
+    /** The import sheet's "place it as" choice, carried across the file picker (W1-P023). */
+    private boolean slideFileImportAsObject;
+
+    private void importSlideHtmlFromClipboard(boolean asObject) {
         android.content.ClipboardManager cm =
                 (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         CharSequence text = null;
@@ -52797,7 +53093,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             JoyToast.selectFirst(this, R.string.studio_toast_clipboard_is_empty_copy_the_chatbot, Toast.LENGTH_SHORT).show();
             return;
         }
-        importSlideHtml(text.toString(), "external-paste");
+        importSlideHtml(text.toString(), "external-paste", asObject);
     }
 
     /**
@@ -52806,7 +53102,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * EditScript path the in-app {@code generate_slide} tool uses. The render
      * itself happens in the background (and again at export if needed).
      */
-    private void importSlideHtml(@NonNull String raw, @NonNull String sourceLabel) {
+    private void importSlideHtml(@NonNull String raw, @NonNull String sourceLabel, boolean asObject) {
         String html = com.fadcam.ui.faditor.slides.SlideContract.stripFences(raw);
         String reason = com.fadcam.ui.faditor.slides.SlideContract.validate(html);
         if (reason != null) {
@@ -52833,10 +53129,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     .contentHash(html, dims[0], dims[1], durationMs);
             int insertIndex = Math.max(0, Math.min(selectedClipIndex + 1,
                     project.getTimeline().getClipCount()));
+            long startMs = editorTimeline != null ? editorTimeline.getPlayheadPositionMs()
+                    : Math.max(0, lastPlayheadAbsoluteMs);
 
             org.json.JSONObject opObj = new org.json.JSONObject();
             opObj.put("type", "ADD_GENERATED_SLIDE");
-            opObj.put("mode", com.fadcam.ui.faditor.slides.SlideContract.MODE_FULLSCREEN);
+            opObj.put("mode", asObject
+                    ? com.fadcam.ui.faditor.slides.SlideContract.MODE_OVERLAY
+                    : com.fadcam.ui.faditor.slides.SlideContract.MODE_FULLSCREEN);
+            if (asObject) opObj.put("startMs", startMs);
             opObj.put("title_or_text", "Imported slide");
             opObj.put("durationMsHint", durationMs);
             opObj.put("clipId", clipId);
@@ -52858,6 +53159,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     applier.apply(project, script);
             if (!result.success) {
                 JoyToast.error(this, getString(R.string.studio_fmt_slide_import_failed_1_s, result.error), Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            if (asObject) {
+                finishSlideObjectImport(applier.getLastGeneratedClipId());
+                FLog.d(TAG, "Imported external slide as an object at " + startMs
+                        + "ms duration=" + durationMs + "ms source=" + sourceLabel);
                 return;
             }
 
@@ -52884,6 +53192,42 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // TODO(strings)
             JoyToast.error(this, R.string.studio_toast_slide_import_failed, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /**
+     * W1-P023: the EditScript has added the slide as an overlay object at the playhead.
+     * Seat it like any new object (a free lane, top-most first, anchored to the clip it was
+     * born over), make it one undo step, then select and reveal it so it can be moved and
+     * keyed straight away. The PNG sequence renders in the background, as for AI slides.
+     */
+    private void finishSlideObjectImport(@Nullable String id) {
+        Timeline tl = project.getTimeline();
+        com.fadcam.ui.faditor.model.TextOverlayItem item = null;
+        if (id != null) {
+            for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
+                if (id.equals(o.getId())) { item = o; break; }
+            }
+        }
+        if (item == null) {
+            JoyToast.error(this, R.string.studio_toast_slide_import_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final com.fadcam.ui.faditor.model.TextOverlayItem added = item;
+        assignTextOverlayToFreeLane(added);
+        tl.attachOverlayToHostUnderStart(added);
+        undoManager.recordAction(new EditActions.LambdaAction(
+                getString(R.string.studio_slide_object_undo),
+                () -> project.getTimeline().addTextOverlay(added),
+                () -> project.getTimeline().removeTextOverlay(added)));
+        overlayLayer.setData(com.fadcam.ui.faditor.compositor.LayerPreviewController
+                .visibleTextOverlaysAboveVideo(tl), overlayLayerCallback());
+        syncTimelineOverlays();
+        if (editorTimeline != null) editorTimeline.invalidate();
+        refreshTotalTimeDisplay();
+        saveProjectNow();
+        renderSlidesInBackground();
+        selectAndRevealNewObject(added.getId());
+        JoyToast.done(this, R.string.studio_slide_object_added, Toast.LENGTH_SHORT).show();
     }
 
     /**

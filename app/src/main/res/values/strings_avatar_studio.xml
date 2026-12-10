@@ -23,6 +23,9 @@
 
     <!-- Act from a video (the character layer's drawer) -->
     <string name="ava_act_chip">Act from a video</string>
+    <string name="ava_auto_lips_chip">Lip sync to the voice</string>
+    <string name="ava_auto_lips_no_voice">No sound plays under this character. Put its voice under it, then tap Lip sync again.</string>
+    <string name="ava_auto_lips_busy">Still reading the last one. Try again when it finishes.</string>
     <string name="ava_act_title">Act from a video</string>
     <string name="ava_act_intro">Tick what the character follows from each video. It acts in step with where the video sits on the timeline; slide it earlier or later if it needs it.</string>
     <string name="ava_act_none">This project has no video or sound to act from yet. Add one, line it up under the character, and come back.</string>

@@ -42,12 +42,12 @@ import java.util.Locale;
  *   <li>Sound, document, anything else that is a file: whichever app on the phone opens it.</li>
  * </ul>
  */
-final class LibraryOpener {
+public final class LibraryOpener {
 
     private LibraryOpener() {}
 
     /** @return false when nothing opens it here, so the caller can show its details instead */
-    static boolean open(@NonNull Activity a, @NonNull LibraryItem it) {
+    public static boolean open(@NonNull Activity a, @NonNull LibraryItem it) {
         try {
             switch (it.kind) {
                 case PROJECTS:

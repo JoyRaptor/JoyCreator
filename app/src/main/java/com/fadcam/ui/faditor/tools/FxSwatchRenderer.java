@@ -50,9 +50,11 @@ public final class FxSwatchRenderer {
     private FxSwatchRenderer() {}
 
     /** Let go of the effect pictures held in memory; each is drawn again when it is next shown. */
-    public static void trimMemory() {
+    public static int trimMemory() {
         synchronized (LOCK) {
+            int n = CACHE.size();
             CACHE.evictAll();
+            return n;
         }
     }
 

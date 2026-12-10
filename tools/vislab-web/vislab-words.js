@@ -15,6 +15,7 @@
 (function (global) {
   'use strict';
   const SLOTS = 48, SW = 2048, SH = 128, GAP = 0.6, PAD = 0.25;   // GAP, PAD in text heights
+  const EDGES = 32;                                                // letter edges per word (LetterEdges.MAX)
   const FONT = '800 96px Archivo, system-ui, sans-serif';
 
   class WordFeed {
@@ -31,6 +32,9 @@
       this.canvas.width = SW; this.canvas.height = SH;
       this.c2d = this.canvas.getContext('2d');
       this.tex = null;
+      this.edges = new Float32Array(SLOTS * EDGES).fill(2);   // each slot's letter edges (W1-P040; LetterEdges.java)
+      this.edgeTex = null;
+      this.edgesDirty = true;
       this.frame = 0;
       this.label = '';
     }
@@ -84,6 +88,36 @@
         : last.flow + (t - last.start) * 2;
     }
 
+    // Where each letter of the slot's word sits across its box: the first letter's left edge, then every letter's
+    // right edge (2 = unused); a longer word folds the rest into its last cell. Same sums as LetterEdges.java.
+    measureEdges(slot, text) {
+      const c = this.c2d, o = slot * EDGES, chars = Array.from(text);
+      this.edges.fill(2, o, o + EDGES);
+      this.edgesDirty = true;
+      if (!chars.length) return;
+      const aspect = c.measureText(text).width / SH + PAD * 2;
+      this.edges[o] = PAD / aspect;
+      let s = '';
+      chars.forEach((ch, k) => { s += ch; this.edges[o + 1 + Math.min(k, EDGES - 2)] = (PAD + c.measureText(s).width / SH) / aspect; });
+    }
+
+    /** The letter edges as a texture (EDGES x SLOTS, one float each). Call after texture(), which measures them. */
+    edgeTexture(gl) {
+      if (!this.edgeTex) {
+        this.edgeTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, this.edgeTex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        this.edgesDirty = true;
+      }
+      if (this.edgesDirty) {
+        gl.bindTexture(gl.TEXTURE_2D, this.edgeTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, EDGES, SLOTS, 0, gl.RED, gl.FLOAT, this.edges);
+        this.edgesDirty = false;
+      }
+      return this.edgeTex;
+    }
+
     /** The GL texture, with any newly placed words drawn in. */
     texture(gl) {
       if (!this.tex) {
@@ -106,6 +140,7 @@
           c.textBaseline = 'middle';
           const text = this.slotKey[slot] ? this.slotKey[slot].text : '';
           c.fillText(text, PAD * SH, SH * 0.54);
+          this.measureEdges(slot, text);
           gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, slot * SH, gl.ALPHA, gl.UNSIGNED_BYTE, this.canvas);
         }
         gl.generateMipmap(gl.TEXTURE_2D);

@@ -175,6 +175,82 @@ object PasteFootprint {
         return doubleArrayOf(max(old[0], s[0]), max(old[1], s[1]), min(old[2], s[2]), min(old[3], s[3]))
     }
 
+    /**
+     * [docBounds] cut into at most [maxBands] bands that hug the turned footprint (MEDIA-SPEED, big knives, 2026-12-09).
+     *
+     * WHY. A knife's edge (Palette knife 2, 3, the Scraper held on its edge) is about 1.2 mm thick and up to 24 mm long, and a
+     * grown knife much longer; turned 45 degrees its axis-aligned box is a square around a thin diagonal line, about
+     * (length / thickness) / pi times the pixels that can change on average over the angles, and every step shaded and
+     * copied all of it (Note 9 12-04: big knives 150-1000 ms a frame, nearly all paste steps). The bands are slices of that
+     * box along its longer side, each cut down to where the padded oriented box crosses it, so together they hold every
+     * pixel [docBounds] holds that the brush can change. The engine draws and copies band by band in free atlas placement,
+     * where no varying is interpolated across the quad: the same pixels, bit for bit; only fewer of the passthrough ones.
+     *
+     * One band ([docBounds] itself) when the box is not mostly empty (round and flat hair brushes, a knife held square to
+     * the page): the bands cost a draw and a copy each. [maxBands] < 2 turns them off.
+     */
+    fun bands(st: PasteStep, b: PasteBrush, layerScale: Double, pxPerMm: Double, maxBands: Int): List<DoubleArray> {
+        val rect = docBounds(st, b, layerScale, pxPerMm)
+        val w = rect[2] - rect[0]; val h = rect[3] - rect[1]
+        if (maxBands < 2 || !(w > 0.0) || !(h > 0.0)) return listOf(rect)
+        val box = orientedBox(st, b, layerScale, pxPerMm) ?: return listOf(rect)
+        val pad = SAFETY_PAD_PX / layerScale   // doc px, as supportBounds pads
+        val padMm = pad / pxPerMm
+        val u0 = box.uMin - padMm; val u1 = box.uMax + padMm; val v0 = box.vMin - padMm; val v1 = box.vMax + padMm
+        val boxArea = (u1 - u0) * (v1 - v0) * pxPerMm * pxPerMm
+        val area = w * h
+        if (!(boxArea > 0.0) || area < BAND_MIN_AREA_PX || area < BAND_WORTH * boxArea) return listOf(rect)
+        val n = min(maxBands, kotlin.math.ceil(area / (BAND_WORTH * boxArea)).toInt()).coerceAtLeast(2)
+        // The padded oriented box's corners in doc px, in order round it.
+        val xs = DoubleArray(4); val ys = DoubleArray(4)
+        val us = doubleArrayOf(u0, u1, u1, u0); val vs = doubleArrayOf(v0, v0, v1, v1)
+        for (i in 0 until 4) {
+            xs[i] = st.x + pxPerMm * (us[i] * box.uX + vs[i] * box.vX)
+            ys[i] = st.y + pxPerMm * (us[i] * box.uY + vs[i] * box.vY)
+        }
+        val alongY = h >= w   // slice along the longer side
+        val lo = if (alongY) rect[1] else rect[0]
+        val hi = if (alongY) rect[3] else rect[2]
+        val out = ArrayList<DoubleArray>(n)
+        for (k in 0 until n) {
+            val s0 = lo + (hi - lo) * k / n
+            val s1 = if (k == n - 1) hi else lo + (hi - lo) * (k + 1) / n
+            // Across this slice (with the pad either side, for rounding), how far the padded box reaches on the other axis.
+            val span = (if (alongY) crossSpan(xs, ys, s0 - pad, s1 + pad) else crossSpan(ys, xs, s0 - pad, s1 + pad)) ?: continue
+            val c0 = max(span[0] - pad, if (alongY) rect[0] else rect[1])
+            val c1 = min(span[1] + pad, if (alongY) rect[2] else rect[3])
+            if (c1 <= c0) continue
+            out += if (alongY) doubleArrayOf(c0, s0, c1, s1) else doubleArrayOf(s0, c0, s1, c1)
+        }
+        return if (out.isEmpty()) listOf(rect) else out
+    }
+
+    /** Below this many doc px a step's box is drawn whole: a band's draw and copy cost more than the pixels they save. */
+    const val BAND_MIN_AREA_PX = 128.0 * 128.0
+
+    /** Bands are cut only where the box is at least this many times the oriented footprint, and about one band per that much. */
+    const val BAND_WORTH = 2.0
+
+    /**
+     * The [c] range (min, max) of the convex polygon ([c], [s]) where its [s] lies within [s0]..[s1]: its corners in the slice
+     * and where its edges cross the slice's two lines. Null when the polygon misses the slice.
+     */
+    private fun crossSpan(c: DoubleArray, s: DoubleArray, s0: Double, s1: Double): DoubleArray? {
+        var mn = Double.POSITIVE_INFINITY; var mx = Double.NEGATIVE_INFINITY
+        val n = c.size
+        for (i in 0 until n) {
+            if (s[i] in s0..s1) { mn = min(mn, c[i]); mx = max(mx, c[i]) }
+            val j = (i + 1) % n
+            val ds = s[j] - s[i]
+            if (ds == 0.0) continue
+            for (line in doubleArrayOf(s0, s1)) {
+                val t = (line - s[i]) / ds
+                if (t in 0.0..1.0) { val x = c[i] + (c[j] - c[i]) * t; mn = min(mn, x); mx = max(mx, x) }
+            }
+        }
+        return if (mn <= mx) doubleArrayOf(mn, mx) else null
+    }
+
     private fun unitFrame(ux: Double, uy: Double, vx: Double, vy: Double): Boolean {
         val tol = 1e-3
         return abs(hypot(ux, uy) - 1.0) < tol && abs(hypot(vx, vy) - 1.0) < tol && abs(ux * vx + uy * vy) < tol

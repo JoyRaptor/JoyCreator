@@ -24,6 +24,22 @@ public final class NoFilmCanvas {
         return (float) WIDTH / HEIGHT;
     }
 
+    /**
+     * The export canvas for a project whose first shape-bearing clip is a picture of {@code w} x {@code h} (as displayed,
+     * EXIF turn applied). The preview takes the picture's shape ({@code FaditorEditorActivity.resolveCanvasAspect}); the
+     * export used to letterbox it into 1080x1920 (DOOR-4 DR4-d, 12-09). Same shape as the picture, fitted inside the
+     * 1920 x 1080 box in the picture's own orientation, never enlarged, even sides for the encoder. Null for no size.
+     */
+    public static int[] fitPicture(int w, int h) {
+        if (w <= 0 || h <= 0) return null;
+        int longEdge = Math.max(w, h), shortEdge = Math.min(w, h);
+        double scale = Math.min(1.0, Math.min((double) HEIGHT / longEdge, (double) WIDTH / shortEdge));
+        // round DOWN to even: rounding to nearest made an 801-wide picture 802 (enlarged)
+        int outW = Math.max(2, (int) Math.floor(w * scale / 2.0 + 1e-9) * 2);
+        int outH = Math.max(2, (int) Math.floor(h * scale / 2.0 + 1e-9) * 2);
+        return new int[]{outW, outH};
+    }
+
     /** True for the generated black spacer's address (any scheme), which never decides a canvas. */
     public static boolean isSpacer(String uri) {
         return uri != null && uri.endsWith(SPACER_FILE);

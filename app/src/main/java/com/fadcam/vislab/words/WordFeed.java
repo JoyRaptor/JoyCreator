@@ -92,6 +92,9 @@ public final class WordFeed {
 
     /** Filled by {@link #update}: what the shader gets. */
     public final float[] u = new float[SLOTS * 4], ub = new float[SLOTS * 4];
+    /** Each slot's letter edges (W1-P040, {@link LetterEdges}), uploaded with the atlas. */
+    private final float[] edges = new float[SLOTS * LetterEdges.MAX];
+    private int edgeTex;
     public int count;
     /** How far the words have flowed so far, text heights (a scene can travel with them). */
     public float flowNow;
@@ -176,15 +179,20 @@ public final class WordFeed {
      * repeating. Blank clears. Any thread.
      */
     public void setTyped(@Nullable String text) {
+        setTyped(text, TYPED_BEAT);
+    }
+
+    /** As {@link #setTyped(String)}, one word every {@code beat} seconds (the layer's Word pace, W1-P041). */
+    public void setTyped(@Nullable String text, double beat) {
         List<Word> list = new ArrayList<>();
         if (text != null) {
             for (String t : text.trim().split("\\s+")) {
                 if (t.isEmpty() || list.size() >= 200) continue;
-                double s = list.size() * TYPED_BEAT;
-                list.add(new Word(t, s, s + TYPED_BEAT * 0.92));
+                double s = list.size() * beat;
+                list.add(new Word(t, s, s + beat * 0.92));
             }
         }
-        setWords(list, list.size() * TYPED_BEAT);
+        setWords(list, list.size() * beat);
     }
 
     /** Flow position at time t (inside one period): words arrive at the anchor as they start. */
@@ -314,8 +322,14 @@ public final class WordFeed {
                 if (text != null && !text.isEmpty()) {
                     synchronized (paint) {
                         slotCanvas.drawText(text, PAD * SH, y, paint);
+                        float[] adv = new float[text.length()];
+                        paint.getTextWidths(text, adv);
+                        LetterEdges.of(adv, SH, PAD, paint.measureText(text) / SH + PAD * 2, edges, s * LetterEdges.MAX);
                     }
+                } else {
+                    LetterEdges.of(new float[0], SH, PAD, 1, edges, s * LetterEdges.MAX);
                 }
+                edgesDirty = true;
                 GLUtils.texSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, s * SH, slotBitmap);
                 dirty[s] = false;
             }
@@ -325,15 +339,42 @@ public final class WordFeed {
         return tex;
     }
 
+    private boolean edgesDirty = true;
+
+    /**
+     * Where each slot's letters sit (W1-P040): {@link LetterEdges#MAX} x {@link #SLOTS}, one float each, read
+     * with texelFetch. Call after {@link #texture()}, which measures the words. GL thread, context current.
+     */
+    public int edgeTexture() {
+        if (edgeTex == 0) {
+            int[] ids = new int[1];
+            GLES30.glGenTextures(1, ids, 0);
+            edgeTex = ids[0];
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, edgeTex);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_NEAREST);
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_NEAREST);
+            edgesDirty = true;
+        }
+        if (edgesDirty) {
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, edgeTex);
+            GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_R32F, LetterEdges.MAX, SLOTS, 0, GLES30.GL_RED, GLES30.GL_FLOAT,
+                    java.nio.ByteBuffer.allocateDirect(edges.length * 4).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer().put(edges).position(0));
+            edgesDirty = false;
+        }
+        return edgeTex;
+    }
+
     /** Free the texture. GL thread, context current. */
     public void release() {
         if (tex != 0) GLES30.glDeleteTextures(1, new int[]{tex}, 0);
+        if (edgeTex != 0) GLES30.glDeleteTextures(1, new int[]{edgeTex}, 0);
         contextLost();
     }
 
     /** The context is gone: forget the texture without deleting it; every slot redraws. */
     public void contextLost() {
         tex = 0;
+        edgeTex = 0;
         java.util.Arrays.fill(slotKey, null);
         drawnFor = null;
         if (slotBitmap != null) slotBitmap.recycle();

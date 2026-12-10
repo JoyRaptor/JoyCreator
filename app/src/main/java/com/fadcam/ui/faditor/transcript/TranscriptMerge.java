@@ -65,7 +65,7 @@ public final class TranscriptMerge {
         int n = 0;
         for (TranscriptWord w : existing.words) {
             if (w.startMs < fromMs || w.startMs >= toMs) continue;
-            if (w.struck || w.forceLineBreakAfter) n++;
+            if (w.struck || w.forceLineBreakAfter || w.bold) n++;
         }
         return n;
     }
@@ -102,6 +102,7 @@ public final class TranscriptMerge {
         TranscriptWord c = new TranscriptWord(w.text, w.startMs, w.endMs);
         c.struck = w.struck;
         c.forceLineBreakAfter = w.forceLineBreakAfter;
+        c.bold = w.bold;
         return c;
     }
 

@@ -145,6 +145,8 @@ final class KnobPanel extends LinearLayout {
     private final PlaceButtons places;
     private int tab;
     private int selLayer;
+    /** "+ Add a layer" is open (kept over a rebuild; closed again once a layer is added). */
+    private boolean addOpen;
     @Nullable private String brandName;
     @Nullable private LinearLayout footer;
 
@@ -335,16 +337,30 @@ final class KnobPanel extends LinearLayout {
         Ui.label(add, R.string.vl_knob_add_layer_tip);
         LinearLayout addBox = new LinearLayout(c);
         addBox.setOrientation(VERTICAL);
-        addBox.setVisibility(layers.size() == 0 ? VISIBLE : GONE);   // an empty look: the parts are the point
+        // An empty look: the parts are the point. Stays open over a rebuild (a pack element just turned on).
+        addBox.setVisibility(layers.size() == 0 || addOpen ? VISIBLE : GONE);
         add.setOnClickListener(v -> {
             Motion.press(v);
-            addBox.setVisibility(addBox.getVisibility() == VISIBLE ? GONE : VISIBLE);
+            addOpen = addBox.getVisibility() != VISIBLE;
+            addBox.setVisibility(addOpen ? VISIBLE : GONE);
         });
         LayoutParams alp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         alp.topMargin = Ui.dp(c, 6);
         body.addView(add, alp);
         myParts(c, s, addBox);
         packParts(c, s, addBox);
+        PackElementShelf.fill(c, addBox, new PackElementShelf.Actions() {
+            @Override
+            public void add(@NonNull com.fadcam.vislab.packs.PackElement e) {
+                addLayer(s, e.type, e.packName);
+            }
+
+            @Override
+            public void switched() {
+                s.touch();   // a layer that names it draws (or stops) now, not at the next edit
+                rebuild();
+            }
+        });
         partsFromLooks(c, s, addBox);
         for (VisTypes.Family fam : types.families) {
             addBox.addView(section(c, fam.label));
@@ -355,15 +371,7 @@ final class KnobPanel extends LinearLayout {
                 Ui.label(p, t.about);
                 p.setOnClickListener(v -> {
                     Motion.press(v);
-                    host.beginEdit("Add " + t.label);
-                    JsonObject lo = new JsonObject();
-                    lo.addProperty("type", t.id);
-                    lo.addProperty("name", t.label);
-                    lo.add("p", new JsonObject());
-                    s.layers().add(lo);
-                    selLayer = s.layers().size() - 1;
-                    host.edited();
-                    rebuild();
+                    addLayer(s, t, null);
                 });
                 w.addView(p);
             }
@@ -373,7 +381,10 @@ final class KnobPanel extends LinearLayout {
         if (layers.size() == 0 || !layers.get(selLayer).isJsonObject()) return;
         JsonObject L = layers.get(selLayer).getAsJsonObject();
         VisType t = types.type(str(L, "type"));
-        if (t == null) return;
+        if (t == null) {
+            PackElementShelf.needs(c, body, L);   // a pack element that is off or not installed: say which pack
+            return;
+        }
         body.addView(section(c, c.getString(R.string.vl_knob_layer_section, name(L, t))));
         TextView save = pill(c, c.getString(R.string.vl_room_part_title), false);
         Ui.label(save, R.string.vl_knob_save_part_tip);
@@ -401,7 +412,9 @@ final class KnobPanel extends LinearLayout {
         }
         layerColours(c, s, L);
         if (VisType.DRAW_IMAGE.equals(t.draw)) pictureRow(c, t, L);
-        if (VisType.DRAW_SPRITE.equals(t.draw)) spriteSheet(c, L);
+        // Particles born off a picture (TX-i): the same picture row as a Logo layer, once that choice is made.
+        if (VisType.DRAW_PARTICLES.equals(t.draw) && bornFromPicture(t, L)) pictureRow(c, t, L);
+        if (VisType.DRAW_SPRITE.equals(t.draw) || spriteParticles(t, L)) spriteSheet(c, L);
         buildKnobs(t, knobsOf(L));
         String group = null;
         for (VisKnob k : types.layer.knobs) {
@@ -412,6 +425,21 @@ final class KnobPanel extends LinearLayout {
             }
             body.addView(knobRow(c, k, L));
         }
+    }
+
+    /** A fresh layer of this type at the top; {@code pack}: the pack it came from, kept so a look can say what it needs. */
+    private void addLayer(@NonNull VisScene s, @NonNull VisType t, @Nullable String pack) {
+        host.beginEdit("Add " + t.label);
+        JsonObject lo = new JsonObject();
+        lo.addProperty("type", t.id);
+        lo.addProperty("name", t.label);
+        if (pack != null) lo.addProperty(PackElementShelf.PACK_KEY, pack);
+        lo.add("p", new JsonObject());
+        s.layers().add(lo);
+        selLayer = s.layers().size() - 1;
+        addOpen = false;
+        host.edited();
+        rebuild();
     }
 
     private void buildEcho(@NonNull VisScene s) {
@@ -677,6 +705,15 @@ final class KnobPanel extends LinearLayout {
      * A picture layer's picture: the person's own picture, one of their videos playing in it
      * (R12; the Video element offers that first), or back to the Joy emblem.
      */
+    /** A Particles layer whose Born from is Picture outline or Picture (filled). */
+    private static boolean bornFromPicture(@NonNull VisType t, @NonNull JsonObject L) {
+        int i = t.indexOf("emitter");
+        if (i < 0) return false;
+        JsonObject p = L.has("p") && L.get("p").isJsonObject() ? L.getAsJsonObject("p") : null;
+        float v = p != null && p.has("emitter") && p.get("emitter").isJsonPrimitive() ? p.get("emitter").getAsFloat() : t.knobs.get(i).def;
+        return v > 8.5f;
+    }
+
     private void pictureRow(@NonNull Context c, @NonNull VisType t, @NonNull JsonObject L) {
         boolean own = L.has("image") && L.get("image").isJsonPrimitive() && !L.get("image").getAsString().isEmpty();
         boolean videoFirst = "video".equals(t.id);
@@ -732,6 +769,13 @@ final class KnobPanel extends LinearLayout {
         }
         row.addView(pills, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         body.addView(row);
+    }
+
+    /** A Particles layer whose Look is Sprite: it keeps a sheet as a Sprite layer does. */
+    private static boolean spriteParticles(@NonNull VisType t, @NonNull JsonObject L) {
+        if (!VisType.DRAW_PARTICLES.equals(t.draw)) return false;
+        VisKnob look = t.knob("look");
+        return look != null && com.fadcam.vislab.gl.ParticleSpriteFrames.isSpriteLook(base(knobsOf(L), look));
     }
 
     private void spriteSheet(@NonNull Context c, @NonNull JsonObject L) {
@@ -877,7 +921,7 @@ final class KnobPanel extends LinearLayout {
         names.setOrientation(VERTICAL);
         names.setPadding(Ui.dp(c, 6), 0, 0, 0);
         names.addView(Ui.text(c, name(L, t), 12.5f, sel ? Studio.INK : Studio.LABEL, false, 600));
-        names.addView(Ui.text(c, t != null ? t.label : str(L, "type"), 10.5f, Studio.INK_FAINT, false, 400));
+        names.addView(Ui.text(c, t != null ? t.label : PackElementShelf.missingLabel(c, L, str(L, "type")), 10.5f, Studio.INK_FAINT, false, 400));
         row.addView(names, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         row.addView(iconButton(c, "arrow_upward", Studio.INK_DIM, c.getString(R.string.vl_knob_layer_up), v -> move(s, index, 1)));
         row.addView(iconButton(c, "arrow_downward", Studio.INK_DIM, c.getString(R.string.vl_knob_layer_down), v -> move(s, index, -1)));
@@ -1149,7 +1193,7 @@ final class KnobPanel extends LinearLayout {
     // ------------------------------------------------------------------ bits
 
     @NonNull
-    private static TextView section(@NonNull Context c, @NonNull String s) {
+    static TextView section(@NonNull Context c, @NonNull String s) {
         TextView t = Ui.text(c, s.toUpperCase(Locale.ROOT), 10.5f, Studio.INK_FAINT, false, 600);
         t.setLetterSpacing(0.08f);
         t.setPadding(0, Ui.dp(c, 14), 0, Ui.dp(c, 4));
@@ -1158,7 +1202,7 @@ final class KnobPanel extends LinearLayout {
 
     /** A fully rounded pill (the drawer rule for choices). */
     @NonNull
-    private static TextView pill(@NonNull Context c, @NonNull String s, boolean on) {
+    static TextView pill(@NonNull Context c, @NonNull String s, boolean on) {
         TextView t = Ui.text(c, s, 11.5f, Studio.INK, false, 600);
         t.setGravity(Gravity.CENTER);
         t.setMinHeight(Ui.dp(c, 30));

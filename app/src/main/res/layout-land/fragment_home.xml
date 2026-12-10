@@ -103,7 +103,7 @@
 
                                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
 
-                                    <com.fadcam.ui.utils.AnimatedTextView android:id="@+id/tvCameraTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/joy_display" android:text="@string/lx_fragment_home_land_rear_camera" android:textColor="@color/s_ink" android:textSize="13sp" android:textStyle="bold" />
+                                    <com.fadcam.ui.utils.AnimatedTextView android:id="@+id/tvCameraTitle" android:hyphenationFrequency="normal" android:breakStrategy="balanced" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/joy_display" android:text="@string/lx_fragment_home_land_rear_camera" android:textColor="@color/s_ink" android:textSize="13sp" android:textStyle="bold" />
 
                                     <com.fadcam.ui.utils.AnimatedTextView android:id="@+id/tvCameraSubtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/joy_mono" android:letterSpacing="0.02" android:text="4K • 60fps" android:textColor="@color/s_ink_faint" android:textSize="10sp" />
                                 </LinearLayout>
@@ -790,8 +790,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="4dp"
                     android:minWidth="84dp"
-                    android:maxLines="1"
-                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:hyphenationFrequency="normal"
                     android:fontFamily="@font/joy_display"
                     android:textStyle="bold"
                     app:icon="@drawable/play_button_rounded"

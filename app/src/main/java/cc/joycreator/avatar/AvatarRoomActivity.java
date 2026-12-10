@@ -322,6 +322,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         stage.setHint(getString(R.string.avatar_hint_rest));
         android.widget.FrameLayout stageBox = new android.widget.FrameLayout(this);
         glStage = new cc.joycreator.avatar.ui.SolverStage(this);
+        glStage.setMotionBlur(puppetBlur());                  // W1-P055: off unless ticked in the Menu
         glStage.setFailure(() -> {                             // the GPU drawing could not start: the stand-in draws instead
             glWorks = false;
             updateGl();
@@ -3299,6 +3300,18 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
+    public void setSettingText(String key, String value, String stepName) {
+        edit.apply(stepName, doc -> {
+            org.json.JSONObject st = doc.json.optJSONObject("settings");
+            if (st == null) {
+                st = new org.json.JSONObject();
+                doc.json.put("settings", st);
+            }
+            st.put(key, value);
+        });
+    }
+
+    @Override
     public Inputs inputs() {
         return inputs;
     }
@@ -4360,6 +4373,17 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void setLongCard(boolean on) {
         getSharedPreferences("avatar_room", MODE_PRIVATE).edit().putBoolean("long_card", on).apply();
         if (character != null) parts.show(character, inHand, stageIndex);
+    }
+
+    @Override
+    public boolean puppetBlur() {
+        return getSharedPreferences("avatar_room", MODE_PRIVATE).getBoolean("puppet_blur", false);
+    }
+
+    @Override
+    public void setPuppetBlur(boolean on) {
+        getSharedPreferences("avatar_room", MODE_PRIVATE).edit().putBoolean("puppet_blur", on).apply();
+        glStage.setMotionBlur(on);
     }
 
     @Override

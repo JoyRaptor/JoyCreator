@@ -28,6 +28,9 @@
     <string name="capture_ui_dual_short">Dual</string>
     <string name="capture_ui_screen_short">Screen</string>
     <!-- Camera fact: which camera, quality, frame rate: "Back · FHD 30" -->
+    <string name="capture_ui_camera_need">Joy Creator needs the camera to show and record the picture.</string>
+    <string name="capture_ui_camera_allow">Allow the camera</string>
+    <string name="capture_ui_camera_allow_tip">Lets Joy Creator use the camera (asks the phone, or opens its settings)</string>
     <string name="capture_ui_camera_fact">%1$s · %2$s %3$d</string>
     <string name="capture_ui_left">%1$s left</string>
     <string name="capture_ui_fact_camera">Camera</string>

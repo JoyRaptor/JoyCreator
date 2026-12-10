@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The new Capture screen (REB-CAM step 2, owner's picks 12-10: A2 J2 B2 C2 D2 E3 F2 G3 H3 I3 K1). English only for now. -->
+<resources>
+    <string name="capture_ui_title">Capture</string>
+    <string name="capture_mode_audio">Audio</string>
+    <string name="capture_ui_mode_camera_hint">Record with the camera</string>
+    <string name="capture_ui_mode_screen_hint">Record the screen</string>
+    <string name="capture_ui_mode_audio_hint">Record sound only</string>
+    <string name="capture_ui_mode_busy">Stop the recording first</string>
+
+    <string name="capture_ui_record_start">Start recording</string>
+    <string name="capture_ui_record_stop">Stop recording</string>
+    <string name="capture_ui_pause">Pause</string>
+    <string name="capture_ui_resume">Resume</string>
+    <string name="capture_ui_torch">Torch</string>
+    <string name="capture_ui_flip">Switch camera</string>
+    <string name="capture_ui_photo">Take a photo</string>
+    <string name="capture_ui_eye_hide">Hide the picture</string>
+    <string name="capture_ui_eye_show">Show the picture</string>
+
+    <string name="capture_ui_hint">Tap to focus · pinch to zoom · slide to brighten</string>
+    <string name="capture_ui_fullscreen_hint">Double-tap for full screen</string>
+    <string name="capture_ui_asleep">Picture hidden. Tap the eye to show it.</string>
+    <string name="capture_ui_screen_note">Records everything on your screen</string>
+
+    <string name="capture_ui_back_short">Back</string>
+    <string name="capture_ui_front_short">Front</string>
+    <string name="capture_ui_dual_short">Dual</string>
+    <string name="capture_ui_screen_short">Screen</string>
+    <!-- Camera fact: which camera, quality, frame rate: "Back · FHD 30" -->
+    <string name="capture_ui_camera_fact">%1$s · %2$s %3$d</string>
+    <string name="capture_ui_left">%1$s left</string>
+    <string name="capture_ui_fact_camera">Camera</string>
+    <string name="capture_ui_fact_left">Time left</string>
+    <string name="capture_ui_fact_elapsed">Elapsed</string>
+
+    <string name="capture_ui_dual_classic">Dual camera records from the Classic Capture screen (Settings, Video player).</string>
+    <string name="capture_ui_screen_unavailable">Screen recording is not available on this phone.</string>
+    <string name="capture_ui_screen_muted">Recording the screen without sound: the microphone is not allowed.</string>
+
+    <string name="capture_ui_classic_title">Classic Capture screen</string>
+    <string name="capture_ui_classic_sub">Open the old camera screen instead</string>
+    <!-- Lens row (LensRow, shared with the Remote): short word under each icon, and its hover label -->
+    <string name="capture_lens_front">Front</string>
+    <string name="capture_lens_wide">Wide</string>
+    <string name="capture_lens_tele">Tele</string>
+    <string name="capture_lens_ultra">Ultra</string>
+    <string name="capture_lens_plain">Lens</string>
+    <string name="capture_lens_front_hint">Front lens</string>
+    <string name="capture_lens_wide_hint">Wide lens</string>
+    <string name="capture_lens_tele_hint">Telephoto lens</string>
+    <string name="capture_lens_ultra_hint">Ultra-wide lens</string>
+    <string name="capture_lens_plain_hint">Camera %1$s</string>
+    <!-- "Telephoto lens, 3×" -->
+    <string name="capture_lens_hint_times">%1$s, %2$s</string>
+    <!-- A lens the phone hides behind its main camera: "Ultra-wide lens: this phone does not let apps switch to it yet" -->
+    <string name="capture_lens_physical_hint">%1$s: this phone does not let apps switch to it yet</string>
+</resources>

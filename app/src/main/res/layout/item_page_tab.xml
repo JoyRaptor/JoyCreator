@@ -18,6 +18,7 @@
     <!-- Drag Handle Icon -->
     <TextView
         android:id="@+id/btnDragHandle"
+        android:contentDescription="@string/annotation_hv_drag"
         android:layout_width="20dp"
         android:layout_height="20dp"
         android:gravity="center"
@@ -56,6 +57,7 @@
             <!-- Edit/Rename Icon -->
             <TextView
                 android:id="@+id/btnRenamePage"
+                android:contentDescription="@string/annotation_hv_rename_page"
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:gravity="center"
@@ -70,6 +72,7 @@
             <!-- Delete Icon -->
             <TextView
                 android:id="@+id/btnDeletePage"
+                android:contentDescription="@string/annotation_hv_delete_page"
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:gravity="center"

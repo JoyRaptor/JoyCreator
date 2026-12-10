@@ -40,24 +40,24 @@ final class PaletteSources {
     static List<PaletteEntry> fixed(@NonNull Context c) {
         List<PaletteEntry> out = new ArrayList<>();
         String roomTag = c.getString(R.string.nav_tag_room);
-        room(out, c, roomTag, "room_studio",   R.string.lobby_room_studio,   R.string.nav_names_room_studio,   "movie_edit");
-        room(out, c, roomTag, "room_capture",  R.string.lobby_room_capture,  R.string.nav_names_room_capture,  "videocam");
-        room(out, c, roomTag, "room_joybrush", R.string.lobby_room_joybrush, R.string.nav_names_room_joybrush, "brush");
-        room(out, c, roomTag, "room_sprite_lab", R.string.lobby_room_sprites, R.string.nav_names_room_sprites, "grid_view");
-        room(out, c, roomTag, "room_avatar",   R.string.lobby_room_avatar,   R.string.nav_names_room_avatar,   "face");
-        room(out, c, roomTag, "room_viz_lab",  R.string.lobby_room_viz,      R.string.nav_names_room_viz,      "graphic_eq");
-        room(out, c, roomTag, "room_textlab",  R.string.lobby_room_textlab,  R.string.nav_names_room_textlab,  "title");
+        room(out, c, roomTag, "room_studio",   R.string.lobby_room_studio,   R.string.nav_names_room_studio,   "ic_room_studio");
+        room(out, c, roomTag, "room_capture",  R.string.lobby_room_capture,  R.string.nav_names_room_capture,  "ic_room_capture");
+        room(out, c, roomTag, "room_joybrush", R.string.lobby_room_joybrush, R.string.nav_names_room_joybrush, "ic_room_joybrush");
+        room(out, c, roomTag, "room_sprite_lab", R.string.lobby_room_sprites, R.string.nav_names_room_sprites, "ic_room_spritelab");
+        room(out, c, roomTag, "room_avatar",   R.string.lobby_room_avatar,   R.string.nav_names_room_avatar,   "ic_room_avatar");
+        room(out, c, roomTag, "room_viz_lab",  R.string.lobby_room_viz,      R.string.nav_names_room_viz,      "ic_room_vislab");
+        room(out, c, roomTag, "room_textlab",  R.string.lobby_room_textlab,  R.string.nav_names_room_textlab,  "ic_room_textlab");
 
         String act = c.getString(R.string.nav_tag_action);
-        action(out, c, act, "new_drawing",   R.string.nav_act_new_drawing,   R.string.nav_names_new_drawing,   "brush",          NavTarget.make("room_joybrush"));
-        action(out, c, act, "new_project",   R.string.nav_act_new_project,   R.string.nav_names_new_project,   "movie_edit",     NavTarget.make("room_studio"));
+        action(out, c, act, "new_drawing",   R.string.nav_act_new_drawing,   R.string.nav_names_new_drawing,   "ic_make_paint",          NavTarget.make("room_joybrush"));
+        action(out, c, act, "new_project",   R.string.nav_act_new_project,   R.string.nav_names_new_project,   "ic_make_video",     NavTarget.make("room_studio"));
         action(out, c, act, "record",        R.string.nav_act_record,        R.string.nav_names_record,        "fiber_manual_record", NavTarget.tab(0));
-        action(out, c, act, "new_look",      R.string.nav_act_new_look,      R.string.nav_names_new_look,      "graphic_eq",     NavTarget.make("room_viz_lab"));
-        action(out, c, act, "new_character", R.string.nav_act_new_character, R.string.nav_names_new_character, "face",           NavTarget.make("room_avatar"));
-        action(out, c, act, "new_words",     R.string.nav_act_new_words,     R.string.nav_names_new_words,     "title",          NavTarget.make("room_textlab"));
-        action(out, c, act, "library",       R.string.nav_act_library,       R.string.nav_names_library,       "folder_open",    NavTarget.library(""));
+        action(out, c, act, "new_look",      R.string.nav_act_new_look,      R.string.nav_names_new_look,      "ic_room_vislab",     NavTarget.make("room_viz_lab"));
+        action(out, c, act, "new_character", R.string.nav_act_new_character, R.string.nav_names_new_character, "ic_room_avatar",           NavTarget.make("room_avatar"));
+        action(out, c, act, "new_words",     R.string.nav_act_new_words,     R.string.nav_names_new_words,     "ic_room_textlab",          NavTarget.make("room_textlab"));
+        action(out, c, act, "library",       R.string.nav_act_library,       R.string.nav_names_library,       "ic_room_library",    NavTarget.library(""));
         action(out, c, act, "supplies",      R.string.nav_act_supplies,      R.string.nav_names_supplies,      "inventory_2",    NavTarget.library(LibraryKind.SUPPLIES.name()));
-        action(out, c, act, "joybot",        R.string.nav_act_joybot,        R.string.nav_names_joybot,        "smart_toy",      NavTarget.joybot());
+        action(out, c, act, "joybot",        R.string.nav_act_joybot,        R.string.nav_names_joybot,        "joybot_neutral",      NavTarget.joybot());
         action(out, c, act, "detect",        R.string.nav_act_detect,        R.string.nav_names_detect,        "travel_explore", NavTarget.tab(5));
         action(out, c, act, "remote",        R.string.nav_act_remote,        R.string.nav_names_remote,        "cast",           NavTarget.tab(2));
         action(out, c, act, "settings",      R.string.nav_act_settings,      R.string.nav_names_settings,      "tune",           NavTarget.settingsAt(""));

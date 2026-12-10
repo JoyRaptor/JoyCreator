@@ -37,6 +37,7 @@
 
         <TextView
             android:id="@+id/btnAddLayer"
+            android:contentDescription="@string/studio_hover_viz_add_layer"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:gravity="center"

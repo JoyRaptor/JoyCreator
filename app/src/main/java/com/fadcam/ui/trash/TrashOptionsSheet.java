@@ -12,8 +12,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 /**
  * The options button's sheet: Select all, the Trash rule, Empty trash (careful amber; it asks
- * first), and, quiet at the bottom, the classic Trash screen, kept whole and one tap away until this
- * one is better in every way. Also the rule's own picker.
+ * first), and, quiet at the bottom, the switch back to the old Trash code. Also the rule's own picker.
  */
 final class TrashOptionsSheet {
 
@@ -21,7 +20,6 @@ final class TrashOptionsSheet {
         void onSelectAll();
         void onRule();
         void onEmpty();
-        void onClassic();
     }
 
     interface RuleListener {
@@ -55,10 +53,17 @@ final class TrashOptionsSheet {
             root.addView(empty.view);
         }
         root.addView(SheetKit.divider(c));
-        SheetKit.Row classic = SheetKit.row(c, "history", c.getString(R.string.trash_opt_classic), false,
-                SheetKit.Trail.CHEVRON, v -> { d.dismiss(); l.onClassic(); });
-        SheetKit.tintRow(classic, Studio.INK_DIM, false);
-        root.addView(classic.view);
+        // REB-TRASH: the "Classic trash" row is gone; every door lands on Recently deleted. The classic
+        // TrashFragment's code stays until the owner rules on FR1-h.
+        // REB-TRASH: the old Trash code stays one tap away until the rewrite has passed on the Note 9 (keep the old behaviour selectable)
+        final boolean oldOn = com.fadcam.utils.TrashManager.classicEngine(c);
+        SheetKit.Row engine = SheetKit.row(c, "settings_backup_restore", c.getString(R.string.trash_opt_old_engine), oldOn,
+                SheetKit.Trail.CHECK, v -> {
+                    com.fadcam.utils.TrashManager.setClassicEngine(c, !oldOn);
+                    d.dismiss();
+                });
+        SheetKit.tintRow(engine, Studio.INK_DIM, false);
+        root.addView(engine.view);
 
         d.setContentView(SheetKit.fitNavBar(root));
         d.show();

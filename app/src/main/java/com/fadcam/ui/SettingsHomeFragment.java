@@ -96,6 +96,7 @@ public class SettingsHomeFragment extends Fragment {
         popup.setBackgroundDrawable(new ColorDrawable(0x00000000));
         popup.setOutsideTouchable(true);
         popup.setElevation(12f);
+        com.fadcam.ui.faditor.util.HoverLabels.watch(popupView);   // HOV-b
 
         // Set check states
         updatePopupChecks(popupView, currentMode);

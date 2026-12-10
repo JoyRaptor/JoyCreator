@@ -667,7 +667,8 @@
   "title": "Joybot notices apps you use",
   "detail": "The first time you share something in from an app, Joybot offers to keep a button for it.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.8 B-4; tasks/audits/launch_triage_20261114.md BOT-A34"
+  "source": "tasks/FUTURE_PLANS.md 1.8 B-4; tasks/audits/launch_triage_20261114.md BOT-A34",
+  "status": "done"
  },
  {
   "id": "P070",

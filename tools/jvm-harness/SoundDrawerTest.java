@@ -151,6 +151,20 @@ public class SoundDrawerTest {
         check(fea2.contains("private void applySoundGroupGainsLive()") && fea2.contains(".effectivePreviewVolume(tl, tl.getAudioClips().get(i))"),
                 "groups: volume and mute are heard at once");
 
+        // AUD-1b: a video clip's / PiP's Sound tab offers pan; preview and export play it (behaviour: ClipPanTest)
+        check(fea2.contains("AudioDrawerTabs.levelTab(ctx, synth, host, true)") && fea2.contains("clip.setChannelMode(synth.getChannelMode());"),
+                "video sound: the Sound tab offers pan and channel chips, written back to the clip");
+        check(fea2.contains("() -> { undo.run(); afterUndoStep(); }") && !fea2.contains("clip.setVolumeLevel(bv)"),
+                "video sound: undo runs the tab's own before-state, not a snapshot taken after the edit");
+        String em = read("app/src/main/java/com/fadcam/ui/faditor/export/ExportManager.java");
+        check(em.contains("vp.setPanShape(c);") && em.contains("vp.setChannelMode(clip.getChannelMode());"),
+                "video sound: the PiP export and the repeat export pan");
+        String mpe = read("app/src/main/java/com/fadcam/ui/faditor/compositor/MasterPlaybackEngine.java");
+        String acr = read("app/src/main/java/com/fadcam/ui/faditor/compositor/AudioCardRenderersFactory.java");
+        check(mpe.contains("cards, spinePan.processor())") && acr.contains("previewSinkChain(voice, cards, pan.processor())")
+                && fea2.contains("playerManager.refreshAudioPan();   // AUD-1b"),
+                "video sound: the film and PiP preview players pan, following the playhead");
+
         System.out.println("SoundDrawerTest: " + (total - fails) + " passed, " + fails + " failed");
         if (fails != 0) System.exit(1);
     }

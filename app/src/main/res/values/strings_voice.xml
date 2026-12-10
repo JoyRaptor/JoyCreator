@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- REB-CAM step 4: the voice recorder's recording view (Capture, Audio mode). English only. -->
+<resources>
+    <string name="voice_record">Record</string>
+    <string name="voice_pause">Pause</string>
+    <string name="voice_resume">Carry on recording</string>
+    <string name="voice_stop">Stop and save</string>
+    <string name="voice_bookmark">Bookmark (hold to name it)</string>
+    <string name="voice_undo">Undo</string>
+    <string name="voice_new">New</string>
+    <string name="voice_new_tip">Start a new recording (this one is saved)</string>
+    <string name="voice_new_done">Saved. The next press starts a new recording.</string>
+    <string name="voice_look_pill">Look: %1$s</string>
+    <string name="voice_look_tip">Choose the visualizer look</string>
+    <string name="voice_look_title">Visualizer look</string>
+    <string name="voice_look_bars">Bars</string>
+    <string name="voice_look_studio">Studio: %1$s</string>
+    <string name="voice_look_vislab">VisLab: %1$s</string>
+    <string name="voice_take_total">Whole recording %1$s</string>
+    <string name="voice_reels">Tape reels, turning while recording</string>
+    <string name="voice_strip">Bookmarks. Tap a flag to name it.</string>
+    <string name="voice_name_title">Name this bookmark</string>
+    <string name="voice_name_hint">A short phrase</string>
+    <string name="voice_name_keep">Keep</string>
+    <string name="voice_name_remove">Remove</string>
+    <string name="voice_bookmark_dropped">Bookmark at %1$s</string>
+    <string name="voice_allow_mic">Allow the microphone, then tap record</string>
+    <string name="voice_mic_busy">The microphone is busy or could not start</string>
+    <string name="voice_saved">Saved</string>
+    <string name="voice_notif_channel">Voice recorder</string>
+    <string name="voice_notif_title">Recording your voice</string>
+    <string name="voice_notif_text">Tap to go back. Stop saves it.</string>
+</resources>

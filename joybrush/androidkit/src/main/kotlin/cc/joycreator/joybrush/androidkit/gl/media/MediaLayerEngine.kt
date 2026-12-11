@@ -1737,7 +1737,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         MediaPhases.timer?.invoke("wet.kpx (count)", area / 1000.0 * ran)
         // Wet age in real time: a whole-frame job stands for its frame. Sliced jobs take in the real time since the last one
         // started, as owed time: a frame running two jobs ages by its real time, not by it plus the second job's steps.
-        val now = System.nanoTime()
+        val now = MediaSimClock.nanoTime()
         val simMs = (ran * wc0.dt * 1000).toFloat()
         // No clock from the host (frameRealMs 0: the device probe, a bench replay): the water's own time, as always.
         val ageScale = when {
@@ -2275,11 +2275,13 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
 
     /**
      * The measurement [requestWaterActivity] started, once the GPU has finished it (null before): (w / 16) × (h / 16) blocks,
-     * rows from the bottom, 4 floats each (max depth mm, max dampness, max outflow mm/s, 0). Never waits.
+     * rows from the bottom, 4 floats each (max depth mm, max dampness, max outflow mm/s, 0). Never waits, except on a bench's
+     * fixed clock ([MediaSimClock.waitsForReadings]): then the first ask after the request waits for it, so runs repeat.
      */
     fun takeWaterActivity(): FloatArray? {
         if (actFence == 0L) return null
-        val r = GLES30.glClientWaitSync(actFence, 0, 0L)
+        val r = if (MediaSimClock.waitsForReadings) GLES30.glClientWaitSync(actFence, GLES30.GL_SYNC_FLUSH_COMMANDS_BIT, 5_000_000_000L)
+            else GLES30.glClientWaitSync(actFence, 0, 0L)
         if (r != GLES30.GL_ALREADY_SIGNALED && r != GLES30.GL_CONDITION_SATISFIED) return null
         GLES30.glDeleteSync(actFence); actFence = 0L
         val n = (w / 16) * (h / 16) * 4

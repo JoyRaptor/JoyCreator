@@ -58,7 +58,8 @@ import cc.joycreator.avatar.ui.SheetCutterView;
  *   <li>Make puts the kept ones in a new character as separate parts (Part 1..N), the dropped one not.</li>
  * </ol>
  * Pictures to files/avatar-emu/cutout/. {@code -e fault sheet} opens the older "a sheet of parts" door instead (nothing ticked,
- * no ranking): the cut-out checks must FAIL.
+ * no ranking): the cut-out checks must FAIL. {@code -e make false} (a real phone's queue entry) stops before Make, so no character
+ * is added to the device's folder; the first-visit flag is put back as it was either way.
  */
 @RunWith(AndroidJUnit4.class)
 public class AvatarCutoutTest {
@@ -89,6 +90,8 @@ public class AvatarCutoutTest {
         for (int i = 0; i < at.length; i++) log.append(names[i]).append(" drawn at ").append(at[i].toShortString()).append('\n');
 
         SharedPreferences prefs = app.getSharedPreferences(FirstRunRule.PREFS, Context.MODE_PRIVATE);
+        final boolean shownBefore = prefs.getBoolean(FirstRunRule.SHOWN, false);
+        final boolean makeIt = !"false".equals(Emu.arg("make", "true"));
         prefs.edit().putBoolean(FirstRunRule.SHOWN, false).commit();
         IntentFilter f = new IntentFilter(Intent.ACTION_OPEN_DOCUMENT);
         f.addCategory(Intent.CATEGORY_OPENABLE);
@@ -173,16 +176,24 @@ public class AvatarCutoutTest {
             View make = byText(cv[0], makeN);
             check(make != null, "...Make counts one fewer (\"" + makeN + "\")");
             if (make == null) throw new Stop();
+            if (!makeIt) {
+                log.append("(make=false: stopped before Make, nothing added to this device's folder)\n");
+                Emu.shell("input keyevent 4");
+                throw new Done();
+            }
             Emu.tap(make);
             boolean made = until(() -> find(a.getWindow().getDecorView(), SheetCutterView.class) == null, 10_000)
                     && untilBg(() -> parts(a) == keep, 15_000);
             Emu.sleep(1500);
             shot("03-new-character");
             check(made, "Make puts the kept finds in a new character as " + keep + " separate parts (found " + parts(a) + ")");
+        } catch (Done done) {
+            // (the phone's run ends here on purpose)
         } catch (Stop stop) {
             log.append("(stopped: a step the rest needs failed)\n");
         } finally {
             Emu.ins().removeMonitor(picker);
+            prefs.edit().putBoolean(FirstRunRule.SHOWN, shownBefore).commit();
             Log.i(Emu.TAG, "cut out parts\n" + log);
             try (java.io.FileWriter w = new java.io.FileWriter(new File(out, "log.txt"))) {
                 w.write(log.toString());
@@ -194,6 +205,10 @@ public class AvatarCutoutTest {
 
     /** A failed step the rest of the run cannot go on without: the checks so far stand, the run ends FAILED. */
     private static final class Stop extends RuntimeException {
+    }
+
+    /** The run asked to stop before Make ({@code -e make false}): not a failure. */
+    private static final class Done extends RuntimeException {
     }
 
     // ── the page ──

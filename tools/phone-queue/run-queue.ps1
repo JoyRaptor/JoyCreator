@@ -48,6 +48,43 @@ function Test-InstrumentBelow([int]$rootPid) {
   }
   return $false
 }
+# Disk care (owner/orchestrator 12-11: C: fell to 3 GB). Every loop: LOW-DISK.txt in the queue folder while C: has under 15 GB free.
+# Once an hour (shared stamp, so the three runners do not all sweep): delete APK folders/files under apk\, apks\ and the sibling
+# phone-queue-apk folder that no pending*, staging*, or held entry mentions by name and that are over 6 h old. door-e24ec6719 (the
+# Note 20 install build) is never touched. Freed GB goes to diskcare.log.
+function Invoke-DiskCare {
+  $free = [math]::Round((Get-PSDrive C).Free / 1GB, 1)
+  $low = Join-Path $root 'LOW-DISK.txt'
+  if ($free -lt 15) { "C: has $free GB free (warning under 15 GB). Written $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') by runner '$Slot'; removed once C: has 15 GB or more." | Out-File $low -Encoding utf8 }
+  elseif (Test-Path $low) { Remove-Item $low -Force -ErrorAction SilentlyContinue }
+  $stamp = Join-Path $root 'diskcare.stamp'
+  if ((Test-Path $stamp) -and ((Get-Date) - (Get-Item $stamp).LastWriteTime).TotalMinutes -lt 60) { return }
+  (Get-Date).ToString('s') | Out-File $stamp -Encoding ascii
+  try {
+    $texts = @()
+    foreach ($d in (Get-ChildItem $root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'pending*' -or $_.Name -like 'staging*' -or $_.Name -eq 'held' })) {
+      $texts += Get-ChildItem $d.FullName -Recurse -File -Include *.ps1,*.txt,*.cmd -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue }
+    }
+    $texts += Get-ChildItem $root -File -Filter 'staging*' -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue }
+    $all = ($texts -join "`n").ToLowerInvariant()
+    $freedBytes = 0; $gone = @()
+    foreach ($base in @((Join-Path $root 'apk'), (Join-Path $root 'apks'), (Join-Path (Split-Path $root -Parent) 'phone-queue-apk'))) {
+      if (-not (Test-Path $base)) { continue }
+      foreach ($it in (Get-ChildItem $base -Force -ErrorAction SilentlyContinue)) {
+        if ($it.Name -like '*door-e24ec6719*' -or $it.Name -eq 'filler-current') { continue }   # filler-current = the lobby filler's APK (sweep\lobby-sweep.ps1)
+        $files = if ($it.PSIsContainer) { @(Get-ChildItem $it.FullName -Recurse -File -Force -ErrorAction SilentlyContinue) } else { @($it) }
+        $newest = if ($files.Count) { ($files | Measure-Object LastWriteTime -Maximum).Maximum } else { $it.LastWriteTime }
+        if (((Get-Date) - $newest).TotalHours -lt 6) { continue }
+        $key = [IO.Path]::GetFileNameWithoutExtension($it.Name).ToLowerInvariant()
+        if ($all.Contains($key) -or $all.Contains($it.Name.ToLowerInvariant())) { continue }
+        $sz = ($files | Measure-Object Length -Sum).Sum
+        try { Remove-Item -LiteralPath $it.FullName -Recurse -Force -ErrorAction Stop; $freedBytes += $sz; $gone += "$(Split-Path $base -Leaf)\$($it.Name)" } catch { }
+      }
+    }
+    "$(Get-Date -Format 'yyyy-MM-dd HH:mm') [$Slot] freed $([math]::Round($freedBytes / 1GB, 2)) GB in $($gone.Count) items; C: free $([math]::Round((Get-PSDrive C).Free / 1GB, 1)) GB" | Add-Content (Join-Path $root 'diskcare.log') -Encoding utf8
+    if ($gone.Count) { "   removed: $($gone -join ', ')" | Add-Content (Join-Path $root 'diskcare.log') -Encoding utf8 }
+  } catch { "$(Get-Date -Format 'yyyy-MM-dd HH:mm') [$Slot] diskcare error: $($_.Exception.Message)" | Add-Content (Join-Path $root 'diskcare.log') -Encoding utf8 }
+}
 function Get-EntryTags([string]$file) {
     $head = @(Get-Content -LiteralPath $file -TotalCount 15 -ErrorAction SilentlyContinue)
     $dev = $null; $port = $false
@@ -218,8 +255,35 @@ function Update-Idle {
 }
 $retryDir = Join-Path $root 'retry'
 New-Item -ItemType Directory -Force $retryDir | Out-Null
+# Running markers (12-11: three phones ran one entry because a runner's running entry stays in its own pending folder and other
+# runners' cross-device steal took it mid-run). running\<entry>.txt is created atomically (CreateNew) when an entry starts and
+# removed when its runner's loop comes round again; a marker whose runner is gone, or older than 3 h, is stale and ignored.
+$runDir = Join-Path $root 'running'
+New-Item -ItemType Directory -Force $runDir | Out-Null
+function Test-Running([string]$entryName) {
+  $f = Join-Path $runDir ($entryName + '.txt')
+  if (-not (Test-Path -LiteralPath $f)) { return $false }
+  $age = ((Get-Date) - (Get-Item -LiteralPath $f).LastWriteTime).TotalHours
+  $pidTxt = ((Get-Content -LiteralPath $f -ErrorAction SilentlyContinue) | Where-Object { $_ -like 'pid=*' } | Select-Object -First 1)
+  $alive = $pidTxt -and (Get-Process -Id ([int]($pidTxt -replace 'pid=','')) -ErrorAction SilentlyContinue)
+  return ($alive -and $age -lt 3)
+}
+function Set-Running([string]$entryName) {
+  $f = Join-Path $runDir ($entryName + '.txt')
+  if ((Test-Path -LiteralPath $f) -and -not (Test-Running $entryName)) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }   # stale
+  try {
+    $fs = [IO.File]::Open($f, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::Read)
+    $b = [Text.Encoding]::UTF8.GetBytes("slot=$Slot`r`npid=$PID`r`nwhen=$(Get-Date -Format s)`r`n"); $fs.Write($b, 0, $b.Length); $fs.Close()
+    return $true
+  } catch { return $false }
+}
+function Clear-MyRunning {
+  Get-ChildItem $runDir -Filter *.txt -ErrorAction SilentlyContinue | Where-Object { (Get-Content -LiteralPath $_.FullName -ErrorAction SilentlyContinue) -contains "pid=$PID" } | Remove-Item -Force -ErrorAction SilentlyContinue
+}
 while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path $root "STOP-$Slot"))) {   # STOP = every runner, STOP-<slot> = this one (restart-runners.ps1)
+  Clear-MyRunning
   Update-Idle
+  Invoke-DiskCare
   $fromAny = $false
   Move-Superseded $pending; Move-Superseded $pendingAny
   $next = Get-ChildItem $pending -Filter *.ps1 | Sort-Object Name | Select-Object -First 1
@@ -227,7 +291,7 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
     # Shared bucket: any free device takes the oldest entry. The move is the claim;
     # if another runner moved it first, Move-Item fails and we just look again.
     # An entry that failed at setup on THIS device is left for another device for 60 minutes (retry\<name>.txt, see below).
-    $any = Get-ChildItem $pendingAny -Filter *.ps1 -ErrorAction SilentlyContinue | Where-Object {
+    $any = Get-ChildItem $pendingAny -Filter *.ps1 -ErrorAction SilentlyContinue | Where-Object { -not (Test-Running $_.Name) } | Where-Object {
       $mk = Join-Path $retryDir ($_.BaseName + '.txt')
       -not ((Test-Path $mk) -and ((Get-Content $mk -Raw) -match "slot=$Slot\b") -and ((Get-Item $mk).LastWriteTime -gt (Get-Date).AddMinutes(-60)))
     } | Where-Object { $t = Get-EntryTags $_.FullName; (-not $t.Device) -or ($t.Device -eq $Slot) } | Sort-Object LastWriteTime | Select-Object -First 1
@@ -238,7 +302,7 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
       $any = foreach ($k in $dirs.Keys) {
         if ($k -eq $Slot) { continue }
         Get-ChildItem (Join-Path $root $dirs[$k]) -Filter *.ps1 -ErrorAction SilentlyContinue | Where-Object {
-          $_.Name -notlike '999-filler-*' -and $_.LastWriteTime -lt (Get-Date).AddMinutes(-2) -and
+          $_.Name -notlike '999-filler-*' -and -not (Test-Running $_.Name) -and $_.LastWriteTime -lt (Get-Date).AddMinutes(-2) -and
           $(Test-Path ($mk = Join-Path $retryDir ($_.BaseName + '.txt'))) -eq $false -and
           $(($t = Get-EntryTags $_.FullName).Portable -and ((-not $t.Device) -or $t.Device -eq $Slot))
         }
@@ -299,6 +363,10 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
   }
   # wake the screen: devices doze while the queue is empty
   $s = Serial; if ($s) { & $adb -s $s shell input keyevent KEYCODE_WAKEUP 2>$null | Out-Null; & $adb -s $s shell wm dismiss-keyguard 2>$null | Out-Null; Start-Sleep -Seconds 2 }
+  if (-not (Set-Running $next.Name) -or -not (Test-Path -LiteralPath $next.FullName)) {
+    Log "$($next.Name) is already running on another device (or was taken); not starting it again"
+    Clear-MyRunning; Start-Sleep -Seconds 20; continue
+  }
   $entryStart = Get-Date
   Log "running $($next.Name) (phone $temp C)"
   $pinned = Get-PinnedPkg; if ($pinned -and $pinned -ne 'com.fadcam.beta') { Log "$base WARN stray pinned window: $pinned" } else { $pinned = $null }

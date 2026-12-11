@@ -75,6 +75,10 @@ public class AvatarFitMenuTest {
         final SeekBar[] sb = new SeekBar[1];
         Emu.ins().runOnMainSync(() -> {
             sb[0] = sliderOf(room.getWindow().getDecorView(), "Size");
+            if (sb[0] != null) Emu.openFoldAround(sb[0]);                           // (Size and turn starts folded, as the pilot's)
+        });
+        Emu.sleep(600);
+        Emu.ins().runOnMainSync(() -> {
             if (sb[0] != null) sb[0].requestRectangleOnScreen(new android.graphics.Rect(0, 0, sb[0].getWidth(), sb[0].getHeight() * 2));
         });
         assertNotNull("the Arrange card has a Size slider", sb[0]);

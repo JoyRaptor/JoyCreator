@@ -305,6 +305,8 @@ class JoyBrushActivity : Activity() {
     private lateinit var canvas: JbCanvasView
     /** A real stroke since the last pause (BOT5-d: leaving after drawing reports [JoyBrushEvents.drew]). */
     private var drewThisVisit = false
+    /** SEL-i: a stroke of realistic paint ended inside a paint selection; its paint is lifted again once the water lets go. */
+    private var reliftWhenMediaLetsGo = false
 
     /**
      * The brush drawer's pictures, drawn by the engines on the canvas's GL thread and kept per brush version in memory and in
@@ -890,8 +892,12 @@ class JoyBrushActivity : Activity() {
                 if (ColorRecents.get(this).firstOrNull()?.let { it and 0xFFFFFF } != (c and 0xFFFFFF)) ColorRecents.push(this, c)
             }
             recentBar.setCurrent(canvas.strokeColor)
-            // SEL-c: a paint selection that stayed through the stroke picks its paint up again as it is now.
-            if (PAINT_CLIP_WIRED) selection?.tool?.reliftPaint()
+            // SEL-c: a paint selection that stayed through the stroke picks its paint up again as it is now. SEL-i: once realistic
+            // paint has let go of it (its water still writes the layer until it stops: onMediaClipReleased).
+            if (PAINT_CLIP_WIRED) { if (canvas.mediaClipHeld) reliftWhenMediaLetsGo = true else selection?.tool?.reliftPaint() }
+        }
+        canvas.onMediaClipReleased = {
+            if (reliftWhenMediaLetsGo) { reliftWhenMediaLetsGo = false; if (PAINT_CLIP_WIRED) selection?.tool?.reliftPaint() }
         }
         canvas.onEyedrop = { state -> ring.setState(state) }
         canvas.onColorPicked = { argb ->

@@ -2,6 +2,8 @@
 <resources>
     <!-- Avatar room: a view that starts a card section (CardColumns may start its second column there) -->
     <item name="avatar_section_start" type="id"/>
+    <item name="avatar_fold_body" type="id"/>
+    <item name="avatar_fold_open" type="id"/>
     <!-- Avatar room: a view that spans both columns of a wide card (the performer's pads) -->
     <item name="avatar_full_width" type="id"/>
     <!-- Avatar room motion (RoomAnim.pill): a pill's last fill, and its colour change still running -->

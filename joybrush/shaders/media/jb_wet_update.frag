@@ -16,6 +16,7 @@ precision highp int;
 
 #include "media/jb_media_common.glsl"
 #include "media/jb_media_atlas.glsl"
+#include "media/jb_media_clip.glsl"
 
 uniform sampler2D u_w0;         // w (mm), s (0..1), wet time (s), -
 uniform sampler2D u_w1;         // suspended K rgb, S
@@ -113,7 +114,11 @@ float jb_filmOf(float w, bool marked) {
 }
 float jb_film(vec4 st) { return jb_filmOf(st.r, st.b < 0.0); }
 #endif
+#ifdef JB_CLIP
+void jb_unclipped() {
+#else
 void main() {
+#endif
     jb_atlasBegin();
     ivec2 c = jb_cell();
     ivec2 size = textureSize(u_w0, 0);
@@ -418,3 +423,18 @@ void main() {
     o_p1 = p1;
 #endif
 }
+
+#ifdef JB_CLIP
+// SEL-i: water and what it carries and lays stay inside the paint selection; what flows over its edge is lost there, as
+// paint run onto masking tape (jb_media_clip.glsl). Coarse water's mid-step planes are its own scratch (jb_wet_paint lays them).
+void main() {
+    jb_unclipped();
+    highp float s = jb_sel();
+    o_w0 = jb_clip(jb_same(u_w0), o_w0, s);
+    o_w1 = jb_clip(jb_same(u_w1), o_w1, s);
+#ifndef JB_WET_COARSE
+    o_p0 = jb_clip(jb_same(u_p0), o_p0, s);
+    o_p1 = jb_clip(jb_same(u_p1), o_p1, s);
+#endif
+}
+#endif

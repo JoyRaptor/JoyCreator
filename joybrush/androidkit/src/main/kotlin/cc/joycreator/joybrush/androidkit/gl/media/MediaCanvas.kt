@@ -377,6 +377,7 @@ class MediaCanvas(
             val plane = paint.mediaPlaneAt(layerId, x, y)
             if (pin != null) (w as MediaWindow).pin(layerId, plane, pin.cx, pin.cy)
             else w.place(layerId, plane, x, y)
+            takeClip(e, w)?.let { return it }
             w.wakeWater()
             waterStoppedByUndo = false
             waterAsleep = false
@@ -408,6 +409,38 @@ class MediaCanvas(
             stroke = null
             r.message
         }
+    }
+
+    /**
+     * SEL-i: the paint selection this stroke keeps to ([GlPaintEngine.paintClip], set by the canvas at pen-down), handed to
+     * the atlas. Water still running from the last stroke ran under ITS selection (or none): it dries where it lies first and
+     * goes into its stores as it was, so no water ever runs under a selection it was not painted in. Words when refused.
+     */
+    private fun takeClip(e: MediaLayerEngine, w: MediaPlace): String? {
+        val clip = paint.paintClip?.takeUnless { it.isEmpty }
+        val atlas = w as? MediaAtlas
+        if (atlas == null) return if (clip == null) null else CLIP_WINDOW_REFUSAL
+        if (atlas.clip !== clip) {
+            if (e.wetActive) { e.dryNow(paint.mediaPaper(), DOC_PX_PER_MM); atlas.flush() }
+            atlas.setClip(clip)
+        }
+        paint.holdMediaClip(clip)
+        return null
+    }
+
+    /**
+     * The water under a selection stopped, or lies still asleep (it dries where it lies now, inside the selection, so nothing
+     * of it runs on once the selection is gone), and the wet sheet holds nothing: the selection is let go, and the canvas may
+     * lift its paint again ([GlPaintEngine.onMediaClipReleased]).
+     */
+    private fun releaseClip(e: MediaLayerEngine?, w: MediaPlace?) {
+        if (paint.mediaClip == null) return
+        val atlas = w as? MediaAtlas
+        if (atlas?.clip != null) {
+            if (e != null && e.wetActive) { e.dryNow(paint.mediaPaper(), DOC_PX_PER_MM); atlas.flush(); waterAsleep = false }
+            atlas.setClip(null)
+        }
+        paint.holdMediaClip(null)
     }
 
     // ---- the wet sheet (WetSheet): watercolour while it is wet ----
@@ -464,10 +497,15 @@ class MediaCanvas(
     private fun beginOnSheet(layerId: String, plane: String?, preset: BrushPreset, spec: MediaSpec, argb: Int, x: Double, y: Double, nowMs: Long,
                              symmetry: Guide.Symmetry?): String? {
         if (preset.mediaScale() <= 0.0) return "This brush has no size."
+        // SEL-i: the sheet holds one selection for all it holds: a wash laid under another (or none) is printed first.
+        val clip = paint.paintClip?.takeUnless { it.isEmpty }
+        sheet?.let { if (it.holding && it.clip !== clip) settleSheet() }
         val (avail, threshold) = memory()
         val s = sheet ?: WetSheet(paint, shaders).also { sheet = it; it.ownLongCells = sheetLongCells }
         look = MediaLook(rgb(paint.paperArgb).map { it.toFloat() }.toFloatArray(), lamp = look.lamp)
         s.begin(layerId, plane, x, y, sheetView, paint.mediaPaper(), look, avail, threshold)?.let { return it }
+        s.clip = clip
+        paint.holdMediaClip(clip)
         val scaled = spec.scaled(preset.mediaScale())
         // The sheet has no edge to pin a symmetry on: every copy is its own lane, its dabs land wherever they fall.
         val guide = symmetry?.takeIf { it.count >= 2 }
@@ -619,8 +657,10 @@ class MediaCanvas(
         try {
             // The wet sheet first (its own engine), inside the timed part so the profile shows its passes too.
             val sheetRuns = mediaTrace("JB.media.sheet") { sheetFrame(nowMs) }
-            if (e == null || w == null) return sheetRuns
-            return frameInner(e, w, nowMs) || sheetRuns
+            if (e == null || w == null) { if (stroke == null && sheet?.holding != true) releaseClip(null, null); return sheetRuns }
+            val more = frameInner(e, w, nowMs) || sheetRuns
+            if (stroke == null && sheet?.holding != true && (!e.wetActive || waterAsleep)) releaseClip(e, w)
+            return more
         } finally {
             if (prof) { android.opengl.GLES30.glFinish(); profTick((System.nanoTime() - began) / 1e6) }
             MediaPhases.timer = outer
@@ -1386,6 +1426,10 @@ class MediaCanvas(
     companion object {
         /** Between frames while only dampness is left on the wet sheet ([frameDelayMs]). */
         const val RESTING_FRAME_MS = 150L
+
+        /** SEL-i: the old window paint engine (the ⋯ menu) cannot keep realistic paint inside a selection; the Atlas can. */
+        const val CLIP_WINDOW_REFUSAL =
+            "Pencil, watercolour and oil stay inside a selection only with the Atlas paint engine (the ⋯ menu). Start outside the selection, or switch it back."
 
         /**
          * How far from the pen the tool reaches, in document px: the window keeps that much room around it, and the

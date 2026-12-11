@@ -439,12 +439,14 @@ switch ($Cmd) {
         }
     }
 
-    "tap" { Assert-Holder; Adb shell input tap $Rest[0] $Rest[1] }
+    # -d 0: the Fold has two displays (0 = inner, 1 = cover) and a plain `input tap` does not land on display 0 there (queue 365, 12-11);
+    # display 0 is the main screen on every phone here, and all three accept -d.
+    "tap" { Assert-Holder; Adb shell input -d 0 tap $Rest[0] $Rest[1] }
 
     "swipe" {
         Assert-Holder
         $ms = if ($Rest.Count -ge 5) { $Rest[4] } else { "300" }
-        Adb shell input swipe $Rest[0] $Rest[1] $Rest[2] $Rest[3] $ms
+        Adb shell input -d 0 swipe $Rest[0] $Rest[1] $Rest[2] $Rest[3] $ms
     }
 
     # key KEYCODE_HOME | 3 | KEYCODE_BACK ...   (one or more key events)

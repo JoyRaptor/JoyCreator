@@ -3,7 +3,14 @@
      B2 changed to a 3-way Camera | Screen | Audio toggle). Sizes copied from .claude/artifacts/REB-capture-options.html.
      Upright: picture on top, info under it, the record row last. Sideways (CaptureFragment.arrange): picture left,
      one side column right. The bottom margin clears MainActivity's dock (K1). -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/capture_frame"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<!-- DOC-1 owner addition 12-10: the frame lets the teleprompter's speed strip be dragged anywhere on the screen
+     (Prompter adds it here, over everything). -->
+<LinearLayout
     android:id="@+id/capture_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -405,3 +412,4 @@
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
+</FrameLayout>

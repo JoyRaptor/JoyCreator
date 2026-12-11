@@ -26,6 +26,8 @@ import com.fadcam.markdoc.TextMeasurer;
  * the camera, not the screen). It draws the script through the shared document drawer (DOC-1 A1: strips painted once,
  * scrolling only places them), a reading line, optionally mirrored for prompter glass; a finger scrubs the words with
  * momentum, keys from a remote come through {@link PrompterKeys}, and auto-scroll runs on {@link PrompterMotion}.
+ * DOC-1f: the same view draws the top ticker ({@link TickerPainter}); {@link PrompterWords} keeps the word at the reading
+ * point when the shape changes. DOC-1g: it shows the 3-2-1 and the rehearsing badge.
  *
  * <p>Touches outside the column fall through to the picture (E3: focus, zoom, brightness keep working there).</p>
  */
@@ -61,10 +63,19 @@ public final class PrompterView extends View {
     @Nullable private String flash;
     private long flashUntil;
     private float pendingProgress = -1f;
+    // DOC-1f: the shape, the words in reading order (both shapes ask them), a word to bring to the reading point once
+    // the new shape is laid out; DOC-1g: the 3-2-1 on show (0 none) and the "rehearsing" badge
+    private Prompter.Shape shape = Prompter.Shape.COLUMN;
+    @Nullable private PrompterWords words;
+    private final TickerPainter ticker = new TickerPainter();
+    private int pendingWord = -1;
+    private int count;
+    @Nullable private String badge;
+    private final Paint countPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     // the finger
     @Nullable private VelocityTracker velocity;
-    private float lastY;
+    private float lastY, lastX;
     private boolean scrubbing;
 
     public PrompterView(@NonNull Context c) {
@@ -77,6 +88,9 @@ public final class PrompterView extends View {
         flashPaint.setTextAlign(Paint.Align.CENTER);
         flashPaint.setColor(0xFFFFFFFF);
         flashBack.setColor(0xCC000000);
+        countPaint.setTextAlign(Paint.Align.CENTER);
+        countPaint.setColor(0xFFFFFFFF);
+        countPaint.setFakeBoldText(true);
     }
 
     public void setListener(@Nullable Listener l) {
@@ -133,7 +147,115 @@ public final class PrompterView extends View {
     }
 
     private float maxScroll() {
-        return page == null ? 0f : PrompterPlace.maxScroll(page.layout.height, getHeight());
+        if (page == null) return 0f;
+        if (shape == Prompter.Shape.TICKER) return words == null ? 0f : words.tickerMax();
+        return PrompterPlace.maxScroll(page.layout.height, getHeight());
+    }
+
+    /** Px the words move for one line of speed: a column line, or its share of the ticker (the same reading pace). */
+    private float stepPx() {
+        return shape == Prompter.Shape.TICKER && words != null ? words.tickerLinePx() : linePx;
+    }
+
+    /** Go to a place, 0..1 of the way through (a rehearsal's start). */
+    public void goTo(float progress) {
+        float p = Math.max(0f, Math.min(1f, progress));
+        if (page != null && getHeight() > 0) {
+            motion.scroll = p * maxScroll();
+            motion.jump(0f, maxScroll());                                // and no momentum left over
+            pendingWord = -1;
+        } else {
+            pendingProgress = p;
+        }
+        invalidate();
+    }
+
+    /** A script is laid out and showing. */
+    public boolean hasScript() {
+        return page != null;
+    }
+
+    // ── DOC-1f: the two shapes ─────────────────────────────────────────────────
+
+    @NonNull
+    public Prompter.Shape shape() {
+        return shape;
+    }
+
+    /** Switch shape, keeping the word at the reading point (it is put there once the new shape is laid out). */
+    public void setShape(@NonNull Prompter.Shape s) {
+        if (s == shape) return;
+        if (words == null) {                                             // nothing laid out yet: its place comes with the script
+            shape = s;
+            return;
+        }
+        int w = pendingWord >= 0 ? pendingWord : wordNow();
+        FLog.i(TAG, "shape " + shape + " at word " + w + " (" + wordText(w) + ") -> " + s);
+        shape = s;
+        pendingWord = w;
+        lastFrame = 0;
+        invalidate();
+    }
+
+    /** The word at the reading point now. */
+    public int wordNow() {
+        if (words == null || getHeight() <= 0) return 0;
+        return shape == Prompter.Shape.TICKER ? words.wordAtTicker(motion.scroll)
+                : words.wordAtColumn(motion.scroll, getHeight());
+    }
+
+    @NonNull
+    private String wordText(int w) {
+        return words == null || w < 0 || w >= words.count() ? "" : words.words[w];
+    }
+
+    /** The ticker's height for the words' size: one line with room above and below. */
+    public int tickerHeight() {
+        float d = getResources().getDisplayMetrics().density;
+        return page == null ? Math.round(48f * d) : Math.round(Math.max(36f * d, linePx * 1.5f));
+    }
+
+    private void resolvePendingWord() {
+        if (pendingWord < 0 || words == null || getHeight() <= 0) return;
+        int w = pendingWord;
+        pendingWord = -1;
+        pendingProgress = -1f;
+        float s = shape == Prompter.Shape.TICKER ? words.tickerScroll(w) : words.columnScroll(w, getHeight());
+        motion.scroll = PrompterMotion.clampScroll(s, maxScroll());
+        FLog.i(TAG, "shape " + shape + " now at word " + wordNow() + " (" + wordText(wordNow()) + ") asked " + w);
+    }
+
+    // ── DOC-1g: the countdown and the rehearsing badge ─────────────────────────
+
+    /** Show 3, 2 or 1 big over the words; 0 clears it. */
+    public void setCountdown(int n) {
+        if (n != count) {
+            count = n;
+            invalidate();
+        }
+    }
+
+    public void setBadge(@Nullable String words) {
+        badge = words;
+        invalidate();
+    }
+
+    private void drawCount(Canvas c, int h) {
+        float d = getResources().getDisplayMetrics().density;
+        float cx = shape == Prompter.Shape.TICKER ? getWidth() / 2f : colLeft + colW / 2f;
+        if (badge != null) {                                  // the column: top centre; the ticker: its left end
+            float w = flashPaint.measureText(badge) + 20f * d;
+            float bx = shape == Prompter.Shape.TICKER ? w / 2f + 4f * d : cx;
+            float y = shape == Prompter.Shape.TICKER ? h / 2f + 6f * d : 22f * d;
+            c.drawRoundRect(bx - w / 2f, y - 17f * d, bx + w / 2f, y + 5f * d, 12f * d, 12f * d, flashBack);
+            c.drawText(badge, bx, y, flashPaint);
+        }
+        if (count <= 0) return;
+        float size = Math.min(h * 0.7f, 96f * d);
+        countPaint.setTextSize(size);
+        float r = size * 0.62f, cy = h / 2f;
+        c.drawCircle(cx, cy, r, flashBack);
+        c.drawText(String.valueOf(count), cx, cy - (countPaint.ascent() + countPaint.descent()) / 2f, countPaint);
     }
 
     @Override
@@ -150,6 +272,7 @@ public final class PrompterView extends View {
         if (w <= 0 || text == null) {
             if (text == null) {
                 page = null;
+                words = null;
                 drawer.release();
             }
             invalidate();
@@ -162,11 +285,15 @@ public final class PrompterView extends View {
         // a look is proportions; on the prompter its body starts at 18 dp at size 1 (the engine's default is px of width)
         float base = look.style(colW).base / look.bodyScale;
         look.bodyScale *= size * (18f * getResources().getDisplayMetrics().density) / Math.max(1f, base);
+        int keep = pendingWord >= 0 ? pendingWord : (words != null && pendingProgress < 0f ? wordNow() : -1);
         page = DocPage.of(text, colW, look, measurer);
         drawer.setDocument(page);
         TextMeasurer.Font body = new TextMeasurer.Font(page.style.base, false, false, false, page.style.bodyFace);
         linePx = Math.max(1f, measurer.lineHeight(body) * look.lineSpacing);
-        if (pendingProgress >= 0f && getHeight() > 0) {
+        words = PrompterWords.of(page.layout, page.style.base);
+        words.measure(measurer);
+        if (shape == Prompter.Shape.TICKER && keep >= 0) pendingWord = keep;   // a new look or size: the same word
+        if (pendingWord < 0 && pendingProgress >= 0f && getHeight() > 0) {
             motion.scroll = Math.max(0f, Math.min(1f, pendingProgress)) * maxScroll();
             pendingProgress = -1f;
         }
@@ -187,6 +314,7 @@ public final class PrompterView extends View {
         DocPage p = page;
         int h = getHeight();
         if (p == null || h <= 0) return;
+        resolvePendingWord();
         if (pendingProgress >= 0f) {
             motion.scroll = Math.max(0f, Math.min(1f, pendingProgress)) * maxScroll();
             pendingProgress = -1f;
@@ -194,16 +322,23 @@ public final class PrompterView extends View {
         long t = System.nanoTime();
         float dt = lastFrame == 0 ? 0f : Math.min(0.1f, (t - lastFrame) / 1e9f);
         lastFrame = t;
-        boolean moving = motion.tick(dt, linePx, maxScroll());
+        boolean moving = motion.tick(dt, stepPx(), maxScroll());
 
-        c.save();
-        if (mirror) c.scale(-1f, 1f, colLeft + colW / 2f, 0f);
-        c.translate(colLeft, 0f);
-        line.setColor(p.look.background);
-        c.drawRect(0f, 0f, colW, h, line);                                   // past the script's end: the page goes on
-        drawer.draw(c, motion.scroll, h);
-        c.restore();
-        readingLine(c, p.look, h);
+        if (shape == Prompter.Shape.TICKER && words != null) {
+            float d = getResources().getDisplayMetrics().density;
+            float readX = lensX >= 0f && lensX <= getWidth() ? lensX : getWidth() / 2f;
+            ticker.draw(c, words, measurer, p.look, motion.scroll, getWidth(), h, readX, mirror, d);
+        } else {
+            c.save();
+            if (mirror) c.scale(-1f, 1f, colLeft + colW / 2f, 0f);
+            c.translate(colLeft, 0f);
+            line.setColor(p.look.background);
+            c.drawRect(0f, 0f, colW, h, line);                               // past the script's end: the page goes on
+            drawer.draw(c, motion.scroll, h);
+            c.restore();
+            readingLine(c, p.look, h);
+        }
+        drawCount(c, h);
         drawFlash(c, h);
 
         if (moving) {
@@ -287,7 +422,8 @@ public final class PrompterView extends View {
     }
 
     private void jump(int dir) {
-        motion.jump(dir * getHeight() * 0.5f, maxScroll());
+        float span = shape == Prompter.Shape.TICKER ? getWidth() : getHeight();
+        motion.jump(dir * span * 0.5f, maxScroll());
         invalidate();
         settled();
     }
@@ -309,36 +445,42 @@ public final class PrompterView extends View {
     public boolean onTouchEvent(@NonNull MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                if (page == null || e.getX() < colLeft || e.getX() > colLeft + colW) return false;   // the picture's
+                boolean tick = shape == Prompter.Shape.TICKER;            // the ticker takes its whole line
+                if (page == null || (!tick && (e.getX() < colLeft || e.getX() > colLeft + colW))) return false;
                 requestFocus();
                 getParent().requestDisallowInterceptTouchEvent(true);
                 if (velocity == null) velocity = VelocityTracker.obtain();
                 velocity.clear();
                 velocity.addMovement(e);
                 lastY = e.getY();
+                lastX = e.getX();
                 scrubbing = true;
                 motion.hold(true);
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (!scrubbing || velocity == null) return false;
                 velocity.addMovement(e);
-                motion.dragBy(lastY - e.getY(), maxScroll());                 // the words follow the finger
+                float by = shape == Prompter.Shape.TICKER ? lastX - e.getX() : lastY - e.getY();
+                if (mirror && shape == Prompter.Shape.TICKER) by = -by;      // mirrored, the words run the other way
+                motion.dragBy(by, maxScroll());                               // the words follow the finger
                 lastY = e.getY();
+                lastX = e.getX();
                 invalidate();
                 return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 if (!scrubbing) return false;
                 scrubbing = false;
-                float vy = 0f;
+                float v = 0f;
                 if (velocity != null) {
                     velocity.addMovement(e);
                     velocity.computeCurrentVelocity(1000);
-                    vy = velocity.getYVelocity();
+                    v = shape == Prompter.Shape.TICKER ? velocity.getXVelocity() * (mirror ? -1f : 1f)
+                            : velocity.getYVelocity();
                     velocity.recycle();
                     velocity = null;
                 }
-                boolean flung = e.getActionMasked() == MotionEvent.ACTION_UP && motion.fling(-vy, linePx);
+                boolean flung = e.getActionMasked() == MotionEvent.ACTION_UP && motion.fling(-v, stepPx());
                 motion.hold(false);
                 if (flung) {
                     FLog.i(TAG, "fling lps=" + motion.lps);

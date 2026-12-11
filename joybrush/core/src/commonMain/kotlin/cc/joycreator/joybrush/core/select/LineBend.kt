@@ -34,9 +34,46 @@ object LineBend {
 
     fun isFlat(nudges: DoubleArray): Boolean = nudges.all { it == 0.0 }
 
-    // STUB (fail-first): bends nothing.
-    fun eval(nudges: DoubleArray, u: Double, v: Double): Pt = Pt(u, v)
-    fun apply(r: StrokeRecord, quad: List<Pt>, nudges: DoubleArray): StrokeRecord? = r
+    /** Where the box's unit point (u, v) lands, still in the unit square. [nudges] = 2 x [HANDLES], row-major dots. */
+    fun eval(nudges: DoubleArray, u: Double, v: Double): Pt {
+        require(nudges.size == HANDLES * 2) { "a bend net has $HANDLES dots" }
+        val wu = weights(u); val wv = weights(v)
+        var ox = 0.0; var oy = 0.0
+        for (r in 0 until SIDE) {
+            if (wv[r] == 0.0) continue
+            for (c in 0 until SIDE) {
+                val w = wu[c] * wv[r]
+                if (w == 0.0) continue
+                val k = (r * SIDE + c) * 2
+                ox += w * nudges[k]; oy += w * nudges[k + 1]
+            }
+        }
+        return Pt(u + ox, v + oy)
+    }
+
+    /**
+     * [r] bent by [nudges] inside the box [quad] (document px, top-left, top-right, bottom-right, bottom-left), or null
+     * when it cannot be (a captured source, a box with no inside, a sample that lands nowhere).
+     */
+    fun apply(r: StrokeRecord, quad: List<Pt>, nudges: DoubleArray): StrokeRecord? {
+        if (r.capturedPhysicalSource != null) return null
+        if (isFlat(nudges) || r.samples.isEmpty()) return r
+        val toBox = Homography.fromQuads(UNIT, quad) ?: return null
+        val fromBox = toBox.inverse() ?: return null
+        fun map(x: Double, y: Double): Pt? {
+            val u = fromBox.apply(Pt(x, y))
+            if (!u.x.isFinite() || !u.y.isFinite()) return null
+            val q = toBox.apply(eval(nudges, u.x, u.y))
+            return if (q.x.isFinite() && q.y.isFinite()) q else null
+        }
+        val out = ArrayList<PenSample>(r.samples.size)
+        for (s in r.samples) {
+            val x = s.x.toDouble(); val y = s.y.toDouble()
+            val q = map(x, y) ?: return null
+            out.add(s.copy(x = q.x.toFloat(), y = q.y.toFloat(), azimuth = turnLean(s.azimuth, x, y, q, ::map)))
+        }
+        return r.copy(samples = out)
+    }
 
     /** The lean through the warp's local turn at (x, y): one small step along the lean, mapped. */
     private fun turnLean(azimuth: Float, x: Double, y: Double, q: Pt, map: (Double, Double) -> Pt?): Float {

@@ -259,6 +259,8 @@ class SelectController(
         // "Dim the rest while selecting" (D17 / G7): lines and paint alike (SEL-d, 12-11; paint was never dimmed before).
         host.dimRest(if (s is SelectionState.Lines || s is SelectionState.Pixels) picks.fadeRest else 0f)
         box.visibility = if (tool.canTransform && !tool.nudging) View.VISIBLE else View.GONE
+        // G12: the ring's Bend slot bends lines; on paint it stays grey and says why when tapped.
+        box.setBendAvailable(tool.canBend, if (s is SelectionState.Pixels) "Bend works on lines; paint cannot bend yet" else null)
         box.refresh()
         val paper = app.paperArgb()
         row.setPaper(paper); bar.setPaper(paper); count.setPaper(paper)

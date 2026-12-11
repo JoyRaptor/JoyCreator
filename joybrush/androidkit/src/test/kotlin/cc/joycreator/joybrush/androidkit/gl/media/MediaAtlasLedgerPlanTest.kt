@@ -22,8 +22,8 @@ class MediaAtlasLedgerPlanTest {
     )
 
     @Test fun aSqueezedRunWithParityPasses() {
-        assertEquals(emptyList(), MediaAtlasLedgerPlan.failures(ok()))
-        assertEquals(emptyList(), MediaAtlasLedgerPlan.failures(ok().copy(wet = false, parked = 0)), "oil has no water to park")
+        assertEquals(emptyList<String>(), MediaAtlasLedgerPlan.failures(ok()))
+        assertEquals(emptyList<String>(), MediaAtlasLedgerPlan.failures(ok().copy(wet = false, parked = 0)), "oil has no water to park")
     }
 
     @Test fun nothingSqueezedIsNeverAPassAndSaysSo() {
@@ -48,10 +48,22 @@ class MediaAtlasLedgerPlanTest {
         // 6 x 4 slots, one kept back (MediaLayerEngine.slotCount): 23 tiles at once. The stroke's tiles with only the wet
         // reach around its centre line (a lower bound: the brush's own radius adds more) must be well past that.
         val slots = 6 * 4 - 1
-        val wet = MediaAtlasLedgerPlan.footprintTiles(MediaAtlasLedgerPlan.path(0), MediaAtlasPlacement.WET_REACH.toDouble())
+        val reach = MediaAtlasPlacement.WET_REACH.toDouble()
+        val wc = MediaAtlasLedgerPlan.path(0, wet = true)
+        val wet = MediaAtlasLedgerPlan.footprintTiles(wc, reach)
         assertTrue(wet > 2 * slots, "watercolour stroke covers $wet tiles, the squeezed atlas holds $slots")
-        val bare = MediaAtlasLedgerPlan.footprintTiles(MediaAtlasLedgerPlan.path(0), 0.0)
+        val bare = MediaAtlasLedgerPlan.footprintTiles(wc, 0.0)
         assertTrue(bare > slots, "even the bare centre line crosses $bare tiles")
+        // The single stroke is only just past the slots: why watercolour gets the long one.
+        assertTrue(MediaAtlasLedgerPlan.footprintTiles(MediaAtlasLedgerPlan.path(0), reach) < wet)
+    }
+
+    @Test fun oilKeepsQueue93sStroke() {
+        val oil = MediaAtlasLedgerPlan.path(1)
+        assertEquals(360, oil.size)
+        assertEquals(-700.0 + 90, oil.first().x)
+        assertEquals(-700.0 + 90 + 2100.0, oil.last().x, 1e-9)
+        assertEquals(720, MediaAtlasLedgerPlan.path(1, wet = true).size, "same spacing, twice as long")
     }
 
     @Test fun theProbeSendsItsWatercolourToTheAtlasAndPutsTheSheetBack() {

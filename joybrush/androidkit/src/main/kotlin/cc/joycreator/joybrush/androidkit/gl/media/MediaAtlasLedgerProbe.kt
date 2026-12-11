@@ -3,14 +3,11 @@ package cc.joycreator.joybrush.androidkit.gl.media
 import android.opengl.GLES30
 import cc.joycreator.joybrush.androidkit.gl.GlPaintEngine
 import cc.joycreator.joybrush.core.brush.BrushPreset
+import cc.joycreator.joybrush.core.brush.MEDIUM_WET
 import cc.joycreator.joybrush.core.doc.Paper
-import cc.joycreator.joybrush.core.media.MediaSample
 import cc.joycreator.joybrush.core.media.MediaStores
 import org.json.JSONObject
 import java.security.MessageDigest
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.sin
 
 /**
  * Atlas A2, the park ledger on the REAL host (debug bench only; tasks/joybrush/reviews/ATLAS_A2_PROBE_SCOUT_20261027.md).
@@ -32,16 +29,24 @@ internal object MediaAtlasLedgerProbe {
     private const val DRY_FRAMES = 600
 
     private class Run(val tiles: Map<String, String>, val frames: Int, val parked: Int, val misses: Int, val blocks: Int, val evictions: Int, val wet: Boolean,
-                      val slots: String, val refused: String?)
+                      val slots: String, val refused: String?) {
+        /** The run made an atlas (its slots were read at least once). */
+        val atlasMade: Boolean get() = slots != NO_ATLAS
+    }
 
     fun probe(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, tight: Pair<Int, Int>, parkUnits: Int): String {
         val report = JSONObject().put("probe", "mediaAtlasLedgerA2").put("renderer", GLES30.glGetString(GLES30.GL_RENDERER))
             .put("brushes", presets.joinToString(",") { it.id }).put("tight", "${tight.first}x${tight.second}").put("parkUnits", parkUnits)
         val atlasBefore = MediaAtlasGl.enabled
         val parkBefore = MediaAtlasPark.units
+        val sheetBefore = WetSheet.enabled
+        report.put("wetSheetWas", sheetBefore)
         try {
             MediaAtlasGl.enabled = true
             MediaAtlasPark.units = 0
+            // Watercolour goes to the wet sheet when it is on (the app's default; MediaCanvas.begin), where no tile is placed,
+            // parked or evicted: queue 93 (12-11) got the same pixels with no atlas at all. The ledger is the atlas's.
+            WetSheet.enabled = false
             val roomy = paint(paper, presets, memory, null)
             // The control: the same run again. On the fixed clock (MediaSimClock, L2) it must be the same bytes; when it is
             // not, something other than the clock still varies and the comparison below is inconclusive.
@@ -71,8 +76,15 @@ internal object MediaAtlasLedgerProbe {
             val glError = GLES30.glGetError()
             report.put("glError", glError)
             val painted = roomy.tiles.keys.count { it.startsWith("look ") }
-            val pass = roomy.refused == null && squeezed.refused == null && unexplained.isEmpty() && painted >= 12 &&
-                squeezed.evictions > 0 && (!squeezed.wet || squeezed.parked > 0) && roomy.frames == squeezed.frames && glError == GLES30.GL_NO_ERROR
+            // Not a pass unless the squeezed atlas really squeezed (parked or evicted): the same pixels with nothing moved
+            // prove nothing. Every reason is said (MediaAtlasLedgerPlan.failures, host-tested).
+            val failures = MediaAtlasLedgerPlan.failures(MediaAtlasLedgerPlan.Outcome(
+                roomyRefused = roomy.refused, squeezedRefused = squeezed.refused, unexplained = unexplained.size, paintedLookTiles = painted,
+                squeezedAtlas = squeezed.atlasMade, evictions = squeezed.evictions, parked = squeezed.parked, wet = squeezed.wet,
+                roomyFrames = roomy.frames, squeezedFrames = squeezed.frames, glOk = glError == GLES30.GL_NO_ERROR))
+            val pass = failures.isEmpty()
+            report.put("squeezedNothing", squeezed.evictions + squeezed.parked == 0)
+                .put("failReasons", if (pass) JSONObject.NULL else failures.joinToString("; "))
             report.put("pass", pass)
                 // L2: parity proved, not excused: a pass with a quiet control, so no differing tile was let off as noise.
                 .put("parityProved", pass && noisy.isEmpty())
@@ -81,6 +93,7 @@ internal object MediaAtlasLedgerProbe {
         } finally {
             MediaAtlasGl.enabled = atlasBefore
             MediaAtlasPark.units = parkBefore
+            WetSheet.enabled = sheetBefore
         }
         return report.toString()
     }
@@ -101,7 +114,7 @@ internal object MediaAtlasLedgerProbe {
     private fun paintAt(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?, clock: SimTime): Run {
         val engine = GlPaintEngine()
         val canvas = MediaCanvas(engine, memory)
-        var parked = 0; var misses = 0; var blocks = 0; var evictions = 0; var wet = false; var slots = "?"
+        var parked = 0; var misses = 0; var blocks = 0; var evictions = 0; var wet = false; var slots = NO_ATLAS
         try {
             engine.init()
             engine.setDocumentPaper(paper)
@@ -112,7 +125,7 @@ internal object MediaAtlasLedgerProbe {
                 fun counters() { wet = wet || canvas.running; canvas.atlas?.let { a -> parked = maxOf(parked, a.parkedTotal); misses = maxOf(misses, a.admissionMisses)
                     blocks = maxOf(blocks, a.blocksRun); evictions = maxOf(evictions, a.evictions); slots = "${a.media.slotCount} slots, ${a.media.slotColumns} wide" } }
                 for ((i, preset) in presets.withIndex()) {
-                    val pts = path(i)
+                    val pts = MediaAtlasLedgerPlan.path(i, wet = preset.media?.medium == MEDIUM_WET)
                     val colour = COLOURS[i % COLOURS.size]
                     canvas.begin(LAYER, preset, colour, null, pts[0].x, pts[0].y, clock.ms)?.let { why ->
                         return Run(emptyMap(), frames, parked, misses, blocks, evictions, wet, slots, why)
@@ -140,19 +153,6 @@ internal object MediaAtlasLedgerProbe {
         }
     }
 
-    /**
-     * Stroke [i]: a long wavy line across many tiles, negative coordinates included, so a small atlas must evict while it
-     * paints and its water has neighbours on every side. Pressure and time vary along it.
-     */
-    private fun path(i: Int): List<MediaSample> {
-        val n = 360
-        val x0 = -700.0 + 90 * i; val y0 = -500.0 + 140 * i
-        return List(n) { k ->
-            val t = k / (n - 1.0)
-            MediaSample(x0 + 2100 * t, y0 + 900 * t + 220 * sin(2 * PI * t * 1.5 + i), 0.35 + 0.5 * abs(sin(3 * PI * t)), 0.6, 0.4 + t, k * 8.0)
-        }
-    }
-
     /** "store key" -> SHA-256 of what a save reads: every payload store tile, and every look tile. */
     private fun hashes(engine: GlPaintEngine): Map<String, String> {
         val out = sortedMapOf<String, String>()
@@ -166,6 +166,9 @@ internal object MediaAtlasLedgerProbe {
     private fun sha(b: ByteArray) = if (b.all { it.toInt() == 0 }) ZERO else hex(b)
 
     private const val ZERO = "zero"
+
+    /** A run's slots when no atlas was ever made (queue 93's watercolour, taken by the wet sheet). */
+    private const val NO_ATLAS = "?"
 
     private fun hex(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 

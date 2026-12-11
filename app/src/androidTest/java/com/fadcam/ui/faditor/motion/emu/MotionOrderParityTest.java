@@ -442,7 +442,8 @@ public final class MotionOrderParityTest {
      * repeat (3.4 s). The true-order export differs from the old one, and the paused preview
      * draws the true-order export. Phone only, as the STU-5o case (the emulators cannot bake).
      * Failed first on the rule that kept ping-pong on the old order (true and old export the
-     * same).
+     * same, Note 9 queue entries 120-150). Passed on the Note 9 12-11 (entry 170): true vs old
+     * export 9.0%, preview vs true export 0.0%.
      */
     @Test public void aPingPongLoopDrawsTrueOrderInItsRepeat() throws Exception {
         org.junit.Assume.assumeFalse("reverse bakes need an arm64 device",

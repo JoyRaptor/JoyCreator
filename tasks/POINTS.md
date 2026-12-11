@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 567 points**
+**Total open: 566 points**
 
 | Wing | Points |
 |---|---|
@@ -27,14 +27,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 45 |
-| Joybot | 50 |
+| Joybot | 49 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 54 |
 | Library/files/safety | 26 |
 | App-wide UI | 34 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **567** |
+| **Total** | **566** |
 
 **Owner (needs the owner): 82 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 485.
@@ -179,7 +179,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-x | Avatar emulator, other 9 classes failing in the every-class run (12-11, a264ae854): Cards (path tabs, Left arm), FirstRunDoor, FitMenu (Arrange Size slider), TakeVoice (clock), BlinkShots (Eyes card), BodyMap, PoseKeysLooks, X6Popup, KeyVideo (SIGILL crash again). 12-11 (build-speed): FitMenu, BlinkShots, BodyMap were stale tests, fixed and landed 4832c5d69 (each proven by its own single-class run); FirstRunDoor and PoseKeysLooks were state left by the class before (tween-live's clean start per class); KeyVideo's x86 SIGILL is deterministic, skipped on x86 (e240cb790), device run queued. Still red: Cards (omnibus of stale checks: path tabs moved to MapHeader, stage framing), TakeVoice (the sound resyncs from the take clock on the slow emulator; assert against the take clock), X6Popup (a pass now ends when Studio stops, 118e62c9c; tap Record only if a pass is still on), LaneH (chip scale in 180 ms, likely emulator timing) | 4 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | build-speed |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (50)
+## Joybot (49)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -212,7 +212,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT7-a | Owner's OK on Joybot's lobby colours | 1 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | owner |
 | BOT7-b | "Sprite (edit one)" landing, model-picked trick, connected-AI checks | 2 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | worker |
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
-| FX1-b | Carry show on tablet, landscape, unfolded Fold | 2 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
+| FX1-b | Carry show on tablet, landscape, unfolded Fold. **Emulator half done 12-11** (tablet33 both ways round, phone33 sideways; carry_show_wide): the question had two Joybots (the kit's PICK seats one on the card's last row beside the show's; with the show it is the kit's list without him) and the show's own Joybot was dimmed and frosted behind the kit's window (cleared after show); the card is measured inside the kit's full-screen window and lifted when he has no room. Left: the Fold unfolded on the device | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
 | CJ-8 | Phone check: Joybot re-reads when the project changed under it (cloud run 47243940307) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | DOC-1n | Help topics, hover labels, STATE rows. **12-11: help topics in 13 languages** (library_document, capture_prompter, studio_document, joybrush_document_board; run-language 4115/0), hover labels clear (UI gate), STATE rows name them. Left: one answer seen in Joybot's chat on a phone | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
@@ -708,3 +708,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 ANI-a closed: the puppet tape's stretch keeps a take one bar (it fills the gaps it opens from the motion), and Note 9 queue 1018 passed the live take, tape slide, tape stretch, bone tap and moved-pin replay (scripted finger; owner feel-check stays on the card): -1
 - 2026-12-11 W1-P007 VisLab half proven on the Note 9 (1019, LookKnobAvatarBenchActivity -e mode follow); the row keeps its 1 point for the Studio half's phone check: 0
 - 2026-12-11 UI-TOPBAR side drawers proven on the tablet33 emulator both ways round and phone33 sideways (topbar_drawer, runs 48790246338 and 48791579812; a planted overlap is caught): -1
+- 2026-12-11 FX1-b carry show on wide screens (front door + files): tablet33 both ways round and phone33 sideways pass carry_show_wide (question rows clear, one bright Joybot by it; old builds fail); fixes: kit's own Joybot off the question with the show, kit dim/blur cleared after show, kit card measured and lifted; FX1-b 2 -> 1 (Fold unfolded left): -1

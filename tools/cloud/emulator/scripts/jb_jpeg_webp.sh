@@ -44,7 +44,9 @@ save_as "Export as WebP" webp
 key 4; settle 2
 
 adb shell 'find /sdcard/ -name "*.jpg" -o -name "*.webp" 2>/dev/null' > /tmp/now.txt
-new=$(comm -13 <(sort /tmp/had.txt) <(sort /tmp/now.txt) | tr -d '\r')
+# the person's exports only: the app's own files (JoyBrush's thumbnails under Android/data) are not exports
+# (run 48717735410 checked current.joybrush.hero.jpg instead of Board 1.jpg)
+new=$(comm -13 <(sort /tmp/had.txt) <(sort /tmp/now.txt) | tr -d '\r' | grep -v '/Android/')
 echo "new files:"; echo "$new"
 for kind in jpg webp; do
     f=$(echo "$new" | grep -i "\.$kind$" | head -1)

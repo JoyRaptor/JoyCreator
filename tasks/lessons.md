@@ -1403,3 +1403,8 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
 
 ## 12-10: a shared-tool change gets a device test of every subcommand it touches before landing
 My phone.ps1 quoting change (52bce8cf1) was proven on `shell` only; `start` passes its am options as one array, so it became one quoted word ("Unknown option: --es") and every queued check that launched with extras failed until aa92215a0. Before landing a change to tools/phone.ps1 (or any shared queue tool), run a device test entry for EVERY subcommand the edited function sits under (start, shell, shell-write, tap, shot ...), including the multi-argument and spaced-argument cases, and read each result.
+
+## 12-10: a change to the shared emulator or CI scripts passes a branch run BEFORE it lands on joy-creator
+My heap change to tools/cloud/emulator/run.sh went straight to joy-creator unrun: the framework restart never came back, every emulator.yml script failed at install (INSTALL FAILED) for two landings, and TextLab lost runs 48703047203 and 48703625694. A one-line fix to the first attempt was also unrun, and failed the same way.
+- Rule: any change to .github/workflows/*, tools/cloud/** or the scripts they call (run.sh, lib.sh, run-tests.sh, cloud-build.ps1) is first pushed to a branch and run there (workflow_dispatch with the workflow ref on that branch, e.g. the emulator smoke script), and lands on joy-creator only after that run is green.
+- Memory-heavy emulator checks use the avatar-emulator profile (pixel_4, own AVD, 576 MB app heap); emulator.yml's AVD gives an app 16 MB and no setting we tried raises it.

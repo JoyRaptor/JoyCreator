@@ -168,6 +168,10 @@ public class ExportDebugActivity extends Activity {
                 preview.putExtra("studio_debug_motion_readback_us",
                         in.getLongExtra("motion_preview_readback_us", -1L));
             }
+            if (in.hasExtra("fx_size_pair_delay_ms")) {   // STU-6a r3 size-pair check
+                preview.putExtra("studio_debug_fx_size_pair_delay_ms",
+                        in.getLongExtra("fx_size_pair_delay_ms", -1L));
+            }
             if (in.getBooleanExtra("motion_preview_timing", false)) {
                 preview.putExtra("studio_debug_motion_preview_timing", true);
             }

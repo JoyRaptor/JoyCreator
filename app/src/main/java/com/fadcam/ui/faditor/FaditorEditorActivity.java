@@ -33895,6 +33895,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 long captureTimeUs = getIntent().getLongExtra("studio_debug_motion_readback_us", -1L);
                 if (captureTimeUs >= 0L) v.requestMotionReadback(
                         new com.fadcam.ui.faditor.compositor.MotionPreviewReadback(this, captureTimeUs));
+                long pairDelayMs = getIntent().getLongExtra("studio_debug_fx_size_pair_delay_ms", -1L);
+                if (pairDelayMs >= 0L) {   // STU-6a r3 size-pair check (tools/cloud/emulator/scripts/stu6a3_fx_scale.sh)
+                    final com.fadcam.ui.faditor.compositor.FxPreviewTextureView pairView = v;
+                    v.postDelayed(() -> pairView.requestSizePair(this), pairDelayMs);
+                }
                 if (getIntent().getBooleanExtra("studio_debug_footage_trail_off", false)) {
                     v.disableFootageTrailForTest();   // MotionFootageTrailTest's planted fault
                 }

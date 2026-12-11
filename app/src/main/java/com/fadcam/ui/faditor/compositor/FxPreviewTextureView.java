@@ -2259,6 +2259,24 @@ public class FxPreviewTextureView extends TextureView
         if (com.fadcam.BuildConfig.DEBUG) motionReadback = capture;
     }
 
+    /**
+     * Debug builds only (STU-6a r3): read the held frame's finished chain twice, at the source's
+     * size ({@code fx_pair_source_0.png}) and at the size a PLAYING frame works at
+     * ({@code fx_pair_shown_0.png}), into the app's cache. The emulator check scales the first
+     * down to the second and reports how far apart they are per effect.
+     */
+    public void requestSizePair(@NonNull android.content.Context context) {
+        if (!com.fadcam.BuildConfig.DEBUG) return;
+        sizePairSource = new MotionPreviewReadback(context, 0L, "fx_pair_source_");
+        sizePairShown = new MotionPreviewReadback(context, 0L, "fx_pair_shown_");
+        sizePairPass = 1;
+        drawSoon();
+    }
+
+    /** 0 = no size-pair check; 1 = drawing the source-size frame; 2 = the playing-size one. */
+    private volatile int sizePairPass;
+    @Nullable private MotionPreviewReadback sizePairSource, sizePairShown;
+
     /** Debug builds only: the playing preview ignores footage trails (MotionFootageTrailTest's fault). */
     public void disableFootageTrailForTest() {
         if (com.fadcam.BuildConfig.DEBUG) footageTrailOff = true;
@@ -2286,8 +2304,18 @@ public class FxPreviewTextureView extends TextureView
             // STU-7j gate, a paused one at the source's; see PreviewWorkSize.
             boolean shutterPlaying = motionPlaying && motionClockActive && motionFrame != null
                     && drawsShutter(plan);
+            // Footage motion blur keeps its trail rings at the source's size, so its playing
+            // trail and the resting trail it leaves on pause stay one picture.
             int[] work = PreviewWorkSize.choose(vw, vh, surfaceW, surfaceH, previewPlaying,
-                    shutterPlaying, degraded || motionReadback != null || remembersFrames(plan));
+                    shutterPlaying, degraded || motionReadback != null || remembersFrames(plan)
+                            || fastFootage != null);
+            int pairPass = sizePairPass;
+            if (com.fadcam.BuildConfig.DEBUG && pairPass != 0) {
+                // The size-pair check: the same held frame at the source's size, then at the
+                // size a playing frame works at.
+                work = pairPass == 1 ? new int[]{vw, vh}
+                        : PreviewWorkSize.choose(vw, vh, surfaceW, surfaceH, true, false, false);
+            }
             texelScale = work[0] / (float) vw;
             vw = work[0];
             vh = work[1];
@@ -2454,6 +2482,14 @@ public class FxPreviewTextureView extends TextureView
                 FLog.i(TAG, "MOTION_READBACK editorUs=" + motionFrame.editorTimeUs()
                         + " footage=" + footageRouteForReadback);
                 capture.capture(targets[cur][1], vw, vh, motionFrame.editorTimeUs());
+            }
+            if (com.fadcam.BuildConfig.DEBUG && pairPass != 0 && !degraded) {
+                MotionPreviewReadback pair = pairPass == 1 ? sizePairSource : sizePairShown;
+                if (pair != null) pair.capture(targets[cur][1], vw, vh, 0L);
+                FLog.i(TAG, "FX_SIZE_PAIR pass=" + pairPass + " size=" + vw + "x" + vh
+                        + " texelScale=" + texelScale);
+                sizePairPass = pairPass == 1 ? 2 : 0;
+                if (pairPass == 1) drawSoon();
             }
 
             // 4 — present the finished frame, fit-centred, at view resolution.

@@ -43,6 +43,13 @@ has "Sound City" && ok=1             # or the tab's own looks are already in sig
 settle 3
 result "the visualiser's Style tab" $ok
 shot style_tab; list style_tab 90
+# the drawer opens folded to its header with a "MORE" pull-tab (run 48803612492): unfold it so the looks show
+dump unfold
+if ! has "Sound City"; then
+    tap_text "MORE" >/dev/null 2>&1 || tap 540 102
+    settle 3; dump unfold
+    has "Sound City" || { swipe 540 110 540 1100 500; settle 3; }
+fi
 
 # a VisLab look (a built-in one by name); scroll the drawer if it is not in sight
 ok=0
@@ -52,7 +59,7 @@ for i in 1 2 3 4; do
         if has "$n"; then tap_text "$n" >/dev/null 2>&1; ok=1; echo "picked look $n"; break; fi
     done
     [ "$ok" = 1 ] && break
-    swipe 540 1900 540 1300 400; settle 2
+    swipe 540 900 540 400 400; settle 2   # inside the drawer, not the timeline
 done
 settle 4
 result "picked a VisLab look" $ok

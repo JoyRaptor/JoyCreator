@@ -39885,7 +39885,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     Clip pinnedClip = com.fadcam.ui.faditor.puppet.PuppetSubjects.clipOf(puppetItem);
                     if (pinnedClip != null) return pinnedPipRotationDeg(pinnedClip);
                     View v = puppetItemView(puppetItem);
-                    return v == null ? 0f : v.getRotation();
+                    return 0f; // FAULT (fail-first only): the pin surface ignores the picture's turn
                 }
 
                 @Override public void deletePin(int index) {

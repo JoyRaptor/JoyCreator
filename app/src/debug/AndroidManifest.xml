@@ -22,6 +22,12 @@
         <receiver
             android:name="com.fadcam.doc.DocDrawProbe"
             android:exported="true" />
+        <!-- AUD-1c: a video item marked with a clean-up copy plays the video's picture and the copy's sound
+             (tools/cloud/emulator/scripts/aud1c_clean_video.sh); adb shell am broadcast -n
+             com.fadcam.beta/com.fadcam.ui.faditor.audio.CleanSoundProbe -e video <mp4> -e copy <m4a> -->
+        <receiver
+            android:name="com.fadcam.ui.faditor.audio.CleanSoundProbe"
+            android:exported="true" />
         <!-- DOC-1j/k: a Studio document object's preview view against its export drawing at three moments
              (tools/cloud/emulator/scripts/doc_studio.sh); adb shell am broadcast -n
              com.fadcam.beta/com.fadcam.ui.faditor.doc.DocStudioProbe -e rel <path in the Joy Creator folder> -->

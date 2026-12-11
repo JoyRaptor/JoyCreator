@@ -43,6 +43,7 @@ final class PipSoundTier {
         @Nullable ExoPlayer player;
         @Nullable AudioCardRenderersFactory audio;
         @Nullable Clip clip;
+        @Nullable String cleanSound;   // AUD-1c: the clean copy it was bound with
         float volume = -1f;
     }
 
@@ -70,7 +71,11 @@ final class PipSoundTier {
         for (Voice v : vs) {
             if (v == null || v.clip == null) continue;
             int at = wanted.indexOf(v.clip);
-            if (at >= 0 && !taken[at]) { taken[at] = true; continue; }
+            // AUD-1c: a clean copy switched on or off since binding needs the other file
+            if (at >= 0 && !taken[at] && java.util.Objects.equals(v.cleanSound, v.clip.getCleanSoundFile())) {
+                taken[at] = true;
+                continue;
+            }
             v.clip = null;
             if (v.player != null && v.player.isPlaying()) v.player.pause();
         }
@@ -137,7 +142,10 @@ final class PipSoundTier {
         v.clip = clip;
         v.volume = -1f;
         if (v.audio != null) v.audio.bind(clip);
-        v.player.setMediaItem(MediaItem.fromUri(host.uriFor(clip)));
+        // AUD-1c: sound only, so a clean copy (on the source's clock) simply replaces the file
+        v.cleanSound = clip.getCleanSoundFile();
+        v.player.setMediaItem(MediaItem.fromUri(v.cleanSound != null && new java.io.File(v.cleanSound).isFile()
+                ? Uri.fromFile(new java.io.File(v.cleanSound)) : host.uriFor(clip)));
         v.player.prepare();
         return true;
     }

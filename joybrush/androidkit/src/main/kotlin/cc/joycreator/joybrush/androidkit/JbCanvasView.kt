@@ -4186,6 +4186,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         get() = gestures.fingerScroll
         set(value) { gestures.fingerScroll = value }
 
+    /** DOC-1i: a one-finger tap once a pen has been seen (screen px); the host decides what it does (hidden-UI taps). */
+    var onFingerTap: ((Float, Float) -> Unit)?
+        get() = gestures.onFingerTap
+        set(value) { gestures.onFingerTap = value }
+
     /** DOC-1h: a saved change to the boards that is not an undo step (a document board's scroll or collapse), as frame choice. */
     fun viewBoards(change: (JbDocument) -> JbDocument) {
         onBeforeHistoryChange?.invoke()

@@ -56,6 +56,14 @@ class CanvasGestures(
         fun end()
     }
     var fingerScroll: FingerScroll? = null
+
+    /**
+     * DOC-1i: a quick one-finger tap (screen px), only while fingers navigate: before a pen has been seen a finger draws
+     * and its tap is a dot, so board taps wait for the first pen (owner G1).
+     */
+    var onFingerTap: ((Float, Float) -> Unit)? = null
+    private var tapX = 0f
+    private var tapY = 0f
     private var startX = 0f
     private var startY = 0f
     private var scrolled = false
@@ -138,6 +146,8 @@ class CanvasGestures(
         prevCy = ev.getY(0)
         startX = prevCx
         startY = prevCy
+        tapX = prevCx
+        tapY = prevCy
         scrolled = false
         prevDist = 0f
         prevAngle = 0f
@@ -264,7 +274,8 @@ class CanvasGestures(
     }
 
     private fun tap(fingers: Int) {
-        if (fingers == 2) onUndo()
+        if (fingers == 1 && fingersNavigate) onFingerTap?.invoke(tapX, tapY)
+        else if (fingers == 2) onUndo()
         else if (fingers == 3) onRedo()
         else if (fingers == 4) onToggleUi()
     }

@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 505 points**
+**Total open: 503 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 31 |
+| Studio | 29 |
 | JoyBrush | 141 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,20 +34,20 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 118 |
-| **Total** | **505** |
+| **Total** | **503** |
 
 **Owner (needs the owner): 84 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 421.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 419.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (31)
+## Studio (29)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
-| STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows). **12-11:** STU-1o Note 9 1027 PASS (00:03 -> 00:04 on Remove, back on Undo); STU-1n Note 9 1032 PASS (export process ended mid-encode: 'The export stopped before it finished' + Retry). Left: the Library pill look (portable queue) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows). **12-11:** STU-1o Note 9 1027 PASS (00:03 -> 00:04 on Remove, back on Undo); STU-1n Note 9 1032 PASS (export process ended mid-encode: 'The export stopped before it finished' + Retry). **Tablet queue 1036 (7cb151881): the Library pill reads 'Export did not finish. Tap to try again' after the export process ended** (03_lobby_pill.png). Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 checks: **12-11 emulator 48790651369 8/8** (a text linked to Pin 3 of a bent sprite through "Follow what?", saved as `#pin2`, one Undo removes it; visualiser drawer sliders two to a row). Found on the way and fixed: "Follow what?" opened as an empty card since the 12-04 dialog kit (JoyDialog dropped a view set after create()). Paused-effect redraw was proven 12-08; the drag-rotation fold was replaced by SPEC A (12-10). **Note 9 queue 1021 (a5a0b68d2) PASS:** the picker opens titled "Follow what?" with the 1-9 pin map and list, Pin 3 saves `#pin2`, one Undo removes it, no crash. Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing)  **Note 9 queue 1031 (7cb151881) PASS:** slide off on Undo (picture change 59.8), identical on Redo (0.0), playhead kept; Undo while playing stops the transport and Play goes on (the freeze 1028 found, fixed e1ebc79c2). Done | 0 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
 | STU-3a | Phone re-check of marks after the 12-04 changes: loop, region export, rename, reopen, undo | 2 | [STU-3](jobs/STU-3_timeline_marks.md) | worker |
@@ -57,7 +57,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5a | Phone checks left: preview timing, snapping feel (owner), the moved text block redrawing after a drag trim. 12-11 landed ce9f93791: two preview-timing bugs found by the new check and fixed (after a blend the incoming clip's length was written onto the outgoing clip; in a blend's overlap the playhead read the wrong clip, ran slow then jumped 830 ms), durationcorrection 24/0 (9 failed before), cloud 360/0; emulator: trim text follows its clip (98 px = 98 px), timing 8/10. Portable phone run queued (48) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5p | Preview: at the end of a blend into a 0.5x clip the playhead steps back ~160 ms and the clip starts from its head instead of the seeked 300 ms (emulator 48848027351; was there before ce9f93791); phone run 48 will say if real | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | QSHIM-a | Deploy the fixed queue adb shim (53f2bac2a: taps inside the app's own popups were refused, blocking marks and STU-4b/4d phone runs). Built and tested; swapping C:\Temp\phone-queue\shim-*\adb.exe needs the owner's OK (run tools/phone-queue/adbshim/build.ps1) | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
-| STU-5c | Time-authority edge cases (D9, D11 and E5 built 12-10; Note 9 listen left) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5c | Time-authority edge cases (D9, D11 and E5 built 12-10; **queue 1038 (7cb151881): D11 editor total 01:03 and export 63.06 s agree for a clip saved 5 s past its film; E5 echo vs dry differs 2.47 in the clip and 1.97 under a cross dissolve (0.000 on the clip without a card)**. Done) | 0 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5e | Export speed ("one tap, fast"). Measured 12-10 (queue 30 traces): layers are cheap (pictures uploaded once; 3 -> 6 layers +1.4 s per film minute), the encoder sets the pace (GL thread blocked on its input 52-54%, decoder idle 1%), so a one-pass GPU stage would save about 1.4 s and was not built. Landed 9aa824612: exports into the Joy Creator folder are written in place and moved in, no copy after. Note 9 re-time (queue 34 r3, 12-15): finish step 2.3-2.5 s vs 2.9-3.7 s old; 0 layers 12.0 s (5.0x) vs 14.7 s; 3 and 6 layers unchanged at ~30 s (2.0x, encoder-bound). **12-11: encoder hint landed** (operating rate 240, realtime priority; was MAX/priority 1 from media3): Note 9 A/B 1013 22.0 s vs 29-33 s, confirm 1016 new 28.6 / 21.8 s vs old 29.7 / 29.6 s, same size, SSIM 0.996. **Fold queue 1030:** the Fold's encoder echoes no rate/priority; default runs 12.3-18.2 s, the 240/realtime arm 14.4 s: no harm on a second phone. Left: decoder operating rate untried | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -755,3 +755,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 FLD-d Story Board phone run (tablet, 352b-p): Detect moments pinned to the board and opened through Detect's door, cleanup clean: -1
 - 2026-12-11 DR2-c phone proof (Note 9, dr2c-vislab-look-card-fix on 2783de724): the VisLab look card opens VisLab on that look: -1
 - 2026-12-11 FR1-lens2 seen on a phone with hidden lenses (Z Fold 4, queue 364d): Telephoto = physical sub-camera 6 under camera 0, 'FR1-lens2: open 0 routed to physical 6', session configured, 14.6 s TEST take; Ultra-wide (camera 2) 15.5 s, Wide 15.2 s. 364-364c had failed only because plain input tap never reached the Fold (fixed in phone.ps1 9c24cbb22). Lens taps now log their path (LensRow / CaptureFragment / Lenses): -1.
+- 2026-12-11 STU-1p 1 -> 0 (tablet 1036: the Library pill after a dead export) and STU-5c 1 -> 0 (queue 1038: D11 editor/export agree, E5 echo kept under the blend). Studio STU worker.

@@ -16,13 +16,14 @@ import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.StudioDialog;
 
 import java.util.function.Supplier;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /** Displays a temporary export frame and releases it on dismiss. */
 public final class MotionFrameInspector {
     private MotionFrameInspector() {}
 
     public static AlertDialog show(AppCompatActivity activity, Supplier<Bitmap> render) {
-        var builder = StudioDialog.builder(activity);
+        var builder = StudioDialog.builder(activity).kind(DialogKind.PICKER_GRID);
         var context = builder.getContext();
         FrameLayout content = new FrameLayout(context);
         content.setMinimumHeight(Math.min(SheetKit.dp(context, 440),

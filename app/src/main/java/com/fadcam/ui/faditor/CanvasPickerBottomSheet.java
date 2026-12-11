@@ -23,6 +23,7 @@ import androidx.core.content.res.ResourcesCompat;
 import com.fadcam.R;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Material bottom sheet for choosing canvas (output aspect ratio).
@@ -266,7 +267,7 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
         hField.setLayoutParams(hLp);
         rowLayout.addView(hField);
 
-        StudioDialog.builder(requireContext())
+        StudioDialog.builder(requireContext()).kind(DialogKind.NUMBER)
                 .setTitle(R.string.faditor_canvas_custom_res_title)
                 .setView(rowLayout)
                 .setPositiveButton(android.R.string.ok, (d, which) -> {

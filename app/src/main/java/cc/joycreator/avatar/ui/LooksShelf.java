@@ -21,6 +21,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The saved looks shelf (AVA-j, the owner's decision of 12-10, "looks A"): "Save this look" first, then a card per look (the Menu's own
@@ -201,7 +202,7 @@ public final class LooksShelf extends LinearLayout {
     private void actions(String id, String name) {
         Context c = getContext();
         String[] acts = {c.getString(R.string.avatar_kl_look_rename), c.getString(R.string.avatar_kl_look_remove)};
-        com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(name).setItems(acts, (dl, which) -> {
+        com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.MENU).setTitle(name).setItems(acts, (dl, which) -> {
             if (which == 1) {
                 host.removeLook(id);
                 return;
@@ -209,7 +210,7 @@ public final class LooksShelf extends LinearLayout {
             final android.widget.EditText box = new android.widget.EditText(c);
             box.setText(name);
             box.setSelectAllOnFocus(true);
-            com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(R.string.avatar_kl_look_rename).setView(box)
+            com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.NAME).setTitle(R.string.avatar_kl_look_rename).setView(box)
                     .setPositiveButton(android.R.string.ok, (d2, w) -> host.renameLook(id, box.getText().toString()))
                     .setNegativeButton(android.R.string.cancel, null).show();
         }).show();

@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Watch-optimised recordings list.
@@ -333,7 +334,7 @@ public class WatchRecordsFragment extends Fragment {
     }
 
     private void confirmDeleteVideo(@NonNull RecordingEntry entry) {
-        com.fadcam.ui.faditor.StudioDialog.danger(requireContext())
+        com.fadcam.ui.faditor.StudioDialog.danger(requireContext()).kind(DialogKind.DELETE)
                 .setTitle(R.string.watch_delete_confirm_title)
                 .setMessage(getString(R.string.watch_delete_confirm_msg, entry.displayName))
                 .setPositiveButton(R.string.watch_delete_confirm_action, (d, w) -> deleteVideo(entry))

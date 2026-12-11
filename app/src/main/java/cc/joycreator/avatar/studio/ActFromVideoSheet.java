@@ -21,6 +21,7 @@ import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * "Act from a video", in a character layer's drawer (slice 2b, items 1 to 3 and 5): the project's videos and sounds,
@@ -157,7 +158,7 @@ public final class ActFromVideoSheet {
 
         ScrollView scroll = new ScrollView(c);
         scroll.addView(root);
-        AlertDialog d = StudioDialog.builder(c)
+        AlertDialog d = StudioDialog.builder(c).kind(DialogKind.FORK)
                 .setTitle(R.string.ava_act_title)
                 .setView(scroll)
                 .setPositiveButton(R.string.ava_act_read, null)

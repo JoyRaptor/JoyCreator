@@ -14,6 +14,7 @@ import com.fadcam.ui.faditor.StudioDialog;
 import java.text.DateFormat;
 import java.util.Date;
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * P084: Library › an item › "Earlier versions". The folder keeps the copy a save replaced (at most one every ten
@@ -50,7 +51,7 @@ final class EarlierVersionsSheet {
                 DateFormat when = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
                 CharSequence[] labels = new CharSequence[found.size()];
                 for (int i = 0; i < found.size(); i++) labels[i] = when.format(new Date(found.get(i).at));
-                StudioDialog.builder(c)
+                StudioDialog.builder(c).kind(DialogKind.PICK)
                         .setTitle(c.getString(com.fadcam.R.string.versions_title, it.name))
                         .setItems(labels, (d, which) -> confirm(c, it, found.get(which), labels[which], done))
                         .setNegativeButton(com.fadcam.R.string.versions_close, null)
@@ -62,7 +63,7 @@ final class EarlierVersionsSheet {
     private static void confirm(@NonNull Context c, @NonNull LibraryItem it, @NonNull Versions.Version v,
                                 @NonNull CharSequence label, @NonNull KeptCopiesSheet.Done done) {
         final Context app = c.getApplicationContext();
-        StudioDialog.builder(c)
+        StudioDialog.builder(c).kind(DialogKind.YES_NO)
                 .setTitle(c.getString(com.fadcam.R.string.versions_confirm_title, label))
                 .setMessage(c.getString(com.fadcam.R.string.versions_confirm_body, it.name))
                 .setPositiveButton(com.fadcam.R.string.versions_confirm_go, (d, w) -> JoyFolderHome.io().execute(() -> {

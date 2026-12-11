@@ -30,6 +30,7 @@ import com.fadcam.ui.faditor.ai.joybot.IdeaEngine;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.WeakHashMap;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The plug on Joybot's orb while a computer is connected through the bridge (BOT6-e, owner's pick A5,
@@ -157,7 +158,7 @@ public final class BridgePlugBadge {
             Activity a = activity(c);
             if (a == null || a.isFinishing()) return;
             String name = who == null ? "Your computer" : who;
-            StudioDialog.builder(a)
+            StudioDialog.builder(a).kind(DialogKind.FORK)
                     .setTitle(a.getString(R.string.bridge_badge_title, name))
                     .setMessage(a.getString(R.string.bridge_badge_message, name))
                     .setPositiveButton(R.string.bridge_badge_stop, (d, w) -> BridgeService.stop(a))

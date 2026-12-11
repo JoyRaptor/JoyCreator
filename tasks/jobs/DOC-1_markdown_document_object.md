@@ -326,3 +326,27 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
   **Change document**, **Aspect** (3:4, 9:16, 1:1, A4). Collapsed it is a small document icon at its corner; a tap opens it.
 - **Proof:** commonTest (round trip, a v14 file unchanged, kind refused by name in an older reader, chaining math, ops), cloud
   jb suites; emulator or phone: finger scrolls the page, pen stroke lands on the layer above, export PNG holds page + paint.
+
+## 12-11 DOC-1h, DOC-1r, DOC-1i built and LANDED (jb-tools lane, joy-creator 2fb129b22)
+- **Document board:** Tools > Boards > **Document board** (also the Boards menu): drag the shape out, then pick a .md/.txt from
+  the Joy folder (New document makes "Notes.md"). The page is laid out by the shared engine (studiokit DocPage/DocDrawer) at
+  the board's width and drawn on the paper under every layer (`androidkit/gl/BoardUnderlays`, one call at the end of
+  `GlPaintEngine.drawPaper`, OK'd by the paint lane), so paint goes over it. Options (the board's lines button): Look (the
+  five), Another document, Read the file again, Shape (9:16, 3:4, 1:1, A4, 16:9; unlocked only), Collapse to an icon.
+- **D1 finger:** a finger on a LOCKED open document board scrolls its words until the end, then the drawing pans; sideways
+  always pans (`CanvasGestures.FingerScroll`, `board/DocBoardRuntime`, pure `DocBoardScroll.chain`). Works with the UI hidden.
+  The scroll saves at the end of the drag as a view change, not an undo step (`JbCanvasView.viewBoards`, like frame choice).
+- **DOC-1r:** Lock = the board lock (a document board starts locked; unlocked it moves/resizes and does not scroll).
+  Collapse = a 34 px icon at the board's corner (no page drawn); a tap on it opens it again; not an undo step.
+- **Export:** a document board exports its page as shown (saved scroll) under the paint (`BoardExport` pageUnderlay,
+  `board/DocBoardPageExport`).
+- **DOC-1i:** with the UI hidden (four fingers), a one-finger tap on an animation board plays or stops it (E1) and on a tiling
+  image board turns its tile on or off (F2: not an undo step, as before); before a pen has been seen a finger draws and its tap
+  reaches no board (G1, `CanvasGestures.onFingerTap` only while fingers navigate).
+- **Proof:** fail-first DocumentBoardTest at 017c3b531 (6 red); green at 1d425c8fa: jb-core 3240/0, jb-androidkit 1526/0
+  (BoardExportTest: paint over the page, page where unpainted, refused without a page), jb-android 820/0 (DocBoardGesturesTest:
+  G1 tap, tap position, drag chained to the document then the page). Note 9 check queued (board, picker, page, finger
+  scroll, pen over the page).
+- **Not yet / limits:** not seen on a phone; **play-while-held per board (E1's second half) not built**; a drawing whose screen
+  paper is transparent exports the board without its page; the words are a copy (Read the file again picks up edits); the
+  board icon is a stand-in until the icon specialist draws it; Multiply layers blend with the page as with paper (to look at).

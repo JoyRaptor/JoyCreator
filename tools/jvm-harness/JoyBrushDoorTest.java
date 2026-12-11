@@ -140,6 +140,23 @@ public class JoyBrushDoorTest {
                 == JoyBrushDoor.Problem.SAME_SLOT, "two buttons of one name: refused");
     }
 
+    /** W1-P026 way back: the drawing note goes on a made character, survives a save copy and the format check; bad names never. */
+    static void drawingNote(JoyBrushDoor.Result r) throws Exception {
+        ok(JoyBrushDoor.drawingOf(r.doc.json) == null, "a character from the door has no drawing until JoyBrush names one");
+        JoyBrushDoor.markDrawing(r.doc.json, "Drawing 3.joybrush");
+        ok("Drawing 3.joybrush".equals(JoyBrushDoor.drawingOf(r.doc.json)), "the drawing JoyBrush named is noted");
+        ok(FormatCheck.check(r.doc.json).isEmpty(), "the noted character still follows every rule of the format");
+        JSONObject saved = new JSONObject(r.doc.json.toString());                // what the folder file holds
+        ok("Drawing 3.joybrush".equals(JoyBrushDoor.drawingOf(saved)), "the note survives being written and read back");
+        for (String bad : new String[] {null, "", "../x.joybrush", "a/b.joybrush", "a\\b.joybrush", ".joybrush", ".hidden.joybrush", "pic.png"}) {
+            JSONObject j = new JSONObject();
+            JoyBrushDoor.markDrawing(j, bad);
+            ok(JoyBrushDoor.drawingOf(j) == null && !j.has(JoyBrushDoor.DRAWING_KEY), "not a JoyBrush list name, never noted: " + bad);
+        }
+        JSONObject hand = new JSONObject().put(JoyBrushDoor.DRAWING_KEY, "../../secret.joybrush");   // a damaged or hand-made note
+        ok(JoyBrushDoor.drawingOf(hand) == null, "a note that points outside JoyBrush's list is not used");
+    }
+
     /** JoyBrush cannot see the app: its copy of the room's sounds (PuppetSlots.SOUNDS) must be SignalMap.SHAPES, in order. */
     static void soundsMatchJoyBrush() throws Exception {
         String kt = new String(Files.readAllBytes(new File("joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/puppet/PuppetBoards.kt").toPath()), StandardCharsets.UTF_8);
@@ -173,6 +190,7 @@ public class JoyBrushDoorTest {
             ok(foot != null && near(foot.optDouble("x"), ax) && near(foot.optDouble("y"), ay + 120), "out-of-range left foot clamped to 0,1");
             ok(pinOf(r.doc, "wing") == null, "unknown role ignored");
             ok(WholeDrawing.art(r.doc.json).optJSONObject("mesh").optJSONArray("pins").length() == 3, "three pins: head once, hips, foot");
+            drawingNote(r);
             ok(pinOf(r.doc, "tail") == null, "a missing role is simply not pinned");
         }
 

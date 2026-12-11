@@ -2107,6 +2107,52 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         });
     }
 
+    /** W1-P026: the JoyBrush drawing the open character was pinned from, or null. */
+    @Override
+    public String joyBrushDrawing() {
+        return character == null ? null : cc.joycreator.avatar.intake.JoyBrushDoor.drawingOf(character.json);
+    }
+
+    /** Test hook (W1-P026): the emulator test reads the intent instead of leaving the room. */
+    public static volatile java.util.function.Consumer<Intent> onBackToDrawing;
+
+    /**
+     * W1-P026 "Back to the drawing": the character is saved first, then the drawing it was pinned from opens in JoyBrush. When
+     * that JoyBrush screen is still under this room (the usual way here) the room closes onto it instead of opening a second one;
+     * a drawing gone from JoyBrush's list (deleted, or this a fresh install) says so and nothing moves.
+     */
+    @Override
+    public void backToDrawing() {
+        final String file = joyBrushDrawing();
+        if (file == null) return;
+        saveCurrent(rel -> {
+            if (isFinishing()) return;
+            if (rel == null) {
+                JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+                return;
+            }
+            final android.content.Context app = getApplicationContext();
+            JoyFolderHome.io().execute(() -> {
+                boolean there = false;
+                for (cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing dr : cc.joycreator.joybrush.android.library.DrawingLibrary.list(app))
+                    if (file.equals(dr.file)) { there = true; break; }
+                final boolean found = there;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (!found) {
+                        JoyToast.warn(this, R.string.avatar_back_to_drawing_gone, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    Intent go = cc.joycreator.joybrush.android.library.DrawingLibrary.openIntent(this, file)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    java.util.function.Consumer<Intent> hook = onBackToDrawing;
+                    if (hook != null) hook.accept(go);
+                    else startActivity(go);
+                });
+            });
+        });
+    }
+
     /** AVA-k: the painting JoyBrush sent back, put in as ONE named undo step; a picture that cannot be a part changes nothing and says why. */
     private void partBack(cc.joycreator.avatar.intake.PartReturnSwap.Token token, byte[] png) {
         if (png == null || character == null || edit == null) {

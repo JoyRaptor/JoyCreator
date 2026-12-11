@@ -123,7 +123,9 @@ Research 11-11 (read by a helper agent; mechanisms, not marketing):
       fixed streak profile; width from how many hairs touch.
 - [~] 4. Lab port: `paste.js`, `engine.js`, golden and `MediaUniformsParityTest` carry soft, vary, pull and the knife's hand
       terms (11-13). `oils.js` (the lab's free-painting page) and `PasteFootprint` bounds not re-checked.
-- [ ] 5. Note 9 films of each against the reference photos; the owner's try; STATE row; help text.
+- [x] 5. (12-11, OIL-d) Note 9 films of each, off then on in one install (queues 298-299): `tasks/screens/oil-films-20261211/`
+      (soft, pull, heap, vary: film + end still each); STATE row; help `joybrush_oil`. Against his reference photos and his
+      own try: the owner's (POINTS OIL-a), the photos being his media and not in git. Palette knife 3 not filmed (parked).
 
 ## Thick paint heaped (ledger E2), landed 12-05
 - Hair brushes long enough to pull (`PasteBrush.heapNow`) push paint standing above their underside: a share goes ahead

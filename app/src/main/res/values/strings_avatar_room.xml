@@ -253,6 +253,11 @@
     <string name="avatar_hover_mirror">On: the character moves like your reflection. Off: like someone facing you</string>
     <string name="avatar_update_art">Update the art</string>
     <string name="avatar_hover_update_art">Bring in the repainted file: every pin and setting stays</string>
+    <!-- W1-P026: a character pinned in JoyBrush goes back to the drawing it came from -->
+    <string name="avatar_back_to_drawing">Back to the drawing</string>
+    <string name="avatar_hover_back_to_drawing">Save this character, then open the JoyBrush drawing it was pinned from</string>
+    <string name="avatar_menu_hint_back_to_drawing">the JoyBrush drawing it came from</string>
+    <string name="avatar_back_to_drawing_gone">That drawing is no longer in JoyBrush (deleted, or on another phone). The character is saved.</string>
     <string name="avatar_step_update_art">Update the art</string>
     <string name="avatar_update_done">%1$d pictures replaced, %2$d new layers in Extras, %3$d not in the new file (kept).</string>
     <string name="avatar_name_stance">Name this stance</string>

@@ -118,7 +118,8 @@ Tablet-checked 11-15 on the Tab S8 Ultra sideways (shots `tasks/screens/tab1-202
   Unibrush and classic settings beside the brush panel, following a new pick, their Done closing them; Paper
   beside panels sliding the drawing (guide and symmetry pill with it) and back exactly. Settings left as found.
 - [x] Joybot's chat as a panel (K7, 12-04): see "12-04: K7 built" below.
-- [ ] Not built yet: the layer column floating anywhere (it moves along its edge only).
+- [~] The layer column floating anywhere (TAB-b, 12-11): hold the grip, then drag; let go within 48 dp of the right
+      edge to dock. Built + jb-android 827/0 (`ColumnFloat`, `ColumnFloatTest`, fail-first shown); tablet look owed.
 
 ## What is left
 - [ ] Survey: each lane lists its screens' problems on the tablet in its own card (the UI leftovers and lobby

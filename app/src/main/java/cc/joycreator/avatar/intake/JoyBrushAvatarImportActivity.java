@@ -23,6 +23,8 @@ import java.io.File;
  */
 public final class JoyBrushAvatarImportActivity extends Activity {
     public static final String EXTRA_STAGE = "joybrush_avatar_stage";
+    /** JoyBrush's AvatarExport.EXTRA_DRAWING: the drawing's file in its list, the character's way back (W1-P026). */
+    public static final String EXTRA_DRAWING = "joybrush_avatar_drawing";
     private static final String TAG = "AvatarRoom";
     private static final String STAGE_PREFIX = "jb-avatar-";
 
@@ -32,16 +34,18 @@ public final class JoyBrushAvatarImportActivity extends Activity {
         if (state != null) { finish(); return; }   // the work was started before the screen was rebuilt
         final String path = getIntent().getStringExtra(EXTRA_STAGE);
         JoyToast.makeText(this, R.string.jb_avatar_opening, Toast.LENGTH_SHORT).show();
-        JoyFolderHome.io().execute(() -> receive(path));
+        final String drawing = getIntent().getStringExtra(EXTRA_DRAWING);
+        JoyFolderHome.io().execute(() -> receive(path, drawing));
     }
 
     /** On the folder thread: read, save, clean up, then open the room or say what went wrong. */
-    private void receive(String path) {
+    private void receive(String path, String drawing) {
         File stage = ownedStage(path);
         int problem = 0;
         String saved = null;
         try {
             JoyBrushDoor.Result r = JoyBrushDoor.read(stage, b -> Base64.encodeToString(b, Base64.NO_WRAP));
+            if (r.doc != null) JoyBrushDoor.markDrawing(r.doc.json, drawing);
             if (r.doc == null) problem = words(r.problem);
             else if ((saved = CharacterStore.save(this, r.doc, null)) == null) problem = R.string.jb_avatar_not_saved;
         } catch (RuntimeException e) {

@@ -1,8 +1,8 @@
 # UI-TOPBAR, the tablet half: with the top bar's five controls moved into the play row (every case but an upright
 # phone), a Studio drawer that opens as a side panel must not cover them, and must start below the status bar.
-# A blank audio project, Add > Black clip for a picture, a double-tap on the clip opens its drawer (no
-# file and no folder needed: the API 33 images skip the folder step with the picker off); each turn of the screen is
-# measured from the screen list: the drawer's box (the panel holding its tabs), the five controls by their ids.
+# A blank audio project, the Text tool adds a title; two Backs end typing (a blinking cursor blocks the screen list), a
+# double-tap on the title opens its drawer (no file and no folder needed: the API 33 images skip the folder step with the picker off); each turn of the screen is
+# measured from the screen list: the drawer's box (the panel holding its Outline row), the five controls by their ids.
 # Prints VERDICT lines per turn: side (a panel, not across the screen), top (starts at or below the empty top bar),
 # controls (Back, pin, title, Export, Joybot each fully outside the panel). Screenshots are the look.
 . "$HERE_LIB/lib_app.sh"
@@ -21,54 +21,48 @@ tap_text "Blank audio project" >/dev/null 2>&1 || { shot no_blank; echo "VERDICT
 settle 10
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 
-TABS="Transform Effects Level"   # drawer tab names not also on the bottom tool bar (Move, Text, Clean are)
-drawer_up() { dump >/dev/null; python3 - /tmp/ui.xml $TABS <<'PY'
+drawer_up() { dump >/dev/null; python3 - /tmp/ui.xml <<'PY'
 import sys, xml.etree.ElementTree as ET
-r = ET.parse(sys.argv[1]).getroot(); want = set(sys.argv[2:])
-hit = {x.get("text") or x.get("content-desc") for x in r.iter("node")} & want
+try: r = ET.parse(sys.argv[1]).getroot()
+except Exception: sys.exit(1)
+hit = {(x.get("text") or x.get("content-desc") or "").strip() for x in r.iter("node")} & {"Outline", "Glow", "+ Save look", "Save look"}
 sys.exit(0 if hit else 1)
+PY
+}
+# idxy <id>: the centre of the view with that resource id, from a fresh dump
+idxy() { dump >/dev/null; python3 - /tmp/ui.xml "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+try: r = ET.parse(sys.argv[1]).getroot()
+except Exception: sys.exit(0)
+for n in r.iter("node"):
+    if n.get("resource-id", "").endswith(":id/" + sys.argv[2]):
+        x0, y0, x1, y1 = map(int, re.findall(r"\d+", n.get("bounds"))); print((x0 + x1) // 2, (y0 + y1) // 2); break
 PY
 }
 open_drawer() {
     drawer_up && return 0
     if [ -z "$ADDED" ]; then
         ADDED=1
-        # a picture first (a Black clip; no file needed)
-        tap_text "=Add" >/dev/null 2>&1; settle 3
-        tap_text "Black clip" >/dev/null 2>&1; settle 6
-        for k in 1 2; do tap_text "=OK" >/dev/null 2>&1; settle 2; done
-        shot black_added
+        # a title from the Text tool (the tool row scrolls: swipe it until Text shows)
+        local row=$(idxy faditor_tools_row) t=""
+        for i in 1 2 3 4 5 6; do
+            t=$(idxy tool_text); [ -n "$t" ] && break
+            [ -n "$row" ] && { set -- $row; adb shell input swipe $(( $1 + 300 )) $2 $(( $1 - 300 )) $2 300; settle 2; }
+        done
+        [ -n "$t" ] || { shot no_text_tool; return 1; }
+        adb shell input tap $t; settle 5
+        adb shell input text "Drawer"; settle 2
+        shot text_typing
+        # end the typing (a blinking cursor never lets the screen list be read): Back hides the keyboard, Back again
+        # closes the typing drawer; the title stays
+        key KEYCODE_BACK; settle 2; key KEYCODE_BACK; settle 4
+        shot text_done
     fi
-    # double-tap the clip just right of the playhead (the playhead sits mid-timeline; the clip starts there)
-    local xy
-    for dx in 80 200 40; do
-        dump >/dev/null
-        xy=$(python3 - /tmp/ui.xml $dx <<'PY'
-import re, sys, xml.etree.ElementTree as ET
-r = ET.parse(sys.argv[1]).getroot()
-for n in r.iter("node"):
-    if n.get("resource-id", "").endswith(":id/editor_timeline_view"):
-        x0, y0, x1, y1 = map(int, re.findall(r"\d+", n.get("bounds")))
-        print((x0 + x1) // 2 + int(sys.argv[2]), y0 + (y1 - y0) * 48 // 100); break
-PY
-)
-        [ -n "$xy" ] || break
-        adb shell "input tap $xy & sleep 0.12; input tap $xy"; settle 4
-        drawer_up && { echo "drawer opened by a double-tap at $xy"; return 0; }
-    done
-    # else the Adjust tool by its id (it may sit off screen in the scrolling tool row)
-    dump >/dev/null
-    xy=$(python3 - /tmp/ui.xml <<'PY'
-import re, sys, xml.etree.ElementTree as ET
-r = ET.parse(sys.argv[1]).getroot()
-for n in r.iter("node"):
-    if n.get("resource-id", "").endswith(":id/tool_adjustment"):
-        x0, y0, x1, y1 = map(int, re.findall(r"\d+", n.get("bounds"))); print((x0 + x1) // 2, (y0 + y1) // 2); break
-PY
-)
-    if [ -n "$xy" ]; then adb shell input tap $xy; settle 4; drawer_up && { echo "drawer opened by the Adjust tool"; return 0; }; fi
-    shot no_drawer_try
-    return 1
+    # the title sits in the middle of the picture: a double-tap there opens its drawer (not typing)
+    local c=$(idxy player_container)
+    [ -n "$c" ] || return 1
+    adb shell "input tap $c & sleep 0.12; input tap $c"; settle 5
+    drawer_up
 }
 
 # measure <label>: one VERDICT line per rule, from the current screen list
@@ -82,8 +76,8 @@ parent = {c: p for p in root.iter() for c in p}
 def box(n): return tuple(map(int, re.findall(r"\d+", n.get("bounds", "[0,0][0,0]"))))
 nodes = [n for n in root.iter("node")]
 W = max(box(n)[2] for n in nodes); H = max(box(n)[3] for n in nodes)
-TABS = {"Transform", "Effects", "Level"}
-anchor = next((n for n in nodes if (n.get("text") or n.get("content-desc")) in TABS), None)
+MARKS = {"Outline", "Glow", "+ Save look", "Save look"}
+anchor = next((n for n in nodes if (n.get("text") or n.get("content-desc") or "").strip() in MARKS), None)
 if anchor is None:
     print("VERDICT FAIL %s setup: the drawer is not open" % label); sys.exit(0)
 # the panel: the widest ancestor of the anchor still narrower than 60% of the screen

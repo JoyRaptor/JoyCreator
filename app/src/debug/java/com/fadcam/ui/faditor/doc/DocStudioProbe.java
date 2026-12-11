@@ -1,0 +1,220 @@
+package com.fadcam.ui.faditor.doc;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+
+import com.fadcam.FLog;
+import com.fadcam.doc.DocPage;
+import com.fadcam.ui.faditor.model.DocObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * DOC-1j/k device proof (emulator script doc_studio.sh): a Studio document object read from the Joy Creator folder through
+ * the real {@link DocPages}, its Scroll keyed top to bottom over 5 s (zoom and aspect keyed too), drawn at 0, 2.5 and 5 s by
+ * the PREVIEW's view ({@link DocBoxView}, strips) and by the EXPORT's routine ({@link DocItemDraw#drawOnFrame}, direct) at
+ * the same box size. Pixel for pixel at scale 1, and within a small mean difference at a phone preview's smaller scale.
+ * A planted fault (the export drawn at another moment than the preview) must differ, or the comparison proves nothing.
+ * <pre>adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.doc.DocStudioProbe -e rel zzDOCSTUDIO.md</pre>
+ * Logs {@code PROBE docstudio CHECK <name>: PASS|FAIL ...} under DocStudioProbe; pictures in files/doc/studio-*.png.
+ */
+public final class DocStudioProbe extends BroadcastReceiver {
+    private static final String TAG = "DocStudioProbe";
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        final Context app = context.getApplicationContext();
+        final String rel = intent.getStringExtra("rel");
+        final PendingResult done = goAsync();
+        new Thread(() -> {
+            try {
+                run(app, rel == null ? "zzDOCSTUDIO.md" : rel);
+            } catch (Throwable t) {
+                FLog.e(TAG, "PROBE docstudio failed", t);
+            } finally {
+                done.finish();
+            }
+        }, "doc-studio-probe").start();
+    }
+
+    private static void check(boolean ok, String what) {
+        FLog.i(TAG, "PROBE docstudio CHECK " + what + ": " + (ok ? "PASS" : "FAIL"));
+    }
+
+    private static void run(Context app, String rel) throws Exception {
+        DocObject d = new DocObject(rel);
+        d.keyAt(DocObject.PROGRESS, 0, 0f);
+        d.keyAt(DocObject.PROGRESS, 5000, 1f);
+        DocPages pages = new DocPages(app);
+        DocPage page = pages.load(d);
+        check(page != null, "the document is read from the folder (" + rel + ")");
+        if (page == null) return;
+        FLog.i(TAG, "PROBE docstudio page " + page.layout.width + " x " + page.layout.height + ", " + page.layout.headings.size() + " headings");
+
+        long[] times = {0, 2500, 5000};
+        // scale 1: the box is exactly the window in document px (a portrait 0.75 window of a 960 px page = 1280 tall)
+        float boxH1 = page.layout.width / DocObject.DEFAULT_ASPECT;
+        Bitmap[] prev = new Bitmap[3], exp = new Bitmap[3];
+        for (int i = 0; i < 3; i++) {
+            prev[i] = preview(app, page, d, times[i], boxH1);
+            exp[i] = export(page, d, times[i], boxH1);
+            double diff = meanDiff(prev[i], exp[i]);
+            int same = samePixels(prev[i], exp[i]);
+            check(diff < 0.5 && same > 99, "preview = export at " + times[i] + " ms, scale 1 (mean diff " + fmt(diff) + ", " + same + "% identical)");
+            save(app, "studio-preview-" + times[i], prev[i]);
+            save(app, "studio-export-" + times[i], exp[i]);
+        }
+        check(meanDiff(exp[0], exp[2]) > 5, "the window moves: 0 s and 5 s differ (mean diff " + fmt(meanDiff(exp[0], exp[2])) + ")");
+        double planted = meanDiff(prev[2], exp[0]);
+        check(planted > 5, "planted fault caught: an export drawn at 0 s against the preview at 5 s differs (mean diff " + fmt(planted) + ")");
+
+        // a phone preview's smaller box: the strips are scaled down, the export paints direct; same window, close pixels
+        float boxHs = boxH1 * 0.5f;
+        for (long t : times) {
+            double diff = meanDiff(preview(app, page, d, t, boxHs), export(page, d, t, boxHs));
+            check(diff < 6, "preview close to export at " + t + " ms, half scale (mean diff " + fmt(diff) + ")");
+        }
+
+        // zoom and aspect keyed: still the same window on both sides
+        DocObject z = d.copy();
+        z.keyAt(DocObject.ZOOM, 0, 1f);
+        z.keyAt(DocObject.ZOOM, 5000, 2f);
+        z.keyAt(DocObject.ASPECT, 0, 0.75f);
+        z.keyAt(DocObject.ASPECT, 5000, 1.5f);
+        double dz = meanDiff(preview(app, page, z, 2500, boxH1), export(page, z, 2500, boxH1));
+        check(dz < 6, "zoom and aspect keyed: preview close to export at 2.5 s (mean diff " + fmt(dz) + ")");
+        check(prevWidth(page, z, 5000, boxH1) == Math.round(boxH1 * 1.5f), "aspect key widens the box at 5 s");
+
+        // background off: the page colour is gone, the words stay
+        DocObject clear = d.copy();
+        clear.background = false;
+        DocPage cp = pages.load(clear);
+        Bitmap cb = cp == null ? null : export(cp, clear, 0, boxH1);
+        check(cb != null && alphaShare(cb) < 0.5, "background off: most of the box is see-through (" + (cb == null ? "-" : fmt(alphaShare(cb) * 100)) + "% covered)");
+        check(alphaShare(exp[0]) > 0.99, "background on: the page covers the box");
+
+        // time per preview frame while it scrolls (strips placed only)
+        DocBoxView v = onMain(() -> new DocBoxView(app));
+        int w = Math.round(boxHs * DocObject.DEFAULT_ASPECT), h = Math.round(boxHs);
+        Bitmap frame = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas fc = new Canvas(frame);
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+        v.setPage(page);
+        long[] ns = new long[150];
+        for (int i = 0; i < ns.length; i++) {
+            v.bind(d, i * 33L);
+            long t0 = System.nanoTime();
+            v.draw(fc);
+            ns[i] = System.nanoTime() - t0;
+        }
+        java.util.Arrays.sort(ns);
+        FLog.i(TAG, "PROBE docstudio frame ms median " + fmt(ns[ns.length / 2] / 1e6) + " p95 " + fmt(ns[ns.length * 95 / 100] / 1e6));
+        FLog.i(TAG, "PROBE docstudio done");
+    }
+
+    private static int prevWidth(DocPage page, DocObject d, long t, float boxH) {
+        return Math.round(DocWindow.at(page.layout, d, boxH, t).boxW);
+    }
+
+    /** The preview's view at box size, drawn into a bitmap (strips through the shared drawer). */
+    private static Bitmap preview(Context app, DocPage page, DocObject d, long t, float boxH) throws Exception {
+        DocWindow win = DocWindow.at(page.layout, d, boxH, t);
+        int w = Math.round(win.boxW), h = Math.round(boxH);
+        DocBoxView v = onMain(() -> new DocBoxView(app));
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+        v.setPage(page);
+        v.bind(d, t);
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        return b;
+    }
+
+    /** The export's routine for the same box, centred on a frame exactly the box's size, then the box read back. */
+    private static Bitmap export(DocPage page, DocObject d, long t, float boxH) {
+        DocWindow win = DocWindow.at(page.layout, d, boxH, t);
+        int w = Math.round(win.boxW), h = Math.round(boxH);
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        DocItemDraw.drawOnFrame(new Canvas(b), page, d, t, w / 2f, h / 2f, boxH, 0f, 1f);
+        return b;
+    }
+
+    private static <T> T onMain(java.util.concurrent.Callable<T> c) throws Exception {
+        final Object[] out = new Object[1];
+        final Exception[] err = new Exception[1];
+        CountDownLatch l = new CountDownLatch(1);
+        new Handler(Looper.getMainLooper()).post(() -> {
+            try { out[0] = c.call(); } catch (Exception e) { err[0] = e; } finally { l.countDown(); }
+        });
+        l.await(10, TimeUnit.SECONDS);
+        if (err[0] != null) throw err[0];
+        @SuppressWarnings("unchecked") T t = (T) out[0];
+        return t;
+    }
+
+    private static double meanDiff(Bitmap a, Bitmap b) {
+        int w = Math.min(a.getWidth(), b.getWidth()), h = Math.min(a.getHeight(), b.getHeight());
+        int[] pa = new int[w], pb = new int[w];
+        long sum = 0;
+        for (int y = 0; y < h; y++) {
+            a.getPixels(pa, 0, w, 0, y, w, 1);
+            b.getPixels(pb, 0, w, 0, y, w, 1);
+            for (int x = 0; x < w; x++) {
+                int p = pa[x], q = pb[x];
+                sum += Math.abs(((p >> 16) & 255) - ((q >> 16) & 255)) + Math.abs(((p >> 8) & 255) - ((q >> 8) & 255))
+                        + Math.abs((p & 255) - (q & 255)) + Math.abs((p >>> 24) - (q >>> 24));
+            }
+        }
+        return sum / (4.0 * w * h);
+    }
+
+    private static int samePixels(Bitmap a, Bitmap b) {
+        int w = Math.min(a.getWidth(), b.getWidth()), h = Math.min(a.getHeight(), b.getHeight());
+        int[] pa = new int[w], pb = new int[w];
+        long same = 0;
+        for (int y = 0; y < h; y++) {
+            a.getPixels(pa, 0, w, 0, y, w, 1);
+            b.getPixels(pb, 0, w, 0, y, w, 1);
+            for (int x = 0; x < w; x++) if (pa[x] == pb[x]) same++;
+        }
+        return (int) (same * 100 / ((long) w * h));
+    }
+
+    /** Share of pixels that are mostly opaque. */
+    private static double alphaShare(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] p = new int[w];
+        long n = 0;
+        for (int y = 0; y < h; y++) {
+            b.getPixels(p, 0, w, 0, y, w, 1);
+            for (int x = 0; x < w; x++) if ((p[x] >>> 24) > 200) n++;
+        }
+        return n / (double) ((long) w * h);
+    }
+
+    private static String fmt(double v) {
+        return String.format(java.util.Locale.US, "%.2f", v);
+    }
+
+    private static void save(Context app, String name, Bitmap b) {
+        try {
+            File dir = new File(app.getFilesDir(), "doc");
+            if (!dir.isDirectory() && !dir.mkdirs()) return;
+            try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) {
+                b.compress(Bitmap.CompressFormat.PNG, 100, o);
+            }
+        } catch (Exception e) {
+            FLog.w(TAG, "picture not saved: " + name, e);
+        }
+    }
+}

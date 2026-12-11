@@ -95,8 +95,8 @@ choose_folder() {
     tap_text "JoyCreatorTest" 2>&1; settle 3
     shot folder_in_documents
     # API 29: "ALLOW ACCESS TO ..."; API 30: "USE THIS FOLDER"; then the system's "ALLOW"
-    tap_text "ALLOW ACCESS TO" 2>&1 || tap_text "Allow access to" 2>&1 || tap_text "USE THIS FOLDER" 2>&1 \
-        || tap_text "Use this folder" 2>&1; settle 3
+    tap_text "ALLOW ACCESS TO" 2>&1 || tap_text "Allow access to" 2>&1 || tap_text "=USE THIS FOLDER" 2>&1 \
+        || tap_text "=Use this folder" 2>&1; settle 3
     tap_text "=ALLOW" 2>&1 || tap_text "ALLOW" 2>&1 || tap_text "=Allow" 2>&1; settle 5
     shot folder_chosen
     tap_text "Start creating" >/dev/null 2>&1; settle 4      # the folder step ends with this button

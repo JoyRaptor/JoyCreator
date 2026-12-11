@@ -129,6 +129,7 @@ public class AvatarScenePickersTest {
         // 39: Set up of the scene
         // AVA-e path tabs: a character in hand puts its tab after the scene's, whose tab then puts it down; the scene's own panel
         // (Set up with Leave, the scene's head) is back after that tap, as a finger does it
+        Emu.closeFirstRunDoor(a);                                // (a fresh Topps's Set up opens the first-run door over the panel)
         View putDown = byDesc(root, "Put down ");
         if (putDown != null) {
             Emu.tap(putDown);

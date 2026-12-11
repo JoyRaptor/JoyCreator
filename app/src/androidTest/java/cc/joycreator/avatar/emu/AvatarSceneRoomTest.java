@@ -129,6 +129,7 @@ public class AvatarSceneRoomTest {
             Emu.sleep(1200);
             Emu.tap(mustText(root, "Set up"));
             Emu.sleep(1200);
+            Emu.closeFirstRunDoor(a[0]);                         // (a fresh Topps's Set up opens the first-run door over the panel)
             View leave = mustText(root, "Leave");                                   // (below the panel's fold on a phone: brought into view first, as a finger scrolls)
             Emu.ins().runOnMainSync(() -> leave.requestRectangleOnScreen(new android.graphics.Rect(0, 0, leave.getWidth(), leave.getHeight()), true));
             Emu.sleep(600);

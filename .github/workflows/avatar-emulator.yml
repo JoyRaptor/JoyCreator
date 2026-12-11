@@ -271,7 +271,19 @@ jobs:
             echo "=== $C" | tee -a emu-out/instrument.txt
             SEEN=$(wc -l < emu-out/logcat-live.txt)
             timeout 900 adb -e shell am instrument -w -r -e class "$C" "${COMMON[@]}" "$PKG.test/$RUNNER_CLASS" > emu-out/one.txt 2>&1
-            echo "instrument exit: $?; device: $(timeout 20 adb -e get-state 2>&1)" >> emu-out/one.txt
+            RC=$?
+            echo "instrument exit: $RC; device: $(timeout 20 adb -e get-state 2>&1)" >> emu-out/one.txt
+            if [ "$RC" = 124 ]; then
+              # a class that ran out of time: every thread's Java stack at that moment, so a hang shows where it is (AVA-z, 12-11)
+              HPID=$(timeout 20 adb -e shell pidof "$PKG" | tr -d '\r')
+              if [ -n "$HPID" ]; then
+                timeout 20 adb -e shell kill -3 "$HPID" || true
+                sleep 5
+                LAST=$(timeout 20 adb -e shell "su 0 sh -c 'ls -t /data/anr | head -1'" 2>/dev/null | tr -d '\r')
+                [ -n "$LAST" ] && timeout 30 adb -e shell "su 0 cat /data/anr/$LAST" > "emu-out/hang-${C##*.}.txt" 2>&1 || true
+                echo "TIMEOUT $C: stacks in hang-${C##*.}.txt ($(wc -l < "emu-out/hang-${C##*.}.txt" 2>/dev/null || echo 0) lines)" | tee -a emu-out/flake.txt
+              fi
+            fi
             # 12-11: ONE retry, only for the known infrastructure crash: the arm64-on-x86 emulator image (libndk_translation) dies
             # with SIGILL on an instruction it does not implement (AvatarKeyVideoTest, 1 run in 60). A failed assertion or any
             # other crash is never retried.

@@ -555,6 +555,9 @@ function Get-EmulatorResults([string] $id) {
     Write-Host "screenshots and logs: build\cloud\emulator-$id\"
 }
 
+# Exit code (12-10): 0 = the command succeeded, non-zero = it failed. Never a stale $LASTEXITCODE: the git calls in Start-Build
+# (merge-base --is-ancestor, rev-parse --verify) leave 1 behind, and a caller that read it after a green run saw 'exit 1'.
+try {
 switch ($Cmd) {
     "start" { Start-Build $Rest[0] $(if ($Rest.Count -ge 2) { $Rest[1] } else { "" }) | Out-Null }
     "wait"  {
@@ -607,3 +610,8 @@ switch ($Cmd) {
     }
     default { Get-Content $PSCommandPath -TotalCount 25 | ForEach-Object { $_ -replace '^# ?', '' } }
 }
+} catch {
+    Write-Host "ERROR: $($_.Exception.Message)"
+    exit 1
+}
+exit 0

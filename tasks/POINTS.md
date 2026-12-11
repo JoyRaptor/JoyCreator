@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 637 points**
+**Total open: 636 points**
 
 | Wing | Points |
 |---|---|
@@ -31,13 +31,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 19 |
 | FadCam freedom | 56 |
 | Library/files/safety | 28 |
-| App-wide UI | 51 |
+| App-wide UI | 50 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 131 |
-| **Total** | **637** |
+| **Total** | **636** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 539.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 556.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -299,7 +299,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (51)
+## App-wide UI (50)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -309,7 +309,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-a | VisLab moving look on a real tablet; two bottom panels on an upright tablet | 2 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-b | Layer column floating anywhere | 3 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
-| TAB-c | Four-size screenshot list and STATE sizes per wing | 3 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
+| TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 2 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | ICON-a | Wire icons into the remaining screens: JoyBrush brush settings (JoyBrush lane's files) and a Note 9 look of the 12-10 rest (floor fan, Settings Studio/Recording rows, Library Open in Studio; emulator run 48687530974 passed) | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-b | Draw the missing icons (Setup, Remote, Detect, Space, Recently deleted) | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
@@ -675,3 +675,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 W1-P028 JoyBrush Export as JPEG / WebP proven on the emulator (jb_jpeg_webp 11/11); the board sheet's chips and a phone look left (front door + files): -1
 - 2026-12-11 AVA-e the dive into a character in a scene built (two taps or Open; the chair tab or Perform brings the scene back with the changes), emulator 21/21, fails first on the old room; the Note 9 look stays: -2
 - 2026-12-11 AVA-e closed: queue 284 on a device PASS 44/44 (dive, chair tab back, changed built-in kept as yours, Perform whole scene, path tabs), 7 pictures looked at: -1
+- 2026-12-11 TAB-c done: every room at four sizes on the cloud emulator (36/36, tasks/screens/sizes-20261210), STATE §10.6 sizes per wing: -3; found TAB-d TextLab locked upright: +2

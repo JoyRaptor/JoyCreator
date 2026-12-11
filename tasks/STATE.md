@@ -1058,6 +1058,26 @@ establish every current engine/edit/save/performance path.
 
 Use the [current roadmap](joybrush/ROADMAP.md), not the superseded October24 branch
 assignments, for next work and exact [lead evidence](joybrush/HANDOFF_20261026_COORDINATOR.md).
+## 10.6 SCREEN SIZES — which sizes each wing is proven on (TAB-c, 2026-12-11)
+
+Four sizes: phone upright (the Note 9, 548 dp), phone sideways, tablet upright (924 dp), tablet sideways (1480 dp).
+"Emulator" = every room opened fresh and shot at that size on the cloud emulator (runs 48715688167, 48718975016;
+list and shots [screens/sizes-20261210](screens/sizes-20261210/README.md)), rooms only, not their drawers.
+"Device" = seen on the test tablet / Fold / Note 9 by hand ([TAB-1](jobs/TAB-1_every_screen_size.md)).
+
+| Wing | Phone upright | Phone sideways | Tablet upright | Tablet sideways | Limits |
+|---|---|---|---|---|---|
+| Lobby | device | emulator | emulator | device (11-14) | lower half empty on a tablet |
+| Library | device | emulator | emulator | device (8 cards across, sheets full height) | |
+| Settings | device | emulator | emulator (640 dp column) | device | |
+| Capture | device | emulator | emulator | emulator | |
+| Studio | device | device | emulator | device (desk / tall column, drawers beside) | drawers on an upright tablet not seen on a device |
+| JoyBrush | device | emulator | emulator | device (K9-K11 panels) | layer column moves along its edge only (TAB-b) |
+| VisLab | device | emulator | emulator | device (look not shrunk) | |
+| TextLab | device | **no: locked upright** | emulator, phone layout stretched | **no: locked upright** | manifest pins portrait |
+| Avatar | device | device (12-10 pins on a sideways tablet) | emulator | device | |
+| Joybot chat | device | device (panel) | device | device | |
+
 ## 11. HOW TO MAINTAIN THIS
 
 1. Every noteworthy built feature MUST update STATE: user benefit/entry point, actual availability/branch, proof/limits, reusable source and help mapping. Owner phone use may justify 🟢; agent-only phone checks stay explicitly labeled and do not silently become owner LIVE.

@@ -106,8 +106,7 @@ elif chip star; then
     if [ "$m" -ge 1 ] && [ "$s" = 0 ]; then echo "VERDICT PASS sprite: the Star's knob can follow the Moon, not itself"
     else echo "VERDICT FAIL sprite: the list is wrong (Stars $s, Moons $m)"; fi
 else shot star_nochip; echo "VERDICT FAIL sprite: no follows chip in the Star's Effects"; fi
-key KEYCODE_BACK; settle 2
-drawer_up && { key KEYCODE_BACK; settle 2; }
+shut
 
 # at <fx> <fy>: the screen point of a spot on the square picture (fractions), fitted inside the preview's box
 at() {
@@ -117,9 +116,22 @@ at() {
 # header: the open drawer's name (the item the drawer belongs to) and its tab names, from the first look
 header() { python3 "$HERE_LIB/uia.py" list "$OUT/ui_$1_look1.xml" 2>/dev/null | grep -E "Tap to name this item|^ \| (Mask|Blend|Key|Video overlay|Text|Style) \|" | cut -c1-60 | tr '\n' ';'; }
 
+# shut: close any open drawer by its ✕ (run 48850488035: Back left the title's drawer up, so the PiP step read it)
+shut() {
+    local k
+    for k in 1 2 3; do
+        drawer_up || return 0
+        udump shut; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Close" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done
+        settle 2
+    done
+}
+# fxtab: choose the open drawer's Effects tab (48850488035: a tap on the title opened its drawer on Text)
+fxtab() { udump fxtab; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Effects" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done; settle 3; }
+
 # 3. the title HELLO (lower left): select it in the preview, then Motion Blur opens its drawer on Effects
 xy=$(at 0.3 0.88); set -- $xy; adb shell input tap $1 $2; settle 2
 tool "Motion Blur"; settle 5
+fxtab
 shot title_drawer
 if ! drawer_up; then echo "VERDICT FAIL title setup: no drawer for the title"
 elif chip title; then
@@ -131,11 +143,12 @@ elif chip title; then
     else echo "VERDICT FAIL title: the list is wrong (Stars $s, Moons $m, HELLO $t)"; fi
 else shot title_nochip; echo "VERDICT FAIL title: no follows chip in the title's Effects"; fi
 key KEYCODE_BACK; settle 2
-drawer_up && { key KEYCODE_BACK; settle 2; }
+shut
 
 # 4. the picture-in-picture (lower right): select it in the preview, then Motion Blur opens its drawer on Effects
 xy=$(at 0.78 0.86); set -- $xy; adb shell input tap $1 $2; settle 2
 tool "Motion Blur"; settle 5
+fxtab
 shot pip_drawer
 if ! drawer_up; then echo "VERDICT FAIL pip setup: no drawer for the picture-in-picture"
 elif chip pip; then

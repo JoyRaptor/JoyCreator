@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 553 points**
+**Total open: 555 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 30 |
+| Studio | 32 |
 | JoyBrush | 152 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 32 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **553** |
+| **Total** | **555** |
 
 **Owner (needs the owner): 82 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 471.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 473.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (30)
+## Studio (32)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -52,6 +52,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing) | 1 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
 | STU-3a | Phone re-check of marks after the 12-04 changes: loop, region export, rename, reopen, undo | 2 | [STU-3](jobs/STU-3_timeline_marks.md) | worker |
 | STU-3b | Owner tries timeline marks and regions | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
+| STU-4u | One drawer-place button (owner 12-11: "These two icons don't need to be there at the same time. It should be one icon that toggles between the two."): Studio's drawer header and VisLab's editor head showed the beside and tall-column pair; one button shows where the drawer is and a tap moves it on (drop, beside, tall column). Building (room-sweep, branch `claude/drawer-place-one`) | 2 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8): built 12-10, Note 9 look left | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
@@ -717,3 +718,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-4t fixed (d547864e1): a narrow drawer tab strip keeps the chosen pill to its filled icon so the next tab shows; phone33 sideways before FAIL 48801834379, after PASS 48802866902: -1
 - 2026-12-11 HYG5-a JoyBrush rows checked against the JoyBrush roadmap (front door + files): smudge on touched sections is DRG-d; frame duplicate and Covers/Carries/Leans owner acceptance are L10b/OIL-a; editable watercolour's owner look is WC-a; added WC-b, kill recovery on an animation frame (agent): +1
 - 2026-12-11 TAB-a two bottom panels fixed (11c2e6917): on an upright tablet VisLab's editor drawer stacks above Joybot's chat; run-vislabplace 74/0 failing first, emulator taba_stack before FAIL 48816610057, after PASS 48817420982: -1
+- 2026-12-11 STU-4u added: owner ask, one drawer-place button instead of two (Studio + VisLab): +2

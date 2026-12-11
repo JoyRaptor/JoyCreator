@@ -36,6 +36,22 @@ settle 12
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 shot editor
 
+# tabstrip: the box of the tab strip (the first scroll row inside the drawer's header)
+tabstrip() {
+    python3 - /tmp/top.txt "$HERE_LIB" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[2])
+import viewtree
+vs = [v for v in viewtree.views(sys.argv[1]) if v["vis"]]
+d = next((v["box"] for v in vs if v["cls"].endswith("tools.ObjectDrawer")), None)
+if d:
+    for v in vs:
+        b = v["box"]
+        if v["cls"] == "android.widget.HorizontalScrollView" and d[0] <= b[0] and b[2] <= d[2] and d[1] <= b[1] and b[3] <= d[1] + 120 and b[2] > b[0]:
+            print(*b); break
+PY
+}
+
 open_lanes() {
     if ! drawer_up; then
         local c=$(idxy player_container)
@@ -48,7 +64,16 @@ open_lanes() {
         drawer_up || { tap_text "=Motion Blur" >/dev/null 2>&1; settle 5; }
         drawer_up || return 1
     fi
-    tap_text "=Lanes" >/dev/null 2>&1 || tap_text "Lanes" >/dev/null 2>&1
+    if ! { tap_text "=Lanes" >/dev/null 2>&1 || tap_text "Lanes" >/dev/null 2>&1; }; then
+        # a narrow drawer shows only the chosen tab; the others sit along the header's tab strip: swipe it along
+        vt; local strip=$(tabstrip)
+        if [ -n "$strip" ]; then
+            set -- $strip
+            adb shell input swipe $(( $3 - 8 )) $(( ($2 + $4) / 2 )) $(( $1 + 8 )) $(( ($2 + $4) / 2 )) 700; settle 2
+            shot "tabs_swiped"
+            tap_text "=Lanes" >/dev/null 2>&1 || tap_text "Lanes" >/dev/null 2>&1
+        fi
+    fi
     settle 3
     has "=Above"
 }

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 577 points**
+**Total open: 579 points**
 
 | Wing | Points |
 |---|---|
@@ -30,11 +30,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 51 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 54 |
-| Library/files/safety | 24 |
+| Library/files/safety | 26 |
 | App-wide UI | 34 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 124 |
-| **Total** | **577** |
+| **Total** | **579** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 496.
@@ -268,7 +268,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1g | Countdown, rehearse, Screen-mode hide or warn (built, phone look owed) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (24)
+## Library/files/safety (26)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -284,6 +284,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: the 26 rows still marked "~" need a device look or a test each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| LIB-trash | Library item sheet Move to Trash (armed, tapped again) closes the sheet and leaves a camera take where it was, on the new Trash code (Note 9 queue 344; no exception logged). Fix the cause, and any refusal tells the person why (toast or Joybot), never a sheet that just closes | 2 | [REB-TRASH](jobs/REB-TRASH_classic_trash_rewrite.md) | worker |
 
 ## App-wide UI (34)
 
@@ -700,3 +701,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-6a round 3 landed e2d6a5862 (effect chain at the shown size during playback; export and paused frames unchanged); Note 9 A/B queue 40: Steamed and Stained Glass janky halved, plain unchanged; Caustics still ~40%: 3 -> 1
 - 2026-12-11 ANI-a tape slide proven on the Note 9 (1017) after two fixes: a default swing thinned to loose keys (no bar), and a bar's middle could not be grabbed at ordinary zoom; the stretch is left (a stretched bar falls apart): -1
 - 2026-12-11 DOC-1j, DOC-1k, DOC-1s Studio document on the Note 9 (queue 1017, build 801599ec7, pictures looked at: page drawn with sharp words, Document tab rows with diamonds, Outline tap puts Part 3 at the top as a Scroll key, Undo takes it back; preview = export 0.00 mean diff at 0/2.5/5 s, planted fault caught): -3
+- 2026-12-11 LIB-trash found: Library sheet Move to Trash leaves a camera take in place and closes silently (Note 9 queue 344; diagnostic 346 queued): +2

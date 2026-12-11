@@ -1,0 +1,89 @@
+# W1-P007b: an effect knob follows an object from EVERY effects drawer. The title/picture and adjustment-layer drawers
+# had the "follows" chip; the main clip's, a picture-in-picture's, a title's own Effects tab and a sprite's did not.
+# Project knob_follow_more: a picture clip and two sprites (Star, centre; Moon, top left), the clip and the Star each
+# carrying a Brightness card. Checks: the clip's Effects (the toolbar's Adjust tool, nothing selected) shows the
+# "An object…" chip and it offers both sprites (VERDICT clip); the Star's Effects (selected, toolbar Motion Blur opens
+# its drawer on Effects) offers the Moon and not itself (VERDICT sprite). Each profile as it starts (phone upright, tablet wide).
+. "$HERE_LIB/lib_app.sh"
+has() { dump >/dev/null; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'; }
+vt() { adb shell dumpsys activity top > /tmp/top.txt 2>/dev/null; [ -n "${1:-}" ] && cp /tmp/top.txt "$OUT/top_$1.txt"; true; }
+vbox() { python3 "$HERE_LIB/viewtree.py" /tmp/top.txt box "$1"; }
+drawer_up() { vt; [ -n "$(vbox ObjectDrawer)" ]; }
+idxy() { vt; vbox "$1" | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
+
+A="$HERE_LIB/assets/knob_follow_more"
+P=files/faditor/projects/emu-knob-follow-more
+adb shell am force-stop "$PKG"; settle 2
+adb push "$A/project.json" /data/local/tmp/kfm_project.json >/dev/null
+adb push "$A/sheet.png" /data/local/tmp/kfm_sheet.png >/dev/null
+adb shell "run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/kfm_project.json $P/project.json && run-as $PKG cp /data/local/tmp/kfm_sheet.png $P/sheet.png"
+launch_app; settle 8
+through_intro; settle 4
+tap_text "Got it" >/dev/null 2>&1; settle 2
+opened=0
+for i in 1 2 3; do
+    tap_text "Knob follow more" >/dev/null 2>&1 && { opened=1; break; }
+    settle 4
+done
+[ "$opened" = 1 ] || { shot lobby; echo "VERDICT FAIL setup: the project is not in the lobby"; exit 1; }
+settle 12
+for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
+shot editor
+
+# tool <label>: tap a toolbar tool by its label, swiping the tool row along when it is off screen (far and slow)
+tool() {
+    local row=$(idxy faditor_tools_scroll)
+    for i in 1 2 3 4 5 6; do
+        tap_text "=$1" >/dev/null 2>&1 && return 0
+        [ -n "$row" ] || row=$(idxy faditor_tools_scroll)
+        [ -n "$row" ] && { set -- $row; adb shell input swipe $(( $1 * 17 / 10 )) $2 $(( $1 * 3 / 10 )) $2 800; settle 3; }
+    done
+    return 1
+}
+# chip <name>: find the follows chip inside the open drawer, scrolling the drawer's body down, then tap it; the
+# pop-up's words go to /tmp/menu.txt
+chip() {
+    for i in 1 2 3 4; do
+        if tap_text "An object" >/dev/null 2>&1; then
+            settle 3; dump "$1_menu" >/dev/null; shot "$1_menu"
+            python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > /tmp/menu.txt
+            return 0
+        fi
+        local d=$(vt; vbox ObjectDrawer)
+        [ -n "$d" ] || return 1
+        set -- $d
+        adb shell input swipe $(( ($1 + $3) / 2 )) $(( $4 - 60 )) $(( ($1 + $3) / 2 )) $(( $2 + ($4 - $2) / 3 )) 600; settle 2
+    done
+    return 1
+}
+words() { grep -c -- "$1" /tmp/menu.txt; }
+
+# 1. the main clip: Adjust with nothing selected opens its Effects
+if tool Adjust; then settle 5; else echo "INFO no Adjust tool"; fi
+shot clip_drawer
+if ! drawer_up; then echo "VERDICT FAIL clip setup: the Adjust tool opened no drawer"
+elif chip clip; then
+    s=$(words Stars); m=$(words Moons)
+    echo "INFO clip menu: Stars $s, Moons $m"
+    if [ "$s" -ge 1 ] && [ "$m" -ge 1 ]; then echo "VERDICT PASS clip: the main clip's Brightness knob can follow either sprite"
+    else echo "VERDICT FAIL clip: the chip's list lacks a sprite (Stars $s, Moons $m)"; fi
+else shot clip_nochip; echo "VERDICT FAIL clip: no follows chip in the main clip's Effects"; fi
+key KEYCODE_BACK; settle 2
+drawer_up && { tool Adjust; settle 3; }
+drawer_up && { key KEYCODE_BACK; settle 2; }
+
+# 2. the Star: select it (tap the picture's centre), then the Motion Blur tool opens its drawer on Effects
+c=$(idxy player_container)
+[ -n "$c" ] && { set -- $c; adb shell "input tap $1 $2"; settle 2; }
+tool "Motion Blur"; settle 5
+tap_text "=Effects" >/dev/null 2>&1; settle 3
+shot star_drawer
+if ! drawer_up; then echo "VERDICT FAIL sprite setup: no drawer for the Star"
+elif chip star; then
+    s=$(words Stars); m=$(words Moons)
+    echo "INFO star menu: Stars $s, Moons $m"
+    if [ "$m" -ge 1 ] && [ "$s" = 0 ]; then echo "VERDICT PASS sprite: the Star's knob can follow the Moon, not itself"
+    else echo "VERDICT FAIL sprite: the list is wrong (Stars $s, Moons $m)"; fi
+else shot star_nochip; echo "VERDICT FAIL sprite: no follows chip in the Star's Effects"; fi
+key KEYCODE_BACK; settle 2
+echo "script done"

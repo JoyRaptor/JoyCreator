@@ -32,14 +32,23 @@ adb wait-for-device
 adb shell setprop dalvik.vm.heapgrowthlimit 512m || true
 adb shell setprop dalvik.vm.heapsize 768m || true
 adb shell setprop dalvik.vm.heapstartsize 16m || true
+adb shell setprop sys.boot_completed 0 || true   # so the wait below sees the NEW boot finish, not the old one
 adb shell stop || true
 sleep 3
 adb shell start || true
-for i in $(seq 1 60); do
-    [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+sleep 10
+for i in $(seq 1 90); do
+    b=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+    p=$(adb shell service check package 2>/dev/null | tr -d '\r')
+    w=$(adb shell service check window 2>/dev/null | tr -d '\r')
+    if [ "$b" = 1 ] && echo "$p" | grep -q "found" && ! echo "$p" | grep -q "not found" && echo "$w" | grep -q "found" && ! echo "$w" | grep -q "not found"; then break; fi
     sleep 3
 done
 sleep 5
+adb wait-for-device
+adb root >/dev/null 2>&1 || true
+sleep 2
+adb wait-for-device
 if [ "${EMU_PROFILE}" = phone ]; then adb shell wm size 1080x2220; adb shell wm density 315; fi
 echo "heap: growthlimit=$(adb shell getprop dalvik.vm.heapgrowthlimit | tr -d '\r') heapsize=$(adb shell getprop dalvik.vm.heapsize | tr -d '\r')"
 # No system file picker, so the app's required "choose the Joy Creator folder" step is skipped (the app skips it on

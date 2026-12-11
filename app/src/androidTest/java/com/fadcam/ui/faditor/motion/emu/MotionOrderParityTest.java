@@ -223,8 +223,9 @@ public final class MotionOrderParityTest {
         for (Transition t : new Transition[]{dissolve, wipe, defocus}) {
             String name = t.glTransitionId != null ? t.glTransitionId : t.type.name().toLowerCase(java.util.Locale.ROOT);
             FaditorProject p = pictures(green, magenta, t);
-            Bitmap export = small(MotionFootageTransitionTest.render(app, p, 1700));
-            Bitmap preview = pausedPreview(app, p, 1700);
+            Bitmap full = MotionFootageTransitionTest.render(app, p, 1700);
+            Bitmap export = small(full);
+            Bitmap preview = pausedPictureBox(app, p, 1700, full.getWidth() / (double) full.getHeight());
             MotionEmu.save(export, new File(dir, name + "-export.png"));
             MotionEmu.save(preview, new File(dir, name + "-preview.png"));
             double blend = MotionFootageTransitionTest.differs(export, held);
@@ -237,6 +238,44 @@ public final class MotionOrderParityTest {
         MotionEmu.log(log.toString());
         assertTrue("paused in a blend out of a picture, the preview draws the export's transition: " + log + "\n"
                 + faults, faults.length() == 0);
+    }
+
+    /**
+     * {@link #pausedPreview} for a project of pictures only: no GL chain is laid out there, so the picture is read
+     * from image_preview's box (the transition layers fill the same box), cut to the export's shape as fitCenter
+     * places it, and scaled like {@link #small}.
+     */
+    private static Bitmap pausedPictureBox(Context app, FaditorProject p, long ms, double aspect) throws Exception {
+        assertTrue("the project saves", new ProjectStorage(app).save(p));
+        Intent it = new Intent(app, FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
+        try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(it)) {
+            AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
+            sc.onActivity(ed::set);
+            Thread.sleep(4000);
+            MotionEmu.ins().runOnMainSync(() -> seek(ed.get(), ms));
+            Thread.sleep(3000);
+            MotionEmu.ins().runOnMainSync(() -> seek(ed.get(), ms));
+            Bitmap last = null;
+            for (int i = 0; i < 8; i++) {
+                Thread.sleep(1500);
+                int[] at = new int[2], size = new int[2];
+                MotionEmu.ins().runOnMainSync(() -> {
+                    View v = ed.get().findViewById(R.id.image_preview);
+                    v.getLocationOnScreen(at);
+                    size[0] = v.getWidth();
+                    size[1] = v.getHeight();
+                });
+                assertTrue("the picture preview is on screen (" + size[0] + "x" + size[1] + ")", size[0] > 16 && size[1] > 16);
+                int w = size[0], h = size[1];
+                if (w / (double) h > aspect) w = (int) Math.round(h * aspect); else h = (int) Math.round(w / aspect);
+                int x = at[0] + (size[0] - w) / 2, y = at[1] + (size[1] - h) / 2;
+                Bitmap screen = MotionEmu.ins().getUiAutomation().takeScreenshot();
+                Bitmap now = small(Bitmap.createBitmap(screen, x, y, w, h));
+                if (last != null && MotionFootageTransitionTest.differs(now, last) < 0.002) return now;
+                last = now;
+            }
+            return last;
+        }
     }
 
     /** A green picture clip, then a magenta one (1900 ms each), with {@code seam} between them; green alone when null. */

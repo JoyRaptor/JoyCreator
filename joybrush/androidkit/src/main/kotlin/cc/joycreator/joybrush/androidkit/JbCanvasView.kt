@@ -1674,6 +1674,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     init {
         // Tile failures are kept in a small file as well as logcat (diag/TileIncidents: the 10-31 lost tiles left no trace).
         cc.joycreator.joybrush.androidkit.diag.TileIncidents.file = java.io.File(context.filesDir, cc.joycreator.joybrush.androidkit.diag.TileIncidents.FILE_NAME)
+        // MED-d (12-11): compiled shader programs survive app updates here (the phone's own shader cache does not).
+        if (cc.joycreator.joybrush.androidkit.gl.GlProgramBinaries.store == null) cc.joycreator.joybrush.androidkit.gl.GlProgramBinaries.store =
+            cc.joycreator.joybrush.androidkit.gl.FileProgramBinaryStore(java.io.File(context.noBackupFilesDir, "gl-program-binaries"))
         cc.joycreator.joybrush.androidkit.diag.TileIncidents.context = {
             val mem = android.app.ActivityManager.MemoryInfo()
             (context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)?.getMemoryInfo(mem)

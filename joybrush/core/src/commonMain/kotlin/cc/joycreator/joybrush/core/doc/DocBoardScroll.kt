@@ -29,7 +29,11 @@ object DocBoardScroll {
      * move the page still takes, in screen px.
      */
     fun chain(scroll: Float, max: Float, dx: Float, dy: Float, pagePxPerScreenPx: Float): Result {
-        return Result(clamp(scroll, max), dx, dy)   // fail-first: no chaining yet
+        val start = clamp(scroll, max)
+        if (!(pagePxPerScreenPx > 0f) || !pagePxPerScreenPx.isFinite() || !dy.isFinite()) return Result(start, dx, dy)
+        val landed = clamp(start - dy * pagePxPerScreenPx, max)
+        val usedScreen = (start - landed) / pagePxPerScreenPx
+        return Result(landed, dx, dy - usedScreen)
     }
 
     /** The document's new scroll (page px), and the finger move the page still takes (screen px). */

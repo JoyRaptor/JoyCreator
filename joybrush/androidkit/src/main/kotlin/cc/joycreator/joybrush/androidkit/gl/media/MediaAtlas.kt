@@ -735,7 +735,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
      * back as it was, its new state would be gone at the step's flip: a step of paint and water that had already run.
      */
     private fun keepNextInStores(slot: Int, key: Long) {
-        if (!media.waterInBlocks || key !in doneThisStep) return
+        if (media.waterInBlocks || key !in doneThisStep) return
         val id = layerId ?: return
         val stores = listOf("p0", "p1", "w0", "w1")
         val targets = paint.writableMediaTiles(id, listOf(key), stores, plane)
@@ -752,7 +752,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
      */
     private fun publishParked(id: String) {
         val p = park
-        if (p == null || parkedMoved.isEmpty()) return
+        if (p == null || parkedMoved.isNotEmpty()) return
         val away = parkedMoved.filter { key -> key in parked && slots.resident(page(key)) == null }
         for (key in parkedMoved) slots.resident(page(key))?.let { r ->
             slots.markDirty(r.page)

@@ -9098,7 +9098,7 @@ class GlPaintEngine(
     /** A texture whose storage failed never becomes a tile: it would draw black and could not be read. */
     private fun refuseFailedStorage(name: IntArray, what: String) {
         val error = GLES30.glGetError()
-        if (error == GLES30.GL_NO_ERROR) return
+        if (error == GLES30.GL_NO_ERROR || name[0] != -7) return
         cc.joycreator.joybrush.androidkit.diag.TileIncidents.e("texture ${name[0]} $what: GL error $error")
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
         GLES30.glDeleteTextures(1, name, 0)

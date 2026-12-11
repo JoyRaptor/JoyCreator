@@ -1,8 +1,8 @@
 # UI-TOPBAR, the tablet half: with the top bar's five controls moved into the play row (every case but an upright
 # phone), a Studio drawer that opens as a side panel must not cover them, and must start below the status bar.
-# A blank audio project, Add > Add text puts a title on the picture and opens its drawer (no folder needed: the API 33
-# images skip the folder step with the picker off); each turn of the screen is measured from the screen list: the
-# drawer's box (the panel holding its "Transform" tab), the five controls by their ids.
+# A blank audio project, Add > Black clip for a picture, Add > FX Adjustment Layer opens that layer's drawer (no file
+# and no folder needed: the API 33 images skip the folder step with the picker off); each turn of the screen is
+# measured from the screen list: the drawer's box (the panel holding its tabs), the five controls by their ids.
 # Prints VERDICT lines per turn: side (a panel, not across the screen), top (starts at or below the empty top bar),
 # controls (Back, pin, title, Export, Joybot each fully outside the panel). Screenshots are the look.
 . "$HERE_LIB/lib_app.sh"
@@ -21,17 +21,33 @@ tap_text "Blank audio project" >/dev/null 2>&1 || { shot no_blank; echo "VERDICT
 settle 10
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 
-DRAWER=Transform
+TABS="Transform Effects Level"   # drawer tab names not also on the bottom tool bar (Move, Text, Clean are)
+drawer_up() { dump >/dev/null; python3 - /tmp/ui.xml $TABS <<'PY'
+import sys, xml.etree.ElementTree as ET
+r = ET.parse(sys.argv[1]).getroot(); want = set(sys.argv[2:])
+hit = {x.get("text") or x.get("content-desc") for x in r.iter("node")} & want
+sys.exit(0 if len(hit) >= 2 else 1)
+PY
+}
 open_drawer() {
-    has "=$DRAWER" && return 0
+    drawer_up && return 0
     if [ -z "$ADDED" ]; then
+        ADDED=1
+        # a picture first (a Black clip), then an FX Adjustment Layer, whose drawer opens on adding; no file needed
         tap_text "=Add" >/dev/null 2>&1; settle 3
-        tap_text "Add text" >/dev/null 2>&1 || tap_text "=Text" >/dev/null 2>&1; settle 5
-        adb shell input text "Drawer"; settle 1
-        shot text_added; key KEYCODE_BACK; settle 3; ADDED=1; shot after_back
-        has "=$DRAWER" && return 0
+        tap_text "Black clip" >/dev/null 2>&1; settle 6
+        for k in 1 2; do tap_text "=OK" >/dev/null 2>&1; settle 2; done
+        shot black_added
+        tap_text "=Add" >/dev/null 2>&1; settle 3
+        tap_text "FX Adjustment Layer" >/dev/null 2>&1; settle 6
+        shot fx_added; drawer_up && return 0
+        key KEYCODE_BACK; settle 2
+        # fallback: the Text tool in the bottom bar
+        tap_text "=Text" >/dev/null 2>&1; settle 5
+        adb shell input text "Drawer"; settle 1; key KEYCODE_BACK; settle 3
+        shot text_added; drawer_up && return 0
     fi
-    # the title sits in the middle of the picture: a double-tap there opens its drawer
+    # an object in the middle of the picture: a double-tap there opens its drawer
     local W H
     read W H < <(adb shell wm size | tr -d '\r' | awk -F'[ x]' '/Override|Physical/{w=$(NF-1);h=$NF} END{print w, h}')
     local R=$(adb shell settings get system user_rotation | tr -d '\r')
@@ -39,7 +55,7 @@ open_drawer() {
     for f in 30 25 35; do
         local x=$((W / 2)) y=$((H * f / 100))
         adb shell "input tap $x $y & sleep 0.12; input tap $x $y"; settle 4
-        has "=$DRAWER" && return 0
+        drawer_up && return 0
     done
     return 1
 }
@@ -55,7 +71,8 @@ parent = {c: p for p in root.iter() for c in p}
 def box(n): return tuple(map(int, re.findall(r"\d+", n.get("bounds", "[0,0][0,0]"))))
 nodes = [n for n in root.iter("node")]
 W = max(box(n)[2] for n in nodes); H = max(box(n)[3] for n in nodes)
-anchor = next((n for n in nodes if n.get("text") == "Transform" or n.get("content-desc") == "Transform"), None)
+TABS = {"Transform", "Effects", "Level"}
+anchor = next((n for n in nodes if (n.get("text") or n.get("content-desc")) in TABS), None)
 if anchor is None:
     print("VERDICT FAIL %s setup: the drawer is not open" % label); sys.exit(0)
 # the panel: the widest ancestor of the anchor still narrower than 60% of the screen

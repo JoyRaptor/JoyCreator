@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI1-g (12-11): the lock screens in the app's languages; the library shipped English only (queue 316 r10: "Create a PIN" on the German Security screen) -->
+<resources>
+    <string name="applock__description_chooser">Выберите способ разблокировки</string>
+    <string name="applock__description_create_pin">Придумайте PIN-код</string>
+    <string name="applock__description_create_pin_reattempt">PIN-коды не совпадают. Попробуйте ещё раз:</string>
+    <string name="applock__description_create_password">Придумайте пароль</string>
+    <string name="applock__description_create_password_reattempt">Пароли не совпадают. Попробуйте ещё раз:</string>
+    <string name="applock__description_create_fingerprint">Отсканируйте отпечаток, чтобы защитить приложение.</string>
+    <string name="applock__description_create_fingerprint_paused">Распознавание отпечатка приостановлено.</string>
+    <string name="applock__description_confirm">Подтвердите ввод</string>
+    <string name="applock__description_unlock_pin">Введите PIN-код</string>
+    <string name="applock__description_unlock_fingerprint">Коснитесь сканера отпечатков</string>
+    <string name="applock__description_unlock_password">Введите пароль</string>
+    <string name="applock__create_chooser_option_pin">PIN-код</string>
+    <string name="applock__create_chooser_option_fingerprint">Отпечаток</string>
+    <string name="applock__create_chooser_option_password">Пароль</string>
+    <string name="applock__unlock_error_no_matching_pin_found">PIN-код не задан</string>
+    <string name="applock__unlock_error_match_failed">Неверный ввод</string>
+    <string name="applock__unlock_error_insufficient_selection">Введено слишком мало</string>
+    <string name="applock__unlock_error_retry_limit_exceeded">Слишком много попыток. Повторите через %s с.</string>
+    <string name="applock__unlock_error_no_matching_password_found">Пароль не задан</string>
+    <string name="applock__toast_unlock_required">Нужна разблокировка</string>
+    <string name="applock__action_settings">Настройки</string>
+    <string name="applock__fingerprint_error_not_enrolled">Разблокировка по отпечатку не настроена.</string>
+    <string name="applock__fingerprint_error_unrecognized">Отпечаток не распознан.</string>
+    <string name="applock__fingerprint_error_unknown">Что-то пошло не так.</string>
+    <string name="applock__fingerprint_error_none">Отпечатки не найдены. Добавьте их в настройках системы.</string>
+    <string name="applock__fingerprint_error_hardware">Сканер отпечатков не найден.</string>
+    <string name="applock__fingerprint_error_permission">Нужно разрешение на отпечатки</string>
+    <string name="applock__fingerprint_error_permission_multiple">Для распознавания отпечатка нужно разрешение на отпечатки</string>
+    <string name="applock__fingerprint_error_enrolled">На устройстве нет отпечатков</string>
+    <string name="applock__fingerprint_error_fingerprints_empty">Отпечатки не зарегистрированы</string>
+    <string name="applock__fingerprint_error_api_version">Эта версия Android не поддерживается</string>
+    <string name="applock__password_hint">Введите пароль</string>
+    <string name="applock__password_show">Показать</string>
+    <string name="applock__password_hide">Скрыть</string>
+    <string name="applock__password_validation_min_length">Пароль должен быть не короче %d символов</string>
+    <string name="applock__password_complexity_requirement">Пароль должен содержать хотя бы одну цифру и одну букву</string>
+    <string name="applock__settings_title">Настройки</string>
+    <string name="applock__settings_setup_fingerprint">Настроить отпечаток</string>
+    <string name="applock__settings_security_settings">Настройки безопасности</string>
+    <string name="applock__settings_setup_new_fingerprint">Добавить новый отпечаток</string>
+    <string name="applock__settings_cancel">Отмена</string>
+</resources>

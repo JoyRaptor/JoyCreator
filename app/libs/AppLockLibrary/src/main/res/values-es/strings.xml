@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI1-g (12-11): the lock screens in the app's languages; the library shipped English only (queue 316 r10: "Create a PIN" on the German Security screen) -->
+<resources>
+    <string name="applock__description_chooser">Elige cómo desbloquear</string>
+    <string name="applock__description_create_pin">Crea un PIN</string>
+    <string name="applock__description_create_pin_reattempt">Los PIN no coinciden. Inténtalo de nuevo:</string>
+    <string name="applock__description_create_password">Crea una contraseña</string>
+    <string name="applock__description_create_password_reattempt">Las contraseñas no coinciden. Inténtalo de nuevo:</string>
+    <string name="applock__description_create_fingerprint">Escanea tu huella para proteger esta app.</string>
+    <string name="applock__description_create_fingerprint_paused">Reconocimiento de huella en pausa.</string>
+    <string name="applock__description_confirm">Confirma la entrada</string>
+    <string name="applock__description_unlock_pin">Introduce tu PIN</string>
+    <string name="applock__description_unlock_fingerprint">Toca el sensor de huellas</string>
+    <string name="applock__description_unlock_password">Introduce tu contraseña</string>
+    <string name="applock__create_chooser_option_pin">PIN</string>
+    <string name="applock__create_chooser_option_fingerprint">Huella</string>
+    <string name="applock__create_chooser_option_password">Contraseña</string>
+    <string name="applock__unlock_error_no_matching_pin_found">No hay ningún PIN</string>
+    <string name="applock__unlock_error_match_failed">Entrada incorrecta</string>
+    <string name="applock__unlock_error_insufficient_selection">No has introducido suficiente</string>
+    <string name="applock__unlock_error_retry_limit_exceeded">Demasiados intentos. Vuelve a intentarlo en %s segundos.</string>
+    <string name="applock__unlock_error_no_matching_password_found">No hay ninguna contraseña</string>
+    <string name="applock__toast_unlock_required">Hace falta desbloquear</string>
+    <string name="applock__action_settings">Ajustes</string>
+    <string name="applock__fingerprint_error_not_enrolled">No has configurado el desbloqueo con huella.</string>
+    <string name="applock__fingerprint_error_unrecognized">No se ha reconocido tu huella.</string>
+    <string name="applock__fingerprint_error_unknown">Algo ha salido mal.</string>
+    <string name="applock__fingerprint_error_none">No hay huellas. Añádelas en los ajustes del sistema.</string>
+    <string name="applock__fingerprint_error_hardware">No se encuentra el sensor de huellas.</string>
+    <string name="applock__fingerprint_error_permission">Hace falta el permiso de huella</string>
+    <string name="applock__fingerprint_error_permission_multiple">El reconocimiento de huella necesita el permiso de huella</string>
+    <string name="applock__fingerprint_error_enrolled">No hay huellas en este dispositivo</string>
+    <string name="applock__fingerprint_error_fingerprints_empty">No hay huellas registradas</string>
+    <string name="applock__fingerprint_error_api_version">Esta versión de Android no es compatible</string>
+    <string name="applock__password_hint">Introduce la contraseña</string>
+    <string name="applock__password_show">Mostrar</string>
+    <string name="applock__password_hide">Ocultar</string>
+    <string name="applock__password_validation_min_length">La contraseña necesita al menos %d caracteres</string>
+    <string name="applock__password_complexity_requirement">La contraseña necesita al menos un número y una letra</string>
+    <string name="applock__settings_title">Ajustes</string>
+    <string name="applock__settings_setup_fingerprint">Configurar huella</string>
+    <string name="applock__settings_security_settings">Ajustes de seguridad</string>
+    <string name="applock__settings_setup_new_fingerprint">Configurar una huella nueva</string>
+    <string name="applock__settings_cancel">Cancelar</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI1-g (12-11): the lock screens in the app's languages; the library shipped English only (queue 316 r10: "Create a PIN" on the German Security screen) -->
+<resources>
+    <string name="applock__description_chooser">Kilidi nasıl açacağını seç</string>
+    <string name="applock__description_create_pin">PIN oluştur</string>
+    <string name="applock__description_create_pin_reattempt">PIN\'ler eşleşmedi. Tekrar dene:</string>
+    <string name="applock__description_create_password">Şifre oluştur</string>
+    <string name="applock__description_create_password_reattempt">Şifreler eşleşmedi. Tekrar dene:</string>
+    <string name="applock__description_create_fingerprint">Bu uygulamayı korumak için parmak izini tara.</string>
+    <string name="applock__description_create_fingerprint_paused">Parmak izi tanıma duraklatıldı.</string>
+    <string name="applock__description_confirm">Girişi onayla</string>
+    <string name="applock__description_unlock_pin">PIN\'ini gir</string>
+    <string name="applock__description_unlock_fingerprint">Parmak izi sensörüne dokun</string>
+    <string name="applock__description_unlock_password">Şifreni gir</string>
+    <string name="applock__create_chooser_option_pin">PIN</string>
+    <string name="applock__create_chooser_option_fingerprint">Parmak izi</string>
+    <string name="applock__create_chooser_option_password">Şifre</string>
+    <string name="applock__unlock_error_no_matching_pin_found">Kayıtlı PIN yok</string>
+    <string name="applock__unlock_error_match_failed">Yanlış giriş</string>
+    <string name="applock__unlock_error_insufficient_selection">Yeterince girilmedi</string>
+    <string name="applock__unlock_error_retry_limit_exceeded">Çok fazla deneme. %s saniye sonra tekrar dene.</string>
+    <string name="applock__unlock_error_no_matching_password_found">Kayıtlı şifre yok</string>
+    <string name="applock__toast_unlock_required">Kilidi açman gerekiyor</string>
+    <string name="applock__action_settings">Ayarlar</string>
+    <string name="applock__fingerprint_error_not_enrolled">Parmak iziyle kilit açmayı kurmadın.</string>
+    <string name="applock__fingerprint_error_unrecognized">Parmak izin tanınmadı.</string>
+    <string name="applock__fingerprint_error_unknown">Bir şeyler ters gitti.</string>
+    <string name="applock__fingerprint_error_none">Parmak izi bulunamadı. Sistem ayarlarından ekle.</string>
+    <string name="applock__fingerprint_error_hardware">Parmak izi sensörü bulunamadı.</string>
+    <string name="applock__fingerprint_error_permission">Parmak izi izni gerekli</string>
+    <string name="applock__fingerprint_error_permission_multiple">Parmak izi tanıma için parmak izi izni verilmeli</string>
+    <string name="applock__fingerprint_error_enrolled">Bu cihazda parmak izi yok</string>
+    <string name="applock__fingerprint_error_fingerprints_empty">Kayıtlı parmak izi yok</string>
+    <string name="applock__fingerprint_error_api_version">Bu Android sürümü desteklenmiyor</string>
+    <string name="applock__password_hint">Şifre gir</string>
+    <string name="applock__password_show">Göster</string>
+    <string name="applock__password_hide">Gizle</string>
+    <string name="applock__password_validation_min_length">Şifre en az %d karakter olmalı</string>
+    <string name="applock__password_complexity_requirement">Şifrede en az bir rakam ve bir harf olmalı</string>
+    <string name="applock__settings_title">Ayarlar</string>
+    <string name="applock__settings_setup_fingerprint">Parmak izi kur</string>
+    <string name="applock__settings_security_settings">Güvenlik ayarları</string>
+    <string name="applock__settings_setup_new_fingerprint">Yeni parmak izi kur</string>
+    <string name="applock__settings_cancel">İptal</string>
+</resources>

@@ -62,6 +62,11 @@ public class AvatarKeyVideoTest {
     public void videoWithAKeyColour() throws Exception {
         File out = Emu.dir("key-video");
         Context c = Emu.ins().getTargetContext();
+        // AVA-y: the cloud emulator is an x86 image running the app's ARM libraries through a translator that dies (SIGILL) on one
+        // instruction of ffmpeg's ebur128 loudness code, which the export sheet runs for its readout; that readout is not what this
+        // test is about, so it is off there. On a real (ARM) phone nothing changes.
+        final boolean translated = !"arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0]);
+        if (translated) com.fadcam.ui.faditor.audio.LoudnessAnalyzer.disabledForTests = true;
         try {
             AvatarSendToStudioTest.chooseFolder(c, out, log);
         } catch (Throwable t) {

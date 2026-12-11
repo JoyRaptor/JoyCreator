@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 588 points**
+**Total open: 589 points**
 
 | Wing | Points |
 |---|---|
@@ -31,10 +31,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 19 |
 | FadCam freedom | 56 |
 | Library/files/safety | 24 |
-| App-wide UI | 36 |
+| App-wide UI | 37 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 131 |
-| **Total** | **588** |
+| **Total** | **589** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 508.
@@ -292,7 +292,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (36)
+## App-wide UI (37)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -319,6 +319,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1b | Shared Android document drawer with strip cache (all hosts): Note 9 checks 79/80 pixel gates passed (strips = direct 0 px, same window twice, 16 strips for 3 screens); left: frame time measured on a real hardware-drawn view | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): five looks seen on the Note 9 (check 79); left: a real Obsidian theme file as a test | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
+| DLG-f | Joybot sits slightly over the first word of the toast (banner) message, seen in emulator shot 03_gone_note (AvatarBackToDrawingTest): the words started 4 dp inside his body. Fixed 12-11 on branch worktree-agent-a02900ba7c49f9d95: the banner's margins now come from DialogGeometry (words start a 4 dp breath past his body); DialogKitJoybotClearTest fails first (121 banner checks) and passes (603/603; cloud tests run 48749715055 studio 354/0, build run 48750201267 ok); the other dialog types (corner, under, menu seats) had no overlap. Left: the owner's look at a toast with Joybot on the Note 9 (visual) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 
 ## Play build (10)
 
@@ -690,3 +691,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 DOC-1m VisLab look as a document page background landed (emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4), a Note 9 look left: -1
 - 2026-12-11 ANI-a: bone tap fixed and passed on the Note 9 (queue 1013); tape drags left: 3 -> 2
 - 2026-12-11 SpriteLab P058 onion pin, P060 pane swipe and P061 undo after reopen proven on the Note 9 (queue 1012, each with a failing control); P061 needed a fix (every open wiped the saved undo): no rows, 0
+- 2026-12-11 DLG-f toast: Joybot sits over the first word of a banner message (found in the emulator shot 03_gone_note): +2 (fix + jvm test written same day; row stays 2 until cloud run + owner look)
+- 2026-12-11 DLG-f toast Joybot-over-word fix proven by DialogKitJoybotClearTest (failed first, cloud studio 354/0 run 48749715055, build 48750201267): -1; the owner's Note 9 look stays (1)

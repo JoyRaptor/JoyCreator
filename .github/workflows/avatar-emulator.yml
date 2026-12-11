@@ -243,8 +243,8 @@ jobs:
                   CLASSES=$(grep -l '@Test' app/src/androidTest/java/cc/joycreator/avatar/emu/*.java | xargs -n1 basename | sed 's/\.java$//' | sort \
                     | awk -v n="$SHARDS" -v i="$SHARD" '(NR-1) % n == i { printf "%scc.joycreator.avatar.emu.%s", (c++ ? "," : ""), $0 }')
                   echo "shard $SHARD of $SHARDS: $(echo "$CLASSES" | tr ',' '\n' | wc -l) classes" ;;
-            *.*)  # a whole class name from another package's emulator tests (GL-MASK: com.fadcam.ui.faditor.export.emu.MaskFallbackGlTest)
-                  [[ "$TESTS" =~ ^[A-Za-z][A-Za-z0-9_.]+$ ]] || { echo "tests: a class name is letters, digits, dots"; exit 1; }
+            *.*|*,*)  # whole class names (GL-MASK: com.fadcam.ui.faditor.export.emu.MaskFallbackGlTest), or a few, comma-separated
+                  [[ "$TESTS" =~ ^[A-Za-z][A-Za-z0-9_.,]+$ ]] || { echo "tests: class names are letters, digits, dots, commas"; exit 1; }
                   CLASSES="$TESTS" ;;
             *)    [[ "$TESTS" =~ ^[A-Za-z0-9]+$ ]] || { echo "tests: all, draw, room, studio, send, hand, face, shoulders, cameras or one test class name"; exit 1; }
                   CLASSES="cc.joycreator.avatar.emu.$TESTS" ;;

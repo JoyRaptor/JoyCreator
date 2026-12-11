@@ -4,7 +4,7 @@ param([string]$Out)
 # time, nothing is a fixed coordinate.
 #
 # Setup (not under test): the debug-only PuppetFingerProbe makes a NEW project "TEST scripted finger puppet (agent)"
-# (left in place, clearly named; no other project is opened or touched): one figure picture, 12 s, a rig of three pins
+# (left in place, clearly named; no other project is opened or touched): one figure picture, 20 s, a rig of three pins
 # (Hip pinned, Chest, Hand) and two bones Hip-Chest-Hand; the script opens it through the debug room door. It also reports where the picture, the
 # badge, the pins, the bones, the helper strip, the play button and the puppet tape's marks are on screen (uiautomator
 # cannot read Studio: Joybot always animates), puts the playhead where a step needs it, and flips the rig's "record when

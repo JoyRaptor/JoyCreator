@@ -45,7 +45,7 @@ class MediaAtlasWaterMeterTest {
             water.schedule(domain, reads, frame, emptySet(), painting, capacity = 99, penX = 128.0, penY = 128.0, nowMs = now, aside = false)
             val measured = water.mustStay(domain, reads, 0)
             val (resident, parked) = residency(f)
-            for (key in meter.take(resident).keys) MediaAtlasWaterMeter.observe(water, key, readings.getValue(key), { i, j -> (j * n + i) * 4 }, now, minMm, eps)
+            for (key in meter.take().keys) MediaAtlasWaterMeter.observe(water, key, readings.getValue(key), { i, j -> (j * n + i) * 4 }, now, minMm, eps)
             // The GPU reads each tile where the meter says it is: its water is the same wherever it waits.
             if (f % 8 == 0) readings = meter.request(measured, resident, parked).mapValues { (key, _) -> truth(key, f) }
             log += "frame $f: paused ${water.paused.sorted()}; states " + reads.joinToString(" ") { "${Tiles.tx(it)},${Tiles.ty(it)}=${water.state(it)}" } +
@@ -72,7 +72,7 @@ class MediaAtlasWaterMeterTest {
             k(2, 0) to MediaAtlasWaterMeter.Source.Stores), asked, "each where it is; a resident tile the rules do not need is not read")
         meter.brushed(listOf(k(1, 0)))
         // Moved since (another slot, back in the park, out to its stores): the reading still describes it when it was read.
-        assertEquals(setOf(k(0, 0), k(2, 0)), meter.take(resident = mapOf(k(0, 0) to 7)).keys)
-        assertEquals(emptyMap(), meter.take(emptyMap()), "one measurement, taken once")
+        assertEquals(setOf(k(0, 0), k(2, 0)), meter.take().keys)
+        assertEquals(emptyMap(), meter.take(), "one measurement, taken once")
     }
 }

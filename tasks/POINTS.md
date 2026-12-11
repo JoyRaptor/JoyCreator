@@ -18,23 +18,23 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 579 points**
+**Total open: 573 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 47 |
-| JoyBrush | 160 |
+| JoyBrush | 157 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 37 |
 | Joybot | 51 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 55 |
+| FadCam freedom | 54 |
 | Library/files/safety | 24 |
 | App-wide UI | 34 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 127 |
-| **Total** | **579** |
+| Wave 1 (owner picks, after the current list) | 124 |
+| **Total** | **573** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 499.
@@ -80,7 +80,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1s | Studio document: Outline tab of headings (tap jumps there) plus progress keyframes (owner addition 12-10): **built 12-10** (tap = a Scroll key that puts the heading at the top, saved); Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (160)
+## JoyBrush (157)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -240,7 +240,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (55)
+## FadCam freedom (54)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -327,7 +327,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (127)
+## Wave 1 (124)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -380,7 +380,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P032 | JoyBrush: Quick sketch from the lock screen. Start a quick sketch straight from the lock screen with the pen. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 | built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |
 | JB-CONNECT | JoyBrush: Connected-line brushes. Webs and Chrome draw faint threads back to nearby earlier points of the same stroke, so going back over a stroke spins webby shading (Krita's Elemental webs and chrome sketching). Built 12-10 as an opt-in brush setting; fast as Sketchy on the Note 9; left: the threads' look on a stroke that doubles back, and the owner's look | 1 | [card](jobs/JB-CONNECT_connected_lines.md) | worker |
-| W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. Built: the Text tool (JB-TEXT, strip button T; looks picked by moving pictures, one Undo, in the Select box), also from Joybot › Layers › Words… (12-10, one chooser). Device check passed on the Note 9 (12-11, queue 99: Place puts the words on the drawing in the Select box, one Undo takes them away). Left: hand-drawn ink as letters (3). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
 | W1-P048 | Avatar & puppets: Lip calibration. Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better. Built 12-09 (Lip match chip: say Ah, Ee, Oo, Ss; e76d6cf28), cloud-tested; phone check owed: a real voice tried. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | worker |
 | W1-P049 | Avatar & puppets: Behaviour buttons while recording. A row of quick buttons (wave, jump, laugh) to trigger while performing. Built 12-09 (Wave / Jump / Laugh under Buttons in Perform; 3766cf567), JVM-tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P049 | worker |
 | W1-P050 | Avatar & puppets: Mesh detail options. Choose how fine the bending mesh is per character. Built 12-09 (Coarse / Standard / Fine, settings.meshDetail; 3766cf567), solver parity tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P050 | worker |
@@ -534,6 +533,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 STU-7n ping-pong and still loops fall back to the old order (left over from STU-7f; claimed by stu7-trails): +1
 - 2026-12-10 STU-7n part: still loops draw in true order (emulator failed first run 48690048089, passes run 48695883802: 9.0% vs old order, preview 0.78%); the row stays for ping-pong, which waits on STU-5o: 0
 - 2026-12-10 STU-5o paused preview in a ping-pong repeat shows the last frame, the export plays it backwards (found by STU-7n): +1
+12-11 jb-tools: W1-P037 3 -> 0, row closed: hand-drawn ink as letters (Select paint > Text look… dresses the selection in a TextLab look, ONE undo; 3fa922981 + 445bfa2b3) passed on the Note 9 (queue 109: dressed in Titan over the marks, one Undo back, a second Undo clean; 108 found the too-large refusal, fixed by keeping only what lies near the marks).: -3
+12-11 jb-tools: ledger fix while re-totalling: the JoyBrush heading read 160 but its rows sum to 157, FadCam freedom 55 but 54 (headings left stale by earlier landings); now 579 -> 573 in all (-3 for W1-P037, -3 stale)
 12-11 jb-tools: DOC-1h 8 -> 3 (Note 9 runs 105/107: document board made, its page shows the file's words, short page pans, reopens after save; found and fixed the reopen bug on the way, fd5f4e6a1, fail-first a3363d6b8): -5
 12-11 jb-tools: W1-P037 device check passed on the Note 9 (queue 99: Place lands the words in the Select box, one Undo removes them; run 97 on the tablet was a false pass, the script tapped beside the pop-up) 4 -> 3: -1
 12-10 jb-tools: JB-POPBACK closed: tablet queue 95 passed (Android 16: Back closes Joybot's panel, then the Layers menu, JoyBrush stays; with nothing open Back leaves): -1

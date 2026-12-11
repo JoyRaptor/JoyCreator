@@ -68,6 +68,11 @@ Plan:
 4. Tests first: `PaintLift` replace (one step, old paint gone, new paint there, stale refused) in jb-android;
    the placement maths in `TlInkTest` (run-tlink.sh).
 
-- [ ] fail-first tests red
-- [ ] built, jb-android + jb-androidkit + app suites green
-- [ ] Note 9: select a scribble, Text look…, Dress: the look sits on the marks; Undo brings the scribble back
+- [x] fail-first tests red (jb-android run on f5ab2ff6b: the 3 PaintDressTest checks failed on the stubs; TlInkTest red locally)
+- [x] built and landed (3fa922981 + 445bfa2b3): jb-android 834/0, jb-androidkit 1546/0, the debug APK builds, TlInkTest 16/16
+- [x] Note 9 (agent, 12-11): queue 108 found a real fault: the dressed picture (Titan's reflection, bubbles, margins) was past the
+      128-tile limit of one paint move and was refused in words; fixed by keeping the marks plus a quarter of their height
+      round them (`TlInk.keep`, red on a stub first). Queue 109 PASS: the Text tool's placed words, More › Text look… › Dress:
+      dressed in Titan over their marks, one Undo brings the placed words back, a second Undo leaves the sketch as before.
+- [ ] Owner's try with a real pen scribble (adb cannot draw with the pen; the same paint path as the placed words).
+- [ ] Help topic (`joybrush_words` could mention it)

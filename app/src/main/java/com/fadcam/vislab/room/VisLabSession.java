@@ -599,7 +599,9 @@ public final class VisLabSession {
      * the main thread either way.
      */
     public void readAheadFile(@NonNull String rel, @NonNull Runnable then) {
-        JoyFolderHome.io().execute(() -> {
+        // Its own thread, NOT JoyFolderHome.io(): that one thread is busy with the full read (it queued behind it and
+        // gained nothing; emulator run 48875297083). Reading one file beside it is safe: nothing is written yet.
+        new Thread(() -> {
             VisScene got = null;
             try {
                 LookFiles.Home h = LookFiles.home(app);
@@ -622,7 +624,7 @@ public final class VisLabSession {
                 }
                 then.run();
             });
-        });
+        }, "vislab-read-ahead").start();
     }
 
     void bind(@Nullable Listener l) {

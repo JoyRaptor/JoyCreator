@@ -763,3 +763,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-5q +2 (new): playing through a picture-to-picture blend shows no transition. Studio STU worker.
 - 2026-12-11 FR2-d step 1 landed (read both folders, new takes in files/Joy Creator; emulator proof, fail-first): -2
 - 2026-12-11 JB paint rows side session (wind-down): DRG-e bounded GPU submits landed bace1cef7, Note 9 350 clean of errno 35, 351 owed (stays 1); L2 B2 branch tried on queue 102, no change, not landed (stays 1). No point change.
+- 2026-12-11 FX1-b closed (front door + files): Fold unfolded on the device (353f, through phone.ps1 input -d 0): question rows clear (0 coloured px), one bright Joybot by it (1024 px), Studio opened on the carried project, no crash: -1
+- 2026-12-11 HYG5-b relink re-proved on a phone (front door + files): 355-r4p, picker answer handed by the new debug probe `relink` (eb5810c86; agents never tap the Open-with chooser): clip a relinked, b found by name, c stays missing; the system picker itself is an owner look: 0 (row stays at 1 for the other ~ rows)

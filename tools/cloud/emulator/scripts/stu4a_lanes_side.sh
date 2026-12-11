@@ -69,9 +69,12 @@ open_lanes() {
         vt; local strip=$(tabstrip)
         if [ -n "$strip" ]; then
             set -- $strip
-            adb shell input swipe $(( $3 - 8 )) $(( ($2 + $4) / 2 )) $(( $1 + 8 )) $(( ($2 + $4) / 2 )) 700; settle 2
+            # fling it to its end (unchosen tabs are bare icons, so they cannot be found by name); Lanes is the
+            # sprite drawer's last tab, so it then sits at the strip's right edge
+            local y=$(( ($2 + $4) / 2 ))
+            for k in 1 2 3; do adb shell input swipe $(( $3 - 6 )) $y $(( $1 + 6 )) $y 120; settle 1; done
             shot "tabs_swiped"
-            tap_text "=Lanes" >/dev/null 2>&1 || tap_text "Lanes" >/dev/null 2>&1
+            tap_text "=Lanes" >/dev/null 2>&1 || adb shell input tap $(( $3 - 30 )) $y
         fi
     fi
     settle 3

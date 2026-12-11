@@ -1704,6 +1704,20 @@ public class IdeaEngineTest {
             check("studio: no library route", !labels(so).contains("Show my newest recording"), labels(so));
         }
 
+        // BOT2-d (12-11): the Library's own buttons with a model and no project (its orb says "find, tidy and open things
+        // here"); before, a Library chat fell through to the lobby's "Start a project" on the Note 9.
+        {
+            ProjectFacts lib = new ProjectFacts();
+            lib.online = true;
+            IdeaEngine.Offer lo = IdeaEngine.offer(lib, IdeaEngine.Room.LIBRARY, FLOWS, NONE);
+            check("library room: Find something", labels(lo).contains("Find something"), labels(lo));
+            check("library room: open the newest drawing", labels(lo).contains("Open my newest drawing"), labels(lo));
+            check("library room: never the lobby's Start a project", !labels(lo).contains("Start a project"), labels(lo));
+            lib.newestRecordingNotInProject = "Sunset 3";
+            lo = IdeaEngine.offer(lib, IdeaEngine.Room.LIBRARY, FLOWS, NONE);
+            eq("library room: the unused recording still leads", "Show my newest recording", lo.ideas.get(0).label);
+        }
+
         // Auto-markers, Joybot's idea (SPEC_AUTO_MARKERS step 5): offered only when Detect found moments.
         {
             ProjectFacts m = facts(transcribed("m1", "Walk", 60_000, 50));

@@ -1850,7 +1850,8 @@ public final class ChatPane extends android.content.ContextWrapper {
     private void refreshIdeas(boolean speak) {
         checkRecipes();
         if (room == IdeaEngine.Room.VISLAB || room == IdeaEngine.Room.JOYBRUSH || room == IdeaEngine.Room.TEXTLAB
-                || room == IdeaEngine.Room.PLAYER || room == IdeaEngine.Room.STORYBOARD) {
+                || room == IdeaEngine.Room.PLAYER || room == IdeaEngine.Room.STORYBOARD
+                || room == IdeaEngine.Room.LIBRARY) {
             // VisLab's ideas are about the look on screen, JoyBrush's about the open drawing: no
             // project is needed (without this JoyBrush showed the lobby's "Start a project").
             com.fadcam.ui.faditor.ai.joybot.ProjectFacts f = new com.fadcam.ui.faditor.ai.joybot.ProjectFacts();

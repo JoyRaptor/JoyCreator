@@ -23,6 +23,11 @@ public class GLES30 {
      * still listed by an owner must never come back; the order only decides which stale name a bug meets first.
      */
     public static boolean reuseOldestFreedFirst = false;
+    /**
+     * The Note 9's driver hands back the name freed MOST RECENTLY first (a free-list stack; TextureNameReuseProbe measured
+     * it): a name deleted while still listed comes straight back from the very next glGen.
+     */
+    public static boolean reuseNewestFreedFirst = false;
     private static final Set<Integer> alive = new HashSet<>();
     private static final Map<Integer, Integer> attached = new HashMap<>();
 
@@ -55,7 +60,7 @@ public class GLES30 {
     public static final java.util.List<int[]> blits = new java.util.ArrayList<>();
 
     /** Forget every name (call at the start of a test). */
-    public static synchronized void reset() { nextName = 1; freed.clear(); freedOrder.clear(); reuseOldestFreedFirst = false; alive.clear(); attached.clear(); failOneIn = 0; failures = new java.util.Random(1); refuseStorageAt = 0; storageless.clear(); boundTexture = 0; outOfMemoryAt = 0; failBlitAt = 0; pendingError = 0; blits.clear(); }
+    public static synchronized void reset() { nextName = 1; freed.clear(); freedOrder.clear(); reuseOldestFreedFirst = false; reuseNewestFreedFirst = false; alive.clear(); attached.clear(); failOneIn = 0; failures = new java.util.Random(1); refuseStorageAt = 0; storageless.clear(); boundTexture = 0; outOfMemoryAt = 0; failBlitAt = 0; pendingError = 0; blits.clear(); }
     public static synchronized Set<Integer> liveTextures() { return new HashSet<>(alive); }
     /** Whether [t] is a texture with memory behind it (see {@link #refuseStorageAt}). */
     public static synchronized boolean hasStorage(int t) { return alive.contains(t) && !storageless.contains(t); }
@@ -63,7 +68,11 @@ public class GLES30 {
     private static synchronized void gen(int n, int[] out, int offset) {
         for (int i = 0; i < n; i++) {
             Integer reuse;
-            if (reuseOldestFreedFirst) {
+            if (reuseNewestFreedFirst) {
+                reuse = null;
+                for (Integer x : freedOrder) reuse = x;
+                if (reuse != null) { freedOrder.remove(reuse); freed.remove(reuse); }
+            } else if (reuseOldestFreedFirst) {
                 java.util.Iterator<Integer> it = freedOrder.iterator();
                 reuse = it.hasNext() ? it.next() : null;
                 if (reuse != null) { it.remove(); freed.remove(reuse); }

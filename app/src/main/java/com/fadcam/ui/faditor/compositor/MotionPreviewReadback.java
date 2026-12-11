@@ -15,10 +15,17 @@ public final class MotionPreviewReadback {
     private static final String TAG = "MotionPreviewReadback";
     private final File folder;
     private final long earliestUs;
+    private final String prefix;
 
     public MotionPreviewReadback(Context context, long earliestUs) {
+        this(context, earliestUs, "motion_preview_");
+    }
+
+    /** STU-6a r3: the same read under another file name (the effect size-pair check). */
+    MotionPreviewReadback(Context context, long earliestUs, String prefix) {
         folder = context.getCacheDir();
         this.earliestUs = earliestUs;
+        this.prefix = prefix;
     }
 
     boolean accepts(long timeUs) {
@@ -47,7 +54,7 @@ public final class MotionPreviewReadback {
                 }
             }
             image = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888);
-            File png = new File(folder, "motion_preview_" + timeUs + ".png");
+            File png = new File(folder, prefix + timeUs + ".png");
             try (FileOutputStream stream = new FileOutputStream(png)) {
                 if (!image.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
                     throw new java.io.IOException("Could not encode preview frame");

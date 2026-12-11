@@ -12,4 +12,13 @@
     <string name="jb_text_need_look">Pick a look first</string>
     <string name="jb_text_not_drawn">That look could not be drawn here. Try another look.</string>
     <string name="jb_text_sample">Text</string>
+    <!-- W1-P037 ink as letters: Select paint > Text look… -->
+    <string name="jb_ink_menu">Text look…</string>
+    <string name="jb_ink_menu_label">Text look: dress the selected drawing in a TextLab look, as if it were letters (one Undo brings it back)</string>
+    <string name="jb_ink_title">Text look</string>
+    <string name="jb_ink_hint">Your selected drawing becomes the letters. Pick a look:</string>
+    <string name="jb_ink_dress">Dress</string>
+    <string name="jb_ink_sample">Aa</string>
+    <string name="jb_ink_no_marks">There are no marks in that selection to dress.</string>
+    <string name="jb_ink_not_drawn">That look could not dress this drawing. Try another look, or a smaller part.</string>
 </resources>

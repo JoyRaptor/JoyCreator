@@ -14,10 +14,19 @@ internal interface GlProgramDriver {
     fun programLog(program: Int): String
     fun deleteShader(shader: Int)
     fun deleteProgram(program: Int)
+    /** The driver's identity for program binaries (vendor, renderer, version, build); null = binaries unsupported. */
+    fun binaryIdentity(): String? = null
+    /** Asks the driver to keep the binary retrievable; before link. */
+    fun hintRetrievable(program: Int) {}
+    fun loadBinary(program: Int, binary: GlProgramBinary) {}
+    fun binaryOf(program: Int): GlProgramBinary? = null
 }
 
 internal object GlProgramConstruction {
-    fun build(vertex: String, fragment: String, label: String, driver: GlProgramDriver): Int {
+    fun build(
+        vertex: String, fragment: String, label: String, driver: GlProgramDriver,
+        store: GlProgramBinaryStore? = GlProgramBinaries.active(),
+    ): Int {
         val owned = GlInitOwnership(driver::current, { kind, name ->
             when (kind) {
                 GlInitOwnership.Kind.SHADER -> driver.deleteShader(name)
@@ -27,6 +36,24 @@ internal object GlProgramConstruction {
         }, programs = 1, shaders = 2)
         try {
             check(driver.current()) { "No current context for program $label" }
+            val key = store?.let { driver.binaryIdentity()?.let { id -> GlProgramBinaries.key(id, vertex, fragment) } }
+            val saved = key?.let { store.read(it) }
+            if (saved != null) {
+                // MED-d: the driver's own binary from an earlier start; one it refuses is dropped and compiled again.
+                val program = driver.createProgram()
+                owned.programNames[0] = program
+                check(program != 0) { "Could not create program ($label)" }
+                driver.loadBinary(program, saved)
+                check(driver.current()) { "Program context changed during initialization" }
+                if (driver.linked(program)) {
+                    owned.programNames[0] = 0
+                    GlProgramBinaries.loaded++
+                    return program
+                }
+                owned.programNames[0] = 0
+                driver.deleteProgram(program)
+                store.forget(key)
+            }
             for (i in 0..1) {
                 val shader = driver.createShader(if (i == 0) 0x8B31 else 0x8B30)
                 owned.shaderNames[i] = shader
@@ -40,6 +67,7 @@ internal object GlProgramConstruction {
             owned.programNames[0] = program
             check(program != 0) { "Could not create program ($label)" }
             driver.attach(program, owned.shaderNames[0]); driver.attach(program, owned.shaderNames[1])
+            if (key != null) driver.hintRetrievable(program)
             driver.link(program)
             check(driver.linked(program)) { "link failed ($label): ${driver.programLog(program)}" }
             for (i in owned.shaderNames.indices) {
@@ -50,6 +78,8 @@ internal object GlProgramConstruction {
             }
             check(driver.current()) { "Program context changed during initialization" }
             owned.programNames[0] = 0 // Transfer only a fully linked program.
+            GlProgramBinaries.compiled++
+            if (key != null) driver.binaryOf(program)?.let { store.write(key, it) }
             return program
         } catch (failure: Throwable) {
             owned.rollback(failure)

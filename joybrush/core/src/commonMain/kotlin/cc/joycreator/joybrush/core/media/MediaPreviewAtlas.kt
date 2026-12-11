@@ -22,6 +22,13 @@ object MediaPreviewAtlas {
     const val PARK_UNITS = 8
 
     /**
+     * How long water keeps running with no brush input, in simulated seconds. A drawing keeps the engine's 240
+     * (MediaLayerEngine.wetFrame). A preview settles after 10: queue 87 (Note 9, 12-10) showed thinner 1-3's whole wet curve
+     * still simulating past 33 s, the GPU busy for minutes on a settings stage; the spread is visible well within 10.
+     */
+    fun maxWetSeconds(preview: Boolean): Double = if (preview) 10.0 else 240.0
+
+    /**
      * What a preview atlas of [cols] x [rows] slots holds at its most, by the stores' formats (MediaAtlasMemory): the paint
      * states, ground, look and paper bakes, and with [water] its water and park. A pencil's dry delta adds 8 B a px.
      */

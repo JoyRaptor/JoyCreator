@@ -80,6 +80,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val copyTwo: Boolean? = null,
                /** `jb_band_batch`: a banded paste step's bands as one atlas pass (MediaLayerEngine.bandBatch; shipped true). */
                val bandBatch: Boolean? = null,
+               /** `jb_gl_binaries`: load shader programs from the app's saved driver binaries (GlProgramBinaries.enabled; shipped true). */
+               val glBinaries: Boolean? = null,
                /** Coarse water on or off for this run (`jb_coarse_water`); none = as shipped. */
                val coarseWater: Boolean? = null,
                /** A paste step's passes timed one by one (`jb_paste_detail`). */
@@ -255,6 +257,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         spec.pasteBands?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteBands = it; Log.i(TAG, "paste bands: $it") }
         spec.copyTwo?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.copyTwo = it; Log.i(TAG, "copy two: $it") }
         spec.bandBatch?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.bandBatch = it; Log.i(TAG, "band batch: $it") }
+        spec.glBinaries?.let { cc.joycreator.joybrush.androidkit.gl.GlProgramBinaries.enabled = it; Log.i(TAG, "gl binaries: $it") }
         spec.pasteEnds?.let { Log.i(TAG, "paste ends: ${it.id}") }
         if (spec.pasteCover != null || spec.pasteCarry != null) Log.i(TAG, "paste cover: ${spec.pasteCover} carry: ${spec.pasteCarry}")
         spec.coarseWater?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseWaterDefault = it; Log.i(TAG, "coarse water: $it") }
@@ -879,7 +882,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         // Unibrush U8: one stroke kept as a line, redrawn from its record by two recolour edits, compared tile for tile.
         if (case == "lineParity") {
             LineParityBench(canvas, spec, preset, run, { next() },
-                { jobs.clear(); Log.i(TAG, "done (lineParity inconclusive; remaining jobs aborted)"); onDone() }).start()
+                { jobs.clear(); Log.i(TAG, "done (lineParity inconclusive; remaining jobs aborted)"); onDone() },
+                atPenDown = { applySymmetry() }).start()
             return
         }
         // Unibrush U8: the same line moved, rotated, re-brushed, walked through undo and redo, saved; then reopened from nothing.
@@ -1334,6 +1338,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 pasteBands = intent.getIntExtra("jb_paste_bands", 0).takeIf { it > 0 },
                 copyTwo = if (intent.hasExtra("jb_copy_two")) intent.getBooleanExtra("jb_copy_two", true) else null,
                 bandBatch = if (intent.hasExtra("jb_band_batch")) intent.getBooleanExtra("jb_band_batch", true) else null,
+                glBinaries = if (intent.hasExtra("jb_gl_binaries")) intent.getBooleanExtra("jb_gl_binaries", true) else null,
                 coarseWater = if (intent.hasExtra("jb_coarse_water")) intent.getBooleanExtra("jb_coarse_water", true) else null,
                 pasteDetail = intent.getBooleanExtra("jb_paste_detail", false),
                 atlasRows = if (intent.hasExtra("jb_atlas_rows")) intent.getIntExtra("jb_atlas_rows", 0) else null,

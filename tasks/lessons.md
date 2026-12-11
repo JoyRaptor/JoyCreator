@@ -1433,7 +1433,6 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
   argument list against `Get-DeleteRefusal` (tools/phone-delete-guard.ps1) before queueing.
 - 2026-12-11 (STU-7c): my landing push dropped another lane's commit (360a11496, restored as c21f21c56). I rebased
   onto `origin/joy-creator`, resolved a conflict, then read the ref again for `--force-with-lease`; another session's
-  fetch had moved it, so the lease matched and the push forced over the new commit. Rule: after a rebase push with a
-  plain (non-force) `git push`; if a lease is needed, lease on the SHA read once before the rebase, never on a ref that
-  can move. A push output saying "forced update" on joy-creator means stop and check
-  `git merge-base --is-ancestor <old remote> <new>`.
+  fetch had moved it, so the lease matched and the push forced over the new commit. Rule (orchestrator, 12-11): on
+  joy-creator use only `git pull --rebase origin joy-creator && git push origin HEAD:joy-creator`; no `--force` and
+  no `--force-with-lease`, ever. A refused push means rebase again, never force.

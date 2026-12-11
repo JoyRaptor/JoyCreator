@@ -87,6 +87,13 @@ public final class VisLabStyleTab {
         /** The item a picture layer shows by this id (as {@code Timeline.showableById}), or null. */
         @Nullable
         default Object showable(@NonNull String id) { return null; }
+
+        /**
+         * W1-P007: the objects a knob here can follow (titles, pictures, sprites), with their
+         * readings by timeline ms, as the FX drawers get them. Empty hides the row.
+         */
+        @NonNull
+        default List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return new ArrayList<>(); }
     }
 
     private static final long ON_KEY_MS = 66;   // as Studio's own keyed rows
@@ -243,6 +250,7 @@ public final class VisLabStyleTab {
         rowRefresh.add(PipDrawerTabs.addPropRow(c, v, valueProp(VisLabKeys.SPEED, c.getString(R.string.vl_style_speed), 0f, 3f,
                 x -> Math.round(x * 100f) + "%"), rowHost));
         keyKnobRows(v, lookId);
+        knobFollowRow(v, lookId);
         followRows(v, lookId);
         TextView edit = Ui.text(c, c.getString(R.string.vl_style_edit), 12f, Studio.INK, false, 600);
         edit.setGravity(Gravity.CENTER);
@@ -278,6 +286,84 @@ public final class VisLabStyleTab {
             rowRefresh.add(PipDrawerTabs.addPropRow(c, v, valueProp(VisLabKeys.knobKey(pick.name), pick.label, 0f, 2f,
                     x -> Math.round(x * 100f) + "%"), rowHost));
         }
+    }
+
+    /**
+     * W1-P007: "a knob follows an object", as in the FX drawers. One row for the whole tab (a row
+     * under each of its six to ten knobs would bury them on a phone): the chip lists the knobs,
+     * each with the objects and what of them to follow. Baked into ordinary keys on that knob over
+     * the time both are on screen ({@link VisKnobFollow}), one undo step; the keys stay editable.
+     */
+    private void knobFollowRow(@NonNull LinearLayout v, @NonNull String lookId) {
+        if (host.followSources().isEmpty()) return;
+        final List<String[]> knobs = new ArrayList<>();   // {key, label}
+        knobs.add(new String[]{VisLabKeys.REACT, c.getString(R.string.vl_style_react)});
+        knobs.add(new String[]{VisLabKeys.FADE, c.getString(R.string.vl_style_fade)});
+        knobs.add(new String[]{VisLabKeys.BRIGHT, c.getString(R.string.vl_style_bright)});
+        knobs.add(new String[]{VisLabKeys.HUE, c.getString(R.string.vl_style_colour)});
+        knobs.add(new String[]{VisLabKeys.SIZE, c.getString(R.string.vl_style_size)});
+        knobs.add(new String[]{VisLabKeys.SPEED, c.getString(R.string.vl_style_speed)});
+        try {
+            com.google.gson.JsonObject look = com.google.gson.JsonParser
+                    .parseString(VisLabSession.get(c).lookJson(lookId)).getAsJsonObject();
+            for (KeyKnobs.Pick pick : KeyKnobs.of(look, com.fadcam.vislab.VisLab.get(c).types())) {
+                knobs.add(new String[]{VisLabKeys.knobKey(pick.name), pick.label});
+            }
+        } catch (RuntimeException ignored) {
+            // the look's own knobs are optional here; the six above always follow
+        }
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(Ui.dp(c, 36));
+        row.addView(Ui.text(c, c.getString(R.string.vl_style_knob_follow_head), 12f, Studio.INK, false, 500),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView pick = Ui.text(c, c.getString(R.string.fx_follow_pick), 11.5f, Studio.INK_DIM, false, 600);
+        pick.setGravity(Gravity.CENTER);
+        pick.setMinHeight(Ui.dp(c, 30));
+        pick.setPadding(Ui.dp(c, 12), Ui.dp(c, 6), Ui.dp(c, 12), Ui.dp(c, 6));
+        pick.setBackground(Ui.round(Studio.RAISED, Ui.dp(c, 999)));
+        Ui.label(pick, R.string.vl_style_knob_follow_tip);
+        pick.setOnClickListener(x -> pickKnobFollow(pick, knobs));
+        row.addView(pick);
+        v.addView(row);
+    }
+
+    private void pickKnobFollow(@NonNull View anchor, @NonNull List<String[]> knobs) {
+        final List<com.fadcam.ui.faditor.tools.KnobFollow.Source> sources = host.followSources();
+        final String[] words = {
+                c.getString(R.string.fx_follow_across), c.getString(R.string.fx_follow_up),
+                c.getString(R.string.fx_follow_size), c.getString(R.string.fx_follow_turn)};
+        android.widget.PopupMenu menu = new android.widget.PopupMenu(c, anchor);
+        for (int k = 0; k < knobs.size(); k++) {
+            android.view.SubMenu sub = menu.getMenu().addSubMenu(knobs.get(k)[1]);
+            for (int s = 0; s < sources.size(); s++) {
+                for (int p = 0; p < words.length; p++) {
+                    sub.add(0, (k * 64 + s) * 8 + p, s * 8 + p, sources.get(s).label + ": " + words[p]);
+                }
+            }
+        }
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.hasSubMenu()) return false;
+            int id = item.getItemId();
+            String[] knob = knobs.get(id / 8 / 64);
+            com.fadcam.ui.faditor.tools.KnobFollow.Source src = sources.get((id / 8) % 64);
+            int prop = id % 8;
+            State before = snap();
+            int n = VisKnobFollow.apply(wf.getVisKeys(), knob[0], VisLabKeys.minOf(knob[0]), VisLabKeys.maxOf(knob[0]),
+                    src, prop, wf.getStartMs(), wf.getEndMs());
+            if (n == VisKnobFollow.APART) {
+                JoyToast.warn(c, c.getString(R.string.vl_style_knob_follow_apart, src.label),
+                        JoyToast.LENGTH_SHORT).show();
+            } else if (n == VisKnobFollow.STILL) {
+                JoyToast.warn(c, c.getString(R.string.fx_follow_still, src.label, words[prop]),
+                        JoyToast.LENGTH_SHORT).show();
+            } else {
+                commit(c.getString(R.string.fx_follow_undo, knob[1], src.label), before);
+            }
+            return true;
+        });
+        menu.show();
     }
 
     /**

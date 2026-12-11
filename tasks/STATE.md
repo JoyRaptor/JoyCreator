@@ -1074,7 +1074,7 @@ list and shots [screens/sizes-20261210](screens/sizes-20261210/README.md)), room
 | Studio | device | device | emulator | device (desk / tall column, drawers beside) | drawers on an upright tablet not seen on a device |
 | JoyBrush | device | emulator | emulator | device (K9-K11 panels) | layer column moves along its edge only (TAB-b) |
 | VisLab | device | emulator | emulator | device (look not shrunk) | |
-| TextLab | device | **no: locked upright** | emulator, phone layout stretched | **no: locked upright** | manifest pins portrait |
+| TextLab | device | **no: locked upright** (TAB-d) | emulator 12-11: sliders in two phone-width columns (`TlKnobPanel`, run 48720361074; was one stretched column) | **no: locked upright** (TAB-d) | manifest pins portrait; TAB-d sideways layout built, re-landing only with a turn-mid-edit proof |
 | Avatar | device | device (12-10 pins on a sideways tablet) | emulator | device | |
 | Joybot chat | device | device (panel) | device | device | |
 

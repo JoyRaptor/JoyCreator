@@ -6,6 +6,7 @@ import com.fadcam.R;
 import com.fadcam.ui.faditor.StudioDialog;
 
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /** The list behind the look pill: bars, Studio styles, VisLab looks. The choice is remembered. */
 final class VoiceLookPicker {
@@ -24,7 +25,7 @@ final class VoiceLookPicker {
             names[i] = all.get(i).name;
             if (all.get(i).key.equals(current)) on = i;
         }
-        StudioDialog.builder(c)
+        StudioDialog.builder(c).kind(DialogKind.SETTING_LIST)
                 .setTitle(R.string.voice_look_title)
                 .setSingleChoiceItems(names, on, (d, which) -> {
                     VoiceLooks.Option o = all.get(which);

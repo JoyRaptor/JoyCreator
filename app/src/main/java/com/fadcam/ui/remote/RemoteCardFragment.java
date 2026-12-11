@@ -49,6 +49,7 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The Remote screen, one card (owner 12-10, REB-REMOTE; replaces the old screen's debug panels): the power ring turns
@@ -329,7 +330,7 @@ public class RemoteCardFragment extends BaseFragment {
             turnTrustOn();
             return;
         }
-        StudioDialog.builder(c)
+        StudioDialog.builder(c).kind(DialogKind.PERMISSION)
                 .setTitle(R.string.remote_card_trust_why_title)
                 .setMessage(R.string.remote_card_trust_why)
                 .setPositiveButton(R.string.remote_card_trust_go, (d, w) -> askLocation.launch(Manifest.permission.ACCESS_FINE_LOCATION))

@@ -13,6 +13,7 @@ import androidx.appcompat.widget.TooltipCompat;
 
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.faditor.StudioDialog;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * "Models for each step" (BOT-4): choose a cheap model for quick steps, a seeing one for looking and
@@ -34,7 +35,7 @@ public final class StepModelsDialog {
         intro.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         root.addView(intro);
 
-        AlertDialog dialog = StudioDialog.builder(a)
+        AlertDialog dialog = StudioDialog.builder(a).kind(DialogKind.PICKER_GRID)
                 .setTitle(com.fadcam.R.string.step_models_title)
                 .setView(root)
                 .setNegativeButton(com.fadcam.R.string.btn_close, null)

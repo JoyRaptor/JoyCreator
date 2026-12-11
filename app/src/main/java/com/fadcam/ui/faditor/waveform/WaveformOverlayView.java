@@ -332,11 +332,14 @@ public class WaveformOverlayView extends View {
                     // A VisLab frame is a new Bitmap per picture: copy only a new one. A classic
                     // frame reuses one Bitmap, so its pixels must be copied every time.
                     if (visJson == null || glSources.get(o.getId()) != src) {
+                        boolean firstFrame = !glRasters.containsKey(o.getId());
                         glRasters.put(o.getId(), src.copy(Bitmap.Config.ARGB_8888, false));
                         glSources.put(o.getId(), visJson != null ? src : null);
                         // Only a NEW VisLab frame (a classic one is copied on every draw, and a
-                        // refresh from here would draw again: a loop).
-                        if (visJson != null && onGlFrame != null && !glFramePosted) {
+                        // refresh from here would draw again: a loop), or the FIRST frame of any
+                        // owned visualizer, so a paused chain that planned it before it had a frame
+                        // draws it (STU-7g, 12-10).
+                        if ((visJson != null || firstFrame) && onGlFrame != null && !glFramePosted) {
                             glFramePosted = true;
                             post(() -> {
                                 glFramePosted = false;

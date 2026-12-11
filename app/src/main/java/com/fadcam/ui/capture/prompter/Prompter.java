@@ -38,12 +38,14 @@ import java.util.Locale;
  * Everything here is ordinary views over the camera's TextureView: the recording engine is not touched and never sees
  * the words (the emulator check reads a recorded take's frames for them).
  *
- * <p>Modes: Camera only for now. In Screen and Audio it hides ({@link #onMode}); DOC-1g's Screen-mode card plugs in at
- * {@link #screenModeHook}. DOC-1f's top ticker plugs in at {@link #shape}.</p>
+ * <p>Modes: Camera and (owner pick H2) Screen; Audio hides it ({@link #onMode}). In Screen mode the record press asks
+ * first ({@link #guardScreenRecord}): the words would be in the recording. DOC-1f: the column or the top ticker
+ * ({@link #showTicker}); DOC-1g: a 3-2-1 before the words roll on a take, and Rehearse ({@link PrompterTake}). The speed
+ * strip lives on the whole Capture frame, so it can be dragged anywhere on screen (owner 12-10).</p>
  */
 public final class Prompter implements PrompterView.Listener, SpeedStrip.Listener, PrompterControls.Host {
 
-    /** The two shapes (owner pick B3: both, column first). Only the column is built; DOC-1f adds the ticker here. */
+    /** The two shapes (owner pick B3: both, column first). */
     public enum Shape { COLUMN, TICKER }
 
     private static final String TAG = "Prompter";
@@ -51,16 +53,19 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
     private final Fragment host;
     private final PrompterPrefs prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final FrameLayout slot, picture;
+    private final FrameLayout slot, picture, frame;
+    private final View content;
     private final TextView toggle;
     private final PrompterView words;
     private final SpeedStrip strip;
     private final PrompterControls controls;
+    private final PrompterTake take = new PrompterTake();
     @Nullable private PrompterPicker picker;
     private Mode mode = Mode.CAMERA;
-    private boolean visible;
+    private boolean shown, visible;
     @Nullable private String loaded;
     private int loadSerial;
+    private final PrompterCues cues;
 
     public Prompter(@NonNull Fragment host, @NonNull View root) {
         this.host = host;
@@ -68,6 +73,8 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         prefs = new PrompterPrefs(c);
         slot = root.findViewById(R.id.capture_prompter_slot);
         picture = root.findViewById(R.id.capture_picture);
+        frame = root.findViewById(R.id.capture_frame);
+        content = root.findViewById(R.id.capture_content);
         toggle = root.findViewById(R.id.capture_prompter_toggle);
         FrameLayout controlsSlot = root.findViewById(R.id.capture_prompter_controls);
 
@@ -79,9 +86,10 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         strip.setListener(this);
         strip.setVisibility(View.GONE);
         SheetKit.label(strip, c.getString(R.string.capture_prompter_strip));
-        picture.addView(strip, new FrameLayout.LayoutParams(dp(c, 36), dp(c, 150)));
+        frame.addView(strip, new FrameLayout.LayoutParams(dp(c, 36), dp(c, 150)));    // on top of the whole screen
 
         controls = new PrompterControls(c, this);
+        cues = new PrompterCues(words, controls, prefs, take, main, this::paint);
         controlsSlot.addView(controls.view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -94,32 +102,96 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         });
         words.motion().lps = prefs.speed();
         words.setLook(prefs.look(), prefs.size(), prefs.width(), prefs.mirror());
+        words.setShape(prefs.ticker() ? Shape.TICKER : Shape.COLUMN);
+        controls.setShape(prefs.ticker());
         paint();
     }
 
-    /** DOC-1f: which shape shows. The column only, for now. */
+    /** DOC-1f: which shape shows. */
     @NonNull
     public Shape shape() {
-        return Shape.COLUMN;
+        return words.shape();
     }
 
     // ── the screen's life ─────────────────────────────────────────────────────
 
-    /** Capture's mode changed (or the screen came back): Camera shows the prompter when it is open; the others hide it. */
-    public void onMode(@NonNull Mode m, boolean shown) {
+    /** Capture's mode changed (or the screen came back): Camera and Screen show the prompter when it is open; Audio hides it. */
+    public void onMode(@NonNull Mode m, boolean shownNow) {
+        if (m != mode && !take.live()) take.hideThisTake(false);       // "hide the words" never outlives its take
         mode = m;
-        if (m == Mode.SCREEN) screenModeHook();
-        boolean want = shown && m == Mode.CAMERA && prefs.open();
-        toggle.setVisibility(m == Mode.CAMERA ? View.VISIBLE : View.GONE);
-        setVisible(want);
+        shown = shownNow;
+        toggle.setVisibility(PrompterTake.offered(m) ? View.VISIBLE : View.GONE);
+        setVisible(want());
         paint();
     }
 
+    private boolean want() {
+        return shown && PrompterTake.offered(mode) && prefs.open() && !take.hiddenThisTake();
+    }
+
+    // ── DOC-1g: takes, the countdown, rehearsing, Screen mode ──────────────────
+
     /**
-     * DOC-1g: Screen mode records the screen, words and all. Owner pick H2: a glass card before recording (hide the
-     * words, or record them). Until DOC-1g builds it the prompter simply hides in Screen mode (see {@link #onMode}).
+     * Owner pick H2: the record press in Screen mode with the words showing. Shows the glass card and returns true (the
+     * card then starts the take through {@code start}, words hidden or not); false when there is nothing to ask.
      */
-    private void screenModeHook() { }
+    public boolean guardScreenRecord(@NonNull Runnable start) {
+        Activity a = host.getActivity();
+        if (a == null || !PrompterTake.warnBeforeScreen(mode, visible, take.live())) return false;
+        PrompterScreenCard.show(a, new PrompterScreenCard.Answer() {
+            @Override public void hide() {
+                take.hideThisTake(true);
+                setVisible(false);
+                paint();
+                start.run();
+            }
+
+            @Override public void record() {
+                start.run();
+            }
+        });
+        return true;
+    }
+
+    /** The screen take never started (Android's consent was refused): the words come back. */
+    public void onTakeAbandoned() {
+        if (take.live() || !take.hiddenThisTake()) return;
+        take.hideThisTake(false);
+        setVisible(want());
+        paint();
+    }
+
+    /** The recorder's state, every tick of the Capture clock: a take that begins rolls the words (after the 3-2-1). */
+    public void onTake(boolean live) {
+        PrompterTake.Edge e = take.take(live);
+        if (e == PrompterTake.Edge.BEGAN) {
+            FLog.i(TAG, "take began, shown=" + visible);
+            if (take.rehearsing()) cues.endRehearsal();
+            if (visible && words.hasScript()) cues.roll();
+        } else if (e == PrompterTake.Edge.ENDED) {
+            FLog.i(TAG, "take ended");
+            cues.stopCount();
+            if (words.motion().running) words.play(false);
+            setVisible(want());                                          // a hidden take's words come back
+            paint();
+        }
+    }
+
+    @Override
+    public void rehearse() {
+        cues.toggleRehearse();
+    }
+
+    // ── DOC-1f: the shape ──────────────────────────────────────────────────────
+
+    @Override
+    public void showTicker(boolean ticker) {
+        if (ticker == (words.shape() == Shape.TICKER)) return;
+        prefs.ticker(ticker);
+        words.setShape(ticker ? Shape.TICKER : Shape.COLUMN);
+        controls.setShape(ticker);
+        fit();
+    }
 
     /** The screen came back (from the editor, another tab): read the script again, it may have been edited. */
     public void onEnter() {
@@ -127,8 +199,8 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
     }
 
     public void onLeave() {
+        cues.stopRunning();
         savePlace();
-        if (words.motion().running) words.play(false);
     }
 
     public void release() {
@@ -144,10 +216,10 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         prefs.open(on);
         FLog.i(TAG, on ? "opened" : "closed");
         if (on && prefs.script() == null) {
-            setVisible(mode == Mode.CAMERA);
+            setVisible(PrompterTake.offered(mode) && !take.hiddenThisTake());
             pickScript();
         } else {
-            setVisible(on && mode == Mode.CAMERA);
+            setVisible(on && PrompterTake.offered(mode) && !take.hiddenThisTake());
         }
         paint();
     }
@@ -167,8 +239,8 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
             load(prefs.script(), false);
             words.requestFocus();
         } else {
+            cues.stopRunning();
             savePlace();
-            if (words.motion().running) words.play(false);
         }
     }
 
@@ -182,7 +254,7 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
             loaded = null;
             FLog.i(TAG, "script chosen " + rel + (isNew ? " (new)" : ""));
             if (!prefs.open()) prefs.open(true);
-            setVisible(mode == Mode.CAMERA);
+            setVisible(PrompterTake.offered(mode) && !take.hiddenThisTake());
             load(rel, true);
             paint();
             if (isNew) a.startActivity(DocEditActivity.intent(a, rel));
@@ -226,6 +298,7 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
                 loaded = rel;
                 controls.setScript(rel);
                 words.setText(text, at);
+                if (words.shape() == Shape.TICKER) fit();             // the ticker's height follows the words' size
                 FLog.i(TAG, "script " + rel + " chars=" + text.length() + " place=" + at + " first="
                         + firstWords(text));
             });
@@ -247,15 +320,31 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         int h = picture.getHeight();
         if (h <= 0) return;
         Context c = picture.getContext();
-        int want = Math.max(dp(c, 140), Math.round(h * 0.42f));
+        int want = words.shape() == Shape.TICKER ? words.tickerHeight()       // DOC-1f: one line under the lens
+                : Math.max(dp(c, 140), Math.round(h * 0.42f));
         ViewGroup.LayoutParams lp = slot.getLayoutParams();
         if (lp.height != want) {
             lp.height = want;
             slot.setLayoutParams(lp);
+            FLog.i(TAG, "fit shape=" + words.shape() + " height=" + want);
         }
-        float[] s = prefs.strip();
-        strip.post(() -> strip.placeShare(s[0], s[1]));
+        strip.post(this::placeStrip);
         slot.post(() -> words.setLensX(lensX()));
+    }
+
+    /** The strip where he left it on the screen, or (never moved) at the picture's right edge; clear of the dock. */
+    private void placeStrip() {
+        if (frame.getWidth() <= 0) return;
+        int[] f = new int[2], p = new int[2];
+        frame.getLocationInWindow(f);
+        picture.getLocationInWindow(p);
+        float dx = p[0] - f[0], dy = p[1] - f[1];
+        ViewGroup.LayoutParams cl = content.getLayoutParams();
+        float dock = cl instanceof ViewGroup.MarginLayoutParams ? ((ViewGroup.MarginLayoutParams) cl).bottomMargin : 0;
+        strip.setBottomInset(dock);
+        float[] s = prefs.strip();
+        strip.placeShare(s[0], s[1], dx + picture.getWidth() - strip.getWidth() / 2f - dp(picture.getContext(), 8),
+                dy + picture.getHeight() * 0.42f);
     }
 
     /** Where the lens is across the words' view: the cutout on the top edge, when the phone says (API 28+). */
@@ -337,7 +426,13 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
     @Override
     public void onStripMoved(float fx, float fy) {
         prefs.strip(fx, fy);
-        FLog.i(TAG, "strip moved to " + fx + "," + fy);
+        int[] s = new int[2], p = new int[2];
+        strip.getLocationInWindow(s);
+        picture.getLocationInWindow(p);
+        int cx = s[0] + strip.getWidth() / 2, cy = s[1] + strip.getHeight() / 2;
+        boolean inPicture = cx >= p[0] && cx <= p[0] + picture.getWidth() && cy >= p[1] && cy <= p[1] + picture.getHeight();
+        FLog.i(TAG, "strip moved to " + fx + "," + fy + " centre=" + cx + "," + cy + " inPicture=" + inPicture
+                + " picture=" + p[0] + "," + p[1]);
     }
 
     @Override
@@ -368,6 +463,7 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
             prefs.width(width);
             prefs.mirror(mirror);
             words.setLook(look, size, width, mirror);
+            if (words.shape() == Shape.TICKER) fit();
             FLog.i(TAG, "tuned look=" + look + " size=" + size + " width=" + width + " mirror=" + mirror);
         });
     }

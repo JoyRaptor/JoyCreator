@@ -19,7 +19,8 @@ import com.fadcam.ui.faditor.Studio;
 /**
  * DOC-1e A2 + DOC-1q: the short vertical speed strip, at the right edge by default. The knob's distance from the middle
  * sets the speed and its side the direction (below the middle reads on); the middle stops ({@link PrompterSpeed}).
- * Held still for a moment, then dragged, the whole strip moves anywhere on the picture and remembers where.
+ * Held still for a moment, then dragged, the whole strip moves anywhere on the screen (owner 12-10; it sits on the
+ * Capture screen's whole frame, clear of the dock) and remembers where.
  */
 public final class SpeedStrip extends View {
 
@@ -38,7 +39,7 @@ public final class SpeedStrip extends View {
     @Nullable private Listener listener;
     private float lps;
     private boolean moving, knobbing, armed;
-    private float downX, downY, grabDx, grabDy;
+    private float downX, downY, grabDx, grabDy, bottomInset;
     private final Runnable longPress = this::startMove;
 
     public SpeedStrip(@NonNull Context c) {
@@ -149,20 +150,29 @@ public final class SpeedStrip extends View {
         invalidate();
     }
 
-    /** Put the strip's top-left at (x, y), kept inside the parent. */
+    /** The px at the bottom of the parent the strip keeps clear of (MainActivity's dock covers them). */
+    void setBottomInset(float px) {
+        bottomInset = px;
+    }
+
+    /** Put the strip's top-left at (x, y), kept on the screen (the parent) and clear of the dock. */
     void place(float x, float y) {
         ViewGroup p = (ViewGroup) getParent();
         if (p == null) return;
-        setX(Math.max(0f, Math.min(p.getWidth() - getWidth(), x)));
-        setY(Math.max(0f, Math.min(p.getHeight() - getHeight(), y)));
+        float[] at = PrompterPlace.keepOnScreen(x, y, getWidth(), getHeight(), p.getWidth(), p.getHeight(), bottomInset);
+        setX(at[0]);
+        setY(at[1]);
     }
 
-    /** Put the strip's middle at a share of the parent's size (a remembered place); negative = the default, right edge. */
-    void placeShare(float fx, float fy) {
+    /**
+     * Put the strip's middle at a share of the parent's size (a remembered place); negative = never moved: its middle at
+     * ({@code defX}, {@code defY}) in the parent's px (the picture's right edge).
+     */
+    void placeShare(float fx, float fy, float defX, float defY) {
         ViewGroup p = (ViewGroup) getParent();
         if (p == null || p.getWidth() <= 0) return;
         if (fx < 0f || fy < 0f) {
-            place(p.getWidth() - getWidth() - 8f * d, p.getHeight() * 0.42f - getHeight() / 2f);
+            place(defX - getWidth() / 2f, defY - getHeight() / 2f);
         } else {
             place(fx * p.getWidth() - getWidth() / 2f, fy * p.getHeight() - getHeight() / 2f);
         }

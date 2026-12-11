@@ -50,6 +50,16 @@ public final class PrompterPlace {
         return clampSize(Math.round(k / SIZE_STEP) * SIZE_STEP + dir * SIZE_STEP);
     }
 
+    /**
+     * Owner's addition (DOC-1 B1/B2): the speed strip moves anywhere on the screen, not just the picture. Its top-left
+     * {@code (x, y)} kept wholly inside a room {@code roomW} x {@code roomH} and above the {@code bottomInset} px the
+     * dock covers, so it can always be reached again. Returns {x, y}.
+     */
+    public static float[] keepOnScreen(float x, float y, float w, float h, float roomW, float roomH, float bottomInset) {
+        float maxX = Math.max(0f, roomW - w), maxY = Math.max(0f, roomH - Math.max(0f, bottomInset) - h);
+        return new float[]{Math.max(0f, Math.min(maxX, x)), Math.max(0f, Math.min(maxY, y))};
+    }
+
     /** The farthest the words scroll: the last line can come up to the reading line. */
     public static float maxScroll(float docH, float windowH) {
         return Math.max(0f, docH - windowH * READING_LINE);

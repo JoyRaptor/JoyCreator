@@ -26,6 +26,7 @@ import org.json.JSONObject;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The scene's panel for the four stages (the pilot's scene cards): Set up (name, set, what is in it, delete), Arrange (the thing in
@@ -156,7 +157,7 @@ final class SceneCards {
         LinearLayout acts = new LinearLayout(c);
         acts.addView(chip(s(R.string.avatar_sc_name_it), false, s(R.string.avatar_sc_rename_hover), () -> rename(sc)));
         acts.addView(chip(s(R.string.avatar_sc_leave), false, s(R.string.avatar_sc_leave_hover), () -> room.close(true)));
-        acts.addView(chip(s(R.string.avatar_sc_delete), false, s(R.string.avatar_sc_delete_hover), () -> com.fadcam.ui.faditor.StudioDialog.danger(c)
+        acts.addView(chip(s(R.string.avatar_sc_delete), false, s(R.string.avatar_sc_delete_hover), () -> com.fadcam.ui.faditor.StudioDialog.danger(c).kind(DialogKind.DELETE)
                 .setTitle(s(R.string.avatar_sc_delete_title, sc.name()))
                 .setMessage(s(R.string.avatar_sc_delete_body))
                 .setPositiveButton(s(R.string.avatar_sc_delete), (d, w) -> room.deleteScene())
@@ -289,7 +290,7 @@ final class SceneCards {
         e.setText(sc.name());
         e.setSingleLine();
         e.setInputType(InputType.TYPE_CLASS_TEXT);
-        com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(s(R.string.avatar_sc_rename)).setView(e)
+        com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.NAME).setTitle(s(R.string.avatar_sc_rename)).setView(e)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     sc.rename(e.getText().toString());
                     room.edited();

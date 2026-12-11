@@ -89,7 +89,7 @@ final class SettingsHubAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         h.key = l.key;
         if (l.isHeader()) {
             SettingsCatalog.Section s = SettingsCatalog.SECTIONS.get(l.section);
-            ((SettingsSectionView) h.itemView).bind(c.getString(s.title), s.glyph);
+            ((SettingsSectionView) h.itemView).bind(c.getString(s.title), s.glyph, s.art);
             return;
         }
         String section = l.namesSection && l.section >= 0

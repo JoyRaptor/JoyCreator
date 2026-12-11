@@ -16,6 +16,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
@@ -23,6 +24,7 @@ import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.fragment.app.Fragment;
 
+import com.fadcam.ui.faditor.util.GlyphArt;
 import com.fadcam.R;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.faditor.tools.DrawerFill;
@@ -49,16 +51,23 @@ import java.util.List;
  */
 public final class FloorFan {
 
-    /** One child: a short label under its disc, a hover label, a glyph, and where it goes. */
+    /** One child: a short label under its disc, a hover label, a glyph (or a room's art), and where it goes. */
     static final class Child {
         @StringRes final int label, hover;
         final String glyph;
+        /** ICON-a: a child that IS a room, or a room's settings, wears that room's art; 0 keeps the glyph. */
+        @DrawableRes final int art;
         final NavTarget target;
 
         Child(@StringRes int label, @StringRes int hover, String glyph, NavTarget target) {
+            this(label, hover, glyph, 0, target);
+        }
+
+        Child(@StringRes int label, @StringRes int hover, String glyph, @DrawableRes int art, NavTarget target) {
             this.label = label;
             this.hover = hover;
             this.glyph = glyph;
+            this.art = art;
             this.target = target;
         }
     }
@@ -76,7 +85,7 @@ public final class FloorFan {
             case "floor_remote":
                 c.add(new Child(R.string.nav_fan_camera, R.string.nav_fan_hover_camera, "videocam", NavTarget.setting("CAMERA_VIDEO")));
                 c.add(new Child(R.string.nav_fan_remote, R.string.nav_fan_hover_remote, "cast", NavTarget.tab(2)));
-                c.add(new Child(R.string.nav_fan_record, R.string.nav_fan_hover_record, "fiber_manual_record", NavTarget.tab(0)));
+                c.add(new Child(R.string.nav_fan_record, R.string.nav_fan_hover_record, "fiber_manual_record", com.fadcam.studiokit.R.drawable.ic_room_capture, NavTarget.tab(0)));
                 break;
             case "floor_bits":
                 c.add(new Child(R.string.nav_fan_qr, R.string.nav_fan_hover_qr, "qr_code_scanner", NavTarget.setting("QR_SCANNER")));
@@ -84,13 +93,13 @@ public final class FloorFan {
                 c.add(new Child(R.string.nav_fan_shortcuts, R.string.nav_fan_hover_shortcuts, "shortcut", NavTarget.setting("SHORTCUTS")));
                 break;
             case "floor_packs":
-                c.add(new Child(R.string.nav_fan_sheets, R.string.nav_fan_hover_sheets, "grid_view", NavTarget.library("SPRITE_SHEETS")));
+                c.add(new Child(R.string.nav_fan_sheets, R.string.nav_fan_hover_sheets, "grid_view", com.fadcam.studiokit.R.drawable.ic_room_spritelab, NavTarget.library("SPRITE_SHEETS")));
                 c.add(new Child(R.string.nav_fan_supplies, R.string.nav_fan_hover_supplies, "inventory_2", NavTarget.library("SUPPLIES")));
-                c.add(new Child(R.string.nav_fan_characters, R.string.nav_fan_hover_characters, "face", NavTarget.library("AVATARS")));
+                c.add(new Child(R.string.nav_fan_characters, R.string.nav_fan_hover_characters, "face", com.fadcam.studiokit.R.drawable.ic_room_avatar, NavTarget.library("AVATARS")));
                 break;
             case "floor_setup":
-                c.add(new Child(R.string.nav_fan_recording, R.string.nav_fan_hover_recording, "videocam", NavTarget.settingsAt("CAMERA_VIDEO")));
-                c.add(new Child(R.string.nav_fan_studio, R.string.nav_fan_hover_studio, "movie_edit", NavTarget.settingsAt("EDITOR")));
+                c.add(new Child(R.string.nav_fan_recording, R.string.nav_fan_hover_recording, "videocam", com.fadcam.studiokit.R.drawable.ic_room_capture, NavTarget.settingsAt("CAMERA_VIDEO")));
+                c.add(new Child(R.string.nav_fan_studio, R.string.nav_fan_hover_studio, "movie_edit", com.fadcam.studiokit.R.drawable.ic_room_studio, NavTarget.settingsAt("EDITOR")));
                 c.add(new Child(R.string.nav_fan_look, R.string.nav_fan_hover_look, "palette", NavTarget.settingsAt("APPEARANCE")));
                 c.add(new Child(R.string.nav_fan_folder, R.string.nav_fan_hover_folder, "folder", NavTarget.settingsAt("JOY_FOLDER")));
                 break;
@@ -235,9 +244,9 @@ public final class FloorFan {
                 item.setGravity(Gravity.CENTER_HORIZONTAL);
                 TextView disc = new TextView(c);
                 disc.setTypeface(icons);
-                disc.setText(k.glyph);
                 disc.setGravity(Gravity.CENTER);
                 disc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f);
+                GlyphArt.show(disc, k.art, k.glyph);
                 disc.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 item.addView(disc, new LinearLayout.LayoutParams(dp(40), dp(40)));
                 TextView label = new TextView(c);
@@ -322,6 +331,7 @@ public final class FloorFan {
             TextView disc = discs.get(i);
             disc.setBackground(bg);
             disc.setTextColor(on ? Studio.GROUND : Studio.DRAWER_INK);
+            GlyphArt.retint(disc);
             labels.get(i).setTextColor(on ? Studio.DRAWER_INK : Studio.DRAWER_DIM);
             float s = on ? 1.08f : 1f;
             disc.animate().scaleX(s).scaleY(s).setDuration(Motion.SWAP).setInterpolator(Motion.EASE_OUT).start();

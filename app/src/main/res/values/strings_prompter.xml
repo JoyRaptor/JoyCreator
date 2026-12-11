@@ -37,4 +37,18 @@
     <string name="capture_prompter_wider">Wider column</string>
     <string name="capture_prompter_mirror">Mirror the words</string>
     <string name="capture_prompter_mirror_tip">Mirror the words left to right, for prompter glass</string>
+
+    <!-- DOC-1f: the column / top ticker switch -->
+    <string name="capture_prompter_shape_column">Show the words as a column</string>
+    <string name="capture_prompter_shape_ticker">Show the words as a ticker under the camera</string>
+    <!-- DOC-1g: rehearse, the countdown, Screen mode (owner pick H2) -->
+    <string name="capture_prompter_rehearse">Rehearse: roll the words without recording</string>
+    <string name="capture_prompter_rehearse_stop">Stop rehearsing and go back to where it started</string>
+    <string name="capture_prompter_rehearsing">Rehearsing</string>
+    <string name="capture_prompter_countdown">Count down 3-2-1 before the words roll</string>
+    <string name="capture_prompter_countdown_tip">When a take begins with the teleprompter open, count down 3-2-1 before the words start scrolling</string>
+    <string name="capture_prompter_screen_title">The teleprompter would be recorded</string>
+    <string name="capture_prompter_screen_body">A screen recording captures everything on the screen, the teleprompter\'s words too. Hide them for this take, or record them as they are?</string>
+    <string name="capture_prompter_screen_hide">Hide the words</string>
+    <string name="capture_prompter_screen_record">Record them</string>
 </resources>

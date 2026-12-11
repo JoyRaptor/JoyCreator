@@ -23,9 +23,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * DOC-1d: the teleprompter's look, word size, column width and mirror, in one sheet that leaves the picture in sight
- * (no dim) so each change shows on the words at once. The five looks are the engine's (owner 12-10: all five ship,
- * Clean dark the default).
+ * DOC-1d: the teleprompter's look, word size, column width, mirror and (DOC-1g) the countdown, in one sheet that
+ * leaves the picture in sight (no dim) so each change shows on the words at once. The five looks are the engine's
+ * (owner 12-10: all five ship, Clean dark the default).
  */
 final class PrompterTune {
 
@@ -97,6 +97,17 @@ final class PrompterTune {
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         tl.setMargins(inset, SheetKit.dp(a, 8), inset, 0);
         body.addView(tick, tl);
+
+        // DOC-1g: the 3-2-1 before the words roll on a take; on unless he turns it off
+        MaterialCheckBox count = SheetKit.tickBox(a);
+        count.setText(R.string.capture_prompter_countdown);
+        count.setChecked(prefs.countdown());
+        SheetKit.label(count, a.getString(R.string.capture_prompter_countdown_tip));
+        count.setOnCheckedChangeListener((b, on) -> prefs.countdown(on));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        cl.setMargins(inset, SheetKit.dp(a, 4), inset, 0);
+        body.addView(count, cl);
 
         scroll.addView(body);
         d.setContentView(SheetKit.fitNavBar(scroll));

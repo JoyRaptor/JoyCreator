@@ -10,7 +10,8 @@ import com.fadcam.markdoc.DocLooks;
 
 /**
  * DOC-1d: what the teleprompter remembers: open or not, the script, its look, size, column width, mirror, the speed,
- * where the speed strip was put, and the place in each script (by its path in the Joy Creator folder).
+ * where the speed strip was put, the shape (DOC-1f), the countdown (DOC-1g), and the place in each script (by its path in
+ * the Joy Creator folder).
  */
 final class PrompterPrefs {
 
@@ -45,9 +46,17 @@ final class PrompterPrefs {
     float speed() { return PrompterSpeed.clamp(p.getFloat("speed", PrompterSpeed.START_LPS)); }
     void speed(float lps) { p.edit().putFloat("speed", lps).apply(); }
 
-    /** The strip's middle as shares of the picture; negative: never moved (the right edge). */
-    float[] strip() { return new float[]{p.getFloat("strip_x", -1f), p.getFloat("strip_y", -1f)}; }
-    void strip(float fx, float fy) { p.edit().putFloat("strip_x", fx).putFloat("strip_y", fy).apply(); }
+    /** The strip's middle as shares of the Capture screen's frame (owner: anywhere on screen); negative: never moved. */
+    float[] strip() { return new float[]{p.getFloat("strip_sx", -1f), p.getFloat("strip_sy", -1f)}; }
+    void strip(float fx, float fy) { p.edit().putFloat("strip_sx", fx).putFloat("strip_sy", fy).apply(); }
+
+    /** DOC-1f: the column (the default, owner pick B3) or the top ticker. */
+    boolean ticker() { return "ticker".equals(p.getString("shape", "column")); }
+    void ticker(boolean on) { p.edit().putString("shape", on ? "ticker" : "column").apply(); }
+
+    /** DOC-1g: a 3-2-1 before the words roll when a take begins (on unless turned off). */
+    boolean countdown() { return p.getBoolean("countdown", true); }
+    void countdown(boolean on) { p.edit().putBoolean("countdown", on).apply(); }
 
     /** The place in a script, 0..1 of the way through. */
     float place(@NonNull String rel) { return p.getFloat("place:" + rel, 0f); }

@@ -60,6 +60,13 @@ final class LibraryStoryPin {
         }
     }
 
+    /** Where a pin goes: the board last shown on the Story Board screen (J2), else the newest; null when none yet. */
+    @androidx.annotation.Nullable
+    static StoryBoard target(@NonNull Context c, @NonNull List<StoryBoard> boards) {
+        StoryBoard last = StoryBoards.find(boards, StoryBoardLook.lastBoard(c));
+        return last != null ? last : boards.isEmpty() ? null : boards.get(boards.size() - 1);
+    }
+
     /** The sheet row. Its words say "Unpin" once the boards are read and this file is on the newest one. */
     static void addRow(@NonNull Context c, @NonNull com.google.android.material.bottomsheet.BottomSheetDialog d,
                        @NonNull LinearLayout actions, @NonNull LibraryItem it, @NonNull LibraryItemSheet.Listener l) {
@@ -79,7 +86,7 @@ final class LibraryStoryPin {
                         msg = app.getString(R.string.library_pin_no_folder);
                     } else {
                         List<StoryBoard> boards = StoryBoards.load(jf);
-                        StoryBoard b = boards.isEmpty() ? null : boards.get(boards.size() - 1);
+                        StoryBoard b = target(app, boards);
                         if (b != null && b.isPinned(rel)) {
                             b.unpin(rel);
                             StoryBoards.save(jf, b);
@@ -113,9 +120,8 @@ final class LibraryStoryPin {
                 JoyFolder jf = JoyFolderHome.open(app);
                 if (jf == null) return;
                 List<StoryBoard> boards = StoryBoards.load(jf);
-                if (boards.isEmpty()) return;
-                StoryBoard b = boards.get(boards.size() - 1);
-                if (!b.isPinned(rel)) return;
+                StoryBoard b = target(app, boards);
+                if (b == null || !b.isPinned(rel)) return;
                 String words = app.getString(R.string.library_action_unpin_board, b.name);
                 main.post(() -> { row.label.setText(words); SheetKit.label(row.view, words); });
             } catch (Exception e) {

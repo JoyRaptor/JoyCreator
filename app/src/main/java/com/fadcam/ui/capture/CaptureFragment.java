@@ -136,6 +136,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             new ActivityResultContracts.StartActivityForResult(), r -> {
                 Context c = getContext();
                 if (c != null) screen.onConsent(c, r.getResultCode(), r.getData());
+                if (prompter != null && r.getResultCode() != android.app.Activity.RESULT_OK) prompter.onTakeAbandoned();
             });
 
     private final Runnable ticker = new Runnable() {
@@ -616,7 +617,9 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         Context c = requireContext();
         if (mode == Mode.SCREEN) {
             if (screen.live()) screen.stop(c);
-            else screen.start(c, consent);
+            else if (prompter == null || !prompter.guardScreenRecord(() -> screen.start(requireContext(), consent))) {
+                screen.start(c, consent);                              // DOC-1g H2: with the words showing, the card asks first
+            }
             return;
         }
         if (mode != Mode.CAMERA) return;
@@ -813,6 +816,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         String left = avail < 0 ? "—" : getString(R.string.capture_ui_left,
                 CaptureRule.leftLabel(CaptureRule.secondsLeft(CaptureRule.bytesLeft(avail, elapsed, bps, live), bps)));
         info.show(what, left, CaptureRule.elapsedLabel(elapsed), live);
+        if (prompter != null) prompter.onTake(live);                 // DOC-1g: a take that begins rolls the words
 
         // The record row.
         record.setRecording(live);

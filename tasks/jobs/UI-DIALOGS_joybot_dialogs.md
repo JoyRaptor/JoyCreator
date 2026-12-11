@@ -345,7 +345,7 @@ under the 11-14 ruling.
 - [x] 1. (12-04, emulator only; Note 9 and owner owed) **Kit core.** Build `JoyDialogCard`, `SlantRow`, `DialogJoybot` (pop and hop; flight falls back to pop), and
       `DialogKind`. Add a bench screen showing every kind (like `SelectBench`). Check it on cloud emulators across five
       shapes (`claude-job.yml`), then the Note 9.
-- [~] 2. (12-04: `StudioDialog` routed, kinds guessed; explicit `.kind()` per call and before/after shots still owed) **Studio first.** Route `StudioDialog` through the kit. Give a kind to every yes/no and delete call first. Take
+- [~] 2. (12-04: `StudioDialog` routed, kinds guessed. 12-10: 226 calls in 63 files now name their kind, see [DLG_A_KINDS](../audits/DLG_A_KINDS_20261210.md), 141 differ from the guess; cloud Studio 353/353, run 48687405123. Helper callers done b7d946e0e (About already had kinds; Trash's two tagged; the Records and video player helpers have no callers). Still owed: before/after shots per screen) **Studio first.** Route `StudioDialog` through the kit. Give a kind to every yes/no and delete call first. Take
       before and after shots per screen (`tasks/screens/`).
 - [x] 3. (12-04 later: AlertDialogs routed in every room; 12-05: app-shell sheets, `TlSheet`, SheetKit; emulator only) **The rest of the app.** App-shell sheets, `TlSheet`, the 35 files with plain AlertDialogs, and Avatar.
 - [ ] 4. **Size: decided (owner, 12-04).** Build at 104 dp with the 240 px cells as they are; **no 480 px repack for

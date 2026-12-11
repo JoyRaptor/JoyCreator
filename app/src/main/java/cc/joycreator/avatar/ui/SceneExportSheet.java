@@ -21,6 +21,7 @@ import java.util.Set;
 
 import cc.joycreator.avatar.scene.ExportGoes;
 import cc.joycreator.avatar.studio.ExportSwitch;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * A scene's Export (checklist item 40, lane I): the character's own sheet ({@code RoomExportSheet}) in the scene's words. The pilot's
@@ -120,7 +121,7 @@ final class SceneExportSheet {
 
         ScrollView scroll = new ScrollView(c);
         scroll.addView(root);
-        AlertDialog d = StudioDialog.builder(c)
+        AlertDialog d = StudioDialog.builder(c).kind(DialogKind.FORK)
                 .setTitle(R.string.avatar_sc_export_title)
                 .setView(scroll)
                 .setPositiveButton(R.string.ava_export_go, null)

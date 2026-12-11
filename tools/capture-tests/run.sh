@@ -11,6 +11,7 @@ javac -encoding UTF-8 --release 11 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/capture/CaptureRule.java tools/capture-tests/CaptureRuleTest.java \
   app/src/main/java/com/fadcam/ui/capture/LensRule.java tools/capture-tests/LensRuleTest.java \
   $P/PrompterKeys.java $P/PrompterSpeed.java $P/PrompterMotion.java $P/PrompterPlace.java \
+  $P/PrompterWords.java $P/PrompterTake.java \
   studiokit/src/main/java/com/fadcam/markdoc/*.java tools/capture-tests/PrompterTest.java
 java -cp "$OUT" CaptureRuleTest
 java -cp "$OUT" LensRuleTest

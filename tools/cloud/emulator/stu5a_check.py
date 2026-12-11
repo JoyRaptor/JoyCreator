@@ -70,9 +70,10 @@ def geom(path, x0, y0, x1, y1):
     w, h, bpp, rows = read_png(path)
     x1, y1 = min(x1, w), min(y1, h)
     best = {}
-    for name, tests in (("strip", (is_green, is_red)), ("text", (is_purple,))):
+    # the text lane sits under the overview bar and ruler at the top of the timeline box (that bar draws a purple line too)
+    for name, tests, ys in (("strip", (is_green, is_red), y0), ("text", (is_purple,), y0 + (y1 - y0) * 15 // 100)):
         top = (0, -1)
-        for y in range(y0, y1, 2):
+        for y in range(ys, y1, 2):
             n = sum(1 for x in range(x0, x1, 2) if any(t(*rows[y][x * bpp:x * bpp + 3]) for t in tests))
             if n > top[0]:
                 top = (n, y)
@@ -143,7 +144,48 @@ def timing(path):
     print(f"{'PASS' if end >= 11800 else 'FAIL'} timing played to the end: last tick {end} ms (want 11800 or more; total 12300)")
 
 
+HANDLE_DP = 11   # EditorTimelineView.HANDLE_WIDTH_DP: a selected clip's trim handles sit over its own two ends
+
+
+def plan(g, den):
+    """Where to grab clip A's right trim handle and how far to drag it (about 1 s): "x y dx", or "-1 -1 0"."""
+    gr, rl = (g.get("green") or [-1, -1])[1], (g.get("red") or [-1])[0]
+    if gr < 0 or rl < 0 or not g.get("purple"):
+        return "-1 -1 0"
+    hp = HANDLE_DP * den / 160.0
+    ppm = (rl - (g["green"][0] - hp)) / 5000.0          # A's start (under its left handle) to B's start = 5000 ms
+    x = (gr + rl) // 2 if rl - gr > 8 else int(gr - 2 * den / 160)
+    return f"{int(x)} {g['stripY']} {int(1000 * ppm)}"
+
+
+def verdict(a, b, den):
+    hp = HANDLE_DP * den / 160.0
+    if not all(d.get(k) for d in (a, b) for k in ("green", "red", "purple")):
+        print("FAIL trim: clip A, clip B or the text block not found before or after the trim")
+        return
+    ppm = (a["red"][0] - (a["green"][0] - hp)) / 5000.0
+    shift = a["red"][0] - b["red"][0]              # B moved left by the trim (ripple)
+    moved = a["purple"][0] - b["purple"][0]        # the text block's move on screen
+    trimmed = shift / ppm
+    print(f"INFO trim: {ppm:.4f} px per ms; A's start {a['green'][0]} -> {b['green'][0]} px; B moved {shift} px "
+          f"({trimmed:.0f} ms); text block moved {moved} px; text {((a['purple'][0] - a['red'][0]) / ppm):.0f} ms after "
+          f"B's start before, {((b['purple'][0] - b['red'][0]) / ppm):.0f} ms after")
+    if abs(a["green"][0] - b["green"][0]) > 4:
+        print("FAIL trim: the timeline scrolled or zoomed during the drag (A's start moved): no verdict")
+        return
+    print(("PASS" if trimmed >= 300 else "FAIL") + f" trim: the drag trimmed clip A by {trimmed:.0f} ms and B followed (want 300 or more)")
+    if trimmed < 300:
+        return
+    ok = abs(moved - shift) <= max(6, 0.15 * shift)
+    print(("PASS" if ok else "FAIL") + f" trim: the text block redrew at once, moved {moved} px with B's {shift} px "
+          f"(a stale block moves 0)")
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "plan":
+        print(plan(json.loads(sys.argv[2]), int(sys.argv[3])))
+    elif sys.argv[1] == "verdict":
+        verdict(json.loads(sys.argv[2]), json.loads(sys.argv[3]), int(sys.argv[4]))
     if sys.argv[1] == "geom":
         geom(sys.argv[2], *map(int, sys.argv[3:7]))
     elif sys.argv[1] == "timing":

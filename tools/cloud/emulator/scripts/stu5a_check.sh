@@ -13,7 +13,7 @@ settle 2
 # ── timing ────────────────────────────────────────────────────────────────────────────────────────────────────
 adb shell am force-stop "$PKG"; settle 2
 adb logcat -c
-adb shell am start -n "$DOOR" -e room studio --es seed_stu5a "TEST stu5a timing" --es seed_shape timing >/dev/null
+adb shell am start -n "$DOOR" -e room studio --es seed_stu5a TEST_stu5a_timing --es seed_shape timing >/dev/null
 settle 14
 adb logcat -d -s StudioTestSeed:I | tail -5
 for l in "Got it" "Not now" "Skip"; do tap_text "=$l" >/dev/null 2>&1; done
@@ -22,7 +22,7 @@ shot timing_open
 dump timing_open
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -80
 adb logcat -c
-tap_text "=Play" || tap_text "Play" || echo "no Play button"
+tap_text "btn_play_pause" || echo "no Play button"
 settle 16
 shot timing_end
 adb logcat -d -v epoch -s PreviewTiming:I > "$OUT/timing_log.txt"
@@ -32,7 +32,7 @@ adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in" | head -5
 # ── trim ──────────────────────────────────────────────────────────────────────────────────────────────────────
 adb shell am force-stop "$PKG"; settle 2
 adb logcat -c
-adb shell am start -n "$DOOR" -e room studio --es seed_stu5a "TEST stu5a trim" --es seed_shape trim >/dev/null
+adb shell am start -n "$DOOR" -e room studio --es seed_stu5a TEST_stu5a_trim --es seed_shape trim >/dev/null
 settle 14
 adb logcat -d -s StudioTestSeed:I | tail -3
 for l in "Got it" "Not now" "Skip"; do tap_text "=$l" >/dev/null 2>&1; done
@@ -69,12 +69,10 @@ PY
 G1=$(python3 "$PY" geom "$(ls -t "$OUT"/*_trim_selected.png | head -1)" "$X0" "$Y0" "$X1" "$Y1")
 echo "geom selected: $G1"
 DEN=$(adb shell wm density | grep -o '[0-9]*' | tail -1)
-read -r SY GR RL RR PL <<<"$(echo "$G1" | python3 -c 'import json,sys; d=json.load(sys.stdin); g=d.get("green") or [-1,-1]; r=d.get("red") or [-1,-1]; p=d.get("purple") or [-1,-1]; print(d["stripY"], g[1], r[0], r[1], p[0])')"
-echo "strip y $SY green right $GR red $RL..$RR purple left $PL density $DEN"
-PPM=$(python3 -c "print(($RR - $RL) / 5000.0)")
-SX=$(python3 -c "print(int(min($GR, $RL - 1) - 2 * $DEN / 160))")
-DX=$(python3 -c "print(int(1000 * $PPM))")
-echo "drag from $SX by -$DX px (px per ms $PPM)"
+PLAN=$(python3 "$PY" plan "$G1" "$DEN")
+echo "plan: $PLAN"
+read -r SX SY DX <<<"$PLAN"
+[ "$SX" -ge 0 ] || { echo "FAIL trim: no drag plan (clip A, clip B or the text block not found)"; exit 0; }
 swipe "$SX" "$SY" $(( SX - DX )) "$SY" 900
 settle 0.3
 shot trim_after
@@ -82,26 +80,11 @@ dump trim_after
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -i -E "moved|layer|shorter" | head -5
 G2=$(python3 "$PY" geom "$(ls -t "$OUT"/*_trim_after.png | head -1)" "$X0" "$Y0" "$X1" "$Y1")
 echo "geom after: $G2"
-python3 - "$G1" "$G2" <<'PY' | tee "$OUT/trim_result.txt"
-import json, sys
-a, b = json.loads(sys.argv[1]), json.loads(sys.argv[2])
-def gap(d):
-    r, p = d.get("red"), d.get("purple")
-    if not r or not p: return None, None
-    ppm = (r[1] - r[0]) / 5000.0
-    return (p[0] - r[0]) / ppm, ppm
-g1, ppm1 = gap(a); g2, ppm2 = gap(b)
-if g1 is None or g2 is None:
-    print("FAIL trim: clip B or the text block not found before/after"); sys.exit()
-trimmed = (a["green"][1] - a["green"][0] - (b["green"][1] - b["green"][0])) / ppm2 if a.get("green") and b.get("green") else 0
-print(f"INFO trim: green shrank by {trimmed:.0f} ms; text block {g1:.0f} ms after B's start before, {g2:.0f} ms after")
-print(("PASS" if trimmed >= 300 else "FAIL") + f" trim: the drag trimmed clip A ({trimmed:.0f} ms, want 300 or more)")
-print(("PASS" if abs(g2 - 1000) <= 200 else "FAIL") + f" trim: the text block redrew at once, {g2:.0f} ms after B's start (want 1000 +-200; a stale block reads about 1000 + the trim)")
-PY
+python3 "$PY" verdict "$G1" "$G2" "$DEN" | tee "$OUT/trim_result.txt"
 settle 2
 shot trim_settled
 adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in|RippleAnswer" | head -8
-adb shell am start -n "$DOOR" -e room studio-cleanup-test --es project "TEST stu5a timing" >/dev/null; settle 3
-adb shell am start -n "$DOOR" -e room studio-cleanup-test --es project "TEST stu5a trim" >/dev/null; settle 3
+adb shell am start -n "$DOOR" -e room studio-cleanup-test --es project TEST_stu5a_timing >/dev/null; settle 3
+adb shell am start -n "$DOOR" -e room studio-cleanup-test --es project TEST_stu5a_trim >/dev/null; settle 3
 adb logcat -d -s StudioTestSeed:I | tail -4
 echo "script done"

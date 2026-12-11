@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 594 points**
+**Total open: 592 points**
 
 | Wing | Points |
 |---|---|
@@ -31,13 +31,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 19 |
 | FadCam freedom | 56 |
 | Library/files/safety | 28 |
-| App-wide UI | 36 |
+| App-wide UI | 34 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 131 |
-| **Total** | **594** |
+| **Total** | **592** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 514.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 512.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -292,12 +292,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (36)
+## App-wide UI (34)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | DLG-a | Dialog kit: before/after shots per screen (12-10: every StudioDialog call names its kind, 228 calls incl. the Trash helper callers; tasks/audits/DLG_A_KINDS_20261210.md) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
-| DLG-c | Glass look on Android 12+; Joybot at 104 dp. **12-11 glass half proven on the new API 33 emulator profile** (`phone33`; dialog_kit run 48746281133 vs the API 29 run 48749149577, same APK: blurred picture behind a see-through card on 33, solid card and sharp graffiti on 29; shots in tasks/screens/dlg-glass-20261211). Left: Joybot at 104 dp | 2 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-a | VisLab moving look on a real tablet; two bottom panels on an upright tablet | 2 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -686,3 +685,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 JB paint engine (9): OIL-d Note 9 films, each oil switch off then on (Passage, Wet paint, Thick paint, Hairs; queues 298-299, tasks/screens/oil-films-20261211), STATE row, help joybrush_oil: -2. phone.ps1 now quotes # ; ' & values for the device shell (queue 297 proof). Totals re-added by script.
 - 2026-12-11 W1-P026 way back landed: Avatar room Menu › Back to the drawing reopens the JoyBrush drawing a character was pinned from (emulator AvatarBackToDrawingTest pass, nodrawing fault fails; JoyBrushDoorTest 56/0): -1
 - 2026-12-11 AVA-v added (orchestrator, from lobby-library-build): a second send of the same drawing to Avatar must update its character, not make a new one: +3
+- 2026-12-11 DLG-c glass look and Joybot at 104 dp proven on the new API 33 emulator profile (phone33: blurred picture behind a see-through card vs solid on API 29, same APK, runs 48746281133 / 48749149577; Joybot view 205 px = 104.1 dp at density 315): -2

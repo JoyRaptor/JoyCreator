@@ -208,6 +208,7 @@ jobs:
             foottrail) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionFootageTrailTest ;;
             entrance) CLASSES=com.fadcam.ui.faditor.motion.emu.TextEntranceParityTest ;;
             undo) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioUndoPreviewTest ;;
+            drawertoggle) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioDrawerToggleUndoTest ;;
             *)     CLASSES=com.fadcam.ui.faditor.motion.emu.MotionTrailGlTest,com.fadcam.ui.faditor.motion.emu.MotionCardScreenshotTest,com.fadcam.ui.faditor.motion.emu.MotionGalleryTest,com.fadcam.ui.faditor.motion.emu.MotionTimingTest,com.fadcam.ui.faditor.motion.emu.MotionCharacterBlurTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest,com.fadcam.ui.faditor.motion.emu.MotionLayerBlurTest,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTrailTest ;;
           esac
           ARGS=(-e class "$CLASSES")

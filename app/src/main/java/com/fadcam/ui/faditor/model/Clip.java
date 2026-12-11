@@ -87,6 +87,17 @@ public class Clip implements AudioParams, MotionBlurItem {
     private int channelMode = PanShape.BOTH;
     /** AUD-1b: pan keys on the clip's own played clock (the volume curve's clock). */
     private final java.util.TreeMap<Long, Float> panKeys = new java.util.TreeMap<>();
+    /**
+     * AUD-1c: a clean-up copy of this clip's own sound (Studio Voice, Reduce noise, Fix audio, Normalize),
+     * an audio file on the SOURCE's clock (file time T = source time T), played in place of the video
+     * file's sound in preview and export. The picture still comes from {@link #getSourceUri()}; unlike a
+     * sound clip's bake the source is never swapped. Null = the original sound.
+     */
+    @Nullable private String cleanSoundFile;
+    /** AUD-1c: the clean copy while its card is Off (the original plays; On brings it back). */
+    @Nullable private String parkedCleanSound;
+    /** AUD-1c: what made the clean copy ("Reduce noise", ...), the card's title. */
+    @Nullable private String cleanSoundKind;
 
     /** Audio effect cards ({@link AudioParams#getAudioFx}). Null until the first card. */
     @Nullable private com.fadcam.ui.faditor.audio.fx.AudioFxStack audioFx;
@@ -683,6 +694,9 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.pan = other.pan;
         this.channelMode = other.channelMode;
         this.panKeys.putAll(other.panKeys);
+        this.cleanSoundFile = other.cleanSoundFile;
+        this.parkedCleanSound = other.parkedCleanSound;
+        this.cleanSoundKind = other.cleanSoundKind;
         // Audio effect cards travel with a copy (split, duplicate), DEEP, for the fx reason above.
         this.audioFx = other.audioFx == null ? null : other.audioFx.copy();
         this.volumeLevel = other.volumeLevel;
@@ -815,6 +829,9 @@ public class Clip implements AudioParams, MotionBlurItem {
         c.pan = pan;
         c.channelMode = channelMode;
         c.panKeys.putAll(panKeys);
+        c.cleanSoundFile = cleanSoundFile;
+        c.parkedCleanSound = parkedCleanSound;
+        c.cleanSoundKind = cleanSoundKind;
         c.fx = fx == null ? null : fx.copy();
         c.audioFx = audioFx == null ? null : audioFx.copy();
         c.imageClip = imageClip;
@@ -1944,6 +1961,40 @@ public class Clip implements AudioParams, MotionBlurItem {
     @Override
     public boolean isBakedSource() {
         return false;
+    }
+
+    /** AUD-1c: the clean copy that plays instead of the file's own sound, or null (the original). */
+    @Nullable
+    public String getCleanSoundFile() {
+        return cleanSoundFile;
+    }
+
+    public void setCleanSoundFile(@Nullable String path) {
+        cleanSoundFile = path;
+    }
+
+    /** AUD-1c: the clean copy kept while the card is Off. */
+    @Nullable
+    public String getParkedCleanSound() {
+        return parkedCleanSound;
+    }
+
+    public void setParkedCleanSound(@Nullable String path) {
+        parkedCleanSound = path;
+    }
+
+    @Nullable
+    public String getCleanSoundKind() {
+        return cleanSoundKind;
+    }
+
+    public void setCleanSoundKind(@Nullable String kind) {
+        cleanSoundKind = kind;
+    }
+
+    /** AUD-1c: the clip shows a clean-up card (On or Off). */
+    public boolean hasCleanSound() {
+        return cleanSoundFile != null || parkedCleanSound != null;
     }
 
     @Override

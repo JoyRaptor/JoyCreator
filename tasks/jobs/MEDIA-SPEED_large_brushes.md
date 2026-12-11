@@ -14,6 +14,24 @@ in **17 ms** when the stroke starts 6 s after the drawing opens (was 71), **23 m
 1.5 s (was 1257): in that case the first oil stroke starts before the prewarm is done. All strokes painted, 0 refused.
 Left in MED-d: a wash within the first 1.5 s still waits most of a second.
 
+## 12-11: big knives, fewer bytes and fewer passes a step (MED-c; branch `claude/jb-medc-20261210`)
+
+- **Where the time is (Note 9 = SM-N960U, Adreno 630):** a blade steps every 0.126 mm at any size (`Paste.kt`, guarded by
+  `aBladeNeverHopsPastItsThinEdgeEvenGrownAndBehind`), so a Scraper scribble is ~3,600 steps. Each step was 1.0-1.2 ms at
+  110 px and 2.0-2.3 ms at 440 px: at 110 px dab ~4.1, copy ~1.1, brush ~1.1 ms per step with glFinish per part (queue 291).
+- **Paint-pair copy** (19ad522c2, `jb_media_copy.frag` `JB_COPY_TWO`, `MediaLayerEngine.copyTwo`, bench `jb_copy_two`): the
+  paste targets hold only p0/p1, so their copy-backs no longer fetch the paper plane. Queue 293: Scraper 1.02 -> 0.80 ms a
+  step at 110 px, Knife 2 ~1.15 -> 1.05; at 440 px no change.
+- **Bands in one pass** (66719f8d7 + f7862260a, `MediaAtlasDraw.appendRects`, `MediaAtlasGl.drawRectList`,
+  `MediaLayerEngine.bandBatch`, bench `jb_band_batch`): a step's up-to-8 bands were 8 draws with their own set-up each; now
+  their tile instances go in one draw for the dab and one for the copy. Queue 294, 2 pairs: at 440 px Knife 2 2.20-2.32 ->
+  1.44-1.51 ms a step, Scraper 2.15-2.29 -> 1.37-1.47 (about a third less); at 110 px the same (0.8-1.0).
+- **Proof:** both queues: `mediaAtlasProbe` atlas, scrambled, paste pairs and banded 0 px vs the window, 50 banded steps;
+  knife undo and failure probes PASS; all 24 media brushes 48 strokes, 0 refused, no failed frame; core test
+  `appendedRectsAreEachRectsOwnInstancesInOrder`; cloud jb-core, jb-androidkit, jb-android.
+- **Left (MED-c 2):** the step count. Next: pairs with bands (a banded step is never paired today, so each pays a full
+  copy), then the brush pass's fixed ~0.65-1 ms.
+
 ## 12-09: big knives, paste steps in bands (JB paint engine session; branch `claude/jb-knife-bands-20261209`)
 
 - **What:** a turned knife edge's paste step drew and copied its whole axis-aligned box, mostly empty corners. In the
@@ -263,3 +281,25 @@ Cold starts (force-stop, no reinstall between), Wash 256 px at 1.5 s: after inst
 **100 ms**; Oil then Wash **72 ms**, again **34 ms**. So the leftover wait is the shader compile before the phone's own shader
 cache holds the sheet's programs (it took two starts to fill), not every session. Left in MED-d: those first starts after each
 update (an app-owned program-binary cache, or compiling the sheet's programs on a second GL context).
+
+## 2026-12-11 MED-d done: shader programs saved as the driver's binaries (branch `claude/jb-medc-20261210`, f63b5d298)
+Every JoyBrush program (`GlProgram`, through `GlProgramConstruction`) is now looked up first in the app's own folder
+(`noBackupFilesDir/gl-program-binaries`, which an update keeps; the phone's shader cache does not survive an install). Key:
+SHA-256 of the driver (vendor, renderer, version, build fingerprint) and both shader sources, so an edited shader or a new
+driver compiles afresh; a binary the driver refuses is deleted and compiled again. 24 MB cap, oldest-used dropped first
+(`FileProgramBinaryStore`). Bench `jb_gl_binaries` (shipped true). Tests: `GlProgramBinariesTest` (cloud jb-androidkit 1551 and
+jb-core 3246 PASS). Note 9 queue 342, Wash 256 px 1.5 s after a cold start: after the install **1452 ms** (fills the folder,
+29 programs compiled), after a reinstall **88 ms** (40 loaded, 3 compiled), reinstall with `jb_gl_binaries` off **1335 ms**,
+reinstall then Oil and Wash **48 ms** (53 loaded, 0 compiled). Queue 343: probes and every media brush on loaded programs
+PASS: atlas probe 0 px against the window (50 banded steps), undo and failure probes with Palette knife 2, all 24 media brushes 48 strokes, 0 refused. Left: the very first start after a fresh install still compiles once.
+
+## 2026-12-11 MED-c: wider blade hops while behind did not cut the steps (tried and reverted, 971797dea / 5d0203d27)
+Tried: a blade that falls behind may stretch its hops to a fifth of its 1.2 mm edge (0.24 mm, the bound
+`aBladeNeverHopsPastItsThinEdgeEvenGrownAndBehind` holds) instead of 12 % (0.144 mm). The unit test showed the stretch
+(jb-core 3248 PASS), but Note 9 queue 344 (Knife 2 + Scraper at 110 and 440 px, 0.2 vs 0.12 alternating, 2 runs each)
+showed no fewer steps a scribble: the bench's replay rarely has more than [PasteSpacing.FRAME_STEPS] steps waiting when a
+sample is added, so `PasteSpacing.behind` seldom applies; the work is per frame, not per backlog. Knife 2 pictures looked
+alike; all media brushes passed. Reverted rather than ship an unproven look change. Still open in MED-c: per-step fixed
+cost (~0.8 ms at 110 px: three passes and FBO switches) and pairing banded steps (needs a proof that the brush pass reads
+only inside the grown bands, else grown rect strips cost as much as they save).
+

@@ -194,8 +194,9 @@ class UnderpaintSheetBench(
         private const val INK = 0xFF202020.toInt()
         private const val WAIT_MS = 250L
         private const val MAX_WAITS = 16
-        /** The wet oil probe: up to 30 s (thinned oil's water ran past the 4 s cap on the Z Fold 4, 12-10). */
-        private const val WET_MAX_WAITS = 120
+        /** The wet oil probe: up to 90 s. A preview's water settles after 10 simulated seconds (MediaPreviewAtlas.maxWetSeconds),
+         *  slower than real time when it runs in blocks (queue 87, Note 9: still busy at 33 s under the old 240 s). */
+        private const val WET_MAX_WAITS = 360
 
         fun wanted(activity: Activity): Boolean =
             activity.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 &&

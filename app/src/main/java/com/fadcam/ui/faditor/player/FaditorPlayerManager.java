@@ -71,6 +71,25 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         if (gaplessEngine != null) gaplessEngine.refreshAudioPan();
     }
 
+    /**
+     * AUD-1c: a main-track clip's clean-up copy was made, switched On or Off, or reverted. The copy is part of the
+     * clip's media source, so the playlist is rebuilt where it is (gapless), or the playing clip re-prepared at its
+     * position (single-clip path).
+     */
+    public void refreshCleanSound(@NonNull Clip clip) {
+        if (gapless()) {
+            rebuildGaplessTimeline();
+            return;
+        }
+        if (player == null || currentClip == null || !currentClip.getId().equals(clip.getId())) return;
+        long at = player.getCurrentPosition();
+        boolean playing = player.getPlayWhenReady();
+        needsPrepare = true;
+        preparePlayer(currentClip);
+        pendingSeekMs = at;
+        player.setPlayWhenReady(playing);
+    }
+
     /** AUD-1: a main-track clip's sound cards or voice clean-up changed; the spine re-reads them. */
     public void refreshAudioFx() {
         if (gaplessEngine != null) gaplessEngine.refreshAudioFx();
@@ -1244,7 +1263,9 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             if (fmp4SourceFactory.isFragmentedMp4(resolvedUri)) {
                 androidx.media3.exoplayer.source.MediaSource src =
                         fmp4SourceFactory.createMediaSource(mediaItem);
-                player.setMediaSource(src);
+                // AUD-1c: the clip's clean-up copy, when it has one, in place of the file's own sound
+                player.setMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.withCleanSound(
+                        context, src, mediaItem, clip));
                 usedFmp4 = true;
                 FLog.d(TAG, "Prepared clip via seekable fMP4 index source");
             }
@@ -1252,7 +1273,12 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             FLog.w(TAG, "fMP4 index source failed; falling back to plain MediaItem", e);
         }
         if (!usedFmp4) {
-            player.setMediaItem(mediaItem);
+            if (clip.getCleanSoundFile() != null) {   // AUD-1c
+                player.setMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.create(context)
+                        .createMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.mark(mediaItem, clip)));
+            } else {
+                player.setMediaItem(mediaItem);
+            }
         }
         player.prepare();
         needsPrepare = false;

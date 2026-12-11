@@ -22,6 +22,10 @@ import android.util.Log;
  *
  * <p>The Studio door also takes {@code --es seed_test "TEST ..."} (a new TEST project with one clip, opened), and the
  * room {@code studio-cleanup-test --es project "TEST ..."} moves that project to Trash; see {@code StudioTestSeed}.</p>
+ *
+ * <p>{@code detect} opens Detect's gallery. {@code detect-seed-test} puts three TEST moments in Detect,
+ * {@code detect-pin-test} pins them to Detect's board as its batch sheet does, and {@code detect-cleanup-test} takes them, and their
+ * cards on Detect's board, away again; see {@code DetectTestSeed}.</p>
  */
 public final class RoomDoorActivity extends Activity {
 
@@ -31,6 +35,14 @@ public final class RoomDoorActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         String room = getIntent() != null ? getIntent().getStringExtra("room") : null;
+        if ("detect-seed-test".equals(room) || "detect-pin-test".equals(room) || "detect-cleanup-test".equals(room)) {
+            // three TEST moments in Detect for a phone look at Detect's Story Board, and away again (DetectTestSeed)
+            if ("detect-seed-test".equals(room)) DetectTestSeed.seed(getApplicationContext());
+            else if ("detect-pin-test".equals(room)) DetectTestSeed.pin(getApplicationContext());
+            else DetectTestSeed.cleanup(getApplicationContext());
+            finish();
+            return;
+        }
         if ("studio-cleanup-test".equals(room)) {
             // --es project "TEST ...": every project of exactly that TEST name goes to Trash (StudioTestSeed).
             com.fadcam.ui.faditor.StudioTestSeed.cleanup(getApplicationContext(), getIntent().getStringExtra("project"));
@@ -52,6 +64,12 @@ public final class RoomDoorActivity extends Activity {
             try {
                 // The door lives in a task of its own (manifest taskAffinity ""), so the room goes to the app's own task;
                 // a door at the base of the app's task made every later door call only bring that task forward.
+                // A room opened through MainActivity (lobby, library, capture, overlays) clears what is above it: else, after
+                // a force-stop, Android brings back the app's task with its last screen on top (the Story Board stayed
+                // in front of "lobby", Note 9 queue run 328, so Detect was never on screen).
+                if ("com.fadcam.MainActivity".equals(open.getComponent() != null ? open.getComponent().getClassName() : null)) {
+                    open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                }
                 startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 Log.i(TAG, "opened " + room);
             } catch (RuntimeException e) {
@@ -83,7 +101,7 @@ public final class RoomDoorActivity extends Activity {
             case "bridge": cls = "com.fadcam.ui.faditor.ai.bridge.BridgeActivity"; break;
             // Screens that live inside the main screen as overlays: MainActivity's open_overlay hook opens them.
             // "packs" is the Library with the Joy packs sheet already open (P092's Update button).
-            case "packs": case "trash": case "settings": case "projects": case "supplies":
+            case "packs": case "trash": case "settings": case "projects": case "supplies": case "detect":
                 cls = "com.fadcam.MainActivity"; overlay = room; break;
             // BOT2-d: the Library people see (LibraryFragment over the lobby) and Capture (the record tab), as Joybot opens them.
             case "library-new": cls = "com.fadcam.MainActivity"; break;

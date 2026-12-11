@@ -19,3 +19,7 @@ java -cp "$OUT" DialogKitHazeTest || exit 1
 # Steps 3 and 7 (sheets, TextLab, the JoyBrush bridge), read from the source.
 javac -nowarn -encoding UTF-8 -d "$OUT" tools/jvm-harness/DialogKitRoutingTest.java || exit 1
 java -cp "$OUT" DialogKitRoutingTest .
+# W1-P027: Joybot never over words, banner and every dialog type.
+javac -nowarn -encoding UTF-8 -d "$OUT" -sourcepath "tools/jvm-harness/stubs" \
+  app/src/main/java/com/fadcam/ui/dialogkit/DialogGeometry.java app/src/main/java/com/fadcam/ui/dialogkit/DialogKind.java tools/jvm-harness/DialogKitJoybotClearTest.java || exit 1
+java -cp "$OUT" DialogKitJoybotClearTest .

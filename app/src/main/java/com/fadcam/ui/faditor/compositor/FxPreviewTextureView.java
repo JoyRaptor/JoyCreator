@@ -2203,6 +2203,34 @@ public class FxPreviewTextureView extends TextureView
     private volatile boolean motionPlaying;
 
     /**
+     * STU-6a round 3: the editor's player is playing. A playing frame's chain works at the size
+     * it is shown at ({@link PreviewWorkSize}); the pause edge redraws the held frame at the
+     * source's size, so the frame the user stops on is the exact one. Unlike
+     * {@link #motionPlaying} this does not depend on a motion clock being bound.
+     */
+    void setPreviewPlaying(boolean playing) {
+        boolean was = previewPlaying;
+        previewPlaying = playing;
+        if (was && !playing) requestFrame();
+    }
+
+    private volatile boolean previewPlaying;
+
+    /**
+     * Echo Trails keeps earlier frames at the working size; resizing them on every play/pause
+     * would wipe the trail the paused frame shows, so a stack with one keeps the source's size.
+     */
+    private static boolean remembersFrames(@Nullable CompositePlan composite) {
+        if (composite == null) return false;
+        for (Layer layer : composite.layers) {
+            for (FxCompiler.Pass p : layer.plan.passes) {
+                if (p.feedback) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * STU-7j: while a PLAYING frame draws a motion blur shutter, the chain works at the plan's
      * gate size (MOTION_BLUR_PLAN §8: 720p, long side 1280) rather than the source's (1080p for
      * phone video, where even the 16-tap preview program added 4.8-8.1 ms on the Note 9). The
@@ -2212,9 +2240,9 @@ public class FxPreviewTextureView extends TextureView
      * Paused frames, scrubbing and test readbacks stay at the source's size: the picture the user
      * stops on is the exact one.
      */
-    static final int PLAYING_BLUR_LONG_SIDE = 1280;
+    static final int PLAYING_BLUR_LONG_SIDE = PreviewWorkSize.PLAYING_BLUR_LONG_SIDE;
 
-    /** Working size over source size for this frame (1 unless {@link #PLAYING_BLUR_LONG_SIDE} applies). */
+    /** Working size over source size for this frame (1 unless {@link PreviewWorkSize} shrinks it). */
     private float texelScale = 1f;
 
     /** True when this frame's plan draws a rigid shutter (the spine's, a rung's or a PiP's). */
@@ -2230,6 +2258,24 @@ public class FxPreviewTextureView extends TextureView
     public void requestMotionReadback(@NonNull MotionPreviewReadback capture) {
         if (com.fadcam.BuildConfig.DEBUG) motionReadback = capture;
     }
+
+    /**
+     * Debug builds only (STU-6a r3): read the held frame's finished chain twice, at the source's
+     * size ({@code fx_pair_source_0.png}) and at the size a PLAYING frame works at
+     * ({@code fx_pair_shown_0.png}), into the app's cache. The emulator check scales the first
+     * down to the second and reports how far apart they are per effect.
+     */
+    public void requestSizePair(@NonNull android.content.Context context) {
+        if (!com.fadcam.BuildConfig.DEBUG) return;
+        sizePairSource = new MotionPreviewReadback(context, 0L, "fx_pair_source_");
+        sizePairShown = new MotionPreviewReadback(context, 0L, "fx_pair_shown_");
+        sizePairPass = 1;
+        drawSoon();
+    }
+
+    /** 0 = no size-pair check; 1 = drawing the source-size frame; 2 = the playing-size one. */
+    private volatile int sizePairPass;
+    @Nullable private MotionPreviewReadback sizePairSource, sizePairShown;
 
     /** Debug builds only: the playing preview ignores footage trails (MotionFootageTrailTest's fault). */
     public void disableFootageTrailForTest() {
@@ -2254,19 +2300,25 @@ public class FxPreviewTextureView extends TextureView
             int vw = videoW > 0 ? videoW : surfaceW;
             int vh = videoH > 0 ? videoH : surfaceH;
             if (vw <= 0 || vh <= 0) return;
-            // STU-7j: a playing blurred frame works at the gate's size; see PLAYING_BLUR_LONG_SIDE.
-            texelScale = 1f;
-            if (motionPlaying && motionClockActive && motionFrame != null && !degraded
-                    && motionReadback == null && drawsShutter(plan)) {
-                float s = PLAYING_BLUR_LONG_SIDE / (float) Math.max(vw, vh);
-                if (s < 1f) {
-                    int sw = Math.max(2, Math.round(vw * s));
-                    int sh = Math.max(2, Math.round(vh * s));
-                    texelScale = sw / (float) vw;
-                    vw = sw;
-                    vh = sh;
-                }
+            // A playing frame works at the size it is shown at, a playing blurred frame at the
+            // STU-7j gate, a paused one at the source's; see PreviewWorkSize.
+            boolean shutterPlaying = motionPlaying && motionClockActive && motionFrame != null
+                    && drawsShutter(plan);
+            // Footage motion blur keeps its trail rings at the source's size, so its playing
+            // trail and the resting trail it leaves on pause stay one picture.
+            int[] work = PreviewWorkSize.choose(vw, vh, surfaceW, surfaceH, previewPlaying,
+                    shutterPlaying, degraded || motionReadback != null || remembersFrames(plan)
+                            || fastFootage != null);
+            int pairPass = sizePairPass;
+            if (com.fadcam.BuildConfig.DEBUG && pairPass != 0) {
+                // The size-pair check: the same held frame at the source's size, then at the
+                // size a playing frame works at.
+                work = pairPass == 1 ? new int[]{vw, vh}
+                        : PreviewWorkSize.choose(vw, vh, surfaceW, surfaceH, true, false, false);
             }
+            texelScale = work[0] / (float) vw;
+            vw = work[0];
+            vh = work[1];
 
             ensureTargets(vw, vh);
             if (targets[0] == null) return;   // FBO allocation failed; it already logged
@@ -2430,6 +2482,14 @@ public class FxPreviewTextureView extends TextureView
                 FLog.i(TAG, "MOTION_READBACK editorUs=" + motionFrame.editorTimeUs()
                         + " footage=" + footageRouteForReadback);
                 capture.capture(targets[cur][1], vw, vh, motionFrame.editorTimeUs());
+            }
+            if (com.fadcam.BuildConfig.DEBUG && pairPass != 0 && !degraded) {
+                MotionPreviewReadback pair = pairPass == 1 ? sizePairSource : sizePairShown;
+                if (pair != null) pair.capture(targets[cur][1], vw, vh, 0L);
+                FLog.i(TAG, "FX_SIZE_PAIR pass=" + pairPass + " size=" + vw + "x" + vh
+                        + " texelScale=" + texelScale);
+                sizePairPass = pairPass == 1 ? 2 : 0;
+                if (pairPass == 1) drawSoon();
             }
 
             // 4 — present the finished frame, fit-centred, at view resolution.

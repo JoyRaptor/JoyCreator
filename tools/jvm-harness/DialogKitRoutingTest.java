@@ -127,6 +127,10 @@ public class DialogKitRoutingTest {
         check(read("app/src/main/java/com/fadcam/ui/dialogkit/DialogStage.java").contains("KeyboardCover.watch("),
                 "a pop-up's card and Joybot stay above the keyboard");
 
+        // 8a. A view set on the dialog after create() reaches the kit's card (STU-1d 12-11: "Follow what?" opened empty).
+        Matcher sv = Pattern.compile("public void setView\\(View view\\)\\s*\\{([^}]*)\\}").matcher(read("app/src/main/java/com/fadcam/ui/dialogkit/JoyDialog.java"));
+        check(sv.find() && sv.group(1).contains("spec.view = view"), "JoyDialog.setView after create() puts the view in the kit's card");
+
         // 8. The banner (owner, 12-05, a Studio shot: "Joybot is clipped", and it sat in an odd place). Joybot rises
         // out of the banner's row, so the row must not clip to its padding (clipChildren(false) alone still clips at
         // the padding: Note 9 layout bounds put the cut 8 dp below the row's top). And it sits where a toast sits:

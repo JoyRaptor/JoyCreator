@@ -8,6 +8,10 @@
 
 
 
+## 12-11: STU-7n LANDED, ping-pong loops in true order too
+- `LaneRoute.pieceFallback` no longer sends a ping-pong loop to the old order, now that the paused preview shows its backward repeat (STU-5o, same landing). Only a transition's blend, cuts and removed spans keep the time-mapped route.
+- Landed `5382cb941`. Proof (phone only, see STU-5o): `MotionOrderParityTest.aPingPongLoopDrawsTrueOrderInItsRepeat` at 3.4 s failed first on test-only `claude/stu7n-pp-first-20261211` (Note 9 entries 120-150: true and old export 0.0% apart); passes on the Note 9 (entries 170 and 180: 9.0% apart, preview 0.0% off the true export). PC lane harness 58 assertions, negative control `--refuse-other-loops` rejected. STU-7m's Note 9 look now covers a ping-pong repeat.
+
 ## 12-10: STU-7n part LANDED, still loops in true order; ping-pong waits on its preview (STU-5o)
 - A clip with a STILL loop (holds its last frame for the repeat) no longer drops the project to the old order (`LaneRoute.pieceFallback`). The lanes stay on editor time while the repeat holds the frame, as for a normal loop (STU-7f).
 - A PING-PONG loop keeps the old order on purpose: the paused preview shows the clip's last frame where the export plays the repeat backwards, 8.54% off in either order (run 48690048089). The preview's backward repeat needs the reversed bake (`FaditorEditorActivity.kickReverseBakeIfNeeded`), which a freshly opened project has not made. New row STU-5o; STU-7n's ping-pong half waits on it.

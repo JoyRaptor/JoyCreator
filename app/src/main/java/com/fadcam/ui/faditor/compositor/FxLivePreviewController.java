@@ -710,6 +710,8 @@ public final class FxLivePreviewController {
         boolean orderedMesh = orderedLanes != null && authoredMeshVisible()
                 && orderedLanes.entries().stream().anyMatch(entry -> entry.kind == LanePlan.Kind.SPRITE
                         && AuthoredSpriteMeshExposure.supportsDirectMesh(entry.item.getSprite()));
+        ExoPlayer playing = host.activeVideoPlayer();
+        view.setPreviewPlaying(playing != null && playing.isPlaying());   // edges: setPlaying
         bindMotionClock(timeline, playheadClip, shutterFootage, orderedMesh);
         view.setSpineShutter(spineShutter(playheadClip, size, rotation));
         view.setCompositePlan(buildPlan(timeline, playheadMs, size, stacked, glImages,
@@ -2386,6 +2388,17 @@ public final class FxLivePreviewController {
         ExoPlayer p = host.activeVideoPlayer();
         if (p == null) return;
         if (routed && p == routedPlayer) return;
+        // A new player (the old one promoted to the gapless engine, STU-5o) takes the surface the
+        // old one still holds: let go of it there first. Handed over while still connected, media3
+        // timed out detaching it (Note 9, 12-11), the new player failed, and recovery sent the
+        // editor back to the old player.
+        if (routedPlayer != null && routedPlayer != p) {
+            try {
+                routedPlayer.clearVideoSurface(s);
+            } catch (RuntimeException e) {
+                FLog.w(TAG, "could not take the FX preview surface back from the old player: " + e);
+            }
+        }
         try {
             p.setVideoSurface(s);
             routed = true;
@@ -2467,6 +2480,14 @@ public final class FxLivePreviewController {
         lastShaderKey = key;
         lastShader = src == null ? null : new FxPreviewTextureView.TransitionShader(src, params);
         return lastShader;
+    }
+
+    /**
+     * STU-6a round 3: every play/pause edge of the editor's player. While playing the chain
+     * works at the size the frame is shown at; the pause edge redraws it at the source's size.
+     */
+    public void setPlaying(boolean playing) {
+        view.setPreviewPlaying(playing);
     }
 
     public void stop() {

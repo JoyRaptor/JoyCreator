@@ -237,3 +237,19 @@ live_pill	how do I get rid of the recording pill
 sprite_bg_key	how do I remove the background from my sprite
 sprite_bg_key	what does bg key do
 sprite_bg_key	how do I set the key colour on a sheet
+# L12 (12-11): JoyBrush rows that still had no Joybot help
+joybrush_select_swap	how do I swap the brush of my selected lines
+joybrush_select_swap	can I change the brush of lines I already drew
+joybrush_select_swap	what is the swap list in the brush drawer
+joybrush_quick_sketch	how do I sketch from the lock screen
+joybrush_quick_sketch	can I start a drawing without unlocking my phone
+joybrush_quick_sketch	what is quick sketch
+joybrush_screen_on	why does the screen stay on while I draw
+joybrush_screen_on	will my screen turn off in joybrush
+joybrush_screen_on	how do I stop the screen going dark while drawing
+joybrush_select	how do I copy and paste lines
+joybrush_select	can I copy lines to another drawing
+joybrush_knife	what is palette knife 2
+joybrush_knife	what is the difference between palette knife 1 and 3
+joybrush_brush_editor	what is the test stroke preview in brush settings
+joybrush_brush_editor	can I see a sample stroke while I move the sliders

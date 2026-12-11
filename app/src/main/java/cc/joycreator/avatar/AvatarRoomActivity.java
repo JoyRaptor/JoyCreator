@@ -328,9 +328,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final String backPng = i == null ? null : i.getStringExtra(cc.joycreator.avatar.intake.PartReturnSwap.EXTRA_ROOM_PNG);
         final cc.joycreator.avatar.intake.PartReturnSwap.Token backToken = cc.joycreator.avatar.intake.PartReturnSwap.parse(
                 i == null ? null : i.getStringExtra(cc.joycreator.avatar.intake.PartReturnSwap.EXTRA_ROOM_TOKEN));   // AVA-k: a part painted in JoyBrush is on its way in
+        final String againFile = i == null ? null : i.getStringExtra(cc.joycreator.avatar.intake.JoyBrushAvatarImportActivity.EXTRA_UPDATE);
+        if (againFile != null) i.removeExtra(cc.joycreator.avatar.intake.JoyBrushAvatarImportActivity.EXTRA_UPDATE);   // (once: a rebuilt room must not take it in twice)
         JoyFolderHome.io().execute(() -> {
             String path = door.kind == RoomDoor.Kind.FOLDER ? door.where : cc.joycreator.avatar.file.ClassicImport.open(this, door);
             CharacterDoc d = path == null ? null : CharacterStore.read(this, path);
+            final CharacterDoc again = takeDrawingAgain(againFile);         // AVA-v: the same drawing sent from JoyBrush again
             final byte[] back = backPng == null ? null : cc.joycreator.avatar.intake.PartJoyBrush.takeCacheFile(this, backPng);
             final boolean asShipped = cc.joycreator.avatar.file.FreshMark.of(this, d);   // lane F, checklist 8
             main.post(() -> {
@@ -348,10 +351,96 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     i.removeExtra(cc.joycreator.avatar.intake.PartReturnSwap.EXTRA_ROOM_TOKEN);
                     partBack(backToken, back);
                 }
+                if (again != null) drawingAgain(again);
                 String scene = i.getStringExtra(RoomDoor.EXTRA_SCENE_PATH);     // the lobby's door: the character, back in the scene it was left in
                 if (scene != null && !scene.trim().isEmpty() && sceneRoom != null) sceneRoom.open(scene.trim());
             });
         });
+    }
+
+    /** AVA-v: the drawing sent again, read (and its cache file deleted) on the folder thread; null when there is none or it is not ours. */
+    private CharacterDoc takeDrawingAgain(String file) {
+        if (file == null) return null;
+        try {
+            java.io.File f = new java.io.File(file).getCanonicalFile();
+            java.io.File parent = f.getParentFile();
+            if (parent == null || !parent.equals(getCacheDir().getCanonicalFile())
+                    || !f.getName().startsWith(cc.joycreator.avatar.intake.JoyBrushAvatarImportActivity.UPDATE_PREFIX)) return null;
+            try {
+                byte[] raw;
+                try (InputStream in = new java.io.FileInputStream(f)) {
+                    raw = readAll(in);
+                }
+                return cc.joycreator.avatar.file.CharacterOpen.read(new String(raw, java.nio.charset.StandardCharsets.UTF_8));
+            } finally {
+                if (!f.delete()) Log.w(TAG, "drawing update file not deleted");
+            }
+        } catch (Exception | OutOfMemoryError e) {
+            Log.w(TAG, "drawing sent again not read", e);
+            return null;
+        }
+    }
+
+    /** The drawing sent again, waiting for "Make a new one instead" (the update it made is the top undo step while it waits). */
+    private CharacterDoc drawingAgain;
+
+    /**
+     * AVA-v: the same drawing sent from JoyBrush again goes into the character made from it: its pictures change, its bones, pins,
+     * motion and settings stay. ONE undo step; the banner offers "Make a new one instead".
+     */
+    private void drawingAgain(CharacterDoc incoming) {
+        final CharacterDoc now = character;
+        if (now == null) return;
+        org.json.JSONObject copy;
+        cc.joycreator.avatar.intake.DrawingUpdate.Result r;
+        try {
+            copy = new org.json.JSONObject(now.json.toString());
+            r = cc.joycreator.avatar.intake.DrawingUpdate.apply(copy, incoming.json);
+        } catch (Exception | OutOfMemoryError e) {
+            Log.w(TAG, "drawing update not made", e);
+            JoyToast.error(this, R.string.avatar_drawing_again_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        final org.json.JSONObject fresh = copy;
+        boolean ok = edit.apply(getString(R.string.avatar_step_drawing_again), d -> {
+            d.json.put("root", fresh.getJSONObject("root"));
+            d.json.put("pictures", fresh.getJSONObject("pictures"));
+            if (fresh.has("triggers")) d.json.put("triggers", fresh.getJSONArray("triggers"));
+        });
+        if (!ok) {
+            JoyToast.error(this, R.string.avatar_drawing_again_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        drawingAgain = incoming;
+        String say = getString(R.string.avatar_drawing_again_done, now.name);
+        if (r.resized) say += " " + getString(R.string.avatar_drawing_again_resized);
+        JoyToast.done(this, say, Toast.LENGTH_LONG).action(getString(R.string.avatar_drawing_again_new), this::drawingAsNew).show();
+    }
+
+    /** "Make a new one instead": the update taken back (one Undo), and the drawing saved as a character of its own and opened. */
+    private void drawingAsNew() {
+        final CharacterDoc incoming = drawingAgain;
+        drawingAgain = null;
+        if (incoming == null || isFinishing()) return;
+        if (!getString(R.string.avatar_step_drawing_again).equals(edit.undoName()) || !edit.undo()) {
+            JoyToast.warn(this, R.string.avatar_drawing_again_moved_on, Toast.LENGTH_LONG).show();   // something else was done since
+            return;
+        }
+        saveCurrent(rel -> JoyFolderHome.io().execute(() -> {
+            incoming.json.remove("uid");                                    // a character of its own
+            CharacterDoc mine = cc.joycreator.avatar.file.CharacterOpen.read(incoming.json.toString());
+            final String path = mine == null ? null : CharacterStore.save(this, mine, null);
+            main.post(() -> {
+                if (isFinishing()) return;
+                if (path == null) {
+                    JoyToast.error(this, R.string.jb_avatar_not_saved, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                adopt(mine, path, false);
+                showCharacter();
+                JoyToast.done(this, R.string.avatar_drawing_again_made_new, Toast.LENGTH_LONG).show();
+            });
+        }));
     }
 
     @Override
@@ -2104,6 +2193,52 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 return;
             }
             cc.joycreator.avatar.intake.PartJoyBrush.send(this, rel, nodeId, img, name, png);
+        });
+    }
+
+    /** W1-P026: the JoyBrush drawing the open character was pinned from, or null. */
+    @Override
+    public String joyBrushDrawing() {
+        return character == null ? null : cc.joycreator.avatar.intake.JoyBrushDoor.drawingOf(character.json);
+    }
+
+    /** Test hook (W1-P026): the emulator test reads the intent instead of leaving the room. */
+    public static volatile java.util.function.Consumer<Intent> onBackToDrawing;
+
+    /**
+     * W1-P026 "Back to the drawing": the character is saved first, then the drawing it was pinned from opens in JoyBrush. When
+     * that JoyBrush screen is still under this room (the usual way here) the room closes onto it instead of opening a second one;
+     * a drawing gone from JoyBrush's list (deleted, or this a fresh install) says so and nothing moves.
+     */
+    @Override
+    public void backToDrawing() {
+        final String file = joyBrushDrawing();
+        if (file == null) return;
+        saveCurrent(rel -> {
+            if (isFinishing()) return;
+            if (rel == null) {
+                JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+                return;
+            }
+            final android.content.Context app = getApplicationContext();
+            JoyFolderHome.io().execute(() -> {
+                boolean there = false;
+                for (cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing dr : cc.joycreator.joybrush.android.library.DrawingLibrary.list(app))
+                    if (file.equals(dr.file)) { there = true; break; }
+                final boolean found = there;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (!found) {
+                        JoyToast.warn(this, R.string.avatar_back_to_drawing_gone, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    Intent go = cc.joycreator.joybrush.android.library.DrawingLibrary.openIntent(this, file)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    java.util.function.Consumer<Intent> hook = onBackToDrawing;
+                    if (hook != null) hook.accept(go);
+                    else startActivity(go);
+                });
+            });
         });
     }
 

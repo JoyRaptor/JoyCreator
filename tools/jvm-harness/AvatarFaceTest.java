@@ -577,8 +577,11 @@ public class AvatarFaceTest {
             });
             long now = 0;
             dp.start(now);
+            int shown = -1, sinceShown = 0;
             for (int i = 0; i < 15 * 60 && dp.running(); i++, t += 1 / 15.0, now += 66_666_667L) {
                 Map<String, Float> f = raw(0, 0);
+                if (dp.prompt() != shown) { shown = dp.prompt(); sinceShown = 0; }
+                if (sinceShown++ < 4) { st.process(f, t); dp.step(now); continue; }      // (he reads the prompt: a moment at rest)
                 String what = cc.joycreator.avatar.face.DirectionPrompts.STEPS[dp.prompt()];
                 if (what.equals(FaceCalibration.HEAD_YAW)) f.put(FaceCalibration.HEAD_YAW, 3f + 20f * m);        // turning to his right
                 if (what.equals(FaceCalibration.HEAD_PITCH)) f.put(FaceCalibration.HEAD_PITCH, 8f + 20f);       // looking down

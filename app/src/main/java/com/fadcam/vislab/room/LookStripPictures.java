@@ -23,7 +23,7 @@ import java.util.WeakHashMap;
  * by the look's text, so a rebuilt strip or an unchanged look is not drawn again. A look that does not answer within a few
  * seconds is skipped and keeps its colour swatch. Main thread only.
  */
-final class LookStripPictures {
+public final class LookStripPictures {
 
     private static final String KEY = StudioVis.previewKey("lookstrip");     // "preview:": StudioVis forgets it with the other previews
     private static final long AT_MS = 2400;                                   // far enough in that particles and trails have arrived
@@ -51,7 +51,11 @@ final class LookStripPictures {
 
     /** Show {@code look}'s still in {@code into} now if it is cached, else queue it. */
     static void show(@NonNull Context c, @NonNull VisScene look, @NonNull ImageView into, int w, int h) {
-        String json = look.toJson();
+        show(c, look.toJson(), into, w, h);
+    }
+
+    /** As above, for a look's file text (DOC-1m: Studio's document background row shows the same stills). */
+    public static void show(@NonNull Context c, @NonNull String json, @NonNull ImageView into, int w, int h) {
         String cacheKey = w + "x" + h + "|" + json.hashCode() + "|" + json.length();
         WANTS.put(into, cacheKey);
         Bitmap have = CACHE.get(cacheKey);

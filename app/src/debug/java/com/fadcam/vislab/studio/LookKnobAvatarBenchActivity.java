@@ -56,7 +56,15 @@ import java.util.concurrent.TimeUnit;
  *       5.07 s they must differ. A third item shows the layer's own picture, so the avatar is seen to be there at all.</li>
  * </ul>
  *
- * <pre>adb shell am start -n com.fadcam.beta/com.fadcam.vislab.studio.LookKnobAvatarBenchActivity [-e look sound-city]
+ *   <li>(c) {@code -e mode follow} (W1-P007, 12-11): a look's key knob FOLLOWS an object, baked by
+ *       {@link VisKnobFollow#apply} with the knob's own range, exactly as the Style tab's "A knob follows" row does. The
+ *       object holds still until 1 s, then moves across until 4 s. At 0.5 s the knob is at its value as made, so the
+ *       picture must equal the look as made (control); at 3 s and 4 s it must differ. A still object bakes nothing
+ *       (STILL) and must draw the look as made (control). Only this case runs in this mode. Planted fault
+ *       {@code -e fault nobake}: nothing is baked, and "moved" must FAIL.</li>
+ * </ul>
+ *
+ * <pre>adb shell am start -n com.fadcam.beta/com.fadcam.vislab.studio.LookKnobAvatarBenchActivity [-e look sound-city] [-e mode follow]
  * results: adb logcat -s VldBench ; pictures in Android/data/com.fadcam.beta/files/vld-bench/ (adb pull)</pre>
  */
 public final class LookKnobAvatarBenchActivity extends Activity {
@@ -79,6 +87,8 @@ public final class LookKnobAvatarBenchActivity extends Activity {
         super.onCreate(b);
         String look = getIntent().getStringExtra("look");
         final String id = look != null ? look : "sound-city";
+        followMode = "follow".equals(getIntent().getStringExtra("mode"));
+        noBake = "nobake".equals(getIntent().getStringExtra("fault"));
         new Thread(() -> {
             try {
                 run(id);
@@ -101,8 +111,66 @@ public final class LookKnobAvatarBenchActivity extends Activity {
         VisLabSession session = VisLabSession.get(this);
         session.whenLoaded(loaded::countDown);
         if (!loaded.await(15, TimeUnit.SECONDS)) Log.w(TAG, "looks not read in 15 s; going on");
+        if (followMode) {
+            follow(session, lookId);
+            return;
+        }
         knobs(session, lookId);
         avatar(session);
+    }
+
+    private boolean followMode;
+    /** Planted fault ({@code -e fault nobake}): the follow is never baked, so "moved" must FAIL. */
+    private boolean noBake;
+
+    // ------------------------------------------------------------------ (c) a knob follows an object
+
+    /** Moments compared: 0.5 s (still at the start), 3 s and 4 s (moved). */
+    private static final int[] FOLLOW_AT = {15, 90, 120};
+
+    private void follow(@NonNull VisLabSession session, @NonNull String lookId) throws Exception {
+        String json = session.lookJson(lookId);
+        if (json == null) { Log.e(TAG, "failed: no look " + lookId); return; }
+        List<KeyKnobs.Pick> picks = KeyKnobs.of(JsonParser.parseString(json).getAsJsonObject(), VisLab.get(this).types());
+        if (picks.isEmpty()) { Log.e(TAG, "failed: look " + lookId + " offers no key knobs"); return; }
+        String key = VisLabKeys.knobKey(picks.get(0).name);
+        Uri sound = synthSound();
+        // across: 0.2 until 1 s, then straight to 0.8 at 4 s, then held
+        com.fadcam.ui.faditor.tools.KnobFollow.Sampler across = t ->
+                t <= 1000 ? 0.2f : t >= 4000 ? 0.8f : 0.2f + 0.6f * (t - 1000) / 3000f;
+        com.fadcam.ui.faditor.tools.KnobFollow.Sampler fixed = t -> 0.5f;
+        com.fadcam.ui.faditor.tools.KnobFollow.Source moving = new com.fadcam.ui.faditor.tools.KnobFollow.Source(
+                "TEST moving", 0L, 6000L, across, fixed, fixed, fixed);
+        com.fadcam.ui.faditor.tools.KnobFollow.Source still = new com.fadcam.ui.faditor.tools.KnobFollow.Source(
+                "TEST still", 0L, 6000L, fixed, fixed, fixed, fixed);
+
+        long run = System.currentTimeMillis();
+        String[] names = {"base", "follow", "follow-still"};
+        Map<String, int[][]> shots = new LinkedHashMap<>();
+        for (String name : names) {
+            WaveformOverlayInstance o = new WaveformOverlayInstance("vlf-" + name + "-" + run, "bars");
+            o.setVisLook(lookId);
+            if (!name.equals("base") && !(noBake && name.equals("follow"))) {
+                int n = VisKnobFollow.apply(o.getVisKeys(), key, VisLabKeys.minOf(key), VisLabKeys.maxOf(key),
+                        name.equals("follow") ? moving : still, 0, 0L, 6000L);
+                Log.i(TAG, "follow bake case=" + name + " knob=" + key + " keys=" + n);
+            }
+            double[] ms = new double[2];
+            shots.put(name, drawItem(o, json, sound, FOLLOW_AT, FOLLOW_AT[FOLLOW_AT.length - 1], "follow_" + name, ms));
+        }
+        int[][] base = shots.get("base"), f = shots.get("follow"), st = shots.get("follow-still");
+        double atStart = LookBenchJudge.changedFraction(base[0], f[0]);
+        double moved = Math.max(LookBenchJudge.changedFraction(base[1], f[1]), LookBenchJudge.changedFraction(base[2], f[2]));
+        double stillFrac = fraction(base, st);
+        double control = Math.max(atStart, stillFrac);
+        Log.i(TAG, String.format(Locale.US, "result case=follow knob=%s start=%.4f moved=%.4f still=%.4f",
+                key, atStart, moved, stillFrac));
+        Log.i(TAG, "verdict case=follow-start " + (LookBenchJudge.still(atStart) ? "PASS" : "FAIL")
+                + " (before the object moves the knob is as made)");
+        Log.i(TAG, "verdict case=follow-still-object " + (LookBenchJudge.still(stillFrac) ? "PASS" : "FAIL")
+                + " (a still object bakes nothing)");
+        Log.i(TAG, "verdict case=follow-moved " + LookBenchJudge.verdict(moved, control)
+                + String.format(Locale.US, " changed=%.4f control=%.4f", moved, control));
     }
 
     // ------------------------------------------------------------------ (a) key knobs

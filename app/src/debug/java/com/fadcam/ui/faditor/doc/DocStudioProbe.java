@@ -105,8 +105,18 @@ public final class DocStudioProbe extends BroadcastReceiver {
 
         // DOC-1m: the first built-in TextLab look on the headings. The export's pages draw every heading first; the
         // preview bakes the same pictures into its strips. Same window, same pixels; and the look must show.
-        java.util.List<cc.joycreator.textlab.TextLookShelf.Item> shelf = cc.joycreator.textlab.TextLookShelf.builtIn(app);
-        if (shelf.isEmpty()) {
+        // A phone-sized heap is needed for TextLab's letters and VisLab's pictures: the stock cloud emulator gives an app
+        // 16 MB, where both run out of memory. There they are skipped (said so), and proven by the instrumented tests on
+        // the avatar emulator's Pixel 4 (576 MB): DocDrawerTest.headingLooksMatchBetweenStripsAndDirect, DocVisBackTest.
+        long heapMb = Runtime.getRuntime().maxMemory() >> 20;
+        boolean roomy = heapMb >= 64;
+        if (!roomy) FLog.i(TAG, "PROBE docstudio SKIP heading looks and VisLab background: app heap " + heapMb
+                + " MB (see DocDrawerTest and DocVisBackTest on the avatar emulator)");
+        java.util.List<cc.joycreator.textlab.TextLookShelf.Item> shelf = roomy ? cc.joycreator.textlab.TextLookShelf.builtIn(app)
+                : java.util.Collections.emptyList();
+        if (!roomy) {
+            // skipped: said above
+        } else if (shelf.isEmpty()) {
             check(false, "heading look: the TextLab shelf has a look");
         } else {
             cc.joycreator.textlab.TextLookShelf.Item first = shelf.get(0);
@@ -132,6 +142,11 @@ public final class DocStudioProbe extends BroadcastReceiver {
             ex.release();
         }
 
+        // DOC-1m: a VisLab look behind the words. The export waits for the look's picture of the moment at box size; the
+        // preview asks, then draws its newest picture once it is in. The look must show, cover the box, and the preview
+        // must be the same picture (VisLab draws it smaller for the preview, so close, not identical).
+        if (roomy) visBackground(app, pages, d, boxH1);
+
         // time per preview frame while it scrolls (strips placed only)
         DocBoxView v = onMain(() -> new DocBoxView(app));
         int w = Math.round(boxHs * DocObject.DEFAULT_ASPECT), h = Math.round(boxHs);
@@ -142,7 +157,7 @@ public final class DocStudioProbe extends BroadcastReceiver {
         v.setPage(page);
         long[] ns = new long[150];
         for (int i = 0; i < ns.length; i++) {
-            v.bind(d, i * 33L);
+            v.bind(d, i * 33L, "probe", i * 33L, null);
             long t0 = System.nanoTime();
             v.draw(fc);
             ns[i] = System.nanoTime() - t0;
@@ -150,6 +165,63 @@ public final class DocStudioProbe extends BroadcastReceiver {
         java.util.Arrays.sort(ns);
         FLog.i(TAG, "PROBE docstudio frame ms median " + fmt(ns[ns.length / 2] / 1e6) + " p95 " + fmt(ns[ns.length * 95 / 100] / 1e6));
         FLog.i(TAG, "PROBE docstudio done");
+    }
+
+    private static void visBackground(Context app, DocPages pages, DocObject d, float boxH) throws Exception {
+        com.fadcam.vislab.room.VisLabSession vs = onMain(() -> com.fadcam.vislab.room.VisLabSession.get(app));
+        for (int i = 0; i < 100 && !vs.isLoaded(); i++) Thread.sleep(100);
+        java.util.List<String> ids = vs.lookIds();
+        if (ids.isEmpty()) {
+            check(false, "VisLab background: VisLab has a look");
+            return;
+        }
+        DocObject vd = d.copy();
+        vd.visLook = ids.get(0);
+        DocPage vp = pages.load(vd);
+        check(vp != null && vp != pages.load(d), "VisLab background: the page is laid out clear of its own colour (" + vd.visLook + ")");
+        if (vp == null) return;
+        long t = 2500;
+        DocWindow win = DocWindow.at(vp.layout, vd, boxH, t);
+        int w = Math.round(win.boxW), h = Math.round(boxH);
+        Bitmap back = com.fadcam.ui.faditor.doc.DocVisBack.export(app, "probe", vd, null, t, w, h, null);
+        check(back != null, "VisLab background: the export's picture of the look at " + t + " ms is drawn (" + w + "x" + h + ")");
+        if (back == null) return;
+        int under = pages.underColour(vd);
+        check((under >>> 24) == 0xFF, "VisLab background: the page colour goes under the look (" + Integer.toHexString(under) + ")");
+        Bitmap ve = export(vp, vd, null, back, under, t, boxH);
+        Bitmap words = export(vp, vd, null, null, under, t, boxH);
+        double shows = meanDiff(ve, words);
+        check(shows > 3, "VisLab background shows: behind the words differs from the words alone (mean diff " + fmt(shows) + ")");
+        check(alphaShare(ve) > 0.99, "VisLab background on the page colour covers the box (" + fmt(alphaShare(ve) * 100) + "% covered)");
+        DocObject onVideo = vd.copy();
+        onVideo.background = false;
+        DocPage op = pages.load(onVideo);
+        Bitmap ov = op == null ? null : export(op, onVideo, null, back, pages.underColour(onVideo), t, boxH);
+        check(ov != null && pages.underColour(onVideo) == 0 && alphaShare(ov) < alphaShare(ve),
+                "Page background off: the look sits on the video, no page colour under it (" + (ov == null ? "-" : fmt(alphaShare(ov) * 100)) + "% covered)");
+        // the preview: ask until the picture of this moment is in (StudioVis draws it on its own thread)
+        DocBoxView v = onMain(() -> new DocBoxView(app));
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+        v.setPage(vp);
+        v.setUnderColour(under);
+        v.bind(vd, t, "probe", t, null);
+        Bitmap got = null;
+        long asked = android.os.SystemClock.elapsedRealtime();
+        for (int i = 0; i < 600 && got == null; i++) {   // up to 60 s: an emulator's software GPU is slow
+            got = onMain(() -> com.fadcam.ui.faditor.doc.DocVisBack.preview(app, "probe", vd, null, t, w, h, () -> { }));
+            if (got == null) Thread.sleep(100);
+        }
+        check(got != null, "VisLab background: the preview's picture of the look arrives ("
+                + (android.os.SystemClock.elapsedRealtime() - asked) + " ms)");
+        Bitmap vv = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        onMain(() -> { v.draw(new Canvas(vv)); return null; });
+        double pd = meanDiff(vv, ve), planted = meanDiff(vv, words);
+        check(pd < planted && pd < 25, "VisLab background: the preview is the export's picture (mean diff " + fmt(pd)
+                + ", against the words alone " + fmt(planted) + ")");
+        save(app, "studio-vis-preview", vv);
+        save(app, "studio-vis-export", ve);
+        back.recycle();
     }
 
     private static int prevWidth(DocPage page, DocObject d, long t, float boxH) {
@@ -170,7 +242,7 @@ public final class DocStudioProbe extends BroadcastReceiver {
         v.layout(0, 0, w, h);
         v.setHeadings(heads);
         v.setPage(page);
-        v.bind(d, t);
+        v.bind(d, t, "probe", t, null);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         v.draw(new Canvas(b));
         return b;
@@ -182,10 +254,15 @@ public final class DocStudioProbe extends BroadcastReceiver {
     }
 
     private static Bitmap export(DocPage page, DocObject d, DocDrawer.HeadingPictures heads, long t, float boxH) {
+        return export(page, d, heads, null, 0, t, boxH);
+    }
+
+    private static Bitmap export(DocPage page, DocObject d, DocDrawer.HeadingPictures heads, Bitmap back, int under, long t,
+                                 float boxH) {
         DocWindow win = DocWindow.at(page.layout, d, boxH, t);
         int w = Math.round(win.boxW), h = Math.round(boxH);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        DocItemDraw.drawOnFrame(new Canvas(b), page, d, heads, t, w / 2f, h / 2f, boxH, 0f, 1f);
+        DocItemDraw.drawOnFrame(new Canvas(b), page, d, heads, back, under, t, w / 2f, h / 2f, boxH, 0f, 1f);
         return b;
     }
 

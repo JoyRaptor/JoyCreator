@@ -4,6 +4,14 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
+## 12-11 (Sonnet 5.5, build/CI side session)
+
+- **SH1-a, first half proven on a device:** the Play build of joy-creator @ 801599ec7 (`playReleaseApk`, cloud run 48693407767, signed with a
+  debug key so it installs beside the debug app as `cc.joycreator.app`) installed on the test Fold, opened to the first-run screen
+  ("Joy Creator", Start creating) and ran 40 s with no crash, ANR, native-library or shader error (queue 1012, shots in
+  `C:\Temp\phone-queue\results\1012-sh1a-play-smoke`). **Not proven:** every wing (rooms not walked), SH1-d storage without all-files
+  access, SH1-b live tracking: those need a person. The first tablet try (1011) found the screen off; the entry now wakes it.
+
 ## 12-09 (Sonnet 5.5, push session)
 
 - The Flogger keep rule is on `joy-creator` (`app/proguard-rules.pro`); the 12-06 Note 9 check passed. The "Next" paragraph below is history.

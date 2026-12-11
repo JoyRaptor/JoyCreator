@@ -185,7 +185,7 @@
   "joybrush_peek": "JoyBrushis hoia mis tahes liugurit pintsli seadetes (või Unibrush) ja paneel hajub peale selle rea, nii et näed joonistust seda seades. Lase lahti ja paneel tuleb tagasi.",
   "joybot_language": "Settings, Joybot's language: Automatic vastab sinu telefoni keeles, kui Joybot seda räägib, või vali üks kahekümnest. Võid ka lihtsalt Joybotile oma keeles kirjutada ja ta vastab selles. Nuppude ja menüüde nimed jäävad inglise keelde, nagu need on ekraanil.",
   "joybrush_palettes": "JoyBrushis puuduta värvinuppu: sinu värvikomplektid näitavad ratta all, üks puudutus värvi kohta. Pane oma enda oma Joy Creatori kausta Supplies, Palettes alla .palette.json failina (nimi ja värvide loend nagu #B5442A); Joy paketid paletitega näitavad seal samuti, paki nime all.",
-  "joybrush_words": "Puuduta JoyBrushis tööriistaribal nuppu Text (T) või Joybot, Layers, Words: kirjuta oma sõnad, vali välimus selle liikuva pildi järgi ja puuduta Place. Sõnad tulevad värvina kihile, millel parasjagu maalid, ja jäävad Selecti raami, nii et saad neid liigutada, suurendada, pöörata või peegeldada; üks Undo võtab need ära.",
+  "joybrush_words": "Puuduta JoyBrushis tööriistaribal nuppu Text (T) või Joybot, Layers, Words: kirjuta oma sõnad, vali välimus selle liikuva pildi järgi ja puuduta Place. Sõnad tulevad värvina kihile, millel parasjagu maalid, ja jäävad Selecti raami, nii et saad neid liigutada, suurendada, pöörata või peegeldada; üks Undo võtab need ära. Et sinu enda kiri saaks tähtedeks: vali see, siis More, Text look…, vali välimus ja puuduta Dress; üks Undo toob joonistuse tagasi.",
   "joybrush_pen_button": "JoyBrushis ava Joybot'i menüü, Pen, siis Pen buttons read: puuduta rida, et muuta, mida S Peni külgnupp (kui pliiats hõljub) või selle kaugjuhtimisnupp teeb. Valikud hõlmavad paletinoa vahetamist laotamise ja kaapimise vahel, eelmise värvi vahetust, undo, play või pause ja onion skin. Midagi ei juhtu joone joonistamise ajal.",
   "joybrush_brush_drag": "JoyBrushis lohista tööriistariba pintslinuppu üles või alla, et suurust muuta. Libista küljele joonistuse peale ja see muutub pipetiks: tõsta, et see värv võtta. (Väljas, kui jooned on valitud.) Unibrush pintslid algavad redigeeritavate joontena; hoia üht, et Editable lines välja lülitada.",
   "joybrush_zoom": "JoyBrushis näitab väike pill all suumi protsenti, kui näpistad. Kui see pole 100%, puuduta seda enne kadumist, et minna tagasi 100%-le; leht jääb pööratuks nii nagu oli.",
@@ -238,7 +238,12 @@
   "pack_manage": "Library's puuduta Sort, view and more (liuguritega nupp), siis Joy packs: sinu paketid, igaüks oma versiooni, sisu (nagu 3 fonts) ja suurusega ning kaanepildiga, kui sellel on. Remove viib ühe Recently deleted alla, Put back seal samas. Uuendamiseks puuduta Update from a file, vali uuem .joypack ja puuduta Update; sama nupp lisab ka uue paketi. Ilma pakkideta ütleb leht, kuidas saada.",
   "app_icon": "Settings › Appearance › Theme, language and icon, siis App Icon: vali üks, sealhulgas varjudena nagu Notes, Calculator või Clock. Avaekraani otseteeikoone muudetakse Settings › Tools › Shortcuts and widgets all. Vanu uudsusikoone enam ei pakuta.",
   "live_pill": "Kui salvestus või eksport käib, näitab väike pill fuajee, Capture'i, Library ja Settings'i ülaosas selle aega või edenemist. See on ainult olek; kui see ütleb finished või failed, puuduta seda selle sulgemiseks.",
-  "sprite_bg_key": "Sprite Lab'is ava Grid & slicing, puuduta Bg key, siis puuduta lehel tausta värvi. Lohista tol, et püüda sellest rohkem või vähem. Clear bg key toob tausta tagasi."
+  "sprite_bg_key": "Sprite Lab'is ava Grid & slicing, puuduta Bg key, siis puuduta lehel tausta värvi. Lohista tol, et püüda sellest rohkem või vähem. Clear bg key toob tausta tagasi.",
+  "joybrush_oil": "JoyBrushis hoia õlipintslit all, et avada selle seaded. Karvapintslid: Hairs (Varied bunches või Even), Wet paint (Pulled along või Left lying) ja Thick paint (Heaped up või Picked up flat). Paletinoad ja Scraper: Passage (Soft veab läbitud värvi kaasa, Hard hööveldab selle tasaseks). Covers (Ink), Carries (Colour) ja Leans (Pressure & tilt) on liugurid samades seadetes.",
+  "library_document": "Library Documents-kiip näitab sinu .md- ja .txt-faile (stsenaarium, märkmed, lugu) koos esimeste ridadega. Puuduta ühte, et avada Joy Creatori enda redaktor: see salvestab hetk pärast trükkimist. New document Documents-kiibi all teeb faili Untitled.md. Kui jagad .md- või .txt-faili või lihtsalt sõnu Joy Creatorisse, salvestub seegi dokumendina.",
+  "capture_prompter": "Captures kaamerarežiimis puuduta pildi ülemises vasakus nurgas ridadega nuppu ja vali stsenaarium (.md või .txt Joy Creatori kaustas või New script). Sõnad jooksevad üleval objektiivi lähedal lugemisjoonest mööda; salvestatakse ainult kaamera, mitte kunagi sõnad. Pildi all: välimuse leht (looks, sõnade suurus, laius, Mirror), algusesse, aeglasemalt, start või stopp, kiiremini. Parema serva riba määrab kiiruse: mida kaugemal keskelt, seda kiiremini. Rehearse kerib sõnu salvestamata; võte algab 3, 2, 1. Sõrm kerib sõnu ning Bluetooth-pult või klaviatuur töötavad ka.",
+  "studio_document": "Studios: Add, Document. Vali .md või .txt (või New document); see ilmub esitusjoonele avatud sahtliga. Document-vahekaardil on välimus, Page background, Text size ning read Scroll, Zoom ja Aspect: kaks Scroll-võtit ja leht kerib nende kahe koha vahel. Outline-vahekaart loetleb pealkirjad: puuduta ühte, et see oleks esitusjoonest alates üleval. Muuda sõnu ja video järgib faili.",
+  "joybrush_document_board": "JoyBrushis: Tools (joonlaud-kolmnurk), Boards, Document board. Venita selle kuju ja vali .md või .txt (või New document). Sõrm kerib lehte nagu veebilehte, sinu värv läheb peale ning eksport hoiab lehte ja värvi. Boardi ridadega nupus on Look, Another document, Read the file again, Shape ja Collapse to an icon (puuduta ikooni, et see avada). Selle lukk: lukus see kerib, lahti saab seda liigutada ja suurust muuta. Peidetud nuppudega (neli sõrme) käivitab või peatab ühe sõrmega puudutus animatsiooniboardi."
  },
  "keys": {
   "studio_motion_blur": "liikumishägu|motion blur|säriaeg|shutter|triip|jälg|kummitus|hägu",
@@ -425,7 +430,7 @@
   "joybrush_peek": "piilu joonistust|peek|liugur hoia|paneel kaob|liuguri hoidmine|näe joonistust seadistades",
   "joybot_language": "joybot keel|keel|language|eesti keeles|vastab minu keeles|joybot language|kakskümmend keelt",
   "joybrush_palettes": "paletid|palettes|värvikomplekt|.palette.json|supplies palettes|värvinupp|oma palett",
-  "joybrush_words": "sõnad joybrushis|words|textlab look joybrushis|tekst maalina|kiht sõnad|joybrush tekst|text",
+  "joybrush_words": "sõnad joybrushis|words|textlab look joybrushis|tekst maalina|kiht sõnad|joybrush tekst|text|minu joonistus tähtedeks|riieta minu joonistus",
   "joybrush_pen_button": "pliiatsi nupp|s pen|pen buttons|remote button|side button|nupp pliiatsil|hover",
   "joybrush_brush_drag": "pintsli nupu lohistus|brush button|suuruse muutmine|eyedropper|pipett|värvivõtja|editable lines off",
   "joybrush_zoom": "suum|zoom|suumi protsent|100%|näpistus|tagasi 100|pill all",
@@ -478,6 +483,11 @@
   "pack_manage": "paketi haldus|joy packs|update from a file|put back|pakid|paki uuendus|pack version|eemalda pakk",
   "app_icon": "rakenduse ikoon|app icon|theme|ikooni vahetus|notes|calculator|clock|varjuikoon",
   "live_pill": "olekupill|live pill|salvestuse aeg|ekspordi edenemine|pill fuajee ülaosas|progress pill",
-  "sprite_bg_key": "taustavõti|bg key|clear bg key|tol|tausta eemaldamine spraidilt|sprite taust|taustavärv spraidil"
+  "sprite_bg_key": "taustavõti|bg key|clear bg key|tol|tausta eemaldamine spraidilt|sprite taust|taustavärv spraidil",
+  "joybrush_oil": "õlivärv|õlipintsel|õli seaded|paks värv|pastoosne värv|märja värvi vedamine|harjase jäljed|paletinuga|oil paint",
+  "library_document": "uus dokument|dokumendifail|markdown-fail|tekstifail|märkmed|stsenaariumifail|kirjuta stsenaarium|muuda dokumenti|md-fail|txt-fail",
+  "capture_prompter": "teleprompter|prompter|loe stsenaariumi filmimise ajal|loe minu stsenaariumi|tekst objektiivi all|autocue",
+  "studio_document": "dokument studios|stsenaarium videol|markdown videol|keri dokumenti|märkmed videol|õppetund videol|dokumendiobjekt",
+  "joybrush_document_board": "dokumendiboard|maali märkmete peale|joonista dokumendile|stsenaarium joybrushis|märkmed joybrushis|markdown joybrushis|lehe board"
  }
 }

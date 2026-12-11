@@ -400,7 +400,10 @@ public class MasterPlaybackEngine {
             }
         }
 
-        ExoPlayer p = new ExoPlayer.Builder(context, fxChainRenderersFactory(anyVoiceFx)).build();        p.setRepeatMode(Player.REPEAT_MODE_OFF);
+        // AUD-1c: a clip's clean-up copy plays in place of its file's sound (CleanSoundSource; the export uses the same)
+        ExoPlayer p = new ExoPlayer.Builder(context, fxChainRenderersFactory(anyVoiceFx))
+                .setMediaSourceFactory(com.fadcam.ui.faditor.audio.CleanSoundSource.create(context))
+                .build();        p.setRepeatMode(Player.REPEAT_MODE_OFF);
         // NOTE (2026-07-28): playlist preloading was TRIED HERE AND DID NOT HELP — do not
         // re-add it without new evidence. media3's PreloadConfiguration.DEFAULT disables
         // preloading, so setting a 2s target looked like the obvious fix for the per-seam
@@ -496,14 +499,21 @@ public class MasterPlaybackEngine {
             Uri uri = reverse ? reversedUri : seekable;
             long startMs = leg.startMs;
             long endMs = leg.endMs;
-            MediaItem item = new MediaItem.Builder()
+            // AUD-1c: a backward leg's clean sound is the clean copy reversed; until it is made (in the
+            // background, once) that leg plays the reversed file's own sound.
+            String cleanSound = clip.getCleanSoundFile();
+            if (reverse && cleanSound != null) {
+                cleanSound = com.fadcam.ui.faditor.audio.CleanSoundReversed.readyFor(clip);
+                if (cleanSound == null) com.fadcam.ui.faditor.audio.CleanSoundReversed.makeAsync(clip, null);
+            }
+            MediaItem item = com.fadcam.ui.faditor.audio.CleanSoundSource.mark(new MediaItem.Builder()
                     .setUri(uri)
                     .setMediaId(clip.getId() + "#" + kind.name() + r)
                     .setClippingConfiguration(
                             new MediaItem.ClippingConfiguration.Builder()
                                     .setStartPositionMs(startMs)
                                     .setEndPositionMs(endMs)
-                                    .build())
+                                    .build()), cleanSound)
                     .build();
             items.add(item);
             windows.add(new WindowInfo(clipIndex, clip.getId(), kind,
@@ -519,14 +529,14 @@ public class MasterPlaybackEngine {
                                 long visualStartMs, long visualLenMs) {
         long inMs = clip.getInPointMs();
         long outMs = clip.getOutPointMs();
-        MediaItem item = new MediaItem.Builder()
+        MediaItem item = com.fadcam.ui.faditor.audio.CleanSoundSource.mark(new MediaItem.Builder()
                 .setUri(seekable)
                 .setMediaId(clip.getId())
                 .setClippingConfiguration(
                         new MediaItem.ClippingConfiguration.Builder()
                                 .setStartPositionMs(inMs)
                                 .setEndPositionMs(outMs)
-                                .build())
+                                .build()), clip)   // AUD-1c
                 .build();
         items.add(item);
         windows.add(new WindowInfo(clipIndex, clip.getId(), RepKind.MAIN,

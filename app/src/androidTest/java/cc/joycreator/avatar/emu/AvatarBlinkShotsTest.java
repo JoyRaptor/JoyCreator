@@ -99,6 +99,8 @@ public class AvatarBlinkShotsTest {
             }
         });
         Emu.sleep(1500);
+        Emu.tap(tabs[2]);                                    // the blink's chip is on the eye's Motion card (12-06, 5ade9c5d1), not Set up
+        Emu.sleep(1500);
         int off = room.blinkOffPx();
         shot(out, "1-blink-off");
         Log.i(Emu.TAG, "blink: off by " + off + " px with " + eyes[0].size() + " eyes");

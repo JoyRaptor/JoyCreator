@@ -1193,12 +1193,13 @@ public final class LayerGestureController {
     private boolean tryArmKeyframeShift(@NonNull LayerRowRenderer.ItemHit hit, float x,
                                         @NonNull LayerRowRenderer.TimeToX timeToX) {
         if (hit.zone != LayerRowRenderer.ItemZone.BODY) return false;
-        com.fadcam.ui.faditor.keyframe.KeyframeSet set = LayerRowRenderer.keyframeSetOf(hit.item);
-        if (set == null) return false;
+        // DOC-1t: a document's Scroll / Zoom / Aspect keys ride the same bucket as its pose keys
+        java.util.List<com.fadcam.ui.faditor.keyframe.KeyframeTrack> tracks = LayerRowRenderer.keyTracksOf(hit.item);
+        if (tracks.isEmpty()) return false;
         Long bucket = rowRenderer.hitTestKeyframeDiamond(hit.item, x, timeToX);
         if (bucket == null) return false;
         kfShiftKeys.clear();
-        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack t : set.tracks()) {
+        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack t : tracks) {
             com.fadcam.ui.faditor.keyframe.Keyframe moving = null;
             for (com.fadcam.ui.faditor.keyframe.Keyframe k : t.keyframes) {
                 if (Math.abs(k.timeMs - bucket) <= LayerRowRenderer.KF_CONSOLIDATE_TOLERANCE_MS) {

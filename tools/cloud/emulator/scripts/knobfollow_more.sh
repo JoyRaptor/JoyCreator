@@ -3,7 +3,7 @@
 # Project knob_follow_more: a picture clip and two sprites (Star, centre; Moon, top left), the clip and the Star each
 # carrying a Brightness card. Checks: the clip's Effects (the toolbar's Adjust tool, nothing selected) shows the
 # "An object…" chip and it offers both sprites (VERDICT clip); the Star's Effects (selected, toolbar Motion Blur opens
-# its drawer on Effects) offers the Moon and not itself (VERDICT sprite). Each profile as it starts (phone upright, tablet wide).
+# its drawer on Effects) offers the Moon and not itself (VERDICT sprite). A title HELLO and an image picture-in-picture, each with a Brightness card, are selected in the preview and opened the same way (VERDICT title, VERDICT pip). Each profile as it starts (phone upright, tablet wide).
 . "$HERE_LIB/lib_app.sh"
 has() { dump >/dev/null; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'; }
 vt() { adb shell dumpsys activity top > /tmp/top.txt 2>/dev/null; [ -n "${1:-}" ] && cp /tmp/top.txt "$OUT/top_$1.txt"; true; }
@@ -61,12 +61,12 @@ udump() {
 # chip <name>: find the follows chip inside the open drawer, scrolling the drawer's body down, then tap it; the
 # pop-up's words go to /tmp/menu.txt
 chip() {
-    local i
+    local i n="$1"
     for i in 1 2 3 4; do
-        udump "$1_look$i"
+        udump "${n}_look$i"
         if [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "An object")" != 0 ]; then
             python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "An object" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done
-            settle 3; udump "$1_menu"; shot "$1_menu"
+            settle 3; udump "${n}_menu"; shot "${n}_menu"
             python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > /tmp/menu.txt
             return 0
         fi
@@ -106,5 +106,45 @@ elif chip star; then
     if [ "$m" -ge 1 ] && [ "$s" = 0 ]; then echo "VERDICT PASS sprite: the Star's knob can follow the Moon, not itself"
     else echo "VERDICT FAIL sprite: the list is wrong (Stars $s, Moons $m)"; fi
 else shot star_nochip; echo "VERDICT FAIL sprite: no follows chip in the Star's Effects"; fi
+key KEYCODE_BACK; settle 2
+drawer_up && { key KEYCODE_BACK; settle 2; }
+
+# at <fx> <fy>: the screen point of a spot on the square picture (fractions), fitted inside the preview's box
+at() {
+    vt
+    vbox player_container | awk -v fx="$1" -v fy="$2" '{w=$3-$1; h=$4-$2; s=(w<h)?w:h; x0=$1+(w-s)/2; y0=$2+(h-s)/2; print int(x0+fx*s), int(y0+fy*s)}'
+}
+# header: the open drawer's name (the item the drawer belongs to) and its tab names, from the first look
+header() { python3 "$HERE_LIB/uia.py" list "$OUT/ui_$1_look1.xml" 2>/dev/null | grep -E "Tap to name this item|^ \| (Mask|Blend|Key|Video overlay|Text|Style) \|" | cut -c1-60 | tr '\n' ';'; }
+
+# 3. the title HELLO (lower left): select it in the preview, then Motion Blur opens its drawer on Effects
+xy=$(at 0.3 0.88); set -- $xy; adb shell input tap $1 $2; settle 2
+tool "Motion Blur"; settle 5
+shot title_drawer
+if ! drawer_up; then echo "VERDICT FAIL title setup: no drawer for the title"
+elif chip title; then
+    h=$(header title); echo "INFO title drawer: $h"
+    s=$(words Stars); m=$(words Moons); t=$(words HELLO)
+    echo "INFO title menu: Stars $s, Moons $m, HELLO $t"
+    if ! echo "$h" | grep -q HELLO; then echo "VERDICT FAIL title setup: the drawer is not the title's ($h)"
+    elif [ "$s" -ge 1 ] && [ "$m" -ge 1 ] && [ "$t" = 0 ]; then echo "VERDICT PASS title: the title's knob can follow either sprite, not itself"
+    else echo "VERDICT FAIL title: the list is wrong (Stars $s, Moons $m, HELLO $t)"; fi
+else shot title_nochip; echo "VERDICT FAIL title: no follows chip in the title's Effects"; fi
+key KEYCODE_BACK; settle 2
+drawer_up && { key KEYCODE_BACK; settle 2; }
+
+# 4. the picture-in-picture (lower right): select it in the preview, then Motion Blur opens its drawer on Effects
+xy=$(at 0.78 0.86); set -- $xy; adb shell input tap $1 $2; settle 2
+tool "Motion Blur"; settle 5
+shot pip_drawer
+if ! drawer_up; then echo "VERDICT FAIL pip setup: no drawer for the picture-in-picture"
+elif chip pip; then
+    h=$(header pip); echo "INFO pip drawer: $h"
+    s=$(words Stars); m=$(words Moons); t=$(words HELLO)
+    echo "INFO pip menu: Stars $s, Moons $m, HELLO $t"
+    if ! echo "$h" | grep -qE "Mask|Blend"; then echo "VERDICT FAIL pip setup: the drawer is not the picture-in-picture's ($h)"
+    elif [ "$s" -ge 1 ] && [ "$m" -ge 1 ] && [ "$t" -ge 1 ]; then echo "VERDICT PASS pip: the picture-in-picture's knob can follow the sprites and the title"
+    else echo "VERDICT FAIL pip: the list is wrong (Stars $s, Moons $m, HELLO $t)"; fi
+else shot pip_nochip; echo "VERDICT FAIL pip: no follows chip in the picture-in-picture's Effects"; fi
 key KEYCODE_BACK; settle 2
 echo "script done"

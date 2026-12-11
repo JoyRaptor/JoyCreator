@@ -467,7 +467,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         stage.setHint(getString(R.string.avatar_hint_rest));
         android.widget.FrameLayout stageBox = new android.widget.FrameLayout(this);
         glStage = new cc.joycreator.avatar.ui.SolverStage(this);
-        glStage.setMotionBlur(puppetBlur());                  // W1-P055: off unless ticked in the Menu
+        glStage.setMotionBlur(puppetBlur());                  // W1-P055: on unless the Menu's tick is cleared (built work is not hidden)
         glStage.setFailure(() -> {                             // the GPU drawing could not start: the stand-in draws instead
             glWorks = false;
             updateGl();
@@ -4922,7 +4922,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public boolean puppetBlur() {
-        return getSharedPreferences("avatar_room", MODE_PRIVATE).getBoolean("puppet_blur", false);
+        return getSharedPreferences("avatar_room", MODE_PRIVATE).getBoolean("puppet_blur", true);
     }
 
     @Override

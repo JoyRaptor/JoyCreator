@@ -727,3 +727,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 DLG-a closed: one emulator shot per DialogKind (33) and per toast kind (5) looked at, contact sheet + README in tasks/screens/dialogkit/ (runs 48838251098, 48838819466, 48838883786, 48838945343, 48840232501; no pre-kit shots exist, after only): -1
 - 2026-12-11 LIB-sheet: the Library item sheet could not reach Move to Trash on short or sideways screens (Fold 349): +2. Totals re-added by script.
 - 2026-12-11 DOC-1c: the editor's Read side (rendered preview, shared drawer; emulator library_doc all 20): -1
+- 2026-12-11 STU-relink-cover found and fixed the same day: the "files are missing" report opened over the Media Catalog and covered Relink (Fold, queue 355). Now held back while the catalog is showing; emulator StudioMissingReportTest passes, fail-first on the fault branch: +1 -1 = 0

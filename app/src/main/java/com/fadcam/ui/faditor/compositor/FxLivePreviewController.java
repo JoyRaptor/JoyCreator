@@ -2388,6 +2388,17 @@ public final class FxLivePreviewController {
         ExoPlayer p = host.activeVideoPlayer();
         if (p == null) return;
         if (routed && p == routedPlayer) return;
+        // A new player (the old one promoted to the gapless engine, STU-5o) takes the surface the
+        // old one still holds: let go of it there first. Handed over while still connected, media3
+        // timed out detaching it (Note 9, 12-11), the new player failed, and recovery sent the
+        // editor back to the old player.
+        if (routedPlayer != null && routedPlayer != p) {
+            try {
+                routedPlayer.clearVideoSurface(s);
+            } catch (RuntimeException e) {
+                FLog.w(TAG, "could not take the FX preview surface back from the old player: " + e);
+            }
+        }
         try {
             p.setVideoSurface(s);
             routed = true;

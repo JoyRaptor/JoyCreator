@@ -55,7 +55,7 @@ landed echo/reverb card engine (0f7f1d0d4, `audio/fx/AudioFxStack`) and the buse
 - [x] Slice 4: pan + channel chips (model, preview, export, keys).
 - [x] Slice 5: video clip Sound tab + shelf door; PiP sound drawer.
 - [x] AUD-1c: clean-up copies on video/PiP sound (preview + export, Undo/Off/x, save, ping-pong).
-- [ ] AUD-1c Note 9: ping-pong backward leg heard clean (queue 1015); a listen on the phone.
+- [x] AUD-1c Note 9: ping-pong backward leg clean (queue 1015, 12-11: 1320 Hz -21 dB over the video's 440 Hz -89 dB in the loop legs; reversed copy made).
 
 ## Specs, handoffs and evidence
 - [SPEC_AUDIO_DRAWER_20261209](../design/SPEC_AUDIO_DRAWER_20261209.md), options page above.

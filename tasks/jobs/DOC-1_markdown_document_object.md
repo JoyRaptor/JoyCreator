@@ -400,3 +400,10 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
   on a phone; hidden-UI taps (DOC-1i) and Collapse (DOC-1r) need a hand; a drawing whose screen
   paper is transparent exports the board without its page; the words are a copy (Read the file again picks up edits); the
   board icon is a stand-in until the icon specialist draws it; Multiply layers blend with the page as with paper (to look at).
+
+## DOC-1n help (12-11, jb-tools)
+- Joybot help topics `library_document`, `capture_prompter`, `studio_document`, `joybrush_document_board` in `HelpBook`
+  (English) and all 12 translations in `assets/joybot/help/` (a875c8858). `run-language.sh` was red first (5 topics
+  untranslated, one of them `joybrush_oil`, landed English-only by the paint lane), now 4115/0; `run-ideas.sh` 2074/0.
+- Hover labels: UI gate clear. STATE rows now name their help topic.
+- Left (1 point): one of these answers seen in Joybot's chat on a phone.

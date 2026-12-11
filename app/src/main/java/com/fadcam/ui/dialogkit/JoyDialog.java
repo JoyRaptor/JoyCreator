@@ -183,6 +183,18 @@ public final class JoyDialog extends AlertDialog {
         if (blur) GlassStill.capture(activity(c), card, this::isShowing);
     }
 
+    /**
+     * A view handed to the dialog after {@code create()} (the AlertDialog way: PinPickerDialog's "Follow what?") goes
+     * into the kit's card too. The card is built from the spec in {@link #onCreate}, so a view set only on the
+     * AlertDialog was dropped and the picker opened as an empty card (emulator, STU-1d, 12-11).
+     */
+    @Override
+    public void setView(View view) {
+        spec.view = view;
+        spec.viewRes = 0;
+        super.setView(view);
+    }
+
     @Override
     protected void onStart() {
         super.onStart();

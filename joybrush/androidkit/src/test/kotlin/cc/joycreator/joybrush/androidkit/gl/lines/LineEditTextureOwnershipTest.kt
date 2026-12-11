@@ -180,6 +180,23 @@ class LineEditTextureOwnershipTest {
     }
 
     /**
+     * DRG-e GPU fault (Note 9 queue 344, 12-11): the app died in front with "IOCTL_KGSL_GPU_COMMAND failed: errno 35" (the GPU
+     * context invalidated). A draw that renders into or samples a texture name already deleted can fault an Adreno: the
+     * stand-in now records every such use (GLES30.deadUses). Through the pen stroke, its lift and the whole edit sequence
+     * none may happen, whichever freed name the driver hands back first.
+     */
+    @Test fun noDrawTouchesADeletedTextureThroughAPageWideStrokeAndItsEdits() {
+        GLES30.reuseNewestFreedFirst = true
+        penLine { _, step -> kotlin.test.assertEquals(emptyList(), GLES30.deadUses.toList(), "after $step: GL used deleted texture names") }
+    }
+
+    /** The same sequence: no draw renders into a texture that is also bound for sampling (a feedback loop, undefined in GL). */
+    @Test fun noDrawRendersIntoATextureItSamplesThroughAPageWideStrokeAndItsEdits() {
+        GLES30.reuseNewestFreedFirst = true
+        penLine { _, step -> kotlin.test.assertEquals(emptyList(), GLES30.feedbacks.distinct(), "after $step: feedback loops") }
+    }
+
+    /**
      * DRG-e (Note 9 queue 89, 12-10): "Recorded composition scratch aliases a borrowed owner" said nothing of who held the
      * name. The check stays; before it refuses, the incident log now names the scratch texture, the condition it broke and
      * every owner list holding it, and whether the driver still has it. Planted here: a history step still lists a texture

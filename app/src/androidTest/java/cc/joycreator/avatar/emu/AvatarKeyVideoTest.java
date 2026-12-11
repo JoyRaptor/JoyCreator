@@ -62,6 +62,12 @@ public class AvatarKeyVideoTest {
     public void videoWithAKeyColour() throws Exception {
         File out = Emu.dir("key-video");
         Context c = Emu.ins().getTargetContext();
+        // AVA-y: the cloud emulator is an x86 image running the app's ARM libraries through a translator that dies (SIGILL) on one
+        // instruction of ffmpeg's ebur128 loudness code, which the export sheet runs for its readout; that readout is not what this
+        // test is about, so it is off there. On a real (ARM) phone nothing changes.
+        final boolean translated = !"arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0]);
+        if (translated) com.fadcam.ui.faditor.audio.LoudnessAnalyzer.disabledForTests = true;
+        Log.i(Emu.TAG, "abi " + android.os.Build.SUPPORTED_ABIS[0] + (translated ? ": the export sheet's loudness readout is off (AVA-y)" : ""));
         try {
             AvatarSendToStudioTest.chooseFolder(c, out, log);
         } catch (Throwable t) {
@@ -158,12 +164,13 @@ public class AvatarKeyVideoTest {
             boolean gone;
             try {
                 if (videoAt.startsWith("content://")) gone = android.provider.DocumentsContract.deleteDocument(c.getContentResolver(), Uri.parse(videoAt));
+                else if (Emu.folderPathOf(c, videoAt) != null) gone = Emu.trashExported(c, videoAt);      // into the folder's Trash
                 else gone = new File(videoAt.startsWith("file://") ? Uri.parse(videoAt).getPath() : videoAt).delete();
             } catch (Exception e) {
                 gone = false;
                 log.append("video delete: ").append(e).append('\n');
             }
-            check(gone, "the TEST video is deleted");
+            check(gone, "the TEST video is deleted (or in the folder's Trash)");
         }
         new File(c.getCacheDir(), "key-video.mp4").delete();
         if (projectId == null) return;
@@ -210,18 +217,7 @@ public class AvatarKeyVideoTest {
         }
         if (error.get() != null) throw error.get();
         if (path.get() == null) throw new AssertionError("the export named no file");
-        String q = path.get();
-        if (q.startsWith("file://")) q = Uri.parse(q).getPath();
-        File v = new File(q);
-        if (!v.isFile() && q.startsWith("content://")) {                       // a folder the user chose: copy it out to read it
-            v = new File(app.getCacheDir(), "key-video.mp4");
-            try (java.io.InputStream in = app.getContentResolver().openInputStream(Uri.parse(q));
-                 java.io.FileOutputStream o = new java.io.FileOutputStream(v)) {
-                byte[] buf = new byte[65536];
-                for (int n; (n = in.read(buf)) > 0; ) o.write(buf, 0, n);
-            }
-        }
-        return v;
+        return Emu.exportedFile(app, path.get(), "key-video.mp4");
     }
 
     private static void shot(File out, String name) throws Exception {

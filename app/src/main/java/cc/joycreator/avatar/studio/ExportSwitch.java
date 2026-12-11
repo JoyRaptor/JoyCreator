@@ -51,7 +51,7 @@ public final class ExportSwitch {
                 pick.accept(k);
             });
             segs[i] = t;
-            track.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, SheetKit.dp(c, 28)));
+            track.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, SheetKit.dp(c, 32)));      // Studio's chip height (look ruling 12-11: was 28)
         }
         paint(c, segs, chosen);
         return track;

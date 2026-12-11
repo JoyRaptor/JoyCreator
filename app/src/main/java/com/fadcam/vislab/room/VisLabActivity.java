@@ -569,6 +569,12 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         replaceDrawer();
     }
 
+    @Override
+    public void moveDrawerTo(@NonNull com.fadcam.ui.faditor.tools.DrawerSpot to) {
+        to.save(this);
+        replaceDrawer();
+    }
+
     /** After the tap that chose a new layout has finished with its buttons. */
     private void replaceDrawer() {
         panel.post(() -> {

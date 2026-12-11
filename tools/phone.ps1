@@ -371,14 +371,39 @@ switch ($Cmd) {
     }
 
     # Exit 0 when the caller holds this device, else the REFUSED line and exit 3 (for scripts such as phone.sh deploy).
-    "holds" { Assert-Holder; Write-Output "$(Get-Caller) holds $deviceName" }
+    "holds" { Assert-Holder; Write-Output "$(Get-Caller) holds $deviceName"; exit 0 }   # explicit exit 0: callers test $LASTEXITCODE, and without it a script run with & leaves the LAST native command's code there (a failed adb call earlier = "lost the lock" while the lock was held, 315-r2, 12-11)
 
     "install" {
         Assert-Holder
         # Optional path: a cloud build fetched by tools\cloud-build.ps1 lands under build\cloud\<sha>\.
         if ($Rest.Count -ge 1) { $apk = $Rest[0] }
         if (-not (Test-Path $apk)) { Write-Output "no APK at $apk - has the watcher built yet?"; exit 1 }
-        Adb install -r $apk
+        # SKIP THE INSTALL WHEN THE SAME BUILD IS ALREADY THERE (12-11): an install takes 60-100 s of a device's day and entries often
+        # reuse one build back to back. The installed base.apk is byte-identical to the APK that was installed, so equal sha256 = same
+        # build. Single-APK packages only (a split install is never skipped). The app is force-stopped, as an install would have
+        # done. JC_FORCE_INSTALL=1 turns this off. Every call is logged to install-stats.txt (queue folder) to measure the saving.
+        $swInstall = [Diagnostics.Stopwatch]::StartNew()
+        $skipped = $false
+        if (-not $env:JC_FORCE_INSTALL) {
+            try {
+                $paths = @(Adb shell pm path --user 0 $pkg 2>$null | Where-Object { "$_" -like 'package:*' })
+                if ($paths.Count -eq 1) {
+                    $devSha = ((Adb shell sha256sum ("$($paths[0])" -replace '^package:', '').Trim() 2>$null | Select-Object -First 1) -split '\s+')[0]
+                    $localSha = (Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLower()
+                    if ($devSha -and $devSha.ToLower() -eq $localSha) { $skipped = $true }
+                }
+            } catch { $skipped = $false }
+        }
+        if ($skipped) {
+            Write-Output "install skipped (same build): the installed base.apk already matches $apk"
+            Adb shell am force-stop $pkg | Out-Null
+        } else {
+            Adb install -r $apk
+        }
+        try {
+            $slotName = if ($env:PHONE_SLOT) { $env:PHONE_SLOT } else { "note9" }
+            "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $slotName $(if ($skipped) { 'skipped' } else { 'installed' }) $([math]::Round($swInstall.Elapsed.TotalSeconds, 1))" | Add-Content -LiteralPath "C:\Temp\phone-queue\install-stats.txt" -ErrorAction SilentlyContinue
+        } catch {}
         Adb shell dumpsys package $pkg | Select-String "lastUpdateTime" | Select-Object -First 1
     }
 

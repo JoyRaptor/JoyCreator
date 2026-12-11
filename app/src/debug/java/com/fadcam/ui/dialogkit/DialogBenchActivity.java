@@ -110,6 +110,8 @@ public final class DialogBenchActivity extends AppCompatActivity {
     private void open(String k) {
         Log.i("DialogBench", "open " + k);
         Activity a = this;
+        if (k.startsWith("kit_")) { openKind(a, DialogKind.valueOf(k.substring(4).toUpperCase(java.util.Locale.ROOT))); return; }
+        if (k.startsWith("toast_")) { openToast(a, k.substring(6)); return; }
         switch (k) {
             case "delete":
                 StudioDialog.danger(a).setTitle("Delete 3 clips?")
@@ -273,6 +275,74 @@ public final class DialogBenchActivity extends AppCompatActivity {
                         .setMessage("The clip becomes two at 0:12.4. One undo puts it back.")
                         .setNegativeButton("No", null).setPositiveButton("Split", null).show();
                 break;
+        }
+    }
+    /** DLG-a: one pop-up per DialogKind (--es kind kit_<kind>), with words that fit what that kind says and does. */
+    private void openKind(Activity a, DialogKind kind) {
+        JoyDialogBuilder b = StudioDialog.builder(a).kind(kind).eyebrow(kind.name());
+        switch (kind) {
+            case YES_NO: case UNLOCK: case COST: case INSTALL:
+                b.setTitle("Split the clip here?").setMessage("The clip becomes two at 0:12.4. One undo puts it back.")
+                        .setNegativeButton("No", null).setPositiveButton("Split", null); break;
+            case DELETE:
+                b.setTitle("Delete 3 clips?").setMessage("They leave the timeline. Undo brings them back.")
+                        .setNegativeButton("Keep", null).setPositiveButton("Delete", null); break;
+            case OVERWRITE: case RESET:
+                b.setTitle("Replace the saved look?").setMessage("The look called Neon rain already exists.")
+                        .setNegativeButton("Cancel", null).setPositiveButton("Replace", null); break;
+            case FORK:
+                b.setTitle("Where should the copy go?").setMessage("Keep it here, or start a new project with just this clip.")
+                        .setNeutralButton("Cancel", null).setNegativeButton("New project", null).setPositiveButton("This project", null); break;
+            case PICK: case MENU: case SETTING_LIST:
+                b.setTitle("Frame rate").setItems(new CharSequence[] {"24 fps", "25 fps", "30 fps", "60 fps"}, null); break;
+            case NAME: case NUMBER: case WORDS: case PIN: {
+                EditText e = new EditText(a);
+                e.setText(kind == DialogKind.NUMBER ? "1080" : "Chorus drop");
+                e.setInputType(kind == DialogKind.NUMBER ? InputType.TYPE_CLASS_NUMBER : InputType.TYPE_CLASS_TEXT);
+                e.setTextColor(Color.WHITE);
+                b.setTitle("Name this mark").setView(e).setNegativeButton("Cancel", null).setPositiveButton("Save", null); break;
+            }
+            case WARN_MISSING: case WARN_PHONE: case WARN:
+                b.setTitle("Low space on the phone").setMessage("About 1.2 GB left. A 4K export needs about 2 GB.")
+                        .setNegativeButton("Export anyway", null).setPositiveButton("Make it 1080p", null); break;
+            case ERROR_EXPORT: case ERROR_FILE: case ERROR:
+                b.setTitle("That did not work").setMessage("The file may have moved or been renamed. Find it again, or leave a gap.")
+                        .setNegativeButton("Leave a gap", null).setPositiveButton("Find it", null); break;
+            case HELP: case WELCOME: case RESULT: case NOTICE:
+                b.setTitle("Marks follow the beat").setMessage("Hold the playhead and tap Loud moments: Joybot drops a mark on every hit.")
+                        .setPositiveButton("Got it", null); break;
+            case PERMISSION: case PERMISSION_MIC:
+                b.setTitle("Let Joy Creator hear you?").setMessage("The microphone is only on while you record.")
+                        .setNegativeButton("Not now", null).setPositiveButton("Allow", null); break;
+            case PICKER_GRID: {
+                LinearLayout col = new LinearLayout(a);
+                col.setOrientation(LinearLayout.VERTICAL);
+                for (String t : new String[] {"Square 1:1", "Wide 16:9", "Tall 9:16", "Film 21:9"}) {
+                    android.widget.TextView v = new android.widget.TextView(a);
+                    v.setText(t); v.setTextColor(Color.WHITE); v.setPadding(24, 24, 24, 24);
+                    col.addView(v);
+                }
+                b.setTitle("Frame").setView(col); break;
+            }
+            default:   // EXPORT, WORKING, TRACKING, TRANSCRIBE, AI_JOB: a job under way
+                b.setTitle("Working on it").setMessage("0:38 of 1:30 - Joybot is on it.").setNegativeButton("Cancel", null); break;
+        }
+        b.show();
+    }
+
+    /** DLG-a: the toast (JoyToast banner) in each of its four kinds, and one with an action. */
+    private void openToast(Activity a, String t) {
+        showToast(a, t);
+        getWindow().getDecorView().postDelayed(() -> showToast(a, t), 3000L);   // as the "banner" case: seen again for the shot
+    }
+
+    private void showToast(Activity a, String t) {
+        switch (t) {
+            case "error": JoyToast.error(a, "That clip won't open", JoyToast.LENGTH_LONG).show(); break;
+            case "warn": JoyToast.warn(a, "Low space: about 1.2 GB left", JoyToast.LENGTH_LONG).show(); break;
+            case "select": JoyToast.selectFirst(a, "Select a clip first", JoyToast.LENGTH_LONG).show(); break;
+            case "action": JoyToast.done(a, "Saved to Library", JoyToast.LENGTH_LONG).action("Undo", () -> { }).show(); break;
+            default: JoyToast.done(a, "Saved to Library", JoyToast.LENGTH_LONG).show(); break;
         }
     }
 }

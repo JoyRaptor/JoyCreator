@@ -42,9 +42,13 @@ public class AvatarSceneLoadRaceTest {
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the room is up", chair);
+            Emu.closeFirstRunDoor(a[0]);                          // (a cleared app opens with it over the panel)
             SceneRoom room = (SceneRoom) field(a[0], "sceneRoom");
             Emu.ins().runOnMainSync(() -> room.create("meadow", "Race " + System.currentTimeMillis() % 100000));
             Emu.sleep(2500);
+            // a new scene starts with the room's character in hand (audit A item 8): Topps's hand-offs are counted from here
+            for (int k = 0; k < 20 && room.hand() == null && !room.scene().cast().isEmpty(); k++) Emu.sleep(250);
+            final int before = room.handChanges();
             Emu.ins().runOnMainSync(room::addCharacterSheet);
             boolean ok = false;
             for (int k = 0; k < 20 && !ok; k++) {
@@ -62,8 +66,8 @@ public class AvatarSceneLoadRaceTest {
             assertEquals("Topps is in hand", id, room.hand());
             Object first = doc(room, id);
             Emu.sleep(8000);                                         // long enough for any second load to come back
-            Log.i(Emu.TAG, "LOADRACE hand changes " + room.handChanges());
-            assertEquals("the performer was handed Topps once", 1, room.handChanges());
+            Log.i(Emu.TAG, "LOADRACE hand changes " + (room.handChanges() - before) + " (" + before + " before Topps came in)");
+            assertEquals("the performer was handed Topps once", 1, room.handChanges() - before);
             assertTrue("the picture the first load brought is still the one in use", first == doc(room, id));
         }
     }

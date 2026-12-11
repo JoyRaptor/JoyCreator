@@ -117,7 +117,7 @@ public final class MapHeader extends LinearLayout {
 
     /** The button at the end of the path's row (the pilot's Layers chip). */
     public void setTrailing(View v) {
-        LayoutParams lp = new LayoutParams(px(32), px(TAB_H_DP));
+        LayoutParams lp = new LayoutParams(px(32), px(RoomLook.CHIP_H_DP));   // the chip keeps Studio's 32 (look ruling 12-11: was the tab's 30)
         lp.leftMargin = px(8);
         pathRow.addView(v, lp);
         trailing = v;
@@ -250,7 +250,7 @@ public final class MapHeader extends LinearLayout {
 
     /**
      * The scene's Scenes tile (left of the scene's tab and the four-way row, where the body map stands on a character) and the stage's
-     * line (one line under the row, cut with an ellipsis), as the pilot's scene head. Null for both clears them (Perform has neither).
+     * line (under the row, wrapping to a second line on a narrow panel), as the pilot's scene head. Null for both clears them (Perform has neither).
      * They show only while a scene is in hand and Perform is not the stage.
      */
     public void sceneTile(View tile, TextView line) {
@@ -258,7 +258,8 @@ public final class MapHeader extends LinearLayout {
         lineSlot.removeAllViews();
         if (tile != null) tileSlot.addView(tile, new FrameLayout.LayoutParams(-1, -1));
         if (line != null) {
-            line.setSingleLine(true);
+            line.setSingleLine(false);                               // the whole line: two lines on a narrow panel before any dots
+            line.setMaxLines(2);                                     // (look ruling 12-11: words never end in dots where there's room)
             line.setEllipsize(android.text.TextUtils.TruncateAt.END);
             line.setPadding(0, 0, 0, 0);
             lineSlot.addView(line, new FrameLayout.LayoutParams(-1, -2));
@@ -319,7 +320,7 @@ public final class MapHeader extends LinearLayout {
                 chip.setContentDescription(hover);
                 chip.setOnClickListener(v -> goTo.accept(s));
                 com.fadcam.ui.faditor.SheetKit.press(chip);
-                LayoutParams lp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(28));
+                LayoutParams lp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(RoomLook.CHIP_H_DP));   // Studio's chip height, 32 (look ruling 12-11: was 28)
                 lp.rightMargin = px(6);
                 jumpRow.addView(chip, lp);
             }

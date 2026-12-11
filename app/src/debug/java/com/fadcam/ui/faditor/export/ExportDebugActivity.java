@@ -226,6 +226,8 @@ public class ExportDebugActivity extends Activity {
         si.putExtra(ExportService.EXTRA_DEBUG_COPY_AFTER, in.getBooleanExtra("copy_after", false));
         // STU-5e: enc_perf = "rate,priority" for the video encoder ("x" leaves one unset), for an A/B timing
         si.putExtra(ExportService.EXTRA_DEBUG_ENC_PERF, in.getStringExtra("enc_perf"));
+        // STU-5e: dec_rate = "on"/"off" asks the video decoders for an operating rate (absent = the default)
+        si.putExtra(ExportService.EXTRA_DEBUG_DEC_RATE, in.getStringExtra("dec_rate"));
         si.putExtra(ExportService.EXTRA_DEBUG_LANE_COMPOSITOR,
                 in.getBooleanExtra("motion_lane_compositor", false));
         si.putExtra(ExportService.EXTRA_DEBUG_PROJECT_LANE_ORDER,

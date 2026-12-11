@@ -735,6 +735,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     // ── Relink catalog ───────────────────────────────────────────────
     private RelinkCatalogBottomSheet relinkCatalogSheet;
+    /** Missing-files reports shown, and held back because the Media Catalog was already open (read by StudioMissingReportTest). */
+    @androidx.annotation.VisibleForTesting int integrityWarningsShown, integrityWarningsHeld;
     private int relinkPendingIndex = -1;
 
     // Pre-edit state capture for undo recording
@@ -7664,6 +7666,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** The missing-media warning (see ProjectIntegrity). Reports; never repairs. */
     private void showIntegrityWarning(int n, @NonNull String body) {
         if (isFinishing() || isDestroyed()) return;
+        // 12-11 (Fold, queue 355): the Media Catalog opens itself when media is missing; this report then opened ON TOP of
+        // it and covered its Relink row, and told the user to reconnect and reopen while the tool that fixes it sat behind.
+        // Both cover the same references (clips, sounds, picture layers). An open catalog already says what is missing
+        // ("0 of N repaired") and holds Relink, so the report is held back. With no catalog up (a file that exists but
+        // cannot be read) the report still shows.
+        if (relinkCatalogSheet != null && relinkCatalogSheet.isAdded() && !relinkCatalogSheet.isRemoving()) {
+            integrityWarningsHeld++;
+            FLog.i(TAG, "INTEGRITY report held: the Media Catalog is open and lists the " + n + " missing file(s)");
+            return;
+        }
+        integrityWarningsShown++;
         StudioDialog.builder(this).kind(DialogKind.WARN_MISSING)
                 .setTitle(n == 1 ? getString(R.string.studio_integrity_one_file_missing)
                         : getString(R.string.studio_integrity_n_files_missing, n))
@@ -34337,6 +34350,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return withMotionBlurCard(ctx, c.getId(), com.fadcam.ui.faditor.tools.FxPanel.build(
                         ctx, clipFx,
                         new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+                            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(null); }
                             @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, c.getId(), close); }
             @Override public boolean hasObjectEffect() { return motionBlurOn(c.getId()); }
                             @Override public void editGradientInPreview(
@@ -35725,6 +35739,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 com.fadcam.ui.faditor.tools.DrawerPlace.setColumn(FaditorEditorActivity.this, !column());
                 if (objectDrawer != null) objectDrawer.post(FaditorEditorActivity.this::replaceObjectDrawer);
             }
+            @Override public void moveTo(@NonNull com.fadcam.ui.faditor.tools.DrawerSpot to) {
+                to.save(FaditorEditorActivity.this);
+                if (objectDrawer != null) objectDrawer.post(FaditorEditorActivity.this::replaceObjectDrawer);
+            }
         };
     }
 
@@ -35974,6 +35992,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return withMotionBlurCard(ctx, c.getId(), com.fadcam.ui.faditor.tools.FxPanel.build(
                         ctx, pipFx,
                         new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(null); }
             @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, c.getId(), close); }
             @Override public boolean hasObjectEffect() { return motionBlurOn(c.getId()); }
             // Curve gradients are placed in the PREVIEW, not on sliders — see
@@ -38074,6 +38093,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final com.fadcam.ui.faditor.fx.FxStack textFx = item.getOrCreateFx();
         com.fadcam.ui.faditor.tools.FxPanel.Host host =
                 new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(item.getId()); }
             // Curve gradients are placed in the PREVIEW, not on sliders — see
             // setGradientPreviewEdit.
             @Override public void editGradientInPreview(
@@ -38118,6 +38138,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final com.fadcam.ui.faditor.fx.FxStack spriteFx = s.getOrCreateFx();
         com.fadcam.ui.faditor.tools.FxPanel.Host host =
                 new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(s.getId()); }
             @Override public void editGradientInPreview(
                     @Nullable com.fadcam.ui.faditor.fx.FxStack curveStack,
                     @Nullable com.fadcam.ui.faditor.fx.FxInstance curveCard,

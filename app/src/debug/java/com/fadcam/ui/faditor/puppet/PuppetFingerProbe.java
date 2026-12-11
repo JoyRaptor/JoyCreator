@@ -56,8 +56,15 @@ import java.util.concurrent.TimeUnit;
  *                     (topmost visible view there that can take a touch); overlay=true only when that is the pin
  *                     surface AND the point is below the drawer (the surface refuses a DOWN above drawerBottom)
  * ... -e do fold      fold an open drawer to its header (as a tap on its open tab does), for when no tab is reachable
+ * ... -e do seed -e rot DEG   the same project with the picture turned DEG degrees (clockwise), for the rotated-picture check
+ * ... -e do mark -e pts UX,UY_UX,UY_...   for each point in the picture's unit space (0..1): where the pin surface's own
+ *                     map puts it (PuppetOverlayView.px/py, the map pins are drawn and touched through) and where the
+ *                     picture view's real on-screen transform puts it (every View matrix up to the window), and the gap
  * ... -e do stream -e pts X,Y_X,Y_... -e every MS   one touch through Studio's window: DOWN at the first screen point,
  *                     MOVE at each next one every MS ms, UP at the last (to build a take with a tape bar)
+ * ... -e do bar        every visualiser's bar on the timeline, in screen px: "PF bar waveform id=... rect=L,T,R,B" (so a
+ *                     script can long-press it with 'stream', the app's own touch path; adb gestures there were not
+ *                     reliable on the cloud emulator, 12-11). Send any broadcast BEFORE Studio opens, so 'front' is set.
  * </pre>
  * Results: {@code adb logcat -s PuppetFinger}, every line starts "PF ".
  */
@@ -77,11 +84,17 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
         final PendingResult done = goAsync();
         new Thread(() -> {
             try {
-                if ("seed".equals(what)) seed(app);
+                if ("seed".equals(what)) seed(app, intent.getStringExtra("rot"));
+                else if ("mark".equals(what)) {
+                    final String pts = intent.getStringExtra("pts");
+                    onMain(() -> mark(pts));
+                }
                 else if ("state".equals(what)) onMain(PuppetFingerProbe::state);
                 else if ("record".equals(what)) {
                     final boolean on = Boolean.parseBoolean(intent.getStringExtra("on"));
                     onMain(() -> record(on));
+                } else if ("bar".equals(what)) {
+                    onMain(PuppetFingerProbe::bars);
                 } else if ("seek".equals(what)) {
                     final long ms = parse(intent.getStringExtra("ms"), 0L);
                     onMain(() -> seek(ms));
@@ -128,7 +141,7 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
 
     // ------------------------------------------------------------------ seed
 
-    private static void seed(Context app) throws Exception {
+    private static void seed(Context app, @Nullable String rot) throws Exception {
         ProjectStorage storage = new ProjectStorage(app);
         FaditorProject p = new FaditorProject(storage.uniqueName(NAME));
         File assets = new File(storage.projectDir(p.getId()), "assets");
@@ -145,6 +158,8 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
         // 20 s: the scripted live take (about 17 s of adb input) ends before the picture does, so
         // the tape test can slide and stretch its bar without running off the picture's end.
         pic.setTimeRange(0L, 20_000L);
+        float turn = rot == null ? 0f : Float.parseFloat(rot.trim());
+        if (turn != 0f) pic.setRotationDeg(turn);
         PuppetRig rig = new PuppetRig();
         int hip = rig.addPin(PuppetPin.Type.PIN, 0.50f, 0.66f);
         int chest = rig.addPin(PuppetPin.Type.FREE, 0.50f, 0.36f);
@@ -158,7 +173,8 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
         pic.setPuppet(rig);
         p.getTimeline().addTextOverlay(pic);
         boolean ok = storage.save(p);
-        FLog.i(TAG, "PF seeded ok=" + ok + " project=" + p.getId() + " item=" + pic.getId() + " name=" + p.getName());
+        FLog.i(TAG, "PF seeded ok=" + ok + " project=" + p.getId() + " item=" + pic.getId() + " name=" + p.getName()
+                + " rot=" + pic.getRotationDeg());
         // NOT opened from here: Android 10+ blocks an activity start from a receiver whose app has nothing on screen
         // ("Background activity launch blocked", seen on the Tab S8, SDK 36). The entry opens Studio itself with
         // am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio -e project_id <id>.
@@ -279,6 +295,62 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
             x = nx; y = ny;
         }
         return new float[]{ox + x, oy + y, dx, dy};
+    }
+
+    /**
+     * HYG5-a, rotated picture: each unit point through the pin surface's OWN map (its private px/py, so this is the
+     * code that draws and hit-tests pins, not a copy of it) and through the picture view's real transform (every
+     * View matrix from the picture up to the window, the way the picture itself is drawn). On a turned picture the
+     * two agree only if the pin surface measures the picture and not its axis-aligned bounds (the 09-16 bug).
+     */
+    private static void mark(@Nullable String pts) {
+        Activity a = editor();
+        View decor = a == null ? null : a.getWindow().getDecorView();
+        PuppetOverlayView ov = decor == null ? null : find(decor, PuppetOverlayView.class);
+        View pv = decor == null ? null : pictureView(decor);
+        if (ov == null || pv == null || ov.getVisibility() != View.VISIBLE) {
+            FLog.i(TAG, "PF mark: pins are not up (overlay=" + (ov != null) + " picture=" + (pv != null) + ")");
+            FLog.i(TAG, "PF mark done");
+            return;
+        }
+        ov.invalidate();
+        float rot = ov.host() == null ? 0f : ov.host().itemRotationDeg();
+        FLog.i(TAG, "PF mark rot=" + rot + " viewRot=" + pv.getRotation() + " picture=" + pv.getWidth() + "x" + pv.getHeight());
+        try {
+            java.lang.reflect.Method px = PuppetOverlayView.class.getDeclaredMethod("px", float.class, float.class);
+            java.lang.reflect.Method py = PuppetOverlayView.class.getDeclaredMethod("py", float.class, float.class);
+            px.setAccessible(true);
+            py.setAccessible(true);
+            int[] oat = new int[2];
+            ov.getLocationOnScreen(oat);
+            int[] dScreen = new int[2], dWin = new int[2];
+            decor.getLocationOnScreen(dScreen);
+            decor.getLocationInWindow(dWin);
+            for (String one : (pts == null ? "" : pts).split("_")) {
+                String[] xy = one.split(",");
+                if (xy.length != 2) continue;
+                float ux = Float.parseFloat(xy[0]), uy = Float.parseFloat(xy[1]);
+                float ox = oat[0] + (Float) px.invoke(ov, ux, uy);
+                float oy = oat[1] + (Float) py.invoke(ov, ux, uy);
+                float[] t = {ux * pv.getWidth(), uy * pv.getHeight()};
+                View v = pv;
+                while (true) {
+                    v.getMatrix().mapPoints(t);
+                    t[0] += v.getLeft();
+                    t[1] += v.getTop();
+                    if (!(v.getParent() instanceof View)) break;
+                    v = (View) v.getParent();
+                    t[0] -= v.getScrollX();
+                    t[1] -= v.getScrollY();
+                }
+                float vx = t[0] + dScreen[0] - dWin[0], vy = t[1] + dScreen[1] - dWin[1];
+                FLog.i(TAG, String.format(java.util.Locale.US, "PF mark %.3f,%.3f overlay=%.0f,%.0f view=%.0f,%.0f gap=%.1f",
+                        ux, uy, ox, oy, vx, vy, Math.hypot(ox - vx, oy - vy)));
+            }
+        } catch (ReflectiveOperationException e) {
+            FLog.e(TAG, "PF mark: could not read the pin surface's map", e);
+        }
+        FLog.i(TAG, "PF mark done");
     }
 
     private static long playhead(@NonNull Activity a) {
@@ -631,6 +703,29 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
             if (k < at.length - 1) Thread.sleep(Math.max(10L, every));
         }
         FLog.i(TAG, "PF stream sent=" + sent[0] + " of " + at.length + " ms=" + (android.os.SystemClock.uptimeMillis() - t0));
+    }
+
+    private static void bars() {
+        Activity a = editor();
+        if (a == null) { FLog.i(TAG, "PF bar: Studio is not in front"); FLog.i(TAG, "PF bar done"); return; }
+        try {
+            java.lang.reflect.Field f = a.getClass().getDeclaredField("project");
+            f.setAccessible(true);
+            com.fadcam.ui.faditor.model.FaditorProject p = (com.fadcam.ui.faditor.model.FaditorProject) f.get(a);
+            EditorTimelineView tl = find(a.getWindow().getDecorView(), EditorTimelineView.class);
+            if (p == null || tl == null) { FLog.i(TAG, "PF bar: no project or timeline"); FLog.i(TAG, "PF bar done"); return; }
+            int[] at = new int[2];
+            tl.getLocationOnScreen(at);
+            for (com.fadcam.ui.faditor.model.WaveformOverlayInstance w : p.getTimeline().getWaveformOverlays()) {
+                android.graphics.RectF r = tl.layerItemRectInView(w.getId());
+                FLog.i(TAG, r == null ? "PF bar waveform id=" + w.getId() + " off screen"
+                        : String.format(java.util.Locale.US, "PF bar waveform id=%s rect=%.0f,%.0f,%.0f,%.0f", w.getId(),
+                        at[0] + r.left, at[1] + r.top, at[0] + r.right, at[1] + r.bottom));
+            }
+        } catch (ReflectiveOperationException e) {
+            FLog.w(TAG, "PF bar failed: " + e);
+        }
+        FLog.i(TAG, "PF bar done");
     }
 
     private static void seek(long ms) {

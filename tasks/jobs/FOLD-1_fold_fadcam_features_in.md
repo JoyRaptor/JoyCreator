@@ -141,3 +141,19 @@ Build: front door + files lane, after DOC-1c (POINTS FLD-d 6, FLD-d1 3, FLD-d2 3
 - [x] Pure parts in studiokit with host tests (send plan: files + marks; search filter); emulator script `storyboard_screen`.
  - [x] Second pass (12-10): Detect's door to its own board (`StoryBoardActivity.detectIntent`), Pin to Story Board in Detect's batch sheet (labels become tags), snapshot cards with picture and name, Send sends each moment's recording with a mark at the moment (`StoryBoardSend.Moments`). Emulator `storyboard_detect` 13/13 (run 48697707909); `storyboard_screen` 19/19 again (48697708023). Studio no longer closes when FFmpegKit cannot load (falls back to MediaMetadataRetriever).
 The player's pin-by-link (`StoryBoardPins`) stays as free1-screens uses it.
+
+## 12-11 More phones: owner's picks, LOCKED (FLD-e + REM-fleet)
+Picks line: `More phones picks: mixed · A3 B3 C2 D1 E3 F1 G2` with G changed by his own mock-up to **G4** (G2 + whole
+tracks). Design page: [UI-Remote-fleet-and-second-camera-options](../design/UI-Remote-fleet-and-second-camera-options.html)
+(opens on "Your picks", L4). No app code until the build is scheduled.
+- **A3, join: found nearby, you say yes.** Phones on the same Wi-Fi with "Join as a camera" open show up by name; tap
+  Let it join. His words: "automatically finding nearby phones is the best". (Joining still needs this phone's OK.)
+- **B3 + C2, the fleet: every phone as its live picture tile** on the Remote screen.
+- **D1: a camera-icon row under each phone** (the shared camera-icons row).
+- **E3: tick who films.** One record button films on the ticked phones.
+- **F1: each phone keeps its file at full quality and sends it after stop** (Wi-Fi only; kept until this phone has a
+  whole copy).
+- **G4, in Studio (his combined mock-up):** after recording, every angle arrives UNCUT on its own thin track, lined up by
+  sound. The angle tiles play side by side on top; tap one while it plays to cut to it. A "Cut" lane below collects
+  the cuts, with the sound running under it. One undo per cut. The originals are never trimmed: re-cut any time.
+- **The switcher belongs to Studio, not the Remote screen.** It shows whenever the project holds a multi-angle take.

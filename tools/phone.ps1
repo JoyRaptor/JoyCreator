@@ -103,6 +103,8 @@ function Test-Forbidden([string]$serial) {
 # Never "the first device": with both phones on USB the first one may be the Note 20.
 function Get-Serial {
     if ($env:PHONE) { if (Test-Forbidden $env:PHONE) { return $null }; return $env:PHONE }
+    # The slot's device found by model THIS run (never cached in the environment, see below).
+    if ($script:SlotPin) { return $script:SlotPin }
     # @(...) at every call: PowerShell hands back ONE match as a bare string, and [0] of a string
     # is its first character, not the serial.
     $n9 = @(Find-ByModel $modelNote9)
@@ -206,13 +208,16 @@ if ($false -and $env:PHONE_SLOT -eq "note20") {
         # 11-13, grabs every USB device and hides the Note 9 and the tablet from everyone.
         $n20 = @(Find-ByModel $modelNote20)
         # Not attached: pin a name adb cannot find, so nothing falls through to the Note 9.
-        $env:PHONE = if ($n20.Count -ge 1) { $n20[0] } else { "note20-not-attached" }
+        $script:SlotPin = if ($n20.Count -ge 1) { $n20[0] } else { "note20-not-attached" }
     }
 }
+# NOTE (12-11): the slot's serial goes in $script:SlotPin, NOT in $env:PHONE. `& phone.ps1` runs in the caller's process, so an $env:PHONE set here
+# outlived the call: the queue runner (one long process) wrote "tablet-not-attached" while the tablet was off adb and then kept that name
+# for ever, never seeing the device come back ("not on adb" every 2 min for 25 min, 11:41-12:06). Each call now looks the device up again.
 if ($env:PHONE_SLOT -eq "tablet") {
     if (-not $env:PHONE) {
         $tab = @(Find-ByModel $modelTablet)           # USB or Wi-Fi, same adb server as the Note 9
-        $env:PHONE = if ($tab.Count -ge 1) { $tab[0] } else { "tablet-not-attached" }
+        $script:SlotPin = if ($tab.Count -ge 1) { $tab[0] } else { "tablet-not-attached" }
     }
 }
 # The Note 20 and the tablet each use their own lock, however they were reached.
@@ -225,7 +230,7 @@ if ($env:PHONE_SLOT -eq "tablet" -or (@(Find-ByModel $modelTablet) -contains (Ge
 if ($env:PHONE_SLOT -eq "fold") {
     if (-not $env:PHONE) {
         $fold = @(Find-ByModel $modelFold)            # Wi-Fi, same adb server as the Note 9
-        $env:PHONE = if ($fold.Count -ge 1) { $fold[0] } else { "fold-not-attached" }
+        $script:SlotPin = if ($fold.Count -ge 1) { $fold[0] } else { "fold-not-attached" }
     }
 }
 if ($env:PHONE_SLOT -eq "fold" -or (@(Find-ByModel $modelFold) -contains (Get-Serial))) {
@@ -255,7 +260,7 @@ $deviceName = switch -Wildcard (Split-Path $phoneLock -Leaf) {
 function Test-ReadOnly([string[]]$a) {
     $all = " " + ($a -join " ") + " "
     switch ($a[0]) {
-        "exec-out" { return ($a.Count -ge 2 -and $a[1] -eq "screencap") }
+        "exec-out" { return ($a.Count -ge 2 -and ($a[1] -eq "screencap" -or ($a.Count -eq 4 -and $a[1] -eq "uiautomator" -and $a[2] -eq "dump" -and $a[3] -eq "/dev/tty"))) }   # a UI dump straight to the PC (no device file) only looks
         "logcat" { return ($all -notmatch ' -c ' -and $all -notmatch ' --clear ') }
         "pull" { return $true }
         "shell" {

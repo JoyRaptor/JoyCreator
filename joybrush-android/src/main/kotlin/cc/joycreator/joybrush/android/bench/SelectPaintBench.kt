@@ -195,6 +195,71 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                 }
             }
         }
+        // SEL-c (H4): a box round a blob, then a brush in the hand. A stroke landing inside the selection paints only inside
+        // it; one landing outside paints as usual; realistic paint landing inside is refused in words; and the selection is
+        // still there and still moves its paint (it picked the paint up again after each stroke).
+        step("clipPaint") { next ->
+            val t = tool
+            val ink = BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }
+            if (t == null || ink == null) { report("clipPaint", false, JSONObject().put("why", "no Select tool or no Ink")); next(); return@step }
+            t.end()
+            canvas.preset = ink; canvas.editableLines = false
+            drawBlob(0.30f, 0.75f) { a0 ->
+                val before = t.shape
+                t.shape = cc.joycreator.joybrush.core.select.SelectShape.BOX
+                g.stroke(listOf(SelectGestures.P(0.20f * w, 0.70f * h), SelectGestures.P(0.40f * w, 0.80f * h)), 600, pen = true, settleMs = 900) {
+                    t.shape = before
+                    waitFor(300, 4000, { tool?.canTransform == true }) {
+                        if (tool?.selection !is SelectionState.Pixels) {
+                            report("clipPaint", false, JSONObject().put("why", "no paint selection").put("alphaBlob", a0)); next(); return@waitFor
+                        }
+                        val strip = g.find<cc.joycreator.joybrush.android.chrome.ToolStripView>().singleOrNull()
+                        val brushButton = strip?.let { g.labelled("Brush —", it) }
+                        val painting = {
+                            canvas.preset = ink; canvas.editableLines = false
+                            // Inside to outside along y = 0.76: the part past x = 0.40 must stay empty.
+                            g.stroke(listOf(SelectGestures.P(0.25f * w, 0.76f * h), SelectGestures.P(0.42f * w, 0.76f * h),
+                                SelectGestures.P(0.60f * w, 0.76f * h)), 500, pen = true, settleMs = 900) {
+                                waitFor(500, 3000, { false }) {
+                                    alpha(0.38f, 0.76f) { inside -> alpha(0.52f, 0.76f) { outside ->
+                                    // Outside to inside along y = 0.79 (inside the box's bottom edge): a free stroke paints both.
+                                    g.stroke(listOf(SelectGestures.P(0.60f * w, 0.79f * h), SelectGestures.P(0.32f * w, 0.79f * h)), 500, pen = true, settleMs = 900) {
+                                        waitFor(500, 3000, { false }) {
+                                            alpha(0.52f, 0.79f) { freeOut -> alpha(0.33f, 0.79f) { freeIn ->
+                                            val stays = tool?.selection is SelectionState.Pixels && tool?.canTransform == true
+                                            val pencil = BrushLibrary.builtIn().firstOrNull { it.engine == "media" && it.blend != "erase" }
+                                            val finish = { refusedOk: Boolean, pencilAlpha: Int ->
+                                                canvas.preset = ink
+                                                val ok = inside > 0 && outside == 0 && freeOut > 0 && freeIn > 0 && stays && refusedOk
+                                                val d = JSONObject().put("alphaInside", inside).put("alphaPastTheEdge", outside)
+                                                    .put("freeStrokeOutside", freeOut).put("freeStrokeInside", freeIn)
+                                                    .put("selectionStays", stays).put("pencil", pencil?.id).put("pencilAlphaInside", pencilAlpha)
+                                                val sel = g.labelled("Select —")
+                                                if (!ok || sel == null) { report("clipPaint", false, d.put("selectButton", sel != null)); next() }
+                                                // Select back in the hand (with a brush, a pen in the box paints, D12); the selection still
+                                                // moves the paint inside it as one step (no "The drawing changed").
+                                                else g.tapView(sel) { dragAndCheck("clipPaint", 0.38f, 0.76f, next, d) }
+                                            }
+                                            if (pencil == null) finish(true, -1) else {
+                                                canvas.preset = pencil
+                                                alpha(0.24f, 0.71f) { pb ->
+                                                    g.stroke(listOf(SelectGestures.P(0.22f * w, 0.71f * h), SelectGestures.P(0.26f * w, 0.71f * h)), 400, pen = true, settleMs = 900) {
+                                                        waitFor(500, 3000, { false }) { alpha(0.24f, 0.71f) { pa -> finish(pa == pb, pa) } }
+                                                    }
+                                                }
+                                            }
+                                            } }
+                                        }
+                                    }
+                                    } }
+                                }
+                            }
+                        }
+                        if (brushButton != null) g.tapView(brushButton) { painting() } else painting()
+                    }
+                }
+            }
+        }
         step("end") { next ->
             emit(JSONObject().put("selectPaintBench", "summary").put("passed", passed).put("failed", failed))
             next()

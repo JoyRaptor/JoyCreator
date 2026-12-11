@@ -10,6 +10,9 @@ result() { if [ "$2" = 1 ]; then PASSN=$((PASSN+1)); echo "RESULT PASS  $1"; els
 list() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-70}; }
 has() { python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'; }
 
+# the debug probe tracks the front activity only from its first broadcast on, so wake it before Studio opens
+PF="com.fadcam.beta/com.fadcam.ui.faditor.puppet.PuppetFingerProbe"
+adb shell am broadcast -n "$PF" -e do bar >/dev/null 2>&1
 seed_picture_project || { result "seed a Studio project" 0; echo "VISLAB_KNOBFOLLOW: $PASSN passed, $FAILN failed"; exit 1; }
 result "seed a Studio project" 1
 # the Visualizer is a button of the clip tool strip (tool_visualizer; it needs a selected clip: the seeded picture is)
@@ -24,18 +27,25 @@ settle 6
 result "the Visualizer tool" $ok
 shot vis_added; list vis_added
 
-# its drawer: the Style tab may already be open; else tap the visualiser's own bar on the timeline. Run 48757539799:
-# a hold on the preview's middle opened the PICTURE's drawer (the picture fills the preview) and this step failed; the
-# visualiser's bar sits in the lanes below the play row (about y=1900 there), so try the lanes until Style shows.
+# its drawer: a long-press on the visualiser's own timeline bar (the editor's long-press route opens its drawer). adb
+# gestures there were not reliable on this emulator (12-11: a hold on the preview opened the PICTURE's drawer; taps,
+# double-taps and swipes on the bar opened nothing or the picture's), so the probe reports the bar's rectangle and holds
+# it through Studio's own touch path (stream: one point repeated for ~0.9 s).
 dump vis_drawer
 if ! has "=Style"; then
-    xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "isuali")
-    if [ -n "$xy" ]; then tap $xy; settle 3; dump vis_drawer; fi
+    adb logcat -c
+    adb shell am broadcast -n "$PF" -e do bar >/dev/null 2>&1
+    settle 2
+    RECT=$(adb logcat -d -s PuppetFinger:I | grep -o "PF bar waveform id=[^ ]* rect=[0-9.,-]*" | tail -1 | sed 's/.*rect=//')
+    echo "visualiser bar: ${RECT:-not reported}"
+    if [ -n "$RECT" ]; then
+        IFS=, read -r L T R B <<< "$RECT"
+        CX=$(( (L + R) / 2 )); CY=$(( (T + B) / 2 ))
+        PTS=""; for i in $(seq 1 14); do PTS="${PTS}${PTS:+_}$CX,$CY"; done
+        adb shell am broadcast -n "$PF" -e do stream -e pts "$PTS" -e every 70 >/dev/null 2>&1
+        settle 4
+    fi
 fi
-for y in 1900 1840 1960 1780 2020 1720; do
-    has "=Style" && break
-    tap 540 $y; settle 3; dump vis_drawer
-done
 shot vis_held; list vis_held
 ok=0
 for n in "=Style" "Style"; do if tap_text "$n" >/dev/null 2>&1; then ok=1; break; fi; done
@@ -44,6 +54,18 @@ has "Sound City" && ok=1             # or the tab's own looks are already in sig
 settle 3
 result "the visualiser's Style tab" $ok
 shot style_tab; list style_tab 90
+# the drawer opens folded to its header with "MORE" over its grip (run 48813467598). ObjectDrawer's grip: a tap while
+# MORE shows (or while collapsed) unfolds it; only without MORE does a tap close it. So tap the grip only when MORE shows.
+dump unfold
+if ! has "Sound City" && has "MORE"; then
+    xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Drag to resize, tap to close")
+    [ -n "$xy" ] && { tap $xy; settle 3; }
+fi
+dump unfold; shot unfolded
+# scrolls stay INSIDE the drawer: from just above its grip (the grip is its bottom edge) upward
+GY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Drag to resize, tap to close" | awk '{print $2}')
+GY=${GY:-1100}; SY=$((GY - 120)); EY=$((GY - 620)); [ $EY -lt 220 ] && EY=220
+echo "drawer grip at y=$GY; scroll $SY -> $EY"
 
 # a VisLab look (a built-in one by name); scroll the drawer if it is not in sight
 ok=0
@@ -53,7 +75,7 @@ for i in 1 2 3 4; do
         if has "$n"; then tap_text "$n" >/dev/null 2>&1; ok=1; echo "picked look $n"; break; fi
     done
     [ "$ok" = 1 ] && break
-    swipe 540 1900 540 1300 400; settle 2
+    swipe 540 $SY 540 $EY 400; settle 2   # inside the drawer
 done
 settle 4
 result "picked a VisLab look" $ok
@@ -63,7 +85,7 @@ ok=0
 for i in 1 2 3 4 5 6; do
     dump row_try
     if has "A knob follows"; then ok=1; break; fi
-    swipe 540 1900 540 1300 400; settle 2
+    swipe 540 $SY 540 $EY 400; settle 2   # inside the drawer
 done
 result "the \"A knob follows\" row is there" $ok
 shot follow_row; list follow_row 120

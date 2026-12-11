@@ -69,9 +69,12 @@ open_lanes() {
         vt; local strip=$(tabstrip)
         if [ -n "$strip" ]; then
             set -- $strip
-            adb shell input swipe $(( $3 - 8 )) $(( ($2 + $4) / 2 )) $(( $1 + 8 )) $(( ($2 + $4) / 2 )) 700; settle 2
+            # fling it to its end (unchosen tabs are bare icons, so they cannot be found by name); Lanes is the
+            # sprite drawer's last tab, so it then sits at the strip's right edge
+            local y=$(( ($2 + $4) / 2 ))
+            for k in 1 2 3; do adb shell input swipe $(( $3 - 6 )) $y $(( $1 + 6 )) $y 120; settle 1; done
             shot "tabs_swiped"
-            tap_text "=Lanes" >/dev/null 2>&1 || tap_text "Lanes" >/dev/null 2>&1
+            tap_text "=Lanes" >/dev/null 2>&1 || adb shell input tap $(( $3 - 30 )) $y
         fi
     fi
     settle 3
@@ -145,7 +148,15 @@ for r in $ROTS; do
     if ! open_lanes; then shot "rot${r}_no_lanes"; vt "rot${r}_no_lanes"; echo "VERDICT FAIL rot$r setup: no Lanes tab"; continue; fi
     if [ -z "$LANED" ]; then
         LANED=1
-        has_move || { tap_text "=Above" >/dev/null 2>&1; settle 4; open_lanes; settle 2; }
+        # a lone sprite moved to a new lane leaves its old lane empty, and empty lanes are pruned: duplicate it
+        # first (toolbar Duplicate on the selected sprite) so two lanes stay, then put one on a new lane above
+        if ! has_move; then
+            key KEYCODE_BACK; settle 3
+            tap_text "=Duplicate" >/dev/null 2>&1; settle 4
+            shot duplicated
+            open_lanes
+            has_move || { tap_text "=Above" >/dev/null 2>&1; settle 4; open_lanes; settle 2; }
+        fi
     fi
     has_move || { key KEYCODE_BACK; settle 3; open_lanes; }
     shot "rot${r}_lanes"

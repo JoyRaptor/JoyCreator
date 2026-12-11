@@ -1495,6 +1495,11 @@ public final class ChatPane extends android.content.ContextWrapper {
             addBotMessage(com.fadcam.ui.faditor.ai.joybot.WhatHere.answer(room, projectId != null, AiService.ready(this, apiKey), roomActions()));
             return;
         }
+        // "Is Capture running / is it recording": answered from the recorders' real state, no model (BOT4-a).
+        if (com.fadcam.ui.faditor.ai.joybot.CaptureRules.asksRecordingStatus(text)) {
+            addBotMessage(recordingStatusAnswer());
+            return;
+        }
         boolean online = AiService.ready(this, apiKey);
         // A sentence that IS one of the buttons runs it directly (free, instant, offline). Online,
         // only an exact match does — anything with more to it deserves the model's reading.
@@ -1850,7 +1855,8 @@ public final class ChatPane extends android.content.ContextWrapper {
     private void refreshIdeas(boolean speak) {
         checkRecipes();
         if (room == IdeaEngine.Room.VISLAB || room == IdeaEngine.Room.JOYBRUSH || room == IdeaEngine.Room.TEXTLAB
-                || room == IdeaEngine.Room.PLAYER || room == IdeaEngine.Room.STORYBOARD) {
+                || room == IdeaEngine.Room.PLAYER || room == IdeaEngine.Room.STORYBOARD
+                || room == IdeaEngine.Room.LIBRARY) {
             // VisLab's ideas are about the look on screen, JoyBrush's about the open drawing: no
             // project is needed (without this JoyBrush showed the lobby's "Start a project").
             com.fadcam.ui.faditor.ai.joybot.ProjectFacts f = new com.fadcam.ui.faditor.ai.joybot.ProjectFacts();
@@ -4725,6 +4731,21 @@ public final class ChatPane extends android.content.ContextWrapper {
         messageViews.add(wrapper);
         addTickerTick(true);
         scrollToBottom();
+    }
+
+    /** The same words as the `recording` action's status step, read from the same recorder state. */
+    @NonNull
+    private String recordingStatusAnswer() {
+        com.fadcam.SharedPreferencesManager sp = com.fadcam.SharedPreferencesManager.getInstance(this);
+        boolean recording = sp.isRecordingInProgress();
+        boolean paused = recording && com.fadcam.streaming.RemoteStreamManager.getInstance().isPaused();
+        switch (com.fadcam.ui.faditor.ai.joybot.CaptureRules.statusReply(recording, paused, sp.getScreenRecordingState())) {
+            case RECORDING: return getString(R.string.joybot_capture_recording);
+            case PAUSED: return getString(R.string.joybot_capture_paused);
+            case SCREEN_RECORDING: return getString(R.string.joybot_capture_screen_recording);
+            case SCREEN_PAUSED: return getString(R.string.joybot_capture_screen_paused);
+            default: return getString(R.string.joybot_capture_not_recording);
+        }
     }
 
     private void addBotMessage(@NonNull String text) {

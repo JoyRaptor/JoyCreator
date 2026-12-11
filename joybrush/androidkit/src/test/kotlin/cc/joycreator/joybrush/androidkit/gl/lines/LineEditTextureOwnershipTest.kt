@@ -180,6 +180,53 @@ class LineEditTextureOwnershipTest {
     }
 
     /**
+     * DRG-e GPU fault (Note 9 queue 344, 12-11): the app died in front with "IOCTL_KGSL_GPU_COMMAND failed: errno 35" (the GPU
+     * context invalidated). A draw that renders into or samples a texture name already deleted can fault an Adreno: the
+     * stand-in now records every such use (GLES30.deadUses). Through the pen stroke, its lift and the whole edit sequence
+     * none may happen, whichever freed name the driver hands back first.
+     */
+    @Test fun noDrawTouchesADeletedTextureThroughAPageWideStrokeAndItsEdits() {
+        GLES30.reuseNewestFreedFirst = true
+        penLine { _, step -> kotlin.test.assertEquals(emptyList(), GLES30.deadUses.toList(), "after $step: GL used deleted texture names") }
+    }
+
+    /** The same sequence: no draw renders into a texture that is also bound for sampling (a feedback loop, undefined in GL). */
+    @Test fun noDrawRendersIntoATextureItSamplesThroughAPageWideStrokeAndItsEdits() {
+        GLES30.reuseNewestFreedFirst = true
+        penLine { _, step -> kotlin.test.assertEquals(emptyList(), GLES30.feedbacks.distinct(), "after $step: feedback loops") }
+    }
+
+    /**
+     * DRG-e GPU fault: with the bench's checkpoints on, the stroke's paint pass, its commit, the edit's fresh lines and every
+     * tile batch each leave one JoyBrushTiles line (flushed, with the GL error), so the last line before a GPU death says
+     * how far the work got. Off (the app), not one line.
+     */
+    @Test fun benchCheckpointsMarkEveryStrokePassCommitAndEditBatchOnlyWhenOn() {
+        val said = ArrayList<String>()
+        var made: GlPaintEngine? = null
+        penLine { e, step -> if (step == "pen") { made = e; e.tileCheckpoints.log = { said += it }; e.tileCheckpoints.on = true } }
+        val e = checkNotNull(made)
+        assertTrue(said.any { it.startsWith("line edit: 1 fresh lines drawn") }, said.joinToString("\n"))
+        assertTrue(said.any { it.startsWith("line edit batch 1/") && it.endsWith("GL ok") }, said.joinToString("\n"))
+        said.clear(); e.tileCheckpoints.on = false
+        val plane = LinePlane(layer, null)
+        recolour(e, plane, native(e).lines(plane).single().copy(colorArgb = 0xFF10A040.toInt()))
+        kotlin.test.assertEquals(emptyList(), said.toList())
+        // The stroke's own pass and commit, on a fresh engine.
+        val f = engine()
+        f.tileCheckpoints.log = { said += it }; f.tileCheckpoints.on = true
+        val line = wideWash("wash2")
+        val replay = cc.joycreator.joybrush.core.vector.InkReplay.replay(line, brush)
+        f.beginStroke(layer, line.colorArgb, replay.strokeOpacity, cc.joycreator.joybrush.core.paint.Accumulate.WASH,
+            cc.joycreator.joybrush.core.paint.StrokeBlend.NORMAL, cc.joycreator.joybrush.core.paint.TipShape(hardness = replay.strokeHardness),
+            replay.strokeGrain)
+        f.addDabs(replay.dabs)
+        f.endStroke()
+        assertTrue(said.any { it.startsWith("stroke pass 1: ") } && said.any { it.startsWith("stroke commit: ") && it.contains("after 1 passes") },
+            said.joinToString("\n"))
+    }
+
+    /**
      * DRG-e (Note 9 queue 89, 12-10): "Recorded composition scratch aliases a borrowed owner" said nothing of who held the
      * name. The check stays; before it refuses, the incident log now names the scratch texture, the condition it broke and
      * every owner list holding it, and whether the driver still has it. Planted here: a history step still lists a texture

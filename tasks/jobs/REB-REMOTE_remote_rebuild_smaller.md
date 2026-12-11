@@ -142,3 +142,19 @@ What that builds (owner's words condensed; the build follows this list, not the 
 - [x] Found: `FloatingControlsService` is never started (the live helper is `AnnotationService`); the stage 4 record button there was invisible. Reverted it; the shared `RecordButton` now sits inside the live helper's start and stop tiles (`OverlayRecord`, pause tile stays).
 - [x] REM-overlay seen on the emulator: the bar's start tile is the shared round record button where the green "Ready to capture screen" tile was (before/after `tasks/screens/remote/*overlay*`), a tap on it reaches the helper's start handler (a first build's tap did not: fixed 725c126fc), the webcam bubble shows the shared camera icons.
 - [ ] REM-overlay not proven: the recording-state look (stop tile and pause tile) and a take actually starting: the screen-capture consent cannot pass on the emulator; needs a phone.
+
+## 12-11 More phones: owner's picks, LOCKED (FLD-e + REM-fleet)
+Picks line: `More phones picks: mixed · A3 B3 C2 D1 E3 F1 G2` with G changed by his own mock-up to **G4** (G2 + whole
+tracks). Design page: [UI-Remote-fleet-and-second-camera-options](../design/UI-Remote-fleet-and-second-camera-options.html)
+(opens on "Your picks", L4). No app code until the build is scheduled.
+- **A3, join: found nearby, you say yes.** Phones on the same Wi-Fi with "Join as a camera" open show up by name; tap
+  Let it join. His words: "automatically finding nearby phones is the best". (Joining still needs this phone's OK.)
+- **B3 + C2, the fleet: every phone as its live picture tile** on the Remote screen.
+- **D1: a camera-icon row under each phone** (the shared camera-icons row).
+- **E3: tick who films.** One record button films on the ticked phones.
+- **F1: each phone keeps its file at full quality and sends it after stop** (Wi-Fi only; kept until this phone has a
+  whole copy).
+- **G4, in Studio (his combined mock-up):** after recording, every angle arrives UNCUT on its own thin track, lined up by
+  sound. The angle tiles play side by side on top; tap one while it plays to cut to it. A "Cut" lane below collects
+  the cuts, with the sound running under it. One undo per cut. The originals are never trimmed: re-cut any time.
+- **The switcher belongs to Studio, not the Remote screen.** It shows whenever the project holds a multi-angle take.

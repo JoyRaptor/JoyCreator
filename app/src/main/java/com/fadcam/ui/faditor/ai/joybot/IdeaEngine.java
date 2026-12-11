@@ -419,6 +419,21 @@ public final class IdeaEngine {
 
     /** The Library: the newest recording this project does not use yet, shown on the Library tab. */
     private static void library(ProjectFacts f, List<Idea> out) {
+        // BOT2-d (12-11): the Library's own buttons (its orb promises "find, tidy and open things here"); each asks for
+        // what list_library / open_library_item really do, so they need a model. Before this, a Library chat with no
+        // project fell through to the lobby's "Start a project" (Note 9 queue joybot-rooms-look-note9).
+        out.add(Idea.of("library_find", Idea.Kind.ASK, "Find something")
+                .say("Help me find something in my Library")
+                .hint("Tell me what it is or roughly what it's called").needsKey().priority(40).build());
+        out.add(Idea.of("library_newest_drawing", Idea.Kind.ASK, "Open my newest drawing")
+                .say("Open my newest drawing")
+                .hint("In JoyBrush, where you left it").needsKey().priority(38).build());
+        out.add(Idea.of("library_newest_sheet", Idea.Kind.ASK, "Open my newest sprite sheet")
+                .say("Open my newest sprite sheet")
+                .hint("In Sprite Lab").needsKey().priority(36).build());
+        out.add(Idea.of("library_what", Idea.Kind.ASK, "What have I made lately?")
+                .say("Tell me what I've made lately, newest first")
+                .hint("Projects, drawings, sprite sheets, recordings and more").needsKey().priority(34).build());
         if (f.newestRecordingNotInProject.isEmpty()) return;
         out.add(Idea.of("newest_recording", Idea.Kind.ROUTE, "Show my newest recording")
                 .flow(ROUTE_LIBRARY).say("Show me my newest recording")

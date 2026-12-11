@@ -90,7 +90,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
     @Nullable private RoomPlace.Plan plan;
     private Insets bars = Insets.NONE;
     /** How much of each side Joybot's chat panel takes. */
-    private int chatLeft, chatRight;
+    private int chatLeft, chatRight, chatBottom;
     @Nullable private ValueAnimator stageMove;
     private boolean paused;
     /** Uptime of the last frame that had sound in it (set on the render thread). */
@@ -432,7 +432,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
     }
 
     private float awayY() {
-        return plan == null || plan.edge != 0 ? 0f : plan.panelHeight;
+        return plan == null || plan.edge != 0 ? 0f : plan.panelHeight + chatBottom;
     }
 
     private void slideAway() {
@@ -446,7 +446,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         if (root == null || root.getWidth() == 0) return;
         RoomPlace.Plan p = RoomPlace.plan(drawerOpen, DrawerPlace.mode(this), DrawerPlace.column(this),
                 DrawerPlace.left(this), root.getWidth(), root.getHeight(), getResources().getDisplayMetrics().density,
-                top.getBottom(), strip.getHeight(), chatLeft, chatRight, bars.left, bars.right);
+                top.getBottom(), strip.getHeight(), chatLeft, chatRight, chatBottom, bars.left, bars.right);
         boolean moved = plan == null || plan.edge != p.edge;
         plan = p;
 
@@ -1026,9 +1026,12 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
                 @Override public boolean makeRoom(@NonNull int[] in) {
                     chatLeft = in[0];
                     chatRight = in[2];
-                    layoutRoom();   // the drawer moves in beside the chat: the second panel (TAB-1 K7)
+                    chatBottom = in[3];
+                    layoutRoom();   // the drawer moves in beside the chat, or stacks above it: the second panel (TAB-1 K7)
                     return true;
                 }
+
+                @Override public boolean stacksAboveBottomChat() { return true; }
             });
 
     @Override

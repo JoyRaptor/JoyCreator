@@ -42,6 +42,7 @@ STUDIO_SUITES="$STUDIO_SUITES avatar-keyslooks" # AVA-j: pose keys on a take and
 STUDIO_SUITES="$STUDIO_SUITES avatar-firstrun" # AVA-i: the first-run door and Joybot's walk-through (FirstRunWalkTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES markdoc" # DOC-1a: Markdown engine parse, layout, scroll (own line)
 STUDIO_SUITES="$STUDIO_SUITES trashstore" # REB-TRASH: the rewritten Trash store against a Trash the old app wrote (own line)
+STUDIO_SUITES="$STUDIO_SUITES capturestatus" # BOT4-a: "is it recording" answered locally, no model (CaptureStatusTest; own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

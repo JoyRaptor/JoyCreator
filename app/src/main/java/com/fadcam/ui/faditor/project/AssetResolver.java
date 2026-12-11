@@ -70,8 +70,10 @@ public final class AssetResolver {
     /** True if the resolved file lives inside projectDir (already consolidated). */
     public static boolean isInsideProject(@NonNull File projectDir, @NonNull Uri uri) {
         if (!"file".equals(uri.getScheme())) return false;
-        String path = uri.getPath();
-        if (path == null) return false;
+        if (uri.getPath() == null) return false;
+        // Both sides as File paths: the same string on a phone; on a desktop JVM (the host tests) a file URI's
+        // "/C:/x" and the folder's "C:\x" only match this way.
+        String path = new File(uri.getPath()).getAbsolutePath();
         String base = projectDir.getAbsolutePath();
         return path.equals(base) || path.startsWith(base + File.separator);
     }
@@ -81,6 +83,7 @@ public final class AssetResolver {
         if (!fileColonPath.startsWith("file:")) return false;
         String path = fileColonPath.substring(5);
         if (path.startsWith("//")) path = path.substring(2);
+        path = new File(path).getAbsolutePath();
         String base = projectDir.getAbsolutePath();
         return path.equals(base) || path.startsWith(base + File.separator);
     }

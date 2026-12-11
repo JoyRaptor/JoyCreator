@@ -832,6 +832,19 @@ public final class JoybotView extends FrameLayout {
     private static final float IDEA_PEAK = 0.55f;
 
     @Nullable private View ideaGlow;
+    private float glowLevel;
+
+    /**
+     * BOT2-e: the glow breathes through its drawing's alpha, not the view's. A view's setAlpha tells accessibility
+     * "content changed" every frame (the Note 9 lobby: 10 such events in 6 s from this view), and the lobby could
+     * never be read; a drawable's alpha is only a redraw.
+     */
+    private void glow(float level) {
+        glowLevel = level;
+        if (ideaGlow == null || ideaGlow.getBackground() == null) return;
+        ideaGlow.getBackground().setAlpha(Math.round(Math.max(0f, Math.min(1f, level)) * 255f));
+        ideaGlow.invalidate();
+    }
     @Nullable private ValueAnimator ideaBreath;
     private boolean hasIdea = false;
 
@@ -851,13 +864,18 @@ public final class JoybotView extends FrameLayout {
                 ideaGlow.setBackground(d);
                 ideaGlow.setLayoutParams(new LayoutParams(
                         LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, Gravity.CENTER));
-                ideaGlow.setAlpha(0f);
+                glow(0f);
                 addView(ideaGlow, 0);    // under both faces and any film
             }
             startIdeaBreath();
         } else {
             stopIdeaBreath();
-            if (ideaGlow != null) ideaGlow.animate().alpha(0f).setDuration(400L).start();
+            if (ideaGlow != null) {
+                ValueAnimator out = ValueAnimator.ofFloat(glowLevel, 0f);
+                out.setDuration(400L);
+                out.addUpdateListener(a -> glow((float) a.getAnimatedValue()));
+                out.start();
+            }
         }
     }
 
@@ -866,7 +884,7 @@ public final class JoybotView extends FrameLayout {
     private void startIdeaBreath() {
         if (!hasIdea || ideaGlow == null || ideaBreath != null) return;
         if (Motion.reduced(getContext())) {
-            ideaGlow.setAlpha(IDEA_PEAK * 0.8f);
+            glow(IDEA_PEAK * 0.8f);
             return;
         }
         ideaBreath = ValueAnimator.ofFloat(0f, (float) (Math.PI * 2));
@@ -877,7 +895,7 @@ public final class JoybotView extends FrameLayout {
             if (ideaGlow == null) return;
             // 0 → peak → 0 on a cosine: it fades in from nothing, so it never "switches on".
             float t = (float) a.getAnimatedValue();
-            ideaGlow.setAlpha(IDEA_PEAK * 0.5f * (1f - (float) Math.cos(t)));
+            glow(IDEA_PEAK * 0.5f * (1f - (float) Math.cos(t)));
         });
         ideaBreath.start();
     }
@@ -1672,6 +1690,11 @@ public final class JoybotView extends FrameLayout {
      * never read a room he is in. Nothing inside him is read aloud (the button's label is on this view itself, which still
      * reports its own changes), so changes from his parts stop here. He keeps animating: only the reports are dropped.
      */
+    @Override
+    public boolean onRequestSendAccessibilityEvent(View child, android.view.accessibility.AccessibilityEvent event) {
+        return false;   // his parts never speak for themselves (see below); his own label is on this view
+    }
+
     @Override
     public void notifySubtreeAccessibilityStateChanged(View child, View source, int changeType) {
         // swallowed on purpose (see above)

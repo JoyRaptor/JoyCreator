@@ -18,7 +18,8 @@ import com.fadcam.ui.faditor.tools.DrawerPlace;
  *   <li><b>Editing desk</b>: the drawer beside, from under the top bar down to the look strip, which stays whole and in
  *       use. <b>Tall column</b>: the drawer the full height; the top bar and the strip stop at its side.</li>
  *   <li>Along the bottom of a wide window it is a centred drawer, not a stretched phone one.</li>
- *   <li>Joybot's chat beside the look is the second panel: the drawer moves in next to it.</li>
+ *   <li>Joybot's chat beside the look is the second panel: the drawer moves in next to it. Along the bottom (an
+ *       upright tablet) the drawer stacks above the chat.</li>
  * </ul>
  *
  * <p>Pure apart from {@link DrawerPlace}'s constants and sum, for the JVM harness
@@ -71,6 +72,19 @@ public final class RoomPlace {
     public static Plan plan(boolean open, @NonNull String mode, boolean column, boolean left, int width, int height,
                             float density, int topBar, int strip, int chatLeft, int chatRight,
                             int barLeft, int barRight) {
+        return plan(open, mode, column, left, width, height, density, topBar, strip, chatLeft, chatRight, 0,
+                barLeft, barRight);
+    }
+
+    /**
+     * As above, with Joybot's chat along the bottom taking {@code chatBottom} px (TAB-a): a drawer along the bottom
+     * stacks above it instead of lying under it (the owner's two-panels rule, TAB-1 K5), shortened if it must be to
+     * stay below the top bar.
+     */
+    @NonNull
+    public static Plan plan(boolean open, @NonNull String mode, boolean column, boolean left, int width, int height,
+                            float density, int topBar, int strip, int chatLeft, int chatRight, int chatBottom,
+                            int barLeft, int barRight) {
         Plan p = new Plan();
         int widthDp = Math.round(width / density), heightDp = Math.round(height / density);
         p.wide = DrawerPlace.switchable(widthDp);
@@ -93,7 +107,9 @@ public final class RoomPlace {
                 p.panelHeight = Math.round(height * (height > width ? 0.55f : 0.62f));
                 p.panelWidth = room;
             }
-            p.panelTop = height - p.panelHeight;
+            int floorAt = height - Math.max(0, chatBottom);
+            if (chatBottom > 0) p.panelHeight = Math.min(p.panelHeight, Math.max(0, floorAt - topBar));
+            p.panelTop = floorAt - p.panelHeight;
             p.panelLeft = chatLeft + (room - p.panelWidth) / 2;
             return p;
         }

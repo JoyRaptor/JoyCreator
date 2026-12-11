@@ -73,8 +73,12 @@ public class LoudnessAnalyzer {
      * @param inputFile audio/video file to measure
      * @return result or null on failure (logs contain tail)
      */
+    /** Set by an emulator test only: no loudness measuring (the x86 emulator's ARM translation dies on ffmpeg's ebur128 code, AVA-y). */
+    public static volatile boolean disabledForTests;
+
     @Nullable
     public static Result measure(@NonNull File inputFile) {
+        if (disabledForTests) return null;
         if (!inputFile.canRead()) {
             FLog.w(TAG, "measure: unreadable " + inputFile);
             return null;
@@ -157,6 +161,9 @@ public class LoudnessAnalyzer {
         } catch (NumberFormatException e) {
             return null;
         }
+        // ebur128's absolute gate: a mix with nothing above -70 LUFS is reported AS -70, i.e. silence
+        // (LoudnessRealFfmpegTest, 12-11). Callers treat null as "silence/unreadable" and skip the pass.
+        if (integrated <= -70.0) return null;
         double lra = Double.NaN;
         double thresh = Double.NaN;
         Matcher mLra = P_LRA.matcher(logs);
@@ -214,10 +221,12 @@ public class LoudnessAnalyzer {
             return false;
         }
         String in = inFile.getAbsolutePath();
-        // Pass 1 — measure. -vn so a video track costs nothing; audio stream 0 only.
+        // Pass 1 — measure. -vn so a video track costs nothing; audio stream 0 only. The Clean chain is measured
+        // too: pass 2 applies the gain AFTER it, so measuring the raw sound left Clean exports several LU off the
+        // target (-25.9 for a -14 target in LoudnessRealFfmpegTest, 12-11).
         String measureCmd = String.format(Locale.US,
-                "-y -i \"%s\" -vn -af loudnorm=I=%.1f:TP=%.1f:LRA=%.1f:print_format=json -f null -",
-                in, targetLUFS, TARGET_TP, TARGET_LRA);
+                "-y -i \"%s\" -vn -af \"%sloudnorm=I=%.1f:TP=%.1f:LRA=%.1f:print_format=json\" -f null -",
+                in, cleanChain ? CLEAN_CHAIN_PREFIX : "", targetLUFS, TARGET_TP, TARGET_LRA);
         FLog.d(TAG, "loudnorm pass1: ffmpeg " + measureCmd);
         FFmpegSession s1 = FFmpegKit.execute(measureCmd);
         String logs1 = s1.getAllLogsAsString();

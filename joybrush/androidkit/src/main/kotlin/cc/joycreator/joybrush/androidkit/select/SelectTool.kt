@@ -849,6 +849,22 @@ class SelectTool(
         return true
     }
 
+    /**
+     * SEL-c: a brush stroke ended while a paint selection is on the canvas. The lift read the paint before the stroke, so
+     * it is let go and the paint under the selection is picked up again as it is now: the box still moves it, and the next
+     * stroke landing inside is still kept inside. No undo step (selecting is not one, D20).
+     */
+    fun reliftPaint() {
+        val s = state.current as? SelectionState.Pixels ?: return
+        if (refusePixelMask(s.loop)) return
+        liftedPixels?.release(); liftedPixels = null
+        val m = mask ?: SelectionMask.polygon(s.loop)
+        mask = m
+        liftedPixels = host.liftPixels(m, keepSource = false)
+        host.paintClip = m
+        listener?.selectionChanged()
+    }
+
     private fun releaseLift() {
         liftedLines?.release(); liftedLines = null
         liftedPixels?.release(); liftedPixels = null

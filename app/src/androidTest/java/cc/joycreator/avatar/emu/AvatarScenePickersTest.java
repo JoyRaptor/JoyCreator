@@ -49,6 +49,7 @@ public class AvatarScenePickersTest {
             if (chair == null) Emu.sleep(1000);
         }
         assertNotNull("the director's chair button", chair);
+        Emu.closeFirstRunDoor(a);                          // (a cleared app opens with it over the panel)
         Emu.sleep(2000);
         final Object ui = field(a, "sceneUi");
         Emu.ins().runOnMainSync(() -> {
@@ -126,8 +127,18 @@ public class AvatarScenePickersTest {
         if (!wasOpen) Emu.tap(chair);
         Emu.sleep(800);
         // 39: Set up of the scene
+        // AVA-e path tabs: a character in hand puts its tab after the scene's, whose tab then puts it down; the scene's own panel
+        // (Set up with Leave, the scene's head) is back after that tap, as a finger does it
+        // (Perform has no path row: Set up first, then the scene's tab puts Topps down)
         Emu.tap(mustText(root, "Set up"));
         Emu.sleep(2500);
+        Emu.closeFirstRunDoor(a);                                // (a fresh Topps's Set up opens the first-run door over the panel)
+        View putDown = byDesc(root, "Put down ");
+        Log.i(Emu.TAG, "SCENEPICKERS the scene's tab " + (putDown != null ? "puts Topps down" : "is not there (nothing in hand)"));
+        if (putDown != null) {
+            Emu.tap(putDown);
+            Emu.sleep(1500);
+        }
         shot(out, "3-scene-set-up");
         // 39 header (lane I, PILOT_14): the panel head is the scene's own tab (its name with the director's chair), not the character's
         String sceneNow = sceneName(a);

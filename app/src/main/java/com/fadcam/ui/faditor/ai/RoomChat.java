@@ -48,6 +48,12 @@ public final class RoomChat {
          */
         default boolean makeRoom(@NonNull int[] insets) { return false; }
 
+        /**
+         * The room stacks its own bottom panel above a chat panel along the bottom (TAB-a): {@link #makeRoom} then
+         * gets the chat's height as the bottom inset. False (the default): a panel below overlaps, as before.
+         */
+        default boolean stacksAboveBottomChat() { return false; }
+
         /** Joybot finished a step: pick up what he changed or left for the room, now (the room never paused). */
         default void afterStep() { }
 
@@ -240,6 +246,9 @@ public final class RoomChat {
         work.getLocationInWindow(at);
         int[] inRoom = r == null ? null : new int[]{r[0] - at[0], r[1] - at[1], r[2] - at[0], r[3] - at[1]};
         int[] in = ChatPlace.roomInsets(kind, inRoom, work.getWidth(), work.getHeight(), Math.round(MIN_WORK_DP * d));
+        if (kind == ChatPlace.Kind.BOTTOM && inRoom != null && room.stacksAboveBottomChat()) {
+            in = new int[]{0, 0, 0, Math.max(0, work.getHeight() - inRoom[1])};
+        }
         if (room.makeRoom(in)) {
             roomMoved = true;
             return;

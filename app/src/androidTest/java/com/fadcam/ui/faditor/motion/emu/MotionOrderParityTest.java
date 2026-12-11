@@ -881,9 +881,11 @@ public final class MotionOrderParityTest {
                 + "% (fault " + MotionEmu.fault() + ")";
         MotionEmu.log(line);
         // Tighter than the order cases: the stale loading bars were faint, 1.2% of the frame
-        // (run 48665710441); the fixed build draws the same nothing on both sides (0.0%).
+        // (run 48665710441); the fixed build draws the same nothing on both sides (0.0% on the
+        // emulator, 0.53% on the Note 9 12-11, its decoder's floor: every plain order case there
+        // reads 0.53%, and the two pictures show the same nothing).
         assertTrue("a classic visualizer on a silent clip: preview and export draw the same: " + line,
-                off < 0.005);
+                off < 0.01);
     }
 
     private static FaditorProject visualizerProject(File film, File green, File magenta, boolean trueOrder) {

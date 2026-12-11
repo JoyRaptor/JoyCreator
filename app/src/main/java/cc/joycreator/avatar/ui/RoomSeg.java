@@ -80,7 +80,7 @@ final class RoomSeg {
                 if (!on) set.accept(o.value);                                     // (choosing the chosen one is no step)
             });
             SheetKit.press(t);
-            track.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(30 * dp)));
+            track.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(RoomLook.CHIP_H_DP * dp)));   // Studio's chip height, 32 (look ruling 12-11: was 30)
         }
         box.addView(track, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         box.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));

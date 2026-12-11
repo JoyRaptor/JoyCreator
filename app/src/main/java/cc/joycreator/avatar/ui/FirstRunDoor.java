@@ -199,7 +199,7 @@ public final class FirstRunDoor {
         int alpha = Math.max(user, Math.round(RoomLook.SHEET_ALPHA * 255));
         GradientDrawable g = new GradientDrawable();
         g.setColor((alpha << 24) | (Studio.PANEL & 0xFFFFFF));
-        g.setCornerRadius(18 * dp);
+        g.setCornerRadius(com.fadcam.ui.faditor.SheetKit.SHEET_RADIUS_DP * dp);                  // Studio's sheet corner (look ruling 12-11: was a hand-set 18)
         g.setStroke(Math.max(1, px(dp, 1)), 0xFF3A3A46);
         return g;
     }

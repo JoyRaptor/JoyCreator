@@ -103,6 +103,8 @@ function Test-Forbidden([string]$serial) {
 # Never "the first device": with both phones on USB the first one may be the Note 20.
 function Get-Serial {
     if ($env:PHONE) { if (Test-Forbidden $env:PHONE) { return $null }; return $env:PHONE }
+    # The slot's device found by model THIS run (never cached in the environment, see below).
+    if ($script:SlotPin) { return $script:SlotPin }
     # @(...) at every call: PowerShell hands back ONE match as a bare string, and [0] of a string
     # is its first character, not the serial.
     $n9 = @(Find-ByModel $modelNote9)
@@ -206,13 +208,16 @@ if ($false -and $env:PHONE_SLOT -eq "note20") {
         # 11-13, grabs every USB device and hides the Note 9 and the tablet from everyone.
         $n20 = @(Find-ByModel $modelNote20)
         # Not attached: pin a name adb cannot find, so nothing falls through to the Note 9.
-        $env:PHONE = if ($n20.Count -ge 1) { $n20[0] } else { "note20-not-attached" }
+        $script:SlotPin = if ($n20.Count -ge 1) { $n20[0] } else { "note20-not-attached" }
     }
 }
+# NOTE (12-11): the slot's serial goes in $script:SlotPin, NOT in $env:PHONE. `& phone.ps1` runs in the caller's process, so an $env:PHONE set here
+# outlived the call: the queue runner (one long process) wrote "tablet-not-attached" while the tablet was off adb and then kept that name
+# for ever, never seeing the device come back ("not on adb" every 2 min for 25 min, 11:41-12:06). Each call now looks the device up again.
 if ($env:PHONE_SLOT -eq "tablet") {
     if (-not $env:PHONE) {
         $tab = @(Find-ByModel $modelTablet)           # USB or Wi-Fi, same adb server as the Note 9
-        $env:PHONE = if ($tab.Count -ge 1) { $tab[0] } else { "tablet-not-attached" }
+        $script:SlotPin = if ($tab.Count -ge 1) { $tab[0] } else { "tablet-not-attached" }
     }
 }
 # The Note 20 and the tablet each use their own lock, however they were reached.
@@ -225,7 +230,7 @@ if ($env:PHONE_SLOT -eq "tablet" -or (@(Find-ByModel $modelTablet) -contains (Ge
 if ($env:PHONE_SLOT -eq "fold") {
     if (-not $env:PHONE) {
         $fold = @(Find-ByModel $modelFold)            # Wi-Fi, same adb server as the Note 9
-        $env:PHONE = if ($fold.Count -ge 1) { $fold[0] } else { "fold-not-attached" }
+        $script:SlotPin = if ($fold.Count -ge 1) { $fold[0] } else { "fold-not-attached" }
     }
 }
 if ($env:PHONE_SLOT -eq "fold" -or (@(Find-ByModel $modelFold) -contains (Get-Serial))) {
@@ -255,7 +260,7 @@ $deviceName = switch -Wildcard (Split-Path $phoneLock -Leaf) {
 function Test-ReadOnly([string[]]$a) {
     $all = " " + ($a -join " ") + " "
     switch ($a[0]) {
-        "exec-out" { return ($a.Count -ge 2 -and $a[1] -eq "screencap") }
+        "exec-out" { return ($a.Count -ge 2 -and ($a[1] -eq "screencap" -or ($a.Count -eq 4 -and $a[1] -eq "uiautomator" -and $a[2] -eq "dump" -and $a[3] -eq "/dev/tty"))) }   # a UI dump straight to the PC (no device file) only looks
         "logcat" { return ($all -notmatch ' -c ' -and $all -notmatch ' --clear ') }
         "pull" { return $true }
         "shell" {
@@ -365,7 +370,32 @@ switch ($Cmd) {
         # Optional path: a cloud build fetched by tools\cloud-build.ps1 lands under build\cloud\<sha>\.
         if ($Rest.Count -ge 1) { $apk = $Rest[0] }
         if (-not (Test-Path $apk)) { Write-Output "no APK at $apk - has the watcher built yet?"; exit 1 }
-        Adb install -r $apk
+        # SKIP THE INSTALL WHEN THE SAME BUILD IS ALREADY THERE (12-11): an install takes 60-100 s of a device's day and entries often
+        # reuse one build back to back. The installed base.apk is byte-identical to the APK that was installed, so equal sha256 = same
+        # build. Single-APK packages only (a split install is never skipped). The app is force-stopped, as an install would have
+        # done. JC_FORCE_INSTALL=1 turns this off. Every call is logged to install-stats.txt (queue folder) to measure the saving.
+        $swInstall = [Diagnostics.Stopwatch]::StartNew()
+        $skipped = $false
+        if (-not $env:JC_FORCE_INSTALL) {
+            try {
+                $paths = @(Adb shell pm path --user 0 $pkg 2>$null | Where-Object { "$_" -like 'package:*' })
+                if ($paths.Count -eq 1) {
+                    $devSha = ((Adb shell sha256sum ("$($paths[0])" -replace '^package:', '').Trim() 2>$null | Select-Object -First 1) -split '\s+')[0]
+                    $localSha = (Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLower()
+                    if ($devSha -and $devSha.ToLower() -eq $localSha) { $skipped = $true }
+                }
+            } catch { $skipped = $false }
+        }
+        if ($skipped) {
+            Write-Output "install skipped (same build): the installed base.apk already matches $apk"
+            Adb shell am force-stop $pkg | Out-Null
+        } else {
+            Adb install -r $apk
+        }
+        try {
+            $slotName = if ($env:PHONE_SLOT) { $env:PHONE_SLOT } else { "note9" }
+            "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $slotName $(if ($skipped) { 'skipped' } else { 'installed' }) $([math]::Round($swInstall.Elapsed.TotalSeconds, 1))" | Add-Content -LiteralPath "C:\Temp\phone-queue\install-stats.txt" -ErrorAction SilentlyContinue
+        } catch {}
         Adb shell dumpsys package $pkg | Select-String "lastUpdateTime" | Select-Object -First 1
     }
 

@@ -19,11 +19,50 @@ $phone   = 'C:\+Projects\JoyCreator\tools\phone.ps1'
 $adb     = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
 $name    = "phone-queue-$Slot"
 $timeoutMin = 30
+$stallDefaultMin = 8   # STALL RULE (owner chain 12-11): cut an entry whose output has not changed for this long; `# STALL-MIN: N` in its first 15 lines overrides
 $idleLimitHours = 30
 foreach ($d in $pending, $done, $failed, $results) { New-Item -ItemType Directory -Force $d | Out-Null }
-if (-not (Test-Path $summary)) { "# Phone queue results`n`n| When | Entry | Result | Temp C | Notes |`n|---|---|---|---|---|" | Out-File $summary -Encoding utf8 }
+if (-not (Test-Path $summary)) { "# Phone queue results`n`n| When | Entry | Result | Temp C | Notes | Took (min) |`n|---|---|---|---|---|---|" | Out-File $summary -Encoding utf8 }
+# Older summaries have five columns: add the sixth to the header once (old rows stay as they are; markdown shows them with an empty Took).
+elseif ((Get-Content $summary -TotalCount 3) -notmatch 'Took') { (Get-Content $summary -Raw) -replace '\| Notes \|\r?\n\|---\|---\|---\|---\|---\|', ('| Notes | Took (min) |' + [Environment]::NewLine + '|---|---|---|---|---|---|') | Out-File $summary -Encoding utf8 -NoNewline }
 $env:JB_PHONE_HOLDER = $name
 
+# SUPERSEDED (12-11): an entry is old news when the same lane has queued a newer revision of it. "NN-lane-what" and
+# "NN-lane-what-r3" are one family (number prefix and -rN suffix stripped); in one folder the highest -rN wins and the older
+# ones move to superseded\ (kept, never deleted) with a SUMMARY line. The Note 9 queue is the bottleneck, so a re-run that has
+# already been replaced by its fix must not burn a 30 minute slot. Only exact family matches count; "-FAULT" or differently
+# named proofs are different entries.
+# WHERE AN ENTRY MAY RUN (owner rule 12-11: all three devices work round the clock, no backlog). Read from its first 15 lines:
+#   "# DEVICE: note9|fold|tablet"  only that device takes it (performance floor, S Pen, thermal, hinge).
+#   "# PORTABLE"                   label-driven taps, sha256 install guard, no fixed coordinates: any free device may take it.
+#   neither                        legacy entry: only the device whose folder it is in (a Note 9 script run elsewhere would run hollow).
+function Get-EntryTags([string]$file) {
+    $head = @(Get-Content -LiteralPath $file -TotalCount 15 -ErrorAction SilentlyContinue)
+    $dev = $null; $port = $false
+    foreach ($l in $head) {
+        if ($l -match '^\s*#\s*DEVICE:\s*(note9|fold|tablet)\b') { $dev = $Matches[1] }
+        if ($l -match '^\s*#\s*PORTABLE\b') { $port = $true }
+    }
+    [pscustomobject]@{ Device = $dev; Portable = $port }
+}
+function Move-Superseded([string]$dir) {
+  $files = @(Get-ChildItem $dir -Filter *.ps1 -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '999-filler-*' })
+  if ($files.Count -lt 2) { return }
+  $info = foreach ($f in $files) {
+    $b = [IO.Path]::GetFileNameWithoutExtension($f.Name); $rev = 0
+    if ($b -match '-r(\d+)$') { $rev = [int]$Matches[1]; $b = $b -replace '-r\d+$', '' }
+    [pscustomobject]@{ File = $f; Key = ($b -replace '^\d+[a-z]?-', ''); Rev = $rev }
+  }
+  foreach ($g in ($info | Group-Object Key | Where-Object { $_.Count -gt 1 })) {
+    $top = ($g.Group | Measure-Object Rev -Maximum).Maximum
+    foreach ($o in ($g.Group | Where-Object { $_.Rev -lt $top })) {
+      $dest = Join-Path $root 'superseded'; New-Item -ItemType Directory -Force $dest | Out-Null
+      Move-Item -LiteralPath $o.File.FullName -Destination (Join-Path $dest $o.File.Name) -Force
+      "| $(Get-Date -Format 'MM-dd HH:mm') | $Slot $($o.File.BaseName) | SUPERSEDED by a newer -r$top of the same check; moved to superseded\ unrun |  |  |  |" | Out-File $summary -Append -Encoding utf8
+      Log "superseded $($o.File.Name): a newer -r$top is queued"
+    }
+  }
+}
 function Log($m) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $m" | Tee-Object -FilePath (Join-Path $root "runner-$Slot.log") -Append }
 function Serial { (& $phone serial 2>$null | Select-Object -Last 1).Trim() }
 function DeviceUp { $s = Serial; if (-not $s) { return $false }; (& $adb -s $s get-state 2>$null) -eq 'device' }
@@ -167,9 +206,10 @@ function Update-Idle {
 }
 $retryDir = Join-Path $root 'retry'
 New-Item -ItemType Directory -Force $retryDir | Out-Null
-while (-not (Test-Path (Join-Path $root 'STOP'))) {
+while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path $root "STOP-$Slot"))) {   # STOP = every runner, STOP-<slot> = this one (restart-runners.ps1)
   Update-Idle
   $fromAny = $false
+  Move-Superseded $pending; Move-Superseded $pendingAny
   $next = Get-ChildItem $pending -Filter *.ps1 | Sort-Object Name | Select-Object -First 1
   if (-not $next -and (DeviceUp)) {
     # Shared bucket: any free device takes the oldest entry. The move is the claim;
@@ -178,7 +218,22 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
     $any = Get-ChildItem $pendingAny -Filter *.ps1 -ErrorAction SilentlyContinue | Where-Object {
       $mk = Join-Path $retryDir ($_.BaseName + '.txt')
       -not ((Test-Path $mk) -and ((Get-Content $mk -Raw) -match "slot=$Slot\b") -and ((Get-Item $mk).LastWriteTime -gt (Get-Date).AddMinutes(-60)))
-    } | Sort-Object LastWriteTime | Select-Object -First 1
+    } | Where-Object { $t = Get-EntryTags $_.FullName; (-not $t.Device) -or ($t.Device -eq $Slot) } | Sort-Object LastWriteTime | Select-Object -First 1
+    if (-not $any) {
+      # Then the OTHER devices' own folders: only entries marked PORTABLE (or tagged for this device), only ones that have waited
+      # 2+ minutes (their own runner gets first go), never one tagged for another device.
+      $dirs = @{ note9 = 'pending'; tablet = 'pending-tablet'; fold = 'pending-fold' }
+      $any = foreach ($k in $dirs.Keys) {
+        if ($k -eq $Slot) { continue }
+        Get-ChildItem (Join-Path $root $dirs[$k]) -Filter *.ps1 -ErrorAction SilentlyContinue | Where-Object {
+          $_.Name -notlike '999-filler-*' -and $_.LastWriteTime -lt (Get-Date).AddMinutes(-2) -and
+          $(Test-Path ($mk = Join-Path $retryDir ($_.BaseName + '.txt'))) -eq $false -and
+          $(($t = Get-EntryTags $_.FullName).Portable -and ((-not $t.Device) -or $t.Device -eq $Slot))
+        }
+      }
+      $any = @($any) | Where-Object { $_ } | Sort-Object LastWriteTime | Select-Object -First 1
+      if ($any) { Log "taking $($any.Name) from another device's queue ($(Split-Path $any.DirectoryName -Leaf)): marked PORTABLE" }
+    }
     if ($any) {
       try {
         Move-Item -LiteralPath $any.FullName -Destination (Join-Path $pending $any.Name) -ErrorAction Stop
@@ -232,6 +287,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   }
   # wake the screen: devices doze while the queue is empty
   $s = Serial; if ($s) { & $adb -s $s shell input keyevent KEYCODE_WAKEUP 2>$null | Out-Null; & $adb -s $s shell wm dismiss-keyguard 2>$null | Out-Null; Start-Sleep -Seconds 2 }
+  $entryStart = Get-Date
   Log "running $($next.Name) (phone $temp C)"
   $pinned = Get-PinnedPkg; if ($pinned -and $pinned -ne 'com.fadcam.beta') { Log "$base WARN stray pinned window: $pinned" } else { $pinned = $null }
   $s0 = Serial; $bootBefore = if ($s0) { ((& $adb -s $s0 shell cat /proc/sys/kernel/random/boot_id 2>$null) -join '').Trim() } else { '' }
@@ -251,9 +307,22 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   # dialogs, the share sheet, the installer and system UI count as the app's own.
   $watchOk = @('com.fadcam.beta','com.android.documentsui','com.google.android.documentsui','com.google.android.permissioncontroller','com.android.permissioncontroller','com.android.systemui','com.android.intentresolver','com.google.android.packageinstaller','com.android.packageinstaller','android','none')
   $t0 = Get-Date; $armed = $false; $miss = 0; $focusLost = $null; $finished = $false; $noted = $false
+  # Stall watch: "output" = the entry's stdout/stderr logs plus everything in its results folder (sizes and write times).
+  # No change for $stallMin minutes = the entry is silent (hung, waiting on a screen that never comes): cut it as "stalled".
+  $stallMin = $stallDefaultMin
+  $hdr = Select-String -Path $next.FullName -Pattern '^\s*#\s*STALL-MIN:\s*(\d+)' -List -ErrorAction SilentlyContinue | Where-Object { $_.LineNumber -le 15 } | Select-Object -First 1
+  if ($hdr) { $stallMin = [int]$hdr.Matches[0].Groups[1].Value }
+  $stalled = $false; $lastSig = ''; $lastChange = Get-Date; $tick = 0; $devLost = $false; $downChecks = 0; $notFront = $null
   while ($true) {
     if ($proc.WaitForExit(1500)) { $finished = $true; break }
     if (((Get-Date) - $t0).TotalMinutes -ge $timeoutMin) { break }
+    if ((++$tick % 10) -eq 0) {   # about every 15 s
+      # Device drop (12-11: the Fold fell off wireless adb and a 30 min entry ran blind). Two checks in a row = gone: cut it now.
+      if (DeviceUp) { $downChecks = 0 } else { $downChecks++; if ($downChecks -ge 2) { $devLost = $true; break } }
+      $sig = (@(Get-ChildItem $out -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }) -join ';')
+      if ($sig -ne $lastSig) { $lastSig = $sig; $lastChange = Get-Date }
+      elseif (((Get-Date) - $lastChange).TotalMinutes -ge $stallMin) { $stalled = $true; break }
+    }
     $pkg = Get-FocusPkg
     if ($pkg -eq 'com.fadcam.beta') { $armed = $true; $miss = 0 }
     elseif ($watchOk -contains $pkg) { $miss = 0 }
@@ -262,17 +331,56 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
       if ($miss -ge 4) {
         # The adb shim and phone.ps1 now refuse every tap while another app is in front, so the watchdog only NOTES this
         # (12-10: it failed 115-jbengine-connect after all its checks passed, because the entry went Home to finish).
+        # 12-11: the first minutes of an entry are its APK install (60-100 s on the Note 9), with the launcher in front, so 4 misses
+        # alone prove nothing (97 false "noted" lines). The app NEVER having been in front for 5 minutes does: that entry is hollow,
+        # so it ends now as "FAIL not in front" (and an entry from the shared bucket gets one retry on another device).
+        if (-not $armed -and ((Get-Date) - $t0).TotalMinutes -ge 5) { $notFront = $pkg; break }
         if (-not $noted) { $noted = $true; Log "$base : $pkg in front for ${miss} checks (noted; taps are refused by the shim, entry keeps running)" }
       }
     }
   }
-  if ($focusLost) { $code = 'focus-lost' }
+  if ($notFront) {
+    try { & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null } catch { try { $proc.Kill() } catch {} }
+    $s3 = Serial; try { & $phone shot (Join-Path $out 'not-in-front.png') 2>&1 | Out-Null } catch {}
+    "FAIL not in front: $notFront was on screen for 5 min and the app never came up, so the entry was ended instead of running blind (not an app result; check the launch step or an app crash at launch)." | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
+    Log "$base FAIL not in front ($notFront, app never up in 5 min)"
+    $code = 'not-in-front'
+  }
+  elseif ($devLost) {
+    try { & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null } catch { try { $proc.Kill() } catch {} }
+    "FAIL device lost: $Slot dropped off adb while this entry ran (cut after $([math]::Round(((Get-Date) - $entryStart).TotalMinutes, 1)) min); nothing it did after that counts. This is not an app result." | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
+    Log "$base FAIL device lost (off adb mid-entry)"
+    $code = 'device-lost'
+  }
+  elseif ($stalled) {
+    # Evidence first (the phone is still showing what the entry was stuck on), then kill the entry's whole process tree.
+    $s2 = Serial
+    try { & $phone shot (Join-Path $out 'stall-last-screen.png') 2>&1 | Out-Null } catch {}
+    if ($s2) { try { (& $adb -s $s2 logcat -d -t 300 2>&1) | Out-File (Join-Path $out 'stall-logcat-tail.txt') -Encoding utf8 } catch {} }
+    try { & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null } catch { try { $proc.Kill() } catch {} }
+    "FAIL stalled (no output $stallMin min): the entry wrote nothing for $stallMin min and was cut; see stall-last-screen.png and stall-logcat-tail.txt. This is a hang, not a test result." | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
+    Log "$base FAIL stalled (no output $stallMin min)"
+    $code = 'stalled'
+  }
+  elseif ($focusLost) { $code = 'focus-lost' }
   elseif (-not $finished) { try { $proc.Kill() } catch {}; $code = 'timeout' } else { $code = $proc.ExitCode }
-  if (-not $focusLost -and (Test-Path $focusLog)) { $focusLost = ((Get-Content $focusLog | Select-Object -First 1) -replace '^FAIL focus lost:\s*', ''); $code = 'focus-lost' }   # phone.ps1's guard refused a tap
+  if (-not $focusLost -and -not $stalled -and (Test-Path $focusLog)) { $focusLost = ((Get-Content $focusLog | Select-Object -First 1) -replace '^FAIL focus lost:\s*', ''); $code = 'focus-lost' }   # phone.ps1's guard refused a tap
   if ($focusLost) {
     "FAIL focus lost: $focusLost (the app was not in front; nothing more was pressed)" | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
     Log "$base FAIL focus lost: $focusLost"
     "FOCUS LOST ($focusLost) on $Slot while $base ran at $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')." | Out-File (Join-Path $root "FOCUS-LOST-$Slot.txt") -Append -Encoding utf8
+  }
+  if ($code -eq 'device-lost') {
+    # Requeue ONCE: the entry stays in its folder (the loop reconnects the device first); the void result is kept as result-lost-1.txt.
+    $lostMk = Join-Path $retryDir ($base + '.lost1')
+    if (-not (Test-Path $lostMk)) {
+      "slot=$Slot`nwhen=$(Get-Date -Format s)" | Out-File $lostMk -Encoding utf8
+      if (Test-Path (Join-Path $out 'result.txt')) { Move-Item (Join-Path $out 'result.txt') (Join-Path $out 'result-lost-1.txt') -Force }
+      "| $(Get-Date -Format 'MM-dd HH:mm') | $Slot $base | DEVICE LOST mid-entry (off adb); result void, entry requeued once |  | results\$base | $([math]::Round(((Get-Date) - $entryStart).TotalMinutes, 1)) |" | Out-File $summary -Append -Encoding utf8
+      Log "$base requeued once after the device dropped off adb"
+      $lastWork = Get-Date; $idleSince = $null; Start-Sleep -Seconds 20
+      continue
+    }
   }
   $s = Serial; if ($s) { & $adb -s $s shell input keyevent KEYCODE_HOME 2>$null | Out-Null }
   $res = if (Test-Path (Join-Path $out 'result.txt')) { ((Get-Content (Join-Path $out 'result.txt')) -join '; ') } else { 'no result.txt' }
@@ -308,7 +416,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   }
   if (-not $ok -and (Test-Path $marker) -and ((Get-Content $marker -Raw) -notmatch "slot=$Slot\b")) { $res = "$res (also failed on the first device: see retry\$base.txt)" }
   Move-Item $next.FullName (Join-Path ($(if ($ok) { $done } else { $failed })) $next.Name) -Force
-  "| $(Get-Date -Format 'MM-dd HH:mm') | $Slot $base | $(if ($ok) {'ran'} else {"FAILED ($code)"}): $res | $(TempC) | results\$base |" | Out-File $summary -Append -Encoding utf8
+  "| $(Get-Date -Format 'MM-dd HH:mm') | $Slot $base | $(if ($ok) {'ran'} else {"FAILED ($code)"}): $res | $(TempC) | results\$base | $([math]::Round(((Get-Date) - $entryStart).TotalMinutes, 1)) |" | Out-File $summary -Append -Encoding utf8
   Log "finished $base exit=$code"
   $lastWork = Get-Date
   $idleSince = $null; Remove-Item $idleFile -Force -ErrorAction SilentlyContinue

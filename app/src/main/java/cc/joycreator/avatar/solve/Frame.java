@@ -5,7 +5,6 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,6 +18,7 @@ final class Frame {
     private static final double DEG = Math.PI / 180;
 
     private final CharacterSolver sv;
+    private final Scratch sx;
     private final CharIndex ix;
     private final CharacterSolver.State st;
     private final Signals S;
@@ -26,13 +26,12 @@ final class Frame {
     private final JSONObject set;
     private final boolean live, moving;
     private final double dt;
-    private final SolveOut out = new SolveOut();
-    private final List<Late> late = new ArrayList<>();
-    private final Map<String, List<Item>> masks = new HashMap<>();
-    private final Map<String, double[]> wm = new HashMap<>();
-    private final Map<String, Item.Z> ZF = new HashMap<>();
-    private final IdentityHashMap<JSONObject, Item.Z> zRec = new IdentityHashMap<>();
-    private final List<Object[]> PZ = new ArrayList<>();          // [stance JSON, Double weight]
+    private final SolveOut out;
+    /** the frame's own lists and lookups (Scratch's, emptied for each frame): riders waiting, worldOf's matrices, "over" orders */
+    private final List<Object> late;
+    private final Scratch.FrameMap<double[]> wm;
+    private final Scratch.FrameMap<Item.Z> ZF;
+    private final List<Object[]> PZ;                                // [stance JSON, Double weight]
     private final Signals[] SM;
     private double sqz = 1, fy = 1, axis, windIn;
     private boolean flipped;
@@ -56,13 +55,15 @@ final class Frame {
         Post post, post2;                                   // (post2: the face mask, FACE-2, bent last of all)
         JSONObject restLimb, dirKid;
 
-        Ctx copy() {
-            Ctx k = new Ctx();
-            k.M = M; k.P = P; k.rootIn = rootIn; k.rel = rel; k.P0 = P0; k.reach = reach; k.a = a; k.foot = foot; k.mir = mir; k.ghost = ghost;
-            k.nc = nc; k.picked = picked; k.late = late; k.lift = lift; k.back = back; k.clip = clip; k.tag = tag; k.vs = vs; k.wrap = wrap;
-            k.under = under; k.limbSet = limbSet; k.handKey = handKey; k.warp = warp; k.warps = warps; k.ball = ball; k.phase = phase; k.zo = zo;
-            k.post = post; k.post2 = post2; k.restLimb = restLimb; k.dirKid = dirKid;
-            return k;
+        /** A context as new: what a pooled one is reset to (AVA-z: contexts come from {@link Scratch#ctx}, one frame's worth reused). */
+        static final Ctx BLANK = new Ctx();
+
+        /** Every field from {@code o} (the pilot's {@code Object.assign({}, c)}). */
+        void set(Ctx o) {
+            M = o.M; P = o.P; rootIn = o.rootIn; rel = o.rel; P0 = o.P0; reach = o.reach; a = o.a; foot = o.foot; mir = o.mir; ghost = o.ghost;
+            nc = o.nc; picked = o.picked; late = o.late; lift = o.lift; back = o.back; clip = o.clip; tag = o.tag; vs = o.vs; wrap = o.wrap;
+            under = o.under; limbSet = o.limbSet; handKey = o.handKey; warp = o.warp; warps = o.warps; ball = o.ball; phase = o.phase; zo = o.zo;
+            post = o.post; post2 = o.post2; restLimb = o.restLimb; dirKid = o.dirKid;
         }
     }
 
@@ -70,6 +71,8 @@ final class Frame {
     static final class Wp {
         List<double[]> P, Q;
         double[] K, par;
+        /** a pooled warp's pin strengths, kept for the next frame (K points here when pinTargets made it) */
+        double[] kbuf;
         boolean flp, moved;
     }
 
@@ -79,6 +82,10 @@ final class Frame {
 
     Frame(CharacterSolver sv, Signals S, CharacterSolver.Opt opt) {
         this.sv = sv;
+        this.sx = sv.scratch;
+        sx.frameStart();
+        this.out = new SolveOut(sx.lastItems);
+        this.late = sx.late; this.wm = sx.wm; this.ZF = sx.zf; this.PZ = sx.pz;
         this.ix = sv.ix;
         this.st = sv.st;
         this.S = S;
@@ -88,11 +95,14 @@ final class Frame {
         this.live = opt.live;
         this.dt = Limbs.clamp(opt.dt > 0 ? opt.dt : 1 / 60.0, 0.001, 1 / 20.0);
         this.moving = live || opt.tween;
-        this.SM = new Signals[] {S, S.mirrored()};
+        this.SM = new Signals[] {S, null};                 // (the mirrored copy made when first wanted: most frames never read it)
         this.mswap = MaskBend.swapsNow(MaskBend.headSet(sv.ch.optJSONObject("root")), S);   // FACE-2: the parts your poses swap now
     }
 
     private final Map<String, String> mswap;
+
+    /** The identity, shared: worldOf only ever multiplies by it (no matrix here is written once made). */
+    private static final double[] ID = Mat.id();
 
     private static double clamp(double v, double a, double b) { return Limbs.clamp(v, a, b); }
 
@@ -164,10 +174,10 @@ final class Frame {
         double rs = S.rootScale != 0 ? S.rootScale : 1;
         JSONObject walkSet = J.o(set, "walk");
         double gy = walkSet != null && J.t(walkSet, "groundY") ? walkSet.optDouble("groundY") : sv.h;
-        double[] TS = Mat.trs(S.rootX, S.rootY, 0, rs, rs, axis, gy), rootM = Mat.mul(TS, Mat.trs(0, 0, 0, fx, fy, axis, gy));
-        out.rootM = rootM;
+        double[] TS = Mat.trs(sx.rootTS, S.rootX, S.rootY, 0, rs, rs, axis, gy), rootM = Mat.mul(TS, Mat.trs(sx.rootFlip, 0, 0, 0, fx, fy, axis, gy));
+        out.rootM = rootM;                                   // (rootM is handed out, new; TS and invRoot are this frame's scratch)
         flipped = out.flipped = st.flip > 0.5;
-        invRoot = Mat.mul(TS, Mat.inv(rootM));
+        invRoot = Mat.mul(sx.invRoot, TS, Mat.inv(sx.rootInv, rootM));
         frame = st.frame = st.frame + 1;
         windIn = S.wind * (flipped ? -1 : 1);
         JSONArray poses = sv.ch.optJSONArray("poses");
@@ -178,15 +188,16 @@ final class Frame {
             if (w > 0.0005 || w < -0.0005) PZ.add(new Object[] {p, w});
         }
 
-        Ctx c0 = new Ctx();
+        Ctx c0 = sx.ctx();
         c0.M = rootM; c0.a = 1; c0.rootIn = rootM;
         walk(ix.root, c0);
         /* riders whose limb is drawn above them */
         if (!late.isEmpty()) {
             int added = 0;
-            for (Late q : late) {
+            for (Object lq : late) {
+                Late q = (Late) lq;
                 int n0 = out.items.size();
-                Ctx lc = q.c.copy(); lc.late = true;
+                Ctx lc = cp(q.c); lc.late = true;
                 walk(q.n, lc);
                 List<Item> made = new ArrayList<>(out.items.subList(n0, out.items.size()));
                 out.items.subList(n0, out.items.size()).clear();
@@ -197,20 +208,30 @@ final class Frame {
         orderUnder();
         orderStances();
         tones(rootM);
+        sx.lastItems = out.items.size();
         return out;
     }
 
     private double windAcc(double x) { return windIn * 1500 * (0.6 + 0.4 * Math.sin(S.t * 1.9 + x * 0.013) + 0.25 * Math.sin(S.t * 4.7 + x * 0.031)); }
 
     private Ctx ctx(Ctx c, double[] Mx) {
-        Ctx k = new Ctx();
+        Ctx k = sx.ctx();
         k.M = Mx; k.a = c.a; k.mir = c.mir; k.P = c.P; k.rootIn = c.rootIn; k.clip = c.clip; k.tag = c.tag; k.vs = c.vs; k.ghost = c.ghost;
         k.warp = c.warp; k.reach = null; k.ball = c.ball; k.wrap = c.wrap; k.rel = c.rel; k.under = c.under; k.phase = c.phase;
         k.warps = c.warps; k.P0 = c.P0; k.nc = c.nc; k.zo = c.zo; k.post = c.post; k.post2 = c.post2;
         return k;
     }
 
-    private Item.Z zrec(JSONObject j) { Item.Z z = zRec.get(j); if (z == null) { z = Item.Z.of(j); zRec.put(j, z); } return z; }
+    /** {@code id + tag} without making a new string for the usual empty tag (the same key either way). */
+    private static String tagged(String id, String tag) { return id != null && tag.isEmpty() ? id : id + tag; }
+
+    /** Two numbers for this frame only (pooled): a context's turn place, read by the parts under it. */
+    private double[] pair(double a, double b) { double[] p = sx.pairs.get(); p[0] = a; p[1] = b; return p; }
+
+    /** A copy of a context, from this frame's pool. */
+    private Ctx cp(Ctx c) { Ctx k = sx.ctx(); k.set(c); return k; }
+
+    private Item.Z zrec(JSONObject j) { Item.Z z = sx.zRec.get(j); if (z == null) { z = Item.Z.of(j); sx.zRec.put(j, z); } return z; }
 
     private Item.Z zFront(Item.Z z) { Item.Z f = ZF.get(z.of); if (f == null) { f = new Item.Z("over", z.of, null, null); ZF.put(z.of, f); } return f; }
 
@@ -224,7 +245,11 @@ final class Frame {
         return zo == null ? null : zrec(zo);
     }
 
-    private Signals sg(Ctx c) { return SM[(c.mir ? 1 : 0) ^ (flipped ? 1 : 0)]; }
+    private Signals sg(Ctx c) {
+        int i = (c.mir ? 1 : 0) ^ (flipped ? 1 : 0);
+        if (i == 1 && SM[1] == null) SM[1] = S.mirrored();  // (S is only written in anchor and tips, which a mirror does not copy: the same copy as one made up front)
+        return SM[i];
+    }
 
     /* a round head */
     private double[] ballRot(Ctx c) {
@@ -261,12 +286,35 @@ final class Frame {
         return be.x;
     }
 
+    /** {@link #sigVal} without boxing: the number, with {@link #sigOn} saying whether there is one. */
+    private double sigD(JSONObject n, String sig, Signals s) {
+        sigOn = true;
+        if (sig == null) { sigOn = false; return 0; }
+        if ("always".equals(sig)) return 1.0;
+        if ("blink".equals(sig)) return "R".equals(J.s(n, "side")) ? s.blinkR : s.blinkL;
+        if (sig.startsWith("trig:")) { Double l = st.lvl.get(sig.substring(5)); return l == null ? 0.0 : l; }
+        if (!s.has(sig)) { sigOn = false; return 0; }
+        return s.d(sig);
+    }
+
+    private boolean sigOn;
+
     private Double sigVal(JSONObject n, String sig, Signals s) {
         if (sig == null) return null;
         if ("always".equals(sig)) return 1.0;
         if ("blink".equals(sig)) return "R".equals(J.s(n, "side")) ? s.blinkR : s.blinkL;
         if (sig.startsWith("trig:")) { Double l = st.lvl.get(sig.substring(5)); return l == null ? 0.0 : l; }
         return s.num(sig);
+    }
+
+    /** {@link #pinHold} with the strengths as pinTargets holds them: the first shape of that id, as the map it filled kept. */
+    private static double pinHold(JSONObject p, JSONArray shp, double[] W, int ns) {
+        String home = J.s(p, "home");
+        if (home == null || !home.startsWith("pose:")) return 1;
+        double w0 = 0;
+        for (int j = 0; j < ns; j++) if (home.equals(id(shp.optJSONObject(j)))) { w0 = W[j]; break; }
+        double w = Math.abs(w0);
+        return w > 1 ? 1 : w;
     }
 
     private static double pinHold(JSONObject p, Map<String, Double> weightOf) {
@@ -279,24 +327,22 @@ final class Frame {
 
     /* SHAPES: where each pin of a part is now */
     private Wp pinTargets(JSONObject n, Signals s, Ctx c) {
-        Wp r = new Wp(); r.P = new ArrayList<>(); r.Q = new ArrayList<>();
+        Wp r = sx.wp();                                      // (pooled, and its points below: read inside this frame only)
         JSONObject mesh = J.o(n, "mesh"); JSONArray pins = J.a(mesh, "pins"), shp = J.a(n, "shapes");
         int ns = shp == null ? 0 : shp.length();
         Map<String, Double> forced = opt.shapes != null ? opt.shapes.get(id(n)) : null;
-        double[] W = new double[ns];
-        final Map<String, Double> wOf = new HashMap<>();
+        double[] W = sx.shapeW(ns);
         for (int j = 0; j < ns; j++) {
             JSONObject sh = shp.optJSONObject(j); double w = 0;
             if (forced != null) { Double fv = forced.get(id(sh)); w = fv == null ? 0 : fv; }
-            else { Double sv0 = sigVal(n, J.s(sh, "sig"), s); if (sv0 != null) { w = clamp(sv0 * J.d(sh, "amt", 1), -1.5, 1.5); if (J.t(sh, "bounce") && moving) w = spring(id(n) + ":s:" + id(sh) + c.tag, w); } }
+            else { double sv0 = sigD(n, J.s(sh, "sig"), s); if (sigOn) { w = clamp(sv0 * J.d(sh, "amt", 1), -1.5, 1.5); if (J.t(sh, "bounce") && moving) w = spring(id(n) + ":s:" + id(sh) + c.tag, w); } }
             W[j] = w;
-            if (!wOf.containsKey(id(sh))) wOf.put(id(sh), w);
         }
         int np = pins == null ? 0 : pins.length();
-        r.K = new double[np];
+        r.K = r.kbuf != null && r.kbuf.length == np ? r.kbuf : (r.kbuf = new double[np]);   // (the pooled warp's own, every entry written below)
         for (int i = 0; i < np; i++) {
             JSONObject p = pins.optJSONObject(i);
-            double px = J.x(p), py = J.y(p); double[] q = {px, py};
+            double px = J.x(p), py = J.y(p); double[] q = pair(px, py);
             String role = J.s(p, "role");
             Signals.Hand hp = "handL".equals(role) ? s.hand.get("L") : "handR".equals(role) ? s.hand.get("R") : null;
             for (int j = 0; j < ns; j++) {
@@ -304,10 +350,10 @@ final class Frame {
                 if (d != null) { q[0] += d.optDouble(0, 0) * W[j]; q[1] += d.optDouble(1, 0) * W[j]; r.moved = true; }
             }
             double[] sp = s.pin.get(id(p));
-            if (sp != null) { q = new double[] {sp[0], sp[1]}; r.moved = true; }
-            else if (hp != null) { q = new double[] {hp.x, hp.y}; r.moved = true; }
-            else if ("head".equals(role)) { q = new double[] {q[0] + s.turnX * J.d(mesh, "headMove", 10), q[1] + s.turnY * 7 - s.breath * 1.5}; r.moved = true; }
-            r.P.add(new double[] {px, py}); r.Q.add(q); r.K[i] = J.s(p, "home") != null && !J.s(p, "home").isEmpty() ? pinHold(p, wOf) : 1;
+            if (sp != null) { q = pair(sp[0], sp[1]); r.moved = true; }
+            else if (hp != null) { q = pair(hp.x, hp.y); r.moved = true; }
+            else if ("head".equals(role)) { q = pair(q[0] + s.turnX * J.d(mesh, "headMove", 10), q[1] + s.turnY * 7 - s.breath * 1.5); r.moved = true; }
+            r.P.add(pair(px, py)); r.Q.add(q); r.K[i] = J.s(p, "home") != null && !J.s(p, "home").isEmpty() ? pinHold(p, shp, W, ns) : 1;
         }
         return r;
     }
@@ -318,10 +364,15 @@ final class Frame {
         return b != null ? new double[] {(b[0] + b[2]) / 2, (b[1] + b[3]) / 2} : new double[] {0, 0};
     }
 
-    private double[] pivotOf(JSONObject n) {
-        double[] pv = J.pt(n, "pivot"); if (pv != null) return pv;
-        if ("art".equals(type(n)) && hasImg(n)) { String img = J.s(n, "img"); return new double[] {J.z(n, "x") + sv.pics.w(img) / 2.0, J.z(n, "y") + sv.pics.h(img) / 2.0}; }
-        return new double[] {0, 0};
+    private double[] pivotOf(JSONObject n) { return pivotOf(n, new double[2]); }
+
+    /** The pivot written into {@code o} (scratch for a caller that reads it at once). */
+    private double[] pivotOf(JSONObject n, double[] o) {
+        JSONObject pv = J.o(n, "pivot");
+        if (pv != null) { o[0] = J.x(pv); o[1] = J.y(pv); return o; }
+        if ("art".equals(type(n)) && hasImg(n)) { String img = J.s(n, "img"); o[0] = J.z(n, "x") + sv.pics.w(img) / 2.0; o[1] = J.z(n, "y") + sv.pics.h(img) / 2.0; return o; }
+        o[0] = 0; o[1] = 0;
+        return o;
     }
 
     private double[] local(JSONObject n, Ctx c) {
@@ -330,7 +381,7 @@ final class Frame {
         JSONArray links = J.a(n, "links");
         if (links != null) for (int i = 0; i < links.length(); i++) {
             JSONObject l = links.optJSONObject(i); if (l == null) continue;
-            Double v0 = sigVal(n, J.s(l, "sig"), s); if (v0 == null) continue;
+            double v0 = sigD(n, J.s(l, "sig"), s); if (!sigOn) continue;
             any = true; double v = v0 + J.z(l, "bias");
             if (J.t(l, "bounce") && moving) v = spring(id(n) + ":" + i + c.tag, v);
             if (J.t(l, "osc")) v *= moving ? Math.sin(S.t * 6.2832 * l.optDouble("osc") + i * 1.3) : 0;
@@ -345,16 +396,17 @@ final class Frame {
             if ("x".equals(prop)) tx += v * amt; else if ("y".equals(prop)) ty += v * amt; else if ("rot".equals(prop)) rot += v * amt * DEG;
             else if ("sx".equals(prop)) sx *= 1 + v * amt; else if ("sy".equals(prop)) sy *= 1 + v * amt; else if ("s".equals(prop)) { sx *= 1 + v * amt; sy *= 1 + v * amt; }
         }
-        Double nsc = J.num(n, "sc");
-        if (nsc != null && nsc != 1) { sx *= nsc; sy *= nsc; any = true; }
+        double nsc = J.d(n, "sc", 1);
+        if (nsc != 1) { sx *= nsc; sy *= nsc; any = true; }
         if (J.t(n, "rot")) { rot += n.optDouble("rot") * DEG; any = true; }
         if (J.t(n, "dx") || J.t(n, "dy")) { tx += J.z(n, "dx"); ty += J.z(n, "dy"); any = true; }
-        for (Object[] pz : PZ) {
+        for (int pi = 0; pi < PZ.size(); pi++) {           // (by index: no iterator for every part, every frame)
+            Object[] pz = PZ.get(pi);
             JSONObject pd = J.o(J.o((JSONObject) pz[0], "d"), id(n)); if (pd == null) continue;
             double pw = (Double) pz[1], pr = J.z(pd, "rot") * DEG * pw;
             tx += J.z(pd, "x") * pw; ty += J.z(pd, "y") * pw; rot += pr;
-            Double psc0 = J.num(pd, "sc");
-            if (psc0 != null && psc0 != 1) { double psc = 1 + (psc0 - 1) * pw; sx *= psc; sy *= psc; }
+            double psc0 = J.d(pd, "sc", 1);
+            if (psc0 != 1) { double psc = 1 + (psc0 - 1) * pw; sx *= psc; sy *= psc; }
             JSONObject orb = J.o(pd, "orbit");
             if (orb != null && J.t(orb, "deg")) {
                 double po = orb.optDouble("deg") * DEG * pw; double[] pv1 = pivotOf(n);
@@ -364,7 +416,7 @@ final class Frame {
             any = true;
         }
         if (J.t(n, "flip")) { sx = -sx; any = true; }
-        if (moving && J.t(n, "depth") && c.P != null && !(c.ball != null && J.truthy(c.wrap))) { tx += n.optDouble("depth") * c.P[0]; ty += n.optDouble("depth") * c.P[1]; any = true; }
+        if (moving && J.t(n, "depth") && c.P != null && !(c.ball != null && J.truthy(c.wrap))) { double dp = J.opt(n, "depth", Double.NaN); tx += dp * c.P[0]; ty += dp * c.P[1]; any = true; }
         JSONObject look = J.o(n, "look");
         if (look != null) { tx += s.lookX * J.z(look, "rx"); ty += s.lookY * J.z(look, "ry"); any = true; }
         if (s.mouth != null) {
@@ -382,22 +434,22 @@ final class Frame {
         JSONObject swing = J.o(n, "swing");
         if (live && swing != null && "stiff".equals(J.s(swing, "kind")) && !J.isFalse(swing, "on")) { CharacterSolver.Stiff q = st.stiff.get(id(n)); if (q != null && q.f == frame) { rot += q.out * q.sgn; any = true; } }
         if (!any) return null;
-        double[] p = pivotOf(n);
+        double[] p = pivotOf(n, this.sx.pivot);
         if (moving && c.ball != null && "on".equals(c.wrap)) { double[] bq = ballPt(c.ball.b, ballRot(c), c.ball.pr, p[0], p[1], 0, J.t(n, "back")); p = new double[] {bq[0], bq[1]}; }
-        return Mat.trs(tx, ty, rot, sx, sy, p[0], p[1]);
+        return Mat.trs(this.sx.local, tx, ty, rot, sx, sy, p[0], p[1]);   // (scratch: both callers multiply it out at once)
     }
 
     private double[] worldOf(String nid) {
         double[] had = wm.get(nid); if (had != null) return had;
-        JSONObject n = ix.n(nid); if (n == null) return Mat.id();
+        JSONObject n = ix.n(nid); if (n == null) return ID;
         String att = J.s(n, "attach");
         String par = att != null && ix.n(att) != null ? att : (ix.p(nid) != null ? id(ix.p(nid)) : null);
-        wm.put(nid, Mat.id());                             // guards a cycle
-        double[] base = par != null ? worldOf(par) : Mat.id();
+        wm.put(nid, ID);                                   // guards a cycle
+        double[] base = par != null ? worldOf(par) : ID;
         JSONObject swing = J.o(n, "swing");
         if (live && swing != null && "stiff".equals(J.s(swing, "kind")) && !J.isFalse(swing, "on")) stepStiff(n, base);
-        Ctx lc = new Ctx();
-        double[] L = local(n, lc), r = L != null ? Mat.mul(base, L) : base;
+        Ctx lc = sx.ctx();
+        double[] L = local(n, lc), r = L != null ? Mat.mul(sx.mats.get(), base, L) : base;    // (pooled: only read this frame, by mul)
         wm.put(nid, r);
         return r;
     }
@@ -444,7 +496,7 @@ final class Frame {
             }
         }
         if (kid == null && J.num(n, "dir") != null) base = Mat.wAng(c.M, n.optDouble("dir") * DEG);
-        double[] pw = pv != null ? Mat.ap(c.M, pv[0], pv[1]) : tp.restP;
+        double[] pw = pv != null ? Mat.ap(sx.ridePw, c.M, pv[0], pv[1]) : tp.restP;
         double th = wrapA(tp.ang - base) * turn;
         if (J.t(rd, "loose") && live) {
             double loose = rd.optDouble("loose");
@@ -454,8 +506,8 @@ final class Frame {
             if (re.f != frame) { double rdt = Math.min(dt, 1 / 30.0), rkk = 420 - loose * 330, rcc = 2 * Math.sqrt(rkk) * (0.62 - loose * 0.34); re.v += (wrapA(th - re.x) * rkk - re.v * rcc) * rdt; re.x += re.v * rdt; re.f = frame; }
             th = re.x;
         }
-        Ctx k = c.copy();
-        k.M = Mat.mul(Mat.mul(Mat.trs(tp.p[0] - pw[0], tp.p[1] - pw[1], 0, 1, 1, 0, 0), Mat.trs(0, 0, th, 1, 1, pw[0], pw[1])), c.M);
+        Ctx k = cp(c);
+        k.M = Mat.mul(Mat.mul(sx.rideBoth, Mat.trs(sx.rideMove, tp.p[0] - pw[0], tp.p[1] - pw[1], 0, 1, 1, 0, 0), Mat.trs(sx.rideTurn, 0, 0, th, 1, 1, pw[0], pw[1])), c.M);   // (only the last is new: the part's matrix)
         k.dirKid = kid; k.late = false;
         k.under = J.t(rd, "front") ? c.under : (tp.under != null ? tp.under : c.under);
         k.zo = tp.zo != null ? tp.zo : c.zo;
@@ -473,7 +525,7 @@ final class Frame {
         list.sort((a, b) -> Double.compare(b, a));
         for (int e = 0; e < cnt; e++) {
             double ph = list.get(e), sc = s0 + (s1 - s0) * ph, env = Math.min(1, Math.min(ph / 0.1, (1 - ph) / fo)), wob = J.z(em, "sway") * Math.sin(ph * 9.4 + e * 2.4);
-            Ctx k = c.copy(); k.a = c.a * env; k.phase = ph;
+            Ctx k = cp(c); k.a = c.a * env; k.phase = ph;
             draw(n, Mat.mul(Mx, Mat.trs(J.z(em, "dx") * ph + wob, J.z(em, "dy") * ph, J.z(em, "spin") * ph * DEG, sc, sc, pv[0], pv[1])), k);
         }
     }
@@ -483,12 +535,12 @@ final class Frame {
         if (gated(n, c)) return;
         JSONObject rd = J.o(n, "ride");
         if (rd != null && ix.n(J.s(rd, "of")) != null && !c.ghost) {
-            SolveOut.Tip tp = out.tips.get(J.s(rd, "of"));
+            SolveOut.Tip tp = sx.tips.get(J.s(rd, "of"));
             if (tp == null && !c.late) { Late l = new Late(); l.n = n; l.c = c; l.at = out.items.size(); late.add(l); return; }
             if (tp != null) c = ride(n, c, tp);
         }
         double[] Mx = c.M;
-        if (J.t(n, "noTone") && !c.nc) { c = c.copy(); c.nc = true; }
+        if (J.t(n, "noTone") && !c.nc) { c = cp(c); c.nc = true; }
         String att = J.s(n, "attach");
         if (att != null && ix.n(att) != null) Mx = Mat.mul(c.rootIn, worldOf(att));
         JSONObject swing = J.o(n, "swing");
@@ -496,14 +548,14 @@ final class Frame {
         String nm = J.s(n, "name");
         if (c.warps != null && nm != null && !nm.isEmpty()) {
             String key = nm.toLowerCase().trim();
-            if (c.warps.containsKey(key)) { Wp wk = c.warps.get(key); Ctx k = c.copy(); k.warp = wk; k.warps = null; k.P = wk != null && wk.par != null ? wk.par : (c.P0 != null ? c.P0 : c.P); c = k; }
+            if (c.warps.containsKey(key)) { Wp wk = c.warps.get(key); Ctx k = cp(c); k.warp = wk; k.warps = null; k.P = wk != null && wk.par != null ? wk.par : (c.P0 != null ? c.P0 : c.P); c = k; }
         }
         Wp gp = null;
         JSONObject mesh = J.o(n, "mesh"); JSONArray mpins = J.a(mesh, "pins");
         if (!"art".equals(type(n)) && mpins != null && mpins.length() > 0) {
             gp = pinTargets(n, sg(c), c);
             if (gp.moved && !J.t(mesh, "last")) {
-                Ctx k = c.copy();
+                Ctx k = cp(c);
                 if (c.warp != null) {
                     Wp m = new Wp(); m.P = new ArrayList<>(c.warp.P); m.P.addAll(gp.P); m.Q = new ArrayList<>(c.warp.Q); m.Q.addAll(gp.Q);
                     double[] k0 = c.warp.K; m.K = new double[c.warp.P.size() + gp.K.length];
@@ -518,7 +570,7 @@ final class Frame {
         if (ballJ != null && !J.isFalse(ballJ, "on")) {
             Ball b = new Ball(); b.b = ballJ; b.id = J.s(ballJ, "shell") != null && !J.s(ballJ, "shell").isEmpty() ? J.s(ballJ, "shell") : id(n);
             b.pr = "lathe".equals(J.s(ballJ, "kind")) ? lathe(ballJ) : null;
-            c = c.copy(); c.ball = b;
+            c = cp(c); c.ball = b;
         }
         double[] out2 = null, an = null, dec = null, Mx0 = Mx;
         String wrap = J.s(n, "wrap");
@@ -538,12 +590,12 @@ final class Frame {
                 }
             }
             dec = new double[] {j00, j10, j01, j11, f0[0] - j00 * da[0] - j01 * da[1], f0[1] - j10 * da[0] - j11 * da[1]};
-            c = c.copy(); c.wrap = null; c.a = c.a * smooth((f0[2] - zmin) / 0.14);
+            c = cp(c); c.wrap = null; c.a = c.a * smooth((f0[2] - zmin) / 0.14);
         } else if (wrapT && c.ball != null && moving) {
             if ("out".equals(wrap)) {
                 an = centreOf(n); out2 = ballPt(c.ball.b, ballRot(c), c.ball.pr, an[0], an[1], J.z(n, "lift"), J.t(n, "back")); out2[0] -= an[0]; out2[1] -= an[1];
-                Ctx k = c.copy(); k.wrap = null; k.under = out2[2] < -0.03 ? c.ball.id : c.under; c = k;
-            } else { Ctx k = c.copy(); k.wrap = "on"; k.back = J.t(n, "back"); c = k; }
+                Ctx k = cp(c); k.wrap = null; k.under = out2[2] < -0.03 ? c.ball.id : c.under; c = k;
+            } else { Ctx k = cp(c); k.wrap = "on"; k.back = J.t(n, "back"); c = k; }
         }
         if (dec != null) Mx = Mat.mul(Mx, dec);
         if (out2 != null) Mx0 = Mx = Mat.mul(Mx, Mat.trs(out2[0], out2[1], 0, J.t(n, "flat") ? clamp(Math.abs(out2[2]) / (1 + J.z(n, "lift")), 0.2, 1) : 1, 1, an[0], an[1]));
@@ -576,7 +628,7 @@ final class Frame {
                     Warps.Lattice lat = Warps.sheetLattice(bb, P, Q, K);
                     if (lat != null) { post2.on = true; post2.lat = lat; post2.M = Ms; post2.I = Mat.inv(Ms); }
                 }
-                c = c.copy(); c.post2 = post2;
+                c = cp(c); c.post2 = post2;
             }
         }
         if (!"art".equals(type(n)) && mesh != null && J.t(mesh, "last")) {
@@ -590,23 +642,27 @@ final class Frame {
                 Warps.Lattice lat = Warps.sheetLattice(bb, P, Q, K);
                 if (lat != null) { post.on = true; post.lat = lat; post.M = Mx; post.I = Mat.inv(Mx); }
             }
-            c = c.copy(); c.post = post;
+            c = cp(c); c.post = post;
         }
         Item.Z zo1 = (!PZ.isEmpty() || J.has(n, "zo")) ? zOf(n) : null;
-        if (zo1 != null) { c = c.copy(); c.zo = zo1; }
+        if (zo1 != null) { c = cp(c); c.zo = zo1; }
         if (swing != null && "stiff".equals(J.s(swing, "kind")) && J.o(swing, "tip") != null && !c.ghost) {
             double[] pv0 = pivotOf(n), tip = J.pt(swing, "tip"); double ra = Math.atan2(tip[1] - pv0[1], tip[0] - pv0[0]);
-            SolveOut.Tip t = new SolveOut.Tip(); t.p = Mat.ap(Mx, tip[0], tip[1]); t.ang = Mat.wAng(Mx, ra); t.restP = Mat.ap(Mx0, tip[0], tip[1]); t.rest = Mat.wAng(Mx0, ra); t.under = c.under;
-            out.tips.put(id(n), t);
+            SolveOut.Tip t = sx.tip(); t.p = Mat.ap(sx.pairs.get(), Mx, tip[0], tip[1]); t.ang = Mat.wAng(Mx, ra); t.restP = Mat.ap(t.restBuf, Mx0, tip[0], tip[1]); t.rest = Mat.wAng(Mx0, ra); t.under = c.under;
+            sx.tips.put(id(n), t);
         }
         JSONArray clips = J.a(n, "clips");
-        if (clips != null && clips.length() > 0) { Ctx k = c.copy(); k.clip = new ArrayList<>(c.clip == null ? new ArrayList<>() : c.clip); for (int i = 0; i < clips.length(); i++) k.clip.add(clips.optJSONObject(i)); c = k; }
+        if (clips != null && clips.length() > 0) { Ctx k = cp(c); k.clip = new ArrayList<>((c.clip == null ? 0 : c.clip.size()) + clips.length()); if (c.clip != null) k.clip.addAll(c.clip); for (int i = 0; i < clips.length(); i++) k.clip.add(clips.optJSONObject(i)); c = k; }
         int mark = out.items.size();
         JSONObject emitJ = J.o(n, "emit");
         if (emitJ != null && !J.isFalse(emitJ, "on") && moving && !c.ghost) stream(n, Mx, c); else draw(n, Mx, c);
-        if (out.items.size() > mark) { out.first.put(id(n), out.items.get(mark)); out.last.put(id(n), out.items.get(out.items.size() - 1)); }
-        if (sv.maskIds.containsKey(id(n))) masks.put(id(n) + c.tag, new ArrayList<>(out.items.subList(mark, out.items.size())));
-        if (J.t(n, "maskOnly") && !show(n)) out.items.subList(mark, out.items.size()).clear();
+        if (out.items.size() > mark) { sx.first.put(id(n), out.items.get(mark)); sx.last.put(id(n), out.items.get(out.items.size() - 1)); }
+        if (sv.maskIds.containsKey(id(n))) {                 // (the list is the mask's, handed out on the items: a new one)
+            List<Item> mk = new ArrayList<>(out.items.size() - mark);
+            for (int i = mark; i < out.items.size(); i++) mk.add(out.items.get(i));
+            sx.masks.put(tagged(id(n), c.tag), mk);
+        }
+        if (J.t(n, "maskOnly") && !show(n)) for (int i = out.items.size() - 1; i >= mark; i--) out.items.remove(i);
     }
 
     private List<double[]> holdOf(JSONObject n, double[] b) {
@@ -651,7 +707,7 @@ final class Frame {
             if (ix.n(sw) != null && ix.p(sw) == n) forced = ix.n(sw);
         }
         JSONObject trigKid = null;
-        for (JSONObject k : kids) { String tg = J.s(k, "trig"); if (tg != null && !tg.isEmpty() && s.trig(tg)) { trigKid = k; break; } }
+        for (int ki = 0; ki < kids.size(); ki++) { JSONObject k = kids.get(ki); String tg = J.s(k, "trig"); if (tg != null && !tg.isEmpty() && s.trig(tg)) { trigKid = k; break; } }
         String prevId = st.pick.get(id(n));
         JSONObject prev = prevId != null && ix.p(prevId) == n ? ix.n(prevId) : null, cur = null;
         double[] T = null;
@@ -667,11 +723,11 @@ final class Frame {
             Double gain = J.num(pk, "gain");
             if (gain != null && gain != 1) tx = clamp(tx * gain, -1, 1);
             JSONObject best = null; double bd = 1e9, pd = 1e9;
-            for (JSONObject k : kids) { double[] at = J.xy(k, "at"); if (at == null) continue; double d = hyp(at[0] - tx, at[1] - ty); if (d < bd) { bd = d; best = k; } if (k == prev) pd = d; }
-            cur = (live && prev != null && J.xy(prev, "at") != null && pd - bd < 0.07) ? prev : best;
+            for (int ki = 0; ki < kids.size(); ki++) { JSONObject k = kids.get(ki); JSONArray at = J.xyA(k, "at"); if (at == null) continue; double d = hyp(J.at(at, 0) - tx, J.at(at, 1) - ty); if (d < bd) { bd = d; best = k; } if (k == prev) pd = d; }
+            cur = (live && prev != null && J.xyA(prev, "at") != null && pd - bd < 0.07) ? prev : best;
             if (sqz < 0.999 && !J.t(pk, "dial")) {
                 boolean lft = false, rgt = false;
-                for (JSONObject q : kids) { double[] at = J.xy(q, "at"); if (at == null) continue; if (at[0] < -0.1) lft = true; if (at[0] > 0.1) rgt = true; }
+                for (int ki = 0; ki < kids.size(); ki++) { JSONArray at = J.xyA(kids.get(ki), "at"); if (at == null) continue; double a0 = J.at(at, 0); if (a0 < -0.1) lft = true; if (a0 > 0.1) rgt = true; }
                 if (lft && rgt) {
                     double[] pv = J.pt(n, "pivot"), hb = pv != null ? null : ix.boundsOf(n);
                     double[] hp = pv != null ? pv : (hb != null ? new double[] {(hb[0] + hb[2]) / 2, hb[3]} : new double[] {axis, 0});
@@ -679,7 +735,7 @@ final class Frame {
                 }
             }
             boolean anyTip = false;
-            for (JSONObject q : kids) if (J.xy(q, "at") != null && (J.t(q, "rot") || J.t(q, "dx") || J.t(q, "dy") || (J.num(q, "sc") != null && J.num(q, "sc") != 1))) anyTip = true;
+            for (int ki = 0; ki < kids.size(); ki++) { JSONObject q = kids.get(ki); if (J.xyA(q, "at") != null && (J.t(q, "rot") || J.t(q, "dx") || J.t(q, "dy") || (J.num(q, "sc") != null && J.num(q, "sc") != 1))) anyTip = true; }
             if (moving && anyTip) {
                 double gw = 0, gr = 0, gs = 0, gx = 0, gyy = 0;
                 for (JSONObject q : kids) {
@@ -695,31 +751,34 @@ final class Frame {
             boolean foot = hk != null && !hk.isEmpty() && hk.charAt(0) == 'F';
             restKid = ix.n(J.s(pk, "rest"));
             if (restKid == null || J.o(restKid, "limb") == null) { restKid = null; for (JSONObject k : kids) if (J.o(k, "limb") != null) { restKid = k; break; } }
-            double[] rAt = J.o(pk, "restAt") != null && moving ? J.pt(pk, "restAt") : (restKid != null ? J.pt(J.o(restKid, "limb"), "c") : null);
-            double[] Tw = hand != null ? ((foot || hand.w) ? new double[] {hand.x, hand.y} : Mat.ap(c.rootIn, hand.x, hand.y)) : (rAt != null ? Mat.ap(Mx, rAt[0], rAt[1]) : null);
-            if (hand != null && hand.k != null && hand.k < 1 && Tw != null && rAt != null) { double[] fr0 = Mat.ap(Mx, rAt[0], rAt[1]); Tw = new double[] {fr0[0] + (Tw[0] - fr0[0]) * hand.k, fr0[1] + (Tw[1] - fr0[1]) * hand.k}; }
+            JSONObject rAtJ = J.o(pk, "restAt") != null && moving ? J.o(pk, "restAt") : (restKid != null ? J.o(J.o(restKid, "limb"), "c") : null);
+            double[] rAt = rAtJ == null ? null : pair(J.x(rAtJ), J.y(rAtJ));   // (J.pt's point, from the frame's pool)
+            /* (Tw, T and the steps between are this frame's: pairs from the pool, scratch for the inverse) */
+            double[] Tw = hand != null ? ((foot || hand.w) ? pair(hand.x, hand.y) : Mat.ap(sx.pairs.get(), c.rootIn, hand.x, hand.y)) : (rAt != null ? Mat.ap(sx.pairs.get(), Mx, rAt[0], rAt[1]) : null);
+            if (hand != null && hand.k != null && hand.k < 1 && Tw != null && rAt != null) { double[] fr0 = Mat.ap(sx.reachAt, Mx, rAt[0], rAt[1]); Tw = pair(fr0[0] + (Tw[0] - fr0[0]) * hand.k, fr0[1] + (Tw[1] - fr0[1]) * hand.k); }
             if (hand == null && !foot && restKid != null && live && s.walk != 0) {
                 JSONObject wk = J.o(set, "walk"); Double asw = s.armSide != null ? s.armSide.get(hk) : null;
-                double sa = (wk != null && J.num(wk, "armSwing") != null ? wk.optDouble("armSwing") : 18) * DEG * s.walk * (asw != null ? asw : ("L".equals(hk) ? 1 : -1));
-                JSONObject lim = J.o(restKid, "limb"); double[] la = J.pt(lim, "a"), lc = rAt != null ? rAt : J.pt(lim, "c");
+                double sa = J.d(wk, "armSwing", 18) * DEG * s.walk * (asw != null ? asw : ("L".equals(hk) ? 1 : -1));
+                JSONObject lim = J.o(restKid, "limb"), laj = J.o(lim, "a"), lcj = rAt != null ? null : J.o(lim, "c");
+                double lax = J.x(laj), lay = J.y(laj), lcx = rAt != null ? rAt[0] : J.x(lcj), lcy = rAt != null ? rAt[1] : J.y(lcj);
                 double cs = Math.cos(sa), sn = Math.sin(sa);
-                Tw = Mat.ap(Mx, la[0] + cs * (lc[0] - la[0]) - sn * (lc[1] - la[1]), la[1] + sn * (lc[0] - la[0]) + cs * (lc[1] - la[1]));
+                Tw = Mat.ap(sx.pairs.get(), Mx, lax + cs * (lcx - lax) - sn * (lcy - lay), lay + sn * (lcx - lax) + cs * (lcy - lay));
             }
-            if (Tw != null) { double[] iv = Mat.inv(Mx), tl = Mat.ap(iv, Tw[0], Tw[1]); T = new double[] {tl[0], tl[1]}; }
-            if (hk != null && !hk.isEmpty() && restKid != null && !c.ghost) { double[] la = J.pt(J.o(restKid, "limb"), "a"); S.anchor.put(hk, Mat.ap(Mx, la[0], la[1])); }
+            if (Tw != null) { double[] iv = Mat.inv(sx.reachInv, Mx); T = Mat.ap(sx.pairs.get(), iv, Tw[0], Tw[1]); }
+            if (hk != null && !hk.isEmpty() && restKid != null && !c.ghost) { JSONObject la = J.o(J.o(restKid, "limb"), "a"); S.anchor.put(hk, Mat.ap(Mx, J.x(la), J.y(la))); }   // (new: the walker keeps it)
             if (live && T != null && !c.ghost) {
-                String rk = id(n) + c.tag;
+                String rk = tagged(id(n), c.tag);
                 CharacterSolver.Reach rq = st.rb.get(rk);
                 if (rq == null) { rq = new CharacterSolver.Reach(); rq.m = -1; rq.t = 0; rq.x = T[0]; rq.y = T[1]; rq.f = frame; st.rb.put(rk, rq); }
                 int md = hand != null ? ((hand.w || foot) ? 2 : 1) : 0;
                 if (rq.m != md && rq.m >= 0 && frame - rq.f <= 2 && !foot) { rq.t = 1; rq.fx = rq.x; rq.fy = rq.y; }
                 rq.m = md;
-                if (rq.t > 0) { rq.t -= dt / 0.3; double rw = smooth(clamp(1 - rq.t, 0, 1)); T = new double[] {rq.fx + (T[0] - rq.fx) * rw, rq.fy + (T[1] - rq.fy) * rw}; }
+                if (rq.t > 0) { rq.t -= dt / 0.3; double rw = smooth(clamp(1 - rq.t, 0, 1)); T = pair(rq.fx + (T[0] - rq.fx) * rw, rq.fy + (T[1] - rq.fy) * rw); }
                 rq.x = T[0]; rq.y = T[1]; rq.f = frame;
             }
             if (T != null) {
                 JSONObject bk = null; double bdist = 1e9, pdist = 1e9;
-                for (JSONObject k : kids) { JSONObject lim = J.o(k, "limb"); if (lim == null) continue; double[] lc = J.pt(lim, "c"); double dd = hyp(lc[0] - T[0], lc[1] - T[1]); if (dd < bdist) { bdist = dd; bk = k; } if (k == prev) pdist = dd; }
+                for (int ki = 0; ki < kids.size(); ki++) { JSONObject k = kids.get(ki), lim = J.o(k, "limb"); if (lim == null) continue; JSONObject lc = J.o(lim, "c"); double dd = hyp(J.x(lc) - T[0], J.y(lc) - T[1]); if (dd < bdist) { bdist = dd; bk = k; } if (k == prev) pdist = dd; }
                 cur = (live && prev != null && J.o(prev, "limb") != null && !J.isFalse(pk, "swap") && pdist < bdist * 1.18 + 3) ? prev : bk;
                 if (J.isFalse(pk, "swap") && restKid != null) cur = restKid;
             } else cur = restKid != null ? restKid : kids.get(0);
@@ -759,7 +818,7 @@ final class Frame {
 
         CharacterSolver.Fade fade = st.fade.get(id(n));
         boolean looks = !"turn".equals(by) && !"reach".equals(by) && !"cycle".equals(by) && Marks.has(n);
-        double fms = J.num(pk, "fade") == null ? (looks ? 170 : 110) : pk.optDouble("fade");
+        double fms = J.d(pk, "fade", looks ? 170 : 110);
         if (live && prev != null && prev != cur && fms > 0 && (looks ? Marks.bridgeFor(sv.w, n, prev, cur, "", true) != null : (("turn".equals(by) || "reach".equals(by)) && !J.t(pk, "loop")))) {
             fade = new CharacterSolver.Fade(); fade.from = id(prev); fade.t = 0; fade.morph = looks; st.fade.put(id(n), fade);
         }
@@ -767,7 +826,7 @@ final class Frame {
         if (fade != null) { fade.t += dt * 1000 / Math.max(1, fms); if (fade.t >= 1 || !live || fade.from.equals(id(cur)) || ix.n(fade.from) == null) { st.fade.remove(id(n)); fade = null; } }
         if (mo) { fade = new CharacterSolver.Fade(); fade.from = opt.morphA; fade.t = opt.morphT; fade.morph = true; }
 
-        SetCtx sc = new SetCtx();
+        SetCtx sc = sx.sets.get();                            // (pooled: every field is set here)
         sc.n = n; sc.pk = pkF; sc.by = by; sc.kids = kids; sc.cur = cur; sc.fade = fade; sc.T = T; sc.tx = tx; sc.ty = ty; sc.mix = mix; sc.restKid = restKid; sc.forced = forced; sc.Mx = Mx; sc.c = c; sc.s = s;
         if (opt.onion != null && opt.onion.equals(id(n)) && !opt.onionOver) ghosts(sc);
         if (fade != null) { one(sc, ix.n(fade.from), c.a, false); one(sc, cur, c.a * smooth(fade.t), false); } else one(sc, cur, c.a, false);
@@ -782,7 +841,7 @@ final class Frame {
     }
 
     /** What walkSet's inner function {@code one} closes over. */
-    private static final class SetCtx {
+    static final class SetCtx {
         JSONObject n, pk, cur, restKid, forced;
         String by;
         List<JSONObject> kids;
@@ -829,8 +888,9 @@ final class Frame {
         double[] kat = J.xy(kid, "at");
         double dpx = J.d(pk, "depth", 14);
         boolean hasP = false;
-        if ("turn".equals(by) && kat != null) { k.P = new double[] {(sc.tx - kat[0]) * dpx, (sc.ty - kat[1]) * dpx}; k.rel = new double[] {sc.tx - kat[0], sc.ty - kat[1]}; hasP = true; }
-        double[] m2 = sc.Mx; JSONObject src = kid; Double ax = J.num(n, "axisX");
+        if ("turn".equals(by) && kat != null) { k.P = pair((sc.tx - kat[0]) * dpx, (sc.ty - kat[1]) * dpx); k.rel = pair(sc.tx - kat[0], sc.ty - kat[1]); hasP = true; }
+        double[] m2 = sc.Mx; JSONObject src = kid; Object axO = n.opt("axisX");
+        final boolean hasAx = axO instanceof Number; final double axD = hasAx ? ((Number) axO).doubleValue() : 0;   // (J.num's answer, not boxed for every drawing)
         boolean hasWarps = false;
         if ("turn".equals(by) && moving && !ghost && kat != null && Marks.has(n)) {
             /* how far toward each neighbour: the turn shared out, decided once for the whole head */
@@ -854,7 +914,7 @@ final class Frame {
                 double tt = (rx * ddx + ry * ddy) / d2;
                 share.put(id(o), tt); rx -= tt * ddx; ry -= tt * ddy;
             }
-            final double[] katF = kat; final JSONObject kidF = kid; final Double axF = ax;
+            final double[] katF = kat; final JSONObject kidF = kid;
             java.util.function.Function<String, Wp> warpOf = part -> {
                 List<double[]> BP = new ArrayList<>(), BQ = new ArrayList<>(); double qx = sc.tx - katF[0], qy = sc.ty - katF[1]; List<double[]> toward = new ArrayList<>();
                 for (JSONObject o : sc.kids) {
@@ -866,7 +926,7 @@ final class Frame {
                     if (w < 0.002) continue;
                     for (Marks.Pull q : br) {
                         double fxp = q.from[0], txp = q.from[0] + (q.to[0] - q.from[0]) * w;
-                        if ("mirror".equals(type(kidF))) { double axm = axF == null ? sv.w / 2 : axF; fxp = 2 * axm - fxp; txp = 2 * axm - txp; }
+                        if ("mirror".equals(type(kidF))) { double axm = !hasAx ? sv.w / 2 : axD; fxp = 2 * axm - fxp; txp = 2 * axm - txp; }
                         BP.add(new double[] {fxp, q.from[1]}); BQ.add(new double[] {txp, q.from[1] + (q.to[1] - q.from[1]) * w});
                     }
                 }
@@ -895,7 +955,7 @@ final class Frame {
         if ("mirror".equals(type(kid))) {
             src = ix.n(J.s(kid, "of")); if (src == null) return;
             double axv;
-            if (ax == null) { double[] b = ix.boundsOf(src); axv = b != null ? (b[0] + b[2]) / 2 : sv.w / 2; } else axv = ax;
+            if (!hasAx) { double[] b = ix.boundsOf(src); axv = b != null ? (b[0] + b[2]) / 2 : sv.w / 2; } else axv = axD;
             double mr = J.z(kid, "rot") + er, ms = J.d(kid, "sc", 1) * es;
             double[] mB = sc.Mx;
             double mdx = J.z(kid, "dx") + ex0, mdy = J.z(kid, "dy") + ey0;
@@ -938,17 +998,17 @@ final class Frame {
             for (int i = 0; i < v.length; i += 2) { double[] bq = ballPt(bb, br4, c.ball.pr, v[i], v[i + 1], lf, bk); wv[i] = (float) bq[0]; wv[i + 1] = (float) bq[1]; if (bq[2] < 0.08) { if (behind == null) behind = new byte[v.length / 2]; behind[i >> 1] = 1; } }
             v = wv;
         }
-        if (c.warp != null) v = Warps.warpMLS(v, c.warp.P, c.warp.Q, null, c.warp.K);
+        if (c.warp != null) v = Warps.warpMLS(v, c.warp.P, c.warp.Q, null, c.warp.K, sx.mlsW(c.warp.P.size()));
         if (limbOn && "hose".equals(J.s(limb, "style"))) {
             Limbs.Hose hk = Limbs.solveHose(limb, c.reach[0], c.reach[1], s.t);
             if (hk != null) { v = Limbs.warpHose(v, limb, hk); double[] la = J.pt(limb, "a"); out.pins.put(id(n), new double[][] {Mat.ap(Mx, la[0], la[1]), Mat.ap(Mx, hk.mid[0], hk.mid[1]), Mat.ap(Mx, hk.T[0], hk.T[1])}); tipAt(n, Mx, c, hk.T[0], hk.T[1], hk.ang, zs, zt); }
         } else if (limbOn) {
-            Limbs.Bend k = Limbs.solveLimb(limb, c.reach[0], c.reach[1]);
+            Limbs.Bend k = Limbs.solveLimb(limb, c.reach[0], c.reach[1], sx.bend);   // (scratch: used up in this block)
             if (k != null) {
                 float[] vr = v; v = Limbs.warpLimb(v, limb, k);
                 if (J.o(limb, "foot") != null) Limbs.warpFoot(vr, v, limb, k, c.foot);
-                double[] la = J.pt(limb, "a");
-                out.pins.put(id(n), new double[][] {Mat.ap(Mx, la[0], la[1]), Mat.ap(Mx, k.e[0], k.e[1]), Mat.ap(Mx, k.w[0], k.w[1])});
+                JSONObject la = J.o(limb, "a");
+                out.pins.put(id(n), new double[][] {Mat.ap(Mx, J.x(la), J.y(la)), Mat.ap(Mx, k.e[0], k.e[1]), Mat.ap(Mx, k.w[0], k.w[1])});
                 tipAt(n, Mx, c, k.w[0], k.w[1], Math.atan2(k.w[1] - k.e[1], k.w[0] - k.e[0]), zs, zt);
             }
         } else if (limb != null && c.reach != null && J.isFalse(limb, "bend")) {
@@ -959,7 +1019,7 @@ final class Frame {
         }
         if (meshOn) {
             Wp pt = pinTargets(n, s, c);
-            if (pt.moved) v = Warps.warpMLS(v, pt.P, pt.Q, geoFor(n, img), pt.K);
+            if (pt.moved) v = Warps.warpMLS(v, pt.P, pt.Q, geoFor(n, img), pt.K, sx.mlsW(pt.P.size()));
             if (!J.t(mesh, "quiet")) { double[][] mp = new double[pt.Q.size()][]; for (int i = 0; i < mp.length; i++) mp[i] = Mat.ap(Mx, pt.Q.get(i)[0], pt.Q.get(i)[1]); out.pins.put(id(n), mp); }
         }
         if (brOn) {
@@ -969,8 +1029,10 @@ final class Frame {
             v = o2;
         }
         if (bendOn) v = bendy(n, v == g.v ? v.clone() : v, Mx, c, s);
-        float[] w = new float[v.length];
-        for (int i = 0; i < v.length; i += 2) { w[i] = (float) (Mx[0] * v[i] + Mx[2] * v[i + 1] + Mx[4]); w[i + 1] = (float) (Mx[1] * v[i] + Mx[3] * v[i + 1] + Mx[5]); }
+        /* AVA-z: every step above that moved a vertex wrote a new array of this drawing's own (the grid's v is the cache's, shared
+           by every frame); that one becomes the item's, placed where it is, instead of a second copy made beside it */
+        float[] w = v == g.v ? new float[v.length] : v;
+        for (int i = 0; i < v.length; i += 2) { float x = v[i], y = v[i + 1]; w[i] = (float) (Mx[0] * x + Mx[2] * y + Mx[4]); w[i + 1] = (float) (Mx[1] * x + Mx[3] * y + Mx[5]); }
         if (c.post != null && c.post.on) Warps.bendBySheet(w, c.post.lat, c.post.I, c.post.M);
         if (c.post2 != null && c.post2.on) Warps.bendBySheet(w, c.post2.lat, c.post2.I, c.post2.M);   // FACE-2: the face mask, last of all
         Item item = new Item();
@@ -999,20 +1061,21 @@ final class Frame {
         if (c.ghost) return;
         JSONObject limb = J.o(n, "limb"), rl = c.restLimb != null ? c.restLimb : limb;
         boolean hose = "hose".equals(J.s(limb, "style"));
-        double[] ra = J.pt(rl, "a"), rb = J.pt(rl, "b"), rc = J.pt(rl, "c");
-        SolveOut.Tip t = new SolveOut.Tip();
-        t.p = Mat.ap(Mx, x, y); t.ang = Mat.wAng(Mx, ang); t.restP = Mat.ap(Mx, rc[0], rc[1]);
-        t.rest = Mat.wAng(Mx, hose ? Math.atan2(rc[1] - ra[1], rc[0] - ra[0]) : Math.atan2(rc[1] - rb[1], rc[0] - rb[0]));
+        JSONObject rc = J.o(rl, "c"), r0 = J.o(rl, hose ? "a" : "b");          // (the rest limb's hand, and its shoulder or elbow)
+        double rcx = J.x(rc), rcy = J.y(rc);
+        SolveOut.Tip t = sx.tip();
+        t.p = c.handKey != null ? Mat.ap(Mx, x, y) : Mat.ap(sx.pairs.get(), Mx, x, y); t.ang = Mat.wAng(Mx, ang); t.restP = Mat.ap(t.restBuf, Mx, rcx, rcy);   // (p new when it goes into S.tips)
+        t.rest = Mat.wAng(Mx, Math.atan2(rcy - J.y(r0), rcx - J.x(r0)));
         t.under = c.lift ? null : zs != null ? ("tip".equals(J.s(zs, "behind")) ? (J.s(zs, "under") != null ? J.s(zs, "under") : J.s(n, "zUnder")) : null) : (J.s(n, "zUnder") != null ? J.s(n, "zUnder") : c.under);
         if (c.zo != null && !c.lift) { t.under = null; t.zo = zt != null ? zFront(zt) : c.zo; }
-        out.tips.put(id(n), t);
-        if (c.limbSet != null) out.tips.put(c.limbSet, t);
+        sx.tips.put(id(n), t);
+        if (c.limbSet != null) sx.tips.put(c.limbSet, t);
         if (c.handKey != null) S.tips.put(c.handKey, t.p);
     }
 
     private Meshes.Grid gridOf(JSONObject n, String img, int dense) {
         String detail = MeshDetail.of(sv.ch);
-        String key = id(n) + "|" + sv.pics.ver(img) + "|" + J.z(n, "x") + "," + J.z(n, "y") + "|" + dense + "|" + detail;
+        String key = sx.gridKey(n, id(n), sv.pics.ver(img), J.z(n, "x"), J.z(n, "y"), dense, detail);    // (the same key, not joined anew every frame)
         Meshes.Grid g = sv.grids.get(key);
         if (g != null) return g;
         g = Meshes.grid(J.z(n, "x"), J.z(n, "y"), sv.pics.w(img), sv.pics.h(img), dense, detail);
@@ -1023,17 +1086,13 @@ final class Frame {
 
     private Warps.Geo geoFor(JSONObject n, String img) {
         JSONArray pins = J.a(J.o(n, "mesh"), "pins");
-        StringBuilder key = new StringBuilder().append(sv.pics.ver(img)).append('|').append(J.z(n, "x")).append(',').append(J.z(n, "y")).append('|');
-        List<double[]> P = new ArrayList<>();
-        for (int i = 0; i < pins.length(); i++) {
-            JSONObject p = pins.optJSONObject(i);
-            key.append(id(p)).append(':').append(Math.round(J.x(p))).append(',').append(Math.round(J.y(p))).append(';');
-            P.add(new double[] {J.x(p), J.y(p)});
-        }
+        String key = sx.geoKey(n, pins, sv.pics.ver(img), J.z(n, "x"), J.z(n, "y"));    // (the same key, joined only when it changes)
         Warps.Geo g = sv.geo.get(id(n));
-        if (g != null && key.toString().equals(g.key)) return g;
+        if (g != null && key.equals(g.key)) return g;
+        List<double[]> P = new ArrayList<>();
+        for (int i = 0; i < pins.length(); i++) { JSONObject p = pins.optJSONObject(i); P.add(new double[] {J.x(p), J.y(p)}); }
         g = Warps.geoFields(J.z(n, "x"), J.z(n, "y"), sv.pics.w(img), sv.pics.h(img), sv.pics.alpha(img), P);
-        g.key = key.toString();
+        g.key = key;
         sv.geo.put(id(n), g);
         return g;
     }
@@ -1043,8 +1102,8 @@ final class Frame {
         CharacterSolver.Stiff q = st.stiff.get(id(n));
         if (q == null) { q = new CharacterSolver.Stiff(); st.stiff.put(id(n), q); }
         if (q.f == frame) return q;
-        JSONObject sw = J.o(n, "swing"); double[] p = pivotOf(n), tip = J.pt(sw, "tip");
-        double[] r = Mat.ap(base, p[0], p[1]), tp = Mat.ap(base, tip[0], tip[1]);
+        JSONObject sw = J.o(n, "swing"); double[] p = pivotOf(n, sx.stiffP), tip = J.pt(sw, "tip");
+        double[] r = Mat.ap(sx.stiffR, base, p[0], p[1]), tp = Mat.ap(sx.stiffTp, base, tip[0], tip[1]);     // (scratch: read here only)
         double dx = tp[0] - r[0], dy = tp[1] - r[1], len = hyp(dx, dy); if (len == 0) len = 1;
         if (q.x == null || frame - q.f > 2) { q.x = r[0]; q.y = r[1]; q.vx = q.vy = 0; q.th = q.om = 0; }
         q.f = frame; q.sgn = (base[0] * base[3] - base[1] * base[2]) < 0 ? -1 : 1;
@@ -1064,11 +1123,13 @@ final class Frame {
 
     /* BENDY: a tail, a braid, a feather, a lock of hair */
     private float[] bendy(JSONObject n, float[] v, double[] Mx, Ctx c, Signals s) {
-        JSONObject sw = J.o(n, "swing"); double[] p = pivotOf(n), tip = J.pt(sw, "tip");
+        /* (AVA-z: the pivot, matrices, joints and turns below are the solver's scratch, used up here; the chain's state, the pins
+           and the tip handed on stay new) */
+        JSONObject sw = J.o(n, "swing"); double[] p = pivotOf(n, sx.bPivot), tip = J.pt(sw, "tip");
         int N = (int) clamp(Math.round(J.t(sw, "segs") ? sw.optDouble("segs") : 4), 1, 10);
-        double[] Mi = Mat.mul(invRoot, Mx);
-        String key = id(n) + c.tag, nameKey = c.vs != null ? c.vs + ":" + n.optString("role", "") + ":" + n.optString("name", "") : null;
-        double[] r = Mat.ap(Mi, p[0], p[1]), tp = Mat.ap(Mi, tip[0], tip[1]);
+        double[] Mi = Mat.mul(sx.bMi, invRoot, Mx);
+        String key = tagged(id(n), c.tag), nameKey = c.vs != null ? sx.nameKey(n, c.vs, n.optString("role", ""), n.optString("name", "")) : null;
+        double[] r = Mat.ap(sx.bR, Mi, p[0], p[1]), tp = Mat.ap(sx.bTp, Mi, tip[0], tip[1]);
         double dx = tp[0] - r[0], dy = tp[1] - r[1], len = hyp(dx, dy); if (len == 0) len = 1;
         double L = len / N, ux = dx / len, uy = dy / len;
         CharacterSolver.Chain q = st.chain.get(key);
@@ -1126,66 +1187,74 @@ final class Frame {
             st.shape.put(nameKey, ns);
         }
         /* skin the drawing along the chain */
-        double[] inv = Mat.inv(Mi); double ax0 = tip[0] - p[0], ay0 = tip[1] - p[1], al = hyp(ax0, ay0); if (al == 0) al = 1;
+        double[] inv = Mat.inv(sx.bInv, Mi); double ax0 = tip[0] - p[0], ay0 = tip[1] - p[1], al = hyp(ax0, ay0); if (al == 0) al = 1;
         double axx = ax0 / al, axy = ay0 / al, restA = Math.atan2(axy, axx), Ll = al / N;
-        double[][] pl = new double[N + 1][]; double[] ang = new double[N];
-        for (int i = 0; i <= N; i++) pl[i] = Mat.ap(inv, q.p[i * 2], q.p[i * 2 + 1]);
+        double[][] pl = sx.chainPl(N + 1); double[] ang = sx.chainAng(N);
+        for (int i = 0; i <= N; i++) Mat.ap(pl[i], inv, q.p[i * 2], q.p[i * 2 + 1]);
         double wag = J.z(sw, "wag") * Math.sin(s.t * Math.PI * J.d(sw, "wagRate", 2.2));
         for (int i = 0; i < N; i++) ang[i] = Math.atan2(pl[i + 1][1] - pl[i][1], pl[i + 1][0] - pl[i][0]) - restA + wag * Math.pow((i + 1) / (double) N, 1.4);
         for (int i = 0; i < v.length; i += 2) {
             double x = v[i], y = v[i + 1], t = ((x - p[0]) * axx + (y - p[1]) * axy) / al, f = t * N - 0.5; int i0 = (int) Math.floor(f); double wt = smooth(f - i0);
-            double[] a0 = seg(clamp(i0, 0, N - 1), x, y, p, axx, axy, Ll, pl, ang), a1 = seg(clamp(i0 + 1, 0, N - 1), x, y, p, axx, axy, Ll, pl, ang);
-            double nxp = a0[0] + (a1[0] - a0[0]) * wt, nyp = a0[1] + (a1[1] - a0[1]) * wt, grip = smooth(clamp(t * N * 2, 0, 1));
+            double[] a = sx.seg;                         // (scratch: two points a vertex, every vertex, every frame)
+            seg(a, 0, clamp(i0, 0, N - 1), x, y, p, axx, axy, Ll, pl, ang); seg(a, 2, clamp(i0 + 1, 0, N - 1), x, y, p, axx, axy, Ll, pl, ang);
+            double nxp = a[0] + (a[2] - a[0]) * wt, nyp = a[1] + (a[3] - a[1]) * wt, grip = smooth(clamp(t * N * 2, 0, 1));
             v[i] = (float) (x + (nxp - x) * grip); v[i + 1] = (float) (y + (nyp - y) * grip);
         }
         double[][] chainPins = new double[N + 1][]; for (int i = 0; i <= N; i++) chainPins[i] = Mat.ap(Mx, pl[i][0], pl[i][1]);
         out.pins.put(id(n), chainPins);
         if (!c.ghost) {
-            SolveOut.Tip t = new SolveOut.Tip(); t.p = Mat.ap(Mx, pl[N][0], pl[N][1]); t.ang = Mat.wAng(Mx, Math.atan2(pl[N][1] - pl[N - 1][1], pl[N][0] - pl[N - 1][0]));
-            t.restP = Mat.ap(Mx, tip[0], tip[1]); t.rest = Mat.wAng(Mx, restA);
-            out.tips.put(id(n), t);
+            SolveOut.Tip t = sx.tip(); t.p = Mat.ap(sx.pairs.get(), Mx, pl[N][0], pl[N][1]); t.ang = Mat.wAng(Mx, Math.atan2(pl[N][1] - pl[N - 1][1], pl[N][0] - pl[N - 1][0]));
+            t.restP = Mat.ap(t.restBuf, Mx, tip[0], tip[1]); t.rest = Mat.wAng(Mx, restA);
+            sx.tips.put(id(n), t);
         }
         return v;
     }
 
-    private static double[] seg(double i0, double x, double y, double[] p, double axx, double axy, double Ll, double[][] pl, double[] ang) {
+    /** Where (x, y) goes when it follows chain segment i0: written into o[at], o[at + 1]. */
+    private static void seg(double[] o, int at, double i0, double x, double y, double[] p, double axx, double axy, double Ll, double[][] pl, double[] ang) {
         int i = (int) i0;
         double rx = x - (p[0] + axx * Ll * i), ry = y - (p[1] + axy * Ll * i), cs = Math.cos(ang[i]), sn = Math.sin(ang[i]);
-        return new double[] {pl[i][0] + cs * rx - sn * ry, pl[i][1] + sn * rx + cs * ry};
+        o[at] = pl[i][0] + cs * rx - sn * ry; o[at + 1] = pl[i][1] + sn * rx + cs * ry;
     }
 
     /* masks: "show only inside X" and "hidden where X is" */
     private void resolveMasks() {
         for (Item it : out.items) {
             if (it.clip == null) continue;
-            List<Item> inside = null; List<List<Item>> cuts = new ArrayList<>(), more = new ArrayList<>(); StringBuilder key = new StringBuilder();
-            for (JSONObject q : it.clip) {
+            List<Item> inside = null; List<List<Item>> cuts = sx.cuts, more = sx.more; StringBuilder key = sx.maskKey;   // (scratch: copied below when a mask is made)
+            cuts.clear(); more.clear(); key.setLength(0);
+            for (int ci = 0; ci < it.clip.size(); ci++) {
+                JSONObject q = it.clip.get(ci);
                 if (q == null) continue;
                 String by = J.s(q, "by"); boolean cut = J.t(q, "cut");
-                List<Item> m = masks.get(by + it.tag); if (m == null) m = masks.get(by);
+                List<Item> m = sx.masks.get(tagged(by, it.tag)); if (m == null) m = sx.masks.get(by);
                 if (m == null || m.isEmpty()) { if (!cut) it.dead = true; continue; }
                 key.append(cut ? '-' : '+').append(by);
                 if (cut) cuts.add(m); else if (inside == null) inside = m; else if (m != inside) more.add(m);
             }
-            if (inside != null || !cuts.isEmpty()) { Item.Mask mk = new Item.Mask(); mk.key = key + it.tag; mk.inside = inside; mk.cuts = cuts; mk.more = more; it.mask = mk; } else it.mask = null;
+            if (inside != null || !cuts.isEmpty()) { Item.Mask mk = new Item.Mask(); mk.key = key + it.tag; mk.inside = inside; mk.cuts = new ArrayList<>(cuts); mk.more = new ArrayList<>(more); it.mask = mk; } else it.mask = null;
         }
+        sx.cuts.clear(); sx.more.clear();                    // (let go of this frame's lists)
         out.items.removeIf(it -> it.dead);
     }
 
     /* drawings that belong UNDER another part (an arm that passes behind the body) */
     private void orderUnder() {
-        List<Item> moved = new ArrayList<>();
-        for (Item it : out.items) if (it.under != null && out.first.get(it.under) != null && out.first.get(it.under) != it) moved.add(it);
+        List<Item> items = out.items, moved = sx.moved, keep = sx.keep;    // (scratch lists, by index: this runs every frame)
+        moved.clear(); keep.clear();
+        for (int i = 0; i < items.size(); i++) { Item it = items.get(i); if (it.under != null && sx.first.get(it.under) != null && sx.first.get(it.under) != it) moved.add(it); }
         if (moved.isEmpty()) return;
-        List<Item> keep = new ArrayList<>(); for (Item it : out.items) if (!moved.contains(it)) keep.add(it);
-        for (Item it : moved) { int at = keep.indexOf(out.first.get(it.under)); if (at < 0) keep.add(0, it); else keep.add(at, it); }
-        out.items.clear(); out.items.addAll(keep);
+        for (int i = 0; i < items.size(); i++) { Item it = items.get(i); if (!moved.contains(it)) keep.add(it); }
+        for (int i = 0; i < moved.size(); i++) { Item it = moved.get(i); int at = keep.indexOf(sx.first.get(it.under)); if (at < 0) keep.add(0, it); else keep.add(at, it); }
+        items.clear(); for (int i = 0; i < keep.size(); i++) items.add(keep.get(i));
+        moved.clear(); keep.clear();                            // (let go of this frame's items)
     }
 
     /* a stance's own order: these go last, so they have the final say */
     private void orderStances() {
-        List<Item> zm = new ArrayList<>(); for (Item it : out.items) if (it.zo != null) zm.add(it);
+        List<Item> zm = sx.zm; zm.clear(); for (int i = 0; i < out.items.size(); i++) if (out.items.get(i).zo != null) zm.add(out.items.get(i));
         if (zm.isEmpty()) return;
+        zm = new ArrayList<>(zm); sx.zm.clear();              // (a frame with stances in play: its own list from here)
         final List<Item> rest = new ArrayList<>(); for (Item it : out.items) if (it.zo == null) rest.add(it);
         final int[] nb = {0};
         List<Item> pend = zm; int zg = 0;
@@ -1203,7 +1272,7 @@ final class Frame {
     }
 
     private boolean put(Item it, boolean force, List<Item> rest, int[] nb) {
-        Item.Z z = it.zo; Item tf = z.of != null ? out.first.get(z.of) : null, tl = z.of != null ? out.last.get(z.of) : null; int at;
+        Item.Z z = it.zo; Item tf = z.of != null ? sx.first.get(z.of) : null, tl = z.of != null ? sx.last.get(z.of) : null; int at;
         if ("back".equals(z.how)) { rest.add(nb[0]++, it); return true; }
         if ("front".equals(z.how) && !force) return false;
         if ("under".equals(z.how) && tf != null) {
@@ -1220,7 +1289,7 @@ final class Frame {
     private void tones(double[] rootM) {
         JSONArray pal = sv.ch.optJSONArray("palettes");
         if (pal == null) return;
-        List<double[]> stops = new ArrayList<>();
+        List<double[]> stops = null;                        // (made when a colour set is in play: most frames none is)
         for (int i = 0; i < pal.length(); i++) {
             JSONObject p = pal.optJSONObject(i); if (p == null) continue;
             Double fw = opt.tones != null ? opt.tones.get(id(p)) : null;
@@ -1228,11 +1297,12 @@ final class Frame {
             if (!(w > 0.002)) continue;
             JSONArray ss = p.optJSONArray("stops");
             if (ss != null) for (int j = 0; j < ss.length(); j++) {
-                JSONObject q = ss.optJSONObject(j); if (q == null || stops.size() >= 8) continue;
+                JSONObject q = ss.optJSONObject(j); if (q == null || (stops != null && stops.size() >= 8)) continue;
+                if (stops == null) stops = new ArrayList<>();
                 stops.add(new double[] {J.z(q, "from"), J.z(q, "to"), J.d(q, "sat", Double.NaN), J.d(q, "val", Double.NaN), J.d(q, "width", Double.NaN), w, J.d(p, "soft", Double.NaN), J.d(p, "blotch", Double.NaN)});
             }
         }
-        if (stops.isEmpty()) return;
+        if (stops == null) return;
         double[] k0 = Mat.ap(rootM, 0, 0), k1 = Mat.ap(rootM, sv.w, sv.h);
         out.toneStops = stops;
         out.toneBox = new double[] {Math.min(k0[0], k1[0]), Math.min(k0[1], k1[1]), Math.max(k0[0], k1[0]), Math.max(k0[1], k1[1])};

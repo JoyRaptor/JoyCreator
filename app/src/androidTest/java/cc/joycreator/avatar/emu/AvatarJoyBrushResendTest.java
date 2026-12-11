@@ -141,9 +141,16 @@ public class AvatarJoyBrushResendTest {
                 }
             });
             check(asked, "the room offers Make a new one instead");
-            Emu.sleep(5000);
-            shot(out, "2-made-new-instead");
+            Emu.sleep(2000);
             Object[] e = state();
+            // (the new character opens off the main thread: up to 20 s for the room to hold it on a slow emulator, the same check after)
+            for (int i = 0; i < 36 && (e[1] == null || uid.equals(e[1])); i++) {
+                Emu.sleep(500);
+                e = state();
+            }
+            Emu.sleep(1000);
+            e = state();
+            shot(out, "2-made-new-instead");
             List<String> fresh = newTestCharacters(app, before);
             check(fresh.size() == 2, "Make a new one instead: a second character (" + fresh.size() + ")");
             check(e[1] != null && !uid.equals(e[1]) && near((Integer) e[3], 0xFF3060E0), "...the room holds the new one, blue (" + e[1] + ")");

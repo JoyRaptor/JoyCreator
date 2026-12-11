@@ -5905,14 +5905,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
         boolean folderUsable = folder != null && folder.isDirectory();
         String pickedName = originalFilename(justPicked);
         if (pickedName == null) pickedName = "file";
-        String cleanPickedName = pickedName.replaceFirst("(?i)^remuxed_", "");
-        // Hash of picked file for hash-based match (falls back to filename when unreadable)
-        String pickedHash = null;
-        try {
-            if (picked != null && picked.exists()) pickedHash = AssetResolver.sha256(picked);
-            else pickedHash = AssetResolver.sha256(this, justPicked);
-        } catch (Exception ignored) {}
-
         Timeline tl = project.getTimeline();
         int found = 0;
         for (int i = 0; i < tl.getClipCount(); i++) {
@@ -5923,37 +5915,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             String name = originalFilename(c.getSourceUri());
             if (name == null) name = c.getDisplayName();
             if (name == null) continue;
-            String cleanName = name.replaceFirst("(?i)^remuxed_", "");
-
-            Uri matchedUri = null;
-
-            if (folderUsable) {
-                File candidate = new File(folder, name);
-                if (candidate.exists() && candidate.canRead()) matchedUri = Uri.fromFile(candidate);
-                if (matchedUri == null && cleanName.equals(cleanPickedName)) matchedUri = justPicked;
-                if (matchedUri == null) {
-                    candidate = new File(folder, cleanName);
-                    if (candidate.exists() && candidate.canRead()) matchedUri = Uri.fromFile(candidate);
-                }
-                // Hash fallback: scan folder for file with same hash (handles renames)
-                if (matchedUri == null && pickedHash != null) {
-                    File[] siblings = folder.listFiles();
-                    if (siblings != null) {
-                        for (File sf : siblings) {
-                            if (!sf.isFile() || !sf.canRead()) continue;
-                            String h = AssetResolver.sha256(sf);
-                            if (pickedHash.equals(h)) { matchedUri = justPicked; break; }
-                            // Also allow matching by content of sibling vs picked? We already have pickedHash,
-                            // but missing clip's original hash unknown — filename fallback already covered.
-                            // So hash match is: picked file hash == sibling file hash, and sibling name == missing name
-                            // Already handled via filename; this branch handles rename where sibling was renamed to missing's name? Covered.
-                        }
-                    }
-                }
-            } else {
-                // No folder (content:// pick without file path) — match by cleaned name directly
-                if (cleanName.equals(cleanPickedName)) matchedUri = justPicked;
-            }
+            // By name in the picked file's folder, or the pick itself for a clip cut from the same file
+            // (SiblingRelink; the old "hash" step matched the pick against itself and relinked every clip to it).
+            com.fadcam.ui.faditor.project.SiblingRelink.Match m =
+                    com.fadcam.ui.faditor.project.SiblingRelink.find(folderUsable ? folder : null, name, pickedName);
+            Uri matchedUri = m == null ? null : m.samePick ? justPicked : Uri.fromFile(m.file);
 
             if (matchedUri != null) {
                 Clip relinked = c.relinked(matchedUri);
@@ -15807,8 +15773,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             frameExtras.addView(frameTimeLabel);
 
             final android.widget.EditText frameTimeInput = new android.widget.EditText(this);
+            // Inside the project: a playhead parked at the very end (5000 of 5000 ms) pre-filled "00:05.0", which the
+            // check below then refused as past the end (Note 9 queue 1029, 12-11). The last moment inside reads 00:04.9.
+            long frameLastMs = project == null ? Long.MAX_VALUE : project.getTimeline().getTotalDurationMs() - 1L;
             frameTimeInput.setText(TimeFormatter.formatMmSsTenths(
-                    Math.max(0L, lastPlayheadAbsoluteMs)));
+                    Math.max(0L, Math.min(lastPlayheadAbsoluteMs, frameLastMs))));
             frameTimeInput.setHint(R.string.export_time_hint);
             frameTimeInput.setSelectAllOnFocus(true);
             frameTimeInput.setSingleLine(true);
@@ -16986,6 +16955,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void performUndo() {
         if (!undoManager.canUndo()) return;
+        stopTransportForHistoryStep();
         // Read the description BEFORE undoing — afterwards this entry has moved to the redo stack.
         String what = undoManager.peekUndoDescription();
         Timeline openedOn = project == null ? null : project.getTimeline();
@@ -17003,10 +16973,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     /**
+     * Undo/Redo stop a rolling transport first, the way a tap on pause stops it (every kind: player, picture
+     * timer, sound tail, marker loop), so the refresh after the step runs on a paused editor: the path that keeps
+     * the preview and the playhead right. Undoing Joybot's slide WHILE PLAYING left the transport stuck (Note 9,
+     * queue 1028, 12-11): the pause icon stayed, the playhead froze and the preview sat on the film's first frame.
+     */
+    private void stopTransportForHistoryStep() {
+        if (btnPlayPause != null && (puppetTransportRolling() || markerPlaybackRequested)) btnPlayPause.performClick();
+    }
+
+    /**
      * Perform redo: re-applies a previously undone edit action and refreshes UI.
      */
     private void performRedo() {
         if (!undoManager.canRedo()) return;
+        stopTransportForHistoryStep();
         String what = undoManager.peekRedoDescription();
         Timeline openedOn = project == null ? null : project.getTimeline();
         java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
@@ -35690,6 +35671,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             @Override public void toggleColumn() {
                 com.fadcam.ui.faditor.tools.DrawerPlace.setColumn(FaditorEditorActivity.this, !column());
+                if (objectDrawer != null) objectDrawer.post(FaditorEditorActivity.this::replaceObjectDrawer);
+            }
+            @Override public void moveTo(@NonNull com.fadcam.ui.faditor.tools.DrawerSpot to) {
+                to.save(FaditorEditorActivity.this);
                 if (objectDrawer != null) objectDrawer.post(FaditorEditorActivity.this::replaceObjectDrawer);
             }
         };

@@ -346,6 +346,12 @@ public final class FaceCalibration {
         private final String what;
         private final FaceCalibration cal;
         private int answer = 0;
+        /**
+         * The face has been near the middle on this move since the prompt showed (12-11). Until then nothing is read: a move
+         * still held from the prompt before (the head still turned when "look down" shows) is not this move, and its sign
+         * would set this axis the wrong way round for good.
+         */
+        private boolean armed;
 
         public DirectionCheck(@NonNull String what, @NonNull FaceCalibration cal) {
             this.what = what;
@@ -360,6 +366,10 @@ public final class FaceCalibration {
             if (EYE.equals(what)) {
                 float l = cal.amount("eyeBlinkLeft", val(raw, "eyeBlinkLeft"));
                 float r = cal.amount("eyeBlinkRight", val(raw, "eyeBlinkRight"));
+                if (!armed) {
+                    armed = Math.abs(l - r) < EYE_DIFF / 2;                 // both eyes open alike first
+                    return false;
+                }
                 // The person closed their RIGHT eye. The default (the web pilot's and the old phone
                 // code's) is that the tracker names sides as the picture shows them, so the person's
                 // right eye is its "Left": +1 keeps that, -1 swaps.
@@ -368,6 +378,11 @@ public final class FaceCalibration {
             } else {
                 if (!raw.containsKey(what)) return false;
                 float moved = val(raw, what) - cal.rest(what);
+                float big = LEAN.equals(what) ? LEAN_MOVE : HEAD_DEG;
+                if (!armed) {
+                    armed = Math.abs(moved) < big / 2;                       // back near the middle first
+                    return false;
+                }
                 if (Math.abs(moved) >= (LEAN.equals(what) ? LEAN_MOVE : HEAD_DEG)) answer = moved > 0 ? 1 : -1;
             }
             return answer != 0;

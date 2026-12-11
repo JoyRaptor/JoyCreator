@@ -3433,12 +3433,12 @@ public class ExportManager {
         float speed = clip.getSpeedMultiplier();
         long srcDurMs = Math.max(1L, endMs - clipInMs);
         long timelineDurMs = Math.max(1L, (long) (srcDurMs / Math.max(0.1f, speed)));
-        MediaItem mediaItem = new MediaItem.Builder()
+        MediaItem mediaItem = com.fadcam.ui.faditor.audio.CleanSoundSource.mark(new MediaItem.Builder()
                 .setUri(resolveSeekableSourceUri(clip))
                 .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
                         .setStartPositionMs(clipInMs)
                         .setEndPositionMs(endMs)
-                        .build())
+                        .build()), clip)   // AUD-1c: the clean copy's sound, when the clip has one
                 .build();
         EditedMediaItem.Builder eb = new EditedMediaItem.Builder(mediaItem)
                 .setRemoveVideo(true)
@@ -3750,8 +3750,23 @@ public class ExportManager {
                         .setMediaCodecSelector(hardwareFirst)
                         .setEnableDecoderFallback(true)
                         .build();
+        // AUD-1c: the media source factory reads a marked item's sound from its clean copy (CleanSoundSource);
+        // unmarked items get media3's own factory, so nothing else changes. Passing a factory means passing the
+        // bitmap loader too: the same one media3 builds for itself (sRGB, its maximum decoding size).
+        android.graphics.BitmapFactory.Options bitmapOptions = null;
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            bitmapOptions = new android.graphics.BitmapFactory.Options();
+            bitmapOptions.inPreferredColorSpace = android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
+        }
+        androidx.media3.common.util.BitmapLoader bitmapLoader = new androidx.media3.datasource.DataSourceBitmapLoader(
+                com.google.common.util.concurrent.MoreExecutors.listeningDecorator(
+                        java.util.concurrent.Executors.newSingleThreadExecutor()),
+                new androidx.media3.datasource.DefaultDataSource.Factory(context),
+                bitmapOptions,
+                androidx.media3.common.util.GlUtil.MAX_BITMAP_DECODING_SIZE);
         return new androidx.media3.transformer.DefaultAssetLoaderFactory(
-                context, decoderFactory, androidx.media3.common.util.Clock.DEFAULT, null);
+                context, decoderFactory, androidx.media3.common.util.Clock.DEFAULT,
+                com.fadcam.ui.faditor.audio.CleanSoundSource.create(context), bitmapLoader);
     }
 
     /** Media3's own gap marker (EditedMediaItem.GAP_MEDIA_ID, package-private there). */
@@ -5450,9 +5465,9 @@ public class ExportManager {
                             .setStartPositionMs(clipInMs)
                             .setEndPositionMs(endMs)
                             .build();
-            mediaItem = new MediaItem.Builder()
+            mediaItem = com.fadcam.ui.faditor.audio.CleanSoundSource.mark(new MediaItem.Builder()
                     .setUri(resolveSeekableSourceUri(clip))
-                    .setClippingConfiguration(clipping)
+                    .setClippingConfiguration(clipping), clip)   // AUD-1c
                     .build();
         }
 
@@ -5570,13 +5585,13 @@ public class ExportManager {
             eb.setRemoveAudio(true);
         } else {
             long endMs = Math.min(transOutMs, clip.getSourceDurationMs());
-            mediaItem = new MediaItem.Builder()
+            mediaItem = com.fadcam.ui.faditor.audio.CleanSoundSource.mark(new MediaItem.Builder()
                     .setUri(resolveSeekableSourceUri(clip))
                     .setClippingConfiguration(
                             new MediaItem.ClippingConfiguration.Builder()
                                     .setStartPositionMs(transInMs)
                                     .setEndPositionMs(endMs)
-                                    .build())
+                                    .build()), clip)   // AUD-1c
                     .build();
             eb = new EditedMediaItem.Builder(mediaItem);
         }
@@ -5697,13 +5712,18 @@ public class ExportManager {
         long startMs = leg.startMs;
         long endMs = leg.endMs;
 
-        MediaItem mediaItem = new MediaItem.Builder()
+        // AUD-1c: a forward rep plays the clean copy as the main pass does; a backward leg plays the clean copy
+        // reversed over the same span (CleanSoundReversed: the reversed picture's own mapping), made while preparing.
+        MediaItem mediaItem = com.fadcam.ui.faditor.audio.CleanSoundSource.mark(new MediaItem.Builder()
                 .setUri(itemUri)
                 .setClippingConfiguration(
                         new MediaItem.ClippingConfiguration.Builder()
                                 .setStartPositionMs(startMs)
                                 .setEndPositionMs(endMs)
-                                .build())
+                                .build()),
+                leg.reverse && reversedUri != null
+                        ? com.fadcam.ui.faditor.audio.CleanSoundReversed.readyFor(clip)
+                        : clip.getCleanSoundFile())
                 .build();
 
         EditedMediaItem.Builder eb = new EditedMediaItem.Builder(mediaItem);
@@ -7027,12 +7047,12 @@ public class ExportManager {
                 cursorMs = startMs;
             }
 
-            MediaItem mediaItem = new MediaItem.Builder()
+            MediaItem mediaItem = com.fadcam.ui.faditor.audio.CleanSoundSource.mark(new MediaItem.Builder()
                     .setUri(src)
                     .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
                             .setStartPositionMs(pieceIn)
                             .setEndPositionMs(pieceOut)
-                            .build())
+                            .build()), c)   // AUD-1c: the picture-in-picture's clean copy
                     .build();
             EditedMediaItem.Builder eb = new EditedMediaItem.Builder(mediaItem)
                     .setRemoveVideo(true); // audio only — the pixels come from the overlay pass

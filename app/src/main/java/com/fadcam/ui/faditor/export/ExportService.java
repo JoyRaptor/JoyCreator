@@ -864,6 +864,12 @@ public class ExportService extends Service {
                 } catch (Exception e) {
                     FLog.w(TAG, "Reverse bake threw for a ping-pong clip", e);
                 }
+                // AUD-1c: a cleaned ping-pong clip's backward legs play its clean copy reversed
+                try {
+                    com.fadcam.ui.faditor.audio.CleanSoundReversed.makeSync(c);
+                } catch (Exception e) {
+                    FLog.w(TAG, "Reversed clean copy threw for a ping-pong clip", e);
+                }
             }
             // 2026-09-22 pre-trim bakes AFTER remuxing (bakes cut FROM the flat remux
             // when one applies — fast indexed seek for ffmpeg's own -ss). Failures are

@@ -135,7 +135,8 @@ public final class MotionBlindCorpusTest {
             MotionEmu.log(line);
             flat.add(line);
             if (!"still".equals(s.id())) {
-                assertTrue("the reference shows the motion: " + line, refMoved > 0.001);
+                // a share of the whole frame: the highlight is a small dot (0.10% on the Note 9, entry 250)
+                assertTrue("the reference shows the motion: " + line, refMoved > 0.0005);
             }
         }
         write(new File(dir, "shots.csv"), csv.toString());

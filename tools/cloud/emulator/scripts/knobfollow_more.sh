@@ -34,19 +34,23 @@ shot editor
 # then waiting for the glide to stop) when it is off screen. Run 48844028085: a tap from an earlier read landed on a
 # neighbour while the row still glided.
 tool() {
-    local row=$(idxy faditor_tools_scroll)
-    for i in 1 2 3 4 5 6; do
-        udump "tool_$i"
-        if [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=$1")" != 0 ]; then
-            python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=$1" 0 | while read -r x y; do adb shell input tap "$x" "$y"; echo "tap tool '$1' at $x,$y"; done
+    local name="$1" row=$(idxy faditor_tools_scroll) k r
+    # back to the row's start first (run 48845205745: Motion Blur sits left of Adjust, and only forward swipes ran)
+    r=($row)
+    [ -n "$row" ] && { for k in 1 2 3 4 5 6; do adb shell input swipe $(( ${r[0]} * 3 / 10 )) ${r[1]} $(( ${r[0]} * 17 / 10 )) ${r[1]} 150; done; settle 4; }
+    for k in $(seq 1 14); do
+        udump "tool_${name// /_}_$k"
+        if [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=$name")" != 0 ]; then
+            python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=$name" 0 | while read -r x y; do adb shell input tap "$x" "$y"; echo "tap tool '$name' at $x,$y"; done
             return 0
         fi
-        [ -n "$row" ] && { set -- $row; adb shell input swipe $(( $1 * 17 / 10 )) $2 $(( $1 * 3 / 10 )) $2 800; settle 4; }
+        [ -n "$row" ] && { adb shell input swipe $(( ${r[0]} * 17 / 10 )) ${r[1]} $(( ${r[0]} * 3 / 10 )) ${r[1]} 800; settle 4; }
     done
     return 1
 }
 # udump <label>: the screen list, retried until it is not empty; kept as ui_<label>.xml
 udump() {
+    local i
     for i in 1 2 3 4; do
         dump "$1"
         [ -s /tmp/ui.xml ] && grep -q '<node' /tmp/ui.xml && return 0
@@ -57,6 +61,7 @@ udump() {
 # chip <name>: find the follows chip inside the open drawer, scrolling the drawer's body down, then tap it; the
 # pop-up's words go to /tmp/menu.txt
 chip() {
+    local i
     for i in 1 2 3 4; do
         udump "$1_look$i"
         if [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "An object")" != 0 ]; then

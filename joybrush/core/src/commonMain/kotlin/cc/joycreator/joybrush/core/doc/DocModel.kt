@@ -29,7 +29,8 @@ const val DOC_FORMAT = "joybrush.document"
  */
 const val FRAME_TWEEN_DOC_VERSION = 14 // v12/v13 are the animation clips work (below).
 const val DOCUMENT_BOARD_DOC_VERSION = 15 // v15: the DOCUMENT board kind and Board.doc (DOC-1h).
-const val DOC_VERSION = 15 // v15: document boards. v14: frame tween setting. v13: component cel links. v12: Board.end (ANIMATION_CLIPS C3).
+const val HOLD_PLAY_DOC_VERSION = 16 // v16: Board.holdToPlay (DOC-1i, owner E1).
+const val DOC_VERSION = 16 // v16: an animation board's play-while-held. v15: document boards. v14: frame tween setting. v13: component cel links. v12: Board.end (ANIMATION_CLIPS C3).
 
 /**
  * The engine's tile size, NOT a second copy of it. `Cel.tiles` holds keys the engine wrote with
@@ -142,6 +143,11 @@ const val TILE_SIZE = Tiles.SIZE
     @EncodeDefault(EncodeDefault.Mode.NEVER) val end: String = BoardEnd.LOOP,
     /** v15 (DOC-1h): the page a DOCUMENT board shows; null on every other kind, and then never written. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val doc: BoardDoc? = null,
+    /**
+     * v16 (DOC-1i, owner E1): with the UI hidden, this ANIMATION board plays only while a finger holds it, instead of a tap
+     * starting and stopping it. False on every other kind, and then never written.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val holdToPlay: Boolean = false,
 )
 
 /**

@@ -49,11 +49,15 @@ public final class DialogJoybot extends FrameLayout {
 
     private final JoybotView bot;
     private final Burst burst;
+    /** The resting heat shimmer under him (DLG-b), behind him. */
+    private final RestingHazeView haze;
 
     public DialogJoybot(@NonNull Context c) {
         super(c);
         setClipChildren(false);
         setClipToPadding(false);
+        haze = new RestingHazeView(c);
+        addView(haze, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         bot = new JoybotView(c);
         addView(bot, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         burst = new Burst(c);
@@ -71,7 +75,10 @@ public final class DialogJoybot extends FrameLayout {
      * coordinates; {@code landed} runs once he is in place.
      */
     public void arrive(@NonNull DialogKind.Arrival kind, @Nullable Rect from, @NonNull Rect seat, @Nullable Runnable landed) {
-        Runnable done = landed != null ? landed : () -> { };
+        Runnable done = () -> {
+            haze.landed();
+            if (landed != null) landed.run();
+        };
         if (kind == DialogKind.Arrival.FLY && from != null && flight != null && flight.fly(bot, from, seat, done)) return;
         if (kind == DialogKind.Arrival.HOP) hop(done);
         else if (kind == DialogKind.Arrival.NONE) done.run();

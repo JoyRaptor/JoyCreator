@@ -19,6 +19,9 @@ import com.fadcam.markdoc.DocLook;
 import com.fadcam.markdoc.MdParser;
 import com.fadcam.ui.faditor.model.DocObject;
 
+import cc.joycreator.textlab.DocHeadingLooks;
+import cc.joycreator.textlab.TitleLook;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +31,10 @@ import java.util.Map;
  * The file in the Joy Creator folder is the truth: its words are read and parsed once per file (again only when the file
  * changed), and a page is laid out once per words, look, background and text size. Scrolling, zoom and aspect never lay out
  * again ({@link DocWindow}).
+ *
+ * <p>DOC-1m: a document whose headings wear a TextLab look gets one {@link DocHeadingLooks} per look ({@link #headings}),
+ * shared by every page wearing it. On screen its pictures arrive on their own and {@link #setOnHeadingReady} hears it; an
+ * export ({@code export} true) draws every heading of a page before the page is handed back, so no frame shows a plain one.</p>
  */
 public final class DocPages {
 
@@ -38,6 +45,11 @@ public final class DocPages {
     private final Map<String, Words> words = new HashMap<>();
     private final Map<String, DocPage> pages = new HashMap<>();
     private final Map<String, DocLook> looks = new HashMap<>();
+    private final Map<String, DocHeadingLooks> headings = new HashMap<>();
+    /** Page key + heading look pairs whose headings were drawn for the export. */
+    private final java.util.Set<String> prepared = new java.util.HashSet<>();
+    private final boolean export;
+    @Nullable private volatile Runnable onHeadingReady;
 
     private static final class Words {
         final long size, modified;
@@ -51,8 +63,47 @@ public final class DocPages {
     }
 
     public DocPages(@NonNull Context c) {
+        this(c, false);
+    }
+
+    /** {@code export}: {@link #load} draws every looked heading before it hands the page back. */
+    public DocPages(@NonNull Context c, boolean export) {
         this.app = c.getApplicationContext();
         this.dark = true;   // Studio is a dark room; a theme file's dark half
+        this.export = export;
+    }
+
+    /** Runs on the main thread when a heading picture arrives (repaint the strips of every document on screen). */
+    public void setOnHeadingReady(@Nullable Runnable r) {
+        onHeadingReady = r;
+    }
+
+    /** The heading pictures for {@code d}'s heading look (# and ##); null when its headings are plain. */
+    @Nullable
+    public synchronized DocHeadingLooks headings(@NonNull DocObject d) {
+        if (d.headingLook == null) return null;
+        String key = d.headingLook.signature();
+        DocHeadingLooks h = headings.get(key);
+        if (h == null) {
+            Map<Integer, TitleLook> by = new HashMap<>();
+            for (int level : HEADING_LEVELS) by.put(level, d.headingLook);
+            h = new DocHeadingLooks(app, by, () -> {
+                Runnable r = onHeadingReady;
+                if (r != null) r.run();
+            });
+            headings.put(key, h);
+        }
+        return h;
+    }
+
+    /** The heading levels a heading look goes on: the title and the parts (smaller headings stay in the page's look). */
+    static final int[] HEADING_LEVELS = {1, 2};
+
+    /** Every heading picture freed (the export ended, the editor closed). */
+    public synchronized void release() {
+        for (DocHeadingLooks h : headings.values()) h.release();
+        headings.clear();
+        prepared.clear();
     }
 
     /** The page as it is known now (no reading): null until {@link #load} has run for these words and settings. */
@@ -73,7 +124,7 @@ public final class DocPages {
         if (w == null) return null;
         String key = pageKey(d);
         DocPage p = pages.get(key);
-        if (p != null) return p;
+        if (p != null) return prepareHeadings(d, key, p);
         DocLook look = looks.get(d.lookKey);
         if (look == null) {
             look = DocLookShelf.look(app, d.lookKey, dark);
@@ -86,6 +137,15 @@ public final class DocPages {
         // a measurer per page: the page keeps it and the drawing thread paints with its Paints, never the thread laying out
         p = DocPage.of(w.blocks, DocWindow.layoutWidth(d.textSize), DocWindow.REF_WIDTH, look, new AndroidTextMeasurer());
         pages.put(key, p);
+        return prepareHeadings(d, key, p);
+    }
+
+    /** The export draws a page's looked headings once, before its first frame. */
+    @NonNull
+    private DocPage prepareHeadings(@NonNull DocObject d, @NonNull String key, @NonNull DocPage p) {
+        if (!export || d.headingLook == null || !prepared.add(key + "|" + d.headingLook.signature())) return p;
+        DocHeadingLooks h = headings(d);
+        if (h != null) h.prepare(p);
         return p;
     }
 
@@ -130,8 +190,9 @@ public final class DocPages {
         }
     }
 
+    /** What a laid-out page depends on (not the heading look: that changes only the pictures, never the layout). */
     @NonNull
-    private static String pageKey(@NonNull DocObject d) {
+    public static String pageKey(@NonNull DocObject d) {
         return d.rel + "|" + d.lookKey + "|" + d.background + "|" + d.textSize;
     }
 }

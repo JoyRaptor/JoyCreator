@@ -111,6 +111,35 @@ public class DocObjectTest extends WorkLossStorageTest {
         words.getTimeline().addTextOverlay(t);
         check(!disk.toJson(words).contains("\"doc\""), "a text box saves no document field (older projects unchanged)");
 
+        // ── DOC-1m: a TextLab look on the headings ──
+        DocObject hl = new DocObject("Notes/Talk.md");
+        check(hl.headingLook == null && !hl.toJson().has("head"), "a new document's headings are plain (nothing saved for them)");
+        hl.headingLook = cc.joycreator.textlab.TitleLook.of("builtin:neon", "Neon", "{\"fill\":\"#00e5ff\",\"glow\":0.6}");
+        hl.headingLook.light = cc.joycreator.textlab.TitleLook.STILL;
+        DocObject hlBack = DocObject.fromJson(hl.toJson());
+        check(hlBack != null && hlBack.headingLook != null && "builtin:neon".equals(hlBack.headingLook.key)
+                        && hlBack.headingLook.signature().equals(hl.headingLook.signature()) && hlBack.equals(hl),
+                "the heading look survives the document's saved form");
+        check(!hl.equals(new DocObject("Notes/Talk.md")), "a heading look makes the document differ (undo sees the change)");
+        DocObject hlCopy = hl.copy();
+        hlCopy.headingLook.light = cc.joycreator.textlab.TitleLook.SWAY;
+        check(hl.headingLook.light.equals(cc.joycreator.textlab.TitleLook.STILL), "a copy's heading look is its own (undo snapshots stay put)");
+        hlCopy.headingLook = null;
+        check(hl.headingLook != null && !hlCopy.toJson().has("head"), "plain again on the copy: nothing saved, the original keeps its look");
+        DocObject hlBad = DocObject.fromJson(JsonParser.parseString("{\"rel\":\"a.md\",\"head\":7,\"text\":2}").getAsJsonObject());
+        check(hlBad != null && hlBad.headingLook == null && hlBad.textSize == 2f, "an unreadable heading look reads as plain and loses nothing else");
+        FaditorProject hp = video("Heads");
+        TextOverlayItem ho = new TextOverlayItem("", 0xFFFFFFFF, 0.5f, 0.5f, 0.3f, 0f);
+        ho.setDocObject(hl.copy());
+        hp.getTimeline().addTextOverlay(ho);
+        disk.save(hp);
+        FaditorProject hpBack = storage().load(hp.getId());
+        TextOverlayItem hro = hpBack == null || hpBack.getTimeline().getTextOverlays().isEmpty() ? null
+                : hpBack.getTimeline().getTextOverlays().get(0);
+        check(hro != null && hro.getDocObject() != null && hl.equals(hro.getDocObject())
+                        && hro.getTextLook() == null,
+                "the heading look survives save and reopen, on the document and not as a title look");
+
         // ── the window: one authority for preview and export ──
         StringBuilder md = new StringBuilder();
         for (int s = 1; s <= 6; s++) {

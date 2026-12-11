@@ -97,7 +97,7 @@
 
     <!-- video clips and picture-in-picture (D1/D3) -->
     <string name="aud1_sound_cards_heading">SOUND EFFECTS</string>
-    <string name="aud1_fx_cleanup_video_coming">%1$s makes a cleaned copy of a sound clip. For a video clip\'s sound it is coming in a later update.</string>
+    <string name="aud1_fx_cleanup_no_sound">%1$s cleans a clip\'s sound, and a picture has none.</string>
 
     <!-- A/V Sync moved to Studio settings (F1) -->
     <string name="aud1_avsync_title">Sound delay on this phone</string>

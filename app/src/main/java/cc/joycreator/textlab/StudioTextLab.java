@@ -38,10 +38,17 @@ public final class StudioTextLab {
         @NonNull public final Bitmap bitmap;
         /** Pixels to the em the picture was drawn at: scale it by (wanted em / this) to place it. */
         public final double em;
+        /** W1-P037: where the person's marks are in [bitmap] (x, y, w, h px) when a drawing was dressed; else null. */
+        @Nullable public final double[] inkBox;
 
         Frame(@NonNull Bitmap bitmap, double em) {
+            this(bitmap, em, null);
+        }
+
+        Frame(@NonNull Bitmap bitmap, double em, @Nullable double[] inkBox) {
             this.bitmap = bitmap;
             this.em = em;
+            this.inkBox = inkBox;
         }
     }
 
@@ -50,12 +57,19 @@ public final class StudioTextLab {
         final String words;
         final long localMs;
         final double em;
+        /** W1-P037: the person's drawing dressed as the letters instead of the words (null = the words). */
+        @Nullable final Bitmap ink;
 
         Request(TitleLook look, String words, long localMs, double em) {
+            this(look, words, localMs, em, null);
+        }
+
+        Request(TitleLook look, String words, long localMs, double em, @Nullable Bitmap ink) {
             this.look = look;
             this.words = words;
             this.localMs = localMs;
             this.em = em;
+            this.ink = ink;
         }
 
         boolean same(Request o) {
@@ -72,6 +86,8 @@ public final class StudioTextLab {
         double base = Double.NaN;   // the renderer's clock = base + the title's seconds
         double lastT = Double.NaN;
         long usedAt;
+        /** The drawing this renderer was last given ({@link TextLabRenderer#setInk}); null = words. */
+        @Nullable Bitmap ink;
     }
 
     private static StudioTextLab instance;
@@ -142,6 +158,23 @@ public final class StudioTextLab {
         return t.take();
     }
 
+    /**
+     * W1-P037 (JoyBrush's Text look…): the person's drawing [ink] dressed in [look] as the letters, at [em] px to the
+     * em, as {@link #renderBlocking}; the frame says where the marks landed ({@link Frame#inkBox}). The caller keeps
+     * [ink] unchanged until this returns. Never call on the main thread.
+     */
+    @Nullable
+    public Frame renderInkBlocking(@NonNull String key, @NonNull TitleLook look, @NonNull Bitmap ink, long localMs,
+                                   double em, long waitMs) {
+        LookTicket<Frame> t = post(key, new Request(look.copy(), "", localMs, em, ink));
+        LookTicket.Outcome o = t.await(waitMs, null);
+        if (o != LookTicket.Outcome.READY) {
+            Log.w(TAG, "dressed drawing " + o + " for " + key);
+            return null;
+        }
+        return t.take();
+    }
+
     /** Thrown by {@link #renderForExport}: there is no right picture for this frame, so the export must stop. */
     public static final class LookFailed extends RuntimeException {
         LookFailed(@NonNull String what) {
@@ -203,8 +236,12 @@ public final class StudioTextLab {
     @NonNull
     private LookTicket<Frame> post(@NonNull String key, @NonNull TitleLook look, @NonNull String words, long localMs,
                                    double em) {
+        return post(key, new Request(look.copy(), words, localMs, em));
+    }
+
+    @NonNull
+    private LookTicket<Frame> post(@NonNull String key, @NonNull Request r) {
         LookTicket<Frame> ticket = new LookTicket<>(f -> f.bitmap.recycle());
-        Request r = new Request(look.copy(), words, localMs, em);
         glThread().post(() -> {
             if (!ticket.begin()) return;   // nobody waits for this frame any more
             Frame f = null;
@@ -421,7 +458,12 @@ public final class StudioTextLab {
             it.usedAt = SystemClock.uptimeMillis();
             sweepLater();
             TextLabRenderer r = it.r;
+            if (q.ink != it.ink) {
+                r.setInk(q.ink);
+                it.ink = q.ink;
+            }
             drawMoment(it, q.look, q.words, q.localMs, q.em);
+            if (q.ink != null) return new Frame(r.readBitmap(), r.em(), r.inkBox());
             if (!splitOn) return new Frame(r.readBitmap(), r.em());
             long c1 = SystemClock.elapsedRealtimeNanos();
             android.opengl.GLES30.glFinish();

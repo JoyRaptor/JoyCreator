@@ -122,6 +122,7 @@
     <string name="library_where_project">Projektis „%1$s“</string>
     <string name="library_nowhere_to_open">Joy Creatoris pole veel midagi, mis seda liiki asja avaks.</string>
     <string name="library_trashed">Viidud Prügikasti. Saad selle Prügikastist tagasi tuua.</string>
+    <string name="library_trashing">Viin Prügikasti…</string>
     <string name="library_trash_failed">Seda ei saanud Prügikasti viia: %1$s</string>
     <string name="library_trash_in_use">Projekt kasutab seda, seega see jääb. Võta see esmalt projektist välja.</string>
     <string name="library_trash_no_copy">Seda projekti või osa selle piltidest ja klippidest ei saanud sinu Joy Creatori kausta kopeerida, seega ei saaks seda hiljem tagasi tuua. See jäeti puutumata.</string>

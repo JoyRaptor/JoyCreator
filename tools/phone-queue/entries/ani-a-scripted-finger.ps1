@@ -4,7 +4,7 @@ param([string]$Out)
 # time, nothing is a fixed coordinate.
 #
 # Setup (not under test): the debug-only PuppetFingerProbe makes a NEW project "TEST scripted finger puppet (agent)"
-# (left in place, clearly named; no other project is opened or touched): one figure picture, 12 s, a rig of three pins
+# (left in place, clearly named; no other project is opened or touched): one figure picture, 20 s, a rig of three pins
 # (Hip pinned, Chest, Hand) and two bones Hip-Chest-Hand; the script opens it through the debug room door. It also reports where the picture, the
 # badge, the pins, the bones, the helper strip, the play button and the puppet tape's marks are on screen (uiautomator
 # cannot read Studio: Joybot always animates), puts the playhead where a step needs it, and flips the rig's "record when
@@ -15,6 +15,10 @@ param([string]$Out)
 #     on. PASS: Studio logs "Puppet take A..Bms" spanning >= 400 ms and the Hand pin has >= 3 keys.
 #  2. TAPE DRAGS on the take's bar in the layer row: the middle slid right ~0.5 s (PASS: first and last key both moved
 #     by 50-150% of the slide), then the right cap stretched right (PASS: last key later by >= 100 ms, first key held).
+#     Since 12-11 thinning never splits a take past the tape's run gap, so the live take itself is the bar (1016
+#     showed a default swing thinned to loose keys). If no bar with a free middle shows anyway, a second take of the
+#     same arc is streamed through the app's own touch path at 60 ms a point from 3 s (probe 'stream'); the drags stay
+#     adb input, and the keys measured are the bar's own, not the whole track's.
 #  3. BONE TAP on the Hip-Chest bone's shaft, clear of both pins (a real finger's tap: down, two tiny moves under the
 #     drag slop, up). PASS: the probe reads that bone as selected.
 #  4. MOVED KEYED PIN, REPLAYED: record off, playhead 1.5 s after the take, Hand dragged up and in (it keys at the
@@ -63,8 +67,13 @@ function Get-PF {
 }
 function Invoke-PF([string]$what, [string]$extra = "", [string]$donePattern = '^PF state done', [int]$tries = 40) {
     $before = @(Get-PF).Count
-    & $phone shell-write "am broadcast -n $probe -e do $what $extra" *>> (Join-Path $Out "probe-sends.txt")
+    # Run 1004: the third send never reached the phone and nothing was logged; record each send's exit code and output,
+    # and resend once halfway if no answer came (a broadcast the probe already answered is never resent).
+    $send = { $o = (& $phone shell-write "am broadcast -n $probe -e do $what $extra" 2>&1 | Out-String).Trim()
+              Add-Content (Join-Path $Out "probe-sends.txt") ("{0} {1} exit={2}: {3}" -f (Get-Date -Format "HH:mm:ss"), $what, $LASTEXITCODE, $o) }
+    & $send
     for ($i = 0; $i -lt $tries; $i++) {
+        if ($i -eq [int]($tries / 2) -and @(Get-PF).Count -le $before) { Add-Content (Join-Path $Out "probe-sends.txt") "resend $what (no answer yet)"; & $send }
         Start-Sleep -Milliseconds 700
         $all = @(Get-PF)
         if ($all.Count -gt $before) {
@@ -256,6 +265,9 @@ $perInput = [math]::Max(0.0, ($t3 - $t0) / 3.0)
 $swingStep = [math]::Max(0.0, 2.0 / 31.0 - $perInput)
 Add-Content (Join-Path $Out "device.txt") ("one input call ~{0:N3} s; swing pause per step {1:N3} s" -f $perInput, $swingStep)
 
+# 1009 found a system "Complete action using" chooser left on screen by another run; Back closes it (no choice made).
+$focus = (& $phone adb shell dumpsys window windows 2>$null | Select-String "mCurrentFocus" | Select-Object -First 1)
+if ("$focus" -match 'Resolver|Chooser') { & $phone key 4 | Out-Null; Start-Sleep -Milliseconds 800; Add-Content (Join-Path $Out "device.txt") "closed a system chooser with Back: $focus" }
 $seed = Invoke-PF "seed" "" '^PF seeded'
 if (-not ($seed -match 'ok=true')) { Add-Result "FAIL setup: the probe did not seed the TEST project (probe-lines.txt)"; Save-Log "seed"; & $phone key 3 | Out-Null; exit 0 }
 $seedLine = ($seed | Where-Object { $_ -match '^PF seeded' } | Select-Object -First 1)
@@ -295,16 +307,12 @@ if ($st.drawerShown -and -not $st.drawerFolded) {
 $pad = 20.0 * $st.density + 8      # PuppetOverlayView deletes a pin let go within 20 dp of the helper strip
 
 # ---- 1. live swing take ---------------------------------------------------------------------------------------
-Invoke-PF "record" "-e on true" '^PF record=' | Out-Null
-$st = Get-State
-$hand = Get-Pin $st "Hand"; $chest = Get-Pin $st "Chest"
-$takeFrom = -1; $takeTo = -1
-if ($null -eq $hand -or $null -eq $chest) {
-    Add-Gesture "FAIL live swing take: Hand or Chest pin not reported (probe-lines.txt)"
-} else {
+# A 30-step arc of the Hand round the Chest (up and back) whose every point is on screen, clear of the drawer, the
+# helper strip and the badge, and reaches the pin surface first; tries four arcs. Returns r, plan (or $null), refused.
+function Get-SwingPlan($st, $hand, $chest) {
     $r = [math]::Sqrt([math]::Pow($hand.x - $chest.x, 2) + [math]::Pow($hand.y - $chest.y, 2))
     $a0 = [math]::Atan2($hand.y - $chest.y, $hand.x - $chest.x)
-    $plan = $null; $refused = "every arc crossed the screen edge, the drawer's edge, the helper strip or the badge"
+    $refused = "every arc crossed the screen edge, the drawer's edge, the helper strip or the badge"
     foreach ($try in @(@(-1, 50), @(1, 50), @(-1, 30), @(1, 30))) {
         $pts = @(,@($hand.x, $hand.y)); $ok = $true
         for ($k = 1; $k -le 30; $k++) {
@@ -319,9 +327,20 @@ if ($null -eq $hand -or $null -eq $chest) {
         if (-not $ok) { continue }
         # every point must reach the pin surface first: nothing else on top of it there
         $ht = Test-Hits $pts "overlay"
-        if ($ht.ok) { $plan = $pts; break }
+        if ($ht.ok) { return @{ r = $r; plan = $pts; refused = $null } }
         $refused = "arc ($($try[0]), $($try[1]) deg) refused at $($ht.refused)"
     }
+    return @{ r = $r; plan = $null; refused = $refused }
+}
+Invoke-PF "record" "-e on true" '^PF record=' | Out-Null
+$st = Get-State
+$hand = Get-Pin $st "Hand"; $chest = Get-Pin $st "Chest"
+$takeFrom = -1; $takeTo = -1
+if ($null -eq $hand -or $null -eq $chest) {
+    Add-Gesture "FAIL live swing take: Hand or Chest pin not reported (probe-lines.txt)"
+} else {
+    $sw = Get-SwingPlan $st $hand $chest
+    $r = $sw.r; $plan = $sw.plan; $refused = $sw.refused
     if ($null -eq $plan) {
         Add-Gesture "FAIL live swing take: no arc round the Chest lands only on the pin surface; last: $refused (probe-lines.txt, 01-pins-up.png)"
     } else {
@@ -344,10 +363,41 @@ if ($null -eq $hand -or $null -eq $chest) {
 }
 Save-Log "take"
 
+# The bar on the tape whose start is nearest $nearFrom ms (the same performance after a drag moved or stretched it).
+function Find-Bar($st, [double]$nearFrom) {
+    $st.marks | Where-Object { $_.bar } | Sort-Object { [math]::Abs($_.from - $nearFrom) } | Select-Object -First 1
+}
+
 # ---- 2. tape drags --------------------------------------------------------------------------------------------
 $st = Get-State
+$bar = $st.marks | Where-Object { $_.bar -and $_.bodyX -ge 0 } | Sort-Object { $_.n } -Descending | Select-Object -First 1
+$barHow = "the live take's bar"
+if ($null -eq $bar -and $null -ne $st.tapeRow) {
+    # adb input sends one command per point (about half a second each on the Note 9, 1010/1013), so the live take's
+    # keys land further apart than the tape's 134 ms run gap and no bar wide enough to grab forms. Make a second take
+    # of the same arc through the app's own touch path at a steady 60 ms a point (the probe's stream), starting at 3 s,
+    # so the drags below have a bar to work on. The drags themselves stay adb input.
+    # The playhead goes to 3 s FIRST and the arc is planned from where the pins stand there: the live take posed the
+    # Hand elsewhere at 3 s than at its end (1015: an arc planned at 12 s began on bone 1, not the Hand, at 3 s).
+    Invoke-PF "seek" "-e ms 3000" '^PF seek ' | Out-Null
+    Start-Sleep 1
+    $st = Get-State
+    $hand = Get-Pin $st "Hand"; $chest = Get-Pin $st "Chest"
+    $sw = if ($null -ne $hand -and $null -ne $chest) { Get-SwingPlan $st $hand $chest } else { @{ plan = $null; refused = "Hand or Chest pin not reported" } }
+    if ($null -ne $sw.plan) {
+        $ptsArg = ($sw.plan | ForEach-Object { "{0},{1}" -f [int]$_[0], [int]$_[1] }) -join "_"
+        $sent = Invoke-PF "stream" "-e pts $ptsArg -e every 60" '^PF stream '
+        Add-Content (Join-Path $Out "gestures.txt") "streamed take for the tape: $sent"
+        Start-Sleep 3
+        $st = Get-State
+        $bar = $st.marks | Where-Object { $_.bar -and $_.bodyX -ge 0 } | Sort-Object { $_.n } -Descending | Select-Object -First 1
+        $barHow = "a bar from a second take streamed through the app at 60 ms a point (adb input is too slow here to make one)"
+    } else {
+        Add-Content (Join-Path $Out "gestures.txt") "no streamed take for the tape: $($sw.refused)"
+    }
+}
 Save-Shot "03-tape-before.png" | Out-Null
-$bar = $st.marks | Where-Object { $_.bar } | Sort-Object { $_.n } -Descending | Select-Object -First 1
+if ($null -eq $bar) { $bar = $st.marks | Where-Object { $_.bar } | Sort-Object { $_.n } -Descending | Select-Object -First 1 }
 if ($null -eq $st.tapeRow) {
     Add-Gesture "FAIL tape drags: the picture's layer row is not on screen (03-tape-before.png, probe-lines.txt)"
 } elseif ($null -eq $bar) {
@@ -362,45 +412,53 @@ if ($null -eq $st.tapeRow) {
     $slideMs = 1000.0 * $slidePx / $st.pxPerSecond
     $slideNote = ""
     if ($bar.bodyClear -lt $grab) { $slideNote = " (the bar's middle sits within $([math]::Round($bar.bodyClear)) px of a kept key, so the grab may read as a key retime)" }
-    $f0 = $st.first; $l0 = $st.last
+    # measured on the bar's own ends (its first and last key), not the track's: the live take's lone keys stay put
+    $f0 = $bar.from; $l0 = $bar.to
     $g = Send-Gesture (Get-Line $bar.bodyX $bar.y ($bar.bodyX + $slidePx) $bar.y 12) 0.03 "tape slide"
     Start-Sleep 2
     $st2 = Get-State
-    if ($st2.first -eq $f0 -and $st2.last -eq $l0) {
+    $moved = Find-Bar $st2 ($f0 + $slideMs)
+    if ($null -ne $moved -and $moved.from -eq $f0 -and $moved.to -eq $l0) {
         # Studio arms a tape drag only on the already-selected item: select it on its row (lower half), then again
         Add-Content (Join-Path $Out "gestures.txt") "tape slide changed nothing: selecting the row, one retry"
         & $phone tap ([int]$bar.bodyX) ([int]$st.lowY) | Out-Null
         Start-Sleep 2
         $st = Get-State
-        $bar = $st.marks | Where-Object { $_.bar } | Sort-Object { $_.n } -Descending | Select-Object -First 1
+        $bar = Find-Bar $st $f0
         if ($null -ne $bar) {
-            $f0 = $st.first; $l0 = $st.last
+            $f0 = $bar.from; $l0 = $bar.to
             $g = Send-Gesture (Get-Line $bar.bodyX $bar.y ($bar.bodyX + $slidePx) $bar.y 12) 0.03 "tape slide (retry)"
             Start-Sleep 2
             $st2 = Get-State
+            $moved = Find-Bar $st2 ($f0 + $slideMs)
         }
     }
     Save-Shot "04-tape-after-slide.png" | Out-Null
-    $df = $st2.first - $f0; $dl = $st2.last - $l0
-    $line = ("bar middle dragged {0:N0} px (~{1:N0} ms): first key {2} -> {3} ({4:+0;-0}), last {5} -> {6} ({7:+0;-0})" -f $slidePx, $slideMs, $f0, $st2.first, $df, $l0, $st2.last, $dl)
-    if ($g.bad) { Add-Gesture "FAIL tape slide: adb input refused ($($g.out))" }
+    $f1 = if ($null -ne $moved) { $moved.from } else { -1 }; $l1 = if ($null -ne $moved) { $moved.to } else { -1 }
+    $df = $f1 - $f0; $dl = $l1 - $l0
+    $line = ("{8}: middle dragged {0:N0} px (~{1:N0} ms): first key {2} -> {3} ({4:+0;-0}), last {5} -> {6} ({7:+0;-0})" -f $slidePx, $slideMs, $f0, $f1, $df, $l0, $l1, $dl, $barHow)
+    if ($null -eq $moved) { Add-Gesture "FAIL tape slide: no bar on the tape after the drag (04-tape-after-slide.png)" }
+    elseif ($g.bad) { Add-Gesture "FAIL tape slide: adb input refused ($($g.out))" }
     elseif ($df -ge 0.5 * $slideMs -and $df -le 1.5 * $slideMs -and $dl -ge 0.5 * $slideMs -and $dl -le 1.5 * $slideMs) { Add-Gesture "PASS tape slide: $line" }
     else { Add-Gesture "FAIL tape slide: $line$slideNote (03-tape-before.png, 04-tape-after-slide.png)" }
 
     # the right cap: stretch the performance from its far end
-    $bar = $st2.marks | Where-Object { $_.bar } | Sort-Object { $_.n } -Descending | Select-Object -First 1
+    $bar = $moved
     if ($null -eq $bar) {
         Add-Gesture "FAIL tape stretch: no bar after the slide (04-tape-after-slide.png)"
     } else {
-        $f0 = $st2.first; $l0 = $st2.last
+        $f0 = $bar.from; $l0 = $bar.to
         $capX = $bar.x1 - 4.0 * $st2.density
         $g = Send-Gesture (Get-Line $capX $bar.y ($capX + $slidePx) $bar.y 12) 0.03 "tape stretch (right cap)"
         Start-Sleep 2
         $st3 = Get-State
         Save-Shot "05-tape-after-stretch.png" | Out-Null
-        $df = $st3.first - $f0; $dl = $st3.last - $l0
-        $line = ("right cap dragged {0:N0} px: first key {1} -> {2} ({3:+0;-0}), last {4} -> {5} ({6:+0;-0})" -f $slidePx, $f0, $st3.first, $df, $l0, $st3.last, $dl)
-        if ($g.bad) { Add-Gesture "FAIL tape stretch: adb input refused ($($g.out))" }
+        $grown = Find-Bar $st3 $f0
+        $f1 = if ($null -ne $grown) { $grown.from } else { -1 }; $l1 = if ($null -ne $grown) { $grown.to } else { -1 }
+        $df = $f1 - $f0; $dl = $l1 - $l0
+        $line = ("right cap dragged {0:N0} px: first key {1} -> {2} ({3:+0;-0}), last {4} -> {5} ({6:+0;-0})" -f $slidePx, $f0, $f1, $df, $l0, $l1, $dl)
+        if ($null -eq $grown) { Add-Gesture "FAIL tape stretch: no bar on the tape after the drag (05-tape-after-stretch.png)" }
+        elseif ($g.bad) { Add-Gesture "FAIL tape stretch: adb input refused ($($g.out))" }
         elseif ($dl -ge 100 -and [math]::Abs($df) -le 40) { Add-Gesture "PASS tape stretch: $line" }
         else { Add-Gesture "FAIL tape stretch: $line (05-tape-after-stretch.png)" }
     }
@@ -497,7 +555,7 @@ if (-not $st.pinsUp -or $null -eq $hand -or $st.nkeys -lt 1) {
         } else {
             $sampleSends = @(Get-PF).Count
             & $phone tap ([int]$playMid[0]) ([int]$playMid[1]) | Out-Null
-            & $phone shell-write "am broadcast -n $probe -e do sample -e pin 2 -e n 60 -e every 150" *>> (Join-Path $Out "probe-sends.txt")
+            & $phone shell-write "am broadcast -n $probe -e do sample -e pin 2 -e n 90 -e every 150" *>> (Join-Path $Out "probe-sends.txt")
             $shots = @()
             for ($k = 1; $k -le 4; $k++) { Start-Sleep -Milliseconds 900; $shots += (Save-Shot ("08-replay-{0}.png" -f $k)) }
             for ($i = 0; $i -lt 30; $i++) { if (@(Get-PF | Select-Object -Skip $sampleSends | Where-Object { $_ -match '^PF sample done' }).Count -gt 0) { break }; Start-Sleep 1 }

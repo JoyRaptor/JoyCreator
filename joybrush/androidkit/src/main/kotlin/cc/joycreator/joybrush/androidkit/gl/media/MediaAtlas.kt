@@ -319,7 +319,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         return must
     }
 
-    private fun nowMs(): Long = System.nanoTime() / 1_000_000
+    private fun nowMs(): Long = MediaSimClock.nanoTime() / 1_000_000
 
     private fun storedWater(key: Long): Boolean = paint.mediaTile(layerId!!, "w0", key, plane) != null
 

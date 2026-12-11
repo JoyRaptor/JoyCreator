@@ -224,13 +224,31 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
     /** A layer-shaped pass over [rect] (x0, y0, x1, y1 at the pass's resolution): one instance per slot it touches, except [skip]. */
     fun drawRect(rect: FloatArray, shift: Int = MediaAtlasDraw.SHIFT) {
         val table = if (skip.isEmpty()) slotOf else { x: Int, y: Int -> if (Tiles.key(x, y) in skip) -1 else slotOf(x, y) }
-        val n = draw.rects(rect[0], rect[1], rect[2], rect[3], shift, nx, table)
+        drawMade(draw.rects(rect[0], rect[1], rect[2], rect[3], shift, nx, table), shift)
+    }
+
+    /**
+     * MED-c (12-10): several rectangles (a knife step's bands) as ONE pass: their slot pieces in one instance list, so the
+     * pass binds, uploads, splits and switches to its inside build once, not once a band (Note 9: a knife step cost about
+     * 1 ms at any size, most of it this set-up repeated for every band of the shade and of the copy). The same pieces with
+     * the same builds: each texel gets what it got band by band (the passes read one texture and write another).
+     */
+    fun drawRectList(rects: List<FloatArray>, shift: Int = MediaAtlasDraw.SHIFT) {
+        val table = if (skip.isEmpty()) slotOf else { x: Int, y: Int -> if (Tiles.key(x, y) in skip) -1 else slotOf(x, y) }
+        var n = 0
+        for ((i, r) in rects.withIndex()) n = if (i == 0) draw.rects(r[0], r[1], r[2], r[3], shift, nx, table) else draw.appendRects(r[0], r[1], r[2], r[3], shift, nx, table)
+        // Never row by row: a band alone never had enough pieces for it, and a flush a row would add render passes.
+        drawMade(n, shift, rows = false)
+    }
+
+    /** Draws the [n] instances [draw] holds, under a scissor round them (or row by row when they lie far apart and [rows]). */
+    private fun drawMade(n: Int, shift: Int, rows: Boolean = true) {
         if (n == 0) return
         // The Note 9's GPU renders in tiles and loads and stores its whole target for each pass that has no scissor: an atlas
         // pass cost in proportion to the ATLAS, not to what it drew (2026-10-20: update, bead and look per pixel about half
         // as much with 4 x 6 slots as with 6 x 6). A scissor round the slots the pass draws bounds that.
         val scissor = !GLES30.glIsEnabled(GLES30.GL_SCISSOR_TEST)
-        if (scissor && rowPasses > 0 && n >= ROWS_MIN && scattered(n)) { drawByRows(n, shift); return }
+        if (rows && scissor && rowPasses > 0 && n >= ROWS_MIN && scattered(n)) { drawByRows(n, shift); return }
         if (scissor) { scissorRound(n, shift); GLES30.glEnable(GLES30.GL_SCISSOR_TEST) }
         try { drawRects(n, shift) } finally { if (scissor) GLES30.glDisable(GLES30.GL_SCISSOR_TEST) }
     }

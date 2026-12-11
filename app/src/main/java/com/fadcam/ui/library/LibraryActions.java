@@ -186,6 +186,7 @@ final class LibraryActions {
      */
     static void trashAll(@NonNull Context c, @NonNull List<LibraryItem> its, @NonNull TrashDone done) {
         final Context app = c.getApplicationContext();
+        sayMoving(c);
         JoyFolderHome.io().execute(() -> {
             final List<com.fadcam.model.TrashItem> before = trashNow(app);
             int moved = 0, failed = 0;
@@ -269,6 +270,7 @@ final class LibraryActions {
 
     static void trash(@NonNull Context c, @NonNull LibraryItem it, @NonNull TrashDone done) {
         final Context app = c.getApplicationContext();
+        sayMoving(c);
         JoyFolderHome.io().execute(() -> {
             final List<com.fadcam.model.TrashItem> before = trashNow(app);
             String msg;
@@ -285,6 +287,14 @@ final class LibraryActions {
             final List<com.fadcam.model.TrashItem> added = ch ? TrashUndo.added(before, trashNow(app)) : Collections.emptyList();
             MAIN.post(() -> done.onTrashed(m, ch, added));
         });
+    }
+
+    /**
+     * Said the moment Move to Trash is tapped, before the move runs on the folder thread (which can be busy with
+     * other folder work for a while): the tap always gets an answer at once, and the result follows (LIB-trash, 12-11).
+     */
+    private static void sayMoving(@NonNull Context c) {
+        JoyToast.makeText(c, R.string.library_trashing, JoyToast.LENGTH_SHORT).show();
     }
 
     /** On the folder thread: everything in the Trash now, the app's own and the Joy Creator folder's. */

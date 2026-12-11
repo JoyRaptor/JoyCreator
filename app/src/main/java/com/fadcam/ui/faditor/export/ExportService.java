@@ -105,6 +105,8 @@ public class ExportService extends Service {
     public static final String EXTRA_DEBUG_LANE_SAMPLE_US = "debug_lane_sample_us";
     /** Boolean (timing runs): write to the temporary folder and copy after, the route before STU-5e. */
     public static final String EXTRA_DEBUG_COPY_AFTER = "debug_copy_after";
+    /** String "rate,priority" (STU-5e timing runs): the video encoder's speed hints; "x" leaves one unset. */
+    public static final String EXTRA_DEBUG_ENC_PERF = "debug_enc_perf";
     /** Optional extension-free output basename for this export job. */
     public static final String EXTRA_OUTPUT_FILE_NAME = "output_file_name";
     /** Boolean: export only the composed audio mix to an {@code .m4a} (no video track). */
@@ -434,6 +436,7 @@ public class ExportService extends Service {
             long[] range = rangeStart >= 0 && rangeEnd > rangeStart
                     ? new long[]{rangeStart, rangeEnd} : null;
             ExportManager.copyAfterForTiming = intent.getBooleanExtra(EXTRA_DEBUG_COPY_AFTER, false);
+            ExportManager.encPerfForTiming = intent.getStringExtra(EXTRA_DEBUG_ENC_PERF);
             startExportInternal(intent.getStringExtra(EXTRA_PROJECT_SNAPSHOT_PATH),
                     intent.getBooleanExtra(EXTRA_AUDIO_ONLY, false), loudName,
                     singleFrame ? intent.getLongExtra(EXTRA_FRAME_TIME_MS, -1L) : null,
@@ -860,6 +863,12 @@ public class ExportService extends Service {
                     }
                 } catch (Exception e) {
                     FLog.w(TAG, "Reverse bake threw for a ping-pong clip", e);
+                }
+                // AUD-1c: a cleaned ping-pong clip's backward legs play its clean copy reversed
+                try {
+                    com.fadcam.ui.faditor.audio.CleanSoundReversed.makeSync(c);
+                } catch (Exception e) {
+                    FLog.w(TAG, "Reversed clean copy threw for a ping-pong clip", e);
                 }
             }
             // 2026-09-22 pre-trim bakes AFTER remuxing (bakes cut FROM the flat remux

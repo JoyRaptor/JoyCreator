@@ -141,11 +141,25 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
     // column's left edge pulls it wider: each row then shows the layer's name and opacity, and
     // further out the buttons its own panel has (hide, lock, duplicate, merge down, delete). Dragging
     // the grip up or down moves the column along the edge. Only as much room as you want for layers.
+    // TAB-b: hold the grip, then drag, and the column floats anywhere over the drawing ([ColumnFloat]); let go near
+    // the right edge and it docks again.
 
     /** Width pulled out past the compact column, dp. 0 = compact. */
     private var pulledDp = 0f
     private val infos = linkedMapOf<String, RowInfo>()
-    private var gripMode = 0          // 0 none, 1 undecided, 2 width, 3 move
+    private var gripMode = 0          // 0 none, 1 undecided, 2 width, 3 move, 4 float (TAB-b)
+    private var gripStartTx = 0f
+    /** TAB-b: the hold that lifts the column to float; a move first cancels it. */
+    private val lift = Runnable {
+        if (gripMode != 1) return@Runnable
+        gripMode = 4
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+    }
+    /** TAB-b: told after the column moved or docked, so the room re-places what makes way for it. */
+    var onPlaced: (() -> Unit)? = null
+
+    /** How much of the right edge the column takes now: its width on the edge, nothing while it floats. */
+    fun edgeInsetPx(open: Boolean): Int = ColumnFloat.edgeInset(open && isShown, widthPx, translationX)
     private var gripX = 0f
     private var gripY = 0f
     private var gripStartPull = 0f
@@ -162,6 +176,10 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
         val stageBefore = pullStage()
         pulledDp = next
         layoutParams?.let { it.width = widthPx; layoutParams = it }
+        if (ColumnFloat.floating(translationX)) {
+            val parentW = (parent as? View)?.width ?: 0
+            translationX = ColumnFloat.clampX(translationX, parentW - widthPx)
+        }
         if (pullStage() != stageBefore) rebuild()
         requestLayout()
     }
@@ -178,7 +196,8 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
         if (ev.actionMasked == MotionEvent.ACTION_DOWN && ev.x <= kit.dp(GRIP_DP)) {
             gripMode = 1
             gripX = ev.rawX; gripY = ev.rawY
-            gripStartPull = pulledDp; gripStartTy = translationY
+            gripStartPull = pulledDp; gripStartTy = translationY; gripStartTx = translationX
+            postDelayed(lift, ViewConfiguration.getLongPressTimeout().toLong())
             return true
         }
         return super.onInterceptTouchEvent(ev)
@@ -192,7 +211,13 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
         when (ev.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
                 if (gripMode == 1 && (Math.abs(dx) > slop || Math.abs(dy) > slop)) {
+                    removeCallbacks(lift)
                     gripMode = if (Math.abs(dx) >= Math.abs(dy)) 2 else 3
+                }
+                if (gripMode == 4) {
+                    val parentH = (parent as? View)?.height ?: 0
+                    translationX = ColumnFloat.clampX(gripStartTx + dx, left)
+                    translationY = ColumnFloat.clampY(gripStartTy + dy, parentH - height - top)
                 }
                 if (gripMode == 2) setPulled(gripStartPull - dx / resources.displayMetrics.density)
                 if (gripMode == 3) {
@@ -203,6 +228,13 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(lift)
+                if (gripMode == 4) {
+                    translationX = ColumnFloat.settleX(translationX, kit.dp(ColumnFloat.SNAP_DP))
+                    gripMode = 0
+                    onPlaced?.invoke()
+                    return true
+                }
                 // A tap on the grip pulls the column out to show names and buttons, or back in.
                 if (gripMode == 1 && ev.actionMasked == MotionEvent.ACTION_UP) {
                     setPulled(if (pulledDp > 0f) 0f else ACTIONS_FROM_DP + 20f)
@@ -211,6 +243,15 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
             }
         }
         return true
+    }
+
+    /** TAB-b: a window that shrank (turned, split) keeps a floating column inside it. */
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        if (!ColumnFloat.floating(translationX)) return
+        val parentH = (parent as? View)?.height ?: 0
+        translationX = ColumnFloat.clampX(translationX, l)
+        translationY = ColumnFloat.clampY(translationY, parentH - (b - t) - t)
     }
 
     override fun dispatchDraw(canvas: Canvas) {

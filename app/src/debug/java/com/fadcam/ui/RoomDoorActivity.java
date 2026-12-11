@@ -52,6 +52,12 @@ public final class RoomDoorActivity extends Activity {
             try {
                 // The door lives in a task of its own (manifest taskAffinity ""), so the room goes to the app's own task;
                 // a door at the base of the app's task made every later door call only bring that task forward.
+                // A room opened through MainActivity (lobby, library, capture, overlays) clears what is above it: else, after
+                // a force-stop, Android brings back the app's task with its last screen on top (the Story Board stayed
+                // in front of "lobby", Note 9 queue run 328, so Detect was never on screen).
+                if ("com.fadcam.MainActivity".equals(open.getComponent() != null ? open.getComponent().getClassName() : null)) {
+                    open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                }
                 startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 Log.i(TAG, "opened " + room);
             } catch (RuntimeException e) {

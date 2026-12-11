@@ -116,6 +116,23 @@ public class AudioWaveformView extends View {
     }
 
     /**
+     * Joy Creator's colours from the shared palette (greys fade, colour guides): the part not yet played in grey, the
+     * played part in the "playing" colour (s_live, the playhead's). The new player and Capture's voice recorder call
+     * this; the classic player keeps FadCam's green as its compare copy.
+     */
+    public void useJoyColours() {
+        android.content.Context c = getContext();
+        int ink = androidx.core.content.ContextCompat.getColor(c, com.fadcam.R.color.s_ink_faint);
+        int live = androidx.core.content.ContextCompat.getColor(c, com.fadcam.R.color.s_live);
+        wavePaint.setColor(ink);
+        waveMirrorPaint.setColor((ink & 0x00FFFFFF) | 0x40000000);
+        playedWavePaint.setColor(live);
+        playedWaveMirrorPaint.setColor((live & 0x00FFFFFF) | 0x60000000);
+        centerlinePaint.setColor(androidx.core.content.ContextCompat.getColor(c, com.fadcam.R.color.s_line));
+        invalidate();
+    }
+
+    /**
      * Set the current playback progress (0.0 – 1.0).
      */
     public void setProgress(float progress) {

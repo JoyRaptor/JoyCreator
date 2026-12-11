@@ -115,6 +115,11 @@ the choice between embedding and a side picture file goes back to the lead, not 
        **12-09 IMP-a (jb-tools, `2b5cf4b31`):** Krita's speed sensor reads full at 30 px/ms, Joy Brush's at 3 px/ms, so a
        Krita speed curve is now laid on Joy Brush's axis (`KritaImport.kritaSpeedOnJoyAxis`, tests in `KritaImportTest`).
        The 30 px/ms is from memory of Krita's source (it could not be fetched); owed: re-import Val's V2 and draw fast.
+       **12-11 (room-sweep):** 30 px/ms confirmed in Krita's source (`kis_painting_information_builder.cpp`:
+       `qMin(1.0, speed / maxAllowedSpeedValue)`, config default 30; speed in view px/ms from `KisSpeedSmoother`).
+       Replayed fast stroke through the real dabber (`KritaImportTest.aFastStrokeWithAKritaSpeedThinnedInkKeepsKritasWidth`):
+       2 px/ms keeps Krita's 1 - 2/30 of the width (was 33 % with the mapping off: fail-first shown), jb-core 3246/0.
+       Krita reads view pixels, Joy Brush canvas pixels: equal at 100 % zoom. Still owed: Val's V2 drawn fast on a phone.
 6. [ ] Help mapping for the STATE row (Joybot HelpBook) with the Joybot lane.
 
 ## Specs, handoffs and evidence

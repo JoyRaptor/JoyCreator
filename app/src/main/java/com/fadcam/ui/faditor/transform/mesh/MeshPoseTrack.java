@@ -260,6 +260,16 @@ public final class MeshPoseTrack {
      * @return how many poses were removed
      */
     public int simplifyRange(long fromMs, long toMs, float tolerance) {
+        return simplifyRange(fromMs, toMs, tolerance, Long.MAX_VALUE);
+    }
+
+    /**
+     * As above, but never leave two neighbouring poses more than {@code maxGapMs} apart where
+     * thinning made the gap: a pose whose removal would open a wider gap is kept, however little
+     * it says. The puppet tape reads keys closer than its run gap as one performance (one bar to
+     * slide or stretch), so a take thinned past that gap fell apart into loose keys.
+     */
+    public int simplifyRange(long fromMs, long toMs, float tolerance, long maxGapMs) {
         if (tolerance < 0f || poses.size() <= 2) return 0;
         int[] all = new int[arity];
         for (int i = 0; i < arity; i++) all[i] = i;
@@ -272,6 +282,7 @@ public final class MeshPoseTrack {
                 if (t < fromMs || t > toMs) continue;
                 // A pose that an animation preset owns is not ours to thin away.
                 if (poses.get(i).presetOwned) continue;
+                if (poses.get(i + 1).timeMs - poses.get(i - 1).timeMs > maxGapMs) continue;
                 float err = componentError(i - 1, i, i + 1, all);
                 if (err < bestErr) { bestErr = err; best = i; }
             }

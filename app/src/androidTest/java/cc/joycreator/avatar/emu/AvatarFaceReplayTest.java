@@ -168,8 +168,11 @@ public class AvatarFaceReplayTest {
                 if (!dp.running()) break;
                 int before = dp.answered();
                 play(a, replay, moves[i][0], moves[i][1], new String[0][], out);
+                // wait until the room has moved past this prompt (answered, or its own 8 s up) before the next move plays. On the
+                // slow emulator the frames reach the face engine late: with a short wait the next move's frames answered this
+                // prompt (any sign counts, so an axis could even be set the wrong way) and that move's own prompt then timed out
                 long w1 = SystemClock.uptimeMillis();
-                while (dp.running() && dp.prompt() == i && dp.answered() == before && SystemClock.uptimeMillis() - w1 < 2500) Emu.sleep(50);
+                while (dp.running() && dp.prompt() == i && SystemClock.uptimeMillis() - w1 < (DirectionPrompts.WAIT_NANOS / 1_000_000L) + 2000) Emu.sleep(50);
                 dirs.append(moveNames[i]).append(dp.answered() > before ? " read" : " NOT read").append(i < moves.length - 1 ? ", " : "");
             }
             long took = SystemClock.uptimeMillis() - t0;
@@ -587,6 +590,35 @@ public class AvatarFaceReplayTest {
         return m[0] == null ? Double.NaN : m[0][5];
     }
 
+    /**
+     * Scrolls the panel until the whole view is on the screen. The Perform panel has grown since this test was written (pose keys,
+     * Behaviour buttons), and its BUTTONS row now starts below the bottom of a phone-size screen: a touch injected at a chip down
+     * there lands on nothing. isShown() is true off the screen too, so find() alone cannot tell.
+     */
+    private static void onScreen(View v) {
+        Emu.ins().runOnMainSync(() -> {
+            for (android.view.ViewParent p = v.getParent(); p instanceof View; p = p.getParent()) {
+                if (p instanceof android.widget.ScrollView) {                     // (PerformPanel.scroll)
+                    View sv = (View) p;
+                    int top = 0;
+                    for (View w = v; w != sv; w = (View) w.getParent()) top += w.getTop();
+                    sv.scrollTo(0, Math.max(0, top + v.getHeight() / 2 - sv.getHeight() / 2));
+                    break;
+                }
+            }
+        });
+        Emu.sleep(600);
+        int[] at = new int[2];
+        int[] screen = new int[2];
+        Emu.ins().runOnMainSync(() -> {
+            v.getLocationOnScreen(at);
+            android.util.DisplayMetrics m = v.getResources().getDisplayMetrics();
+            screen[0] = m.widthPixels;
+            screen[1] = m.heightPixels;
+        });
+        assertTrue("the button is on the screen to press (" + at[1] + " of " + screen[1] + ")", at[1] >= 0 && at[1] + v.getHeight() <= screen[1]);
+    }
+
     private static void down(View v) { touch(v, MotionEvent.ACTION_DOWN); }
 
     private static void up(View v) { touch(v, MotionEvent.ACTION_UP); }
@@ -594,6 +626,7 @@ public class AvatarFaceReplayTest {
     private static long downAt;
 
     private static void touch(View v, int action) {
+        if (action == MotionEvent.ACTION_DOWN) onScreen(v);
         int[] at = new int[2];
         Emu.ins().runOnMainSync(() -> v.getLocationOnScreen(at));
         float x = at[0] + v.getWidth() / 2f, y = at[1] + v.getHeight() / 2f;

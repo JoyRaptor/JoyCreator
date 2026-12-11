@@ -150,6 +150,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
     /** {@link #player}'s sound chain (voice clean-up + cards), pointed at the active clip on bind. */
     @Nullable private AudioCardRenderersFactory activeAudio;
     @Nullable private Clip active;          // clip currently owning the live decoder
+    @Nullable private String activeCleanSound;   // AUD-1c: the clean copy the live decoder was bound with
     private long currentTimeMs;
     private boolean masterPlaying;
     private int videoW, videoH;             // active overlay's decoded size
@@ -295,6 +296,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         final int slot;
         @Nullable ExoPlayer player;
         @Nullable Clip clip;
+        @Nullable String cleanSound;    // AUD-1c: the clean copy it was bound with
         @Nullable Surface surface;      // the composite input this player is attached to
         int videoW, videoH;             // its decoded size, once the decoder reports one
         float volume = -1f;             // last pushed, so a tick is not an audio-renderer message
@@ -1030,12 +1032,15 @@ public class OverlayVideoPreviewView extends FrameLayout {
             p.setVideoSurface(surface);
             el.surface = surface;
         }
-        if (el.clip != clip) {
+        if (el.clip != clip || !java.util.Objects.equals(el.cleanSound, clip.getCleanSoundFile())) {
             el.clip = clip;
+            el.cleanSound = clip.getCleanSoundFile();
             if (el.audio != null) el.audio.bind(clip);
             el.videoW = 0;
             el.videoH = 0;
-            p.setMediaItem(MediaItem.fromUri(callback.resolveSeekable(clip)));
+            // AUD-1c: the picture from the file, the sound from the clip's clean copy when it has one
+            p.setMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.create(getContext()).createMediaSource(
+                    com.fadcam.ui.faditor.audio.CleanSoundSource.mark(MediaItem.fromUri(callback.resolveSeekable(clip)), clip)));
             p.prepare();
             FLog.i(TAG, "extra overlay decoder " + el.slot + " bound to layer="
                     + clip.getLayerId() + " start=" + clip.getOverlayStartMs() + "ms");
@@ -1428,7 +1433,8 @@ public class OverlayVideoPreviewView extends FrameLayout {
     }
 
     private void ensureActive(@NonNull Clip clip) {
-        if (clip == active && player != null) return;
+        if (clip == active && player != null
+                && java.util.Objects.equals(activeCleanSound, clip.getCleanSoundFile())) return;
         if (player == null) {
             AudioCardRenderersFactory rf = new AudioCardRenderersFactory(getContext());
             player = new ExoPlayer.Builder(getContext(), rf).build();
@@ -1457,9 +1463,12 @@ public class OverlayVideoPreviewView extends FrameLayout {
             });
         }
         Uri uri = callback.resolveSeekable(clip);
-        player.setMediaItem(MediaItem.fromUri(uri));
+        // AUD-1c: the picture from the file, the sound from the clip's clean copy when it has one
+        player.setMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.create(getContext()).createMediaSource(
+                com.fadcam.ui.faditor.audio.CleanSoundSource.mark(MediaItem.fromUri(uri), clip)));
         player.prepare();
         active = clip;
+        activeCleanSound = clip.getCleanSoundFile();
         if (activeAudio != null) activeAudio.bind(clip);
         activeVolume = Float.NaN;
         applyActiveVolume();

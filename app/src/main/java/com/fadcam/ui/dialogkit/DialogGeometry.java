@@ -171,6 +171,53 @@ public final class DialogGeometry {
         return Math.max(0f, headUp + 2f - (rowTop + BODY_GAP));
     }
 
+    // ── the banner / toast (JoyBanner): Joybot at its start ────────────────
+
+    /** The banner row's padding, left and right, and Joybot's margins in it (start, top, end, bottom), all dp. */
+    public static final float BANNER_PAD_L = 14f, BANNER_PAD_R = 8f;
+    public static final float BANNER_BOT_START = -10f, BANNER_BOT_TOP = -22f, BANNER_BOT_BOTTOM = -12f;
+    /** The card's inner width a banner's row is given (JoyBanner maxW less the card's own padding). */
+    public static final float BANNER_INNER_W = 300f;
+
+    /** Joybot's right edge in the banner row, from the row's left edge: his view's left plus his envelope's right (his body is the whole view's width). */
+    public static float bannerBotRight() {
+        float left = BANNER_PAD_L + BANNER_BOT_START;
+        return left + ENVELOPE[2] * JOYBOT_BANNER;
+    }
+
+    /** The banner's margin after Joybot: the words begin one {@link #ROW_BREATH} past his body, never under it. */
+    public static float bannerBotEnd() {
+        return bannerBotRight() + ROW_BREATH - (BANNER_PAD_L + BANNER_BOT_START + JOYBOT_BANNER);
+    }
+
+    /** Where the banner's words start, from the row's left edge: his view, plus the margin after him. */
+    public static float bannerTextStart() {
+        return BANNER_PAD_L + BANNER_BOT_START + JOYBOT_BANNER + bannerBotEnd();
+    }
+
+    /**
+     * Joybot's body in a banner row {l, t, r, b} (row's left, row's top), for words {@code textH} dp tall: the row is
+     * centred on its tallest child, and his margin box (view less his negative margins) is centred in it.
+     */
+    public static float[] bannerBody(float textH) {
+        float boxH = JOYBOT_BANNER + BANNER_BOT_TOP + BANNER_BOT_BOTTOM;
+        float rowH = Math.max(textH, boxH);
+        float viewTop = (rowH - boxH) / 2f + BANNER_BOT_TOP;
+        float left = BANNER_PAD_L + BANNER_BOT_START;
+        float s = JOYBOT_BANNER;
+        return new float[] {left + ENVELOPE[0] * s, viewTop + ENVELOPE[1] * s - HOVER, left + ENVELOPE[2] * s, viewTop + ENVELOPE[3] * s + HOVER};
+    }
+
+    /** The banner's words {l, t, r, b} for {@code textW} by {@code textH} dp of them (no wider than the row leaves). */
+    public static float[] bannerWords(float textW, float textH, boolean withAction) {
+        float boxH = JOYBOT_BANNER + BANNER_BOT_TOP + BANNER_BOT_BOTTOM;
+        float rowH = Math.max(textH, boxH);
+        float left = bannerTextStart();
+        float room = BANNER_INNER_W - BANNER_PAD_R - left - (withAction ? 90f : 0f);
+        float top = (rowH - textH) / 2f;
+        return new float[] {left, top, left + Math.min(textW, room), top + textH};
+    }
+
     /** True when two rectangles {l, t, r, b} share any area. */
     public static boolean overlaps(float[] a, float[] b) {
         return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];

@@ -18,26 +18,26 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 613 points**
+**Total open: 600 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 47 |
-| JoyBrush | 176 |
+| JoyBrush | 166 |
 | VisLab | 6 |
 | TextLab | 11 |
-| Avatar/puppets/SpriteLab | 38 |
+| Avatar/puppets/SpriteLab | 37 |
 | Joybot | 52 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 56 |
 | Library/files/safety | 28 |
-| App-wide UI | 38 |
+| App-wide UI | 36 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 132 |
-| **Total** | **613** |
+| **Total** | **600** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 506.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 520.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -80,7 +80,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1s | Studio document: Outline tab of headings (tap jumps there) plus progress keyframes (owner addition 12-10): **built 12-10** (tap = a Scroll key that puts the heading at the top, saved); Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (176)
+## JoyBrush (166)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -92,7 +92,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ATL-h | Long mixed session reading the incidents log for other lost-square causes; tile seam at re-lit thick paint | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | OIL-a | Owner looks: heaped paint, crossings, varied hairs | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | OIL-c | Hover outline seen with a real S Pen (window check done 12-09) | 1 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
-| OIL-d | Note 9 films against the reference photos, STATE row, help text | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | worker |
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
 | SEL-b | Paint crossing editable lines on the same tiles (P7, refused today) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | SEL-c | Paint clip: a brush paints only inside a paint selection (H4 / P9) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
@@ -115,7 +114,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BUI-b | Hover outline and picture-tip stroke with a real pen; find "pattern has to be set" refusal | 2 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
 | BUI-c | Wet oil spread on the live stage. **Built 12-10, landed fb9e03dcb:** thinned oil was refused at the curve's start (the marks' water held 9 of the stage's 10 slots and the start's 3 x 3 preload asked for 12); a preview's start now loads what fits, its water is coarse with an 8-tile park (~117 MB, at most ~146, still over the ~110 signed), and the stage's own small atlas is back (a 12-10 probe had moved its setter). MediaPreviewAtlasTest failed first (3); cloud 3209/1511/813. Note 9 queue 87 owed | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
 | BUI-d | Rest of the card: items 1, 2, 4, 6, 7 seen on the Note 9; item 5 design picked | 3 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
-| IMP-a | Krita fast strokes vanishing | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
+| IMP-a | Krita fast strokes vanishing: **fixed and proven 12-11** (speed axis confirmed in Krita's source, replayed fast stroke keeps Krita's width, jb-core 3246/0). Left: re-import Val's V2 on a phone and draw fast | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | IMP-b | A real Procreate brush file imports | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | IMP-d | Pack brushes on the phone (shelf, choose, paint) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
@@ -125,9 +124,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ART-a | Owner look at the JoyBrush art on a phone | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | owner |
 | ART-c | Selection row's brush icon | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | worker |
 | WC-a | Owner draws editable watercolour lines with the S Pen and judges the wash | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | owner |
-| WC-b | Kill recovery of an unsaved watercolour line on an animation frame; break-test `wcReopenProbe` | 2 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | worker |
-| L1 | Texture parking fault-injection tests (forced allocation / copy failure, ID reuse, exhaustion) | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
-| L2 | Watercolour atlas parity with a fixed simulation clock | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| WC-b | Kill recovery of an unsaved watercolour line on an animation frame; break-test `wcReopenProbe`. **Built 12-11, landed e0f99f161:** `KillUnsavedLineTest` (killed after the working save, mid-save, between the file moves: same tiles and line records); debug extra `jb_wc_break_reopen` makes the probe drop the line records. Queue 90 (any device) owed: probe PASS, broken probe FAIL, force-stop after Home then reopen identical | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | worker |
+| L2 | Watercolour atlas parity with a fixed simulation clock. **Built 12-11, landed f63ebcf24:** `MediaSimClock` seam (the app never sets it), `mediaAtlasLedgerProbe` runs on a fixed clock and reports `parityProved` (roomy vs squeezed with the park, 0 differing tiles); `MediaSimClockTest` failed first. Queue 91 (any device) owed: the pixel parity that proves T2/T3 | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L6 | Unibrush: real-driver probe, retry after failed commit, failing engine init, speed, Note 20 | 5 | [JB roadmap](joybrush/ROADMAP.md) | worker |
@@ -165,7 +163,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background (TextLab heading looks landed 12-11: Note 9 check 80, 7 of 7 headings drawn) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (38)
+## Avatar/puppets/SpriteLab (37)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -175,7 +173,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-h | Video with a key colour, phone run | 2 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-i2 | A small starter set of bodies and faces for the guided path (art, Fable specialist or the owner's drawings; plus the picker Joybot shows) | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-k | Send one part to JoyBrush and back (owner's idea). **12-10:** JoyBrush half landed (PartReturn, "Back to Avatar" row); the Avatar receiver is left | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker; Avatar half built 12-10, cloud-proven, branch claude/ava-k-avatar-half-20261210; points stay until the JoyBrush half and a Note 9 round trip |
-| AVA-l | Clipping layers from a PSD: phone check (12-11 emulator `AvatarBodyAngleClipTest`: a made-up layered file through the room's door, the clipped layer cut to the one under it, PASS); device look queued as pending-any 1021 | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-m | One versioned rig through Studio import, save/reopen, preview, export on a device | 2 | [AVA-1A](jobs/AVA-1A_avatar_round10_review.md) | worker |
 | FACE1-a | Live face in the phone room on the Note 9 | 2 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
 | FACE1-b | One-sided smile from the mouth points: built 12-09, a real half smile on the Note 9 owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
@@ -294,7 +291,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (38)
+## App-wide UI (36)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -302,7 +299,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DLG-c | Glass look on Android 12+; Joybot at 104 dp | 2 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-a | VisLab moving look on a real tablet; two bottom panels on an upright tablet | 2 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
-| TAB-b | Layer column floating anywhere | 3 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
+| TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | ICON-a | Wire icons into the remaining screens: JoyBrush brush settings (JoyBrush lane's files) and a Note 9 look of the 12-10 rest (floor fan, Settings Studio/Recording rows, Library Open in Studio; emulator run 48687530974 passed) | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-b | Draw the missing icons (Setup, Remote, Detect, Space, Recently deleted) | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
@@ -680,3 +677,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-UNDO-a proven on the Note 9 (queue 38, own TEST project): opening records no step, one Undo takes only the text and keeps the clip, Redo survives reopening and brings the text back, clip and text both there after a third reopen: 1 -> 0. New STU-UNDO-b (undo badge read 0 right after adding a text): +1
 - 2026-12-11 STU-UNDO-b by design, no change: a new text's undo step is recorded when the text drawer closes (folding its style edits into one step, W5-2); queue 38's shot was taken with the drawer open: 1 -> 0
 - 2026-12-11 AUD-1c re-estimated 2 -> 5 (a video's or PiP's clean copy must replace the file's own sound in export and preview; handed to the Studio Voice session): +3
+- 2026-12-11 AVA-l closed: queue 1021 on the Fold (cover screen) PASS: a layered file through the room's door, the clipped layer cut to the one under it, the unclipped one whole; picture looked at: -1
+- 2026-12-11 JB paint rows side session: L1 closed, 5fd1b277e (T1-T5 failures injected on the host; each test fails with its fix undone, 12 failures, and passes with it): -3; WC-b landed e0f99f161: 2 -> 1; L2 landed f63ebcf24: 3 -> 1 (queues 90, 91 owed)
+- 2026-12-11 TAB-b the layer column floats anywhere on a wide window (built, cloud-tested), a tablet look left: -2
+- 2026-12-11 IMP-a Krita speed confirmed in source + replayed fast-stroke test (fail-first), a phone draw left: -2
+- 2026-12-11 JB paint engine (9): OIL-d Note 9 films, each oil switch off then on (Passage, Wet paint, Thick paint, Hairs; queues 298-299, tasks/screens/oil-films-20261211), STATE row, help joybrush_oil: -2. phone.ps1 now quotes # ; ' & values for the device shell (queue 297 proof). Totals re-added by script.

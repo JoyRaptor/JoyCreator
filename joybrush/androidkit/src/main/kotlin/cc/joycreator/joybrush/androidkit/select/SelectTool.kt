@@ -855,6 +855,14 @@ class SelectTool(
      * stroke landing inside is still kept inside. No undo step (selecting is not one, D20).
      */
     fun reliftPaint() {
+        val s = state.current as? SelectionState.Pixels ?: return
+        if (refusePixelMask(s.loop)) return
+        liftedPixels?.release(); liftedPixels = null
+        val m = mask ?: SelectionMask.polygon(s.loop)
+        mask = m
+        liftedPixels = host.liftPixels(m, keepSource = false)
+        host.paintClip = m
+        listener?.selectionChanged()
     }
 
     private fun releaseLift() {

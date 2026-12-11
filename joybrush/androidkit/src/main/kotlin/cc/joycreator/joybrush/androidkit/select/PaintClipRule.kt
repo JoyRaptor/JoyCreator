@@ -23,7 +23,6 @@ object PaintClipRule {
         "Pencil, watercolour and oil can't stay inside a selection yet. Pick another brush, or start outside the selection."
 
     fun forStroke(clip: SelectionMask?, x: Float, y: Float, realisticPaint: Boolean): Choice {
-        if (true) return Choice.Free // STUB (fail-first)
         if (clip == null || clip.isEmpty || !x.isFinite() || !y.isFinite()) return Choice.Free
         if (clip.coverage(kotlin.math.floor(x).toInt(), kotlin.math.floor(y).toInt()) == 0) return Choice.Free
         return if (realisticPaint) Choice.Refused(MEDIA_REFUSAL) else Choice.Inside(clip)

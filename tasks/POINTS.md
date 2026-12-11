@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 496 points**
+**Total open: 494 points**
 
 | Wing | Points |
 |---|---|
@@ -27,17 +27,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 24 |
-| Joybot | 47 |
+| Joybot | 45 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 51 |
 | Library/files/safety | 21 |
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 110 |
-| **Total** | **496** |
+| **Total** | **494** |
 
 **Owner (needs the owner): 85 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 411.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 409.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -169,7 +169,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-x | Avatar: Studio's performing pop-up (AvatarX6PopupTest) fails on real devices too, so it is the app, not the emulator (12-11, build 848b7f66b on the Tab S8 Ultra, after the Fold two-display fix; same on the Fold at e1ad4c6cb): M13 Studio's Play does not roll, M14 Take back leaves the pass, M1 one pass adds 3 undo steps (3 -> 6) where one is owed (undo-one-press-one-step). Code read: TakeRecorder caps from the pass start; PerformPopup.endPass -> FaditorEditorActivity.recordCharacterPass records one step; takeBackPass refuses when undoManager.getHistoryVersion() moved. Next: log steps and history version per tap in the test | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
 | AVA-d2 | Avatar: on the Tab S8 Ultra the body card does not offer Give the body its own angles (AvatarBodyAngleClipTest, 12-11, 848b7f66b; the Fold's earlier fail was void: taps before the two-display fix). Read logcat/instrument in phone-queue results\ava-rerun-bodyangle-x6; likely the wide card's two columns or the section folds hiding it | 1 | [POINTS](POINTS.md) | worker |
 
-## Joybot (47)
+## Joybot (45)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -180,7 +180,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT2-c | Each room's idea buttons on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-d | Joybot buttons in the Avatar room, Capture and the Library: built and emulator-passed 12-10 (Library dock, Capture header; Avatar had one); phone look owed | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-f | Mouse / S Pen hover look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
-| BOT2-h | Lobby Joybot opens no chat on a wide window (Fold inner half-open 353d/353e, tablet three taps): the chat inside the room never shows on the real devices (emulator at the Fold's size shows it); bisect queued (fold/tablet-joybot-bisect, a7fdeedd switches) | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-b | Phone checks with a live model | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-c | Revision guard for VisLab and JoyBrush (built 12-09 `RoomShape`; a live-model check owed) | 3 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker (Joybot lane) |
@@ -764,3 +763,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 FX1-b closed (front door + files): Fold unfolded on the device (353f, through phone.ps1 input -d 0): question rows clear (0 coloured px), one bright Joybot by it (1024 px), Studio opened on the carried project, no crash: -1
 - 2026-12-11 HYG5-b relink re-proved on a phone (front door + files): 355-r4p, picker answer handed by the new debug probe `relink` (eb5810c86; agents never tap the Open-with chooser): clip a relinked, b found by name, c stays missing; the system picker itself is an owner look: 0 (row stays at 1 for the other ~ rows)
 - 2026-12-11 W1-P051 AvatarCutoutTest landed (emulator PASS + planted-fault FAIL, Fold PASS): 5 -> 1; W1-P055 puppet blur on by default and proven cheap on the Note 9 (p055b): 5 -> 1 (totals by script)
+- 2026-12-11 BOT2-h closed as a test fault: on the Fold through phone.ps1's `-d 0` tap (queue fold-joybot-tap3, a7fdeedd) the lobby's Joybot opens his chat as a bottom panel (log: lobby tapped, open BOTTOM inside the room, placed 1812x979 at 0,1158, shown, alpha 1; picture shows the chat). Earlier runs' plain taps never reached display 0; the view check's dumpsys timed out: -2

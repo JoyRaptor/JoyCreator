@@ -2648,9 +2648,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
         for (String w : wanted) {
             com.fadcam.joyfolder.StoryBoardSend.Mark m = com.fadcam.joyfolder.StoryBoardSend.Mark.decode(w);
             if (m == null) continue;
-            long at = tl.getTotalDurationMs();
+            long total = tl.getTotalDurationMs(), at = total;
             for (int i = 0; i < plan.strip.size(); i++) {
-                if (plan.strip.get(i).index >= m.beforeFile) { at = tl.getClipStartMs(i); break; }
+                if (plan.strip.get(i).index >= m.beforeFile) {
+                    long start = tl.getClipStartMs(i);
+                    long end = i + 1 < plan.strip.size() ? tl.getClipStartMs(i + 1) : total;
+                    // a Detect moment sits at its time in the recording; a note at the piece's start
+                    at = plan.strip.get(i).index == m.beforeFile ? Math.min(start + m.atMs, Math.max(start, end - 1)) : start;
+                    break;
+                }
             }
             next.points.add(new com.fadcam.ui.faditor.markers.MarkerWorkspace.Point(m.text, at, 0));
         }

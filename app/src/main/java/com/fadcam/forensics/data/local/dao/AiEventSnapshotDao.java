@@ -54,4 +54,18 @@ public interface AiEventSnapshotDao {
             long sinceEpochMs,
             int limitCount
     );
+
+    /** FLD-d: the snapshots a Story Board holds, by id (the gallery's columns). */
+    @Query("SELECT " +
+            "s.snapshot_uid AS snapshotUid, s.event_uid AS eventUid, s.media_uid AS mediaUid, " +
+            "s.captured_epoch_ms AS capturedEpochMs, s.timeline_ms AS timelineMs, s.event_type AS eventType, " +
+            "s.class_name AS className, s.confidence AS confidence, s.bbox_norm AS bboxNorm, " +
+            "s.image_uri AS imageUri, s.sha256 AS sha256, " +
+            "m.current_uri AS mediaUri, m.display_name AS mediaDisplayName, m.link_status AS linkStatus, m.last_seen_at AS mediaLastSeenAt, " +
+            "COALESCE(e.media_missing, 0) AS mediaMissing " +
+            "FROM ai_event_snapshot s " +
+            "LEFT JOIN media_asset m ON m.media_uid = s.media_uid " +
+            "LEFT JOIN ai_event e ON e.event_uid = s.event_uid " +
+            "WHERE s.snapshot_uid IN (:uids)")
+    List<ForensicsSnapshotWithMedia> getSnapshotsByUid(List<String> uids);
 }

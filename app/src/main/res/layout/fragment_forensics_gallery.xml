@@ -153,6 +153,21 @@
                 android:src="@drawable/ic_grid"
                 android:tint="@color/s_ink_dim"
                 android:tooltipText="@string/smart_detection_tip_grid" />
+
+            <!-- FLD-d (owner's pick I3): Detect's door to its own Story Board -->
+            <TextView
+                android:id="@+id/button_gallery_storyboard"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_marginStart="6dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/storyboard_detect_open"
+                android:fontFamily="@font/materialicons"
+                android:gravity="center"
+                android:text="dashboard"
+                android:textColor="@color/s_ink_dim"
+                android:textSize="20sp"
+                android:tooltipText="@string/storyboard_detect_open" />
         </LinearLayout>
 
         <LinearLayout

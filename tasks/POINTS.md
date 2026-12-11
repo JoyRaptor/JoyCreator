@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 600 points**
+**Total open: 599 points**
 
 | Wing | Points |
 |---|---|
@@ -33,8 +33,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 28 |
 | App-wide UI | 36 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 132 |
-| **Total** | **600** |
+| Wave 1 (owner picks, after the current list) | 131 |
+| **Total** | **599** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 520.
@@ -329,7 +329,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (132)
+## Wave 1 (131)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -373,7 +373,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | AUD-1 | Studio: one sound drawer for every clip that makes sound. Built 12-10 (owner picks A1 B1 C1 D3 E1 F1 G1: Sound / Effects / Move tabs, clean-up cards, sectioned picker, video clip and PiP Sound tab + shelf door, channel chips + keyable pan, A/V Sync in settings, Hear dry; emulator walk run 48596534635); Note 9 check left | 1 | [card](jobs/AUD-1_sound_drawer.md) | worker |
 | AUD-1b | Studio: pan + channel chips + pan keys for a video clip's and picture-in-picture's sound: built (b936da17b), Note 9 listen left | 1 | [card](jobs/AUD-1_sound_drawer.md) | worker |
 | AUD-1c | Studio: clean-up copies (Studio Voice, Reduce noise, Fix audio, Normalize) for a video clip's and picture-in-picture's sound (bakes are sound-clip only; the card says "coming" there; 12-11 re-read: the clean copy must replace the video file's own sound in export and preview, plan with the Studio Voice session) | 5 | [card](jobs/AUD-1_sound_drawer.md) | worker |
-| W1-P026 | JoyBrush: Puppet and character boards, what is left: a way back from the Avatar room's rig test to the same JoyBrush drawing (testing runs in the Avatar room on purpose: one solver), plus the Note 9 look of the character board (a board as mouth Aa / a face button, export, the voice picks the mouth) | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
+| W1-P026 | JoyBrush: Puppet and character boards, what is left: a way back from the Avatar room's rig test to the same JoyBrush drawing (testing runs in the Avatar room on purpose: one solver), plus the Note 9 look of the character board (a board as mouth Aa / a face button, export, the voice picks the mouth). **12-11: the way back landed** (Menu › Back to the drawing; AvatarBackToDrawingTest on the emulator, fails without the drawing note): the Note 9 look is left | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
 | W1-P026c | Note 9 look: File menu, Pin parts for Avatar Studio, place and drag pins, Open in Avatar Studio lands in the Avatar room with the character pinned | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
 | W1-P027 | Note 9 look: a Studio picture layer's Paint tab opens it in JoyBrush; Back to Studio puts the painting in its place (same spot, size, blend; one undo step) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P027 | worker |
 | W1-P028 | JoyBrush: More export formats. Export drawings as JPEG or WebP too, and choose what goes to Studio. Built (JPEG/WebP chips, Send to Studio stays PNG). **12-10 the Export menu rows proven on the emulator** (jb_jpeg_webp 11/11, run 48718754773: Board 1.jpg and Board 1.webp written through the save screen, real JPEG / WebP by their first bytes, 1080x2220, opaque); left: the board export sheet's JPEG/WebP chips and a phone look. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P028 | worker |
@@ -682,3 +682,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 TAB-b the layer column floats anywhere on a wide window (built, cloud-tested), a tablet look left: -2
 - 2026-12-11 IMP-a Krita speed confirmed in source + replayed fast-stroke test (fail-first), a phone draw left: -2
 - 2026-12-11 JB paint engine (9): OIL-d Note 9 films, each oil switch off then on (Passage, Wet paint, Thick paint, Hairs; queues 298-299, tasks/screens/oil-films-20261211), STATE row, help joybrush_oil: -2. phone.ps1 now quotes # ; ' & values for the device shell (queue 297 proof). Totals re-added by script.
+- 2026-12-11 W1-P026 way back landed: Avatar room Menu › Back to the drawing reopens the JoyBrush drawing a character was pinned from (emulator AvatarBackToDrawingTest pass, nodrawing fault fails; JoyBrushDoorTest 56/0): -1

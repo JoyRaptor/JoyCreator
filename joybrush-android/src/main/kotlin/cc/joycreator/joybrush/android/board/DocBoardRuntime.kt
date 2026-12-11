@@ -100,6 +100,14 @@ class DocBoardRuntime(private val host: Host) {
         }
     }
 
+    /**
+     * The graphics were lost: the canvas forgot every page texture, and an upload queued before the loss never reports
+     * back. Every page is sent again (call it once the canvas has its drawing back).
+     */
+    fun graphicsRestored() {
+        for (s in shown.values) { s.busy = false; s.dirty = false; push(s) }
+    }
+
     fun release() {
         shown.keys.toList().forEach { host.setUnderlay(it, null, null) {} }
         shown.clear(); pages.retain(emptySet(), all = true); dragging = null

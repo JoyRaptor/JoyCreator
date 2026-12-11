@@ -2746,16 +2746,18 @@ public final class LayerRowRenderer {
             if (x >= bx - cap) return new PuppetHit(PuppetZone.CAP_RIGHT, m.fromMs, m.toMs, m.toMs);
 
             // A SURVIVOR INSIDE takes priority over the body, because retiming one moment is the
-            // finer gesture and the body is everywhere else along the bar.
+            // finer gesture, but only one a finger can tell from its neighbours: crowded keys
+            // leave the touch to the body (PuppetTapeMarks.insideKeyAt says why).
             long[] inside = com.fadcam.ui.faditor.puppet.PuppetTapeMarks.insideOf(times, m);
-            long nearest = Long.MIN_VALUE;
-            float nearestD = grab;
-            for (long t : inside) {
-                float dx = Math.abs(timeToX.map(keyTimeToTimelineMs(item, t)) - x);
-                if (dx < nearestD) { nearestD = dx; nearest = t; }
+            float[] xs = new float[inside.length + 2];
+            xs[0] = ax;
+            xs[xs.length - 1] = bx;
+            for (int k = 0; k < inside.length; k++) {
+                xs[k + 1] = timeToX.map(keyTimeToTimelineMs(item, inside[k]));
             }
-            if (nearest != Long.MIN_VALUE) {
-                return new PuppetHit(PuppetZone.KEY, m.fromMs, m.toMs, nearest);
+            int key = com.fadcam.ui.faditor.puppet.PuppetTapeMarks.insideKeyAt(xs, x, grab);
+            if (key > 0) {
+                return new PuppetHit(PuppetZone.KEY, m.fromMs, m.toMs, inside[key - 1]);
             }
             return new PuppetHit(PuppetZone.BODY, m.fromMs, m.toMs, m.fromMs);
         }

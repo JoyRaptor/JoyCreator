@@ -663,6 +663,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        activeBench?.screen("stopped")
         // The screen turning off (or Back) ends a locked sketch; onPause has already asked for its save.
         if (cc.joycreator.joybrush.android.quicksketch.QuickSketchPolicy.shouldFinishOnStop(lockedSketch, isChangingConfigurations)) finish()
     }
@@ -957,6 +958,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        activeBench?.screen("in front")
         if (chatMade) roomChat?.onResume()
         loadPalettes()
         // Back in front after a newer screen had this drawing: what this one shows is older than the file. Start again
@@ -980,6 +982,7 @@ class JoyBrushActivity : Activity() {
     override fun onPause() {
         if (drewThisVisit && !benchMode) { drewThisVisit = false; JoyBrushEvents.drew() }   // BOT5-d: the app counts a first drawing
         if (chatMade) roomChat?.onPause()
+        activeBench?.screen("paused")
         activeBench?.abortSelect()
         paperTilt.onPause()
         boardController?.stop()
@@ -1028,7 +1031,7 @@ class JoyBrushActivity : Activity() {
         if (chatMade) roomChat?.onDestroy()
         WorkingFileOwners.release(this)
         penTrickAdapter.stop()
-        activeBench?.abortSelect(); activeBench = null
+        activeBench?.screen("closed"); activeBench?.abortSelect(); activeBench = null
         JoybotHands.detach(joybotEnv)
         unibrush?.close(); unibrush = null
         brushImports.destroy()

@@ -124,6 +124,12 @@ real in export), through the GL preview compositor.
 
 ## Log (newest first)
 
+- 2026-12-11 (VisLab + SpriteLab worker): W1-P007's visualizer half seen on the Note 9 GPU (1019): a look's knob follows
+  a moving object (Density, 17% of the picture changed at 3-4 s; controls 0%; planted fault caught).
+- 2026-12-11 (VisLab + SpriteLab worker): ANI-a closed. A stretched puppet take stays one bar on the tape; Note 9 1018
+  passed the live take, tape slide, tape stretch, bone tap and moved-pin replay (scripted finger).
+- 2026-12-11 (VisLab + SpriteLab worker): ANI-a puppet tape slide works on the Note 9 (1017): a default take now stays one
+  bar and a bar's middle slides it. The stretch is left: a stretched bar falls apart into loose keys.
 - 2026-12-11 (VisLab + SpriteLab worker): a look's knobs follow a Studio object (W1-P007's VisLab half): the visualizer
   Style tab's "A knob follows" row bakes a title, picture or sprite's movement or size into the knob's keys. Host-tested
   and emulator-checked; Note 9 owed.

@@ -284,7 +284,9 @@ jobs:
               echo "retry instrument exit: $?; device: $(timeout 20 adb -e get-state 2>&1)" >> emu-out/one.txt
             fi
             cat emu-out/one.txt >> emu-out/instrument.txt
-            if grep -q '^OK (' emu-out/one.txt; then echo "PASS $C" >> emu-out/classes.txt; else echo "FAIL $C" >> emu-out/classes.txt; fi
+            # a skipped test (an assumption, e.g. ARM-only on this x86 emulator) is SKIP, listed, never a PASS
+            if grep -q 'AssumptionViolatedException' emu-out/one.txt; then echo "SKIP $C ($(grep -o 'SKIPPED: [^(]*' emu-out/one.txt | head -1))" >> emu-out/classes.txt
+            elif grep -q '^OK (' emu-out/one.txt; then echo "PASS $C" >> emu-out/classes.txt; else echo "FAIL $C" >> emu-out/classes.txt; fi
             tail -1 emu-out/classes.txt
             timeout 20 adb -e shell input keyevent 3 > /dev/null 2>&1 || true   # (Home between classes)
             # this class's pictures, before the next clean start clears them

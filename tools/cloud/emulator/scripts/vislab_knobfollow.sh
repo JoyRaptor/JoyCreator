@@ -24,13 +24,17 @@ settle 6
 result "the Visualizer tool" $ok
 shot vis_added; list vis_added
 
-# its drawer: the Style tab may already be open; else hold the visualiser's timeline bar, else the preview's middle
+# its drawer: the Style tab may already be open; else tap the visualiser's own bar on the timeline. Run 48757539799:
+# a hold on the preview's middle opened the PICTURE's drawer (the picture fills the preview) and this step failed; the
+# visualiser's bar sits in the lanes below the play row (y=1893 on the phone). A DOUBLE-tap on a bar opens its
+# drawer (the gesture contract's express lane; a single tap brings a drawer back only for titles and pictures, run
+# 48798753756), on the bar's middle (x=780; x=540 is the playhead line on its left end). Try the lanes until Style shows.
+double_tap() { adb shell "input tap $1 $2 & sleep 0.12; input tap $1 $2"; }
 dump vis_drawer
-if ! has "=Style"; then
-    xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "isuali")
-    if [ -n "$xy" ]; then hold $xy 1100; else hold 540 880 1100; fi
-    settle 3
-fi
+for y in 1893 1840 1950; do
+    has "=Style" && break
+    double_tap 780 $y; settle 4; dump vis_drawer
+done
 shot vis_held; list vis_held
 ok=0
 for n in "=Style" "Style"; do if tap_text "$n" >/dev/null 2>&1; then ok=1; break; fi; done

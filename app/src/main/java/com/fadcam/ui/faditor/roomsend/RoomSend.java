@@ -101,7 +101,9 @@ public final class RoomSend {
         String[] labels = new String[n + 1];
         labels[0] = a.getString(R.string.room_send_new_project);
         for (int i = 0; i < n; i++) labels[i + 1] = list.get(i).name.isEmpty() ? a.getString(R.string.room_send_untitled) : list.get(i).name;
-        AlertDialog d = com.fadcam.ui.faditor.StudioDialog.builder(a).kind(DialogKind.PICK)
+        // With the show, its own Joybot asks: the kit's list without its corner Joybot (PICK seated a second Joybot on
+        // the card's last row, emulator 12-11). Without the show, PICK's Joybot asks.
+        AlertDialog d = com.fadcam.ui.faditor.StudioDialog.builder(a).kind(host != null ? DialogKind.SETTING_LIST : DialogKind.PICK)
                 .setTitle(host != null ? R.string.room_send_ask_joybot : R.string.room_send_ask_plain)
                 .setItems(labels, (dlg, which) -> {
                     final String target = which == 0 ? null : list.get(which - 1).id;

@@ -83,7 +83,7 @@ public final class DocDrawProbe extends BroadcastReceiver {
     }
 
     /** h1 and h2 wear one look: [key] or the first built-in one. */
-    private static cc.joycreator.textlab.DocHeadingLooks headingLooks(Context app, String key) throws Exception {
+    static cc.joycreator.textlab.DocHeadingLooks headingLooks(Context app, String key) throws Exception {
         cc.joycreator.textlab.TitleLook look = null;
         for (cc.joycreator.textlab.TextLookShelf.Item it : cc.joycreator.textlab.TextLookShelf.builtIn(app)) {
             if (key == null || key.equals(it.key)) { look = cc.joycreator.textlab.TitleLook.of(it.key, it.name, it.look.toString()); break; }

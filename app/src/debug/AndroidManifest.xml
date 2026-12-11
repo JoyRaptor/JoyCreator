@@ -22,6 +22,15 @@
         <receiver
             android:name="com.fadcam.doc.DocDrawProbe"
             android:exported="true" />
+        <!-- DOC-1b: the drawer's frame time on a real hardware-drawn view (frame metrics while it scrolls 3 screens):
+             adb shell am start -n com.fadcam.beta/com.fadcam.doc.DocViewFrameProbe [-\-ez looks true] -->
+        <activity
+            android:name="com.fadcam.doc.DocViewFrameProbe"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
         <!-- AUD-1c: a video item marked with a clean-up copy plays the video's picture and the copy's sound
              (tools/cloud/emulator/scripts/aud1c_clean_video.sh); adb shell am broadcast -n
              com.fadcam.beta/com.fadcam.ui.faditor.audio.CleanSoundProbe -e video <mp4> -e copy <m4a> -->

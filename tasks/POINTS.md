@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 611 points**
+**Total open: 587 points**
 
 | Wing | Points |
 |---|---|
@@ -26,18 +26,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 176 |
 | VisLab | 6 |
 | TextLab | 11 |
-| Avatar/puppets/SpriteLab | 38 |
-| Joybot | 52 |
+| Avatar/puppets/SpriteLab | 33 |
+| Joybot | 49 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 56 |
+| FadCam freedom | 53 |
 | Library/files/safety | 28 |
 | App-wide UI | 38 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 129 |
-| **Total** | **611** |
+| Wave 1 (owner picks, after the current list) | 116 |
+| **Total** | **587** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 531.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 507.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -47,7 +47,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
-| STU-UNDO-a | Undo across a reopen: the 251 'emptied project' was correct (244 shows that TEST project empty before the text; the 5 s clip was the automatic Blank filler), but Redo was never saved with the project, so after Undo and a reopen the step was gone (252). Fixed 0797d110928 (UndoHistorySidecar saves and loads Redo; older builds ignore it). UndoReopenTest 62/62 (18 Redo checks failed before); cloud 350/0. Left: Note 9 check (queue 36, own TEST project) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing) | 1 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
@@ -66,6 +65,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5m | Paused editor wipe vs export: fixed (the editor's painter drew Wipe Left's new clip unsqueezed on the left half; the export's owner-checked shader squeezes it into the right half; both windows were 1500-1900 ms). Shared player/WipeReveal now drives the editor overlay (paused, scrubbing, playing, under a layer), the drawer cards and the Wipe Left icon. Emulator 11/11: wipe 13.87% -> 0.0% bare, 14.84% -> 0.07% under a layer; wipereveal 31/0 (14 failed before); cloud 348/0. Left: Note 9 look (owed after the rush). Push transitions still slide in the editor but squeeze in the export (see STU-1m) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5o | Paused preview inside a ping-pong loop's repeat shows the clip's last frame where the export plays it backwards (8.54% off, emulator run 48690048089, either layer order): the preview's backward repeat needs the reversed bake, which a freshly opened project has not made. Found by STU-7n 12-10 | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6a | Effect playback jank on the Note 9. Round 1 landed 2ed2ff14c (PreviewDrawPacer: no more double draws; 30.0 draws/s). Round 2 (glFinish before swap, claude/stu6a-jank2) measured in queue 35 and NOT landed: Caustics 35% -> 47.5% janky, Stained Glass 60% -> 48%, plain 4.9% -> 5.6%. Cause found: the effect chain is GPU-bound, ~21 ms GPU per draw (max 34-44 ms) against a 16.7 ms frame. Steamed Glass failed to open in queue 35 (cause being checked). Round 3 (stu4-phonecheck, claude/stu6a-gpu3): cut the chain's GPU cost during playback, paused frame and export unchanged | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
+| STU-UNDO-b | Undo badge stale after adding a text: Note 9 queue 38 (12-11) read undo 0 right after a text was added, yet the saved project held the step (undo 1 on reopen, and Undo removed only the text). Check whether the text step is recorded only when the text drawer closes or the badge just does not refresh; fix with a fail-first test | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7c | Motion blur 20-shot blind A/B (help topic, Joybot tip and STATE row are live: checked 12-09) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
@@ -166,7 +166,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background (TextLab heading looks landed 12-11: Note 9 check 80, 7 of 7 headings drawn) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (38)
+## Avatar/puppets/SpriteLab (33)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -191,7 +191,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-p | Stage side buttons vs the pilot (12-09): look, pick and onion now only where a selection shows, Flip added on Perform (built, JVM-proved, phone look owed). Still differs: the pilot's bend-mesh grid button has no phone equivalent (needs a mesh overlay in the stage GL); decide build or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (52)
+## Joybot (49)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -245,7 +245,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (56)
+## FadCam freedom (53)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -333,7 +333,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (129)
+## Wave 1 (116)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -678,3 +678,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 Joybot lane, Note 9 queue bot2e-proof-note9 16/16 on aad41f76e: BOT2-e Joybot no longer floods accessibility (his parts' moves stop at JoybotView), `uiautomator dump` reads the Library (112 labels): -2; FX1-c VisLab and TextLab Send to Studio each answered New project, landed in Studio with the look / title / song in the project file: -2; BOT6-e pairing screen opens with code, tabs, copy line and QR and Stop closes it: -2
 - 2026-12-11 BOT4-c a VisLab look drawn on a Studio visualizer seen on the Note 9 (bot2e-proof-note9 vislab_5_landed.png: "Record Hop" look on the VIZ layer over its song); Joybot's set_visualizer_look vislabLook sets the same `setVisLook` the send uses (VisualizerActions:138, RoomLanding:93), its parsing tested: -1
 - 2026-12-11 TAB-d done: TextLab turns (manifest no longer pins portrait; sideways the picture and its rows sit left, the sliders right, rearranged in place). Proof: emulator textlab_turn 13/13 on phone (48734001895) and tablet (48731327312), turn mid-edit keeps words, slider, open tab, Undo and the same room; also TextLab sliders in columns on wide panels (TAB-c finding, 48720361074) and a still that runs out of memory no longer kills the room: -2
+- 2026-12-11 STU-UNDO-a proven on the Note 9 (queue 38, own TEST project): opening records no step, one Undo takes only the text and keeps the clip, Redo survives reopening and brings the text back, clip and text both there after a third reopen: 1 -> 0. New STU-UNDO-b (undo badge read 0 right after adding a text): +1

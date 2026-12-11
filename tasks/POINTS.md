@@ -22,8 +22,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 
 | Wing | Points |
 |---|---|
-| Studio | 33 |
-| JoyBrush | 153 |
+| Studio | 30 |
+| JoyBrush | 156 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 45 |
@@ -41,7 +41,7 @@ hands-on tries, accounts). They are part of the total above, not added to it; wo
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (33)
+## Studio (30)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -66,15 +66,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7c | Motion blur 20-shot blind A/B (help topic, Joybot tip and STATE row are live: checked 12-09) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
-| STU-7k | Owed after the rush: Note 9 playing timing of the 720p working size for a playing blurred 1080p clip (STU-7j) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
-| STU-7l | Owed after the rush: Note 9 look at two PiPs and a looped clip in true order (STU-7f); ping-pong and still loops still use the old order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
-| STU-7m | Owed after the rush: Note 9 look at styled and letter-animated titles, preset-playing sprites and visualizers in true order (STU-7g), a still and a ping-pong loop's repeat (STU-7n), and a classic visualizer on a silent clip drawing nothing in editor and export alike (STU-5n) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | UI-TOPBAR | Owner look: the top bar in the play row on the Note 9 held sideways (agents never turn the Note 9, orchestrator 12-11). Side drawers on a tablet proven 12-11 (emulator topbar_drawer, tablet33 both ways round + phone33 sideways: the drawer ends above the play row, all five controls outside it) | 1 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | owner |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (153)
+## JoyBrush (156)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -527,6 +524,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 STU-5o paused preview in a ping-pong repeat shows the last frame, the export plays it backwards (found by STU-7n): +1
 - 2026-12-11 STU-5o paused preview in a ping-pong repeat shows the backward frame (landed 5382cb941; Note 9 failed first entry 130: 6.23%, passes entries 170 and 180: preview vs export 0.0%; emulators cannot bake): -1
 - 2026-12-11 STU-7n ping-pong loops draw in true order (landed 5382cb941 with STU-5o; Note 9 failed first entries 120-150: 0.0%, passes: 9.0% vs old order, preview 0.0%); STU-7m now also covers a ping-pong repeat: -1
+- 2026-12-11 STU-7l + STU-7m Note 9 look done (agent): the true-order suite on the Note 9 (entry 190), 15/16 then the silent visualizer's bar fitted to the phone's 0.53% floor; pictures match the export: -2
+- 2026-12-11 STU-7k Note 9 playing timing of a blurred 1080p clip at the 720p working size (MotionPlayingTimingTest, entry 220): 87 frames, median 3.65 ms, p95 11.30 ms, 1% over 33.3 ms; landed 2735b992f: -1
 12-11 jb-tools: DOC-1n 2 -> 1: Joybot help for the document in all four rooms, 13 languages (a875c8858; cloud joybot suite green), hover labels (UI gate clear) and STATE rows done; left: an answer seen on a phone. Also translated joybrush_oil, which had landed English-only and failed JoybotWordsTest: -1
 12-11 jb-tools: W1-P037 3 -> 0, row closed: hand-drawn ink as letters (Select paint > Text look… dresses the selection in a TextLab look, ONE undo; 3fa922981 + 445bfa2b3) passed on the Note 9 (queue 109: dressed in Titan over the marks, one Undo back, a second Undo clean; 108 found the too-large refusal, fixed by keeping only what lies near the marks).: -3
 12-11 jb-tools: ledger fix while re-totalling: the JoyBrush heading read 160 but its rows sum to 157, FadCam freedom 55 but 54 (headings left stale by earlier landings); now 579 -> 573 in all (-3 for W1-P037, -3 stale)

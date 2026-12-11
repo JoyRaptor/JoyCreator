@@ -356,9 +356,8 @@ public final class MotionOrderParityTest {
      * the true-order export.
      *
      * <p>Failed first on the rule that kept these loops on the old order ("transition, loop, cut or
-     * retime"): run 48690048089, true and old export 0.0% apart. A ping-pong loop stays on the old
-     * order: the same run measured its paused preview 8.54% off the export (it shows the clip's
-     * last frame where the export plays the repeat backwards), in either order (POINTS STU-5o).</p>
+     * retime"): run 48690048089, true and old export 0.0% apart. Ping-pong has its own case below:
+     * its backward repeat needs the reversed copy, which only a phone can bake.</p>
      */
     @Test public void aStillLoopDrawsTrueOrderInItsRepeat() throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
@@ -436,6 +435,44 @@ public final class MotionOrderParityTest {
         assertTrue("the export plays the repeat backward: " + line, backward > 0.01);
         assertTrue("a ping-pong repeat just opened: the paused preview draws the export's backward frame: "
                 + line, off < 0.03);
+    }
+
+    /**
+     * STU-7n's second half: a ping-pong loop, as the still loop case, 1.5 s into its backward
+     * repeat (3.4 s). The true-order export differs from the old one, and the paused preview
+     * draws the true-order export. Phone only, as the STU-5o case (the emulators cannot bake).
+     * Failed first on the rule that kept ping-pong on the old order (true and old export the
+     * same).
+     */
+    @Test public void aPingPongLoopDrawsTrueOrderInItsRepeat() throws Exception {
+        org.junit.Assume.assumeFalse("reverse bakes need an arm64 device",
+                android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-loop-ping-pong");
+        long at = 1900 + 1500;
+        FaditorProject p = loopProject(film, green, magenta, true, Clip.LOOP_MODE_PING_PONG);
+        Clip c = p.getTimeline().getClips().get(0);
+        assertTrue("the reversed copy bakes", new com.fadcam.ui.faditor.export.ReversedSegmentCache(app)
+                .bakeSync(c.getSourceUri(), film, c.getInPointMs(), c.getOutPointMs()) != null);
+        Bitmap export = small(MotionFootageTransitionTest.render(app, p, at));
+        Bitmap old = small(MotionFootageTransitionTest.render(app,
+                loopProject(film, green, magenta, false, Clip.LOOP_MODE_PING_PONG), at));
+        Bitmap preview = pausedPreview(app, p, at);
+        MotionEmu.save(export, new File(dir, "export-true-repeat.png"));
+        MotionEmu.save(old, new File(dir, "export-legacy-repeat.png"));
+        MotionEmu.save(preview, new File(dir, "preview-repeat.png"));
+        double orders = MotionFootageTransitionTest.differs(export, old);
+        double off = MotionFootageTransitionTest.differs(preview, export);
+        String line = "order-parity-loop-ping-pong at " + at + " ms: true vs old export differ on " + pct(orders)
+                + "%; preview vs true export " + pct(off) + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("a ping-pong loop's repeat: the export draws true order (it differs from the old order): "
+                + line, orders > 0.03);
+        assertTrue("a ping-pong loop's repeat: the paused preview draws the true-order export: " + line, off < 0.03);
     }
 
     private static FaditorProject loopProject(File film, File green, File magenta, boolean trueOrder) {

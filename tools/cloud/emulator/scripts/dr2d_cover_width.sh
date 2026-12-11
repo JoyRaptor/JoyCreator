@@ -72,7 +72,10 @@ for k in 1 2; do settle 4; header_check "empty_$k" && ok "empty lobby, stat line
 
 # 2. a picture-only project (the cause found for the Fold's grey box), then back to the lobby
 if seed_picture_project; then
-    key KEYCODE_BACK; settle 3; key KEYCODE_BACK; settle 3
+    # seeding turned the system file picker back on, which makes the app ask for its folder: off again (as run.sh does)
+    adb shell pm disable-user --user 0 com.android.documentsui >/dev/null 2>&1 || true
+    adb shell pm disable-user --user 0 com.google.android.documentsui >/dev/null 2>&1 || true
+    key KEYCODE_HOME; adb shell am force-stop "$PKG"; settle 3
     adb shell am start -W -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room lobby >/dev/null; settle 8
     shot cover_lobby_project
     F=$(ls -t "$OUT"/*cover_lobby_project.png | head -1)

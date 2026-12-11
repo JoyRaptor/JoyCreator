@@ -151,6 +151,8 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     /** Pending seek after player becomes READY (e.g. after prepare). */
     private long pendingSeekMs = -1;
     private long lastSeekRequestMs = -1L;
+    /** STU-5p diagnostic: the editor's timing-trace extra turns on discontinuity/state lines (tag PreviewTiming). */
+    public static volatile boolean timingTrace = false;
 
     /** Whether the media source needs re-preparation (URI changed). */
     private boolean needsPrepare = true;
@@ -168,14 +170,28 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                 default: stateStr = "UNKNOWN(" + playbackState + ")";
             }
             FLog.d(TAG, "Playback state: " + stateStr + ", pendingSeek=" + pendingSeekMs);
+            if (timingTrace && player != null) FLog.i("PreviewTiming", "state " + stateStr
+                    + " raw=" + player.getCurrentPosition() + " trimStart=" + trimStartMs);
 
             if (playbackState == Player.STATE_READY && pendingSeekMs >= 0) {
-                if (player != null) {
+                // Already at the start (or just past it, having played while it buffered): leave it. Seeking back here
+                // re-played the first frames of every clip that started at its in-point (STU-5p).
+                long raw = player != null ? player.getCurrentPosition() : -1L;
+                boolean alreadyThere = raw >= pendingSeekMs && raw - pendingSeekMs < 250L;
+                if (player != null && !alreadyThere) {
                     FLog.d(TAG, "Executing pending seek to " + pendingSeekMs + "ms (absolute)");
                     player.seekTo(pendingSeekMs);
                 }
                 pendingSeekMs = -1;
             }
+        }
+
+        @Override
+        public void onPositionDiscontinuity(@NonNull Player.PositionInfo oldPosition,
+                @NonNull Player.PositionInfo newPosition, int reason) {
+            if (timingTrace) FLog.i("PreviewTiming", "discontinuity reason=" + reason
+                    + " old=" + oldPosition.positionMs + " new=" + newPosition.positionMs
+                    + " trimStart=" + trimStartMs + " state=" + (player != null ? player.getPlaybackState() : -1));
         }
 
         @Override
@@ -481,6 +497,16 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
      * and non-seekable content:// sources work reliably.
      */
     public void loadClip(@NonNull Clip clip) {
+        loadClip(clip, 0L);
+    }
+
+    /**
+     * Load a clip to start {@code startRelMs} after its in-point. The start goes in with the media itself
+     * ({@code setMediaSource(source, start)}): a seek issued right after a prepare, while the player is still
+     * BUFFERING, can be dropped by the player, and it used to clear the queued READY seek too (STU-5p: after a blend
+     * into a 0.5x clip READY reported 35 ms instead of 300 and the clip played its head twice).
+     */
+    public void loadClip(@NonNull Clip clip, long startRelMs) {
         this.currentClip = clip;
         this.trimStartMs = clip.getInPointMs();
         this.trimEndMs = clip.getOutPointMs();
@@ -491,7 +517,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         if (gapless()) {
             int window = gaplessEngine.windowForClipId(clip.getId());
             if (window >= 0) {
-                gaplessEngine.seekInClip(clip.getId(), 0L);
+                gaplessEngine.seekInClip(clip.getId(), Math.max(0L, startRelMs));
                 return;
             }
             // Clip not in the playlist (shouldn't happen for master clips) — fall through.
@@ -501,7 +527,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         if (player == null) {
             initializePlayer();
         }
-        preparePlayer(clip);
+        preparePlayer(clip, startRelMs);
     }
 
     /**
@@ -1234,7 +1260,12 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
      * of {@code ContentDataSource} (which cannot seek in fMP4).</p>
      */
     private void preparePlayer(@NonNull Clip clip) {
+        preparePlayer(clip, 0L);
+    }
+
+    private void preparePlayer(@NonNull Clip clip, long startRelMs) {
         if (player == null) return;
+        long startAbsMs = Math.min(trimStartMs + Math.max(0L, startRelMs), Math.max(trimStartMs, trimEndMs));
 
         Uri sourceUri = clip.getSourceUri();
         Uri resolvedUri = resolveFileUri(sourceUri);
@@ -1265,7 +1296,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                         fmp4SourceFactory.createMediaSource(mediaItem);
                 // AUD-1c: the clip's clean-up copy, when it has one, in place of the file's own sound
                 player.setMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.withCleanSound(
-                        context, src, mediaItem, clip));
+                        context, src, mediaItem, clip), startAbsMs);
                 usedFmp4 = true;
                 FLog.d(TAG, "Prepared clip via seekable fMP4 index source");
             }
@@ -1275,9 +1306,9 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         if (!usedFmp4) {
             if (clip.getCleanSoundFile() != null) {   // AUD-1c
                 player.setMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.create(context)
-                        .createMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.mark(mediaItem, clip)));
+                        .createMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.mark(mediaItem, clip)), startAbsMs);
             } else {
-                player.setMediaItem(mediaItem);
+                player.setMediaItem(mediaItem, startAbsMs);
             }
         }
         player.prepare();
@@ -1285,8 +1316,9 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
 
         // Queue seek to trim start after prepare completes. Always queue it,
         // even when trimStartMs is 0, so a newly loaded clip restarts cleanly
-        // after auto-advancing from an ENDED previous clip.
-        pendingSeekMs = trimStartMs;
+        // after auto-advancing from an ENDED previous clip. It is the clip's START (its in-point unless the caller
+        // asked for a later one), so READY puts back a start the player lost.
+        pendingSeekMs = startAbsMs;
     }
 
     /**

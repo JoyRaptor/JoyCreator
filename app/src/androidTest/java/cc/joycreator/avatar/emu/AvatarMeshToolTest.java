@@ -55,6 +55,9 @@ public class AvatarMeshToolTest {
             ui(() -> { if (!arm.equals(get("inHand"))) room.inHand(arm); });
             Emu.sleep(1500);
             if (mesh.getVisibility() != View.VISIBLE) problems.append("the mesh button is not on Set up\n");
+            String pill = String.valueOf(((TextView) get("hintPill")).getText());   // AVA-q: the pilot's armCard says "per drawing" when the arm has several
+            log.append("arm pill: ").append(pill).append('\n');
+            if (!pill.contains("Three pins per drawing")) problems.append("the arm's line does not say per drawing (Topps's arm has several): ").append(pill).append('\n');
             int offSetup = violet(out, "setup-arm-off");
             Emu.tap(mesh);
             Emu.sleep(1500);

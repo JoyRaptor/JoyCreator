@@ -169,8 +169,13 @@ public final class HandoffHost {
      */
     public void present(@NonNull Dialog dialog) {
         Window dw = dialog.getWindow();
-        if (dw != null) dw.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         dialog.show();
+        // After show: the dialog kit sets its dim and blur as it is made (in show), which put him, drawn under its
+        // full-screen window, behind a 55% dim and a frost (emulator 12-11). The scrim here dims the room instead.
+        if (dw != null) {
+            dw.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            if (android.os.Build.VERSION.SDK_INT >= 31) dw.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+        }
         scrim.setAlpha(1f);
         final View card = dw != null ? dw.getDecorView() : null;
         if (card == null) { engine.ask(60f, .7f * winH); return; }

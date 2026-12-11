@@ -53,6 +53,9 @@ public class AvatarCardsTest {
             log.append("(no Joy folder: ").append(t).append(")\n");
         }
         Emu.turn();
+        // the first-run door (12-10, 4c223ea2c) opens over a room entered by startActivity on a fresh phone: this test is about the cards, not the door
+        Emu.ins().getTargetContext().getSharedPreferences(cc.joycreator.avatar.file.FirstRunRule.PREFS, android.content.Context.MODE_PRIVATE)
+                .edit().putBoolean(cc.joycreator.avatar.file.FirstRunRule.SHOWN, true).commit();
         // started by its intent, not ActivityScenario.launch: launch waits for an idle screen, and on the tablet the room (drawing
         // every frame) never gives one, so the 12-05 tablet run sat 25 minutes in launch and took no picture
         Emu.ins().getTargetContext().startActivity(new android.content.Intent(Emu.ins().getTargetContext(), AvatarRoomActivity.class)

@@ -175,4 +175,56 @@ public class DocDrawerTest {
         d.release();
         fresh.release();
     }
+
+    /**
+     * DOC-1m: a TextLab look on # and ## (TextLab's own engine draws each heading once): strips equal the export's direct
+     * painting with the same pictures, and the looked page differs from the plain one (the pictures really are drawn).
+     */
+    @Test
+    public void headingLooksMatchBetweenStripsAndDirect() {
+        Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Log.i(TAG, "DOC heading looks: app heap limit " + (Runtime.getRuntime().maxMemory() >> 20) + " MB");
+        java.util.List<cc.joycreator.textlab.TextLookShelf.Item> shelf = cc.joycreator.textlab.TextLookShelf.builtIn(app);
+        assertTrue("the TextLab shelf has a look", !shelf.isEmpty());
+        cc.joycreator.textlab.TextLookShelf.Item first = shelf.get(0);
+        cc.joycreator.textlab.TitleLook look = cc.joycreator.textlab.TitleLook.of(first.key, first.name, first.look.toString());
+        java.util.Map<Integer, cc.joycreator.textlab.TitleLook> by = new java.util.HashMap<>();
+        by.put(1, look);
+        by.put(2, look);
+        cc.joycreator.textlab.DocHeadingLooks heads = new cc.joycreator.textlab.DocHeadingLooks(app, by, null);
+        DocPage p = page(DocLooks.cleanDark(), 1);
+        long t0 = SystemClock.elapsedRealtime();
+        heads.prepare(p);
+        int drawn = 0, looked = 0;
+        for (com.fadcam.markdoc.DocLayout.Line line : p.layout.lines) {
+            int lv = p.headingLevel(line);
+            if (lv < 1 || lv > 2 || line.runs.isEmpty()) continue;
+            looked++;
+            StringBuilder t = new StringBuilder();
+            for (com.fadcam.markdoc.DocLayout.Run r : line.runs) t.append(r.text);
+            if (heads.picture(lv, t.toString().trim(), line.runs.get(0).font.size) != null) drawn++;
+        }
+        Log.i(TAG, "DOC heading looks: " + first.name + ", " + drawn + " of " + looked + " headings drawn in "
+                + (SystemClock.elapsedRealtime() - t0) + " ms");
+        assertTrue("every # and ## heading has its picture (" + drawn + " of " + looked + ")", looked > 0 && drawn == looked);
+
+        DocDrawer d = new DocDrawer(DocDrawer.DEFAULT_STRIP_PX);
+        d.setDocument(p);
+        d.setHeadingPictures(heads);
+        Bitmap s = strips(d, 0);
+        int m = 64;
+        Bitmap big = Bitmap.createBitmap(W, VIEW + 2 * m, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(big);
+        c.translate(0, m);
+        DocDrawer.paintRange(c, p, heads, -m, VIEW + m);
+        Bitmap dir = Bitmap.createBitmap(big, 0, m, W, VIEW);
+        int n = differ(s, dir);
+        int shows = differ(dir, direct(p, 0));
+        Log.i(TAG, "DOC heading looks: strips vs direct " + n + " pixels differ; looked vs plain " + shows + " pixels differ");
+        save(s, "doc_heading_looks");
+        assertEquals("strips with heading looks equal the export's direct painting" + where(s, dir, 0), 0, n);
+        assertTrue("the heading look shows (looked vs plain: " + shows + " pixels)", shows > 2000);
+        d.release();
+        heads.release();
+    }
 }

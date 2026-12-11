@@ -60,7 +60,10 @@ object BoardExport {
         /** TWEEN-LIVE: Play all's in-betweens, any clip; null leaves them out. */
         sceneTweens: SceneTweenTiles? = null,
         /** P028: writes the JPEG and WebP of a single picture from its PNG. */
-        stills: StillEncoder = AndroidStillEncoder): StagedBoardExport {
+        stills: StillEncoder = AndroidStillEncoder,
+        /** DOC-1h: a document board's page as shown, straight opaque RGBA8 for a block of document px; it is the floor
+         *  under the layers in place of the paper (the page covers the board). Null refuses a document board. */
+        pageUnderlay: ((RectPx) -> ByteArray)? = null): StagedBoardExport {
         val doc = contents.doc
         // Refuse before the cache exists. Only a tween renderer can draw what the region renderer cannot; with none, the
         // whole export is refused here (each branch below checks again for its own content).
@@ -140,6 +143,10 @@ object BoardExport {
                             else -> throw JbArchiveException("that destination is not connected yet")
                         }
                     }
+                }
+                board.kind == BoardKind.DOCUMENT && request.scope == Export.Scope.BOARD && request.format.pictureFormat() != null -> {
+                    val page = pageUnderlay ?: throw JbArchiveException("this document board's page could not be drawn")
+                    writeStill(base, CanvasPng.encodeBoard(contents, board.id, includePaper = true, paperRenderer = page, onWarning = onWarning))
                 }
                 board.kind == BoardKind.CANVAS && request.scope == Export.Scope.BOARD && request.format.pictureFormat() != null -> {
                     RegionRenderer.unsupportedContentReason(doc)?.let { throw JbArchiveException(it) }

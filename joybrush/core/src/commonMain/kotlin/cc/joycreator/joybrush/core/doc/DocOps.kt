@@ -93,6 +93,21 @@ object DocOps {
             if (b.fps !in 1f..60f) out += "board \"${b.id}\" runs at ${b.fps} fps (must be 1 to 60)"
         }
 
+        // 4b — a document board always says what page it shows, and no other board carries one (DOC-1h).
+        for (b in doc.boards) {
+            if (b.kind == BoardKind.DOCUMENT && b.doc == null) out += "document board \"${b.id}\" has no page"
+            if (b.kind != BoardKind.DOCUMENT && b.doc != null) out += "board \"${b.id}\" is a ${b.kind} board and cannot carry a page"
+            val s = b.doc?.scroll
+            if (s != null && !(s >= 0f && s.isFinite())) out += "document board \"${b.id}\" is scrolled to $s"
+            if (b.kind == BoardKind.DOCUMENT && doc.version < DOCUMENT_BOARD_DOC_VERSION)
+                out += "document boards need document version $DOCUMENT_BOARD_DOC_VERSION"
+        }
+        // 4c (DOC-1i, owner E1): play-while-held is an animation board's setting, saved from version 16.
+        for (b in doc.boards) if (b.holdToPlay) {
+            if (b.kind != BoardKind.ANIMATION) out += "board \"${b.id}\" is a ${b.kind} board: only an animation board plays while held"
+            if (doc.version < HOLD_PLAY_DOC_VERSION) out += "board \"${b.id}\" plays while held, which needs document version $HOLD_PLAY_DOC_VERSION"
+        }
+
         // 5 — a sprite board with no grid is a plain rectangle by accident.
         for (b in doc.boards) if (b.kind == BoardKind.SPRITE) {
             val g = b.grid

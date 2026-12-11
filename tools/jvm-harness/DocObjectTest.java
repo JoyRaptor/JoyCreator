@@ -111,6 +111,35 @@ public class DocObjectTest extends WorkLossStorageTest {
         words.getTimeline().addTextOverlay(t);
         check(!disk.toJson(words).contains("\"doc\""), "a text box saves no document field (older projects unchanged)");
 
+        // ── DOC-1m: a TextLab look on the headings ──
+        DocObject hl = new DocObject("Notes/Talk.md");
+        check(hl.headingLook == null && !hl.toJson().has("head"), "a new document's headings are plain (nothing saved for them)");
+        hl.headingLook = cc.joycreator.textlab.TitleLook.of("builtin:neon", "Neon", "{\"fill\":\"#00e5ff\",\"glow\":0.6}");
+        hl.headingLook.light = cc.joycreator.textlab.TitleLook.STILL;
+        DocObject hlBack = DocObject.fromJson(hl.toJson());
+        check(hlBack != null && hlBack.headingLook != null && "builtin:neon".equals(hlBack.headingLook.key)
+                        && hlBack.headingLook.signature().equals(hl.headingLook.signature()) && hlBack.equals(hl),
+                "the heading look survives the document's saved form");
+        check(!hl.equals(new DocObject("Notes/Talk.md")), "a heading look makes the document differ (undo sees the change)");
+        DocObject hlCopy = hl.copy();
+        hlCopy.headingLook.light = cc.joycreator.textlab.TitleLook.SWAY;
+        check(hl.headingLook.light.equals(cc.joycreator.textlab.TitleLook.STILL), "a copy's heading look is its own (undo snapshots stay put)");
+        hlCopy.headingLook = null;
+        check(hl.headingLook != null && !hlCopy.toJson().has("head"), "plain again on the copy: nothing saved, the original keeps its look");
+        DocObject hlBad = DocObject.fromJson(JsonParser.parseString("{\"rel\":\"a.md\",\"head\":7,\"text\":2}").getAsJsonObject());
+        check(hlBad != null && hlBad.headingLook == null && hlBad.textSize == 2f, "an unreadable heading look reads as plain and loses nothing else");
+        FaditorProject hp = video("Heads");
+        TextOverlayItem ho = new TextOverlayItem("", 0xFFFFFFFF, 0.5f, 0.5f, 0.3f, 0f);
+        ho.setDocObject(hl.copy());
+        hp.getTimeline().addTextOverlay(ho);
+        disk.save(hp);
+        FaditorProject hpBack = storage().load(hp.getId());
+        TextOverlayItem hro = hpBack == null || hpBack.getTimeline().getTextOverlays().isEmpty() ? null
+                : hpBack.getTimeline().getTextOverlays().get(0);
+        check(hro != null && hro.getDocObject() != null && hl.equals(hro.getDocObject())
+                        && hro.getTextLook() == null,
+                "the heading look survives save and reopen, on the document and not as a title look");
+
         // ── the window: one authority for preview and export ──
         StringBuilder md = new StringBuilder();
         for (int s = 1; s <= 6; s++) {
@@ -149,6 +178,35 @@ public class DocObjectTest extends WorkLossStorageTest {
         DocObject jump = new DocObject("x.md");
         jump.keyAt(DocObject.PROGRESS, 2500, e3.progress);
         check(near(DocWindow.at(lay, jump, 600f, 2500).scroll, at3.scroll), "a key from the outline lands on that heading");
+
+        // ── DOC-1t: the document's keys are the row's diamonds, and a diamond drag undoes them ──
+        TextOverlayItem tape = new TextOverlayItem("", 0xFFFFFFFF, 0.5f, 0.5f, 0.6f, 0f);
+        tape.setTimeRange(1000, 9000);
+        DocObject td = new DocObject("t.md");
+        td.keyAt(DocObject.PROGRESS, 1500, 0.2f);
+        td.keyAt(DocObject.ZOOM, 3000, 1.5f);
+        tape.setDocObject(td);
+        java.util.Set<Long> times = new java.util.TreeSet<>();
+        int docTracks = 0;
+        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack tr : com.fadcam.ui.faditor.layers.RowKeys.tracksOf(tape.getKeyframes(), tape)) {
+            if (tr.property.startsWith("doc_")) docTracks++;
+            for (com.fadcam.ui.faditor.keyframe.Keyframe k : tr.keyframes) times.add(k.timeMs);
+        }
+        check(docTracks == 2 && times.contains(1500L) && times.contains(3000L),
+                "the row's key tracks include the document's Scroll and Zoom keys (" + times + ")");
+        TextOverlayItem plainText = new TextOverlayItem("Hi", 0xFFFFFFFF, 0.5f, 0.5f, 0.1f, 0f);
+        check(com.fadcam.ui.faditor.layers.RowKeys.tracksOf(
+                plainText.getKeyframes(), plainText).isEmpty(), "a plain text with no keys shows none");
+        TextOverlayItem.TransformSnapshot before = tape.snapshotTransform();
+        td.keys().get(DocObject.PROGRESS).keyframes.get(0).timeMs = 2200;   // what a diamond drag does to the key
+        TextOverlayItem.TransformSnapshot after = tape.snapshotTransform();
+        check(!before.matches(after), "a moved document key makes the step worth an undo (snapshots differ)");
+        tape.restoreTransform(before);
+        check(tape.getDocObject() == td && td.keys().get(DocObject.PROGRESS).keyframes.get(0).timeMs == 1500,
+                "undo puts the document key back, in the same document object (an open drawer keeps working)");
+        tape.restoreTransform(after);
+        check(td.keys().get(DocObject.PROGRESS).keyframes.get(0).timeMs == 2200, "redo moves it again");
+        check(tape.snapshotTransform().matches(tape.snapshotTransform()), "an untouched document snapshots equal (a tap records nothing)");
 
         System.out.println("DocObjectTest: " + passes + " passed, " + fails + " failed");
         if (fails > 0) System.exit(1);

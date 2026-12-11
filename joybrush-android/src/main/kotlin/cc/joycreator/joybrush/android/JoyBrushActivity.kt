@@ -383,6 +383,7 @@ class JoyBrushActivity : Activity() {
     private lateinit var overlaysView: FrameLayout
     private lateinit var boardOverlay: FrameLayout
     private var boardController: BoardRuntimeController? = null
+    private var docBoardsRef: cc.joycreator.joybrush.android.board.DocBoardRuntime? = null
     private var boardThumbnailRevision = 0L
     private lateinit var prefs: SharedPreferences
     private var placement = StripPlacement.DEFAULT
@@ -776,6 +777,7 @@ class JoyBrushActivity : Activity() {
             override fun ensureDocument(ready: (cc.joycreator.joybrush.core.doc.JbDocument) -> Unit) = canvas.ensureBoardDocument(ready)
             override fun edit(change: (cc.joycreator.joybrush.core.doc.JbDocument) -> cc.joycreator.joybrush.core.doc.RegionChange) = canvas.editBoards(change)
             override fun selectFrame(boardId: String, frameId: String) = canvas.selectBoardFrame(boardId, frameId)
+            override fun boardView(change: (cc.joycreator.joybrush.core.doc.JbDocument) -> cc.joycreator.joybrush.core.doc.JbDocument) = canvas.viewBoards(change)
             override fun previewClipMove(boardId: String?, rect: cc.joycreator.joybrush.core.doc.RectPx?) = canvas.previewClipMove(boardId,rect)
             override fun preview(frames: Map<String, String>) = canvas.previewBoardFrames(frames)
             override fun previewTweens(frames: Map<String, String>, tweens: Map<String, cc.joycreator.joybrush.core.anim.TweenFrameSample>) =
@@ -799,7 +801,20 @@ class JoyBrushActivity : Activity() {
             override fun spriteThumbnails(boardId: String, cells: List<Int>, width: Int, height: Int, ready: (Map<Int, IntArray>) -> Unit) =
                 canvas.boardSpriteThumbnails(boardId, cells, width, height, ready)
         })
-        canvas.onBoardsChanged = { boardController?.documentChanged(it); updateAnimationLayerMarkers() }
+        // DOC-1h: document boards' pages on the paper, and a finger scrolling them (web-page chaining, owner D1).
+        val docBoards = cc.joycreator.joybrush.android.board.DocBoardRuntime(object : cc.joycreator.joybrush.android.board.DocBoardRuntime.Host {
+            override val view get() = canvas.view
+            override fun setUnderlay(id: String, rect: cc.joycreator.joybrush.core.doc.RectPx?, picture: android.graphics.Bitmap?, uploaded: () -> Unit) =
+                canvas.setBoardUnderlay(id, rect, picture, uploaded)
+            override fun retainUnderlays(keep: Set<String>) = canvas.retainBoardUnderlays(keep)
+            override fun saveView(change: (cc.joycreator.joybrush.core.doc.JbDocument) -> cc.joycreator.joybrush.core.doc.JbDocument) = canvas.viewBoards(change)
+        })
+        canvas.fingerScroll = docBoards.fingerScroll
+        // DOC-1i: with the UI hidden, a finger tap plays a clip or toggles a tile (only once a pen has been seen, G1).
+        canvas.onFingerTap = { x, y -> if (!chromeShown) boardController?.hiddenTap(x, y) }
+        canvas.onFingerHold({ x, y -> if (!chromeShown) boardController?.hiddenPress(x, y) }, { boardController?.hiddenRelease() })
+        canvas.onBoardsChanged = { boardController?.documentChanged(it); docBoards.documentChanged(it); updateAnimationLayerMarkers() }
+        docBoardsRef = docBoards
         canvas.onTileBoardChanged = { boardController?.tileChanged(it) }
         // A pen stroke over a line selection ends it, as in Concepts (D12).
         canvas.onBeforeStroke = { boardController?.stopPreview(); endLineSelection(); drewThisVisit = true }
@@ -2385,7 +2400,7 @@ class JoyBrushActivity : Activity() {
     private fun toggleChrome() {
         chromeShown = !chromeShown
         popovers.close()
-        if (chromeShown) boardController?.resume() else boardController?.stop()
+        if (chromeShown) boardController?.resume() else boardController?.hide()
         val views = if (columnOpen) listOf<View>(topBar, strip, hairline, column, boardOverlay) else listOf<View>(topBar, strip, hairline, boardOverlay)
         tiltPad.setChromeShown(chromeShown)
         for (v in views) {
@@ -2933,8 +2948,12 @@ class JoyBrushActivity : Activity() {
             Triple("Animation board", cc.joycreator.joybrush.core.doc.BoardKind.ANIMATION, false),
             Triple("Sprite board", cc.joycreator.joybrush.core.doc.BoardKind.SPRITE, false),
             Triple("Tile board", cc.joycreator.joybrush.core.doc.BoardKind.CANVAS, true),
-        )) box.addView(menuRow(name, "New ${name.lowercase()}: drag out where it goes", icon = when {
+            Triple("Document board", cc.joycreator.joybrush.core.doc.BoardKind.DOCUMENT, false),
+        )) box.addView(menuRow(name, if (kind == cc.joycreator.joybrush.core.doc.BoardKind.DOCUMENT)
+                "New document board: drag out where it goes, then choose a Markdown or text file; a finger scrolls it, your paint goes over it"
+                else "New ${name.lowercase()}: drag out where it goes", icon = when {
             tile -> com.fadcam.studiokit.R.drawable.ic_board_tile
+            kind == cc.joycreator.joybrush.core.doc.BoardKind.DOCUMENT -> R.drawable.ic_jb_board_document
             kind == cc.joycreator.joybrush.core.doc.BoardKind.ANIMATION -> com.fadcam.studiokit.R.drawable.ic_board_animation
             kind == cc.joycreator.joybrush.core.doc.BoardKind.SPRITE -> com.fadcam.studiokit.R.drawable.ic_board_sprite
             else -> com.fadcam.studiokit.R.drawable.ic_board_image
@@ -4077,6 +4096,8 @@ class JoyBrushActivity : Activity() {
         recoveryTimeout = null
         recoveringDrawing = false
         overlaysView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        // DOC-1h: the page textures went with the graphics; send them again to the new context.
+        docBoardsRef?.graphicsRestored()
         saves.drain()
         pauseViewIfDrained()
     }

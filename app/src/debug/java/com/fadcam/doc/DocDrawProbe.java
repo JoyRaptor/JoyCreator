@@ -113,8 +113,17 @@ public final class DocDrawProbe extends BroadcastReceiver {
             long p0 = SystemClock.elapsedRealtimeNanos();
             looks.prepare(lay);
             int heads = 0;
-            for (com.fadcam.markdoc.DocLayout.Line line : lay.layout.lines) { int lv = lay.headingLevel(line); if (lv > 0 && lv <= 2) heads++; }
+            int drawn = 0;
+            for (com.fadcam.markdoc.DocLayout.Line line : lay.layout.lines) {
+                int lv = lay.headingLevel(line);
+                if (lv <= 0 || lv > 2 || line.runs.isEmpty()) continue;
+                heads++;
+                StringBuilder t = new StringBuilder();
+                for (com.fadcam.markdoc.DocLayout.Run r : line.runs) t.append(r.text);
+                if (looks.picture(lv, t.toString().trim(), line.runs.get(0).font.size) != null) drawn++;
+            }
             say(String.format(java.util.Locale.ROOT, "PROBE doc looks prepared=%.0fms headingLines=%d", (SystemClock.elapsedRealtimeNanos() - p0) / 1e6, heads));
+            say("PROBE doc looks drawn=" + drawn + " of " + heads + " heap=" + (Runtime.getRuntime().maxMemory() >> 20) + "MB");
         }
         DocDrawer d = new DocDrawer(DocDrawer.DEFAULT_STRIP_PX);
         d.setDocument(lay);

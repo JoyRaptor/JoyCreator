@@ -10,6 +10,7 @@ import android.os.Looper;
 import android.view.View;
 
 import com.fadcam.FLog;
+import com.fadcam.doc.DocDrawer;
 import com.fadcam.doc.DocPage;
 import com.fadcam.ui.faditor.model.DocObject;
 
@@ -102,6 +103,35 @@ public final class DocStudioProbe extends BroadcastReceiver {
         check(cb != null && alphaShare(cb) < 0.5, "background off: most of the box is see-through (" + (cb == null ? "-" : fmt(alphaShare(cb) * 100)) + "% covered)");
         check(alphaShare(exp[0]) > 0.99, "background on: the page covers the box");
 
+        // DOC-1m: the first built-in TextLab look on the headings. The export's pages draw every heading first; the
+        // preview bakes the same pictures into its strips. Same window, same pixels; and the look must show.
+        java.util.List<cc.joycreator.textlab.TextLookShelf.Item> shelf = cc.joycreator.textlab.TextLookShelf.builtIn(app);
+        if (shelf.isEmpty()) {
+            check(false, "heading look: the TextLab shelf has a look");
+        } else {
+            cc.joycreator.textlab.TextLookShelf.Item first = shelf.get(0);
+            DocObject hd = d.copy();
+            hd.headingLook = cc.joycreator.textlab.TitleLook.of(first.key, first.name, first.look.toString());
+            DocPages ex = new DocPages(app, true);
+            long h0 = android.os.SystemClock.elapsedRealtime();
+            DocPage hp = ex.load(hd);
+            long hMs = android.os.SystemClock.elapsedRealtime() - h0;
+            cc.joycreator.textlab.DocHeadingLooks hh = ex.headings(hd);
+            check(hp != null && hh != null, "heading look: the export's page and its heading pictures (" + first.name + ", " + hMs + " ms, app heap limit "
+                    + (Runtime.getRuntime().maxMemory() >> 20) + " MB: TextLab's letters need more than this emulator's 16)");
+            if (hp != null && hh != null) {
+                Bitmap he = export(hp, hd, hh, 0, boxH1), hv = preview(app, hp, hd, hh, 0, boxH1);
+                double hdiff = meanDiff(hv, he);
+                int hsame = samePixels(hv, he);
+                check(hdiff < 0.1 && hsame >= 99, "heading look: preview = export at 0 ms (mean diff " + fmt(hdiff) + ", " + hsame + "% identical)");
+                double shows = meanDiff(he, export(hp, hd, null, 0, boxH1));
+                check(shows > 0.3, "heading look shows: the looked page differs from the plain one (mean diff " + fmt(shows) + ")");
+                save(app, "studio-heads-preview-0", hv);
+                save(app, "studio-heads-export-0", he);
+            }
+            ex.release();
+        }
+
         // time per preview frame while it scrolls (strips placed only)
         DocBoxView v = onMain(() -> new DocBoxView(app));
         int w = Math.round(boxHs * DocObject.DEFAULT_ASPECT), h = Math.round(boxHs);
@@ -128,11 +158,17 @@ public final class DocStudioProbe extends BroadcastReceiver {
 
     /** The preview's view at box size, drawn into a bitmap (strips through the shared drawer). */
     private static Bitmap preview(Context app, DocPage page, DocObject d, long t, float boxH) throws Exception {
+        return preview(app, page, d, null, t, boxH);
+    }
+
+    private static Bitmap preview(Context app, DocPage page, DocObject d, DocDrawer.HeadingPictures heads, long t, float boxH)
+            throws Exception {
         DocWindow win = DocWindow.at(page.layout, d, boxH, t);
         int w = Math.round(win.boxW), h = Math.round(boxH);
         DocBoxView v = onMain(() -> new DocBoxView(app));
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, w, h);
+        v.setHeadings(heads);
         v.setPage(page);
         v.bind(d, t);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -142,10 +178,14 @@ public final class DocStudioProbe extends BroadcastReceiver {
 
     /** The export's routine for the same box, centred on a frame exactly the box's size, then the box read back. */
     private static Bitmap export(DocPage page, DocObject d, long t, float boxH) {
+        return export(page, d, null, t, boxH);
+    }
+
+    private static Bitmap export(DocPage page, DocObject d, DocDrawer.HeadingPictures heads, long t, float boxH) {
         DocWindow win = DocWindow.at(page.layout, d, boxH, t);
         int w = Math.round(win.boxW), h = Math.round(boxH);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        DocItemDraw.drawOnFrame(new Canvas(b), page, d, t, w / 2f, h / 2f, boxH, 0f, 1f);
+        DocItemDraw.drawOnFrame(new Canvas(b), page, d, heads, t, w / 2f, h / 2f, boxH, 0f, 1f);
         return b;
     }
 

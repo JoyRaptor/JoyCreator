@@ -12,12 +12,16 @@ two-thirds empty, one button across the whole width.
 ## Done when
 - [ ] Every screen is checked at four sizes and listed with a screenshot each: phone portrait (the Note 9),
       phone landscape, tablet landscape, tablet portrait. Split-screen and a folded phone are noted where cheap.
+      **12-11 (TAB-c):** every room as it opens (lobby, Library, Settings, Capture, Studio, JoyBrush, VisLab,
+      TextLab, Avatar) at all four sizes, cloud emulator, 36 of 36 reached: list and shots in
+      [screens/sizes-20261210](../screens/sizes-20261210/README.md) (script `sizes_sweep*.sh`). Left for this
+      item: drawers, sheets and dialogs inside the rooms, and the same on the real tablet.
 - [ ] No screen is a stretched phone layout: content has a sensible maximum width, and wide screens use the
       extra room for something (a second column, a side panel, a larger canvas).
 - [ ] Studio: on a wide enough screen a drawer opens as a side panel beside the preview, not over it.
       The phone behaviour is unchanged.
 - [ ] The owner has picked the wide-screen designs from a mix-and-match page, and has seen them on the tablet.
-- [ ] STATE rows say which sizes each wing is proven on.
+- [x] STATE rows say which sizes each wing is proven on (12-11: STATE §10.6, from the TAB-c sweep and the device checks below).
 
 ## Rules that apply (owner rulings; check memory and FUTURE_PLANS before designing)
 - Phone-first: nothing here may make the phone worse; the phone layout stays exactly as drawn.

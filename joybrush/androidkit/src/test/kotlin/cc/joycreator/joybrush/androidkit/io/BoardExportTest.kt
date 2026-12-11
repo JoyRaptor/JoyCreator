@@ -115,6 +115,25 @@ class BoardExportTest {
         assertFailsWith<JbArchiveException> { BoardExport.stage(contents(doc.copy(id="other")),target,cache) }
         assertTrue(cache.listFiles()!!.isEmpty())
     }
+    // DOC-1h: a document board exports its page under the paint: the painted pixels over it, the page where nothing is painted.
+    @Test fun documentBoardExportsItsPageUnderThePaint() = inCache { cache ->
+        val doc = BoardDocumentOps.createDocument(base(),"Notes",RectPx(0,0,3,1),"Documents/n.md","# N",::ids).doc
+        val board = doc.boards.last()
+        val art = contents(doc)
+        val asked = mutableListOf<RectPx>()
+        val page: (RectPx) -> ByteArray = { block -> asked += block
+            ByteArray(block.w*block.h*4).also { for (i in 0 until block.w*block.h) { it[i*4+2]=255.toByte(); it[i*4+3]=255.toByte() } } }
+        val staged = BoardExport.stage(art,request(doc,board,Export.Scope.BOARD,Export.Format.PNG),cache,tweenRenderer = null,pageUnderlay = page)
+        val png = ImageIO.read(staged.files.single().file)
+        assertEquals(3, png.width)
+        assertEquals(0xFFFF0000.toInt(), png.getRGB(0,0), "paint goes over the page")
+        assertEquals(0xFF00FF00.toInt(), png.getRGB(1,0))
+        assertEquals(0xFF0000FF.toInt(), png.getRGB(2,0), "the page shows where nothing is painted")
+        assertTrue(asked.isNotEmpty())
+        staged.close()
+        // With no page to draw, the export is refused, not written without it.
+        assertFailsWith<JbArchiveException> { BoardExport.stage(art,request(doc,board,Export.Scope.BOARD,Export.Format.PNG),cache) }
+    }
     @Test fun unconnectedHandoffRefusesAndCleansStaging() = inCache { cache ->
         val doc = animation(); val board = doc.boards.last()
         assertFailsWith<JbArchiveException> { BoardExport.stage(contents(doc),request(doc,board,Export.Scope.ANIMATION,Export.Format.STUDIO),cache) }

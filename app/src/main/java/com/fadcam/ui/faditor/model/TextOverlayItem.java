@@ -2923,6 +2923,11 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         private final long imageFadeInMs, imageFadeOutMs;
         @Nullable private final ImageAnimPreset imageAnimPreset;
         @NonNull private final com.fadcam.ui.faditor.keyframe.KeyframeSet keyframes;
+        /**
+         * DOC-1t: a Studio document's Scroll / Zoom / Aspect keys, deep-copied. They show and drag as the row's diamonds
+         * with the pose keys, so a diamond drag (and any pose step) undoes them together. Null for any other overlay.
+         */
+        @Nullable private final com.fadcam.ui.faditor.keyframe.KeyframeSet docKeys;
 
         private TransformSnapshot(@NonNull TextOverlayItem o) {
             this.centerX = o.centerX;
@@ -2946,6 +2951,7 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
             this.imageFadeOutMs = o.imageFadeOutMs;
             this.imageAnimPreset = o.imageAnimPreset == null ? null : o.imageAnimPreset.copy();
             this.keyframes = o.keyframes.copy();
+            this.docKeys = o.docObject == null ? null : o.docObject.keys().copy();
         }
 
         /** True when this snapshot is value-identical to {@code other}. */
@@ -2977,6 +2983,8 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
                 if (imageAnimPreset.zoomRegionScale != other.imageAnimPreset.zoomRegionScale) return false;
                 if (imageAnimPreset.rotationDelta != other.imageAnimPreset.rotationDelta) return false;
             }
+            if ((docKeys == null) != (other.docKeys == null)) return false;
+            if (docKeys != null && !keyframesEqual(docKeys, other.docKeys)) return false;
             return keyframesEqual(keyframes, other.keyframes);
         }
 
@@ -3073,6 +3081,8 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         this.imageFadeOutMs = s.imageFadeOutMs;
         this.imageAnimPreset = s.imageAnimPreset == null ? null : s.imageAnimPreset.copy();
         this.keyframes.copyFrom(s.keyframes);
+        // in place: an open document drawer holds this DocObject
+        if (s.docKeys != null && this.docObject != null) this.docObject.keys().copyFrom(s.docKeys);
     }
     /** Timed drag of a preset-owned key in the timeline must convert to manual (spec §3.2). */
     public boolean convertPresetIfTimelineDrag(long oldLocalMs) {

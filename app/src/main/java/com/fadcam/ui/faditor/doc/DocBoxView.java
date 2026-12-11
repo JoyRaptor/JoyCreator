@@ -22,6 +22,7 @@ public final class DocBoxView extends android.view.View {
     private final Paint blank = new Paint();
     @Nullable private DocPage page;
     @Nullable private DocObject doc;
+    @Nullable private DocDrawer.HeadingPictures headings;
     private long localMs;
 
     public DocBoxView(@NonNull Context c) {
@@ -35,6 +36,21 @@ public final class DocBoxView extends android.view.View {
         if (p == page) return;
         page = p;
         if (p != null) drawer.setDocument(p);
+        invalidate();
+    }
+
+    /** DOC-1m: the pictures its headings wear (null = plain); baked into the strips as they are painted. */
+    public void setHeadings(@Nullable DocDrawer.HeadingPictures h) {
+        if (h == headings) return;
+        headings = h;
+        drawer.setHeadingPictures(h);
+        invalidate();
+    }
+
+    /** A heading picture arrived: paint the strips again with it. The main thread. */
+    public void headingsReady() {
+        if (headings == null) return;
+        drawer.invalidate();
         invalidate();
     }
 
@@ -62,7 +78,7 @@ public final class DocBoxView extends android.view.View {
             return;
         }
         // the view is the box: its height is the box height, the aspect gives the same width the layer gave it
-        DocItemDraw.draw(c, p, DocWindow.at(p.layout, d, h, localMs), drawer);
+        DocItemDraw.draw(c, p, DocWindow.at(p.layout, d, h, localMs), drawer, null);
     }
 
     @Override

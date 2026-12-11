@@ -94,6 +94,30 @@ public final class SceneRoom {
         default MapHeader panelHead() {
             return null;
         }
+
+        /**
+         * AVA-e, the pilot's scene.diveIn: one character of the scene is worked on alone, exactly as when it is opened by itself, on
+         * stage {@code idx} (Set up, Arrange or Motion). {@code path} is its own file in the folder, or null (a built-in one: a change
+         * makes it yours, saved as a new file, as the pilot).
+         */
+        default void divedIn(CharacterDoc doc, String path, int idx) {
+        }
+
+        /** The way back from a dive: the character as it is now (its changes saved), and whether anything was changed on it. */
+        default Back diveOut() {
+            return null;
+        }
+    }
+
+    /** What the room hands back when a dive ends: the character as it is now, and whether it was changed while worked on alone. */
+    public static final class Back {
+        public final CharacterDoc doc;
+        public final boolean changed;
+
+        public Back(CharacterDoc doc, boolean changed) {
+            this.doc = doc;
+            this.changed = changed;
+        }
     }
 
     private final Host host;
@@ -129,6 +153,8 @@ public final class SceneRoom {
     private final Map<String, String> pictureData = new LinkedHashMap<>();      // the pictures you added, as the scene file keeps them
     private final Map<String, JSONObject> carriedRaw = new LinkedHashMap<>();   // the characters the file carried, as they were read
     private String hand;                                                 // the cast item the room's performer is working on
+    private String dive;                                                 // AVA-e: the cast item worked on alone (Set up, Arrange or Motion), or null
+    private int diveAsk;                                                 // (a dive asked for; a later ask or a scene change drops an earlier one)
     private int handChanges;                                             // how many times the performer was handed a character (for tests)
     private final java.util.Set<String> loading = new java.util.HashSet<>();   // cast items whose files are being read right now
     private final SceneTabs tabs;                                        // the tabs of those waiting out of sight (the finger walks them in)
@@ -211,8 +237,24 @@ public final class SceneRoom {
         return cardScroll;
     }
 
+    /** The scene's own views are up: a scene is in use and no character of it is being worked on alone (AVA-e). */
     public boolean isOpen() {
+        return scene != null && dive == null;
+    }
+
+    /** A scene is in use, its own views up or one of its characters worked on alone. */
+    public boolean inUse() {
         return scene != null;
+    }
+
+    /** The cast item worked on alone (AVA-e), or null. */
+    public String dive() {
+        return dive;
+    }
+
+    /** The scene has this cast member's file in (it can be shown, and worked on alone). */
+    boolean hasDoc(String id) {
+        return id != null && docs.containsKey(id);
     }
 
     public Scene scene() {
@@ -346,6 +388,8 @@ public final class SceneRoom {
     /** Leave the scene (it is kept) and be back on the empty scene. */
     public void close(boolean tell) {
         if (scene == null) return;
+        diveAsk++;
+        if (dive != null) undive();                                    // the character worked on alone goes back into the scene first, kept with it
         endBody();
         main.removeCallbacks(saveLater);
         saveNow();
@@ -623,6 +667,8 @@ public final class SceneRoom {
         private int moves;
         private boolean panning;
         private String tapPick;
+        private String lastTap;                                       // the character the last tap was on, and when (two taps dive: AVA-e)
+        private long lastTapAt;
         private float lx, ly;
         private final android.view.ScaleGestureDetector pinch;
 
@@ -703,6 +749,16 @@ public final class SceneRoom {
                         android.util.Log.i("SceneTouch", "down " + (int) e.getX() + "," + (int) e.getY() + " picked=" + id + " camera=true");
                         return true;
                     }
+                    long now = e.getEventTime();
+                    boolean twice = id != null && id.equals(lastTap) && now - lastTapAt < android.view.ViewConfiguration.getDoubleTapTimeout();
+                    lastTap = null;
+                    JSONObject twiceIt = twice ? scene.item(id) : null;
+                    if (twiceIt != null && cc.joycreator.avatar.scene.ScenePath.divesOnTwoTaps(twiceIt.optString("kind"), stage)) {   // AVA-e: two taps on a character: it is worked on alone, on this stage
+                        drag = null;
+                        camDrag = false;
+                        diveIn(id, stage);
+                        return true;
+                    }
                     if (id != null && !id.equals(sel)) {
                         select(id);
                         dirtyCard = true;
@@ -774,6 +830,10 @@ public final class SceneRoom {
                         }
                     }
                     if (drag != null && moved) changed();
+                    if (e.getActionMasked() == MotionEvent.ACTION_UP && !moved && !panning) {      // (a tap, for the second of two)
+                        lastTap = pick(e.getX(), e.getY());
+                        lastTapAt = e.getEventTime();
+                    }
                     drag = null;
                     camDrag = false;
                     return true;
@@ -973,6 +1033,122 @@ public final class SceneRoom {
     /** The path tabs' way back: put down what is taken, the scene in hand. */
     public void putDown() {
         select(null);
+    }
+
+    /**
+     * AVA-e, the pilot's scene.diveIn: the character {@code id} of the scene is worked on alone on stage {@code st} (0 Set up, 1
+     * Arrange, 2 Motion; Perform is always the whole scene). The scene's views go away and the room shows the character as when it is
+     * opened by itself; the path's first tab is the scene's, with the director's chair, the way back ({@link #toScene}). One of your
+     * own is worked on in its own file (found by its uid off the main thread); a built-in one gets a uid now, so that a change saves
+     * it as yours and the scene follows that copy.
+     */
+    public void diveIn(final String id, final int st) {
+        if (scene == null || st < 0 || st > 2 || id == null || !docs.containsKey(id)) return;
+        JSONObject it = scene.item(id);
+        if (it == null || !"cast".equals(it.optString("kind"))) return;
+        if (dive != null) {
+            if (dive.equals(id)) return;
+            undive();
+        }
+        endBody();
+        players.releaseVoices();
+        final CharacterDoc d = docs.get(id);
+        final String uid = d.json.optString("uid", "");
+        final Scene s = scene;
+        final int ask = ++diveAsk;
+        if (uid.isEmpty() || it.has("stock")) {
+            if (uid.isEmpty()) {
+                try {
+                    d.json.put("uid", java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 12));
+                } catch (org.json.JSONException ignored) {
+                }
+            }
+            diveNow(id, null, st);
+            return;
+        }
+        JoyFolderHome.io().execute(() -> {                              // one of yours: its own file, by its uid
+            String path = null;
+            for (CharacterStore.Entry e : CharacterStore.list(c)) {
+                CharacterDoc x;
+                try {
+                    x = CharacterStore.read(c, e.path);
+                } catch (Exception ex) {
+                    x = null;
+                }
+                if (x != null && uid.equals(x.json.optString("uid"))) {
+                    path = e.path;
+                    break;
+                }
+            }
+            final String found = path;
+            main.post(() -> {
+                if (scene == s && ask == diveAsk && dive == null && docs.containsKey(id)) diveNow(id, found, st);
+            });
+        });
+    }
+
+    private void diveNow(String id, String path, int st) {
+        sel = id;
+        if (!id.equals(hand)) setHand(id);                            // the room's performer (and the scene's take) on this one
+        dive = id;
+        stage = st;
+        touch.drag = null;
+        view.setVisibility(View.GONE);
+        cardScroll.setVisibility(View.GONE);
+        android.util.Log.i("SceneHand", "dive -> " + id + " on stage " + st + (path == null ? " (no file of its own yet)" : " (" + path + ")"));
+        host.divedIn(docs.get(id), path, st);
+    }
+
+    /**
+     * Back to the scene from a dive (the path's scene tab, or Perform), on stage {@code st}: the character as it is now goes back into
+     * the scene, with what was changed on it. Without a dive this is the scene tab's old way back: what is taken is put down.
+     */
+    public void toScene(int st) {
+        if (scene == null) return;
+        if (dive == null) {
+            select(null);
+            return;
+        }
+        String id = undive();
+        sel = st == 3 ? null : id;                                    // (alive, only an object is taken: the character is in hand instead)
+        view.setVisibility(View.VISIBLE);
+        cardScroll.setVisibility(View.VISIBLE);
+        host.sceneShown(true);
+        stage = st;
+        host.stageChosen(st);
+        rebuild();
+    }
+
+    /** The room hands the dived character back; it is the scene's again (the one in hand, with the scene's take). Returns its id. */
+    private String undive() {
+        String id = dive;
+        diveAsk++;
+        Back b = host.diveOut();
+        dive = null;
+        JSONObject it = scene.item(id);
+        if (b != null && b.doc != null && b.changed && it != null) {
+            CharacterDoc copy = cc.joycreator.avatar.file.CharacterOpen.read(b.doc.json.toString());   // a copy of its own: the scene's stage draws it afresh
+            if (copy != null) {
+                try {
+                    copy.json.put("edited", System.currentTimeMillis());            // the newer copy: the scene keeps it over an older shelf file (SceneCast)
+                    it.put("name", copy.name.isEmpty() ? it.optString("name") : copy.name);
+                    String uid = copy.json.optString("uid", "");
+                    if (it.has("stock") && !uid.isEmpty()) {                       // a built-in one that was changed is yours now: the scene follows your copy
+                        it.remove("stock");
+                        it.put("uid", uid);
+                    }
+                } catch (org.json.JSONException ignored) {
+                }
+                docs.put(id, copy);
+                thumbs.remove(id);                                    // (its small picture is drawn again)
+                thumbing.remove(id);
+                scheduleSave(0);
+            }
+        }
+        hand = null;                                                  // the performer takes the scene's copy again, with its take
+        setHand(id);
+        pushCast();
+        return id;
     }
 
     /** The name of the thing taken on the stage, or null. */

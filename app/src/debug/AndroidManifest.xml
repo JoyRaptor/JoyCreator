@@ -86,6 +86,15 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- VL-d: a look's own key knobs reacting on the real GPU (Sound City at 100% vs 188%, with a same-twice and an
+             ignored-knob control) and a performing Avatar Studio character shown in a look's picture layer (R9, an
+             in-memory TEST timeline, a still-take control), through StudioVis.renderBlocking as the export draws looks;
+             results: adb logcat -s VldBench ; pictures in Android/data/com.fadcam.beta/files/vld-bench/ -->
+        <activity
+            android:name="com.fadcam.vislab.studio.LookKnobAvatarBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- W1-P057 / W1-P063 device checks (tools/phone-queue/entries/spritelab-*.ps1): a TEST sprite project, SpriteLab
              opened on it in this bench's own task; clip previews' places, or reload after a Joybot job with the edit kept;
              adb shell am start -\-activity-multiple-task -n com.fadcam.beta/com.fadcam.ui.faditor.sprite.SpriteLabBenchActivity
@@ -167,6 +176,21 @@
             tools:replace="android:exported" />
         <activity
             android:name="com.fadcam.RecordingStopActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+        <!-- ANI-1 scripted-finger queue entry (tools/phone-queue/entries/ani-a-scripted-finger.ps1): a TEST puppet
+             project and on-screen places of pins, bones and the tape; the gestures themselves are adb input.
+             adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.puppet.PuppetFingerProbe -e do seed|state|...
+             results: adb logcat -s PuppetFinger -->
+        <receiver
+            android:name="com.fadcam.ui.faditor.puppet.PuppetFingerProbe"
+            android:exported="true" />
+        <!-- VL-f R1 scripted-finger entry: start a SCREEN recording over adb the way the recorder's Start does
+             (adb shell am start -n com.fadcam.beta/com.fadcam.fadrec.ui.TransparentPermissionActivity -\-ez startHere true).
+             Android still asks its own "Start now" unless it already allows this app to capture the screen; the entry
+             never taps that dialog. Debug builds only; the release keeps it private. -->
+        <activity
+            android:name="com.fadcam.fadrec.ui.TransparentPermissionActivity"
             android:exported="true"
             tools:replace="android:exported" />
     </application>

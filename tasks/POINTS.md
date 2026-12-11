@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 579 points**
+**Total open: 581 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 157 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 45 |
+| Avatar/puppets/SpriteLab | 47 |
 | Joybot | 51 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 54 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 34 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 124 |
-| **Total** | **579** |
+| **Total** | **581** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 465.
@@ -161,7 +161,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (45)
+## Avatar/puppets/SpriteLab (47)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -185,6 +185,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-w | Avatar emulator, Scene group: 13 classes that fail in the every-class run (12-11, a264ae854): SceneHaze, SceneVideo, SceneRoom (Topps handed in twice), SceneVoice, SceneEdge, SceneLife, SceneExport (Send to Studio stacked above the go button), SceneLoadRace (the performer handed Topps twice), SceneTake, SceneWalk (crash), SceneFolder, SceneUi, ScenePickers. The two marked are treated as app bugs. A rerun with a clean start per class is going (some may be what the class before left behind) | 6 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
 | AVA-x | Avatar emulator, other 9 classes failing in the every-class run (12-11, a264ae854): Cards (path tabs, Left arm), FirstRunDoor, FitMenu (Arrange Size slider), TakeVoice (clock), BlinkShots (Eyes card), BodyMap, PoseKeysLooks, X6Popup, KeyVideo (SIGILL crash again). A rerun with a clean start per class is going | 4 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | build-speed |
 | AVA-y | Emulator coverage of video export: Studio's sound tools (ffmpeg-kit) are ARM-only, so on the x86 cloud emulator `AvatarKeyVideoTest` is SKIPPED (said as such, never a pass). Wanted: an x86_64 ffmpeg build in the emulator app, or an arm64 runner | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | open |
+| AVA-z | Room garbage while performing in a scene: the scene walk run showed ~23 MB freed every collection, several a second (a phone's battery and smoothness). The walker itself is small (PC probe: 1.4 KB a frame, the solver 67 KB); `AvatarAllocRateTest` measures the room state by state and with each drawing stage paused, then the maker is cut | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
 ## Joybot (51)
@@ -687,6 +688,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 AVA-v built and emulator-proven (fail-first, then 17/17); only its device run is left: 3 -> 1, -2
 - 2026-12-11 AVA-w (Scene group, 13 classes) and AVA-x (9 other classes) added: Avatar emulator classes the old 6-class "all" never ran, failing in the new every-class run: +10
 - 2026-12-11 AVA-v closed (device run ava-dhv-device on the Fold: every check PASS): -1. AVA-d closed (same run: every AVA-d check PASS, pictures saved): -2. AVA-y added (emulator video export coverage; KeyVideo skipped on x86): +1
+- 2026-12-11 AVA-z added (room garbage while walking in a scene, orchestrator: profile and cut): +2
 - 2026-12-11 FILE-a cover picker built + doc-name decision (frames done 12-09), a Note 9 look left: -4
 - 2026-12-11 DOC-1m VisLab look as a document page background landed (emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4), a Note 9 look left: -1
 - 2026-12-11 ANI-a: bone tap fixed and passed on the Note 9 (queue 1013); tape drags left: 3 -> 2

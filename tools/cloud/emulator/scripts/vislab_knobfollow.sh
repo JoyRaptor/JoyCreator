@@ -10,6 +10,9 @@ result() { if [ "$2" = 1 ]; then PASSN=$((PASSN+1)); echo "RESULT PASS  $1"; els
 list() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-70}; }
 has() { python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'; }
 
+# the debug probe tracks the front activity only from its first broadcast on, so wake it before Studio opens
+PF="com.fadcam.beta/com.fadcam.ui.faditor.puppet.PuppetFingerProbe"
+adb shell am broadcast -n "$PF" -e do bar >/dev/null 2>&1
 seed_picture_project || { result "seed a Studio project" 0; echo "VISLAB_KNOBFOLLOW: $PASSN passed, $FAILN failed"; exit 1; }
 result "seed a Studio project" 1
 # the Visualizer is a button of the clip tool strip (tool_visualizer; it needs a selected clip: the seeded picture is)
@@ -24,12 +27,31 @@ settle 6
 result "the Visualizer tool" $ok
 shot vis_added; list vis_added
 
-# its drawer: the Style tab may already be open; else hold the visualiser's timeline bar, else the preview's middle
+# its drawer: a long-press on the visualiser's own timeline bar (the editor's long-press route opens its drawer). adb
+# gestures there were not reliable on this emulator (12-11: a hold on the preview opened the PICTURE's drawer; taps,
+# double-taps and swipes on the bar opened nothing or the picture's), so the probe reports the bar's rectangle and holds
+# it through Studio's own touch path (stream: one point repeated for ~0.9 s).
 dump vis_drawer
 if ! has "=Style"; then
-    xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "isuali")
-    if [ -n "$xy" ]; then hold $xy 1100; else hold 540 880 1100; fi
-    settle 3
+    adb logcat -c
+    adb shell am broadcast -n "$PF" -e do bar >/dev/null 2>&1
+    settle 2
+    RECT=$(adb logcat -d -s PuppetFinger:I | grep -o "PF bar waveform id=[^ ]* rect=[0-9.,-]*" | tail -1 | sed 's/.*rect=//')
+    echo "visualiser bar: ${RECT:-not reported}"
+    if [ -n "$RECT" ]; then
+        IFS=, read -r L T R B <<< "$RECT"
+        CX=$(( (L + R) / 2 )); CY=$(( (T + B) / 2 ))
+        PTS=""; for i in $(seq 1 14); do PTS="${PTS}${PTS:+_}$CX,$CY"; done
+        adb shell am broadcast -n "$PF" -e do stream -e pts "$PTS" -e every 70 >/dev/null 2>&1
+        settle 4
+    fi
+fi
+# it opens folded to its header ("More" over the grip): a tap on the grip unfolds it
+dump vis_drawer
+# (only while "More" shows: with nothing below the fold the same tap closes the drawer)
+if ! has "Sound City" && has "More ⌄"; then
+    xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Drag to resize, tap to close")
+    [ -n "$xy" ] && { tap $xy; settle 3; }
 fi
 shot vis_held; list vis_held
 ok=0

@@ -2356,7 +2356,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (wordmark != null) {
             View chrome = (View) wordmark.getParent();
             int reserve = Math.max(0, Math.round(iw * s * BANNER_INK_END) - chrome.getPaddingStart());
-            if (wordmark.getMinWidth() != reserve) wordmark.setMinWidth(reserve);
+            // FAULT (fail-first only): no reserve
         }
     }
 

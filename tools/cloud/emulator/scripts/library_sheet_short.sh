@@ -1,7 +1,7 @@
 # LIB-sheet (12-11): every row of the Library item sheet can be reached on a short screen. 349 on the Fold's inner panel
 # found Move to Trash below the bottom edge; on a phone turned sideways the sheet is taller than the screen and had no
 # scroll, so its last rows could not be reached at all. Emulator only: the phones' rotation lock is the owner's.
-# Steps: a TEST picture in the folder -> the phone turned sideways -> the Library door opens that picture's sheet ->
+# Steps: a TEST video in the folder -> the phone turned sideways -> the Library door opens that picture's sheet ->
 # drag the sheet up and scroll it the way a person would -> Move to Trash must come fully on screen -> tap it twice ->
 # the picture leaves its place. Upright again at the end.
 . "$HERE_LIB/lib_app.sh"
@@ -12,8 +12,10 @@ launch_app; settle 10
 for label in "Start creating" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
 settle 3
 choose_folder || echo "choose_folder stopped early"
-make_test_png /tmp/sheet_pic.png
-adb push /tmp/sheet_pic.png "$F/zz SHEETTEST.png" >/dev/null
+# a video: its sheet has the most rows (a picture's five fit even sideways; 349 was a camera take)
+command -v ffmpeg >/dev/null 2>&1 || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
+ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=320x180:rate=30:duration=4" -c:v libx264 -preset veryfast -pix_fmt yuv420p /tmp/sheet_clip.mp4
+adb push /tmp/sheet_clip.mp4 "$F/zz SHEETTEST.mp4" >/dev/null
 DOOR="$PKG/com.fadcam.ui.RoomDoorActivity"
 
 ORIG_USER_ROT=$(adb shell settings get system user_rotation 2>/dev/null | tr -d '\r')
@@ -75,7 +77,7 @@ if [ -n "$XY" ]; then
 fi
 shot sheet_3_after
 if [ -z "$XY" ]; then echo "CHECK the picture left its place after Move to Trash: FAIL (never tapped)"
-elif adb shell "ls '$F/zz SHEETTEST.png'" 2>/dev/null | tr -d '\r' | grep -q 'zz SHEETTEST.png'; then echo "CHECK the picture left its place after Move to Trash: FAIL"
+elif adb shell "ls '$F/zz SHEETTEST.mp4'" 2>/dev/null | tr -d '\r' | grep -q 'zz SHEETTEST.mp4'; then echo "CHECK the picture left its place after Move to Trash: FAIL"
 else echo "CHECK the picture left its place after Move to Trash: PASS"; fi
 restore_rotation
 settle 4

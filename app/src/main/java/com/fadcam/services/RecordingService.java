@@ -6098,7 +6098,19 @@ public class RecordingService extends Service {
         // Apply zoom ratio to the capture request
         // CONTROL_ZOOM_RATIO was added in Android 11 (API 30)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            builder.set(CaptureRequest.CONTROL_ZOOM_RATIO, zoomRatio);
+            // Kept inside the open camera's range: a directly opened ultra-wide (Tab S8 camera 2, 1.0-8.0) got the
+            // wide-angle default 0.5, failed with device error 4 and left an empty take (REC-uw, queue 289/298).
+            Float lower = null, upper = null;
+            try {
+                android.util.Range<Float> range = currentCameraCharacteristics == null ? null
+                        : currentCameraCharacteristics.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
+                if (range != null) { lower = range.getLower(); upper = range.getUpper(); }
+            } catch (Exception e) {
+                FLog.w(TAG, "applyZoomSettings: zoom range: " + e.getMessage());
+            }
+            float use = ZoomClamp.clamp(zoomRatio, lower, upper);
+            if (use != zoomRatio) FLog.w(TAG, "applyZoomSettings: zoom " + zoomRatio + " outside " + lower + "-" + upper + ", using " + use);
+            builder.set(CaptureRequest.CONTROL_ZOOM_RATIO, use);
         }
     }
 

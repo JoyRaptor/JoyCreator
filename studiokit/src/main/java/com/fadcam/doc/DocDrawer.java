@@ -80,6 +80,12 @@ public final class DocDrawer {
      * scroll). Off unless a host asks ({@link #setPaintAhead}); a strip still missing when it shows is painted at once.
      */
     private boolean ahead;
+    /**
+     * The canvas draw() last drew on was hardware-drawn: strips painted ahead are then also handed to the GPU on the
+     * worker (a hardware bitmap), because the upload of a new strip inside a frame cost 24 ms on the Note 9 and tripped
+     * the same slow state as painting did (queue 1030). A software canvas (an export, a test) keeps ordinary strips.
+     */
+    private boolean onGpu;
     /** One low-priority worker for every drawer (a few document views at most; strips are quick off the frame). */
     private static java.util.concurrent.ExecutorService worker;
 
@@ -146,6 +152,8 @@ public final class DocDrawer {
             Map.Entry<Integer, Bitmap> e = it.next();
             if (e.getKey() < keep[0] || e.getKey() > keep[1]) { e.getValue().recycle(); it.remove(); }
         }
+        boolean hw = canvas.isHardwareAccelerated() && android.os.Build.VERSION.SDK_INT >= 26;
+        if (hw != onGpu) { onGpu = hw; invalidate(); }       // a software canvas cannot draw a hardware strip: start over
         if (ahead) takeArrived(keep);
         canvas.save();
         canvas.clipRect(0, 0, page.layout.width, viewportPx);
@@ -181,11 +189,16 @@ public final class DocDrawer {
         if (p == null || st == null || !pending.add(i)) return;
         final int gen = generation;
         final HeadingPictures pics = pictures;
+        final boolean upload = onGpu;
         try {
             worker().execute(() -> {
                 try {
                     if (gen != generation) return;
                     Bitmap b = paintStrip(p, st, pics, i);
+                    if (upload && android.os.Build.VERSION.SDK_INT >= 26) {
+                        Bitmap g = b.copy(Bitmap.Config.HARDWARE, false);                 // uploaded here, off the frame
+                        if (g != null) { b.recycle(); b = g; }
+                    }
                     if (gen != generation) { b.recycle(); return; }
                     Object[] old = arrived.put(i, new Object[]{b, gen});
                     if (old != null) ((Bitmap) old[0]).recycle();

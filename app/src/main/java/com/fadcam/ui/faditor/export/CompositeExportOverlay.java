@@ -690,7 +690,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
     private boolean drawDocItem(@NonNull Canvas canvas, @NonNull TextOverlayItem o, long timelineMs, float opacity) {
         com.fadcam.ui.faditor.model.DocObject d = o.getDocObject();
         if (d == null) return false;
-        if (docPages == null) docPages = new com.fadcam.ui.faditor.doc.DocPages(context);
+        if (docPages == null) docPages = new com.fadcam.ui.faditor.doc.DocPages(context, true);   // headings drawn before a frame
         com.fadcam.doc.DocPage page = docPages.load(d);
         if (page == null) {
             if (!loggedDocMissing) {
@@ -700,7 +700,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             return false;
         }
         long local = Math.max(0L, timelineMs - o.getStartMs());
-        return com.fadcam.ui.faditor.doc.DocItemDraw.drawOnFrame(canvas, page, d, local,
+        return com.fadcam.ui.faditor.doc.DocItemDraw.drawOnFrame(canvas, page, d, docPages.headings(d), local,
                 o.animatedCenterX(timelineMs) * outW, o.animatedCenterY(timelineMs) * outH,
                 o.animatedSizeFraction(timelineMs) * outH, o.animatedRotation(timelineMs), opacity);
     }
@@ -1518,6 +1518,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             if (p != null) p.release();
         }
         characterPuppets.clear();
+        if (docPages != null) docPages.release();   // DOC-1m heading pictures
         for (com.fadcam.ui.faditor.sprite.SpriteSheetRenderer r : spriteRenderers.values()) {
             if (r != null) r.recycle();
         }

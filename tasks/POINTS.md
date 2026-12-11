@@ -18,26 +18,26 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 636 points**
+**Total open: 614 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 48 |
 | JoyBrush | 177 |
 | VisLab | 6 |
-| TextLab | 14 |
+| TextLab | 11 |
 | Avatar/puppets/SpriteLab | 38 |
-| Joybot | 59 |
+| Joybot | 52 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 56 |
 | Library/files/safety | 28 |
-| App-wide UI | 50 |
+| App-wide UI | 40 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 131 |
-| **Total** | **636** |
+| Wave 1 (owner picks, after the current list) | 129 |
+| **Total** | **614** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 556.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 534.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -156,7 +156,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall): **done 12-10**, the same work as W1-P086 (built 12-09, emulator-proven 12-10) | 0 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 
-## TextLab (14)
+## TextLab (11)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -164,7 +164,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-d | S24: the wing's real name | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| DOC-1m | TextLab looks on headings, VisLab look backgrounds | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1m | VisLab look as a document page background (TextLab heading looks landed 12-11: Note 9 check 80, 7 of 7 headings drawn) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Avatar/puppets/SpriteLab (38)
 
@@ -172,11 +172,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 |---|---|---|---|---|
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
 | AVA-b | Phone check of the 14 built-not-phone-tried parity rows (lids, mouth, angles, shapes, round, map, stances, pins, hold, onion, body angles, show-off, menu) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
-| AVA-d | Phone look at Add another angle by picture on the body card (built 12-10, BodyViewsTest; chips and picker not seen on a screen) | 2 | [Avatar PARITY](avatar/PARITY.md) | worker |
+| AVA-d | Phone look at Add another angle by picture on the body card (built 12-10, BodyViewsTest; 12-11 emulator `AvatarBodyAngleClipTest`: chips, picker, Back, Front added, one Undo, all PASS); device look queued as pending-any 1021, then read its pictures | 2 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-h | Video with a key colour, phone run | 2 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-i2 | A small starter set of bodies and faces for the guided path (art, Fable specialist or the owner's drawings; plus the picker Joybot shows) | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-k | Send one part to JoyBrush and back (owner's idea). **12-10:** JoyBrush half landed (PartReturn, "Back to Avatar" row); the Avatar receiver is left | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker; Avatar half built 12-10, cloud-proven, branch claude/ava-k-avatar-half-20261210; points stay until the JoyBrush half and a Note 9 round trip |
-| AVA-l | Clipping layers from a PSD: phone check | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-l | Clipping layers from a PSD: phone check (12-11 emulator `AvatarBodyAngleClipTest`: a made-up layered file through the room's door, the clipped layer cut to the one under it, PASS); device look queued as pending-any 1021 | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-m | One versioned rig through Studio import, save/reopen, preview, export on a device | 2 | [AVA-1A](jobs/AVA-1A_avatar_round10_review.md) | worker |
 | FACE1-a | Live face in the phone room on the Note 9 | 2 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
 | FACE1-b | One-sided smile from the mouth points: built 12-09, a real half smile on the Note 9 owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
@@ -191,7 +191,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-p | Stage side buttons vs the pilot (12-09): look, pick and onion now only where a selection shows, Flip added on Perform (built, JVM-proved, phone look owed). Still differs: the pilot's bend-mesh grid button has no phone equivalent (needs a mesh overlay in the stage GL); decide build or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (59)
+## Joybot (52)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -200,7 +200,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT2-a | Ask the 79 new / corrected help answers on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-c | Each room's idea buttons on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
-| BOT2-e | Something on the Library keeps the screen from ever going idle (Joybot, or the looping sprite-sheet cards; Joybot lane's Note 9 diagnosis library-idle-note9 decides, then the owning lane fixes): `uiautomator dump` returns nothing on the Library (found 12-10, queue 240), so tests and perhaps TalkBack get no snapshot there. He keeps animating (owner rule): draw him on his own surface or leave him out of accessibility updates | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-d | Joybot buttons in the Avatar room, Capture and the Library: built and emulator-passed 12-10 (Library dock, Capture header; Avatar had one); phone look owed | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-f | Mouse / S Pen hover look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
@@ -209,7 +208,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT3-d | Read the request-size log | 1 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT4-a | Phone checks of the new reach (naming, Capture, routes, recipes) | 2 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-i | Real-phone look at Joybot's JoyBrush hands (recolour shows the new colour, trace, radial guide; the emulator's software GPU proved the rest) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
-| BOT4-c | Cross-wing jobs left: a phone check of a VisLab look on a Studio visualizer (set_visualizer_look vislabLook, built 12-09; region to picture to layer and board to Studio/SpriteLab are done) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-d | Placed reference pictures: the open drawing goes to the picture model, result on its own layer (built 12-10); a live-model check owed | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-e | Sprite background bake and export: bake_sprite_sheet (SpriteLab's Bake) and sprite_to_gif both built and emulator-passed 12-10; phone check owed | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-f | Avatar: Joybot's four room tools built 12-10 (characters, open, pose/head, mic; emulator 18 checks + fault): a real voice on his phone with avatar_mic, and the mic-refusal wording seen | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | owner |
@@ -223,12 +221,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT6-b | S17: ask Anthropic in writing about starting a person's Claude Code | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT6-c | Door half on the phone | 2 | [BOT-6](jobs/BOT-6_bring_your_own_ai.md) | worker |
 | BOT6-d | Claude Code and Codex talk half (after S17 / written terms) | 5 | [BOT-6](jobs/BOT-6_bring_your_own_ai.md) | worker |
-| BOT6-e | Pairing screen + plug badge: built to his picks 12-10, phone look owed | 2 | [BOT-6](jobs/BOT-6_bring_your_own_ai.md) | worker |
 | BOT7-a | Owner's OK on Joybot's lobby colours | 1 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | owner |
 | BOT7-b | "Sprite (edit one)" landing, model-picked trick, connected-AI checks | 2 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | worker |
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
 | FX1-b | Carry show on tablet, landscape, unfolded Fold | 2 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
-| FX1-c | VisLab and TextLab Send to Studio: built to his picks 12-10, phone check owed | 2 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
 | CJ-8 | Phone check: Joybot re-reads when the project changed under it (cloud run 47243940307) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | DOC-1n | Help topics, hover labels, STATE rows | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
@@ -299,12 +295,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (50)
+## App-wide UI (40)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | DLG-a | Dialog kit: before/after shots per screen (12-10: every StudioDialog call names its kind, 228 calls incl. the Trash helper callers; tasks/audits/DLG_A_KINDS_20261210.md) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
-| DLG-b | Resting heat shimmer (keep only if cheap) | 3 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | DLG-c | Glass look on Android 12+; Joybot at 104 dp | 2 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-a | VisLab moving look on a real tablet; two bottom panels on an upright tablet | 2 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -324,8 +319,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PRV-b | Part previews on the Note 9: Studio room look still owed (VisLab look strip, TextLab look chips, Avatar part chips and layer rows, JoyBrush layer column, Library tiles seen 12-10, entry 301) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) | worker |
 | PERF-a | AUD-RAIN fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
-| DOC-1b | Shared Android document drawer with strip cache (all hosts) | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1l | Default document looks + Obsidian CSS subset (no remote loads) | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1b | Shared Android document drawer with strip cache (all hosts): Note 9 checks 79/80 pixel gates passed (strips = direct 0 px, same window twice, 16 strips for 3 screens); left: frame time measured on a real hardware-drawn view | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): five looks seen on the Note 9 (check 79); left: a real Obsidian theme file as a test | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 
 ## Play build (10)
@@ -338,7 +333,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (131)
+## Wave 1 (129)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -367,7 +362,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P012 | Studio: Fade or trim many clips at once. Select several clips and fade or trim them together by the same amount, as one undo. Built 12-09 (Trim selected: start or end, to the playhead or by 0.25-2 s; Fade selected reaches every kind that fades), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P012 | worker |
 | W1-P013a | Studio: playhead rework, owed after the rush: Note 9 feel check (a bookmark catches the scrubbing playhead with one tick and lets go; the time chip grows while scrubbing; pinch, clip drag and pickup unaffected) | 2 | [W1-P013](jobs/W1-P013_playhead.md) | worker |
 | W1-P014 | Studio: A serious audio editor. Start from sound alone: an audio spine, audio lanes in their own colour on the mini-map, tools for audio-first people. | 13 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P014 | worker |
-| W1-P015 | Studio: Picture-in-picture sound fixes. Hear every picture-in-picture clip's sound in preview (export fades 20b9072da, preview follows volume keys and fades b51f480ad, first key no longer applied twice in the export c4fc87dc4, all 12-09; left: hearing PiPs past the two live players, and loops) | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | worker |
+| W1-P015 | Studio: Picture-in-picture sound fixes. **Done in code 12-11:** every PiP on screen with its sound on is heard in the preview, not just two (sound-only players, PipSoundTierTest 22/22, Studio 354/354); PiPs have no loop setting so loops need nothing. Left: a real listen on a phone with three overlapping PiPs | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | worker |
 | W1-P016 | Studio: Rich text inside captions. Style single words inside a caption (bold reference, plain body). Built 12-09 (Edit word > Bold in captions; bold in preview, GPU captions and export), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P016 | worker |
 | W1-P011 | Studio: Move-in-time scrubber for every object. Built 12-03 by cloud job 20 (sprites, visualizers: object sheet; sound, picture-in-picture: Move tab); its test now runs in the studio suite (12-09); Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P011 | worker |
 | W1-P004 | Studio: Live-performance polish. Built 12-09 (118e62c9c: takes follow the picture, no old frames left by a slow frame, a pass ends when Studio stops, voice lands where the Mic began, a puppet take closes on leaving), cloud-tested; Note 9 check owed (feel). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P004 | worker |
@@ -391,7 +386,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P032 | JoyBrush: Quick sketch from the lock screen. Start a quick sketch straight from the lock screen with the pen. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 | built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |
 | JB-CONNECT | JoyBrush: Connected-line brushes. Webs and Chrome draw faint threads back to nearby earlier points of the same stroke, so going back over a stroke spins webby shading (Krita's Elemental webs and chrome sketching). Built 12-10 as an opt-in brush setting; fast as Sketchy on the Note 9; left: the threads' look on a stroke that doubles back, and the owner's look | 1 | [card](jobs/JB-CONNECT_connected_lines.md) | worker |
-| W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. Built: the Text tool (JB-TEXT, strip button T; looks picked by moving pictures, one Undo, in the Select box), also from Joybot › Layers › Words… (12-10, one chooser). Left: hand-drawn ink as letters (3), device check (1). | 4 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
+| W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. Built: the Text tool (JB-TEXT, strip button T; looks picked by moving pictures, one Undo, in the Select box), also from Joybot › Layers › Words… (12-10, one chooser). Device check passed on the Note 9 (12-11, queue 99: Place puts the words on the drawing in the Select box, one Undo takes them away). Left: hand-drawn ink as letters (3). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
 | W1-P048 | Avatar & puppets: Lip calibration. Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better. Built 12-09 (Lip match chip: say Ah, Ee, Oo, Ss; e76d6cf28), cloud-tested; phone check owed: a real voice tried. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | worker |
 | W1-P049 | Avatar & puppets: Behaviour buttons while recording. A row of quick buttons (wave, jump, laugh) to trigger while performing. Built 12-09 (Wave / Jump / Laugh under Buttons in Perform; 3766cf567), JVM-tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P049 | worker |
 | W1-P050 | Avatar & puppets: Mesh detail options. Choose how fine the bending mesh is per character. Built 12-09 (Coarse / Standard / Fine, settings.meshDetail; 3766cf567), solver parity tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P050 | worker |
@@ -546,6 +541,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 STU-7n ping-pong and still loops fall back to the old order (left over from STU-7f; claimed by stu7-trails): +1
 - 2026-12-10 STU-7n part: still loops draw in true order (emulator failed first run 48690048089, passes run 48695883802: 9.0% vs old order, preview 0.78%); the row stays for ping-pong, which waits on STU-5o: 0
 - 2026-12-10 STU-5o paused preview in a ping-pong repeat shows the last frame, the export plays it backwards (found by STU-7n): +1
+12-11 jb-tools: W1-P037 device check passed on the Note 9 (queue 99: Place lands the words in the Select box, one Undo removes them; run 97 on the tablet was a false pass, the script tapped beside the pop-up) 4 -> 3: -1
 12-10 jb-tools: JB-POPBACK closed: tablet queue 95 passed (Android 16: Back closes Joybot's panel, then the Layers menu, JoyBrush stays; with nothing open Back leaves): -1
 12-10 jb-tools: new JB-POPBACK, Back with a JoyBrush menu open on Android 13+ ended JoyBrush (+3); fixed and cloud-tested (PopoversBackTest failed first on 9ad27e10d, jb-android 817/0 on e9760ad24), tablet check left (-2): +1 net
 12-10 jb-tools: JBR-d closed: Joybot's chat inside JoyBrush seen on the Note 9 (90: upright keeps his screen, Back to the drawing) and the tablet (93: panel inside JoyBrush, Back closes it, after the Android 13 back fix) -1
@@ -676,3 +672,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 AVA-e the dive into a character in a scene built (two taps or Open; the chair tab or Perform brings the scene back with the changes), emulator 21/21, fails first on the old room; the Note 9 look stays: -2
 - 2026-12-11 AVA-e closed: queue 284 on a device PASS 44/44 (dive, chair tab back, changed built-in kept as yours, Perform whole scene, path tabs), 7 pictures looked at: -1
 - 2026-12-11 TAB-c done: every room at four sizes on the cloud emulator (36/36, tasks/screens/sizes-20261210), STATE §10.6 sizes per wing: -3; found TAB-d TextLab locked upright: +2
+- 2026-12-11 DLG-b resting heat shimmer built (RestingHaze + view, JVM 10239/10239, emulator dialog_haze 48725536639); device cost check left: -2
+- 2026-12-11 W1-P015 the preview sounds every PiP the export mixes (sound-only tier; PiP loops do not exist), a phone listen left: -1
+- 2026-12-11 DLG-b closed: shimmer kept, queue 1021 on the test tablet costs no frame time (p90 18-21 ms on vs 20-21 off) or heat: -1
+- 2026-12-11 Joybot lane, Note 9 queue bot2e-proof-note9 16/16 on aad41f76e: BOT2-e Joybot no longer floods accessibility (his parts' moves stop at JoybotView), `uiautomator dump` reads the Library (112 labels): -2; FX1-c VisLab and TextLab Send to Studio each answered New project, landed in Studio with the look / title / song in the project file: -2; BOT6-e pairing screen opens with code, tabs, copy line and QR and Stop closes it: -2
+- 2026-12-11 BOT4-c a VisLab look drawn on a Studio visualizer seen on the Note 9 (bot2e-proof-note9 vislab_5_landed.png: "Record Hop" look on the VIZ layer over its song); Joybot's set_visualizer_look vislabLook sets the same `setVisLook` the send uses (VisualizerActions:138, RoomLanding:93), its parsing tested: -1

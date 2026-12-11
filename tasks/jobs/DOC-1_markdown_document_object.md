@@ -126,7 +126,24 @@ theme (`.css` in `Supplies/Looks/`, the only style sheets, owner 12-10; files ov
 Heading looks (E2): `new cc.joycreator.textlab.DocHeadingLooks(ctx, Map<level, TitleLook>, onReady)` implements
 `DocDrawer.HeadingPictures`; `d.setHeadingPictures(looks)`; in `onReady` (main thread) call `d.invalidate()` on the drawing
 thread. For export call `looks.prepare(page)` (worker thread) first, then pass `looks` to `paintRange`. Pictures are baked
-into strips: no per-frame cost. VisLab backgrounds: not built yet (host-side).
+into strips: no per-frame cost. In Studio (DOC-1m, 12-10): the document's Document tab has a **Heading look** row (the
+title's chips with moving pictures, Plain first); the look is saved on the document (`DocObject.headingLook`, JSON
+`"head"`) and goes on # and ## (`DocPages.HEADING_LEVELS`). `DocPages.headings(d)` gives one `DocHeadingLooks` per look;
+the preview's `DocBoxView.setHeadings` bakes them into its strips (`TextOverlayLayer` repaints on arrival); an export's
+`new DocPages(ctx, true)` draws every heading before the page is handed back and `release()`s at the end. Low memory
+(12-11, 762b6feec): a heading picture that cannot be drawn full size is drawn at half, then quarter size, down to 16 px,
+and scaled up; each step is logged (`DocHeadingLooks`, warn); only if no size works does that heading keep the page's
+own look, and that is logged too. Proof: emulator DocDrawerTest on the Pixel 4 profile (576 MB heap) 3/3, every # and ##
+drawn, strips = direct 0 px, looked vs plain 97,764 px differ; Note 9 check 80 (12-10): **7 of 7 headings drawn**, app
+heap 512 MB, strips = direct 0 px, looks prepared in 5.0 s. The stock emulator profile gives an app 16 MB, too little
+for TextLab's letters (build-speed asked to raise it). Seen on the Note 9: the probe's look (Dark Steel) draws dark
+letters that almost vanish on Clean dark; readable looks are the person's pick, but the chips do not yet preview on the
+page's own colour. VisLab backgrounds: not built yet (next slice).
+
+Frame-time gate (A1): Note 9 checks 79/80 measure 8.3-9.2 ms median per frame, over the 4 ms target, with or without
+heading looks. The probe times copying strips onto a software canvas the size of the screen, not a hardware-drawn view,
+so this number is not yet the real screen cost; a real-view measurement (frame metrics while a DocBoxView scrolls) is
+owed before A1's frame-time gate can pass or fail.
 
 Device proof: `adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe [--ez looks true]` (debug): strips
 vs direct painting pixel for pixel, scroll timing, and `files/doc/look-<id>.png` for each of the five looks.
@@ -347,6 +364,13 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
   (BoardExportTest: paint over the page, page where unpainted, refused without a page), jb-android 820/0 (DocBoardGesturesTest:
   G1 tap, tap position, drag chained to the document then the page). Note 9 check queued (board, picker, page, finger
   scroll, pen over the page).
-- **Not yet / limits:** not seen on a phone; **play-while-held per board (E1's second half) not built**; a drawing whose screen
+- **12-11 E1 second half built:** an animation board's menu (hold its tab) has **Play only while held (UI hidden)** (tick
+  box, one undo step); with the UI hidden such a board plays while a finger holds it and stops on the lift (or a second
+  finger). Saved as `Board.holdToPlay`, document version 16 (HOLD_PLAY_DOC_VERSION; HoldToPlayTest failed first at
+  0dd65f8e6, 3 red; green at 416a2a092: jb-core 3244/0, jb-androidkit 1526/0, jb-android 821/0).
+- **12-11 Note 9 run 100:** Tools lists Document board, the picker opened with the Joy folder's documents (03_picker.png);
+  the script stopped there (no screen dump while Joybot moved; run 101 finds the picker on the screenshot). The picture showed
+  an empty tick box on every row, read as multi-select: removed (a new board's list has none; 8b56a1408, jb-android 821/0).
+- **Not yet / limits:** not seen working end to end on a phone; a drawing whose screen
   paper is transparent exports the board without its page; the words are a copy (Read the file again picks up edits); the
   board icon is a stand-in until the icon specialist draws it; Multiply layers blend with the page as with paper (to look at).

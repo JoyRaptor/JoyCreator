@@ -36,6 +36,22 @@ class DocBoardGesturesTest {
         assertEquals(listOf(100f to 200f), taps)
     }
 
+    // E1 play-while-held: the press starts it where the finger lands, the lift ends it; a second finger ends it too;
+    // before a pen has been seen nothing is pressed (G1).
+    @Test fun aHoldIsReportedFromDownToUp() {
+        val log = mutableListOf<String>()
+        gestures.onFingerPress = { x, y -> log += "press $x,$y" }
+        gestures.onFingerRelease = { log += "release" }
+        gestures.fingersNavigate = false
+        gestures.onEvent(ev(MotionEvent.ACTION_DOWN, 10f, 20f, 0)); gestures.onEvent(ev(MotionEvent.ACTION_UP, 10f, 20f, 900))
+        assertEquals(emptyList<String>(), log)
+        gestures.fingersNavigate = true
+        gestures.onEvent(ev(MotionEvent.ACTION_DOWN, 10f, 20f, 1000))
+        assertEquals(listOf("press 10.0,20.0"), log)
+        gestures.onEvent(ev(MotionEvent.ACTION_UP, 10f, 20f, 1900))
+        assertEquals(listOf("press 10.0,20.0", "release"), log)
+    }
+
     @Test fun aDragGoesToTheDocumentFirstThenThePagePansByTheRest() {
         gestures.fingersNavigate = true
         var ended = 0

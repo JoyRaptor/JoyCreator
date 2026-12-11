@@ -79,6 +79,8 @@ public final class RoomDoorActivity extends Activity {
             case "avatar": cls = "cc.joycreator.avatar.AvatarRoomActivity"; break;
             case "joybot-chat": cls = "com.fadcam.ui.faditor.ai.ChatAssistantActivity"; break;
             case "storyboard": cls = "com.fadcam.ui.library.StoryBoardActivity"; break;
+            // "bridge": Joybot's pairing screen (BOT6-e; not exported, so a shell cannot start it). --es bridge_room JOYBRUSH|STUDIO|... picks the room it pairs for.
+            case "bridge": cls = "com.fadcam.ui.faditor.ai.bridge.BridgeActivity"; break;
             // Screens that live inside the main screen as overlays: MainActivity's open_overlay hook opens them.
             // "packs" is the Library with the Joy packs sheet already open (P092's Update button).
             case "packs": case "trash": case "settings": case "projects": case "supplies":
@@ -93,6 +95,7 @@ public final class RoomDoorActivity extends Activity {
         if (action != null) i.setAction(action);
         if ("library-new".equals(room)) i.putExtra("open_overlay", "library");
         if ("capture".equals(room)) i.putExtra("navigate_to_tab", 0);
+        if ("bridge".equals(room)) { String br = getIntent() != null ? getIntent().getStringExtra("bridge_room") : null; i.putExtra("room", br == null ? "STUDIO" : br); }
         String seed = "studio".equals(room) && getIntent() != null ? getIntent().getStringExtra("seed_test") : null;
         if (seed != null) {
             // --es seed_test "TEST ...": a new TEST project with one clip, opened (StudioTestSeed); never anyone's work.

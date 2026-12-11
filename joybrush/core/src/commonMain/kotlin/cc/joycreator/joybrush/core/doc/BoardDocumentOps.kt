@@ -53,6 +53,12 @@ object BoardDocumentOps {
         return update(doc.copy(version=maxOf(doc.version,12)), boardId) { it.copy(end = end) }
     }
 
+    /** DOC-1i (E1): an animation board plays only while held (UI hidden), or a tap starts and stops it. One undo step. */
+    fun setHoldToPlay(doc: JbDocument, boardId: String, on: Boolean): JbDocument {
+        if (board(doc, boardId).kind != BoardKind.ANIMATION) throw DocException("Only an animation board plays while held")
+        return update(if (on) doc.copy(version = maxOf(doc.version, HOLD_PLAY_DOC_VERSION)) else doc, boardId) { it.copy(holdToPlay = on) }
+    }
+
     /** Typing dimensions anchors the top-left, per H1. */
     fun resizeTyped(doc: JbDocument, boardId: String, width: Int, height: Int): JbDocument {
         val rect = board(doc, boardId).rect.copy(w = width, h = height)

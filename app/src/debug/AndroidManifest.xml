@@ -13,7 +13,7 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- REC-uw: make the recorder report a camera device error on its open camera (early failover check):
-             adb shell am broadcast -n com.fadcam.beta/com.fadcam.services.CameraErrorProbe [--ei error 4] -->
+             adb shell am broadcast -n com.fadcam.beta/com.fadcam.services.CameraErrorProbe (optional int extra "error", default 4) -->
         <receiver
             android:name="com.fadcam.services.CameraErrorProbe"
             android:exported="true" />

@@ -206,7 +206,7 @@ function Update-Idle {
 }
 $retryDir = Join-Path $root 'retry'
 New-Item -ItemType Directory -Force $retryDir | Out-Null
-while (-not (Test-Path (Join-Path $root 'STOP'))) {
+while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path $root "STOP-$Slot"))) {   # STOP = every runner, STOP-<slot> = this one (restart-runners.ps1)
   Update-Idle
   $fromAny = $false
   Move-Superseded $pending; Move-Superseded $pendingAny
@@ -312,11 +312,13 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   $stallMin = $stallDefaultMin
   $hdr = Select-String -Path $next.FullName -Pattern '^\s*#\s*STALL-MIN:\s*(\d+)' -List -ErrorAction SilentlyContinue | Where-Object { $_.LineNumber -le 15 } | Select-Object -First 1
   if ($hdr) { $stallMin = [int]$hdr.Matches[0].Groups[1].Value }
-  $stalled = $false; $lastSig = ''; $lastChange = Get-Date; $tick = 0
+  $stalled = $false; $lastSig = ''; $lastChange = Get-Date; $tick = 0; $devLost = $false; $downChecks = 0
   while ($true) {
     if ($proc.WaitForExit(1500)) { $finished = $true; break }
     if (((Get-Date) - $t0).TotalMinutes -ge $timeoutMin) { break }
     if ((++$tick % 10) -eq 0) {   # about every 15 s
+      # Device drop (12-11: the Fold fell off wireless adb and a 30 min entry ran blind). Two checks in a row = gone: cut it now.
+      if (DeviceUp) { $downChecks = 0 } else { $downChecks++; if ($downChecks -ge 2) { $devLost = $true; break } }
       $sig = (@(Get-ChildItem $out -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }) -join ';')
       if ($sig -ne $lastSig) { $lastSig = $sig; $lastChange = Get-Date }
       elseif (((Get-Date) - $lastChange).TotalMinutes -ge $stallMin) { $stalled = $true; break }
@@ -333,7 +335,13 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
       }
     }
   }
-  if ($stalled) {
+  if ($devLost) {
+    try { & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null } catch { try { $proc.Kill() } catch {} }
+    "FAIL device lost: $Slot dropped off adb while this entry ran (cut after $([math]::Round(((Get-Date) - $entryStart).TotalMinutes, 1)) min); nothing it did after that counts. This is not an app result." | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
+    Log "$base FAIL device lost (off adb mid-entry)"
+    $code = 'device-lost'
+  }
+  elseif ($stalled) {
     # Evidence first (the phone is still showing what the entry was stuck on), then kill the entry's whole process tree.
     $s2 = Serial
     try { & $phone shot (Join-Path $out 'stall-last-screen.png') 2>&1 | Out-Null } catch {}
@@ -350,6 +358,18 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
     "FAIL focus lost: $focusLost (the app was not in front; nothing more was pressed)" | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
     Log "$base FAIL focus lost: $focusLost"
     "FOCUS LOST ($focusLost) on $Slot while $base ran at $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')." | Out-File (Join-Path $root "FOCUS-LOST-$Slot.txt") -Append -Encoding utf8
+  }
+  if ($code -eq 'device-lost') {
+    # Requeue ONCE: the entry stays in its folder (the loop reconnects the device first); the void result is kept as result-lost-1.txt.
+    $lostMk = Join-Path $retryDir ($base + '.lost1')
+    if (-not (Test-Path $lostMk)) {
+      "slot=$Slot`nwhen=$(Get-Date -Format s)" | Out-File $lostMk -Encoding utf8
+      if (Test-Path (Join-Path $out 'result.txt')) { Move-Item (Join-Path $out 'result.txt') (Join-Path $out 'result-lost-1.txt') -Force }
+      "| $(Get-Date -Format 'MM-dd HH:mm') | $Slot $base | DEVICE LOST mid-entry (off adb); result void, entry requeued once |  | results\$base | $([math]::Round(((Get-Date) - $entryStart).TotalMinutes, 1)) |" | Out-File $summary -Append -Encoding utf8
+      Log "$base requeued once after the device dropped off adb"
+      $lastWork = Get-Date; $idleSince = $null; Start-Sleep -Seconds 20
+      continue
+    }
   }
   $s = Serial; if ($s) { & $adb -s $s shell input keyevent KEYCODE_HOME 2>$null | Out-Null }
   $res = if (Test-Path (Join-Path $out 'result.txt')) { ((Get-Content (Join-Path $out 'result.txt')) -join '; ') } else { 'no result.txt' }

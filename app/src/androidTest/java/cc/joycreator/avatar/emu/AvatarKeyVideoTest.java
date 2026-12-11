@@ -60,10 +60,6 @@ public class AvatarKeyVideoTest {
 
     @Test
     public void videoWithAKeyColour() throws Exception {
-        // a device only: Studio's sound tools (ffmpeg-kit) are ARM-only, and on an x86 emulator its ARM translation dies on them
-        // (SIGILL) as soon as Studio opens, which takes the whole run down with it
-        String abi = android.os.Build.SUPPORTED_ABIS.length > 0 ? android.os.Build.SUPPORTED_ABIS[0] : "";
-        org.junit.Assume.assumeTrue("AVA-h needs an ARM device (this is " + abi + ")", abi.startsWith("arm"));
         File out = Emu.dir("key-video");
         Context c = Emu.ins().getTargetContext();
         try {

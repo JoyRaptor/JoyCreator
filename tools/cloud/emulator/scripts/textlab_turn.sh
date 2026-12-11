@@ -19,6 +19,10 @@ turn() {
     adb shell wm user-rotation lock "$1" >/dev/null 2>&1
     settle 6
 }
+# The tablet AVD is landscape by nature (2560x1800), so rotation 1 turns it upright: pick by the physical shape (run 48724736460)
+PHYS=$(adb shell wm size | tr -d '\r' | grep -m1 'Physical' | grep -oE '[0-9]+x[0-9]+')
+if [ "${PHYS%x*}" -gt "${PHYS#*x}" ]; then UP=1; SIDE=0; else UP=0; SIDE=1; fi
+echo "physical $PHYS: upright = rotation $UP, sideways = rotation $SIDE"
 record() { adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -oE 'ActivityRecord\{[0-9a-f]+ u0 [^ ]*TextLabActivity'; }
 
 # fdump <label>: a fresh dump (uiautomator fails now and then while the keyboard is up or the stage moves, and the old
@@ -63,7 +67,7 @@ PY
 }
 val() { grep "^$1=" "$2" | head -1 | cut -d= -f2-; }
 
-turn 0
+turn $UP
 adb shell am start -n "$PKG/cc.joycreator.textlab.TextLabActivity" >/dev/null; settle 14
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
 state start > /tmp/s0.txt; cat /tmp/s0.txt
@@ -103,7 +107,7 @@ R0=$(record); P0=$(adb shell pidof "$PKG" | tr -d '\r')
 shot textlab_up_mid_edit
 
 # 4. turn sideways mid-edit
-turn 1
+turn $SIDE
 shot textlab_side
 adb exec-out screencap -p > "$OUT/textlab_side.png"
 state side > /tmp/s3.txt; cat /tmp/s3.txt
@@ -133,14 +137,14 @@ tapdesc "Undo"; settle 3
 state undone > /tmp/s5.txt
 check "sideways: one Undo puts the slider back" "$([ "$(val THICK /tmp/s5.txt)" = "$T0" ] && [ "$(val UNDO /tmp/s5.txt)" != "Undo: Thickness" ] && echo 1 || echo 0)" "($(val THICK /tmp/s5.txt) vs $T0, $(val UNDO /tmp/s5.txt))"
 # 6. turn back upright
-turn 0
+turn $UP
 shot textlab_up_again
 state up_again > /tmp/s6.txt; cat /tmp/s6.txt
 check "upright again: the words are kept" "$([ "$(val WORDS /tmp/s6.txt)" = ZORB ] && echo 1 || echo 0)"
 check "upright again: the same room" "$([ "$(record)" = "$R0" ] && echo 1 || echo 0)"
 # 7. a fresh start while the device is already sideways lays the room out sideways too
 adb shell am force-stop "$PKG"; settle 2
-turn 1
+turn $SIDE
 adb shell am start -n "$PKG/cc.joycreator.textlab.TextLabActivity" >/dev/null; settle 14
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
 shot textlab_side_fresh
@@ -156,7 +160,7 @@ print("fresh sideways window %dx%d; sliders' left edges %s" % (w, h, [x[0] for x
 print("FRESH=%d" % (1 if w > h and bars and all(x[0] > w // 2 for x in bars) else 0))
 PY
 check "a fresh start sideways: wide window, sliders on the right" "$(grep -o 'FRESH=[01]' /tmp/fresh.txt | cut -d= -f2)"
-turn 0
+turn $UP
 crash=$(adb logcat -d -b crash | grep -c "com.fadcam")
 check "no crash" "$([ "$crash" -eq 0 ] && echo 1 || echo 0)"
 adb shell am force-stop "$PKG"

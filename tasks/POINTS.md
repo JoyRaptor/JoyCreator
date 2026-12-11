@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 550 points**
+**Total open: 549 points**
 
 | Wing | Points |
 |---|---|
@@ -31,13 +31,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 19 |
 | FadCam freedom | 54 |
 | Library/files/safety | 24 |
-| App-wide UI | 30 |
+| App-wide UI | 29 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 124 |
-| **Total** | **550** |
+| **Total** | **549** |
 
 **Owner (needs the owner): 83 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 467.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 466.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -275,11 +275,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | LIB-trash | Library item sheet Move to Trash (armed, tapped again) closes the sheet and leaves a camera take where it was, on the new Trash code (Note 9 queue 344; no exception logged). Fix the cause, and any refusal tells the person why (toast or Joybot), never a sheet that just closes | 2 | [REB-TRASH](jobs/REB-TRASH_classic_trash_rewrite.md) | worker |
 
-## App-wide UI (30)
+## App-wide UI (29)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| DLG-a | Dialog kit: before/after shots per screen (12-10: every StudioDialog call names its kind, 228 calls incl. the Trash helper callers; tasks/audits/DLG_A_KINDS_20261210.md) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-a | VisLab moving look on a real tablet (two bottom panels on an upright tablet fixed 12-11: the editor drawer stacks above Joybot's chat, emulator taba_stack) | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -725,3 +724,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-4u done: one drawer-place button in Studio + VisLab, emulator phone33 + tablet33 PASS (old two-icon header FAILs): -2
 - 2026-12-11 JB paint engine: ATL-h long mixed session on the Note 9 (queues 345 + 348: every media brush on one uncleared page, 96 strokes at 110 px, 72 at 256 and 440 px, 0 refused, no new line in files/joybrush-incidents.log): the worker half done, the re-lit seam left to the owner's look: 2 -> 1 (owner). Totals re-added by script.
 - 2026-12-11 PREVIEW-1 Studio VisLab style chips get look stills (69bf80fa6; owed list 4 -> 3); PRV-a keeps its 1 for the Note 9 look: 0
+- 2026-12-11 DLG-a closed: one emulator shot per DialogKind (33) and per toast kind (5) looked at, contact sheet + README in tasks/screens/dialogkit/ (runs 48838251098, 48838819466, 48838883786, 48838945343, 48840232501; no pre-kit shots exist, after only): -1

@@ -333,7 +333,7 @@ voiceover lane jumps the film under it too (one rule: a jump is a jump of the wh
 - [ ] Caption hide-eye and outline swatch show no visible response.
 - [ ] Invert effect not visible on an image overlay.
 - [ ] Puppet RECORDING tab button column clipped.
-- [ ] Sprite Lanes tab pills sit over the preview edge.
+- [x] Sprite Lanes tab pills sit over the preview edge. 12-11: not so on the emulator, upright or sideways, with both rows (below).
 - [ ] Audio envelope Clear / In oddities.
 - [x] `OverlayNavUtil.dismiss` hides the whole overlay but pops one level (Library → Trash close path). 12-09 confirmed in source: a child overlay pops back to its parent, only the last one hides the container (`OverlayNavUtil.java:44`, 7ffd27e4b).
       The 10-17 UI handoff says this was fixed for child overlays: confirm.
@@ -410,3 +410,17 @@ Branch `claude/studio-fixes-20261206` (pushed, NOT landed; thread "Fix the open 
   After the fix (run 48402347200) the whole tool row shows, 1x to Transcript, the preview popped out. `WideToolsTest` 9/0
   (fails on the old code), cloud Studio 193/0. Landed c6820a7e6. **Owed after the rush:** the Note 9 look (`wm size
   2220x1080` on "Restore video test", then back to 1080x2220).
+
+## 12-11 Lanes pills held sideways (STU-4a, room-sweep, cloud emulator, Android 13)
+- Script `tools/cloud/emulator/scripts/stu4a_lanes_side.sh`: the sprite_fx project, the sprite duplicated (a lone
+  sprite moved to a new lane leaves an empty lane, which is pruned, so the Move row never shows), one copy put on a
+  new lane above, its drawer opened from the toolbar's Motion Blur tool (a hold or double-tap on the sprite selects it
+  only, on these images), Lanes tab; drawer box from the view tree (`viewtree.py`), pills from the screen list.
+- ✅ tablet33 sideways: side drawer 1840..2560 x 0..1058, "New lane | Above | Below" and "Move | Down a lane" inside it, apart (run 48799062993).
+- ✅ tablet33 upright: drawer across the top 0..1800 x 0..320, both rows inside, apart (run 48797850200).
+- ✅ phone33 sideways: side drawer 1511..2220 x 0..349, both rows inside, apart (run 48798347260).
+- Fail-first of the check (no bug found, so no app fix): the same measurement with "Down a lane" moved 400 px left reports it outside the drawer.
+- **Found (STU-4t, new POINTS row):** on a sideways phone the drawer's tab strip is 145 px wide: only the chosen tab
+  shows ("Transf…"), FX and Lanes sit off its edge with no sign they are there; a user has to know to swipe the header.
+- Shots: `tasks/screens/stu4a-lanes-sideways-20261211/`.
+

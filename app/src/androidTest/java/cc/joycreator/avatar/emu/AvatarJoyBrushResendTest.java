@@ -186,9 +186,14 @@ public class AvatarJoyBrushResendTest {
         try (FileOutputStream o = new FileOutputStream(new File(stage, "puppet.json"))) {
             o.write(puppet.toString().getBytes("UTF-8"));
         }
-        app.startActivity(new Intent().setClassName(app.getPackageName(), JoyBrushAvatarImportActivity.class.getName())
+        Intent send = new Intent().setClassName(app.getPackageName(), JoyBrushAvatarImportActivity.class.getName())
                 .putExtra(JoyBrushAvatarImportActivity.EXTRA_STAGE, stage.getAbsolutePath())
-                .putExtra("joybrush_avatar_drawing", source).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));   // (JoyBrushAvatarImportActivity.EXTRA_DRAWING)
+                .putExtra("joybrush_avatar_drawing", source);   // (JoyBrushAvatarImportActivity.EXTRA_DRAWING)
+        // as JoyBrush does: started from the screen in front, in its task. (A NEW_TASK start from the app only brings the first
+        // send's task forward again, and the receiver never runs.)
+        android.app.Activity front = Emu.resumed();
+        if (front == null) app.startActivity(send.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        else Emu.ins().runOnMainSync(() -> front.startActivity(send));
     }
 
     /** name, uid, path, the drawing's colour in its middle, the first pin's x, breathing. */

@@ -159,7 +159,8 @@ public class WatchRecordsFragment extends Fragment {
         }
 
         final List<File> videoFiles = new ArrayList<>();
-        collectVideoFiles(cameraDir, videoFiles);
+        for (File base : com.fadcam.utils.RecordingStoragePaths.getInternalBaseDirs(ctx))   // new + old folder (FR2-d)
+            collectVideoFiles(new File(base, Constants.RECORDING_SUBDIR_CAMERA), videoFiles);
         Collections.sort(videoFiles, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
         
         FLog.d(TAG, "Total video files found: " + videoFiles.size());

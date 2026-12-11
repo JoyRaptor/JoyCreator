@@ -2611,10 +2611,16 @@ public class RecordsFragment extends BaseFragment implements
             return items;
         }
         
-        File baseDir = new File(recordsDir, Constants.RECORDING_DIRECTORY);
+        for (File baseDir : com.fadcam.utils.RecordingStoragePaths.getInternalBaseDirs(getContext()))   // files/Joy Creator + the old files/FadCam (FR2-d)
+            scanInternalBase(items, baseDir);
+        FLog.i(TAG, "LOG_GET_INTERNAL: Found " + items.size() + " total internal records. END.");
+        return items;
+    }
+
+    private void scanInternalBase(List<VideoItem> items, File baseDir) {
         if (!baseDir.exists() || !baseDir.isDirectory()) {
             FLog.i(TAG, "LOG_GET_INTERNAL: Base directory does not exist yet: " + baseDir.getAbsolutePath());
-            return items;
+            return;
         }
 
         // Preferred folder-based categorization.
@@ -2628,9 +2634,6 @@ public class RecordsFragment extends BaseFragment implements
 
         // Backward compatibility: include legacy root-level files under FadCam.
         scanLegacyRootInternal(items, baseDir);
-        
-        FLog.i(TAG, "LOG_GET_INTERNAL: Found " + items.size() + " total internal records. END.");
-        return items;
     }
     
     /**
@@ -4171,11 +4174,11 @@ public class RecordsFragment extends BaseFragment implements
 
     private String getStorageLocationLabel() {
         if (getContext() == null || sharedPreferencesManager == null) {
-            return "Internal/" + Constants.RECORDING_DIRECTORY;
+            return "Internal/" + Constants.PUBLIC_FOLDER_NAME;
         }
         String customUri = sharedPreferencesManager.getCustomStorageUri();
         if (customUri == null || customUri.trim().isEmpty()) {
-            return "Internal/" + Constants.RECORDING_DIRECTORY;
+            return "Internal/" + Constants.PUBLIC_FOLDER_NAME;
         }
         try {
             Uri uri = Uri.parse(customUri);

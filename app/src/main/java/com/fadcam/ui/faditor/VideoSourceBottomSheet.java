@@ -309,7 +309,7 @@ public class VideoSourceBottomSheet extends BottomSheetDialogFragment {
             try {
                 File externalDir = ctx.getExternalFilesDir(null);
                 if (externalDir != null) {
-                    File base = new File(externalDir, Constants.RECORDING_DIRECTORY);
+                    for (File base : com.fadcam.utils.RecordingStoragePaths.getInternalBaseDirs(ctx)) {   // new + old folder (FR2-d)
                     items.addAll(scanCameraDir(
                             new File(base, Constants.RECORDING_SUBDIR_CAMERA),
                             getString(R.string.faditor_fadcam_source)));
@@ -326,6 +326,7 @@ public class VideoSourceBottomSheet extends BottomSheetDialogFragment {
                     items.addAll(scanFileDir(
                             new File(base, Constants.RECORDING_SUBDIR_STREAM),
                             getString(R.string.faditor_fadrec_source)));
+                    }
                     FLog.d(TAG, "Scanned internal storage: " + items.size() + " videos");
                 }
             } catch (Exception e) {

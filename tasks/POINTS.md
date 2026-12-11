@@ -18,30 +18,30 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 522 points**
+**Total open: 523 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 30 |
+| Studio | 31 |
 | JoyBrush | 146 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 28 |
-| Joybot | 48 |
+| Avatar/puppets/SpriteLab | 27 |
+| Joybot | 50 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 53 |
+| FadCam freedom | 55 |
 | Library/files/safety | 21 |
-| App-wide UI | 29 |
+| App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 122 |
-| **Total** | **527** |
+| **Total** | **523** |
 
-**Owner (needs the owner): 83 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 444.
+**Owner (needs the owner): 84 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 439.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (30)
+## Studio (31)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -56,6 +56,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-5a | Phone checks left: preview timing, snapping feel (owner), the moved text block redrawing after a drag trim. 12-11 landed ce9f93791: two preview-timing bugs found by the new check and fixed (after a blend the incoming clip's length was written onto the outgoing clip; in a blend's overlap the playhead read the wrong clip, ran slow then jumped 830 ms), durationcorrection 24/0 (9 failed before), cloud 360/0; emulator: trim text follows its clip (98 px = 98 px), timing 8/10. Portable phone run queued (48) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5p | Preview: at the end of a blend into a 0.5x clip the playhead steps back ~160 ms and the clip starts from its head instead of the seeked 300 ms (emulator 48848027351; was there before ce9f93791); phone run 48 will say if real | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| QSHIM-a | Deploy the fixed queue adb shim (53f2bac2a: taps inside the app's own popups were refused, blocking marks and STU-4b/4d phone runs). Built and tested; swapping C:\Temp\phone-queue\shim-*\adb.exe needs the owner's OK (run tools/phone-queue/adbshim/build.ps1) | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
 | STU-5c | Time-authority edge cases (D9, D11 and E5 built 12-10; Note 9 listen left) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5e | Export speed ("one tap, fast"). Measured 12-10 (queue 30 traces): layers are cheap (pictures uploaded once; 3 -> 6 layers +1.4 s per film minute), the encoder sets the pace (GL thread blocked on its input 52-54%, decoder idle 1%), so a one-pass GPU stage would save about 1.4 s and was not built. Landed 9aa824612: exports into the Joy Creator folder are written in place and moved in, no copy after. Note 9 re-time (queue 34 r3, 12-15): finish step 2.3-2.5 s vs 2.9-3.7 s old; 0 layers 12.0 s (5.0x) vs 14.7 s; 3 and 6 layers unchanged at ~30 s (2.0x, encoder-bound). **12-11: encoder hint landed** (operating rate 240, realtime priority; was MAX/priority 1 from media3): Note 9 A/B 1013 22.0 s vs 29-33 s, confirm 1016 new 28.6 / 21.8 s vs old 29.7 / 29.6 s, same size, SSIM 0.996. **Fold queue 1030:** the Fold's encoder echoes no rate/priority; default runs 12.3-18.2 s, the 240/realtime arm 14.4 s: no harm on a second phone. Left: decoder operating rate untried | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
@@ -146,7 +147,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (28)
+## Avatar/puppets/SpriteLab (27)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -168,9 +169,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q1 | Spotlight as the pilot's: a hole cut in the 58% veil in the picked part's shape (the skin under a picked eye shows bright), not the part drawn again over the veil (the same for an arm; a picked eye stays dim). AVA-q side-by-side 12-11 | 2 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q2 | A stage tab dims when the part in hand has nothing on it (the pilot's rail .none: Arrange for an eye), with the pilot's "Nothing ... on <part>" note and chips to the stages it has. AVA-q side-by-side 12-11 | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q3 | Section titles fold, as the pilot's (a chevron before EYELIDS, ITS DRAWINGS...); the phone's titles are plain. AVA-q side-by-side 12-11 | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
-| AVA-w2 | AvatarSceneRoomTest red on joy-creator (12-11: "left the scene" at 94b57531b and at d418f7e3d, once "Put Night behind" not found after Set up); passed at f51d8cd54 | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
 
-## Joybot (48)
+## Joybot (50)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -181,6 +181,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT2-c | Each room's idea buttons on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-d | Joybot buttons in the Avatar room, Capture and the Library: built and emulator-passed 12-10 (Library dock, Capture header; Avatar had one); phone look owed | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-f | Mouse / S Pen hover look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
+| BOT2-h | Lobby Joybot opens no chat on a wide window (Fold inner half-open 353d/353e, tablet three taps): the chat inside the room never shows on the real devices (emulator at the Fold's size shows it); bisect queued (fold/tablet-joybot-bisect, a7fdeedd switches) | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-b | Phone checks with a live model | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-c | Revision guard for VisLab and JoyBrush (built 12-09 `RoomShape`; a live-model check owed) | 3 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker (Joybot lane) |
@@ -223,20 +224,20 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (53)
+## FadCam freedom (55)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE; REB-TRASH store rewritten 12-10; Capture and the player landed 12-10; Note 9 looks owed; left: REB-REMOTE, engine split) | 6 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
-| FR1-l | Icon pickers still offered two FadCam icons: Minimal (FadCam's red-eyed mascot, home-screen name "FadCam") and Alternative (FadCam's detective-camera logo); four launcher entries were named "FadCam" / "FadCam ++". Retired and renamed 12-09 (AppIconChoicesTest 23/23, fails on the old code); picker seen on a phone | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR1-lens2 | Open lenses that phones expose only under the main back camera (Camera2 physical ids, API 28+) in the recorder engine, so every lens in the row can switch; needs the Note 9 recording-safety test before and after. Until then those lenses show dimmed with the reason | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | REC-dbl | Recorder double start (owner Note 20 can hit it): while a take is STARTING, the camera-opened callback and a preview surface change each posted startRecording; two sessions, the second closed the first, every take on the Z Fold 4 came out 0.0 s (queue 287). Fix: TakeStartGate, once per take (claude/rec-double-start; JVM fail-first 1/6 -> 6/6); owed: emulator, Fold re-walk, Note 9 safety | 0 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
+| FR2-b | Old-folder move to the Play app (section 4: side-load build saves into the folder, the Play app picks the same folder; Note 9 against a copy). No-folder names proven 12-11 (emulator 48875413561 PASS, planted FadCam_ 48876087736 FAIL) | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
+| FR2-d | The app's own recordings folder is still `Android/data/<package>/files/FadCam/` (found 12-11 by capture_fallback_names, emulator 48875413561: `files/FadCam/Camera/Back/Camera 2026-12-11 21.13.mp4`); the card's table wants `files/Joy Creator/`. The owner's Note 20 has real takes there: **no constant flip.** Plan, before any build: (1) read both: one helper `RecordingStoragePaths.appRecordingDirs(ctx)` returns [Joy Creator, FadCam] and every reader of `Constants.RECORDING_DIRECTORY` (24 uses in 13 files: Library/Records/Watch, FastFileScanner, Trash + Classic, Forensics, QR, B-roll, VideoSourceBottomSheet, HomeFragment, Utils) lists both, so nothing disappears whether or not a move happens; (2) new takes write to `Joy Creator`; (3) the move, a later step: both folders sit on one volume, so each take is renamed in place (atomic: the file is at the old path or the new, never neither), then `StudioMirror.rememberMoved` + `repointOthers` so projects keep their links; LegacyFolderMove's log and its plan-first start; a clash gets " 2"; a take a project still names that can't be repointed stays put and stays listed by (1); trash sidecars and thumbnail keys follow the file; (4) proof: JVM tests for the helper and the move rules; emulator with an old-path take and a project linking it (Library lists it, the project opens, a new take lands in Joy Creator, the move killed partway loses nothing), then the Note 9; the Note 20 last, after his backup is checked | 5 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FLD-a | Note 9: motion-started take, Detect / loud marks, front and back as two files | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-c | On sound learns the room (built 12-09, 27/27 host checks): Note 9 check that it pauses in a quiet room and starts on talk | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d | Story Board: build to the owner's picks (locked 12-10: L1 A3 B2 C2 D2 E2 F2 G2 H3-inverted I3 J2). **Built 12-10**: board screen (named boards, numbered cards, hold-to-drag, tags, search, note cards, story strip, Send to Studio with notes as marks, Library door; emulator storyboard_screen 19/19) and the Detect pass (Detect's Story Board button opens its own board; Pin to Story Board in Detect's batch sheet, Detect's labels as tags; snapshot cards with picture and name; Send sends each moment's recording with a mark at the moment; emulator storyboard_detect 13/13). Left: a Note 9 look of both | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
@@ -270,20 +271,18 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (29)
+## App-wide UI (26)
 
 | ID | Item | Points | Source | Who |
-| KBD-r | Land the keyboard-route emulator scripts parked on `claude/kbd-routes-shell-20261208` (19 `kbd_shell_*` scripts: Library, Settings, recorder screens, player, new project, annotation tools): run each on the emulator, fix or drop the ones that fail, land the rest (HYG-3 verdict 12-11) | 2 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
+| KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
-| TAB-a | VisLab moving look on a real tablet (two bottom panels on an upright tablet fixed 12-11: the editor drawer stacks above Joybot's chat, emulator taba_stack) | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-e | Lobby search palette on a wide window: the card ran edge to edge across the 2560 px tablet (DR2-e wide shots, tasks/screens/dr2e-wide-20261211); keep it to the centred reading column Settings uses, phone upright unchanged. **Done 12-11:** `ContentColumn` on the palette; emulator palette_column tablet33 4/4 (48762629537), old build fails (48761211844), phone 3/3 (48760853555) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | ICON-a | Wire icons into the remaining screens: JoyBrush brush settings (JoyBrush lane's files) and a Note 9 look of the 12-10 rest (floor fan, Settings Studio/Recording rows, Library Open in Studio; emulator run 48687530974 passed) | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-b | Draw the missing icons (Setup, Remote, Detect, Space, Recently deleted) | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
-| UI1-a | Update sheets seen on a phone (mode popup passed on the Tab S8 12-09) | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
 | STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
@@ -680,6 +679,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 AVA-h closed (Note 9 run avah-keyvideo-note9: every check PASS, the video and its key corners checked): -2. AVA-w closed (all 13 Scene classes green on the emulator, every assertion kept; tween-finish 7690d538e): -6. AVA-y closed (KeyVideo runs for real on the x86 emulator: build-speed's loudness-readout switch + Emu.exportedFile): -1. AVA-z closed (solver 67 -> 22 KB a frame, output bit-identical; a waiting edge tab no longer redraws the window every frame): -2. AVA-x 4 -> 1 (X6Popup only, phone run queued): -3
 - 2026-12-11 AVA-p closed (the pilot's bend-mesh button built on the phone stage, every stage: the part in hand's mesh while building, every bending drawing's while moving; JVM MeshLinesTest 6 + StageToolsTest 20, emulator AvatarMeshToolTest PASS a8ecb8626; Flip and the rest landed 12-09): -1
 - 2026-12-11 AVA-q closed (side-by-side on fresh emulator shots: queue entry 141's phone shots were another app. Fixed: Layers says its own pill and head line, the new-scene sheet's next card peeks, the limb line says per drawing; Layers, ScenePickers, MeshTool, Cards PASS d418f7e3d): -3. AVA-q1 Spotlight hole +2, AVA-q2 empty stage dims +1, AVA-q3 section folds +1 (the gaps not fixed). AVA-w2 SceneRoom red on joy-creator +1
+- 2026-12-11 AVA-w2 closed (SceneRoom: the scene card is built again after Set up and the test tapped the old hidden Leave, 0,0 not shown; it now taps the Leave on screen, PASS 488ebc0be; same day avatar-look/avatar-frost compile again, f8eccab2c): -1
 - 2026-12-11 FILE-a cover picker built + doc-name decision (frames done 12-09), a Note 9 look left: -4
 - 2026-12-11 DOC-1m VisLab look as a document page background landed (emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4), a Note 9 look left: -1
 - 2026-12-11 ANI-a: bone tap fixed and passed on the Note 9 (queue 1013); tape drags left: 3 -> 2
@@ -743,3 +743,14 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 LIB-sheet fixed and proven: the Library item sheet opens fully expanded and scrolls (4077a1d6e). Fail-first: Fold 349 on the old code (Move to Trash below the sheet's edge, never on screen); Fold queue 349e on the fix: Move to Trash on screen as the sheet opens, no drag. The emulator sideways check (library_sheet_short.sh) fits the old sheet too, so it guards the scroll, not the fault: -2.
 - 2026-12-11 UI1-g proven on the Tab S8 (queue 316 r10/r11): Security title, rows and Tab Lock sheet German; the PIN dialog was English again after 30de79424 dropped the app-side copies, so the lock library's 41 strings now live in its own res folder in 12 languages; r11 shows 'PIN festlegen': -2.
 - 2026-12-11 SEL-d done -5 (Dim the rest, G7 / SEL-C3): while a selection is up the screen outside it fades toward the drawing's paper (display only, after the finished picture: no layer, export or thumbnail touched); a paint selection keeps its own region and it moves with a drag; lifted lines draw on top. Red first (DimMathTest 4 + DimRestTest, cloud c9d66cc48), then jb-android 848/0, jb-androidkit 1571/0; Fold portable run 120 selectPaint 14/14: paint outside 78 -> 195 with the dim, inside 78 = 78, paper 255 = 255 (landed 3b39a7f7e). Run 119 failed first: faded toward black (fallback paper), fixed.
+- 2026-12-11 W1-P007b proof completed: title and picture-in-picture drawers driven on the emulator (knobfollow_more 4/4, fix reverted 0/4): 0
+- 2026-12-11 FR1-l picker seen on the Tab S8 (queue 363, build 3576c1b2f): Appearance > App Icon offers Legacy (Joy Creator art), Notes, Calculator, Clock, Weather, black; no FadCam name or art; closed with Back, nothing chosen: -1.
+- 2026-12-11 UI1-a update sheets seen on the Tab S8 (queue 363): What's New opens and closes with Got it; stable prompt (v99.0.0, Visit GitHub, Close) and beta prompt (Get Beta, Maybe Later) open over it via the new debug door (room whatsnew --es preview_update) and close; no FadCam name, no crash. Primary pills wear Studio's own action gradient: -1.
+- 2026-12-11 STU-DOOR: every seeded Studio check on the Note 9 opened onto a stale 'Complete action using' chooser (the debug door reused an old editor task; queue 36, 48): +1, fixed c684dc32f (door opens Studio in a fresh task; doorfreshtask 4/0, 2/2 before): -1
+- 2026-12-11 QSHIM-a queue adb shim refused taps inside the app's own popups (focus none; queue 45/46): +1, fixed 53f2bac2a (test-shim 8/0, 6/2 before), deploy waits on the owner's OK: row added
+- 2026-12-11 KBD-r landed on claude/kbd-r-20261211: 14 kbd_shell scripts (a b c d e g h i l m o p q + the planted-fault script) green on the emulator with a measured keyboard-overlap check (tools/cloud/emulator/kbd_overlap.py; fail-first on a planted KeyboardCover fault, run 48866332654 red, fixed build green): -2. 7 route rows never reached their box and became KBD-r2: +1. No app overlap fault found. Totals re-added by script.
+- 2026-12-11 FR2-d new (finding from FR2-b proof): the app's own recordings folder is still files/FadCam/; read-both first, then an in-place move with links kept (plan in the row): +5
+- 2026-12-11 FR2-b no-folder recording names proven on the emulator (fail-first by a planted fault): -2
+- 2026-12-11 TAB-a closed: VisLab's look moves on the real Tab S8 (queue taba-vislab-moving-look2-tablet): 5-6% of the look's area changes in 1.5 s alone, with the editor drawer open and with Joybot's chat open inside the room; a shot against itself reads 0 (the rule can fail); held sideways, rotation never changed: -1
+- 2026-12-11 BOT2-g new (orchestrator's call, the owner can override) and done: every room's Joybot chat offers how-tos that work with no AI (VisLab, TextLab, JoyBrush, Library, SpriteLab: two each, answered by the help book on the phone; AI ideas only with a model); IdeaEngineTest failed first (6), 2158/0; emulator with no key how_tos_offline: Library + TextLab offered and answered (6/7; VisLab's tap stalled 3 s on the emulator's software GL, its chat opens on the tablet): +1 -1
+- 2026-12-11 BOT2-h new: the lobby's Joybot opens no chat on the Fold's inner screen and the tablet (the in-room chat path; the emulator shows it): +2

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 645 points**
+**Total open: 646 points**
 
 | Wing | Points |
 |---|---|
@@ -29,12 +29,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 43 |
 | Joybot | 59 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 55 |
+| FadCam freedom | 56 |
 | Library/files/safety | 28 |
 | App-wide UI | 52 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 132 |
-| **Total** | **645** |
+| **Total** | **646** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 569.
@@ -253,7 +253,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (55)
+## FadCam freedom (56)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -263,6 +263,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-l | Icon pickers still offered two FadCam icons: Minimal (FadCam's red-eyed mascot, home-screen name "FadCam") and Alternative (FadCam's detective-camera logo); four launcher entries were named "FadCam" / "FadCam ++". Retired and renamed 12-09 (AppIconChoicesTest 23/23, fails on the old code); picker seen on a phone | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR1-lens2 | Open lenses that phones expose only under the main back camera (Camera2 physical ids, API 28+) in the recorder engine, so every lens in the row can switch; needs the Note 9 recording-safety test before and after. Until then those lenses show dimmed with the reason | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
+| REC-dbl | Recorder double start (owner Note 20 can hit it): while a take is STARTING, the camera-opened callback and a preview surface change each posted startRecording; two sessions, the second closed the first, every take on the Z Fold 4 came out 0.0 s (queue 287). Fix: TakeStartGate, once per take (claude/rec-double-start; JVM fail-first 1/6 -> 6/6); owed: emulator, Fold re-walk, Note 9 safety | 0 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
+| REC-uw | Tab S8 Ultra-wide (direct camera id 2) takes fail: "Camera device error: 4" 1.2 s into a 1080p take, 0.0 s file left (queue 289). Find the cause (size/AF/stream combination), and on any camera error during a take's first seconds fail over instead of leaving an empty file | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
@@ -664,3 +666,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 VL-g: R16's backdrop seen on a real phone (queue 81r2, the Fold upright): Studio's art repeats behind the shrunk picture with no seam; the Joybot bloom half was done 10-28 on the Note 9 (BOT-1: Record Hop bloom 0.60 -> 'set the bloom to 1.5' -> 1.50 -> one undo -> 0.60): -1
 - 2026-12-10 ANI-a: the wide-window drawer fix landed; take and moved-pin replay pass on the Tab S8 (queue 1008); stays open for tape drags and bone tap (3 points kept)
 - 2026-12-10 W1-P086 look pictures back after a reinstall, proven on the emulator (look_pictures_reinstall 6/6); VL-i closed as the same work (front door + files): -4
+- 2026-12-10 REC-dbl recorder double start found on the Z Fold 4 (queue 287, every take 0.0 s; FadCam code, also on the owner's Note 20 build): +2; REC-uw Tab S8 ultra-wide camera error 4 during a take (queue 289): +3
+- 2026-12-10 REC-dbl proven: Fold walk 305 every lens records (29 s takes, were 0.0 s), Note 9 safety 310 back 624.8 s of 628 s and lens takes green (front 90 s take 97.5 s of 102.8 s, 1.3 s past the 4 s tolerance; the gate cannot delay a first start), emulator 24 + jb-android 817/817 (recorder): -2
+- 2026-12-10 REC-uw cause fixed: a take's zoom now stays in the open camera's range (Tab S8 ultra-wide camera 2 got 0.5 on a 1.0-8.0 lens: error 4, empty take); tablet walk 307 ultra-wide 14.9 s (was 0.0 s), ZoomClamp fail-first 5/7 -> 7/7, jb-android 817/817 on the merge; 1 kept for failing over on any early camera error instead of a 0.0 s file (recorder): -2

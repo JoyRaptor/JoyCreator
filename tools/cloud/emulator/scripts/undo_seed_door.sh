@@ -59,16 +59,19 @@ else say "VERDICT FAIL seed_test: front is $(front), id '$ID'"; fi
 expect s1 "1 0 0 0" "the seeded project: one clip, no text, no steps"
 
 # 2. add a text, close its editor, leave
-# a project opens with its first clip picked (clip tools in the bar); a tap on the picked clip lets it go and brings the
-# main bar back. The clip is the first row under the play row ("Multi-select" is in that row).
-unpick_clip() {
-    dump >/dev/null
-    local y; y=$(python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "Multi-select" | head -1 | sed -n 's/.*(\([0-9]*\), \([0-9]*\), \([0-9]*\), \([0-9]*\)).*/\2 \4/p' | awk '{print int(($1+$2)/2)}')
-    # Tap the clip body: the Undo button's column sits over the clip (780 was the clip's right trim handle).
-    local x; x=$(python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "Undo" | head -1 | sed -n 's/.*(\([0-9]*\), \([0-9]*\), \([0-9]*\), \([0-9]*\)).*/\1 \3/p' | awk '{print int(($1+$2)/2)}')
-    [ -n "$y" ] && { tap "${x:-430}" $((y + 205)); settle 2; }
+# The bottom bar is one scrolling row (FaditorToolRegistry order: ... Split, Delete, Duplicate, Add, Sticker, Text, ...);
+# Text sits off screen to the right on a phone, so slide the row left until it shows.
+text_into_view() {
+    local i y
+    for i in 1 2 3 4; do
+        dump >/dev/null
+        [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=Text")" != "0" ] && return 0
+        y=$(python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "Split" | head -1 | sed -n 's/.*(\([0-9]*\), \([0-9]*\), \([0-9]*\), \([0-9]*\)).*/\2 \4/p' | awk '{print int(($1+$2)/2)}')
+        swipe 900 "${y:-2150}" 300 "${y:-2150}" 400; settle 1
+    done
+    return 1
 }
-tap_text "=Text" >/dev/null 2>&1 || { unpick_clip; tap_text "=Text" >/dev/null 2>&1; } || say "VERDICT FAIL no Text button"
+text_into_view; tap_text "=Text" >/dev/null 2>&1 || say "VERDICT FAIL no Text button"
 settle 3; shot text_editor
 key 4; settle 2
 has_toolbar || { key 4; settle 2; }

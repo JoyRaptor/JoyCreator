@@ -97,6 +97,8 @@ class MediaCanvas(
      */
     internal var stagePreview = false
     /** Coarse water for the next engine: a preview's own ([MediaPreviewAtlas.COARSE_WATER]), else the drawing's default. */
+    /** BUI-c: a settings preview's water settles after 10 simulated seconds; a drawing keeps 240 (MediaPreviewAtlas). */
+    private val wetSeconds: Double get() = MediaPreviewAtlas.maxWetSeconds(stagePreview)
     private val wantCoarse: Boolean get() = if (stagePreview) MediaPreviewAtlas.COARSE_WATER else MediaLayerEngine.coarseWaterDefault
     /**
      * Cells along the wet sheet's long side instead of the owner's Water detail switch ([WetSheet.longCells]): a brush
@@ -701,7 +703,7 @@ class MediaCanvas(
             val wq0 = water()
             val wq = if (ab.brushFirst) wq0.copy(substeps = schedule.whileIdle(true, wq0.substeps)) else wq0
             if (w is MediaAtlas) w.admit(listOfNotNull(e.wetNeed(listOf(null), DOC_PX_PER_MM, wq.substeps)))
-            e.wetFrame(null, paint.mediaPaper(), DOC_PX_PER_MM, wq)
+            e.wetFrame(null, paint.mediaPaper(), DOC_PX_PER_MM, wq, maxWetSeconds = wetSeconds)
             w.flush()
             w.touched(nowMs)
             val sleepS = ab.sleepAfterQuietSec
@@ -1312,7 +1314,7 @@ class MediaCanvas(
             val lastDab = (b.count - 1) * DabBatch.FLOATS
             e.dryFrame(b, b.dabs[lastDab + 16].toDouble(), b.dabs[lastDab + 17].toDouble(), paper, st.mat!!, DOC_PX_PER_MM)
         }
-        if (st.thin) e.wetFrame(thin, paper, DOC_PX_PER_MM, wq)
+        if (st.thin) e.wetFrame(thin, paper, DOC_PX_PER_MM, wq, maxWetSeconds = wetSeconds)
         if (steps != null && steps.isNotEmpty()) {
             mediaTrace("JB.media.paste.frame") {
                 try { for (step in steps) e.pasteStep(step, st.brush!!, paper, DOC_PX_PER_MM, st.seed) }
@@ -1323,10 +1325,10 @@ class MediaCanvas(
             e.pasteNbrNs = 0L
         }
         if (failNextFrame) { failNextFrame = false; error("failed by the probe") }
-        if (st.wet) e.wetFrame(wetIn, paper, DOC_PX_PER_MM, wq)
+        if (st.wet) e.wetFrame(wetIn, paper, DOC_PX_PER_MM, wq, maxWetSeconds = wetSeconds)
         if (eraseIn != null) e.eraseFrame(eraseIn, existingStores(st.layerId, w))
         // Water that is already running in the window keeps running under a dry or paste stroke.
-        if (!st.wet && !st.thin && e.wetActive) e.wetFrame(null, paper, DOC_PX_PER_MM, wq)
+        if (!st.wet && !st.thin && e.wetActive) e.wetFrame(null, paper, DOC_PX_PER_MM, wq, maxWetSeconds = wetSeconds)
         if (timing != null) android.opengl.GLES30.glFinish()
         val t1 = System.nanoTime()
         w.flush(stores = last || legacyWindow)

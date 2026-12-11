@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 569 points**
+**Total open: 568 points**
 
 | Wing | Points |
 |---|---|
@@ -31,13 +31,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 19 |
 | FadCam freedom | 54 |
 | Library/files/safety | 26 |
-| App-wide UI | 34 |
+| App-wide UI | 33 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **569** |
+| **Total** | **568** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 488.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 487.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -283,7 +283,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | LIB-trash | Library item sheet Move to Trash (armed, tapped again) closes the sheet and leaves a camera take where it was, on the new Trash code (Note 9 queue 344; no exception logged). Fix the cause, and any refusal tells the person why (toast or Joybot), never a sheet that just closes | 2 | [REB-TRASH](jobs/REB-TRASH_classic_trash_rewrite.md) | worker |
 
-## App-wide UI (34)
+## App-wide UI (33)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -307,7 +307,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PERF-a | AUD-RAIN fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | DOC-1b | Shared Android document drawer with strip cache (all hosts): Note 9 checks 79/80 pixel gates passed (strips = direct 0 px, same window twice, 16 strips for 3 screens); left: frame time measured on a real hardware-drawn view | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): five looks seen on the Note 9 (check 79); left: a real Obsidian theme file as a test | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): DONE 12-11 (five looks seen on the Note 9, check 79; a modern community-theme layout read: hsl(var()) + calc() bases, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 | DLG-f | Joybot sits slightly over the first word of the toast (banner) message, seen in emulator shot 03_gone_note (AvatarBackToDrawingTest): the words started 4 dp inside his body. Fixed 12-11 on branch worktree-agent-a02900ba7c49f9d95: the banner's margins now come from DialogGeometry (words start a 4 dp breath past his body); DialogKitJoybotClearTest fails first (121 banner checks) and passes (603/603; cloud tests run 48749715055 studio 354/0, build run 48750201267 ok); the other dialog types (corner, under, menu seats) had no overlap. Left: the owner's look at a toast with Joybot on the Note 9 (visual) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 
@@ -706,3 +706,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 LIB-trash found: Library sheet Move to Trash leaves a camera take in place and closes silently (Note 9 queue 344; diagnostic 346 queued): +2
 - 2026-12-11 ANI-a closed: the puppet tape's stretch keeps a take one bar (it fills the gaps it opens from the motion), and Note 9 queue 1018 passed the live take, tape slide, tape stretch, bone tap and moved-pin replay (scripted finger; owner feel-check stays on the card): -1
 - 2026-12-11 W1-P007 VisLab half proven on the Note 9 (1019, LookKnobAvatarBenchActivity -e mode follow); the row keeps its 1 point for the Studio half's phone check: 0
+- 2026-12-11 DOC-1l modern Obsidian theme layout read (calc, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first): -1

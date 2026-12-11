@@ -153,6 +153,13 @@ for TextLab's letters (build-speed asked to raise it). Seen on the Note 9: the p
 letters that almost vanish on Clean dark; readable looks are the person's pick, but the chips do not yet preview on the
 page's own colour. VisLab backgrounds: not built yet (next slice).
 
+Modern themes (DOC-1l, 12-11): `DocCss` works out `calc()` (innermost first, brackets; mixed units or a divide by
+zero leave the value unreadable, never wrong), reads var() fallbacks that hold brackets (`var(--x, hsl(30, 70%, 72%))`,
+`var(--a, var(--b))`) and `color-mix(in srgb, A p%, B)`. Test fixture `tools/jvm-harness/fixtures/obsidian-theme-modern.css`
+is written in the layout of current community themes (Style Settings block, hsl(var(--base-h)...) bases with calc(),
+body.theme-* halves, :is(), nesting, a data: font, a remote import); DocLookTest 97/0, the new checks failed first.
+No third-party theme file was fetched (downloading one needs the owner's yes).
+
 Frame-time gate (A1): Note 9 checks 79/80 measure 8.3-9.2 ms median per frame, over the 4 ms target, with or without
 heading looks. The probe times copying strips onto a software canvas the size of the screen, not a hardware-drawn view,
 so this number is not yet the real screen cost; a real-view measurement (frame metrics while a DocBoxView scrolls) is

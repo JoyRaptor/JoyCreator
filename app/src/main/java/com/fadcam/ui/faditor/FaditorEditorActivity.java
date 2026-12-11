@@ -34366,7 +34366,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
             host = new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
                 private com.fadcam.ui.faditor.audio.BakedAudioCache cache;
                 @Override public void refreshCards() { refreshClipSoundCards(clip); }
-                @Override public void runStudioVoice() { }
+                @Override public void runStudioVoice() { applyStudioVoice(clip, this); }
+                @Override public void onCleanSoundChanged() {
+                    // AUD-1c: a PiP's players rebind on their next tick (they compare the clean copy they hold);
+                    // the main track's copy is part of its playlist, rebuilt where it is.
+                    if (clip.isOverlayClip()) {
+                        if (overlayVideoLayer != null) overlayVideoLayer.refreshAudioFx();
+                    } else if (playerManager != null) {
+                        playerManager.refreshCleanSound(clip);
+                    }
+                }
                 @Override public void hearDry(boolean dry) { clipHearDry(clip, dry); }
                 @NonNull @Override public java.io.File projectDir() { return projectStorage.projectDir(project.getId()); }
                 @NonNull @Override public com.fadcam.ui.faditor.audio.BakedAudioCache cache() {
@@ -51233,6 +51242,45 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final long start = target.getInPointMs();
         final long outPoint = target.getOutPointMs();
         final long end = outPoint > start ? outPoint : target.getSourceDurationMs();
+        runStudioVoice(source, start, end,
+                () -> owner == project && owner.getTimeline().getAudioClips().contains(target)
+                        && source.equals(target.getSourceUri()) && target.getInPointMs() == start
+                        && target.getOutPointMs() == outPoint,
+                file -> applyBakedAudio(target, file, getString(R.string.studio_voice)));
+    }
+
+    /**
+     * AUD-1c: Studio Voice on a video clip's or picture-in-picture's own sound. The copy covers the whole source (like
+     * the other clean-ups on a video clip) and plays in place of the file's sound; one undo step, as on a sound clip.
+     */
+    private void applyStudioVoice(@NonNull Clip target,
+                                  @NonNull com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host host) {
+        com.fadcam.ui.faditor.tools.sound.CleanUpTarget t = com.fadcam.ui.faditor.tools.sound.CleanUpTarget.of(target);
+        if (project == null || t == null || t.hasCard()) return;
+        final FaditorProject owner = project;
+        final Uri source = target.getSourceUri();
+        runStudioVoice(source, t.bakeStartMs(), t.bakeEndMs(),
+                () -> owner == project && source.equals(target.getSourceUri()) && !t.hasCard(),
+                file -> {
+                    String label = getString(R.string.studio_voice);
+                    Object before = t.snapshot();
+                    t.apply(file, label);
+                    Object after = t.snapshot();
+                    host.recordUndo(label,
+                            () -> { t.restore(after); host.onChanged(); host.onCleanSoundChanged(); },
+                            () -> { t.restore(before); host.onChanged(); host.onCleanSoundChanged(); });
+                    host.onChanged();
+                    host.onCleanSoundChanged();
+                    JoyToast.done(this, R.string.studio_toast_audio_fixed_revert_in_clean_tab, Toast.LENGTH_SHORT).show();
+                });
+    }
+
+    /** Studio Voice's render of {@code [start, end]} of {@code source} with its progress dialog; {@code apply} gets the file. */
+    private void runStudioVoice(@NonNull Uri source, long start, long end,
+                                @NonNull java.util.function.BooleanSupplier stillWanted,
+                                @NonNull java.util.function.Consumer<File> apply) {
+        if (project == null) return;
+        final FaditorProject owner = project;
         if (end <= start) {
             JoyToast.warn(this, R.string.studio_toast_audio_has_no_duration, Toast.LENGTH_SHORT).show();
             return;
@@ -51263,9 +51311,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             if (isDestroyed() || isFinishing() || !dialog.isShowing()) return;
                             dialog.dismiss();
                             studioVoiceJob = null;
-                            if (owner != project || !owner.getTimeline().getAudioClips().contains(target)
-                                    || !source.equals(target.getSourceUri()) || target.getInPointMs() != start
-                                    || target.getOutPointMs() != outPoint) return;
+                            if (!stillWanted.getAsBoolean()) return;
                             if (error != null) {
                                 FLog.w(TAG, "Studio Voice: " + error);
                                 JoyToast.error(FaditorEditorActivity.this, error instanceof UnsupportedOperationException
@@ -51273,7 +51319,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             } else if (file == null) {
                                 JoyToast.warn(FaditorEditorActivity.this, R.string.studio_voice_already_quiet, Toast.LENGTH_SHORT).show();
                             } else {
-                                applyBakedAudio(target, file, getString(R.string.studio_voice));
+                                apply.accept(file);
                             }
                         });
                     }

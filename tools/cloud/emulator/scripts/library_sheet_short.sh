@@ -20,13 +20,18 @@ DOOR="$PKG/com.fadcam.ui.RoomDoorActivity"
 
 ORIG_USER_ROT=$(adb shell settings get system user_rotation 2>/dev/null | tr -d '\r')
 ORIG_ACCEL=$(adb shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
+ORIG_FONT=$(adb shell settings get system font_scale 2>/dev/null | tr -d '\r')
 restore_rotation() {
     adb shell settings put system accelerometer_rotation "${ORIG_ACCEL:-1}"
     adb shell settings put system user_rotation "${ORIG_USER_ROT:-0}"
+    adb shell settings put system font_scale "${ORIG_FONT:-1.0}"
 }
 trap restore_rotation EXIT
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
+# a larger system font (Settings > Display > Font size), as many people use: a video's eight rows only just fit
+# sideways at 1.0 (Move to Trash centred 1009 of 1080), so 1.3 shows whether the sheet copes when they do not
+adb shell settings put system font_scale 1.3
 settle 6
 # the screen as it shows now: "W H" (wm size reports the natural, upright size)
 read -r SW SH <<< "$(adb shell dumpsys window displays | tr -d '\r' | grep -o 'cur=[0-9]*x[0-9]*' | head -1 | sed 's/cur=//; s/x/ /')"

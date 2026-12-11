@@ -29,7 +29,9 @@ internal object MediaAtlasLedgerProbe {
     private const val DRY_FRAMES = 600
 
     private class Run(val tiles: Map<String, String>, val frames: Int, val parked: Int, val misses: Int, val blocks: Int, val evictions: Int, val wet: Boolean,
-                      val slots: String, val refused: String?) {
+                      val slots: String, val refused: String?,
+                      /** The bytes of every tile that is not blank (kept for the roomy run only, to measure the squeezed one against). */
+                      val raw: Map<String, ByteArray> = emptyMap()) {
         /** The run made an atlas (its slots were read at least once). */
         val atlasMade: Boolean get() = slots != NO_ATLAS
     }
@@ -47,7 +49,7 @@ internal object MediaAtlasLedgerProbe {
             // Watercolour goes to the wet sheet when it is on (the app's default; MediaCanvas.begin), where no tile is placed,
             // parked or evicted: queue 93 (12-11) got the same pixels with no atlas at all. The ledger is the atlas's.
             WetSheet.enabled = false
-            val roomy = paint(paper, presets, memory, null)
+            val roomy = paint(paper, presets, memory, null, keepRaw = true)
             // The control: the same run again. On the fixed clock (MediaSimClock, L2) it must be the same bytes; when it is
             // not, something other than the clock still varies and the comparison below is inconclusive.
             val again = paint(paper, presets, memory, null)
@@ -55,7 +57,11 @@ internal object MediaAtlasLedgerProbe {
             // may differ from the fixed runs (11-01: 87 tiles). Reported, never part of the verdict.
             val wallClock = paint(paper, presets, memory, null, fixedClock = false)
             MediaAtlasPark.units = parkUnits
-            val squeezed = paint(paper, presets, memory, tight)
+            // How far the squeezed tiles are from the roomy ones, pixel by pixel (L2, 12-11: the hashes alone could not say
+            // whether 65 differing tiles were rounding or real loss). Reported, never part of the verdict.
+            val pixels = PixelDiff()
+            val squeezed = paint(paper, presets, memory, tight, against = roomy.raw, diff = pixels)
+            report.put("pixelDiff", pixels.json())
             fun side(r: Run) = JSONObject().put("tiles", r.tiles.size).put("frames", r.frames).put("parkedTotal", r.parked)
                 .put("admissionMisses", r.misses).put("blocksRun", r.blocks).put("evictions", r.evictions).put("water", r.wet).put("slots", r.slots).put("refused", r.refused ?: JSONObject.NULL)
             report.put("roomy", side(roomy)).put("squeezed", side(squeezed))
@@ -102,16 +108,148 @@ internal object MediaAtlasLedgerProbe {
      * One fresh engine and canvas, every stroke, the water left to run, everything written back, then every tile hashed.
      * [fixedClock]: the water's clock ([MediaSimClock]) is this run's synthetic frame clock, so the run repeats exactly.
      */
-    private fun paint(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?, fixedClock: Boolean = true): Run {
+    private fun paint(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?, fixedClock: Boolean = true,
+                      keepRaw: Boolean = false, against: Map<String, ByteArray>? = null, diff: PixelDiff? = null): Run {
         val clock = SimTime()
-        return if (fixedClock) MediaSimClock.fixed({ clock.ms * 1_000_000L }) { paintAt(paper, presets, memory, grid, clock) }
-            else paintAt(paper, presets, memory, grid, clock)
+        val read = Read(keepRaw, against, diff)
+        return if (fixedClock) MediaSimClock.fixed({ clock.ms * 1_000_000L }) { paintAt(paper, presets, memory, grid, clock, read) }
+            else paintAt(paper, presets, memory, grid, clock, read)
+    }
+
+    /** How a run's tiles are read at its end: hashed always; kept ([keep]); measured against another run's bytes ([against]). */
+    private class Read(val keep: Boolean, val against: Map<String, ByteArray>?, val diff: PixelDiff?)
+
+    /**
+     * Per store, how far the squeezed tiles lie from the roomy ones: channel values that differ, the largest difference, and
+     * how many differences are rounding-sized. Half-float stores in their own units; the look and the ground in 8-bit levels.
+     */
+    private class PixelDiff {
+        private class Of { var tiles = 0; var channels = 0L; var max = 0.0; var sum = 0.0; var small = 0L; var mid = 0L; var big = 0L; var worst = "" }
+        private val by = sortedMapOf<String, Of>()
+
+        fun tile(key: String, roomy: ByteArray?, squeezed: ByteArray?) {
+            val store = key.substringBefore(' ')
+            val bytes8 = store == "look" || store == MediaStores.GROUND
+            val n = maxOf(roomy?.size ?: 0, squeezed?.size ?: 0)
+            if (n == 0) return
+            val o = by.getOrPut(store) { Of() }
+            var any = false
+            // Rounding-sized: a half float's last bit or two near 1, or one 8-bit level; mid: up to 1 %; big: past that.
+            val small = if (bytes8) 1.0 else 1e-3
+            val mid = if (bytes8) 3.0 else 1e-2
+            if (bytes8) {
+                for (i in 0 until n) {
+                    val d = kotlin.math.abs(u8(roomy, i) - u8(squeezed, i)).toDouble()
+                    if (d == 0.0) continue
+                    any = true; o.channels++; o.sum += d
+                    if (d > o.max) { o.max = d; o.worst = key }
+                    if (d <= small) o.small++ else if (d <= mid) o.mid++ else o.big++
+                }
+            } else {
+                for (i in 0 until n / 2) {
+                    val d = kotlin.math.abs(half(roomy, i) - half(squeezed, i)).toDouble()
+                    if (d == 0.0 || d.isNaN()) { if (d.isNaN()) { any = true; o.big++ }; continue }
+                    any = true; o.channels++; o.sum += d
+                    if (d > o.max) { o.max = d; o.worst = key }
+                    if (d <= small) o.small++ else if (d <= mid) o.mid++ else o.big++
+                }
+            }
+            if (any) o.tiles++
+        }
+
+        fun json(): JSONObject = JSONObject().also { j ->
+            for ((s, o) in by) if (o.tiles > 0) j.put(s, JSONObject().put("tiles", o.tiles).put("channels", o.channels).put("max", o.max)
+                .put("mean", if (o.channels > 0) o.sum / o.channels else 0.0).put("rounding", o.small).put("upTo1pc", o.mid).put("past1pc", o.big)
+                .put("units", if (s == "look" || s == MediaStores.GROUND) "8-bit levels" else "half float").put("worst", o.worst))
+        }
+
+        private fun u8(b: ByteArray?, i: Int): Int = if (b == null || i >= b.size) 0 else b[i].toInt() and 0xFF
+
+        /** Half float [i] of [b] (little-endian, as GlPaintEngine.readStoreTexture hands it back); 0 past the end. */
+        private fun half(b: ByteArray?, i: Int): Float =
+            if (b == null || 2 * i + 1 >= b.size) 0f
+            else cc.joycreator.joybrush.core.media.HalfFloat.toFloat((b[2 * i].toInt() and 0xFF) or ((b[2 * i + 1].toInt() and 0xFF) shl 8))
+    }
+
+    /**
+     * One fresh engine and canvas, every stroke, the water left to run, everything written back, then every tile hashed.
+     * [fixedClock]: the water's clock ([MediaSimClock]) is this run's synthetic frame clock, so the run repeats exactly.
+     */
+    private fun paint(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?, fixedClock: Boolean = true,
+                      keepRaw: Boolean = false, against: Map<String, ByteArray>? = null, diff: PixelDiff? = null): Run {
+        val clock = SimTime()
+        val read = Read(keepRaw, against, diff)
+        return if (fixedClock) MediaSimClock.fixed({ clock.ms * 1_000_000L }) { paintAt(paper, presets, memory, grid, clock, read) }
+            else paintAt(paper, presets, memory, grid, clock, read)
+    }
+
+    /** How a run's tiles are read at its end: hashed always; kept ([keep]); measured against another run's bytes ([against]). */
+    private class Read(val keep: Boolean, val against: Map<String, ByteArray>?, val diff: PixelDiff?)
+
+    /**
+     * Per store, how far the squeezed tiles lie from the roomy ones: channel values that differ, the largest difference, and
+     * how many differences are rounding-sized. Half-float stores in their own units; the look and the ground in 8-bit levels.
+     */
+    private class PixelDiff {
+        private class Of { var tiles = 0; var channels = 0L; var max = 0.0; var sum = 0.0; var small = 0L; var mid = 0L; var big = 0L; var worst = "" }
+        private val by = sortedMapOf<String, Of>()
+
+        fun tile(key: String, roomy: ByteArray?, squeezed: ByteArray?) {
+            val store = key.substringBefore(' ')
+            val bytes8 = store == "look" || store == MediaStores.GROUND
+            val n = maxOf(roomy?.size ?: 0, squeezed?.size ?: 0)
+            if (n == 0) return
+            val o = by.getOrPut(store) { Of() }
+            var any = false
+            // Rounding-sized: a half float's last bit or two near 1, or one 8-bit level; mid: up to 1 %; big: past that.
+            val small = if (bytes8) 1.0 else 1e-3
+            val mid = if (bytes8) 3.0 else 1e-2
+            if (bytes8) {
+                for (i in 0 until n) {
+                    val d = kotlin.math.abs(u8(roomy, i) - u8(squeezed, i)).toDouble()
+                    if (d == 0.0) continue
+                    any = true; o.channels++; o.sum += d
+                    if (d > o.max) { o.max = d; o.worst = key }
+                    if (d <= small) o.small++ else if (d <= mid) o.mid++ else o.big++
+                }
+            } else {
+                for (i in 0 until n / 2) {
+                    val d = kotlin.math.abs(half(roomy, i) - half(squeezed, i)).toDouble()
+                    if (d == 0.0 || d.isNaN()) { if (d.isNaN()) { any = true; o.big++ }; continue }
+                    any = true; o.channels++; o.sum += d
+                    if (d > o.max) { o.max = d; o.worst = key }
+                    if (d <= small) o.small++ else if (d <= mid) o.mid++ else o.big++
+                }
+            }
+            if (any) o.tiles++
+        }
+
+        fun json(): JSONObject = JSONObject().also { j ->
+            for ((s, o) in by) if (o.tiles > 0) j.put(s, JSONObject().put("tiles", o.tiles).put("channels", o.channels).put("max", o.max)
+                .put("mean", if (o.channels > 0) o.sum / o.channels else 0.0).put("rounding", o.small).put("upTo1pc", o.mid).put("past1pc", o.big)
+                .put("units", if (s == "look" || s == MediaStores.GROUND) "8-bit levels" else "half float").put("worst", o.worst))
+        }
+
+        private fun u8(b: ByteArray?, i: Int): Int = if (b == null || i >= b.size) 0 else b[i].toInt() and 0xFF
+
+        /** Half float [i] of [b] (little-endian, as GlPaintEngine.readStoreTexture hands it back); 0 past the end. */
+        private fun half(b: ByteArray?, i: Int): Float {
+            if (b == null || 2 * i + 1 >= b.size) return 0f
+            val h = (b[2 * i].toInt() and 0xFF) or ((b[2 * i + 1].toInt() and 0xFF) shl 8)
+            val sign = if (h and 0x8000 != 0) -1f else 1f
+            val e = (h shr 10) and 0x1F; val m = h and 0x3FF
+            return sign * when (e) {
+                0 -> m / 1024f * 6.1035156e-5f
+                31 -> if (m == 0) Float.POSITIVE_INFINITY else Float.NaN
+                else -> (1f + m / 1024f) * Math.scalb(1f, e - 15)
+            }
+        }
     }
 
     /** The run's synthetic frame clock (ms). */
     private class SimTime { var ms = 1_000L }
 
-    private fun paintAt(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?, clock: SimTime): Run {
+    private fun paintAt(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?, clock: SimTime, read: Read): Run {
         val engine = GlPaintEngine()
         val canvas = MediaCanvas(engine, memory)
         var parked = 0; var misses = 0; var blocks = 0; var evictions = 0; var wet = false; var slots = NO_ATLAS
@@ -146,7 +284,8 @@ internal object MediaAtlasLedgerProbe {
                 return Run(emptyMap(), frames, parked, misses, blocks, evictions, wet, slots, "frame $frames: ${room.message}")
             }
             canvas.releaseWindow()
-            return Run(hashes(engine), frames, parked, misses, blocks, evictions, wet, slots, null)
+            val raw = if (read.keep) HashMap<String, ByteArray>() else null
+            return Run(hashes(engine, raw, read), frames, parked, misses, blocks, evictions, wet, slots, null, raw.orEmpty())
         } finally {
             runCatching { canvas.release() }
             if (engine.ready) runCatching { engine.release() }
@@ -154,12 +293,22 @@ internal object MediaAtlasLedgerProbe {
     }
 
     /** "store key" -> SHA-256 of what a save reads: every payload store tile, and every look tile. */
-    private fun hashes(engine: GlPaintEngine): Map<String, String> {
+    private fun hashes(engine: GlPaintEngine, raw: MutableMap<String, ByteArray>?, read: Read): Map<String, String> {
         val out = sortedMapOf<String, String>()
-        for (store in MediaStores.PAYLOAD) for (key in engine.mediaTileKeys(LAYER, store)) {
-            engine.readMediaTile(LAYER, store, key)?.let { out["$store $key"] = sha(it) }
+        fun take(k: String, b: ByteArray) {
+            val h = sha(b)
+            out[k] = h
+            if (h != ZERO) raw?.put(k, b)
+            // Measured only where the hashes differ: identical bytes need no pass over them.
+            val a = read.against ?: return
+            if ((a[k]?.let(::sha) ?: ZERO) != h) read.diff?.tile(k, a[k], b)
         }
-        for (key in engine.tileKeys(LAYER)) engine.readTile(LAYER, key)?.let { out["look $key"] = sha(it) }
+        for (store in MediaStores.PAYLOAD) for (key in engine.mediaTileKeys(LAYER, store)) {
+            engine.readMediaTile(LAYER, store, key)?.let { take("$store $key", it) }
+        }
+        for (key in engine.tileKeys(LAYER)) engine.readTile(LAYER, key)?.let { take("look $key", it) }
+        // What the other run painted and this one has no tile for at all: measured against nothing (a blank tile).
+        read.against?.let { a -> for ((k, b) in a) if (k !in out) read.diff?.tile(k, b, null) }
         return out
     }
 

@@ -131,6 +131,13 @@ public final class SuppliesFolderCopy {
      *
      * @return how many characters and fonts came back into the app
      */
+    /** How recent a whole-folder scan may be for this sync to use it instead of walking the folder again. */
+    private static final long FRESH_SCAN_MS = 60_000L;
+
+    /**
+     * The Lobby's drawing sync walks the whole folder just before this on the same thread; when that walk is fresh this
+     * one uses it: one walk per visit, not two (LIB-trash, 12-11). With no fresh walk it walks, as before.
+     */
     public static int sync(Context c) {
         Context app = c.getApplicationContext();
         if (!JoyFolderHome.isChosen(app)) return 0;
@@ -138,7 +145,7 @@ public final class SuppliesFolderCopy {
         try {
             JoyFolder jf = JoyFolderHome.open(app);
             if (jf == null) return 0;
-            jf.index.scan(jf.fs);
+            if (!jf.index.scannedWithin(FRESH_SCAN_MS)) jf.index.scan(jf.fs);
             back += AvatarFolderCopy.restore(jf, avatarLibrary(app));
             AvatarFolderCopy.backfill(jf, avatarLibrary(app));
             int fonts = FontFolderCopy.restore(jf, fontsDir(app));

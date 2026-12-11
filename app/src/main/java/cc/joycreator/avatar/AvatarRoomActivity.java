@@ -896,11 +896,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return 0;
     }
 
-    private TextView pickTool, lookTool, onionTool, holdTool, flipTool, heldChip;
+    private TextView pickTool, lookTool, onionTool, holdTool, flipTool, meshTool, heldChip;
     private cc.joycreator.avatar.ui.StageFoot stageFoot;
     /** Hold this pose: the living pose kept as it was (null = not held). Onion skin: on or off. */
     private cc.joycreator.avatar.solve.Signals heldPose;
     private boolean onionOn;
+    private boolean meshOn;                                     // AVA-p: the pilot's bend-mesh button
+    private String meshSig;
 
     /** The stage tools, a column at the stage's right edge (36 dp round, grey; on = solid cyan): Fit, the selection look, Pick a piece. */
     private View buildStageTools() {
@@ -933,6 +935,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(RoomLook.TOP_BUTTON_DP), px(RoomLook.TOP_BUTTON_DP));
         lp.bottomMargin = px(6);                                    // (#tools: 34 dp round, 6 dp apart)
         col.addView(fit, lp);
+        meshTool = roundButton("grid_on", getString(R.string.avatar_hover_mesh));   // AVA-p: the pilot's second button, on every stage
+        meshTool.setOnClickListener(v -> {
+            meshOn = !meshOn;
+            paintStageAids();
+            paintMesh();
+        });
+        col.addView(meshTool, lp);
         col.addView(lookTool, lp);
         col.addView(pickTool, lp);
         col.addView(onionTool, lp);
@@ -983,6 +992,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         onionTool.setVisibility(cc.joycreator.avatar.ui.StageTools.onion(stageIndex) ? View.VISIBLE : View.GONE);
         holdTool.setVisibility(stageIndex >= 2 || heldPose != null ? View.VISIBLE : View.GONE);
         paintAid(onionTool, onionOn);
+        meshTool.setVisibility(cc.joycreator.avatar.ui.StageTools.mesh(stageIndex) ? View.VISIBLE : View.GONE);
+        paintAid(meshTool, meshOn);
+        hover(meshTool, getString(stageIndex < 2 ? R.string.avatar_hover_mesh : R.string.avatar_hover_mesh_live));
         paintAid(holdTool, heldPose != null);
         hover(onionTool, getString(onionOn ? R.string.avatar_hover_onion_off : R.string.avatar_hover_onion));
         hover(holdTool, getString(heldPose != null ? R.string.avatar_hover_held : R.string.avatar_hover_hold));
@@ -1088,6 +1100,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         String lh = getString(on ? R.string.avatar_hover_layers_back : R.string.avatar_hover_layers);
         TooltipCompat.setTooltipText(layersButton, lh);
         layersButton.setContentDescription(lh);
+        if (headMap != null) headMap.layersLine(on ? getString(R.string.avatar_layers_line) : null);   // AVA-q: the pilot's Layers head line
+        hintSig = null;                                                      // (the pill says Layers' line, or the part's again)
         applyPanels();
         refreshPins();
         updateGl();
@@ -2669,6 +2683,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             key = sk;
             name = taken == null ? "" : taken.optString("name");
         }
+        if (sk == null && !whole && key.startsWith("limb_")) {        // AVA-q: "Three pins per drawing" when the limb has more than one, as the pilot's armCard
+            int art = 0;
+            for (CharacterDoc.Node k : n.kids) if ("art".equals(k.type)) art++;
+            if (art > 1 && getResources().getIdentifier("avatar_hint_" + key + "_many", "string", getPackageName()) != 0) key = key + "_many";
+        }
+        if (showLayers && sk == null) key = whole ? "layers" : "layers_lit";   // AVA-q: Layers says its own line, as the pilot's (al-cards layers)
         String sig = key + "|" + name + "|" + (stageIndex >= 2);
         if (sig.equals(hintSig)) return;
         hintSig = sig;
@@ -2723,12 +2743,27 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     private String focusSig;
 
+    /** AVA-p: the bend mesh of the part in hand (the whole feature, as the spotlight) while building; the stage shows every one while live. */
+    private void paintMesh() {
+        String sig = meshOn + "|" + inHand + "|" + System.identityHashCode(character);
+        if (sig.equals(meshSig)) return;
+        meshSig = sig;
+        java.util.List<String> ids = null;
+        CharacterDoc.Node n = meshOn && character != null && inHand != null ? character.find(inHand) : null;
+        if (n != null) {
+            ids = new java.util.ArrayList<>();
+            for (CharacterDoc.Node m : featureMates(n)) ids.add(m.id);
+        }
+        glStage.setMesh(meshOn, character == null ? null : character.json.optJSONObject("root"), ids);
+    }
+
     /**
      * The stage follows the pick (audit item 7): on Set up and Arrange it closes in on the part in hand (the pilot's focusSel) and,
      * in the Spotlight look, everything else steps back; the whole character otherwise. Worked out again only when the pick changes.
      */
     private void followPick() {
         if (character == null) return;
+        paintMesh();
         boolean building = stageIndex < 2 && heldPose == null && (landmarks == null || !landmarks.isOpen());
         CharacterDoc.Node n = building && inHand != null ? character.find(inHand) : null;
         if (n == character.root || (n != null && ("body".equals(n.role) || "torso".equals(n.role)))) n = null;   // (the body: the whole figure, as the pilot's)

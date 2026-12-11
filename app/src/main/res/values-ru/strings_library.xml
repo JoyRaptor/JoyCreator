@@ -126,6 +126,7 @@
     <string name="library_where_project">В проекте «%1$s»</string>
     <string name="library_nowhere_to_open">В Joy Creator пока нечем открыть такой файл.</string>
     <string name="library_trashed">Перемещено в корзину. Вернуть можно из корзины.</string>
+    <string name="library_trashing">Перемещаю в корзину…</string>
     <string name="library_trash_failed">Не получилось переместить в корзину: %1$s</string>
     <string name="library_trash_in_use">Это используется в проекте, поэтому останется. Сначала убери это из проекта.</string>
     <string name="library_trash_no_copy">Этот проект или часть его картинок и клипов не удалось скопировать в твою папку Joy Creator, и потом его нельзя было бы вернуть. Он оставлен как есть.</string>

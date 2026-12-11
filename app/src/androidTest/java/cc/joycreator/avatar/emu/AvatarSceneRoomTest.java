@@ -133,8 +133,13 @@ public class AvatarSceneRoomTest {
             View leave = mustText(root, "Leave");                                   // (below the panel's fold on a phone: brought into view first, as a finger scrolls)
             Emu.ins().runOnMainSync(() -> leave.requestRectangleOnScreen(new android.graphics.Rect(0, 0, leave.getWidth(), leave.getHeight()), true));
             Emu.sleep(600);
+            int[] at = new int[2];
+            Emu.ins().runOnMainSync(() -> leave.getLocationOnScreen(at));
+            Log.i(Emu.TAG, "SCENEROOM Leave at " + at[0] + "," + at[1] + " " + leave.getWidth() + "x" + leave.getHeight() + " shown " + leave.isShown());
+            shot(out, "11-before-leave");
             Emu.tap(leave);
             Emu.sleep(2000);
+            shot(out, "12-after-leave");
             assertFalse("left the scene", open(a[0]));
             shot(out, "11-back-on-the-empty-scene");
             assertFalse("the room closed", a[0].isFinishing());

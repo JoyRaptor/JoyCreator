@@ -66,6 +66,15 @@ public final class FolderIndex {
      * Walk the folder. Items whose size and date are unchanged keep their fingerprint and origin.
      * A file that moved keeps its origin when its old fingerprint finds it again later.
      */
+    /** When the last whole-folder {@link #scan} finished (System.currentTimeMillis), 0 before the first. */
+    private volatile long scannedAt;
+
+    /** True when a whole-folder scan finished less than {@code ms} ago: a caller right behind it need not walk again. */
+    public boolean scannedWithin(long ms) {
+        long at = scannedAt;
+        return at > 0 && System.currentTimeMillis() - at < ms;
+    }
+
     public void scan(JoyFs fs) throws IOException {
         Map<String, Item> fresh = new LinkedHashMap<>();
         walk(fs, "", fresh);
@@ -88,6 +97,7 @@ public final class FolderIndex {
             byPath.clear();
             byPath.putAll(fresh);
         }
+        scannedAt = System.currentTimeMillis();
     }
 
     /** Fingerprint → origin of items that disappeared from where they were. */

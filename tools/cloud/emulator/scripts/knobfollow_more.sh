@@ -23,7 +23,7 @@ probe() { adb shell am broadcast -n "$PKG/com.fadcam.ui.faditor.ai.joybot.Joybot
 pick() {
     adb logcat -c
     probe --es do select --es id "$1"
-    probe --es do press --es label "Motion Blur"
+    probe --es do press --es label "'Motion Blur'"
     adb logcat -d -s JoybotProbe:I | grep -E "PROBE (select|press)" | sed 's/.*PROBE /INFO probe /'
     settle 4
 }
@@ -79,6 +79,8 @@ chip() {
             python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "An object" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done
             settle 3; udump "${n}_menu"; shot "${n}_menu"
             python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > /tmp/menu.txt
+            # close the pop-up list (48856968980: the Star's list was still open when the title step began)
+            key KEYCODE_BACK; settle 2
             return 0
         fi
         local d=$(vt; vbox ObjectDrawer)
@@ -89,6 +91,67 @@ chip() {
     return 1
 }
 words() { grep -c -- "$1" /tmp/menu.txt; }
+
+# shut: close any open drawer by its ✕ (run 48850488035: Back left the title's drawer up, so the PiP step read it)
+shut() {
+    local k
+    for k in 1 2 3; do
+        drawer_up || return 0
+        udump shut; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Close" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done
+        settle 2
+    done
+}
+# fxtab: choose the open drawer's Effects tab (48850488035: a tap on the title opened its drawer on Text)
+# fxtab <name>: wait until the open drawer is <name>'s (its name field), then choose its Effects tab
+# (48856968980: Effects was tapped on the title's drawer just before the PiP's replaced it)
+fxtab() {
+    local k
+    for k in 1 2 3 4 5 6; do
+        udump "fxtab_${1// /_}"
+        python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -q "^$1 | Tap to name this item" && break
+        settle 2
+    done
+    python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Effects" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done; settle 3
+}
+
+# onfx <label> <name> <expect...>: on the Effects screen fxtab chose for drawer <name>, read at once (the old build's
+# title drawer later fell back to its Text tab, 48860535496): the Brightness card must show; VERDICT PASS when its
+# follows chip is there too, FAIL when not. Then the chip's list is opened (two tries) and checked against <expect>.
+onfx() {
+    local label="$1" name="$2" f="$OUT/ui_fxtab_${2// /_}.xml" k x y
+    shift 2
+    udump "onfx_$label"; f=/tmp/ui.xml; cp /tmp/ui.xml "$OUT/ui_onfx_$label.xml"
+    if ! python3 "$HERE_LIB/uia.py" list "$f" | grep -q "^$name | Tap to name this item"; then
+        echo "VERDICT FAIL $label setup: the open drawer is not $name's"; return
+    fi
+    if [ "$(python3 "$HERE_LIB/uia.py" count "$f" "=Brightness / Exposure")" = 0 ]; then
+        echo "VERDICT FAIL $label setup: $name's Effects with its Brightness card did not show"; return
+    fi
+    if [ "$(python3 "$HERE_LIB/uia.py" count "$f" "An object")" = 0 ]; then
+        shot "${label}_nochip"; echo "VERDICT FAIL $label: $name's Effects has its Brightness card but no follows chip"; return
+    fi
+    echo "VERDICT PASS $label: $name's Effects offers a follows chip on its Brightness knobs"
+    read -r x y <<<"$(python3 "$HERE_LIB/uia.py" tap "$f" "An object" 0)"
+    for k in 1 2; do
+        adb shell input tap "$x" "$y"; settle 4
+        udump "${label}_menu$k"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > /tmp/menu.txt
+        grep -q "Tap to name this item" /tmp/menu.txt || break
+    done
+    shot "${label}_menu"
+    if grep -q "Tap to name this item" /tmp/menu.txt; then echo "INFO $label: the chip's list did not open on screen"
+    else
+        echo "INFO $label menu: Stars $(words Stars), Moons $(words Moons), HELLO $(words HELLO)"
+        local want ok=1
+        for want in "$@"; do
+            case "$want" in
+                !*) [ "$(words "${want#!}")" = 0 ] || ok=0;;
+                *) [ "$(words "$want")" -ge 1 ] || ok=0;;
+            esac
+        done
+        [ "$ok" = 1 ] && echo "VERDICT PASS $label list: offers $*" || echo "VERDICT FAIL $label list: wanted $*"
+        key KEYCODE_BACK; settle 2
+    fi
+}
 
 # 1. the main clip: Adjust with nothing selected opens its Effects
 if tool Adjust; then settle 5; else echo "INFO no Adjust tool"; fi
@@ -104,11 +167,9 @@ key KEYCODE_BACK; settle 2
 drawer_up && { tool Adjust; settle 3; }
 drawer_up && { key KEYCODE_BACK; settle 2; }
 
-# 2. the Star: select it (tap the picture's centre), then the Motion Blur tool opens its drawer on Effects
-c=$(idxy player_container)
-[ -n "$c" ] && { set -- $c; adb shell "input tap $1 $2"; settle 2; }
-tool "Motion Blur"; settle 5
-udump star_tabs; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Effects" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done; settle 3
+# 2. the Star: select it (probe), then Motion Blur opens its drawer; fxtab chooses Effects
+pick emu-star
+fxtab "Star · Stars"
 shot star_drawer
 if ! drawer_up; then echo "VERDICT FAIL sprite setup: no drawer for the Star"
 elif chip star; then
@@ -125,48 +186,19 @@ at() {
     vbox player_container | awk -v fx="$1" -v fy="$2" '{w=$3-$1; h=$4-$2; s=(w<h)?w:h; x0=$1+(w-s)/2; y0=$2+(h-s)/2; print int(x0+fx*s), int(y0+fy*s)}'
 }
 # header: the open drawer's name (the item the drawer belongs to) and its tab names, from the first look
-header() { python3 "$HERE_LIB/uia.py" list "$OUT/ui_$1_look1.xml" 2>/dev/null | grep -E "Tap to name this item|^ \| (Mask|Blend|Key|Video overlay|Text|Style) \|" | cut -c1-60 | tr '\n' ';'; }
+header() { python3 "$HERE_LIB/uia.py" list "$OUT/ui_fxtab_$1.xml" 2>/dev/null | grep -E "Tap to name this item|^ \| (Mask|Blend mode|Chroma key|Text|Style) \|" | cut -c1-60 | tr '\n' ';'; }
 
-# shut: close any open drawer by its ✕ (run 48850488035: Back left the title's drawer up, so the PiP step read it)
-shut() {
-    local k
-    for k in 1 2 3; do
-        drawer_up || return 0
-        udump shut; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Close" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done
-        settle 2
-    done
-}
-# fxtab: choose the open drawer's Effects tab (48850488035: a tap on the title opened its drawer on Text)
-fxtab() { udump fxtab; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Effects" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done; settle 3; }
-
-# 3. the title HELLO: select it (probe), then Motion Blur opens its drawer on Effects
+# 3. the title HELLO: select it (probe), then Motion Blur opens its drawer; fxtab chooses Effects
 pick emu-title
-fxtab
+fxtab HELLO
 shot title_drawer
-if ! drawer_up; then echo "VERDICT FAIL title setup: no drawer for the title"
-elif chip title; then
-    h=$(header title); echo "INFO title drawer: $h"
-    s=$(words Stars); m=$(words Moons); t=$(words HELLO)
-    echo "INFO title menu: Stars $s, Moons $m, HELLO $t"
-    if ! echo "$h" | grep -q HELLO; then echo "VERDICT FAIL title setup: the drawer is not the title's ($h)"
-    elif [ "$s" -ge 1 ] && [ "$m" -ge 1 ] && [ "$t" = 0 ]; then echo "VERDICT PASS title: the title's knob can follow either sprite, not itself"
-    else echo "VERDICT FAIL title: the list is wrong (Stars $s, Moons $m, HELLO $t)"; fi
-else shot title_nochip; echo "VERDICT FAIL title: no follows chip in the title's Effects"; fi
-key KEYCODE_BACK; settle 2
+onfx title HELLO Stars Moons '!HELLO'
 shut
 
-# 4. the picture-in-picture: select it (probe), then Motion Blur opens its drawer on Effects
+# 4. the picture-in-picture: the same
 pick emu-pip-0000-4000-8000-000000000002
-fxtab
+fxtab "Video overlay"
 shot pip_drawer
-if ! drawer_up; then echo "VERDICT FAIL pip setup: no drawer for the picture-in-picture"
-elif chip pip; then
-    h=$(header pip); echo "INFO pip drawer: $h"
-    s=$(words Stars); m=$(words Moons); t=$(words HELLO)
-    echo "INFO pip menu: Stars $s, Moons $m, HELLO $t"
-    if ! echo "$h" | grep -qE "Mask|Blend"; then echo "VERDICT FAIL pip setup: the drawer is not the picture-in-picture's ($h)"
-    elif [ "$s" -ge 1 ] && [ "$m" -ge 1 ] && [ "$t" -ge 1 ]; then echo "VERDICT PASS pip: the picture-in-picture's knob can follow the sprites and the title"
-    else echo "VERDICT FAIL pip: the list is wrong (Stars $s, Moons $m, HELLO $t)"; fi
-else shot pip_nochip; echo "VERDICT FAIL pip: no follows chip in the picture-in-picture's Effects"; fi
-key KEYCODE_BACK; settle 2
+onfx pip "Video overlay" Stars Moons HELLO
+shut
 echo "script done"

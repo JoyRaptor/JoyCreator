@@ -2356,7 +2356,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (wordmark != null) {
             View chrome = (View) wordmark.getParent();
             int reserve = Math.max(0, Math.round(iw * s * BANNER_INK_END) - chrome.getPaddingStart());
-            if (wordmark.getMinWidth() != reserve) wordmark.setMinWidth(reserve);
+            // POSTED, not set here (12-11, emulator dr2d_cover_width): this runs from the banner's layout listener, in
+            // the middle of a layout pass, and the chrome row is laid out right after the banner, which clears the
+            // wordmark's "needs layout" mark again, so a minimum width set here was dropped and never measured.
+            if (wordmark.getMinWidth() != reserve) {
+                final TextView w = wordmark;
+                w.post(() -> { if (w.getMinWidth() != reserve) w.setMinWidth(reserve); });
+            }
         }
     }
 
@@ -2755,20 +2761,38 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         drawingsSynced = true;
         final android.content.Context app = requireContext().getApplicationContext();
         final boolean folder = com.fadcam.joyfolder.android.JoyFolderHome.isChosen(app);
-        com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
-            int added = 0;
+        // Three steps, each queued on the folder thread only when the one before is done, so something the person
+        // asked for (a Move to Trash, a save) waits behind one step, never behind all three (LIB-trash, 12-11: a
+        // Library Move to Trash waited 140 s on the Note 9 behind this). The folder is walked once, by the first step.
+        final java.util.concurrent.ExecutorService io = com.fadcam.joyfolder.android.JoyFolderHome.io();
+        final int[] added = {0};
+        final Runnable thumbnails = () -> {
             try {
-                if (folder) added = cc.joycreator.joybrush.android.library.DrawingLibrary.syncFromFolder(app);
-                // Characters and fonts: a copy for each that has none, and back what the folder holds (audit F6).
-                if (folder) added += com.fadcam.joyfolder.studio.SuppliesFolderCopy.sync(app);
-                added += cc.joycreator.joybrush.android.library.DrawingLibrary.fillMissingThumbnails(app);
+                added[0] += cc.joycreator.joybrush.android.library.DrawingLibrary.fillMissingThumbnails(app);
             } catch (Exception e) {
-                FLog.w("Lobby", "drawing sync failed", e);
+                FLog.w("Lobby", "drawing thumbnails failed", e);
             }
-            if (added > 0) ui.post(() -> {
+            if (added[0] > 0) ui.post(() -> {
                 if (!isAdded()) return;
                 reloadAsync();
             });
+        };
+        final Runnable supplies = () -> {
+            try {
+                // Characters and fonts: a copy for each that has none, and back what the folder holds (audit F6).
+                added[0] += com.fadcam.joyfolder.studio.SuppliesFolderCopy.sync(app);
+            } catch (Exception e) {
+                FLog.w("Lobby", "supplies sync failed", e);
+            }
+            io.execute(thumbnails);
+        };
+        io.execute(() -> {
+            try {
+                if (folder) added[0] += cc.joycreator.joybrush.android.library.DrawingLibrary.syncFromFolder(app);
+            } catch (Exception e) {
+                FLog.w("Lobby", "drawing sync failed", e);
+            }
+            io.execute(folder ? supplies : thumbnails);
         });
     }
 

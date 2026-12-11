@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI1-g (12-11): the lock screens in the app's languages; the library shipped English only (queue 316 r10: "Create a PIN" on the German Security screen) -->
+<resources>
+    <string name="applock__description_chooser">Wähle, wie du entsperrst</string>
+    <string name="applock__description_create_pin">PIN festlegen</string>
+    <string name="applock__description_create_pin_reattempt">Die PINs stimmen nicht überein. Versuch es noch einmal:</string>
+    <string name="applock__description_create_password">Passwort festlegen</string>
+    <string name="applock__description_create_password_reattempt">Die Passwörter stimmen nicht überein. Versuch es noch einmal:</string>
+    <string name="applock__description_create_fingerprint">Scanne deinen Fingerabdruck, um diese App zu schützen.</string>
+    <string name="applock__description_create_fingerprint_paused">Fingerabdruck-Erkennung pausiert.</string>
+    <string name="applock__description_confirm">Eingabe bestätigen</string>
+    <string name="applock__description_unlock_pin">PIN eingeben</string>
+    <string name="applock__description_unlock_fingerprint">Berühre den Fingerabdrucksensor</string>
+    <string name="applock__description_unlock_password">Passwort eingeben</string>
+    <string name="applock__create_chooser_option_pin">PIN</string>
+    <string name="applock__create_chooser_option_fingerprint">Fingerabdruck</string>
+    <string name="applock__create_chooser_option_password">Passwort</string>
+    <string name="applock__unlock_error_no_matching_pin_found">Keine PIN festgelegt</string>
+    <string name="applock__unlock_error_match_failed">Falsche Eingabe</string>
+    <string name="applock__unlock_error_insufficient_selection">Zu wenig eingegeben</string>
+    <string name="applock__unlock_error_retry_limit_exceeded">Zu viele Versuche. Versuch es in %s Sekunden noch einmal.</string>
+    <string name="applock__unlock_error_no_matching_password_found">Kein Passwort festgelegt</string>
+    <string name="applock__toast_unlock_required">Entsperren erforderlich</string>
+    <string name="applock__action_settings">Einstellungen</string>
+    <string name="applock__fingerprint_error_not_enrolled">Du hast das Entsperren per Fingerabdruck nicht eingerichtet.</string>
+    <string name="applock__fingerprint_error_unrecognized">Dein Fingerabdruck wurde nicht erkannt.</string>
+    <string name="applock__fingerprint_error_unknown">Etwas ist schiefgegangen.</string>
+    <string name="applock__fingerprint_error_none">Keine Fingerabdrücke gefunden. Richte sie in den Systemeinstellungen ein.</string>
+    <string name="applock__fingerprint_error_hardware">Kein Fingerabdrucksensor gefunden.</string>
+    <string name="applock__fingerprint_error_permission">Fingerabdruck-Berechtigung nötig</string>
+    <string name="applock__fingerprint_error_permission_multiple">Für die Fingerabdruck-Erkennung muss die Fingerabdruck-Berechtigung erteilt sein</string>
+    <string name="applock__fingerprint_error_enrolled">Keine Fingerabdrücke auf diesem Gerät eingerichtet</string>
+    <string name="applock__fingerprint_error_fingerprints_empty">Keine Fingerabdrücke registriert</string>
+    <string name="applock__fingerprint_error_api_version">Diese Android-Version wird nicht unterstützt</string>
+    <string name="applock__password_hint">Passwort eingeben</string>
+    <string name="applock__password_show">Zeigen</string>
+    <string name="applock__password_hide">Verbergen</string>
+    <string name="applock__password_validation_min_length">Das Passwort braucht mindestens %d Zeichen</string>
+    <string name="applock__password_complexity_requirement">Das Passwort braucht mindestens eine Ziffer und einen Buchstaben</string>
+    <string name="applock__settings_title">Einstellungen</string>
+    <string name="applock__settings_setup_fingerprint">Fingerabdruck einrichten</string>
+    <string name="applock__settings_security_settings">Sicherheitseinstellungen</string>
+    <string name="applock__settings_setup_new_fingerprint">Neuen Fingerabdruck einrichten</string>
+    <string name="applock__settings_cancel">Abbrechen</string>
+</resources>

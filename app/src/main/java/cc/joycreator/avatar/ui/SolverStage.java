@@ -70,6 +70,9 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     private java.util.Map<String, Boolean> ringKinds = new HashMap<>();
     // item 43 (lane O): the rings are drawn here, over the character, not by a view (the sway redrew the window every frame)
     private final cc.joycreator.avatar.draw.RingsGl ringsGl = new cc.joycreator.avatar.draw.RingsGl();
+    private final cc.joycreator.avatar.draw.MeshGl meshGl = new cc.joycreator.avatar.draw.MeshGl();
+    private volatile boolean meshOn;                        // AVA-p: the pilot's bend-mesh button
+    private volatile java.util.Set<String> meshOnly;        // the drawings of the part in hand (building), null = none
     private volatile boolean ringsOn;
     /** Rings drawn on the last frame (what the checks read). */
     public volatile int ringsDrawn;
@@ -196,6 +199,25 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     }
 
     /** Motion and Perform, nothing held: the quiet rings drawn on the stage over the character; off elsewhere. */
+    /**
+     * The pilot's bend mesh (AVA-p): on, the triangles each bending drawing is cut into show as thin violet lines. While building
+     * only the drawings of {@code nodeIds} (the part in hand; none in hand = no mesh), while live (Motion, Perform) every one.
+     */
+    public void setMesh(boolean on, JSONObject root, java.util.Collection<String> nodeIds) {
+        java.util.Set<String> ids = null;
+        if (on && root != null && nodeIds != null) for (String id : nodeIds) {
+            JSONObject n = id == null ? null : findNode(root, id);
+            if (n == null) continue;
+            if (ids == null) ids = new java.util.HashSet<>();
+            artUnder(root, n, ids, 0);
+        }
+        java.util.Set<String> was = meshOnly;
+        if (on == meshOn && (ids == null ? was == null : ids.equals(was))) return;
+        meshOn = on;
+        meshOnly = ids;
+        requestRender();
+    }
+
     public void setRings(boolean on) {
         if (on == ringsOn) return;
         ringsOn = on;
@@ -376,6 +398,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         backdrop.release();
         ground.release();
         ringsGl.release();
+        meshGl.release();
         if (pics != null) gl.forget();
         broken = false;
     }
@@ -452,6 +475,10 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
                 only.toneDir = out.toneDir;
                 ground.veil(width, height, 0.58f);
                 if (!only.items.isEmpty()) gl.draw(only, pics, view, null, 0, width, height);
+            }
+            if (meshOn) {                                         // AVA-p: over the character and its spotlight, under the rings (the pilot's overlay order)
+                java.util.Set<String> only = live ? null : meshOnly;
+                if (live || only != null) meshGl.draw(cc.joycreator.avatar.draw.MeshLines.edges(out.items, only), view, width, height, density);
             }
             float[] circles = ringsOn ? cc.joycreator.avatar.draw.RingPlace.place(lastRings, viewS, viewX, viewY, density) : new float[0];
             ringsGl.draw(gl, view, width, height, density, circles);           // (over everything, as the view drew them; never in the hero clip)

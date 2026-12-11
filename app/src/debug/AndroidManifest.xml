@@ -12,6 +12,16 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- REC-uw: make the recorder report a camera device error on its open camera (early failover check):
+             adb shell am broadcast -n com.fadcam.beta/com.fadcam.services.CameraErrorProbe (optional int extra "error", default 4) -->
+        <receiver
+            android:name="com.fadcam.services.CameraErrorProbe"
+            android:exported="true" />
+        <!-- Phone checks: name takes "TEST Camera ..." so the check may delete them (tools/phone-delete-guard.ps1):
+             adb shell am broadcast -n com.fadcam.beta/com.fadcam.services.TakeNameProbe -e test on|off -->
+        <receiver
+            android:name="com.fadcam.services.TakeNameProbe"
+            android:exported="true" />
         <!-- TAB-1 K7b: Joybot's writes without a model, a room staying in front (emulator scripts joybot_beside_*);
              adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.ai.joybot.JoybotWriteProbe -e do seed|sheetname|tool -->
         <receiver

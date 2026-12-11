@@ -19,6 +19,7 @@ $phone   = 'C:\+Projects\JoyCreator\tools\phone.ps1'
 $adb     = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
 $name    = "phone-queue-$Slot"
 $timeoutMin = 30
+$stallDefaultMin = 8   # STALL RULE (owner chain 12-11): cut an entry whose output has not changed for this long; `# STALL-MIN: N` in its first 15 lines overrides
 $idleLimitHours = 30
 foreach ($d in $pending, $done, $failed, $results) { New-Item -ItemType Directory -Force $d | Out-Null }
 if (-not (Test-Path $summary)) { "# Phone queue results`n`n| When | Entry | Result | Temp C | Notes | Took (min) |`n|---|---|---|---|---|---|" | Out-File $summary -Encoding utf8 }
@@ -278,9 +279,20 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   # dialogs, the share sheet, the installer and system UI count as the app's own.
   $watchOk = @('com.fadcam.beta','com.android.documentsui','com.google.android.documentsui','com.google.android.permissioncontroller','com.android.permissioncontroller','com.android.systemui','com.android.intentresolver','com.google.android.packageinstaller','com.android.packageinstaller','android','none')
   $t0 = Get-Date; $armed = $false; $miss = 0; $focusLost = $null; $finished = $false; $noted = $false
+  # Stall watch: "output" = the entry's stdout/stderr logs plus everything in its results folder (sizes and write times).
+  # No change for $stallMin minutes = the entry is silent (hung, waiting on a screen that never comes): cut it as "stalled".
+  $stallMin = $stallDefaultMin
+  $hdr = Select-String -Path $next.FullName -Pattern '^\s*#\s*STALL-MIN:\s*(\d+)' -List -ErrorAction SilentlyContinue | Where-Object { $_.LineNumber -le 15 } | Select-Object -First 1
+  if ($hdr) { $stallMin = [int]$hdr.Matches[0].Groups[1].Value }
+  $stalled = $false; $lastSig = ''; $lastChange = Get-Date; $tick = 0
   while ($true) {
     if ($proc.WaitForExit(1500)) { $finished = $true; break }
     if (((Get-Date) - $t0).TotalMinutes -ge $timeoutMin) { break }
+    if ((++$tick % 10) -eq 0) {   # about every 15 s
+      $sig = (@(Get-ChildItem $out -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }) -join ';')
+      if ($sig -ne $lastSig) { $lastSig = $sig; $lastChange = Get-Date }
+      elseif (((Get-Date) - $lastChange).TotalMinutes -ge $stallMin) { $stalled = $true; break }
+    }
     $pkg = Get-FocusPkg
     if ($pkg -eq 'com.fadcam.beta') { $armed = $true; $miss = 0 }
     elseif ($watchOk -contains $pkg) { $miss = 0 }
@@ -293,9 +305,19 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
       }
     }
   }
-  if ($focusLost) { $code = 'focus-lost' }
+  if ($stalled) {
+    # Evidence first (the phone is still showing what the entry was stuck on), then kill the entry's whole process tree.
+    $s2 = Serial
+    try { & $phone shot (Join-Path $out 'stall-last-screen.png') 2>&1 | Out-Null } catch {}
+    if ($s2) { try { (& $adb -s $s2 logcat -d -t 300 2>&1) | Out-File (Join-Path $out 'stall-logcat-tail.txt') -Encoding utf8 } catch {} }
+    try { & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null } catch { try { $proc.Kill() } catch {} }
+    "FAIL stalled (no output $stallMin min): the entry wrote nothing for $stallMin min and was cut; see stall-last-screen.png and stall-logcat-tail.txt. This is a hang, not a test result." | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
+    Log "$base FAIL stalled (no output $stallMin min)"
+    $code = 'stalled'
+  }
+  elseif ($focusLost) { $code = 'focus-lost' }
   elseif (-not $finished) { try { $proc.Kill() } catch {}; $code = 'timeout' } else { $code = $proc.ExitCode }
-  if (-not $focusLost -and (Test-Path $focusLog)) { $focusLost = ((Get-Content $focusLog | Select-Object -First 1) -replace '^FAIL focus lost:\s*', ''); $code = 'focus-lost' }   # phone.ps1's guard refused a tap
+  if (-not $focusLost -and -not $stalled -and (Test-Path $focusLog)) { $focusLost = ((Get-Content $focusLog | Select-Object -First 1) -replace '^FAIL focus lost:\s*', ''); $code = 'focus-lost' }   # phone.ps1's guard refused a tap
   if ($focusLost) {
     "FAIL focus lost: $focusLost (the app was not in front; nothing more was pressed)" | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
     Log "$base FAIL focus lost: $focusLost"

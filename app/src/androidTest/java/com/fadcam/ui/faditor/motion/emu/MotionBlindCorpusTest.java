@@ -128,13 +128,15 @@ public final class MotionBlindCorpusTest {
                     a.addKeyframeAt(1800 + o);
                     p.getTimeline().addTextOverlay(a);
                 }),
-                // A hold key jumps the picture 3 ms after the frame time, inside the shutter: the
-                // exposure holds both places; a blur must not smear a streak between them.
+                // A hold key jumps the picture 3 ms after the rendered frame, inside the shutter: the
+                // exposure holds both places; a blur must not smear a streak between them. The export
+                // renders on its 30 fps grid, so MS (1017) draws the frame at 1000 ms; a jump at MS + 3
+                // never reached it (12-11 Note 9 entry 280: 0.00% both sides).
                 new Shot("step-key", "step-key", (p, x, o) -> {
                     TextOverlayItem a = pic(x.checker(), 0.3f, 0.5f, 0.22f);
                     a.addKeyframeAt(100 + o);
                     a.setCenter(0.7f, 0.5f);
-                    a.addKeyframeAt((int) MS + 3 + o);
+                    a.addKeyframeAt(1003 + o);
                     a.getKeyframes().getOrCreate(com.fadcam.ui.faditor.keyframe.KeyframeSet.X)
                             .put(100 + o, 0.3f, com.fadcam.ui.faditor.keyframe.Easing.HOLD);
                     p.getTimeline().addTextOverlay(a);

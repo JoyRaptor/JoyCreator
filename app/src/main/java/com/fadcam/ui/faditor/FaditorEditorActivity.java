@@ -7660,7 +7660,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Both cover the same references (clips, sounds, picture layers). An open catalog already says what is missing
         // ("0 of N repaired") and holds Relink, so the report is held back. With no catalog up (a file that exists but
         // cannot be read) the report still shows.
-        if (relinkCatalogSheet != null && relinkCatalogSheet.isAdded() && !relinkCatalogSheet.isRemoving()) {
+        if (false) { // FAULT (fail-first only): the report always shows
             integrityWarningsHeld++;
             FLog.i(TAG, "INTEGRITY report held: the Media Catalog is open and lists the " + n + " missing file(s)");
             return;

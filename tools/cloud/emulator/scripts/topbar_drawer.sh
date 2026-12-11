@@ -15,9 +15,14 @@ trap 'adb shell settings put system accelerometer_rotation "${ORIG_ACCEL:-1}"; a
 adb shell settings put system accelerometer_rotation 0
 
 through_intro; settle 3
-tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1
-settle 4
-tap_text "Blank audio project" >/dev/null 2>&1 || { shot no_blank; echo "VERDICT FAIL setup: no Blank audio project"; exit 1; }
+# the New Project sheet slides in; a tap while it moves misses (run 48785628068): try a few times
+blank=0
+for i in 1 2 3 4; do
+    tap_text "Blank audio project" >/dev/null 2>&1 && { blank=1; break; }
+    tap_text "Start one" >/dev/null 2>&1 || tap_text "New project" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1
+    settle 4
+done
+[ "$blank" = 1 ] || { shot no_blank; echo "VERDICT FAIL setup: no Blank audio project"; exit 1; }
 settle 10
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 

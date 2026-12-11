@@ -38,6 +38,7 @@ internal object MediaClipProbe {
     private const val SAMPLES_PER_FRAME = 5
     private const val SETTLE_FRAMES = 4000
     private const val ZERO = "zero"
+    private const val ZERO_BYTE: Byte = 0
     /** The selection: a disc over the middle of stroke B, with a soft edge [SOFT] px wide (a feathered lasso). */
     private const val CX = 450.0
     private const val CY = 150.0
@@ -176,10 +177,10 @@ internal object MediaClipProbe {
             var same = true
             for (c in 0 until px) {
                 val o = i * px + c
-                if ((bb?.get(o) ?: 0) != (ab?.get(o) ?: 0)) { same = false; break }
+                if ((bb?.get(o) ?: ZERO_BYTE) != (ab?.get(o) ?: ZERO_BYTE)) { same = false; break }
             }
             if (same) continue
-            if (sel[i].toInt() and 0xFF == 0) outside++ else inside++
+            if ((sel[i].toInt() and 0xFF) == 0) outside++ else inside++
         }
         return outside to inside
     }

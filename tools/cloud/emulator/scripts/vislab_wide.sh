@@ -24,6 +24,17 @@ look() {
     adb logcat -d -s JoybotProbe:I | grep "PROBE view" | sed 's/.*PROBE view /   /'
 }
 
+PASSN=0; FAILN=0
+result() { if [ "$2" = 1 ]; then PASSN=$((PASSN+1)); echo "RESULT PASS  $1"; else FAILN=$((FAILN+1)); echo "RESULT FAIL  $1"; fi; }
+# the resumed activity, by class name (12-11: each pass ends with Back, which leaves VisLab for the lobby, so the
+# upright pass used to run on the lobby and pass hollow)
+front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -o "[A-Za-z.]*/[A-Za-z.]*" | head -1; }
+open_vislab() {
+    adb shell am start -n "$PKG/com.fadcam.vislab.room.VisLabActivity" --ez vislab_still true >/dev/null
+    settle 20
+}
+in_vislab() { front | grep -q "VisLabActivity"; }
+
 TALL_COLUMN="Tall column: the looks sit under the picture only"
 BESIDE="Drawer beside the picture (off: along the bottom)"
 
@@ -38,17 +49,21 @@ settle 8
 adb shell wm size; adb shell wm density
 adb shell settings put system accelerometer_rotation 0
 probe --es do watch
-adb shell am start -n "$PKG/com.fadcam.vislab.room.VisLabActivity" --ez vislab_still true
-settle 20
+open_vislab
 state opened
 
 for SHAPE in wide tall; do
     echo "######## $SHAPE"
+    in_vislab || { echo "VisLab not in front ($(front)): reopening it"; open_vislab; }
     go "$SHAPE"
     settle 4
+    ok=0; in_vislab && ok=1
+    result "$SHAPE pass: VisLab is in front ($(front))" $ok
     look "${SHAPE}_room"
     press "Open the editor" 5
     look "${SHAPE}_editor"
+    ok=0; in_vislab && ok=1
+    result "$SHAPE: the editor opened inside VisLab ($(front))" $ok
     press "Palette and brand colours" 3
     look "${SHAPE}_editor_colours"
     press "The pieces this look is built from" 3
@@ -75,4 +90,6 @@ for SHAPE in wide tall; do
 done
 adb shell settings put system user_rotation 0
 adb logcat -d -s JoybotProbe:I AndroidRuntime:E | tail -30
+echo "RESULTS: $PASSN pass, $FAILN fail"
 echo "script done"
+[ "$FAILN" = 0 ]

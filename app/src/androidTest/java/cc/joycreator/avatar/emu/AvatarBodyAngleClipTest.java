@@ -113,19 +113,26 @@ public class AvatarBodyAngleClipTest {
         });
         Emu.sleep(3000);
         rename(BODY_NAME);                                                    // first, so anything saved is a TEST copy
-        Emu.sleep(800);
+        Emu.sleep(3500);                                                     // (its autosave rebuilds the card: wait it out)
         Emu.ins().runOnMainSync(() -> call("selectStage", 0));
         Emu.sleep(1500);
         View give = onMain(() -> byText(root(), "Give the body its own angles"));
         check(give != null, "the body card offers Give the body its own angles");
         if (give == null) return false;
         Emu.ins().runOnMainSync(() -> scrollTo(give));
-        Emu.sleep(500);
-        Emu.tap(clickable(give));
+        Emu.sleep(700);
+        shot(out, "0-body-card");
+        boolean shows = onMain(() -> middleShows(clickable(give)));
+        check(shows, "Give the body its own angles is on the screen to tap");
+        if (!shows) return false;
+        tapInRoom(() -> byText(root(), "Give the body its own angles"), out, "give");
         Emu.sleep(2000);
         View label = onMain(() -> byText(root(), "Add another angle by picture"));
         check(label != null, "after it: Add another angle by picture shows");
-        if (label == null) return false;
+        if (label == null) {
+            shot(out, "fail-no-add-label");
+            return false;
+        }
         Emu.ins().runOnMainSync(() -> scrollTo(label));
         Emu.sleep(600);
         List<String> chips = onMain(() -> chipsAfter(byText(root(), LABEL)));
@@ -136,7 +143,9 @@ public class AvatarBodyAngleClipTest {
         View front = onMain(() -> chipView(byText(root(), LABEL), "Front"));
         check(front != null, "the Front chip is there to tap");
         if (front == null) return false;
-        Emu.tap(front);
+        Emu.ins().runOnMainSync(() -> scrollTo(front));
+        Emu.sleep(500);
+        tapInRoom(() -> chipView(byText(root(), LABEL), "Front"), out, "front");
         Emu.sleep(3500);
         shot(out, "2-picture-picker");
         Object[] asked = new Object[2];
@@ -395,6 +404,43 @@ public class AvatarBodyAngleClipTest {
     }
 
     // ── helpers ──
+    /** A real tap, once the room's window has focus again (a system dialog on a test phone or emulator can take it): says what had it. */
+    private void tapInRoom(Get<View> find, File out, String step) throws Exception {
+        for (int i = 0; i < 3; i++) {
+            boolean focused = onMain(() -> room.hasWindowFocus());
+            if (focused) break;
+            StringBuilder f = new StringBuilder();
+            for (String l : Emu.shell("dumpsys window").split("\n")) if (l.contains("mCurrentFocus") || l.contains("mFocusedApp")) f.append(l.trim()).append(' ');
+            log.append("(before ").append(step).append(": the room had no focus: ").append(f).append(")\n");
+            shot(out, "focus-" + step + "-" + i);
+            Emu.shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS");
+            Emu.sleep(1500);
+        }
+        // found afresh and measured in one go on the main thread: the card rebuilds (an autosave, a scroll), and a view found
+        // before that is no longer on the screen, so a tap at its old place lands on nothing
+        float[] at = onMain(() -> {
+            View v = find.get();
+            if (v == null) return null;
+            View c = clickable(v);
+            if (!middleShows(c)) scrollTo(c);
+            int[] xy = new int[2];
+            c.getLocationOnScreen(xy);
+            return c.isAttachedToWindow() && c.isShown() ? new float[]{xy[0] + c.getWidth() / 2f, xy[1] + c.getHeight() / 2f} : null;
+        });
+        check(at != null, step + ": the button is on the screen to tap");
+        if (at == null) return;
+        long t = android.os.SystemClock.uptimeMillis();
+        android.view.MotionEvent down = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, at[0], at[1], 0);
+        android.view.MotionEvent up = android.view.MotionEvent.obtain(t, t + 60, android.view.MotionEvent.ACTION_UP, at[0], at[1], 0);
+        down.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        up.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        Emu.ins().getUiAutomation().injectInputEvent(down, true);
+        Emu.ins().getUiAutomation().injectInputEvent(up, true);
+        down.recycle();
+        up.recycle();
+        log.append("(").append(step).append(": tapped at ").append((int) at[0]).append(',').append((int) at[1]).append(")\n");
+    }
+
     private void closeFirstRunDoor() {
         Emu.ins().runOnMainSync(() -> {                                     // (a fresh install's first-run door lies over the panel: closed as its X does)
             View door = room.getWindow().getDecorView().findViewWithTag(cc.joycreator.avatar.ui.FirstRunDoor.LAYER_TAG);
@@ -476,14 +522,25 @@ public class AvatarBodyAngleClipTest {
         return c == null ? v : c;
     }
 
+    /** Brings a view onto the screen as a finger scrolling every panel around it would (a short panel on a folded phone hides the card's foot). */
     private static void scrollTo(View v) {
         for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent())
             if (p instanceof android.widget.ScrollView || p instanceof androidx.core.widget.NestedScrollView) {
                 android.graphics.Rect r = new android.graphics.Rect(0, 0, v.getWidth(), v.getHeight());
                 ((ViewGroup) p).offsetDescendantRectToMyCoords(v, r);
-                ((View) p).scrollTo(0, Math.max(0, r.top - 200));
-                return;
+                ((View) p).scrollTo(0, Math.max(0, r.top - Math.max(0, (((View) p).getHeight() - v.getHeight()) / 2)));
+                break;
             }
+        v.requestRectangleOnScreen(new android.graphics.Rect(0, 0, v.getWidth(), v.getHeight()), true);
+    }
+
+    /** Whether the middle of a view is on the screen and not cut off by a panel around it. */
+    private static boolean middleShows(View v) {
+        android.graphics.Rect r = new android.graphics.Rect();
+        if (!v.getGlobalVisibleRect(r)) return false;
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        return r.contains(at[0] + v.getWidth() / 2, at[1] + v.getHeight() / 2);
     }
 
     private interface Get<T> {

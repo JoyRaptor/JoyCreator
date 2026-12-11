@@ -103,6 +103,8 @@ function Test-Forbidden([string]$serial) {
 # Never "the first device": with both phones on USB the first one may be the Note 20.
 function Get-Serial {
     if ($env:PHONE) { if (Test-Forbidden $env:PHONE) { return $null }; return $env:PHONE }
+    # The slot's device found by model THIS run (never cached in the environment, see below).
+    if ($script:SlotPin) { return $script:SlotPin }
     # @(...) at every call: PowerShell hands back ONE match as a bare string, and [0] of a string
     # is its first character, not the serial.
     $n9 = @(Find-ByModel $modelNote9)
@@ -136,6 +138,14 @@ function Test-FocusOk {
         if ($allow -contains $last) { return $true }
         if ($last -ne "none") { break }      # a real other app: no point waiting. "none" is a window switch: look again.
         Start-Sleep -Milliseconds 500
+    }
+    # Studio's Marks & regions is a focusable PopupWindow: during it the focus line has no package ("unknown") or reads null
+    # ("none"), on the Note 9 (12-11 queue 41/42, every tap refused). When the RESUMED activity is still the app, the popup is
+    # the app's own, so the tap goes through. A real other app in front is resumed itself and still refuses.
+    if ($last -eq "unknown" -or $last -eq "none") {
+        $ra = @(& $adb -s $Serial shell dumpsys activity activities 2>$null | Select-String 'mResumedActivity|topResumedActivity')
+        $global:LASTEXITCODE = 0
+        if ($ra.Count -ge 1 -and $ra[0].Line -match '([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+' -and $Matches[1] -eq $pkgWant) { return $true }
     }
     $msg = "FAIL focus lost: $last"
     Write-Host "$msg (wanted $pkgWant). Nothing was pressed."
@@ -182,7 +192,11 @@ function Adb {
         # that array joined every option into one quoted word ("Unknown option: --es jb_bench ...", queue 120/121, 12-10).
         foreach ($a in @($args | Select-Object -Skip 1 | ForEach-Object { $_ })) {
             $t = "$a"
-            if ($t -match '\s') { $t = "'" + $t.Replace("'", "'\''") + "'" }
+            # Whitespace AND anything else the device shell reads specially: a colour "#2E4A7A,#E8B830" arrived as a comment, so am
+            # saw "jb_bench_colors" with no value and started nothing (queue 296, 12-11). A bare operator word (|, ;, &&, >) stays an
+            # operator, so "shell dumpsys window | grep x" still pipes; globs (* ? [ ] ~) stay globs.
+            $ops = @("|", "||", "&&", ";", ">", ">>", "<", "2>&1", "&")
+            if ($t -eq "" -or ($ops -notcontains $t -and $t -match "[^A-Za-z0-9_@%+=:,./*?~\[\]-]")) { $t = "'" + $t.Replace("'", "'\''") + "'" }
             $q += $t
         }
         & $adb -s $s @q
@@ -202,13 +216,16 @@ if ($false -and $env:PHONE_SLOT -eq "note20") {
         # 11-13, grabs every USB device and hides the Note 9 and the tablet from everyone.
         $n20 = @(Find-ByModel $modelNote20)
         # Not attached: pin a name adb cannot find, so nothing falls through to the Note 9.
-        $env:PHONE = if ($n20.Count -ge 1) { $n20[0] } else { "note20-not-attached" }
+        $script:SlotPin = if ($n20.Count -ge 1) { $n20[0] } else { "note20-not-attached" }
     }
 }
+# NOTE (12-11): the slot's serial goes in $script:SlotPin, NOT in $env:PHONE. `& phone.ps1` runs in the caller's process, so an $env:PHONE set here
+# outlived the call: the queue runner (one long process) wrote "tablet-not-attached" while the tablet was off adb and then kept that name
+# for ever, never seeing the device come back ("not on adb" every 2 min for 25 min, 11:41-12:06). Each call now looks the device up again.
 if ($env:PHONE_SLOT -eq "tablet") {
     if (-not $env:PHONE) {
         $tab = @(Find-ByModel $modelTablet)           # USB or Wi-Fi, same adb server as the Note 9
-        $env:PHONE = if ($tab.Count -ge 1) { $tab[0] } else { "tablet-not-attached" }
+        $script:SlotPin = if ($tab.Count -ge 1) { $tab[0] } else { "tablet-not-attached" }
     }
 }
 # The Note 20 and the tablet each use their own lock, however they were reached.
@@ -221,7 +238,7 @@ if ($env:PHONE_SLOT -eq "tablet" -or (@(Find-ByModel $modelTablet) -contains (Ge
 if ($env:PHONE_SLOT -eq "fold") {
     if (-not $env:PHONE) {
         $fold = @(Find-ByModel $modelFold)            # Wi-Fi, same adb server as the Note 9
-        $env:PHONE = if ($fold.Count -ge 1) { $fold[0] } else { "fold-not-attached" }
+        $script:SlotPin = if ($fold.Count -ge 1) { $fold[0] } else { "fold-not-attached" }
     }
 }
 if ($env:PHONE_SLOT -eq "fold" -or (@(Find-ByModel $modelFold) -contains (Get-Serial))) {
@@ -251,7 +268,7 @@ $deviceName = switch -Wildcard (Split-Path $phoneLock -Leaf) {
 function Test-ReadOnly([string[]]$a) {
     $all = " " + ($a -join " ") + " "
     switch ($a[0]) {
-        "exec-out" { return ($a.Count -ge 2 -and $a[1] -eq "screencap") }
+        "exec-out" { return ($a.Count -ge 2 -and ($a[1] -eq "screencap" -or ($a.Count -eq 4 -and $a[1] -eq "uiautomator" -and $a[2] -eq "dump" -and $a[3] -eq "/dev/tty"))) }   # a UI dump straight to the PC (no device file) only looks
         "logcat" { return ($all -notmatch ' -c ' -and $all -notmatch ' --clear ') }
         "pull" { return $true }
         "shell" {
@@ -292,6 +309,21 @@ function Assert-Holder {
     }
     if ($why) { Write-Output "REFUSED, nothing sent: $why"; exit 3 }
     (Get-Item $phoneLock).LastWriteTime = Get-Date   # every action refreshes the holder's claim
+}
+
+# Confirm-Front <package/activity>: the app's own activity must be resumed within 10 s, else FAIL loudly (exit 7).
+# 12-11: on the Fold the launcher stayed on screen (the door activity is not in a release APK) and the run "passed" proving nothing.
+function Confirm-Front([string]$comp) {
+    $startPkg = $comp.Split('/')[0]
+    $front = ""
+    for ($w = 0; $w -lt 5; $w++) {
+        Start-Sleep -Seconds 2
+        $dump = (Adb shell dumpsys activity activities | Out-String) -split "`r?`n" | Where-Object { $_ -match 'mResumedActivity|topResumedActivity|ResumedActivity:' } | Select-Object -First 1
+        $front = [string]$dump
+        if ($front -match [regex]::Escape($startPkg) + '/') { return }
+    }
+    Write-Output "FAIL start: $comp is not in front after 10 s (resumed: $($front.Trim())). The app did not open (wrong APK? the activity may not exist in it); do not count this run as a pass."
+    exit 7
 }
 
 switch ($Cmd) {
@@ -339,14 +371,39 @@ switch ($Cmd) {
     }
 
     # Exit 0 when the caller holds this device, else the REFUSED line and exit 3 (for scripts such as phone.sh deploy).
-    "holds" { Assert-Holder; Write-Output "$(Get-Caller) holds $deviceName" }
+    "holds" { Assert-Holder; Write-Output "$(Get-Caller) holds $deviceName"; exit 0 }   # explicit exit 0: callers test $LASTEXITCODE, and without it a script run with & leaves the LAST native command's code there (a failed adb call earlier = "lost the lock" while the lock was held, 315-r2, 12-11)
 
     "install" {
         Assert-Holder
         # Optional path: a cloud build fetched by tools\cloud-build.ps1 lands under build\cloud\<sha>\.
         if ($Rest.Count -ge 1) { $apk = $Rest[0] }
         if (-not (Test-Path $apk)) { Write-Output "no APK at $apk - has the watcher built yet?"; exit 1 }
-        Adb install -r $apk
+        # SKIP THE INSTALL WHEN THE SAME BUILD IS ALREADY THERE (12-11): an install takes 60-100 s of a device's day and entries often
+        # reuse one build back to back. The installed base.apk is byte-identical to the APK that was installed, so equal sha256 = same
+        # build. Single-APK packages only (a split install is never skipped). The app is force-stopped, as an install would have
+        # done. JC_FORCE_INSTALL=1 turns this off. Every call is logged to install-stats.txt (queue folder) to measure the saving.
+        $swInstall = [Diagnostics.Stopwatch]::StartNew()
+        $skipped = $false
+        if (-not $env:JC_FORCE_INSTALL) {
+            try {
+                $paths = @(Adb shell pm path --user 0 $pkg 2>$null | Where-Object { "$_" -like 'package:*' })
+                if ($paths.Count -eq 1) {
+                    $devSha = ((Adb shell sha256sum ("$($paths[0])" -replace '^package:', '').Trim() 2>$null | Select-Object -First 1) -split '\s+')[0]
+                    $localSha = (Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLower()
+                    if ($devSha -and $devSha.ToLower() -eq $localSha) { $skipped = $true }
+                }
+            } catch { $skipped = $false }
+        }
+        if ($skipped) {
+            Write-Output "install skipped (same build): the installed base.apk already matches $apk"
+            Adb shell am force-stop $pkg | Out-Null
+        } else {
+            Adb install -r $apk
+        }
+        try {
+            $slotName = if ($env:PHONE_SLOT) { $env:PHONE_SLOT } else { "note9" }
+            "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $slotName $(if ($skipped) { 'skipped' } else { 'installed' }) $([math]::Round($swInstall.Elapsed.TotalSeconds, 1))" | Add-Content -LiteralPath "C:\Temp\phone-queue\install-stats.txt" -ErrorAction SilentlyContinue
+        } catch {}
         Adb shell dumpsys package $pkg | Select-String "lastUpdateTime" | Select-Object -First 1
     }
 
@@ -411,12 +468,22 @@ switch ($Cmd) {
     "start" {
         $c = if ($Rest.Count -ge 1) { $Rest[0] } else { "" }
         if (-not $c) { Write-Output "usage: phone.ps1 start <package/activity | package> [am start options]"; exit 1 }
+        # phone.ps1 quotes whitespace values itself: a value a script already wrapped in its own quotes would be sent WITH them
+        # (an Oil round painted 0 strokes and still logged done), so refuse it loudly.
+        foreach ($o in @($Rest | Select-Object -Skip 1)) {
+            $ov = [string]$o
+            if ($ov.Length -ge 2 -and (($ov.StartsWith("'") -and $ov.EndsWith("'")) -or ($ov.StartsWith('"') -and $ov.EndsWith('"')))) {
+                Write-Output "FAIL start: the value $ov carries its own quotes; phone.ps1 adds them when needed, pass it bare. Nothing was started."
+                exit 6
+            }
+        }
         Assert-Holder
         if ($c -notlike "*/*") {
             $c = ([string](Adb shell cmd package resolve-activity --brief $c | Select-Object -Last 1)).Trim()
             if ($c -notlike "*/*") { Write-Output "no launchable activity for $($Rest[0])"; exit 1 }
         }
         Adb shell am start -n $c @($Rest | Select-Object -Skip 1)
+        Confirm-Front $c
     }
 
     # adb <anything>: any adb call on THIS slot's device. Looking runs for everyone; everything else needs
@@ -432,7 +499,13 @@ switch ($Cmd) {
     "shell-write" {
         if ($Rest.Count -lt 1) { Write-Output "usage: phone.ps1 shell-write <command>"; exit 1 }
         Assert-Holder
-        Adb shell @Rest
+        $swOut = @(Adb shell @Rest)
+        $swOut
+        if ($Rest.Count -ge 2 -and $Rest[0] -eq 'am' -and $Rest[1] -eq 'start') {
+            $ni = [array]::IndexOf(@($Rest), '-n')
+            if (($swOut -join "`n") -match 'Error type|does not exist|Error:|Exception') { Write-Output "FAIL start: am start reported an error (see above). The app did not open; do not count this run as a pass."; exit 7 }
+            if ($ni -ge 0 -and $ni + 1 -lt $Rest.Count -and ([string]$Rest[$ni + 1]) -like '*/*') { Confirm-Front ([string]$Rest[$ni + 1]) }
+        }
     }
 
     "log" { Adb logcat -d -s $Rest[0] }

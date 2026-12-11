@@ -124,4 +124,17 @@ class CanvasLoadAdmissionTest {
         assertTrue(regional.boards.any { it.kind == BoardKind.ANIMATION })
         assertTrue(regional.layers.any { it.regions.isNotEmpty() })
     }
+
+    // DOC-1h (Note 9 run 104, 12-11): a drawing saved with a document board must open again. The open check knew only
+    // canvas, animation and sprite boards, so the working sketch was refused ("the drawing could not be shown").
+    @Test fun aDrawingWithADocumentBoardOpensAgainAndPuppetBoardsStayRefused() {
+        val view = surface(); val base = raster(); var serial = 0
+        val withPage = BoardDocumentOps.createDocument(base.doc, "Script", RectPx(0, 0, 64, 128), "Script.md",
+            "# Scene one", { "doc-board-${++serial}" }).doc
+        assertTrue(DocOps.validate(withPage).isEmpty())
+        val saved = base.copy(doc = DocJson.decode(DocJson.encode(withPage)))
+        view.checkContents(saved)
+        val puppet = base.doc.copy(boards = base.doc.boards + Board("puppet", "Puppet", BoardKind.PUPPET, RectPx(0, 0, 64, 64)))
+        requireRefusal(view, base.copy(doc = puppet))
+    }
 }

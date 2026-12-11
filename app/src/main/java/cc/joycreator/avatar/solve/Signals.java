@@ -68,6 +68,32 @@ public final class Signals {
         }
     }
 
+    /** Whether {@link #num} has a number for this name (AVA-z: with {@link #d}, the same answer without boxing it). */
+    public boolean has(String name) {
+        switch (name) {
+            case "turnX": case "turnY": case "roll": case "lookX": case "lookY": case "blinkL": case "blinkR": case "browL": case "browR":
+            case "lidUp": case "lidLow": case "lidTilt": case "wind": case "breath": case "sway": case "bounce": case "spin": case "walk": case "t":
+                return true;
+            case "mouth": return mouth != null;
+            case "rootScale": return !mir;
+            default: return extra.get(name) != null;
+        }
+    }
+
+    /** {@link #num}'s number when {@link #has} says there is one. */
+    public double d(String name) {
+        switch (name) {
+            case "turnX": return turnX; case "turnY": return turnY; case "roll": return roll;
+            case "lookX": return lookX; case "lookY": return lookY; case "blinkL": return blinkL; case "blinkR": return blinkR;
+            case "browL": return browL; case "browR": return browR; case "mouth": return mouth;
+            case "lidUp": return lidUp; case "lidLow": return lidLow; case "lidTilt": return lidTilt; case "wind": return wind;
+            case "breath": return breath; case "sway": return sway; case "bounce": return bounce; case "spin": return spin;
+            case "walk": return walk; case "t": return t;
+            case "rootScale": return rootScale;
+            default: return extra.get(name);
+        }
+    }
+
     /**
      * Signals as a mirrored drawing sees them: left is right. The pilot's {@code sigsFull(true)}: the named signals turned
      * over, face pins as they are, shrugs swapped sides; anything else is not carried.

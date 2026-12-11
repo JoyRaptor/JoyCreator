@@ -276,7 +276,8 @@ object DrawingLibrary {
                 if (e != null) {
                     e.put("docId", contents.doc.id)
                     // L4 §3b: the last view is kept on the list, so a picture made later (a restore, a missing one) frames the same part.
-                    if (view != null) e.put("view", viewJson(view)) else shown = viewOf(e)
+                    shown = pictureView(e, view)
+                    if (view != null) e.put("view", viewJson(view))
                     writeIndex(dir, index)
                 }
             }
@@ -773,9 +774,42 @@ object DrawingLibrary {
     /** The last view as the drawings list keeps it: `[x, y, w, h]` in drawing pixels. */
     internal fun viewJson(r: RectPx) = org.json.JSONArray().put(r.x).put(r.y).put(r.w).put(r.h)
 
+    /** FILE-a: the list key of a chosen cover ("Use this view as the Library picture"), the same `[x, y, w, h]` as "view". */
+    internal const val COVER = "cover"
+
+    /**
+     * FILE-a ("use this view as the cover", brief §0 3b): the Library picture of [file] is [view] from now on, whatever the
+     * person looks at later; null takes the cover off and the picture follows the last view again. The picture itself is
+     * made at the next save (leaving the drawing always is one). False when [file] is not on the list or the list could not
+     * be written. Not on the main thread.
+     */
+    @JvmStatic
+    fun setCover(context: Context, file: String, view: RectPx?): Boolean {
+        val dir = dir(context) ?: return false
+        synchronized(lock) {
+            val index = readIndex(dir)
+            val e = index.optJSONObject("drawings")?.optJSONObject(file) ?: return false
+            if (view != null && view.w > 0 && view.h > 0) e.put(COVER, viewJson(view)) else e.remove(COVER)
+            return try { writeIndex(dir, index); true } catch (ex: Exception) { Log.w(TAG, "cover not kept: the list could not be saved", ex); false }
+        }
+    }
+
+    /**
+     * The part of the drawing its Library picture frames: the cover the person chose (FILE-a), else this save's [view],
+     * else the last view kept on the list (L4 §3b). Null: the whole board.
+     */
+    internal fun pictureView(entry: JSONObject?, view: RectPx?): RectPx? = viewOf(entry, COVER) ?: view ?: viewOf(entry)
+
+    /** True when [file] has a cover the person chose ([setCover]). */
+    @JvmStatic
+    fun hasCover(context: Context, file: String): Boolean {
+        val dir = dir(context) ?: return false
+        return synchronized(lock) { viewOf(readIndex(dir).optJSONObject("drawings")?.optJSONObject(file), COVER) != null }
+    }
+
     /** [viewJson] read back from a list entry; null when there is none or it is not four whole numbers with a size. */
-    internal fun viewOf(entry: JSONObject?): RectPx? {
-        val a = entry?.optJSONArray("view") ?: return null
+    internal fun viewOf(entry: JSONObject?, key: String = "view"): RectPx? {
+        val a = entry?.optJSONArray(key) ?: return null
         if (a.length() != 4) return null
         val r = RectPx(a.optInt(0), a.optInt(1), a.optInt(2), a.optInt(3))
         return r.takeIf { it.w > 0 && it.h > 0 }

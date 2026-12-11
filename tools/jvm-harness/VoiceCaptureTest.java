@@ -26,6 +26,28 @@ public class VoiceCaptureTest {
         return p.d[(int) Math.round(t * p.rate)];
     }
 
+    /** A 1.3 s take played with frames 0.15 s apart, the clock stepping min(0.1, 0.15); restarts after the first start. */
+    static int restarts(boolean follow) {
+        double real = 0, ph = 0, last = 0, startedAt = 0, startPh = 0, end = 1.3;
+        boolean sounding = false;
+        int n = 0;
+        for (int f = 0; f < 8; f++) {
+            real += 0.15;
+            ph += 0.1;
+            double at = sounding ? startPh + (real - startedAt) : Double.NaN;
+            if (follow) ph = cc.joycreator.avatar.perform.VoiceSync.follow(ph, at, end);
+            cc.joycreator.avatar.perform.VoiceSync.Act act = cc.joycreator.avatar.perform.VoiceSync.decide(true, sounding, ph, last, sounding ? at : 0, end);
+            if (act == cc.joycreator.avatar.perform.VoiceSync.Act.PLAY_FROM) {
+                if (sounding) n++;
+                sounding = true;
+                startedAt = real;
+                startPh = ph;
+            } else if (act == cc.joycreator.avatar.perform.VoiceSync.Act.STOP) sounding = false;
+            last = ph;
+        }
+        return n;
+    }
+
     public static void main(String[] a) {
         // a second of sound heard in tenths, the Mic on from 0.2 s to 0.8 s of the take, over an old quiet voice
         VoiceCapture cap = new VoiceCapture();
@@ -68,6 +90,12 @@ public class VoiceCaptureTest {
         ok(cc.joycreator.avatar.perform.VoiceSync.decide(true, true, 0.02, 2.9, 2.95, 3) == cc.joycreator.avatar.perform.VoiceSync.Act.PLAY_FROM, "the loop coming round starts the voice again from the top");
         ok(cc.joycreator.avatar.perform.VoiceSync.decide(true, true, 1.0, 0.95, 1.5, 3) == cc.joycreator.avatar.perform.VoiceSync.Act.PLAY_FROM, "a voice that drifted is put back on the clock");
         ok(cc.joycreator.avatar.perform.VoiceSync.decide(true, true, 3.5, 3.4, 3.0, 3) == cc.joycreator.avatar.perform.VoiceSync.Act.STOP, "a take longer than its voice goes quiet past the voice's end");
+        // dropped frames (each 0.15 s late, the room caps a frame's time at 0.1 s): the sound runs on real time, the clock does not
+        ok(restarts(false) > 0, "without following the sound, a late clock keeps restarting the voice (" + restarts(false) + " restarts in 1.3 s)");
+        ok(restarts(true) == 0, "the clock following the sound: the voice plays through once started (" + restarts(true) + " restarts)");
+        ok(cc.joycreator.avatar.perform.VoiceSync.follow(1.0, 0.8, 3) == 1.0, "the clock never goes back for a late sound");
+        ok(cc.joycreator.avatar.perform.VoiceSync.follow(1.0, Double.NaN, 3) == 1.0, "no sound: the clock is left alone");
+        ok(cc.joycreator.avatar.perform.VoiceSync.follow(1.0, 2.5, 3) == 1.0, "a sound a second or more ahead is not believed");
 
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);

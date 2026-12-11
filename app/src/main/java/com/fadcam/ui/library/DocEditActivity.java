@@ -43,7 +43,9 @@ import com.fadcam.ui.type.Type;
  *
  * <p>The file is the source of truth: it is written only when the words changed (on leaving, and a moment after
  * typing stops), atomically, keeping its line endings and the replaced copy as an earlier version. Opening and
- * closing without an edit leaves it byte for byte the same. The rendered preview arrives with DOC-1a's engine.</p>
+ * closing without an edit leaves it byte for byte the same. An Edit | Read switch in the top bar shows the words as a page
+ * drawn by the shared document drawer ({@link DocReadView}, Clean dark); the side last chosen is remembered, Edit at
+ * first. Reading never writes; unsaved words are shown as they are on screen.</p>
  */
 public final class DocEditActivity extends AppCompatActivity {
 
@@ -58,6 +60,11 @@ public final class DocEditActivity extends AppCompatActivity {
     private DocText.Text opened;
     private EditText words;
     private TextView state;
+    private TextView editSide, readSide;
+    private ScrollView scroll;
+    private DocReadView reader;
+    private boolean reading;
+    private static final String PREFS = "doc_edit", KEY_READ = "read";
     private boolean loaded, saving;
 
     public static Intent intent(@NonNull Context c, @NonNull String rel) {
@@ -94,6 +101,18 @@ public final class DocEditActivity extends AppCompatActivity {
         state = LibraryViews.line(this, 11f, Studio.INK_FAINT, true, Type.MEDIUM);
         state.setText(R.string.doc_edit_opening);
         bar.addView(state);
+        // Edit | Read: two halves of one pill, the chosen half solid cyan with its icon cut out (as the prompter's shape)
+        LinearLayout sides = new LinearLayout(this);
+        sides.setBackground(pill(Studio.RAISED));
+        editSide = SheetKit.iconButton(this, "edit_note", Studio.INK, getString(R.string.doc_edit_side_edit));
+        editSide.setOnClickListener(v -> showReading(false, true));
+        readSide = SheetKit.iconButton(this, "chrome_reader_mode", Studio.INK, getString(R.string.doc_edit_side_read));
+        readSide.setOnClickListener(v -> showReading(true, true));
+        sides.addView(editSide, new LinearLayout.LayoutParams(dp(40), dp(36)));
+        sides.addView(readSide, new LinearLayout.LayoutParams(dp(40), dp(36)));
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        sLp.setMarginStart(dp(6));
+        bar.addView(sides, sLp);
         TextView other = icon("open_in_new", getString(R.string.doc_edit_open_with));
         other.setOnClickListener(v -> openWithOther());
         LinearLayout.LayoutParams oLp = new LinearLayout.LayoutParams(dp(44), dp(44));
@@ -101,7 +120,7 @@ public final class DocEditActivity extends AppCompatActivity {
         bar.addView(other, oLp);
         root.addView(bar);
 
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         words = new EditText(this);
         words.setBackground(null);
@@ -118,7 +137,14 @@ public final class DocEditActivity extends AppCompatActivity {
         words.setHorizontallyScrolling(false);
         words.setEnabled(false);
         scroll.addView(words, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        android.widget.FrameLayout body = new android.widget.FrameLayout(this);
+        body.addView(scroll);
+        reader = new DocReadView(this);
+        reader.setVisibility(View.GONE);
+        body.addView(reader);
+        root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        reading = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_READ, false);
+        paintSides();
         setContentView(root);
         load();
     }
@@ -160,7 +186,9 @@ public final class DocEditActivity extends AppCompatActivity {
                         main.postDelayed(autosave, AUTOSAVE_MS);
                     }
                 });
-                if (text.body.isEmpty()) {
+                if (reading && !text.body.isEmpty()) showReading(true, false);
+                else if (text.body.isEmpty()) {
+                    showReading(false, false);
                     words.requestFocus();
                     android.view.inputmethod.InputMethodManager imm = getSystemService(android.view.inputmethod.InputMethodManager.class);
                     if (imm != null) words.post(() -> imm.showSoftInput(words, 0));
@@ -201,6 +229,44 @@ public final class DocEditActivity extends AppCompatActivity {
                 if (done && !opened.body.equals(words.getText().toString())) main.postDelayed(autosave, AUTOSAVE_MS);
             });
         });
+    }
+
+    /** Show the page (true) or the plain words (false); {@code remember} keeps the choice for the next document. */
+    private void showReading(boolean read, boolean remember) {
+        if (remember) getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_READ, read).apply();
+        reading = read;
+        paintSides();
+        if (read && loaded) {
+            android.view.inputmethod.InputMethodManager imm = getSystemService(android.view.inputmethod.InputMethodManager.class);
+            if (imm != null) imm.hideSoftInputFromWindow(words.getWindowToken(), 0);
+            reader.setText(words.getText().toString());
+            reader.setVisibility(View.VISIBLE);
+            scroll.setVisibility(View.GONE);
+            FLog.i(DocReadView.TAG, "side read");
+        } else {
+            reader.setVisibility(View.GONE);
+            reader.releaseStrips();
+            scroll.setVisibility(View.VISIBLE);
+            if (!read) FLog.i(DocReadView.TAG, "side edit");
+        }
+    }
+
+    private void paintSides() {
+        lit(editSide, !reading);
+        lit(readSide, reading);
+    }
+
+    private void lit(TextView b, boolean on) {
+        b.setBackground(on ? pill(Studio.ARMED) : null);
+        b.setTextColor(on ? androidx.core.content.ContextCompat.getColor(this, R.color.s_on_go) : Studio.INK);
+        b.setSelected(on);
+    }
+
+    private android.graphics.drawable.GradientDrawable pill(int colour) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(colour);
+        g.setCornerRadius(dp(99));
+        return g;
     }
 
     @Override

@@ -34,6 +34,8 @@ import java.util.UUID
 object AvatarExport {
     const val RECEIVER = "cc.joycreator.avatar.intake.JoyBrushAvatarImportActivity"
     const val EXTRA_STAGE = "joybrush_avatar_stage"
+    /** W1-P026 way back: the drawing's file in JoyBrush's list ("Drawing 3.joybrush"), so the character can reopen it. */
+    const val EXTRA_DRAWING = "joybrush_avatar_drawing"
     private const val TAG = "JoyBrushAvatar"
 
     /**
@@ -65,7 +67,7 @@ object AvatarExport {
      * to open, else the reason in plain words (nothing is left behind).
      */
     fun open(activity: Activity, canvas: JbCanvasView, name: String, pins: PuppetPins, boards: PuppetBoards = PuppetBoards(),
-        done: (String?) -> Unit) {
+        drawingFile: String? = null, done: (String?) -> Unit) {
         val ui = Handler(Looper.getMainLooper())
         val region = frame(canvas) ?: return done(activity.getString(R.string.jb_puppet_not_ready))
         if (pins.isEmpty) return done(activity.getString(R.string.jb_puppet_no_pins))
@@ -99,7 +101,8 @@ object AvatarExport {
                         if (activity.isFinishing || activity.isDestroyed) { stage.deleteRecursively(); return@post }
                         try {
                             activity.startActivity(Intent().setClassName(activity.packageName, RECEIVER)
-                                .putExtra(EXTRA_STAGE, stage.absolutePath))
+                                .putExtra(EXTRA_STAGE, stage.absolutePath)
+                                .also { i -> drawingFile?.let { i.putExtra(EXTRA_DRAWING, it) } })
                             done(null)
                         } catch (e: Exception) {
                             // Only a build without the Avatar room lands here.

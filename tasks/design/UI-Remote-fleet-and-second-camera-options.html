@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>More phones: Remote fleet and a second camera, design options</title>
+<meta name="claude:search" content="Remote fleet and a remote phone as a second camera: design options">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0&display=block">
+<style>
+/* Shared mix-and-match shell (REB pages, 12-10): live true-size previews left, every option in one scrolling panel right.
+   Each option's thumbnail is the real preview with that option applied, cropped to the part it changes. */
+:root {
+  --ground: #050507; --panel: #111114; --raised: #1c1c22; --raised2: #26262e; --line: #2c2c35;
+  --ink: #e4e4e7; --dim: #a1a1aa; --faint: #71717a;
+  --armed: #22d3ee; --live: #f43f8e; --careful: #fbbf24; --destroys: #fa3d5d; --on-armed: #050507;
+  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--body); font-size: 14px; line-height: 1.45; }
+.ms { font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased; font-feature-settings: "liga"; }
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: 100vh; }
+.left { overflow: auto; padding: 18px 20px 120px; }
+.right { overflow: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 16px 16px 120px; }
+h1 { font-family: var(--display); font-size: 22px; margin: 0 0 4px; }
+.lede { color: var(--dim); margin: 0 0 12px; max-width: 70ch; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.tools button { all: unset; cursor: pointer; font-size: 12px; padding: 6px 12px; border-radius: 99px; background: var(--raised); color: var(--dim); }
+.tools button[aria-pressed="true"] { background: var(--armed); color: var(--on-armed); }
+.tools button:focus-visible, .opt:focus-visible, #copy:focus-visible { outline: 2px solid var(--armed); outline-offset: 2px; }
+.stages { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+.stagebox { display: grid; gap: 6px; }
+.stagebox .cap { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.stagefit { overflow: hidden; border-radius: 22px; outline: 1px solid var(--line); }
+.stage { position: relative; overflow: hidden; background: #000; transform-origin: 0 0; }
+.flash { animation: flash .6s ease-out; }
+@keyframes flash { 0% { box-shadow: 0 0 0 3px var(--armed); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
+.row { border-top: 1px solid var(--line); padding: 14px 0 10px; display: grid; gap: 8px; }
+.row:first-child { border-top: 0; padding-top: 0; }
+.row h2 { font-family: var(--display); font-size: 14px; margin: 0; display: flex; gap: 8px; align-items: baseline; }
+.row h2 .key { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.row .q { color: var(--dim); font-size: 12px; margin: 0; }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.opt { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 5px; align-content: start; padding: 6px; border-radius: 10px; background: var(--raised); border: 1px solid transparent; min-width: 0; }
+.opt[aria-pressed="true"] { border-color: var(--armed); box-shadow: inset 0 0 0 1px var(--armed); }
+.opt .mini { height: 74px; border-radius: 6px; overflow: hidden; position: relative; background: #000; }
+.opt .mini > div { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.opt .head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.opt .tag { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--raised2); color: var(--dim); }
+.opt[aria-pressed="true"] .tag { background: var(--armed); color: var(--on-armed); }
+.opt .name { font-size: 12px; font-weight: 500; }
+.opt .badge { font-size: 9px; font-family: var(--mono); padding: 1px 5px; border-radius: 99px; color: var(--armed); border: 1px solid var(--armed); }
+.opt .badge.today { color: var(--dim); border-color: var(--line); }
+.opt .badge.new { color: var(--live); border-color: var(--live); }
+.opt p { margin: 0; font-size: 11px; color: var(--dim); }
+.notes { color: var(--faint); font-size: 12px; margin: 16px 0 0; max-width: 70ch; }
+.notes b { color: var(--dim); font-weight: 500; }
+.foot { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 5; }
+.foot .r { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#picks { font-family: var(--mono); font-size: 13px; flex: 1 1 260px; min-width: 0; user-select: all; }
+#copy { all: unset; cursor: pointer; font-weight: 500; font-size: 13px; padding: 8px 16px; border-radius: 99px; background: var(--armed); color: var(--on-armed); }
+@media (max-width: 900px) {
+  .wrap { display: block; height: auto; }
+  .left { position: sticky; top: 0; z-index: 3; background: var(--ground); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .right { border-left: 0; }
+  .lede { display: none; }
+}
+/* ---------- preview parts (1 CSS px = 1 dp) ---------- */
+.frost { background: rgba(17,17,20,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.pill { border-radius: 99px; }
+.abs { position: absolute; }
+.ic { color: #e4e4e7; font-size: 24px; }
+.t { font-family: var(--body); color: #e4e4e7; }
+.mono { font-family: var(--mono); }
+.zone { position: absolute; border: 1.5px dashed rgba(34,211,238,.7); border-radius: 14px; color: #22d3ee; font: 500 11px var(--body); display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; background: rgba(34,211,238,.06); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="left">
+    <h1>More phones: a second camera, and several phones on the Remote screen</h1>
+    <p class="lede">Two of your asks share one design. <b>Remote fleet</b> (12-10): "several phones beside the one ring" on the Remote screen, extra units popping up beside it (2, 3, 4), each with its own battery, storage and memory arcs and its own camera row. <b>A remote phone as a second camera</b> (10-28, Multi-camera): another phone on the same Wi-Fi films another angle, and the angles arrive in Studio together. What you already picked stays: one ring that turns Remote on and then reads out battery, storage and memory; the camera-icons row; the pairing code; the shared record button; status as read-only text, details in Joybot. Pick a whole direction or mix parts. Three screens are shown at true size (1 px = 1 dp, Note 9 upright): this phone, the phone that joins, and Studio afterwards.</p>
+    <div class="tools" id="tools"></div>
+    <div class="stages" id="stages"></div>
+    <p class="notes"><b>Stays the same whatever you pick:</b> a phone joins only with your OK (the pairing code, or a tap on this phone), never by itself; the lock-out after wrong codes covers joining too; each phone keeps its own copy of what it filmed until this phone has a whole copy, so a Wi-Fi drop never loses a take; nothing is sent over the internet, only your own Wi-Fi. <b>Limits to know:</b> phones line up their start by their clocks over Wi-Fi, so angles can start a few frames apart (Studio lines them up by sound when they all heard the same clap or voice); a phone that cannot run its front and back cameras at once (the Note 9) still works as one angle. <b>Built after your picks:</b> joining, the fleet view, record-all, bringing the files home, and the angles in Studio.</p>
+  </div>
+  <div class="right" id="panel"></div>
+</div>
+<div class="foot"><div class="r"><span id="picks"></span><button id="copy" type="button">Copy picks</button></div></div>
+
+<script>
+var PAGE = { title: 'More phones picks' };
+/* the owner's locked picks (12-11): mixed · A3 B3 C2 D1 E3 F1 G4 (G4 = G2 + whole tracks, his mock-up) */
+var OWNER = { L4: 1, A3: 1, B3: 1, C2: 1, D1: 1, E3: 1, F1: 1, G4: 1 };
+var SIZES = [
+  { id: 'main', name: 'This phone: Remote', w: 412, h: 846 },
+  { id: 'cam', name: 'The phone that joins', w: 412, h: 846 },
+  { id: 'studio', name: 'Studio afterwards', w: 412, h: 846 }
+];
+var VIEW = { sizes: { main: true, cam: true, studio: true }, extra: 2, rec: false };
+var ROWS = [
+  { key: 'L', title: 'Whole direction', q: 'Sets every row below at once.', look: true, opts: [
+    { id: 'L4', name: 'Your picks (locked 12-11)', lead: true, desc: 'What you chose: nearby phones found for you, every phone as its live picture with its camera icons under it, tick who films, each phone keeps its full-quality file and sends it after stop, and in Studio every angle arrives whole on its own thin track with the switcher on top (G4).', set: { A: 'A3', B: 'B3', C: 'C2', D: 'D1', E: 'E3', F: 'F1', G: 'G4' } },
+    { id: 'L1', name: 'Rings beside the ring', desc: 'Your words: the extra phones pop up as small rings around the big one. One record button films on every phone.', set: { A: 'A1', B: 'B1', C: 'C1', D: 'D2', E: 'E1', F: 'F1', G: 'G3' } },
+    { id: 'L2', name: 'A row of rings', desc: 'The big ring stays alone at the top; the other phones line up under it, each with its own camera icons. You tick which phones film.', set: { A: 'A2', B: 'B2', C: 'C1', D: 'D1', E: 'E3', F: 'F1', G: 'G1' } },
+    { id: 'L3', name: 'Camera wall', desc: 'Every phone as its live picture, like a director\'s monitor wall; the rings shrink to a thin edge on each picture. Tap a picture to cut to it in Studio.', set: { A: 'A3', B: 'B3', C: 'C2', D: 'D2', E: 'E1', F: 'F2', G: 'G2' } }
+  ]},
+  { key: 'A', title: 'How another phone joins', q: 'The other phone opens Joy Creator → Remote → "Join as a camera".', focus: 'join', opts: [
+    { id: 'A1', name: 'Show a square code', lead: true, badge: 'new', desc: 'Tap "+ Add a phone": a square code shows in the empty spot; the other phone points its camera at it. No typing.' },
+    { id: 'A2', name: 'Type the pairing code', desc: 'The same six-digit code a browser uses; type it on the other phone.' },
+    { id: 'A3', name: 'Found nearby, you say yes', badge: 'new', desc: 'Phones on the same Wi-Fi with "Join as a camera" open show up by name; tap Let it join.' }
+  ]},
+  { key: 'B', title: 'Where the other phones sit', q: 'On this phone\'s Remote screen. Use the tool above to show 1, 2 or 3 extra phones.', focus: 'fleet', opts: [
+    { id: 'B1', name: 'Around the ring', lead: true, desc: 'Small rings pop up around the big one, up to four phones in all.' },
+    { id: 'B2', name: 'A row under the ring', desc: 'The big ring keeps its place; the others line up beneath it, side by side.' },
+    { id: 'B3', name: 'Live pictures', desc: 'Every phone (this one first) as a live picture tile, two to a row.' }
+  ]},
+  { key: 'C', title: 'What each other phone shows', q: 'Read-only, never shaped like a button. Full details (uptime, data sent) in Joybot\'s panel.', focus: 'fleet', opts: [
+    { id: 'C1', name: 'Its own ring', lead: true, desc: 'A small copy of the big ring: battery, storage and memory arcs, its name under it.' },
+    { id: 'C2', name: 'Its live picture', desc: 'What it sees, small; the three arcs become a thin edge around the picture.' },
+    { id: 'C3', name: 'Name and one line', desc: 'Its name and one mono line: "74% · 50 GB · ready". Least to look at.' }
+  ]},
+  { key: 'D', title: 'Camera icons for the other phones', q: 'Which lens each phone films with.', focus: 'lens', opts: [
+    { id: 'D1', name: 'A row under each', desc: 'Every phone carries its own row of camera icons.' },
+    { id: 'D2', name: 'Tap a phone, one row', lead: true, desc: 'Tap a phone to choose it (solid cyan name); the one camera row under the ring switches to that phone\'s lenses.' },
+    { id: 'D3', name: 'In Joybot only', desc: 'Lenses for the other phones are set in Joybot\'s panel; the screen stays clean.' }
+  ]},
+  { key: 'E', title: 'Recording', q: 'The shared record button (Joybot punched out of a circle).', focus: 'rec', opts: [
+    { id: 'E1', name: 'One button films on all', lead: true, desc: 'Press record on this phone: every joined phone starts and stops with it.' },
+    { id: 'E2', name: 'Each its own, plus all', desc: 'A small record button on each phone\'s unit, and the big one records everyone.' },
+    { id: 'E3', name: 'Tick who films', desc: 'A tick box on each phone; the big button records the ticked ones.' }
+  ]},
+  { key: 'F', title: 'Where the other phone\'s video goes', q: 'Shown on the phone that joins.', focus: 'camfoot', size: 'cam', opts: [
+    { id: 'F1', name: 'Kept there, sent after', lead: true, desc: 'Filmed at full quality on that phone; when you stop, it sends the file to this phone\'s Joy Creator folder over Wi-Fi.' },
+    { id: 'F2', name: 'Sent while filming', desc: 'Streamed to this phone as it films (needs a strong Wi-Fi; smaller files). A full copy stays on that phone too.' },
+    { id: 'F3', name: 'Stays there', desc: 'Each phone keeps its own; Studio asks to bring the angles in when you open the project.' }
+  ]},
+  { key: 'G', title: 'In Studio', q: 'The angles arrive lined up in time.', focus: 'studio', size: 'studio', opts: [
+    { id: 'G1', name: 'A layer per angle', desc: 'Each phone\'s video is its own layer, stacked and lined up; hide or trim layers to choose.' },
+    { id: 'G2', name: 'Angle switcher', badge: 'new', desc: 'The angles play side by side above the timeline; tap one while it plays to cut to it. One video lane with the cuts.' },
+    { id: 'G4', name: 'Switcher over whole tracks', lead: true, desc: 'Your mock-up: every angle arrives UNCUT on its own thin track, lined up by sound. The angles play side by side on top; tap one while it plays to cut to it. The Cut lane collects the cuts with the sound under it; one undo per cut. The tracks are never trimmed, so you can re-cut any time. Shows in Studio whenever a project holds a multi-angle take.' },
+    { id: 'G3', name: 'Layers, switcher on a tap', desc: 'Layers by default (as G1); an "Angles" button opens the switcher (G2) when you want to cut live.' }
+  ]}
+];
+
+/* ---- drawing ---- */
+function icon(n, sz, col) { return '<span class="ms" style="font-size:' + (sz || 24) + 'px;color:' + (col || '#e4e4e7') + '">' + n + '</span>'; }
+function el(x, y, w, h, html, st) { return '<div class="abs" style="left:' + x + 'px;top:' + y + 'px;' + (w != null ? 'width:' + w + 'px;' : '') + (h != null ? 'height:' + h + 'px;' : '') + (st || '') + '">' + (html || '') + '</div>'; }
+function txt(s, sz, col, wt, mono) { return '<span style="font:' + (wt || 400) + ' ' + sz + 'px ' + (mono ? 'var(--mono)' : 'var(--body)') + ';color:' + (col || '#e4e4e7') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + s + '</span>'; }
+function ctext(x, y, w, s, sz, col, wt, mono) { return el(x, y, w, sz + 6, txt(s, sz, col, wt, mono), 'display:flex;justify-content:center;'); }
+function circle(cx, cy, d, inner, bg) { return el(cx - d / 2, cy - d / 2, d, d, inner, 'display:flex;align-items:center;justify-content:center;border-radius:50%;background:' + bg + ';'); }
+function pill(x, y, w, h, label, on) { return el(x, y, w, h, txt(label, 13, on ? '#050507' : '#e4e4e7', 500), 'display:flex;align-items:center;justify-content:center;border-radius:99px;background:' + (on ? '#22d3ee' : '#1c1c22') + ';'); }
+
+var PHONES = [
+  { name: 'This phone', bat: .74, sto: .55, mem: .4, pic: 'linear-gradient(170deg,#7aa6c9 0%,#bcd3e3 42%,#6b8f4f 43%,#3e5f2f 100%)' },
+  { name: 'Galaxy S20', bat: .52, sto: .7, mem: .35, pic: 'linear-gradient(200deg,#e9b37a 0%,#d98d57 38%,#5a4a3c 39%,#2f2721 100%)' },
+  { name: 'Old Pixel', bat: .23, sto: .3, mem: .6, pic: 'radial-gradient(circle at 45% 55%,#c9a27a 0 18%,#4b3b30 19% 100%)' },
+  { name: 'Tablet', bat: .9, sto: .82, mem: .5, pic: 'linear-gradient(160deg,#2a3140,#11151c 70%)' }
+];
+var ARC = '#35f6bf';
+/* A ring of three arcs (battery, storage, memory), drawn as SVG: d = outer size. */
+function ring(cx, cy, d, p, inner, thick) {
+  var r = d / 2 - thick / 2 - 1, c = 2 * Math.PI * r, seg = c / 3, gap = 10 * (d / 200), out = '';
+  [p.bat, p.sto, p.mem].forEach(function (v, i) {
+    var start = i * seg + gap / 2, len = seg - gap;
+    out += '<circle cx="' + d / 2 + '" cy="' + d / 2 + '" r="' + r + '" fill="none" stroke="#26262e" stroke-width="' + thick + '" stroke-linecap="round" stroke-dasharray="' + len + ' ' + (c - len) + '" stroke-dashoffset="' + (-start) + '" transform="rotate(-90 ' + d / 2 + ' ' + d / 2 + ')"/>';
+    out += '<circle cx="' + d / 2 + '" cy="' + d / 2 + '" r="' + r + '" fill="none" stroke="' + (v < .25 ? '#fbbf24' : ARC) + '" stroke-width="' + thick + '" stroke-linecap="round" stroke-dasharray="' + Math.max(1, len * v) + ' ' + (c - len * v) + '" stroke-dashoffset="' + (-start) + '" transform="rotate(-90 ' + d / 2 + ' ' + d / 2 + ')"/>';
+  });
+  return el(cx - d / 2, cy - d / 2, d, d, '<svg width="' + d + '" height="' + d + '" style="position:absolute;left:0;top:0">' + out + '</svg>' + (inner || ''), '');
+}
+function lensRow(cx, y, on, small) {
+  var names = [['photo_camera', '1×'], ['landscape', '.5×'], ['zoom_in', '3×'], ['person', 'Front']], w = small ? 30 : 44, out = '', x0 = cx - names.length * w / 2;
+  names.forEach(function (n, i) {
+    var a = i === on, dd = small ? 22 : 34;
+    out += circle(x0 + i * w + w / 2, y + dd / 2, dd, icon(n[0], small ? 13 : 19, a ? '#050507' : '#71717a'), a ? '#22d3ee' : 'transparent');
+    if (!small) out += ctext(x0 + i * w, y + dd + 2, w, n[1], 10, a ? '#22d3ee' : '#71717a', 500, true);
+  });
+  return out;
+}
+function recButton(cx, cy, d, rec) {
+  return circle(cx, cy, d, icon('smart_toy', d * .48, rec ? '#050507' : '#f43f8e'), rec ? '#f43f8e' : '#050507') +
+    el(cx - d / 2 - 3, cy - d / 2 - 3, d + 6, d + 6, '', 'border-radius:50%;border:3px solid #f43f8e;' + (rec ? 'box-shadow:0 0 18px rgba(244,63,142,.6);' : ''));
+}
+function statusLine(s, x, y, w, p) {
+  return el(x, y, w, 16, txt(Math.round(p.bat * 100) + '% · ' + Math.round(50 * p.sto) + ' GB free · ' + (VIEW.rec ? 'REC' : 'ready'), 10, '#71717a', 500, true), 'display:flex;justify-content:center;');
+}
+/* one other phone's unit at (cx, cy), about d wide */
+function unit(s, cx, cy, d, p, chosen) {
+  var out = '';
+  if (s.C === 'C1') out += ring(cx, cy, d, p, circle(d / 2, d / 2, d * .44, icon('smartphone', d * .26, '#a1a1aa'), '#111114'), Math.max(4, d * .07));
+  else if (s.C === 'C2') {
+    out += el(cx - d / 2, cy - d * .62, d, d * 1.24, '', 'border-radius:12px;background:' + p.pic + ';');
+    out += el(cx - d / 2 - 3, cy - d * .62 - 3, d + 6, d * 1.24 + 6, '', 'border-radius:14px;border:3px solid ' + (p.bat < .25 ? '#fbbf24' : ARC) + ';opacity:.85;');
+    if (VIEW.rec) out += el(cx - d / 2 + 6, cy - d * .62 + 6, 8, 8, '', 'border-radius:50%;background:#f43f8e;');
+  } else {
+    out += circle(cx, cy - 6, d * .5, icon('smartphone', d * .28, '#a1a1aa'), '#111114');
+  }
+  var ny = cy + (s.C === 'C2' ? d * .62 + 6 : d / 2 + 4);
+  out += el(cx - 60, ny, 120, 20, '<span style="padding:1px 8px;border-radius:99px;font:500 11px var(--body);background:' + (chosen ? '#22d3ee' : 'transparent') + ';color:' + (chosen ? '#050507' : '#a1a1aa') + '">' + p.name + '</span>', 'display:flex;justify-content:center;');
+  if (s.C === 'C3') out += el(cx - 70, ny + 18, 140, 14, txt(Math.round(p.bat * 100) + '% · ' + Math.round(50 * p.sto) + ' GB · ' + (VIEW.rec ? 'REC' : 'ready'), 9, '#71717a', 500, true), 'display:flex;justify-content:center;');
+  var below = ny + (s.C === 'C3' ? 34 : 20);
+  if (s.D === 'D1') out += lensRow(cx, below, 0, true);
+  if (s.E === 'E2') out += recButton(cx + d / 2 - 4, cy - d / 2 + 8, 22, VIEW.rec);
+  if (s.E === 'E3') out += el(cx - d / 2 - 2, cy - d / 2 - 2, 18, 18, icon('check', 14, '#050507'), 'display:flex;align-items:center;justify-content:center;border-radius:4px;background:#22d3ee;');
+  return out;
+}
+function hint(cx, y, s) { return el(cx - 52, y, 104, 30, '<span style="font:400 10px var(--body);color:#a1a1aa;text-align:center;display:block;line-height:1.3">' + s + '</span>', ''); }
+function joinSpot(s, cx, cy, d) {
+  if (s.A === 'A1') return el(cx - d / 2, cy - d / 2, d, d, '<div style="width:60%;height:60%;background:repeating-conic-gradient(#e4e4e7 0 25%,#050507 0 50%) 0 0/12px 12px;border:4px solid #e4e4e7;border-radius:4px"></div>', 'display:flex;align-items:center;justify-content:center;border-radius:16px;background:#111114;outline:1.5px dashed #2c2c35;') + hint(cx, cy + d / 2 + 4, 'Point the other phone here');
+  if (s.A === 'A2') return el(cx - d / 2, cy - d / 2, d, d, txt('992 026', 15, '#e4e4e7', 500, true), 'display:flex;align-items:center;justify-content:center;border-radius:50%;background:#111114;outline:1.5px dashed #2c2c35;') + hint(cx, cy + d / 2 + 4, 'Type it on the other phone');
+  return el(cx - d / 2, cy - d / 2, d, d, icon('wifi_find', d * .34, '#a1a1aa'), 'display:flex;align-items:center;justify-content:center;border-radius:50%;background:#111114;outline:1.5px dashed #2c2c35;') + hint(cx, cy + d / 2 + 4, 'Looking for phones…');
+}
+
+function drawMain(s, w, h) {
+  var out = el(0, 0, w, h, '', 'background:#050507;'), n = VIEW.extra, chosen = s.D === 'D2' ? 1 : -1;
+  out += el(0, 0, w, 24, txt('5:34', 12, '#a1a1aa', 500), 'padding:4px 16px;');
+  out += el(14, 30, w - 28, h - 44, '', 'border-radius:22px;background:#0f0f12;');
+  out += el(30, 44, 200, 30, txt('Remote', 20, '#e4e4e7', 700), '');
+  out += circle(w - 48, 58, 34, icon('smart_toy', 20, '#a1a1aa'), '#1c1c22');
+  var mainY, lensY;
+  if (s.B === 'B3') {
+    var tw = (w - 28 - 36) / 2, th = tw * 1.05, all = [PHONES[0]].concat(PHONES.slice(1, 1 + n));
+    all.forEach(function (p, i) {
+      var x = 30 + (i % 2) * (tw + 8), y = 88 + Math.floor(i / 2) * (th + 30);
+      out += el(x, y, tw, th, '', 'border-radius:12px;background:' + p.pic + ';');
+      out += el(x - 2, y - 2, tw + 4, th + 4, '', 'border-radius:14px;border:2px solid ' + (p.bat < .25 ? '#fbbf24' : ARC) + ';opacity:.8;');
+      if (VIEW.rec) out += el(x + 8, y + 8, 8, 8, '', 'border-radius:50%;background:#f43f8e;');
+      var ch = i === chosen || (i === 0 && chosen < 0);
+      out += el(x, y + th + 4, tw, 18, '<span style="padding:1px 8px;border-radius:99px;font:500 11px var(--body);background:' + (ch ? '#22d3ee' : 'transparent') + ';color:' + (ch ? '#050507' : '#a1a1aa') + '">' + p.name + '</span>', 'display:flex;justify-content:center;');
+      if (s.D === 'D1' && i > 0) out += lensRow(x + tw / 2, y + th - 28, 0, true);
+    });
+    var k = all.length, jx = 30 + (k % 2) * (tw + 8), jy = 88 + Math.floor(k / 2) * (th + 30);
+    if (k < 4) out += joinSpot(s, jx + tw / 2, jy + th / 2, Math.min(tw, th) * .7);
+    mainY = 88 + Math.ceil((k + (k < 4 ? 1 : 0)) / 2) * (th + 30); lensY = mainY;
+  } else if (s.B === 'B2') {
+    var md = 170; out += ring(w / 2, 180, md, PHONES[0], circle(md / 2, md / 2, md * .5, icon('power_settings_new', 50, '#050507'), '#22d3ee'), 14);
+    out += statusLine(s, 30, 272, w - 60, PHONES[0]);
+    var ud = 76, slots = n + (n < 3 ? 1 : 0), gapx = (w - 60) / slots;
+    for (var i = 0; i < slots; i++) {
+      var ux = 30 + gapx * i + gapx / 2;
+      if (i < n) out += unit(s, ux, 350, ud, PHONES[i + 1], i + 1 === chosen); else out += joinSpot(s, ux, 350, ud * .8);
+    }
+    mainY = 350 + ud / 2 + (s.D === 'D1' ? 70 : 46); lensY = mainY;
+  } else {
+    var md2 = 190, cy = 230; out += ring(w / 2, cy, md2, PHONES[0], circle(md2 / 2, md2 / 2, md2 * .5, icon('power_settings_new', 54, '#050507'), '#22d3ee'), 15);
+    var spots = [[w / 2 + 132, cy - 92], [w / 2 + 132, cy + 92], [w / 2 - 132, cy + 92]], ud2 = 74;
+    for (var j = 0; j < 3; j++) {
+      if (j < n) out += unit(s, spots[j][0], spots[j][1], ud2, PHONES[j + 1], j + 1 === chosen);
+      else if (j === n) out += joinSpot(s, spots[j][0], spots[j][1], ud2 * .8);
+    }
+    out += statusLine(s, 30, cy + md2 / 2 + 10, w - 60, PHONES[0]);
+    mainY = cy + md2 / 2 + (s.D === 'D1' && n > 0 ? 90 : 40); lensY = mainY;
+  }
+  if (s.D !== 'D3') {
+    var who = s.D === 'D2' && chosen > 0 ? PHONES[chosen].name : 'This phone';
+    out += ctext(30, lensY, w - 60, 'Cameras: ' + who, 10, '#71717a', 500, true);
+    out += lensRow(w / 2, lensY + 18, 0, false);
+  } else out += ctext(30, lensY, w - 60, 'Other phones\' cameras: in Joybot', 10, '#71717a', 500, true);
+  var ay = Math.min(h - 220, lensY + 80);
+  out += ctext(30, ay, w - 60, 'http://192.168.1.20:8080 · code 992 026', 12, '#a1a1aa', 400, true);
+  if (n >= 3) out += ctext(30, ay + 32, w - 60, 'Four phones: the most', 11, '#71717a', 400);
+  else if (s.B !== 'B3') out += pill(w / 2 - 80, ay + 26, 160, 34, s.A === 'A1' ? '+ Add a phone' : s.A === 'A2' ? '+ Add a phone (code)' : '+ Find phones', false);
+  var ry = Math.min(h - 120, ay + 150);
+  out += recButton(w / 2, ry, 72, VIEW.rec);
+  var who2 = s.E === 'E3' ? 'Films on the ticked phones' : s.E === 'E2' ? 'Films on every phone' : 'Films on every phone (' + (n + 1) + ')';
+  out += ctext(30, ry + 46, w - 60, who2, 11, '#71717a', 400);
+  return out;
+}
+
+function drawCam(s, w, h) {
+  var p = PHONES[1], out = el(0, 0, w, h, '', 'background:' + p.pic + ';');
+  out += el(0, 0, w, 24, txt('5:34', 12, '#e4e4e7', 500), 'padding:4px 16px;');
+  out += el(0, 26, w, 52, '', 'background:linear-gradient(180deg,rgba(5,5,7,.55),transparent);');
+  out += el(16, 34, w - 32, 18, txt((VIEW.rec ? 'REC · ' : '') + 'Camera 2 of ' + (VIEW.extra + 1) + ' · joined to Note 9', 11, VIEW.rec ? '#f43f8e' : '#e4e4e7', 500, true), '');
+  out += el(16, 52, w - 32, 16, txt(Math.round(p.bat * 100) + '% · ' + Math.round(50 * p.sto) + ' GB free', 10, '#e4e4e7', 500, true), 'opacity:.8;');
+  var fy = h - 196;
+  out += el(0, fy, w, 196, '', 'background:rgba(17,17,20,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:22px 22px 0 0;');
+  out += lensRow(w / 2, fy + 14, 0, false);
+  var line = s.F === 'F1' ? (VIEW.rec ? 'Filming here at full quality. Sends to Note 9 when you stop.' : 'Last take: sent to Note 9 (1.2 GB)')
+    : s.F === 'F2' ? (VIEW.rec ? 'Sending to Note 9 as it films · Wi-Fi good' : 'A full copy is kept here too')
+    : (VIEW.rec ? 'Filming here. It stays on this phone.' : 'Studio asks for it when you open the project');
+  out += el(20, fy + 76, w - 40, 34, '<span style="font:400 12px var(--body);color:#a1a1aa;text-align:center;display:block">' + line + '</span>', '');
+  if (s.E === 'E2') out += recButton(w / 2, fy + 140, 56, VIEW.rec);
+  else out += ctext(20, fy + 128, w - 40, s.E === 'E3' ? (VIEW.rec ? 'Ticked on Note 9: filming' : 'Ticked on Note 9: films with it') : 'Starts and stops with Note 9', 12, '#71717a', 400);
+  out += pill(w / 2 - 50, fy + 160, 100, 28, 'Leave', false);
+  return out;
+}
+
+function drawStudio(s, w, h) {
+  var out = el(0, 0, w, h, '', 'background:#050507;'), n = VIEW.extra + 1;
+  out += el(0, 0, w, 24, txt('5:34', 12, '#a1a1aa', 500), 'padding:4px 16px;');
+  var ph = 232;
+  if (s.G === 'G2' || s.G === 'G4') {
+    var tw = (w - 24 - 8) / 2, th = 112;
+    for (var i = 0; i < Math.min(4, n); i++) {
+      var x = 12 + (i % 2) * (tw + 8), y = 34 + Math.floor(i / 2) * (th + 8);
+      out += el(x, y, tw, th, '', 'border-radius:8px;background:' + PHONES[i].pic + ';');
+      if (i === 1) out += el(x - 2, y - 2, tw + 4, th + 4, '', 'border-radius:10px;border:3px solid #22d3ee;');
+      out += el(x + 6, y + th - 22, 70, 18, '<span style="padding:1px 7px;border-radius:99px;font:500 10px var(--body);background:' + (i === 1 ? '#22d3ee' : 'rgba(5,5,7,.6)') + ';color:' + (i === 1 ? '#050507' : '#e4e4e7') + '">Angle ' + (i + 1) + '</span>', '');
+    }
+    ph = 34 + Math.ceil(Math.min(4, n) / 2) * (th + 8);
+  } else {
+    out += el(12, 34, w - 24, ph - 40, '', 'border-radius:8px;background:' + PHONES[0].pic + ';');
+    if (s.G === 'G3') out += pill(w - 110, ph - 46, 90, 30, 'Angles', false);
+  }
+  var ty = ph + 70;
+  out += el(0, ty - 54, w, 40, txt('0:12.4', 12, '#a1a1aa', 500, true), 'display:flex;justify-content:center;align-items:center;');
+  out += el(w / 2, ty - 8, 2, h - ty - 60, '', 'background:#e4e4e7;opacity:.8;');
+  var lane = function (y, label, col, cuts) {
+    var o = el(12, y, 70, 40, txt(label, 11, '#a1a1aa', 500), 'display:flex;align-items:center;');
+    if (!cuts) o += el(86, y + 4, w - 100, 32, '', 'border-radius:6px;background:' + col + ';');
+    else {
+      var segs = [[0, .3, 0], [.3, .55, 1], [.55, .8, 2], [.8, 1, 1]], lw = w - 100;
+      segs.forEach(function (sg) { if (sg[2] < n) o += el(86 + lw * sg[0] + 1, y + 4, lw * (sg[1] - sg[0]) - 2, 32, txt(String(sg[2] + 1), 10, '#050507', 600, true), 'border-radius:6px;background:' + ['#35f6bf', '#22d3ee', '#a78bfa', '#fbbf24'][sg[2]] + ';display:flex;align-items:center;padding-left:6px;'); });
+    }
+    return o;
+  };
+  if (s.G === 'G4') {
+    out += lane(ty, 'Cut', '', true);
+    out += lane(ty + 44, 'Sound', '#26262e');
+    for (var q = 0; q < n; q++) {
+      var yq = ty + 92 + q * 24;
+      out += el(12, yq, 70, 20, txt('Angle ' + (q + 1), 10, '#71717a', 500), 'display:flex;align-items:center;');
+      out += el(86, yq + 4, w - 100, 12, '', 'border-radius:4px;background:' + ['#35f6bf55', '#22d3ee55', '#a78bfa55', '#fbbf2455'][q] + ';');
+    }
+    out += el(12, ty + 100 + n * 24, w - 24, 50, '<span style="font:400 11px var(--body);color:#71717a">Tap an angle while it plays to cut to it. One undo per cut. The angle tracks stay whole: re-cut any time.</span>', '');
+  } else if (s.G === 'G2') {
+    out += lane(ty, 'Cut', '', true);
+    out += lane(ty + 48, 'Sound', '#26262e');
+    out += el(12, ty + 100, w - 24, 34, txt('Tap an angle while it plays to cut to it. One undo per cut.', 11, '#71717a'), '');
+  } else {
+    for (var k = 0; k < n; k++) out += lane(ty + k * 46, 'Angle ' + (k + 1), ['#35f6bf55', '#22d3ee55', '#a78bfa55', '#fbbf2455'][k]);
+    out += el(12, ty + n * 46 + 8, w - 24, 34, txt('Lined up by sound. Hide or trim a layer to choose.', 11, '#71717a'), '');
+  }
+  return out;
+}
+function draw(s, size) { return size.id === 'cam' ? drawCam(s, size.w, size.h) : size.id === 'studio' ? drawStudio(s, size.w, size.h) : drawMain(s, size.w, size.h); }
+var FOCUS = { join: [210, 100, 202, 330], fleet: [0, 80, 412, 400], lens: [0, 300, 412, 300], rec: [0, 560, 412, 286], camfoot: [0, 600, 412, 246], studio: [0, 30, 412, 520], all: [0, 0, 412, 846] };
+</script>
+<script>
+/* ===== shared engine (same block on every REB options page) ===== */
+var state = {}, lookOf = {}, lastRow = null;
+ROWS.forEach(function (r) { if (!r.look) { var d = r.opts.filter(function (o) { return o.lead; })[0] || r.opts[0]; state[r.key] = d.id; } });
+var lookRow = ROWS.filter(function (r) { return r.look; })[0];
+if (lookRow) { var l0 = lookRow.opts.filter(function (o) { return o.lead; })[0]; Object.keys(l0.set).forEach(function (k) { state[k] = l0.set[k]; }); }
+function currentLook() {
+  if (!lookRow) return null;
+  for (var i = 0; i < lookRow.opts.length; i++) { var o = lookRow.opts[i], ok = true; for (var k in o.set) if (state[k] !== o.set[k]) ok = false; if (ok) return o.id; }
+  return null;
+}
+function drawStages(flash) {
+  var host = document.getElementById('stages'); host.innerHTML = '';
+  var avail = Math.max(260, host.clientWidth || 700);
+  SIZES.forEach(function (sz) {
+    if (VIEW.sizes && VIEW.sizes[sz.id] === false) return;
+    var scale = Math.min(1, (window.innerWidth <= 900 ? Math.min(avail, 420) * .62 : avail) / sz.w);
+    if (window.innerWidth <= 900 && sz.h > sz.w) scale = Math.min(scale, 300 / sz.h);
+    var box = document.createElement('div'); box.className = 'stagebox';
+    box.innerHTML = '<div class="cap">' + sz.name + ' · ' + sz.w + ' × ' + sz.h + ' dp' + (scale < 1 ? ' · shown at ' + Math.round(scale * 100) + '%' : ' · true size') + '</div>' +
+      '<div class="stagefit' + (flash ? ' flash' : '') + '" style="width:' + Math.round(sz.w * scale) + 'px;height:' + Math.round(sz.h * scale) + 'px"><div class="stage" style="width:' + sz.w + 'px;height:' + sz.h + 'px;transform:scale(' + scale + ')">' + draw(state, sz) + '</div></div>';
+    host.appendChild(box);
+  });
+}
+function miniFor(row, opt) {
+  var s = {}; for (var k in state) s[k] = state[k];
+  if (row.look) { for (var k2 in opt.set) s[k2] = opt.set[k2]; } else s[row.key] = opt.id;
+  var sz = SIZES.filter(function (x) { return x.id === row.size; })[0] || SIZES[0], f = (FOCUS[row.focus] || FOCUS.all || [0, 0, sz.w, sz.h]);
+  var zones = VIEW.zones; if (row.zones) VIEW.zones = true;
+  var html = draw(s, sz); VIEW.zones = zones;
+  var sc = Math.min(130 / f[2], 74 / f[3]);
+  var offX = Math.max(0, (130 - f[2] * sc) / 2);
+  return '<div style="width:' + sz.w + 'px;height:' + sz.h + 'px;transform:translate(' + (offX - f[0] * sc) + 'px,' + (-f[1] * sc) + 'px) scale(' + sc + ')"><div class="stage" style="width:' + sz.w + 'px;height:' + sz.h + 'px">' + html + '</div></div>';
+}
+function buildPanel() {
+  var p = document.getElementById('panel'); p.innerHTML = '';
+  ROWS.forEach(function (r) {
+    var sec = document.createElement('section'); sec.className = 'row'; sec.dataset.key = r.key;
+    sec.innerHTML = '<h2><span class="key">' + r.key + '</span>' + r.title + '</h2>' + (r.q ? '<p class="q">' + r.q + '</p>' : '');
+    var g = document.createElement('div'); g.className = 'opts';
+    r.opts.forEach(function (o) {
+      var b = document.createElement('button'); b.className = 'opt'; b.type = 'button'; b.dataset.id = o.id;
+      b.innerHTML = (o.nomini || r.nomini ? '' : '<div class="mini"></div>') + '<div class="head"><span class="tag">' + o.id + '</span><span class="name">' + o.name + '</span>' +
+        (OWNER[o.id] ? '<span class="badge new">your pick</span>' : '') + (o.today ? '<span class="badge today">today</span>' : '') + (o.badge === 'new' ? '<span class="badge new">new</span>' : '') + '</div>' + (o.desc ? '<p>' + o.desc + '</p>' : '');
+      b.addEventListener('click', function () {
+        if (r.look) { for (var k in o.set) state[k] = o.set[k]; } else state[r.key] = o.id;
+        lastRow = r; if (r.zones) { VIEW.zones = true; syncTools(); }
+        refresh(true);
+      });
+      g.appendChild(b);
+    });
+    sec.appendChild(g); p.appendChild(sec);
+  });
+}
+function refresh(flash) {
+  var look = currentLook();
+  document.querySelectorAll('.row').forEach(function (sec) {
+    var r = ROWS.filter(function (x) { return x.key === sec.dataset.key; })[0];
+    sec.querySelectorAll('.opt').forEach(function (b) {
+      var o = r.opts.filter(function (x) { return x.id === b.dataset.id; })[0];
+      b.setAttribute('aria-pressed', String(r.look ? look === o.id : state[r.key] === o.id));
+      var m = b.querySelector('.mini'); if (m) m.innerHTML = miniFor(r, o);
+    });
+  });
+  var keys = ROWS.filter(function (r) { return !r.look; }).map(function (r) { return state[r.key]; });
+  document.getElementById('picks').textContent = PAGE.title + ': ' + (lookRow ? (look || 'mixed') + ' · ' : '') + keys.join(' ');
+  drawStages(flash);
+}
+function syncTools() { document.querySelectorAll('#tools button').forEach(function (b) { b.setAttribute('aria-pressed', String(b._on())); }); }
+function tool(label, on, act) {
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b._on = on;
+  b.addEventListener('click', function () { act(); syncTools(); refresh(false); });
+  document.getElementById('tools').appendChild(b);
+}
+document.getElementById('copy').addEventListener('click', function () {
+  var line = document.getElementById('picks'), copy = this;
+  function done() { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy picks'; }, 1500); }
+  function sel() { var r = document.createRange(); r.selectNodeContents(line); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = 'Selected: copy it'; }
+  try { navigator.clipboard.writeText(line.textContent).then(done, sel); } catch (e) { sel(); }
+});
+window.addEventListener('resize', function () { drawStages(false); });
+</script>
+<script>
+tool('1 more phone', function () { return VIEW.extra === 1; }, function () { VIEW.extra = 1; });
+tool('2 more phones', function () { return VIEW.extra === 2; }, function () { VIEW.extra = 2; });
+tool('3 more phones', function () { return VIEW.extra === 3; }, function () { VIEW.extra = 3; });
+tool('Recording', function () { return VIEW.rec; }, function () { VIEW.rec = !VIEW.rec; });
+tool('This phone', function () { return VIEW.sizes.main; }, function () { VIEW.sizes.main = !VIEW.sizes.main; });
+tool('Phone that joins', function () { return VIEW.sizes.cam; }, function () { VIEW.sizes.cam = !VIEW.sizes.cam; });
+tool('Studio', function () { return VIEW.sizes.studio; }, function () { VIEW.sizes.studio = !VIEW.sizes.studio; });
+buildPanel(); syncTools(); refresh(false);
+</script>
+</body>
+</html>

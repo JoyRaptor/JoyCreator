@@ -309,6 +309,8 @@
     <string name="library_new_document_failed">Couldn\'t make a new document. Check your Joy Creator folder is reachable.</string>
     <string name="doc_edit_back">Back to the Library (your words are saved)</string>
     <string name="doc_edit_open_with">Open with another app</string>
+    <string name="doc_edit_side_edit">Edit the words</string>
+    <string name="doc_edit_side_read">Read it as a page</string>
     <string name="doc_edit_opening">Opening</string>
     <string name="doc_edit_saved">Saved</string>
     <string name="doc_edit_unsaved">Editing</string>

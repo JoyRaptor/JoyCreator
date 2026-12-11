@@ -251,8 +251,8 @@ class StrokeCodecTest {
 
         // Version 6 is what this build writes, so it is of course not refused. A version from the
         // future is, by number, because its layout is not this one.
-        val v7 = good.copyOf().also { it[4] = 7; it[5] = 0 }
-        assertEquals("unsupported stroke version 7", messageOf { StrokeCodec.decode(v7) })
+        val v8 = good.copyOf().also { it[4] = 8; it[5] = 0 }
+        assertEquals("unsupported stroke version 8", messageOf { StrokeCodec.decode(v8) })
         val v0 = good.copyOf().also { it[4] = 0; it[5] = 0 }
         assertEquals("unsupported stroke version 0", messageOf { StrokeCodec.decode(v0) })
         val far = good.copyOf().also { it[4] = 0xFF.toByte(); it[5] = 0xFF.toByte() }
@@ -307,7 +307,7 @@ class StrokeCodecTest {
             .copy(colorArgb = 0x80FF8000.toInt(), widthScale = 2.5f)
         val bytes = StrokeCodec.encode(r)
         assertEquals(6, bytes[4].toInt() and 0xFF, "the writer stamps its own version")
-        assertEquals(6, StrokeCodec.VERSION)
+        assertEquals(7, StrokeCodec.VERSION)
         assertEquals(r, StrokeCodec.decode(bytes))
 
         // The two fields sit exactly where the layout says: colour then weight, between

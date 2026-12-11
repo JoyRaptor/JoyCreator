@@ -140,9 +140,18 @@ public final class MotionFootageTransitionTest {
 
     /** Two seconds of H.264 (640x360, 30 fps): still grey stripes, a checkered block sliding 8 px a frame. */
     public static void film(File out) throws Exception {
-        MediaFormat format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, W, H);
+        film(out, W, H, FRAMES);
+    }
+
+    /**
+     * The same film at {@code w x h} for {@code frames} frames (STU-7k: a 1920x1080 phone-size clip); the
+     * stripes and block are drawn at the 640x360 film's layout scaled to the frame, the block still
+     * 8 film pixels a frame.
+     */
+    public static void film(File out, int w, int h, int frames) throws Exception {
+        MediaFormat format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
-        format.setInteger(MediaFormat.KEY_BIT_RATE, 6_000_000);
+        format.setInteger(MediaFormat.KEY_BIT_RATE, w > W ? 12_000_000 : 6_000_000);
         format.setInteger(MediaFormat.KEY_FRAME_RATE, FPS);
         format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
         MediaCodec encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
@@ -165,8 +174,8 @@ public final class MotionFootageTransitionTest {
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
         int[] track = {-1};
         try {
-            for (int i = 0; i < FRAMES; i++) {
-                draw(i);
+            for (int i = 0; i < frames; i++) {
+                draw(i, w, h);
                 EGLExt.eglPresentationTimeANDROID(display, surface, i * 1_000_000_000L / FPS);
                 EGL14.eglSwapBuffers(display, surface);
                 drain(encoder, muxer, info, track, false);
@@ -186,18 +195,19 @@ public final class MotionFootageTransitionTest {
         }
     }
 
-    private static void draw(int frame) {
-        GLES20.glViewport(0, 0, W, H);
+    private static void draw(int frame, int w, int h) {
+        float k = w / (float) W;
+        GLES20.glViewport(0, 0, w, h);
         GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
         GLES20.glClearColor(0.22f, 0.22f, 0.25f, 1f);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
         GLES20.glEnable(GLES20.GL_SCISSOR_TEST);
         GLES20.glClearColor(0.42f, 0.42f, 0.45f, 1f);
         for (int x = 0; x < W; x += 40) {
-            GLES20.glScissor(x, 0, 10, H);
+            GLES20.glScissor(Math.round(x * k), 0, Math.round(10 * k), h);
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
         }
-        int left = 20 + 8 * frame, bottom = 120, cell = 20;
+        int left = Math.round((20 + 8 * (frame % 60)) * k), bottom = Math.round(120 * k), cell = Math.round(20 * k);
         for (int cy = 0; cy < 6; cy++) {
             for (int cx = 0; cx < 6; cx++) {
                 float v = ((cx + cy) & 1) == 0 ? 0.95f : 0.05f;

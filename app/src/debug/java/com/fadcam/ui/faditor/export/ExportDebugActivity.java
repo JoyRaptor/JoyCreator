@@ -168,6 +168,10 @@ public class ExportDebugActivity extends Activity {
                 preview.putExtra("studio_debug_motion_readback_us",
                         in.getLongExtra("motion_preview_readback_us", -1L));
             }
+            if (in.hasExtra("fx_size_pair_delay_ms")) {   // STU-6a r3 size-pair check
+                preview.putExtra("studio_debug_fx_size_pair_delay_ms",
+                        in.getLongExtra("fx_size_pair_delay_ms", -1L));
+            }
             if (in.getBooleanExtra("motion_preview_timing", false)) {
                 preview.putExtra("studio_debug_motion_preview_timing", true);
             }
@@ -220,6 +224,10 @@ public class ExportDebugActivity extends Activity {
         si.putExtra(ExportService.EXTRA_AUDIO_ONLY, in.getBooleanExtra("audio_only", false));
         // STU-5e: copy_after = the route before it (temporary folder, then a copy), for a before/after timing
         si.putExtra(ExportService.EXTRA_DEBUG_COPY_AFTER, in.getBooleanExtra("copy_after", false));
+        // STU-5e: enc_perf = "rate,priority" for the video encoder ("x" leaves one unset), for an A/B timing
+        si.putExtra(ExportService.EXTRA_DEBUG_ENC_PERF, in.getStringExtra("enc_perf"));
+        // STU-5e: dec_rate = "on"/"off" asks the video decoders for an operating rate (absent = the default)
+        si.putExtra(ExportService.EXTRA_DEBUG_DEC_RATE, in.getStringExtra("dec_rate"));
         si.putExtra(ExportService.EXTRA_DEBUG_LANE_COMPOSITOR,
                 in.getBooleanExtra("motion_lane_compositor", false));
         si.putExtra(ExportService.EXTRA_DEBUG_PROJECT_LANE_ORDER,

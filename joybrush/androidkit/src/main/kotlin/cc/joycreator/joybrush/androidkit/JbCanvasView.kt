@@ -1658,6 +1658,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private var symmetryPending: List<MutableList<PenSample>> = emptyList()
 
     /**
+     * SET-b mirror: whether this symmetry stroke's copies share a pixel, while it is kept as one line per copy. Live the
+     * copies merge in one stroke; as lines a line edit would lay the shared pixels twice, so copies that cross stay pixels
+     * (as the fill pen's do). Null when the stroke is not kept as two or more lines.
+     */
+    private var laneCrossing: cc.joycreator.joybrush.core.symmetry.LaneCrossing? = null
+
+    /**
      * The symmetry's cap note, and the memory of having said it (JB-2.12a's Phase B).
      *
      * The owner asked for "a small note when the cap hits": ONE note, not one per stroke. The
@@ -1674,6 +1681,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     init {
         // Tile failures are kept in a small file as well as logcat (diag/TileIncidents: the 10-31 lost tiles left no trace).
         cc.joycreator.joybrush.androidkit.diag.TileIncidents.file = java.io.File(context.filesDir, cc.joycreator.joybrush.androidkit.diag.TileIncidents.FILE_NAME)
+        // MED-d (12-11): compiled shader programs survive app updates here (the phone's own shader cache does not).
+        if (cc.joycreator.joybrush.androidkit.gl.GlProgramBinaries.store == null) cc.joycreator.joybrush.androidkit.gl.GlProgramBinaries.store =
+            cc.joycreator.joybrush.androidkit.gl.FileProgramBinaryStore(java.io.File(context.noBackupFilesDir, "gl-program-binaries"))
         cc.joycreator.joybrush.androidkit.diag.TileIncidents.context = {
             val mem = android.app.ActivityManager.MemoryInfo()
             (context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)?.getMemoryInfo(mem)
@@ -2000,6 +2010,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /**
+     * SEL-c (H4, JB-5.20e D12): the paint selection on this canvas, document space (the Select host sets it); null = none.
+     * Read at pen-down: a brush stroke that lands inside it paints only inside it. Main thread.
+     */
+    var paintClip: cc.joycreator.joybrush.core.select.SelectionMask? = null
+    private var clipDownDoc: Pair<Float, Float>? = null
+
     /** True once a pen has touched or hovered this canvas: from then on fingers navigate or use the tool finger (H1). */
     val penHasBeenSeen: Boolean get() = penSeen
 
@@ -2011,6 +2028,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (eyedropTouch(ev)) return true
         if (toolTouch(ev)) return true
         val action = ev.actionMasked
+        // SEL-c: where a stroke lands decides whether it is kept inside the paint selection (read in startStroke).
+        if (action == MotionEvent.ACTION_DOWN) clipDownDoc = view.screenToDoc(ev.getX(0), ev.getY(0))
+        else if (action == MotionEvent.ACTION_POINTER_DOWN) clipDownDoc = view.screenToDoc(ev.getX(ev.actionIndex), ev.getY(ev.actionIndex))
         if (action == MotionEvent.ACTION_DOWN) {
             if (isPenAt(ev, 0) && (ev.buttonState and PenButton.BIT_STYLUS_PRIMARY) != 0) {
                 // The pen button held at touch-down is a BUTTON gesture, never a stroke (R42): a quick tap runs the button's
@@ -2484,6 +2504,18 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             onRefused?.invoke(lockedSentence(activeLayer))
             return
         }
+        // SEL-c (H4, JB-5.20e D12): a stroke landing inside the paint selection paints only inside it; one landing outside
+        // paints as usual. Realistic paint writes its tiles as it goes, so inside a selection it is refused in words. Decided
+        // before anything changes (onBeforeStroke puts the selection's lifted paint down for the stroke).
+        val down = clipDownDoc
+        val clipChoice = if (watercolourPreviewSeed != null || down == null) cc.joycreator.joybrush.androidkit.select.PaintClipRule.Choice.Free
+            else cc.joycreator.joybrush.androidkit.select.PaintClipRule.forStroke(paintClip, down.first, down.second, realisticPaint = preset?.engine == ENGINE_MEDIA)
+        if (clipChoice is cc.joycreator.joybrush.androidkit.select.PaintClipRule.Choice.Refused) {
+            drawing = false
+            onRefused?.invoke(clipChoice.words)
+            return
+        }
+        val clipMask = (clipChoice as? cc.joycreator.joybrush.androidkit.select.PaintClipRule.Choice.Inside)?.mask
         // Painting where the paint cannot be seen is how work gets lost (JB-2.04), but a refusal turned the toddler away
         // (JBX-05, ledger A3): the hidden layer is shown and the stroke paints. The way back is the layer's Hide, as
         // before; showing is still not an undo step (JB-2.04 Decision 7), so Undo takes the stroke and leaves it shown.
@@ -2545,6 +2577,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val offMask = editingMask && stackUi.active.hasMask && p?.engine != ENGINE_MEDIA &&
             (p?.engine == ENGINE_FILL || ((p?.blend == BLEND_MULTIPLY || p?.blend == BLEND_SCREEN) && !erase))
         val maskStroke = editingMask && !offMask
+        onGl { engine.paintClip = clipMask }
         val diagnosticObserver = onDiagnosticStrokeCapture
         val amount = if (p != null && !smoothingFromUser) p.smoothing else smoothing
         var frozen: FrozenBrushResult? = null
@@ -2748,6 +2781,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 }
             } catch (e: Exception) { emptyList() }
         } ?: emptyList()
+        laneCrossing = if (lineContacts.size >= 2) cc.joycreator.joybrush.core.symmetry.LaneCrossing() else null
         // A shaped stroke that is not becoming a line still needs its recording to be redrawn shaped at the lift: one, or one
         // per symmetry lane (each lane records its own copy, JBX-22).
         shapeCapture = if (shapeAtLift && lineContacts.isEmpty() && p != null && symmetryLanes.isEmpty()) try {
@@ -3008,6 +3042,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // A symmetry stroke has ONE record per lane: each is the copy's OWN recording, and the engine
         // makes them ONE group, so Select takes the whole set and ONE undo takes them all back.
         val lines = lineContacts.mapNotNull { c -> c.capture.finish()?.let { r -> c.startArgb?.let { r.copy(colorArgb = it) } } }
+        // SET-b mirror: copies that cross merged in this one stroke; as separate lines an edit would paint them twice.
+        val copiesCross = lines.size >= 2 && laneCrossing?.crossed == true
+        laneCrossing = null
+        if (copiesCross) onNotice?.invoke(COPIES_CROSS_NOTICE)
         val lineBrushes = lineContacts.firstOrNull()?.brushes.orEmpty()
         val lineAssets = lineContacts.firstOrNull()?.assets.orEmpty()
         lineContacts = emptyList()
@@ -3025,7 +3063,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         strokePreset = null; strokeDabber = null; strokeTips = null; contactColors = null; strokeWatercolour = null; scatterRng = null; strokeErase = false; strokeTuft = null
         symmetryLanes = emptyList(); symmetryPending = emptyList()
         boardStrokeWork {
-            var keptLines = lines
+            var keptLines = if (copiesCross) emptyList() else lines
             if (shapeRecord != null && shapePreset != null && begin != null) {
                 val shaped = shapeRecord.shaped(shapePreset, shapeTips?.sampled, shapeTips?.dual)
                 if (shaped != null && shaped.dabs.isNotEmpty()) {
@@ -3066,7 +3104,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         diagnosticContact?.capture?.cancel()
         diagnosticContact = null
         for (c in lineContacts) c.capture.cancel()
-        lineContacts = emptyList()
+        lineContacts = emptyList(); laneCrossing = null
         shapeCapture?.cancel(); shapeCapture = null; shapeAtLift = false; strokeBegin = null
         for (c in laneShapeCaptures) c.cancel()
         laneShapeCaptures = emptyList(); fillSymmetry = null
@@ -3136,7 +3174,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         for (i in symmetryLanes.indices) {
             val pending = symmetryPending[i]
             if (pending.isEmpty()) continue
-            dabs.addAll(symmetryLanes[i].dabs(pending))
+            val laid = symmetryLanes[i].dabs(pending)
+            laneCrossing?.add(i, laid)
+            dabs.addAll(laid)
             pending.clear()
         }
         paintLaneDabs(dabs)
@@ -3169,7 +3209,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      */
     private fun finishLanes(): List<Dab> {
         val tail = ArrayList<Dab>()
-        for (lane in symmetryLanes) tail.addAll(lane.finish())
+        for ((i, lane) in symmetryLanes.withIndex()) lane.finish().also { laneCrossing?.add(i, it); tail.addAll(it) }
         return tail
     }
 
@@ -3764,7 +3804,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         try { cc.joycreator.joybrush.androidkit.io.FrozenBrushAssets.prepare(contents.brushes, contents.brushAssets, retainEntries = false) }
         catch (e: Exception) { return "this drawing's brush pictures are incomplete: ${e.message}" }
         if (doc.layers.isEmpty()) return "this drawing has no layers"
-        if(doc.boards.any{it.kind !in listOf(BoardKind.CANVAS,BoardKind.ANIMATION,BoardKind.SPRITE)})
+        // DOC-1h: a document board's page is drawn by the host (BoardUnderlays), so the canvas opens it like a canvas board.
+        if(doc.boards.any{it.kind !in listOf(BoardKind.CANVAS,BoardKind.ANIMATION,BoardKind.SPRITE,BoardKind.DOCUMENT)})
             return "This renderer does not show puppet or character boards yet"
         for (layer in doc.layers) {
             if (layer.id.endsWith(MASK_SUFFIX)) {
@@ -4362,6 +4403,18 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     /** Bench only: the shaped redraw at the lift fails after the plain stroke is let go (U6's worst moment). */
     @Volatile var benchFailLiftRedraw = false
+
+    /**
+     * Debug bench only (DRG-e GPU fault): a flush, a GL error read and a JoyBrushTiles line at every paint pass of a stroke,
+     * its commit and each tile batch of a line edit, so the last line before a GPU death says how far the work got
+     * (TileCheckpoints). Never on in a build that is not debuggable.
+     */
+    var benchTileCheckpoints: Boolean
+        get() = engine.tileCheckpoints.on
+        set(value) {
+            engine.tileCheckpoints.on = value &&
+                context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        }
 
     /** Why the last stroke meant as a line stayed pixels, in the engine's words; the bench reports it. */
     val lastLineRefusal: String? get() = engine.lastLineRefusal
@@ -5470,6 +5523,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     companion object {
+        /** SET-b mirror: said when a symmetry stroke's copies cross, so it is kept as pixels (the fill pen's own words). */
+        const val COPIES_CROSS_NOTICE = "These copies overlap, so they were kept as pixels, not editable lines."
+
         /** WC-COMPLETE: how long the pen must be still before a warm-up piece for a Watercolour line not in hand starts. */
         private const val QUIET_BEFORE_WARM_MS = 1500L
 

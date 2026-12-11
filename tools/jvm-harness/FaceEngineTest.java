@@ -121,11 +121,24 @@ public class FaceEngineTest {
         check(answered && dc.answer() == -1 && g(FaceMapper.map(face(FaceCalibration.HEAD_YAW, -15f), fixed, tun), FaceSignals.TURN_X) > 0.4f,
                 "direction check: 'turn to your right' that reads backwards is turned round for good");
         FaceCalibration.DirectionCheck ec = new FaceCalibration.DirectionCheck(FaceCalibration.DirectionCheck.EYE, cal);
+        ec.add(face("eyeBlinkRight", 0.0f));                                  // (both eyes open as the prompt shows)
         ec.add(face("eyeBlinkRight", 0.9f));
         FaceCalibration eyeFixed = ec.apply();
         check(ec.answer() == -1 && eyeFixed.swapSides()
                         && g(FaceMapper.map(face("eyeBlinkRight", 0.9f), eyeFixed, tun), FaceSignals.BLINK_L) > 0.9f,
                 "direction check: 'close your right eye' fixes which side the tracker calls left");
+        // 12-11: a move still held from the prompt before (the head turned right as "look down" shows, its pitch off by the
+        // turn) is not this move: nothing is read until the face has been near the middle on this axis since the prompt
+        FaceCalibration.DirectionCheck held = new FaceCalibration.DirectionCheck(FaceCalibration.DirectionCheck.PITCH, cal);
+        boolean early = held.add(face(FaceCalibration.HEAD_PITCH, cal.rest(FaceCalibration.HEAD_PITCH) - 15f));
+        early |= held.add(face(FaceCalibration.HEAD_PITCH, cal.rest(FaceCalibration.HEAD_PITCH) - 14f));
+        held.add(face(FaceCalibration.HEAD_PITCH, cal.rest(FaceCalibration.HEAD_PITCH) + 1f));               // back to the middle
+        boolean read = held.add(face(FaceCalibration.HEAD_PITCH, cal.rest(FaceCalibration.HEAD_PITCH) + 15f)); // then looks down
+        check(!early && read && held.answer() == 1, "direction check: a move still held from the prompt before is not read; the move made after it is");
+        FaceCalibration.DirectionCheck midway = new FaceCalibration.DirectionCheck(FaceCalibration.DirectionCheck.YAW, cal);
+        midway.add(face(FaceCalibration.HEAD_YAW, cal.rest(FaceCalibration.HEAD_YAW) + 8f));        // already turning as it shows
+        boolean on = midway.add(face(FaceCalibration.HEAD_YAW, cal.rest(FaceCalibration.HEAD_YAW) + 25f));
+        check(on && midway.answer() == 1, "direction check: a move already under way when the prompt shows is still read");
         FaceCalibration back = FaceCalibration.fromJson(fixed.withSwapSides(true).toJson());
         check(back.signYaw() == -1 && back.swapSides() && back.isNeutralSet()
                         && Math.abs(back.rest("browDownLeft") - 0.25f) < 1e-6, "calibration survives being saved and read back");

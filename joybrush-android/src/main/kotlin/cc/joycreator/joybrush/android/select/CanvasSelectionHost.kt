@@ -61,6 +61,8 @@ interface HostCanvas {
     /** G9: [clip] pasted onto the active layer through [h], ONE step, floating there. */
     fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography,
                    refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? = null
+    /** SEL-c (H4): the paint selection a brush stroke landing inside it paints inside; null = none. */
+    fun setPaintClip(mask: SelectionMask?) {}
 }
 
 class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
@@ -70,6 +72,7 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
     // Not memoised here on purpose: the canvas owns what "the current planes" are (frames, layers, visibility), and a copy
     // kept on this side would go stale the day it changes how it works them out.
     override fun activeLinePlanes(): List<LinePlane> = canvas.activeLinePlanes()
+    override fun setPaintClip(mask: SelectionMask?) { canvas.paintClip = mask }
     override fun linePlaneAt(docX: Float, docY: Float): LinePlane? {
         if (!docX.isFinite() || !docY.isFinite()) return null
         val allowed = activeLinePlanes()
@@ -141,7 +144,8 @@ interface HostUi {
  *
  * PAINT (G9, 12-05): [liftPixels] lifts the active layer's paint through the canvas ([HostCanvas.liftPaint]); the box
  * moves it, Duplicate copies it, Delete and Fill change it, each ONE undo step. Copy and Paste go through [PaintClipboard].
- * Dimming is not backed here; [paintClip] is kept but nothing paints through it yet. Line colour adjustment previews
+ * Dimming is not backed here; [paintClip] goes to the canvas, which keeps a brush stroke landing inside it inside it
+ * (SEL-c). Line colour adjustment previews
  * through the active lift and commits one replacement edit on release.
  */
 class CanvasSelectionHost(
@@ -541,6 +545,10 @@ class CanvasSelectionHost(
         if (!lifting) ui.editRefused(why)
     }
 
+    /** W1-P037 Text look…: [clip] in the lifted paint's place as ONE step; the new lift (now the active one), or null. */
+    fun replacePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): cc.joycreator.joybrush.androidkit.select.PaintLift? =
+        activePaint?.replaceWith(clip)?.also { activePaint = it }
+
     /** G9 Copy: the lifted paint, as it is now, onto [PaintClipboard]; [done] = it was copied. */
     fun copyPaint(done: (Boolean) -> Unit) {
         val lift = activePaint ?: run { done(false); return }
@@ -565,8 +573,9 @@ class CanvasSelectionHost(
         return lift
     }
 
-    /** Kept for the tool's sake; no brush stroke paints through it in v1. */
+    /** SEL-c (H4): the paint selection; the canvas keeps a brush stroke that lands inside it inside it. */
     override var paintClip: SelectionMask? = null
+        set(value) { field = value; canvas.setPaintClip(value) }
 
     override fun dimRest(alpha: Float) {}
 

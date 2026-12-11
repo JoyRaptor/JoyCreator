@@ -169,16 +169,23 @@ public final class HandoffHost {
      */
     public void present(@NonNull Dialog dialog) {
         Window dw = dialog.getWindow();
-        if (dw != null) dw.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         dialog.show();
+        // After show: the dialog kit sets its dim and blur as it is made (in show), which put him, drawn under its
+        // full-screen window, behind a 55% dim and a frost (emulator 12-11). The scrim here dims the room instead.
+        if (dw != null) {
+            dw.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            if (android.os.Build.VERSION.SDK_INT >= 31) dw.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+        }
         scrim.setAlpha(1f);
         final View card = dw != null ? dw.getDecorView() : null;
         if (card == null) { engine.ask(60f, .7f * winH); return; }
-        card.post(() -> seat(dialog, dw, card, 3));
+        card.post(() -> seat(dialog, dw, card, 6));
     }
 
     /** Room his whole body needs under the card, dp: his seat, his hover, his thruster's rings. */
     private static final float UNDER_DP = 128f;
+    /** His seat (his body's centre) under the card's wall, dp: his body reaches about 40 dp above it. */
+    private static final float SEAT_BELOW_DP = 58f;
 
     /**
      * His seat is by the card's lower left corner (his corner in the chat too). A card too tall to
@@ -186,20 +193,41 @@ public final class HandoffHost {
      * scrolls, and he is never squeezed off the screen.
      */
     private void seat(@NonNull Dialog dialog, @NonNull Window dw, @NonNull View card, int tries) {
-        View panel = dialog.findViewById(androidx.appcompat.R.id.parentPanel);
-        View box = panel != null ? panel : card;     // the card itself, not the window's clear margins round it
         int[] at = new int[2], mine = new int[2];
-        box.getLocationOnScreen(at);
+        int boxH, boxW;
+        View kit = kitCard(card);
+        if (kit != null) {
+            // The dialog kit's window fills the screen and its card is a view near the bottom of it: measure the card
+            // (its wall, inside the shadow padding), from its layout so the pop-in scale does not skew it. Measuring
+            // the window put him over the card's rows on an upright tablet and a sideways phone (emulator 12-11).
+            ((View) kit.getParent()).getLocationOnScreen(at);
+            at[0] += kit.getLeft() + kit.getPaddingLeft();
+            at[1] += kit.getTop() + kit.getPaddingTop();
+            boxH = kit.getHeight() - kit.getPaddingTop() - kit.getPaddingBottom();
+            boxW = kit.getWidth() - kit.getPaddingLeft() - kit.getPaddingRight();
+        } else {
+            View panel = dialog.findViewById(androidx.appcompat.R.id.parentPanel);
+            View box = panel != null ? panel : card;     // the card itself, not the window's clear margins round it
+            box.getLocationOnScreen(at);
+            boxH = box.getHeight();
+            boxW = box.getWidth();
+        }
         // The card is in a window of its own; the show is drawn in this screen's. Where this screen's window does
         // not start at the corner of the display (a camera cut-out on the Fold), the two differ: measure both.
         activity.getWindow().getDecorView().getLocationOnScreen(mine);
         at[0] -= mine[0];
         at[1] -= mine[1];
-        float left = at[0] / density, bottom = (at[1] + box.getHeight()) / density;
+        float left = at[0] / density, bottom = (at[1] + boxH) / density;
         float short_ = UNDER_DP - (winH - bottom);     // how much more room he needs under the card
-        if (tries > 0 && short_ > 2f && box.getHeight() / density - short_ > 160f) {
+        // An old dialog is shortened (its list scrolls) while it stays 160 dp tall; the kit's card is lifted instead
+        // (the window loses its bottom and the card rides on it), while the card still fits in the window.
+        boolean canMove = kit != null
+                ? card.getHeight() / density - short_ - boxH / density > 24f
+                : boxH / density - short_ > 160f;
+        if (tries > 0 && short_ > 2f && canMove) {
             // Measured, not worked out: where a dialog sits depends on the phone's bars and cut-outs.
-            // Hang it from the top and take off what is missing; look again once it has been laid out.
+            // Hang it from the top and take off what is missing (the kit's card sits on the window's bottom, so it
+            // rises by as much); look again once it has been laid out.
             WindowManager.LayoutParams lp = dw.getAttributes();
             if ((lp.gravity & android.view.Gravity.VERTICAL_GRAVITY_MASK) != android.view.Gravity.TOP) {
                 lp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
@@ -210,9 +238,27 @@ public final class HandoffHost {
             card.post(() -> card.post(() -> seat(dialog, dw, card, tries - 1)));
             return;
         }
-        engine.ask(left + 34f, Math.min(winH - 60f, bottom + 58f));
+        float seatY = Math.min(winH - 60f, bottom + SEAT_BELOW_DP);
+        android.util.Log.i("HandoffHost", String.format(java.util.Locale.ROOT,
+                "seat: card %.0f-%.0f dp, Joybot at %.0f dp, window %.0f dp, tries left %d, card x %.0f-%.0f dp",
+                at[1] / density, bottom, seatY, winH, tries, left, left + boxW / density));
+        engine.ask(left + 34f, seatY);
         // the question is his: its tail points at him, as his answers do in the chat (owner, 14 Nov)
-        tail.point((left + 22f) * density, (at[1] + box.getHeight()) - 2f * density, (left + 34f) * density, (bottom + 15f) * density);
+        tail.point((left + 22f) * density, (at[1] + boxH) - 2f * density, (left + 34f) * density, (bottom + 15f) * density);
+    }
+
+    /** The dialog kit's card in {@code root}'s tree, or null (an older dialog). */
+    @Nullable
+    private static View kitCard(@NonNull View root) {
+        if (root instanceof com.fadcam.ui.dialogkit.JoyDialogCard) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View f = kitCard(g.getChildAt(i));
+                if (f != null) return f;
+            }
+        }
+        return null;
     }
 
     /** The answer is in, or there was nothing to ask: he goes into the move. */

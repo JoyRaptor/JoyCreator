@@ -48,6 +48,7 @@ public final class PrompterView extends View {
 
     private final AndroidTextMeasurer measurer = new AndroidTextMeasurer();
     private final DocDrawer drawer = new DocDrawer(DocDrawer.DEFAULT_STRIP_PX);
+    { drawer.setPaintAhead(true); }                       // DOC-1b: no strip painted inside a frame while it rolls
     private final PrompterMotion motion = new PrompterMotion();
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), flashPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint flashBack = new Paint(Paint.ANTI_ALIAS_FLAG);

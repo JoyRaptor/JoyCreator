@@ -313,6 +313,24 @@ public class ExportManager {
     /** STU-5e timing runs only (ExportService's debug_copy_after extra): the next export copies, as before. */
     static volatile boolean copyAfterForTiming = false;
 
+    /**
+     * STU-5e timing runs only (ExportService's debug_enc_perf extra): "rate,priority" for the video encoder's
+     * KEY_OPERATING_RATE / KEY_PRIORITY ("x" = leave unset). Null = media3's own choice (rate MAX, priority 1).
+     */
+    @Nullable
+    static volatile String encPerfForTiming = null;
+
+    /**
+     * STU-5e: ask the video DECODERS for a device-tuned operating rate (media3's
+     * DefaultDecoderFactory.setShouldConfigureOperatingRate: KEY_OPERATING_RATE 10000, KEY_PRIORITY 1 only on the two
+     * chipsets that need it; off by default in media3). Off until a Note 9 A/B shows it helps.
+     */
+    static final boolean EXPORT_DEC_OPERATING_RATE = false;
+
+    /** STU-5e timing runs only (ExportService's debug_dec_rate extra): null = EXPORT_DEC_OPERATING_RATE. */
+    @Nullable
+    static volatile Boolean decRateForTiming = null;
+
     /** Staging path for a final output path (same dir → rename commit is atomic). */
     @NonNull
     private static String stagingPathFor(@NonNull String finalPath) {
@@ -3426,12 +3444,12 @@ public class ExportManager {
         float speed = clip.getSpeedMultiplier();
         long srcDurMs = Math.max(1L, endMs - clipInMs);
         long timelineDurMs = Math.max(1L, (long) (srcDurMs / Math.max(0.1f, speed)));
-        MediaItem mediaItem = new MediaItem.Builder()
+        MediaItem mediaItem = com.fadcam.ui.faditor.audio.CleanSoundSource.mark(new MediaItem.Builder()
                 .setUri(resolveSeekableSourceUri(clip))
                 .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
                         .setStartPositionMs(clipInMs)
                         .setEndPositionMs(endMs)
-                        .build())
+                        .build()), clip)   // AUD-1c: the clean copy's sound, when the clip has one
                 .build();
         EditedMediaItem.Builder eb = new EditedMediaItem.Builder(mediaItem)
                 .setRemoveVideo(true)
@@ -3742,9 +3760,25 @@ public class ExportManager {
                 new androidx.media3.transformer.DefaultDecoderFactory.Builder(context)
                         .setMediaCodecSelector(hardwareFirst)
                         .setEnableDecoderFallback(true)
+                        .setShouldConfigureOperatingRate(decoderOperatingRate())
                         .build();
+        // AUD-1c: the media source factory reads a marked item's sound from its clean copy (CleanSoundSource);
+        // unmarked items get media3's own factory, so nothing else changes. Passing a factory means passing the
+        // bitmap loader too: the same one media3 builds for itself (sRGB, its maximum decoding size).
+        android.graphics.BitmapFactory.Options bitmapOptions = null;
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            bitmapOptions = new android.graphics.BitmapFactory.Options();
+            bitmapOptions.inPreferredColorSpace = android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB);
+        }
+        androidx.media3.common.util.BitmapLoader bitmapLoader = new androidx.media3.datasource.DataSourceBitmapLoader(
+                com.google.common.util.concurrent.MoreExecutors.listeningDecorator(
+                        java.util.concurrent.Executors.newSingleThreadExecutor()),
+                new androidx.media3.datasource.DefaultDataSource.Factory(context),
+                bitmapOptions,
+                androidx.media3.common.util.GlUtil.MAX_BITMAP_DECODING_SIZE);
         return new androidx.media3.transformer.DefaultAssetLoaderFactory(
-                context, decoderFactory, androidx.media3.common.util.Clock.DEFAULT, null);
+                context, decoderFactory, androidx.media3.common.util.Clock.DEFAULT,
+                com.fadcam.ui.faditor.audio.CleanSoundSource.create(context), bitmapLoader);
     }
 
     /** Media3's own gap marker (EditedMediaItem.GAP_MEDIA_ID, package-private there). */
@@ -5443,9 +5477,9 @@ public class ExportManager {
                             .setStartPositionMs(clipInMs)
                             .setEndPositionMs(endMs)
                             .build();
-            mediaItem = new MediaItem.Builder()
+            mediaItem = com.fadcam.ui.faditor.audio.CleanSoundSource.mark(new MediaItem.Builder()
                     .setUri(resolveSeekableSourceUri(clip))
-                    .setClippingConfiguration(clipping)
+                    .setClippingConfiguration(clipping), clip)   // AUD-1c
                     .build();
         }
 
@@ -5563,13 +5597,13 @@ public class ExportManager {
             eb.setRemoveAudio(true);
         } else {
             long endMs = Math.min(transOutMs, clip.getSourceDurationMs());
-            mediaItem = new MediaItem.Builder()
+            mediaItem = com.fadcam.ui.faditor.audio.CleanSoundSource.mark(new MediaItem.Builder()
                     .setUri(resolveSeekableSourceUri(clip))
                     .setClippingConfiguration(
                             new MediaItem.ClippingConfiguration.Builder()
                                     .setStartPositionMs(transInMs)
                                     .setEndPositionMs(endMs)
-                                    .build())
+                                    .build()), clip)   // AUD-1c
                     .build();
             eb = new EditedMediaItem.Builder(mediaItem);
         }
@@ -5690,13 +5724,18 @@ public class ExportManager {
         long startMs = leg.startMs;
         long endMs = leg.endMs;
 
-        MediaItem mediaItem = new MediaItem.Builder()
+        // AUD-1c: a forward rep plays the clean copy as the main pass does; a backward leg plays the clean copy
+        // reversed over the same span (CleanSoundReversed: the reversed picture's own mapping), made while preparing.
+        MediaItem mediaItem = com.fadcam.ui.faditor.audio.CleanSoundSource.mark(new MediaItem.Builder()
                 .setUri(itemUri)
                 .setClippingConfiguration(
                         new MediaItem.ClippingConfiguration.Builder()
                                 .setStartPositionMs(startMs)
                                 .setEndPositionMs(endMs)
-                                .build())
+                                .build()),
+                leg.reverse && reversedUri != null
+                        ? com.fadcam.ui.faditor.audio.CleanSoundReversed.readyFor(clip)
+                        : clip.getCleanSoundFile())
                 .build();
 
         EditedMediaItem.Builder eb = new EditedMediaItem.Builder(mediaItem);
@@ -6487,6 +6526,38 @@ public class ExportManager {
         return chosen;
     }
 
+    /**
+     * STU-5e: the video encoder's speed hints for every export, "operating rate,priority". Note 9 A/B (queue 1013, 3-layer
+     * 60 s 1080p): media3's own INT_MAX,1 = 32.8 / 29.3 s, MAX,0 = 29.5 s, unset = 30.5 s, 240,0 = 22.0 s. An operating
+     * rate the codec can plan clocks for, at realtime priority, runs the encoder at full speed.
+     */
+    static final String EXPORT_ENC_PERF = "240,0";
+
+    /** Whether this export asks its video decoders for an operating rate (STU-5e; a timing run may choose). */
+    static boolean decoderOperatingRate() {
+        Boolean t = decRateForTiming;
+        boolean on = t != null ? t : EXPORT_DEC_OPERATING_RATE;
+        if (on) FLog.i(TAG, "STU-5e: video decoder operating rate requested");
+        return on;
+    }
+
+    /** {@code video} with the timing run's encoder speed hints, or null when there are none (or they do not read). */
+    @Nullable
+    static VideoEncoderSettings withTimingPerf(@Nullable VideoEncoderSettings video, @Nullable String spec) {
+        if (spec == null || spec.trim().isEmpty()) return null;
+        String[] p = spec.split(",");
+        if (p.length != 2) return null;
+        try {
+            int rate = "x".equals(p[0].trim()) ? VideoEncoderSettings.RATE_UNSET : Integer.parseInt(p[0].trim());
+            int prio = "x".equals(p[1].trim()) ? VideoEncoderSettings.RATE_UNSET : Integer.parseInt(p[1].trim());
+            VideoEncoderSettings.Builder b = video != null ? video.buildUpon() : new VideoEncoderSettings.Builder();
+            FLog.i(TAG, "STU-5e: video encoder operating rate " + p[0].trim() + ", priority " + p[1].trim());
+            return b.setEncoderPerformanceParameters(rate, prio).build();
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     /** Encoder factory carrying the stereo audio bitrate, plus video settings when given. */
     @NonNull
     private DefaultEncoderFactory exportEncoderFactory(@Nullable FaditorProject project,
@@ -6496,6 +6567,10 @@ public class ExportManager {
                         new androidx.media3.transformer.AudioEncoderSettings.Builder()
                                 .setBitrate(surroundOut(project) ? SurroundSupport.bitrate()
                                         : chooseExportAudioBitrate(project)).build());
+        // debug timing runs may ask for other hints; "media3" leaves media3's own (the pre-STU-5e export)
+        String perf = encPerfForTiming != null ? encPerfForTiming : EXPORT_ENC_PERF;
+        VideoEncoderSettings timed = "media3".equals(perf) ? null : withTimingPerf(video, perf);
+        if (timed != null) video = timed;
         if (video != null) b.setRequestedVideoEncoderSettings(video);
         return b.build();
     }
@@ -7001,12 +7076,12 @@ public class ExportManager {
                 cursorMs = startMs;
             }
 
-            MediaItem mediaItem = new MediaItem.Builder()
+            MediaItem mediaItem = com.fadcam.ui.faditor.audio.CleanSoundSource.mark(new MediaItem.Builder()
                     .setUri(src)
                     .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
                             .setStartPositionMs(pieceIn)
                             .setEndPositionMs(pieceOut)
-                            .build())
+                            .build()), c)   // AUD-1c: the picture-in-picture's clean copy
                     .build();
             EditedMediaItem.Builder eb = new EditedMediaItem.Builder(mediaItem)
                     .setRemoveVideo(true); // audio only — the pixels come from the overlay pass
@@ -7753,6 +7828,7 @@ public class ExportManager {
                                 - (isLoopBeforeItem
                                         ? headTransitionMsFor(project.getTimeline(), clip) : 0L),
                         pieceClipStartMs, motionBlurEnabled);
+                belowOverlay.setDocTimeline(project.getTimeline());   // DOC-1m: what a document's VisLab background hears
                 videoEffects.add(new OverlayEffect(Collections.singletonList(belowOverlay)));
             }
             // Shared with the preview and with the overlay-audio sequence, so a matte peer
@@ -7883,6 +7959,7 @@ public class ExportManager {
                             editorTimeOffsetForChunk(project.getTimeline(), clip, timelineCursorMs)
                                     - (isLoopBeforeItem ? headTransitionMsFor(project.getTimeline(), clip) : 0L),
                             pieceClipStartMs, motionBlurEnabled);
+                    belowBlendOverlay.setDocTimeline(project.getTimeline());   // DOC-1m: what a document's VisLab background hears
                     videoEffects.add(new OverlayEffect(Collections.singletonList(belowBlendOverlay)));
                 }
             }
@@ -8084,6 +8161,7 @@ public class ExportManager {
                                 project.getSpriteSheets(), project.getAvatarRigs(),
                                 project.getTimeline().getTotalDurationMs(), overlayOffsetMs,
                                 pieceClipStartMs, motionBlurEnabled);
+                        glTextDrawer.setDocTimeline(project.getTimeline());   // DOC-1m: what a document's VisLab background hears
                         glTextDrawer.setCaptionsViaGl(true);
                         break;
                     }
@@ -8139,6 +8217,7 @@ public class ExportManager {
                                 project.getSpriteSheets(), project.getAvatarRigs(),
                                 project.getTimeline().getTotalDurationMs(), overlayOffsetMs,
                                 pieceClipStartMs, motionBlurEnabled);
+                        bottom.setDocTimeline(project.getTimeline());   // DOC-1m: what a document's VisLab background hears
                         bottom.setCaptionsViaGl(true);   // captions belong to the final pass
                         videoEffects.add(new OverlayEffect(Collections.singletonList(bottom)));
                     }
@@ -8163,6 +8242,7 @@ public class ExportManager {
                                     project.getSpriteSheets(), project.getAvatarRigs(),
                                     project.getTimeline().getTotalDurationMs(), overlayOffsetMs,
                                     pieceClipStartMs, motionBlurEnabled);
+                            run.setDocTimeline(project.getTimeline());   // DOC-1m: what a document's VisLab background hears
                             run.setCaptionsViaGl(true);   // captions belong to the final pass only
                             videoEffects.add(new OverlayEffect(Collections.singletonList(run)));
                             txtRun = new ArrayList<>();

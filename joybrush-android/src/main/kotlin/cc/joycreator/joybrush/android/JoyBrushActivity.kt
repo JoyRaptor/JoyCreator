@@ -253,8 +253,8 @@ private const val WHEEL_DP = 176
 
 /** The brush size slider runs 0..SIZE_STEPS on a log scale from the smallest brush to the largest. */
 private const val SIZE_STEPS = 1000
-/** No brush reads a paint selection as a clip yet (SELECT_PIXELS P2+): a stroke then ends it, so the ants never lie. */
-private const val PAINT_CLIP_WIRED = false
+/** SEL-c (H4): a brush stroke landing inside a paint selection paints inside it, and the selection stays (D12). */
+private const val PAINT_CLIP_WIRED = true
 /**
  * The shipped line erasers, with what each takes: Whole lines (brushes/lineeraser), Trim to crossing (brushes/trimeraser,
  * Concepts' slice) and Part of a line (brushes/parteraser). With one in the hand, StrokeEraserTool takes the stroke.
@@ -663,6 +663,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        activeBench?.screen("stopped")
         // The screen turning off (or Back) ends a locked sketch; onPause has already asked for its save.
         if (cc.joycreator.joybrush.android.quicksketch.QuickSketchPolicy.shouldFinishOnStop(lockedSketch, isChangingConfigurations)) finish()
     }
@@ -889,6 +890,8 @@ class JoyBrushActivity : Activity() {
                 if (ColorRecents.get(this).firstOrNull()?.let { it and 0xFFFFFF } != (c and 0xFFFFFF)) ColorRecents.push(this, c)
             }
             recentBar.setCurrent(canvas.strokeColor)
+            // SEL-c: a paint selection that stayed through the stroke picks its paint up again as it is now.
+            if (PAINT_CLIP_WIRED) selection?.tool?.reliftPaint()
         }
         canvas.onEyedrop = { state -> ring.setState(state) }
         canvas.onColorPicked = { argb ->
@@ -957,6 +960,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        activeBench?.screen("in front")
         if (chatMade) roomChat?.onResume()
         loadPalettes()
         // Back in front after a newer screen had this drawing: what this one shows is older than the file. Start again
@@ -980,6 +984,7 @@ class JoyBrushActivity : Activity() {
     override fun onPause() {
         if (drewThisVisit && !benchMode) { drewThisVisit = false; JoyBrushEvents.drew() }   // BOT5-d: the app counts a first drawing
         if (chatMade) roomChat?.onPause()
+        activeBench?.screen("paused")
         activeBench?.abortSelect()
         paperTilt.onPause()
         boardController?.stop()
@@ -1028,7 +1033,7 @@ class JoyBrushActivity : Activity() {
         if (chatMade) roomChat?.onDestroy()
         WorkingFileOwners.release(this)
         penTrickAdapter.stop()
-        activeBench?.abortSelect(); activeBench = null
+        activeBench?.screen("closed"); activeBench?.abortSelect(); activeBench = null
         JoybotHands.detach(joybotEnv)
         unibrush?.close(); unibrush = null
         brushImports.destroy()
@@ -1066,7 +1071,7 @@ class JoyBrushActivity : Activity() {
         val overlays = FrameLayout(this)
         popovers = Popovers(kit, overlays).apply {
             topInsetPx = kit.dpi(TOP_RESERVE_DP) - kit.dpi(6f)
-            endInsetPx = { if (columnOpen && this@JoyBrushActivity::column.isInitialized && column.isShown) column.widthPx else 0 }
+            endInsetPx = { if (this@JoyBrushActivity::column.isInitialized) column.edgeInsetPx(columnOpen) else 0 }   // TAB-b: not while it floats
             onSheetMoved = { overlays.post { placeStrip() } }
             onOpenChanged = { backWatch.sync() }
         }
@@ -1148,6 +1153,7 @@ class JoyBrushActivity : Activity() {
         // ── the layer column (JB-2.04), on the right edge under the top bar ──
         column = LayerColumnView(kit, columnHost)
         column.visibility = View.GONE
+        column.onPlaced = { placeStrip() }   // TAB-b: floated off the edge or docked again
         overlays.addView(column, FrameLayout.LayoutParams(column.widthPx, WRAP, Gravity.TOP or Gravity.END).apply {
             topMargin = kit.dpi(TOP_RESERVE_DP)
             bottomMargin = kit.dpi(8f)
@@ -1311,7 +1317,7 @@ class JoyBrushActivity : Activity() {
             if (top > room) top = maxOf(highest, room)
         }
         // A strip on the right steps aside for the open layer column rather than sit on it.
-        val end = if (placement.edge == StripPlacement.Edge.RIGHT && columnOpen) column.widthPx else 0
+        val end = if (placement.edge == StripPlacement.Edge.RIGHT) column.edgeInsetPx(columnOpen) else 0
         if (lp.gravity != g || lp.topMargin != top || lp.marginEnd != end) {
             lp.gravity = g
             lp.topMargin = top
@@ -1319,7 +1325,7 @@ class JoyBrushActivity : Activity() {
             strip.layoutParams = lp
         }
         // The tilt pad takes the bottom corner on the side the strip is not on, and steps aside of the open layer column.
-        if (::tiltPad.isInitialized) tiltPad.dock(left = placement.edge == StripPlacement.Edge.RIGHT, endInsetPx = if (columnOpen) column.widthPx else 0)
+        if (::tiltPad.isInitialized) tiltPad.dock(left = placement.edge == StripPlacement.Edge.RIGHT, endInsetPx = column.edgeInsetPx(columnOpen))
         // On the Invisible backing the strip's marks read the picture where the strip now sits.
         if (kit.stripInvisible) checkIcons()
     }
@@ -1889,6 +1895,9 @@ class JoyBrushActivity : Activity() {
             box.addView(menuRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
             box.addView(menuRow("Recent drawings…", "Recover one of the last drawings kept before Open") { recentDrawings(anchor) })
             box.addView(menuRow("Export…", "Export this board or the whole drawing, as a flat picture or a layered file") { exportMenu(anchor) })
+            // FILE-a (brief §0 3b): the Library picture is the last view unless the person pins one; one row, its words say
+            // which way it goes now.
+            workingFile()?.name?.let { file -> coverRow(box, file) }
             // W1-P026: pin the parts and open the drawing in Avatar Studio (board/PuppetPinsOverlay, handoff/AvatarExport).
             box.addView(menuRow(getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_row), getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_label)) {
                 cc.joycreator.joybrush.android.board.PuppetPinsOverlay.open(this, kit, boardOverlay.parent as android.view.ViewGroup, canvas, workingFile(), joybotEnv.drawingName() ?: canvas.boardDocument?.name ?: "New character")
@@ -4102,6 +4111,29 @@ class JoyBrushActivity : Activity() {
         pauseViewIfDrained()
     }
 
+    /**
+     * FILE-a: "Use this view as the Library picture" pins what the screen shows now as the drawing's Library picture;
+     * with one pinned the row offers to go back to the last view. The picture itself is redrawn when the person leaves
+     * the drawing (that save always makes it), so nothing is saved here.
+     */
+    private fun coverRow(box: LinearLayout, file: String) {
+        val lib = cc.joycreator.joybrush.android.library.DrawingLibrary
+        val pinned = lib.hasCover(this, file)
+        box.addView(menuRow(if (pinned) "Library picture: back to the last view" else "Use this view as the Library picture",
+            if (pinned) "The Library shows the part of the drawing you last looked at again"
+            else "The Library shows this view of the drawing from now on, wherever you look later") {
+            popovers.close()
+            val view = if (pinned) null else cc.joycreator.joybrush.android.library.ThumbFrame.shownRect(canvas.view, canvas.width, canvas.height)
+            Thread {
+                val ok = lib.setCover(this, file, view)
+                runOnUiThread {
+                    if (!ok) { toast("The Library picture could not be changed."); return@runOnUiThread }
+                    toast(if (pinned) "The Library picture will follow your last view again." else "The Library will show this view once you leave the drawing.")
+                }
+            }.start()
+        })
+    }
+
     private fun recentDrawings(anchor: View) {
         fileIo.execute {
             val files = try { DrawingHistory.list(historyDirectory()) } catch (_: Exception) { emptyList() }
@@ -4449,7 +4481,8 @@ class JoyBrushActivity : Activity() {
     //
     // The canvas's own tool slot belongs to the SelectController for good; whether Select is the tool IN THE HAND is
     // [selectInHand]. With a brush in the hand only the S Pen button selects and the pen paints. Lines lift live, paint lifts
-    // through the canvas (G9, 12-05); still owed: a brush painting only inside a paint selection (H4) and Dim the rest (G7).
+    // through the canvas (G9, 12-05); a brush stroke landing inside a paint selection paints only inside it (H4, SEL-c,
+    // 12-11). Still owed: Dim the rest (G7).
 
     /** The strip's Select is the tool in the hand (the brush buttons then show unchosen). */
     private var selectInHand = false
@@ -4655,7 +4688,7 @@ class JoyBrushActivity : Activity() {
      * selection too (11-27). When it is wired, end only [SelectionState.Lines] here again.
      */
     private fun endLineSelection() {
-        selection?.tool?.let { if (it.selection is SelectionState.Lines || !PAINT_CLIP_WIRED) it.end() }
+        selection?.tool?.let { if (it.selection is SelectionState.Lines || !PAINT_CLIP_WIRED) it.end() else it.putDownPaint() }
     }
 
     private fun recolourSelection(argb: Int) {

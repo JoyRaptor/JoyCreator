@@ -19,8 +19,9 @@ final class J {
 
     /** A number, or the fallback ({@code o.k == null ? def : o.k}). */
     static double d(JSONObject o, String k, double def) {
-        Double v = num(o, k);
-        return v == null ? def : v;
+        if (o == null) return def;
+        Object v = o.opt(k);
+        return v instanceof Number ? ((Number) v).doubleValue() : def;    // (num's answer without boxing it: this runs for every field, every frame)
     }
 
     /** {@code o.k || 0}. */
@@ -58,16 +59,35 @@ final class J {
     /** A point record { x, y }. */
     static double[] pt(JSONObject o, String k) {
         JSONObject p = o(o, k);
-        return p == null ? null : new double[] {p.optDouble("x", 0), p.optDouble("y", 0)};
+        return p == null ? null : new double[] {x(p), y(p)};
     }
 
     /** A two-number array [x, y]. */
     static double[] xy(JSONObject o, String k) {
         JSONArray a = a(o, k);
-        return a == null || a.length() < 2 ? null : new double[] {a.optDouble(0, 0), a.optDouble(1, 0)};
+        return a == null || a.length() < 2 ? null : new double[] {at(a, 0), at(a, 1)};
     }
 
-    static double x(JSONObject p) { return p.optDouble("x", 0); }
+    /** {@link #xy}'s array, read with {@link #at}: no new pair (null when xy would be null). */
+    static JSONArray xyA(JSONObject o, String k) {
+        JSONArray a = a(o, k);
+        return a == null || a.length() < 2 ? null : a;
+    }
 
-    static double y(JSONObject p) { return p.optDouble("y", 0); }
+    static double x(JSONObject p) { return opt(p, "x", 0); }
+
+    static double y(JSONObject p) { return opt(p, "y", 0); }
+
+    /** {@code o.optDouble(k, def)} without the garbage: org.json boxes a whole number (an Integer in the file) into a new Double on
+        every read. A number is read straight; anything else (a number written as text) goes the way optDouble reads it. */
+    static double opt(JSONObject o, String k, double def) {
+        Object v = o.opt(k);
+        return v instanceof Number ? ((Number) v).doubleValue() : o.optDouble(k, def);
+    }
+
+    /** {@code a.optDouble(i, 0)}, as {@link #opt}. */
+    static double at(JSONArray a, int i) {
+        Object v = a.opt(i);
+        return v instanceof Number ? ((Number) v).doubleValue() : a.optDouble(i, 0);
+    }
 }

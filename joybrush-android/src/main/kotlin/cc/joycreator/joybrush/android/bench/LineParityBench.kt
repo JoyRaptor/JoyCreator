@@ -28,6 +28,8 @@ import cc.joycreator.joybrush.core.stroke.StrokeRecord
 class LineParityBench(
     private val canvas: JbCanvasView, private val spec: BenchRunner.Spec, private val preset: BrushPreset, private val run: Int,
     private val next: () -> Unit, private val abort: () -> Unit,
+    /** The run's `jb_symmetry`, set again at pen-down: the screen's own saved guide can load after the run began (SET-b). */
+    private val atPenDown: () -> Unit = {},
 ) {
     private val ui = Handler(Looper.getMainLooper())
     private val lifetime = UnibrushProbeLifetime()
@@ -36,6 +38,7 @@ class LineParityBench(
     private val priorColor = canvas.colorArgb
     private lateinit var timeout: Runnable
     private var upAt = 0L
+    private var lanes = 1
 
     fun start() {
         timeout = Runnable { inconclusive("Timed out waiting for the canvas") }
@@ -44,6 +47,8 @@ class LineParityBench(
         // Every sentence the canvas says during the run, so "kept as pixels" is read from what the person would be told.
         notice = UnibrushProbeNoticeLease(lifetime, { canvas.onNotice }, { canvas.onNotice = it }) { m -> notices.add(m) }
         canvas.benchFailLiftRedraw = spec.failLiftRedraw
+        // DRG-e GPU fault: JoyBrushTiles lines at every stroke pass and line-edit batch (debug builds), so a GPU death shows where.
+        canvas.benchTileCheckpoints = true
         try {
             canvas.clearCanvas()
             canvas.preset = preset
@@ -62,7 +67,13 @@ class LineParityBench(
                 val baseline = frame(before)
                 // At pen-down, as the plain cases do: the screen's start-up (applyTool, once Unibrush is ready) sets the lines flag
                 // from the brush in hand after the bench set it, so every stroke was refused (BRUSH-DRAG, Note 9 12-05).
-                StrokeReplay.play(canvas, samples, null, onDown = { spec.lines?.let { canvas.editableLines = it } }, onUp = {
+                // SET-b: the symmetry guide in hand at pen-down (the screen's own saved one when the run passes no jb_symmetry)
+                // makes the stroke one line per lane, in one step; the verdict is judged against that count.
+                StrokeReplay.play(canvas, samples, null, onDown = {
+                    spec.lines?.let { canvas.editableLines = it }
+                    atPenDown()
+                    lanes = ParityLanes.expected(canvas.symmetryGuide, preset)
+                }, onUp = {
                     upAt = android.os.SystemClock.uptimeMillis()
                     ui.postDelayed({ guarded { committed(baseline, known) } }, TAIL_MS)
                 })
@@ -91,8 +102,9 @@ class LineParityBench(
                 val other = if (record.colorArgb == OTHER) DRAW else OTHER
                 recolour(plane, record, record.copy(colorArgb = other)) { m, editMs1 ->
                     recolour(plane, record, record) { b, editMs2 ->
-                        val verdict = UnibrushParityEvidence.evaluate(baseline, drawnFrame, frame(m), frame(b))
+                        val verdict = UnibrushParityEvidence.evaluate(baseline, drawnFrame, frame(m), frame(b), lanes)
                         val report = json().put("keptAsLine", true).put("notice", kept ?: NULL).put("tiles", a.visible().size)
+                            .put("lanes", lanes).put("linesAdded", drawnFrame.lineCount - baseline.lineCount)
                             .put("crc", crc(a.visible())).put("parity", verdict.matchingRecolourReplay).put("verdict", verdict.reason)
                             .put("undoSteps", b.undoDepth - baseline.undoDepth)
                             .put("stroke", spec.lineStroke).put("samples", record.samples.size)
@@ -193,6 +205,7 @@ class LineParityBench(
         ui.removeCallbacks(timeout)
         notice?.close()
         canvas.benchFailLiftRedraw = false
+        canvas.benchTileCheckpoints = false
         canvas.colorArgb = priorColor
     }
 

@@ -124,6 +124,18 @@ real in export), through the GL preview compositor.
 
 ## Log (newest first)
 
+- 2026-12-11 (VisLab + SpriteLab worker): W1-P007's visualizer half seen on the Note 9 GPU (1019): a look's knob follows
+  a moving object (Density, 17% of the picture changed at 3-4 s; controls 0%; planted fault caught).
+- 2026-12-11 (VisLab + SpriteLab worker): ANI-a closed. A stretched puppet take stays one bar on the tape; Note 9 1018
+  passed the live take, tape slide, tape stretch, bone tap and moved-pin replay (scripted finger).
+- 2026-12-11 (VisLab + SpriteLab worker): ANI-a puppet tape slide works on the Note 9 (1017): a default take now stays one
+  bar and a bar's middle slides it. The stretch is left: a stretched bar falls apart into loose keys.
+- 2026-12-11 (VisLab + SpriteLab worker): a look's knobs follow a Studio object (W1-P007's VisLab half): the visualizer
+  Style tab's "A knob follows" row bakes a title, picture or sprite's movement or size into the knob's keys. Host-tested
+  and emulator-checked; Note 9 owed.
+- 2026-12-11 (VisLab + SpriteLab worker): SpriteLab onion pin (P058), pane swipe (P060) and undo after reopen (P061)
+  proven on the Note 9 (queue 1012), each with a control that fails. P061 needed a fix: every open wiped the saved undo
+  (a false 'Joybot changed it' reload). Puppet bone tap fixed and proven (1013). ANI-a keeps only tape drags.
 - 2026-12-10 (VisLab + SpriteLab worker, evening): VL-d done on the Note 9 (queue 80): Sound City's own key knobs each change
   the picture at 188% on the real GPU (controls: drawn twice and an ignored knob change 0), and a performing avatar shows
   inside Trap Halo's picture layer, moving where a still take does not. VL-g done: R16's backdrop has no seam on a real

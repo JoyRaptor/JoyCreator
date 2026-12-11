@@ -233,6 +233,8 @@
     <string name="avatar_hover_onion">Show the neighbouring drawing faintly</string>
     <string name="avatar_hover_onion_off">Stop showing the neighbouring drawing</string>
     <string name="avatar_hover_flip">Turn the whole character around</string>
+    <string name="avatar_hover_mesh">Show the bend mesh of the selected part</string>
+    <string name="avatar_hover_mesh_live">Show the bend mesh</string>
     <string name="avatar_hover_hold">Freeze this pose so you can mend it</string>
     <string name="avatar_hover_held">The character is frozen in the pose you held. Tap to let it go back to standing.</string>
     <string name="avatar_held_chip">Held pose</string>
@@ -253,8 +255,21 @@
     <string name="avatar_hover_mirror">On: the character moves like your reflection. Off: like someone facing you</string>
     <string name="avatar_update_art">Update the art</string>
     <string name="avatar_hover_update_art">Bring in the repainted file: every pin and setting stays</string>
+    <!-- W1-P026: a character pinned in JoyBrush goes back to the drawing it came from -->
+    <string name="avatar_back_to_drawing">Back to the drawing</string>
+    <string name="avatar_hover_back_to_drawing">Save this character, then open the JoyBrush drawing it was pinned from</string>
+    <string name="avatar_menu_hint_back_to_drawing">the JoyBrush drawing it came from</string>
+    <string name="avatar_back_to_drawing_gone">That drawing is no longer in JoyBrush (deleted, or on another phone). The character is saved.</string>
     <string name="avatar_step_update_art">Update the art</string>
     <string name="avatar_update_done">%1$d pictures replaced, %2$d new layers in Extras, %3$d not in the new file (kept).</string>
+    <!-- AVA-v: the same drawing sent from JoyBrush again updates the character made from it -->
+    <string name="avatar_step_drawing_again">Update from the drawing</string>
+    <string name="avatar_drawing_again_done">%1$s has the new drawing. Its bones, pins and motion are kept; Undo takes it back.</string>
+    <string name="avatar_drawing_again_resized">The drawing is a different size now, so check the pins sit where you want them.</string>
+    <string name="avatar_drawing_again_new">Make a new one instead</string>
+    <string name="avatar_drawing_again_made_new">Made a new character from the drawing. The first one is as it was.</string>
+    <string name="avatar_drawing_again_failed">The drawing could not go into the character. Nothing was changed.</string>
+    <string name="avatar_drawing_again_moved_on">Something else was changed since, so the update stays. Undo takes it back.</string>
     <string name="avatar_name_stance">Name this stance</string>
     <string name="avatar_name_stance_default">Sitting</string>
     <string name="avatar_new_stance">A new stance</string>

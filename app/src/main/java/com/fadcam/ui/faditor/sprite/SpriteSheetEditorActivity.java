@@ -448,6 +448,10 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             com.fadcam.FLog.i("SpriteLab", "Joybot reload skipped: bench fault");
             return;
         }
+        // Only a file someone ELSE wrote since this screen last read or saved it. Comparing the copy held here with a
+        // fresh load is not that test: the two never serialise alike, so every open and every return wiped the undo
+        // history (P061) and claimed AI edits that never happened (device bench 1011, 12-10).
+        if (!storage.changedOutside(project.getId())) return;
         FaditorProject reloaded = storage.load(project.getId());
         SheetReloadDecision.Verdict verdict = SheetReloadDecision.decide(isNewSheet, labDirty,
                 storage.toJson(project), reloaded == null ? null : storage.toJson(reloaded));

@@ -199,6 +199,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
         dress(c);
         buildModes(c);
+        CaptureJoybot.add(this, v.findViewById(R.id.capture_top));   // BOT2-d: his orb after the toggle
         info = new CaptureInfo(v.findViewById(R.id.capture_info));
         whenSlot = v.findViewById(R.id.capture_when);
         when = new CaptureWhen(v.findViewById(R.id.capture_when));

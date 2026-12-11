@@ -117,6 +117,16 @@ public final class DocPages {
      * folder or the file is gone or too big. Blocks on the folder: a worker thread (an export), or the folder thread with the
      * result handed to the main thread ({@link #loadAsync}).
      */
+    /**
+     * DOC-1m: the colour the host paints under {@code d}'s VisLab look (its page look's own), or 0 when none is painted
+     * (no look, Page background off, or the look not read yet: the page is not drawn before it is).
+     */
+    public synchronized int underColour(@NonNull DocObject d) {
+        if (!d.underColour()) return 0;
+        DocLook look = looks.get(d.lookKey);
+        return look == null ? 0 : look.background;
+    }
+
     @WorkerThread
     @Nullable
     public synchronized DocPage load(@NonNull DocObject d) {
@@ -130,7 +140,7 @@ public final class DocPages {
             look = DocLookShelf.look(app, d.lookKey, dark);
             looks.put(d.lookKey, look);
         }
-        if (!d.background) {
+        if (!d.pageColour()) {   // no background, or a VisLab look stands behind the words
             look = look.copy(look.id + "+clear", look.name);
             look.background = 0x00000000;   // only the words (code boxes and table bands keep their own colours)
         }
@@ -193,6 +203,6 @@ public final class DocPages {
     /** What a laid-out page depends on (not the heading look: that changes only the pictures, never the layout). */
     @NonNull
     public static String pageKey(@NonNull DocObject d) {
-        return d.rel + "|" + d.lookKey + "|" + d.background + "|" + d.textSize;
+        return d.rel + "|" + d.lookKey + "|" + d.pageColour() + "|" + d.textSize;
     }
 }

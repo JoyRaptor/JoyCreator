@@ -24,6 +24,7 @@ import com.fadcam.ui.faditor.model.VisLabKeys;
 import com.fadcam.ui.faditor.model.WaveformOverlayInstance;
 import com.fadcam.vislab.model.KeyKnobs;
 import com.fadcam.ui.faditor.tools.PipDrawerTabs;
+import com.fadcam.vislab.room.LookStripPictures;
 import com.fadcam.vislab.room.Ui;
 import com.fadcam.vislab.room.VisLabSession;
 
@@ -87,6 +88,13 @@ public final class VisLabStyleTab {
         /** The item a picture layer shows by this id (as {@code Timeline.showableById}), or null. */
         @Nullable
         default Object showable(@NonNull String id) { return null; }
+
+        /**
+         * W1-P007: the objects a knob here can follow (titles, pictures, sprites), with their
+         * readings by timeline ms, as the FX drawers get them. Empty hides the row.
+         */
+        @NonNull
+        default List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return new ArrayList<>(); }
     }
 
     private static final long ON_KEY_MS = 66;   // as Studio's own keyed rows
@@ -155,19 +163,55 @@ public final class VisLabStyleTab {
 
     // ------------------------------------------------------------------ the look row
 
+    /** A chip's still, in px (the chip is 96 x 54 dp; the same stills cache as VisLab's strip and DOC-1m's row). */
+    private static final int STILL_W = 192, STILL_H = 108;
+
+    /**
+     * PREVIEW-1 (12-11): every look chip shows a still of the look, its name across the bottom (the owner's "a tiny
+     * preview beside every part"). The still comes from {@link LookStripPictures}: one shared preview renderer, drawn
+     * one look at a time and cached, so a long row never holds a renderer per look; a look that does not answer keeps
+     * the plain chip. Classic has no VisLab look, so it stays a word. The chosen chip gets a cyan ring (see refresh).
+     */
     private void addChip(@Nullable String id, @NonNull String name, @NonNull String hover) {
+        String json = id == null ? null : VisLabSession.get(c).lookJson(id);
+        FrameLayout cell = new FrameLayout(c);
+        cell.setTag(id == null ? VisLabKeys.CLASSIC : id);
+        int ring = Ui.dp(c, 2);
+        cell.setPadding(ring, ring, ring, ring);
+        if (json != null) {
+            android.widget.ImageView still = new android.widget.ImageView(c);
+            still.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            still.setBackground(Ui.round(Studio.RAISED, Ui.dp(c, 6)));
+            still.setClipToOutline(true);
+            cell.addView(still, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            LookStripPictures.show(c, json, still, STILL_W, STILL_H);
+        }
         TextView t = Ui.text(c, name, 11.5f, Studio.INK_DIM, false, 600);
-        t.setGravity(Gravity.CENTER);
-        t.setMinHeight(Ui.dp(c, 30));
-        t.setPadding(Ui.dp(c, 12), Ui.dp(c, 6), Ui.dp(c, 12), Ui.dp(c, 6));
-        t.setTag(id == null ? VisLabKeys.CLASSIC : id);
-        Ui.label(t, hover);
-        t.setOnClickListener(v -> pick(id));
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setTag(WORD);
+        if (json != null) {
+            t.setShadowLayer(4f, 0f, 1f, 0xCC000000);   // readable on any still
+            t.setGravity(Gravity.BOTTOM | Gravity.START);
+            t.setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), Ui.dp(c, 4));
+        } else {
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 12), 0);
+        }
+        cell.addView(t, new FrameLayout.LayoutParams(
+                json != null ? FrameLayout.LayoutParams.MATCH_PARENT : FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        Ui.label(cell, hover);
+        cell.setOnClickListener(v -> pick(id));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                json != null ? Ui.dp(c, 96) : LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(c, 54));
         lp.setMarginStart(Ui.dp(c, 6));
-        chips.addView(t, lp);
+        chips.addView(cell, lp);
     }
+
+    /** The tag of a chip's name, so refresh can colour it whatever else the chip holds. */
+    private static final String WORD = "vl_style_chip_word";
 
     /** Classic ({@code id} null) or a VisLab look, at the playhead: one undo step. */
     private void pick(@Nullable String id) {
@@ -243,6 +287,7 @@ public final class VisLabStyleTab {
         rowRefresh.add(PipDrawerTabs.addPropRow(c, v, valueProp(VisLabKeys.SPEED, c.getString(R.string.vl_style_speed), 0f, 3f,
                 x -> Math.round(x * 100f) + "%"), rowHost));
         keyKnobRows(v, lookId);
+        knobFollowRow(v, lookId);
         followRows(v, lookId);
         TextView edit = Ui.text(c, c.getString(R.string.vl_style_edit), 12f, Studio.INK, false, 600);
         edit.setGravity(Gravity.CENTER);
@@ -278,6 +323,85 @@ public final class VisLabStyleTab {
             rowRefresh.add(PipDrawerTabs.addPropRow(c, v, valueProp(VisLabKeys.knobKey(pick.name), pick.label, 0f, 2f,
                     x -> Math.round(x * 100f) + "%"), rowHost));
         }
+    }
+
+    /**
+     * W1-P007: "a knob follows an object", as in the FX drawers. One row for the whole tab (a row
+     * under each of its six to ten knobs would bury them on a phone): the chip lists the knobs,
+     * each with the objects and what of them to follow. Baked into ordinary keys on that knob over
+     * the time both are on screen ({@link VisKnobFollow}), one undo step; the keys stay editable.
+     */
+    private void knobFollowRow(@NonNull LinearLayout v, @NonNull String lookId) {
+        if (host.followSources().isEmpty()) return;
+        final List<String[]> knobs = new ArrayList<>();   // {key, label}
+        knobs.add(new String[]{VisLabKeys.REACT, c.getString(R.string.vl_style_react)});
+        knobs.add(new String[]{VisLabKeys.FADE, c.getString(R.string.vl_style_fade)});
+        knobs.add(new String[]{VisLabKeys.BRIGHT, c.getString(R.string.vl_style_bright)});
+        knobs.add(new String[]{VisLabKeys.HUE, c.getString(R.string.vl_style_colour)});
+        knobs.add(new String[]{VisLabKeys.SIZE, c.getString(R.string.vl_style_size)});
+        knobs.add(new String[]{VisLabKeys.SPEED, c.getString(R.string.vl_style_speed)});
+        try {
+            com.google.gson.JsonObject look = com.google.gson.JsonParser
+                    .parseString(VisLabSession.get(c).lookJson(lookId)).getAsJsonObject();
+            for (KeyKnobs.Pick pick : KeyKnobs.of(look, com.fadcam.vislab.VisLab.get(c).types())) {
+                knobs.add(new String[]{VisLabKeys.knobKey(pick.name), pick.label});
+            }
+        } catch (RuntimeException ignored) {
+            // the look's own knobs are optional here; the six above always follow
+        }
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(Ui.dp(c, 36));
+        row.addView(Ui.text(c, c.getString(R.string.vl_style_knob_follow_head), 12f, Studio.INK, false, 500),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView pick = Ui.text(c, c.getString(R.string.fx_follow_pick), 11.5f, Studio.INK_DIM, false, 600);
+        pick.setGravity(Gravity.CENTER);
+        pick.setMinHeight(Ui.dp(c, 30));
+        pick.setPadding(Ui.dp(c, 12), Ui.dp(c, 6), Ui.dp(c, 12), Ui.dp(c, 6));
+        pick.setBackground(Ui.round(Studio.RAISED, Ui.dp(c, 999)));
+        Ui.label(pick, R.string.vl_style_knob_follow_tip);
+        pick.setOnClickListener(x -> pickKnobFollow(pick, knobs));
+        row.addView(pick);
+        v.addView(row);
+    }
+
+    private void pickKnobFollow(@NonNull View anchor, @NonNull List<String[]> knobs) {
+        final List<com.fadcam.ui.faditor.tools.KnobFollow.Source> sources = host.followSources();
+        final String[] words = {
+                c.getString(R.string.fx_follow_across), c.getString(R.string.fx_follow_up),
+                c.getString(R.string.fx_follow_size), c.getString(R.string.fx_follow_turn)};
+        android.widget.PopupMenu menu = new android.widget.PopupMenu(c, anchor);
+        for (int k = 0; k < knobs.size(); k++) {
+            android.view.SubMenu sub = menu.getMenu().addSubMenu(knobs.get(k)[1]);
+            for (int s = 0; s < sources.size(); s++) {
+                for (int p = 0; p < words.length; p++) {
+                    sub.add(0, (k * 64 + s) * 8 + p, s * 8 + p, sources.get(s).label + ": " + words[p]);
+                }
+            }
+        }
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.hasSubMenu()) return false;
+            int id = item.getItemId();
+            String[] knob = knobs.get(id / 8 / 64);
+            com.fadcam.ui.faditor.tools.KnobFollow.Source src = sources.get((id / 8) % 64);
+            int prop = id % 8;
+            State before = snap();
+            int n = VisKnobFollow.apply(wf.getVisKeys(), knob[0], VisLabKeys.minOf(knob[0]), VisLabKeys.maxOf(knob[0]),
+                    src, prop, wf.getStartMs(), wf.getEndMs());
+            com.fadcam.FLog.i("VisKnobFollow", knob[0] + " follows " + src.label + " " + com.fadcam.ui.faditor.tools.KnobFollow.PROPS[prop] + ": " + n);
+            if (n == VisKnobFollow.APART) {
+                JoyToast.warn(c, c.getString(R.string.vl_style_knob_follow_apart, src.label),
+                        JoyToast.LENGTH_SHORT).show();
+            } else if (n == VisKnobFollow.STILL) {
+                JoyToast.warn(c, c.getString(R.string.fx_follow_still, src.label, words[prop]),
+                        JoyToast.LENGTH_SHORT).show();
+            } else {
+                commit(c.getString(R.string.fx_follow_undo, knob[1], src.label), before);
+            }
+            return true;
+        });
+        menu.show();
     }
 
     /**
@@ -597,8 +721,12 @@ public final class VisLabStyleTab {
             for (int i = 0; i < chips.getChildCount(); i++) {
                 View v = chips.getChildAt(i);
                 boolean on = tag.equals(v.getTag());
-                v.setBackground(Ui.round(on ? Studio.ARMED : Studio.RAISED, Ui.dp(c, 999)));
-                ((TextView) v).setTextColor(on ? Studio.GROUND : Studio.INK_DIM);
+                TextView word = v.findViewWithTag(WORD);
+                boolean hasStill = v instanceof android.view.ViewGroup && ((android.view.ViewGroup) v).getChildCount() > 1;
+                // a still chip: a cyan ring round the picture; the word chip (Classic): filled cyan, as before
+                v.setBackground(Ui.round(on ? Studio.ARMED : (hasStill ? 0 : Studio.RAISED), Ui.dp(c, 8)));
+                if (word != null) word.setTextColor(hasStill ? (on ? 0xFFFFFFFF : 0xFFE4E4E7)
+                        : (on ? Studio.GROUND : Studio.INK_DIM));
             }
         }
         lookDiamond.refresh(host.playheadMs());

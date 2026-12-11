@@ -48,6 +48,12 @@ public final class RoomChat {
          */
         default boolean makeRoom(@NonNull int[] insets) { return false; }
 
+        /**
+         * The room stacks its own bottom panel above a chat panel along the bottom (TAB-a): {@link #makeRoom} then
+         * gets the chat's height as the bottom inset. False (the default): a panel below overlaps, as before.
+         */
+        default boolean stacksAboveBottomChat() { return false; }
+
         /** Joybot finished a step: pick up what he changed or left for the room, now (the room never paused). */
         default void afterStep() { }
 
@@ -83,6 +89,7 @@ public final class RoomChat {
     /** Never squeeze the room's tools under this beside a panel, dp; narrower, the panel overlaps. */
     private static final int MIN_WORK_DP = ChatPlace.PANEL_DP;
 
+    private static final String TAG = "RoomChat";
     private final Activity a;
     private final Room room;
     @Nullable private ChatPane pane;
@@ -116,6 +123,7 @@ public final class RoomChat {
      */
     public void open(@Nullable View from, @NonNull Intent intent, float pictureAspect) {
         if (pane != null) {
+            android.util.Log.i(TAG, "open: the chat is up inside the room; closing it");
             pane.finish();
             return;
         }
@@ -124,11 +132,16 @@ public final class RoomChat {
         kind = JoybotArrival.place(a, pictureAspect);
         View decor = a.getWindow() != null ? a.getWindow().getDecorView() : null;
         if (!ChatPlace.holdInRoom(kind) || !(decor instanceof ViewGroup) || decor.getWidth() < 2) {
+            android.util.Log.i(TAG, "open: " + kind + " -> own screen");
             kind = ChatPlace.Kind.SCREEN;
             JoybotOpen.start(a, from, intent);
             return;
         }
-        if (!JoybotOpen.claim()) return;                                  // one chat at a time
+        if (!JoybotOpen.claim()) {                                         // one chat at a time
+            android.util.Log.i(TAG, "open: refused, a chat is already open or this is a second tap");
+            return;
+        }
+        android.util.Log.i(TAG, "open: " + kind + " inside the room");
         if (from != null && from.isAttachedToWindow() && from.getWidth() > 0) {
             int[] at = new int[2];
             from.getLocationOnScreen(at);
@@ -207,6 +220,7 @@ public final class RoomChat {
     private void drop() {
         ChatPane p = pane;
         if (p == null) return;
+        android.util.Log.i(TAG, "drop: the chat inside the room closes", new Throwable("who closed it"));
         pane = null;
         p.onPause();
         p.onDestroy();
@@ -240,6 +254,9 @@ public final class RoomChat {
         work.getLocationInWindow(at);
         int[] inRoom = r == null ? null : new int[]{r[0] - at[0], r[1] - at[1], r[2] - at[0], r[3] - at[1]};
         int[] in = ChatPlace.roomInsets(kind, inRoom, work.getWidth(), work.getHeight(), Math.round(MIN_WORK_DP * d));
+        if (kind == ChatPlace.Kind.BOTTOM && inRoom != null && room.stacksAboveBottomChat()) {
+            in = new int[]{0, 0, 0, Math.max(0, work.getHeight() - inRoom[1])};
+        }
         if (room.makeRoom(in)) {
             roomMoved = true;
             return;

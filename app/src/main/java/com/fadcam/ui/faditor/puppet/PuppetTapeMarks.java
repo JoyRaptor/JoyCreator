@@ -15,7 +15,9 @@ package com.fadcam.ui.faditor.puppet;
  * appear, because there is no such object.
  *
  * <p>The consequence is honest and worth knowing: thin a take hard enough and it stops being a
- * bar and becomes the handful of diamonds it was reduced to. That is not a bug — at four keys
+ * bar and becomes the handful of diamonds it was reduced to. The automatic thinning never does
+ * that (it keeps a key at least every {@link #RUN_GAP_MS}, see {@code PuppetKeys.simplify}); deleting
+ * keys by hand can. That is not a bug — at four keys
  * over three seconds it IS a handful of keys, and drawing a bar around them would claim a
  * performance that is no longer there.
  *
@@ -127,5 +129,35 @@ public final class PuppetTapeMarks {
         long[] out = new long[hi - lo - 1];
         System.arraycopy(times, lo + 1, out, 0, out.length);
         return out;
+    }
+
+    /**
+     * Which kept key inside a bar a touch at {@code x} retimes, or -1 when the touch is the bar's
+     * BODY (slide the whole performance).
+     *
+     * <p>A key inside a bar wins over the body because retiming one moment is the finer gesture,
+     * but only when a finger can tell that key from its neighbours: both of its gaps on screen are
+     * at least {@code grab}. Keys inside a take sit at most {@link #RUN_GAP_MS} apart, which at the
+     * timeline's ordinary zoom is less than a finger's grab, so there every spot of the bar was
+     * some key's and the bar could not be slid at all (Note 9 queue 1016, 12-11). Crowded keys
+     * leave the touch to the body; zoom in and they spread out and become retimable one by one.
+     *
+     * @param xs   screen x of every key of the bar in time order, both caps included
+     * @param x    the touch
+     * @param grab how close a touch must be to a key to take it, px
+     * @return an index into {@code xs} between 1 and {@code xs.length - 2}, or -1 for the body
+     */
+    public static int insideKeyAt(float[] xs, float x, float grab) {
+        if (xs == null || xs.length < 3) return -1;
+        int best = -1;
+        float bestD = grab;
+        for (int k = 1; k < xs.length - 1; k++) {
+            float d = Math.abs(xs[k] - x);
+            if (d >= bestD) continue;
+            if (xs[k] - xs[k - 1] < grab || xs[k + 1] - xs[k] < grab) continue;   // crowded: body
+            bestD = d;
+            best = k;
+        }
+        return best;
     }
 }

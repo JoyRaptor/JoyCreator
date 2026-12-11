@@ -186,6 +186,21 @@ class MediaAtlasWaterTest {
         assertTrue(w.setAside.isEmpty()); assertEquals(aside, back)
     }
 
+    @Test fun withABlockHostThePenUpRunsEveryPoolWhateverTheRoom() {
+        // L2 (12-11, queues 97/99): a host that runs water too big for it block by block (the atlas's park, aside = false)
+        // must decide what runs exactly as a roomy atlas does, or the same strokes give different pixels. The squeezed run
+        // paused its far pools with the pen up (4 tiles, "water: 22 resident ... 4 paused"); the roomy run paused none.
+        fun pausedWith(capacity: Int): Set<Long> {
+            val w = MediaAtlasWater()
+            val domain = block(0, 0, 9, 0)
+            w.touched(listOf(k(0, 0)), 0); w.touched(listOf(k(4, 0)), 0); w.touched(listOf(k(8, 0)), 0)
+            w.schedule(domain, domain, emptySet(), emptySet(), painting = false, capacity = capacity, penX = 10.0, penY = 128.0, aside = false)
+            return w.paused.toSet()
+        }
+        assertEquals(pausedWith(99), pausedWith(5), "a small atlas with blocks runs the same pools as a roomy one")
+        assertTrue(pausedWith(5).isEmpty(), "with the pen up every pool runs (blocks take what does not fit)")
+    }
+
     @Test fun thePoolUnderThePenNeverPausesEvenShortOfRoom() {
         val w = MediaAtlasWater()
         val domain = block(0, 0, 9, 0)

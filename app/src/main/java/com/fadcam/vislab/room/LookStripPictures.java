@@ -23,7 +23,7 @@ import java.util.WeakHashMap;
  * by the look's text, so a rebuilt strip or an unchanged look is not drawn again. A look that does not answer within a few
  * seconds is skipped and keeps its colour swatch. Main thread only.
  */
-final class LookStripPictures {
+public final class LookStripPictures {
 
     private static final String KEY = StudioVis.previewKey("lookstrip");     // "preview:": StudioVis forgets it with the other previews
     private static final long AT_MS = 2400;                                   // far enough in that particles and trails have arrived
@@ -51,7 +51,11 @@ final class LookStripPictures {
 
     /** Show {@code look}'s still in {@code into} now if it is cached, else queue it. */
     static void show(@NonNull Context c, @NonNull VisScene look, @NonNull ImageView into, int w, int h) {
-        String json = look.toJson();
+        show(c, look.toJson(), into, w, h);
+    }
+
+    /** As above, for a look's file text (DOC-1m: Studio's document background row shows the same stills). */
+    public static void show(@NonNull Context c, @NonNull String json, @NonNull ImageView into, int w, int h) {
         String cacheKey = w + "x" + h + "|" + json.hashCode() + "|" + json.length();
         WANTS.put(into, cacheKey);
         Bitmap have = CACHE.get(cacheKey);
@@ -81,6 +85,8 @@ final class LookStripPictures {
             if (busy != job || mine != ticket) return;
             Bitmap got = vis.cannotDraw(KEY, job.json) ? null
                     : vis.previewFrame(KEY, job.json, null, AT_MS, AT_MS, w, h, AS_MADE, null, null);
+            com.fadcam.FLog.i("LookStripPictures", "still " + job.cacheKey + ": "
+                    + (got == null ? "no picture" : got.isRecycled() ? "recycled" : "drawn " + got.getWidth() + "x" + got.getHeight()));
             if (got != null && !got.isRecycled()) {
                 Bitmap copy = got.copy(Bitmap.Config.ARGB_8888, false);           // StudioVis owns its picture: keep a copy
                 if (copy != null) {
@@ -92,6 +98,7 @@ final class LookStripPictures {
             next(app, w, h);
         };
         if (vis.cannotDraw(KEY, job.json)) {                                   // VisLab already knows it cannot draw this one
+            com.fadcam.FLog.i("LookStripPictures", "still " + job.cacheKey + ": cannot draw");
             busy = null;
             next(app, w, h);
             return;
@@ -99,7 +106,10 @@ final class LookStripPictures {
         // What this first call returns is the previous look's still (the newest for the key): only the answer after done counts.
         vis.previewFrame(KEY, job.json, null, AT_MS, AT_MS, w, h, AS_MADE, null, done);
         MAIN.postDelayed(() -> {                                               // a look that never answers keeps its swatch
-            if (busy == job && mine == ticket) { busy = null; next(app, w, h); }
+            if (busy == job && mine == ticket) {
+                com.fadcam.FLog.i("LookStripPictures", "still " + job.cacheKey + ": no answer in " + GIVE_UP_MS + " ms");
+                busy = null; next(app, w, h);
+            }
         }, GIVE_UP_MS);
     }
 }

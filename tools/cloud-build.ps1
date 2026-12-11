@@ -10,7 +10,7 @@
 #   .\tools\cloud-build.ps1 run   <ref> [variant]   start + wait + fetch in one go
 #   .\tools\cloud-build.ps1 test  <ref> [suites]    runs tests on GitHub and prints a short summary (run it in the background);
 #                                                   suites: all (default) or any of jb-core,jb-androidkit,jb-android,studio,joybot
-#   .\tools\cloud-build.ps1 emulator <ref> <script> [phone|tablet|both] [apkRunId]
+#   .\tools\cloud-build.ps1 emulator <ref> <script> [phone|tablet|both|phone33|tablet33] [apkRunId]
 #                                                   (apkRunId: reuse the APK of an earlier emulator run, skipping the 6 minute build)
 #                                                   builds the debug APK, boots cloud Android emulators (.github/workflows/emulator.yml),
 #                                                   runs tools/cloud/emulator/scripts/<script>.sh on them, waits (run it in the background)
@@ -508,9 +508,9 @@ function Sign-Bundle([string] $aab) {
 }
 
 function Start-Emulator([string] $ref, [string] $script, [string] $profiles, [string] $apkRun = "") {
-    if (-not $ref -or -not $script) { throw "usage: emulator <ref> <script> [phone|tablet|both]" }
+    if (-not $ref -or -not $script) { throw "usage: emulator <ref> <script> [phone|tablet|both|phone33]" }
     if (-not $profiles) { $profiles = "phone" }
-    if ($profiles -notin @("phone", "tablet", "both")) { throw "profiles: phone, tablet or both" }
+    if ($profiles -notin @("phone", "tablet", "both", "phone33", "tablet33")) { throw "profiles: phone, tablet, both or phone33 (Android 13)" }
     $rid = "em-" + [Guid]::NewGuid().ToString("N").Substring(0, 8)
     $wf = "emulator.yml"
     if (-not $apkRun -and -not $env:CLOUD_BUILD_FRESH) {
@@ -605,7 +605,14 @@ switch ($Cmd) {
         if ($Rest.Count -ge 6) { $x.msaa = $Rest[5] }
         $id = Start-Build $Rest[0] "" "" $x
         $ok = Wait-Build $id
-        try { Get-Build $id } catch { Write-Host "no pictures to fetch: $($_.Exception.Message)" }
+        # "all" runs as six shards, one artifact each (avatar-emulator-<sha>-none-shardN): fetch every one
+        try {
+            $arts = @((Api GET "/actions/runs/$id/artifacts").artifacts)
+            if ($arts.Count -eq 0) { Get-Build $id } else { foreach ($a in $arts) { Get-Build $id $a } }
+        } catch { Write-Host "no pictures to fetch: $($_.Exception.Message)" }
+        $classes = Get-ChildItem $outDir -Directory -Filter "avatar-emulator-*" | ForEach-Object { Join-Path $_.FullName "classes.txt" } |
+            Where-Object { (Test-Path $_) -and (Get-Item $_).LastWriteTime -gt (Get-Date).AddHours(-3) }
+        foreach ($c in $classes) { Get-Content $c | Where-Object { $_ -match '^FAIL ' } | ForEach-Object { Write-Host "  $_" } }
         if (-not $ok) { exit 1 }
     }
     default { Get-Content $PSCommandPath -TotalCount 25 | ForEach-Object { $_ -replace '^# ?', '' } }

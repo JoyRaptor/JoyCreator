@@ -1,0 +1,135 @@
+/* DOC-1l test fixture (TEXT-1, 12-11): written for the test, laid out the way current Obsidian community themes are
+   (theme.css): a Style Settings block, base hue/saturation/lightness numbers turned into colours with hsl(var()) and
+   calc(), light and dark halves on body.theme-*, reading-view rules behind :is(), nested var() fallbacks, colour-mix,
+   CSS nesting, keyframes, a data: font and a remote import that must never load. No third-party theme text is copied. */
+
+/* @settings
+
+name: Harbour
+id: harbour-theme
+settings:
+    -
+        id: harbour-accent
+        title: Accent hue
+        type: variable-number-slider
+        default: 201
+        min: 0
+        max: 360
+        step: 1
+
+*/
+
+@charset "UTF-8";
+@import url("https://fonts.example.invalid/inter.css");
+
+@font-face {
+  font-family: "Harbour Serif";
+  src: url(data:font/woff2;base64,AAAA) format("woff2");
+  font-display: swap;
+}
+
+@keyframes harbour-pulse {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}
+
+body {
+  --accent-h: 201;
+  --accent-s: 72%;
+  --accent-l: 48%;
+  --font-text-theme: "Literata", "Iowan Old Style", Georgia, serif;
+  --font-monospace-theme: "JetBrains Mono", Menlo, monospace;
+  --font-text-size: 17px;
+  --line-height-normal: 1.55;
+  --h1-size: 2.1em;
+  --h2-size: 1.6em;
+  --h3-size: 1.3em;
+  --h4-size: 1.12em;
+  --h5-size: 1em;
+  --h6-size: 0.92em;
+  --h1-weight: 700;
+  --h1-font: var(--font-text-theme);
+  --radius-s: 4px;
+  --color-accent: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
+  --color-accent-1: hsl(calc(var(--accent-h) - 3), calc(var(--accent-s) * 1.02), calc(var(--accent-l) * 1.15));
+}
+
+.theme-light,
+body.theme-light {
+  --base-h: 40;
+  --base-s: 18%;
+  --base-l: 97%;
+  --background-primary: hsl(var(--base-h), var(--base-s), var(--base-l));
+  --background-secondary: hsl(var(--base-h), var(--base-s), calc(var(--base-l) - 3%));
+  --text-normal: hsl(var(--base-h), 12%, 14%);
+  --text-muted: hsl(var(--base-h), 8%, 42%);
+  --text-accent: var(--color-accent);
+  --code-background: hsl(var(--base-h), var(--base-s), calc(var(--base-l) - 5%));
+  --blockquote-border-color: var(--color-accent);
+  --hr-color: hsl(var(--base-h), 10%, 85%);
+}
+
+.theme-dark,
+body.theme-dark {
+  --base-h: 215;
+  --base-s: 14%;
+  --base-l: 11%;
+  --background-primary: hsl(var(--base-h), var(--base-s), var(--base-l));
+  --background-secondary: hsl(var(--base-h), var(--base-s), calc(var(--base-l) + 3%));
+  --background-modifier-border: color-mix(in srgb, var(--text-normal) 12%, transparent);
+  --text-normal: hsl(var(--base-h), 18%, 86%);
+  --text-muted: hsl(var(--base-h), 9%, 58%);
+  --text-accent: var(--color-accent-1);
+  --code-background: hsl(var(--base-h), var(--base-s), calc(var(--base-l) + 4%));
+  --code-normal: var(--harbour-code, hsl(30, 70%, 72%));
+  --blockquote-border-color: var(--harbour-quote, var(--text-accent));
+  --hr-color: var(--background-modifier-border, hsl(215, 10%, 30%));
+  --table-border-color: rgb(255 255 255 / 10%);
+  --table-header-background: hsl(var(--base-h) var(--base-s) calc(var(--base-l) + 6%));
+}
+
+.theme-dark.harbour-oled {
+  --background-primary: #000;
+}
+
+:is(.markdown-rendered, .markdown-preview-view) h1 {
+  letter-spacing: -0.015em;
+  font-variant-ligatures: common-ligatures;
+}
+
+:is(.markdown-rendered, .markdown-preview-view) h2 {
+  border-bottom: 1px solid var(--background-modifier-border);
+  padding-bottom: 0.2em;
+}
+
+.markdown-rendered blockquote {
+  font-style: italic;
+  background: linear-gradient(90deg, hsl(var(--accent-h) 60% 50% / 0.08), transparent);
+}
+
+.markdown-rendered a.external-link {
+  background-image: url("data:image/svg+xml,%3Csvg%3E%3C/svg%3E");
+  padding-right: 14px;
+}
+
+.markdown-rendered table {
+  & th { text-transform: uppercase; letter-spacing: 0.04em; }
+  & td { font-variant-numeric: tabular-nums; }
+}
+
+.cm-s-obsidian .cm-header-1 { font-size: var(--h1-size); }
+.workspace-leaf-content[data-type="markdown"] .view-header { opacity: 0.8; }
+.nav-file-title::before { content: "•"; animation: harbour-pulse 2s infinite; }
+
+@media (max-width: 600px) {
+  body {
+    --font-text-size: 16px;
+  }
+  .markdown-rendered h1 { font-size: 1.9em; }
+}
+
+@supports (backdrop-filter: blur(4px)) {
+  .modal { backdrop-filter: blur(4px); }
+}
+
+body.harbour-wide-tables .markdown-rendered table { width: 100%; }

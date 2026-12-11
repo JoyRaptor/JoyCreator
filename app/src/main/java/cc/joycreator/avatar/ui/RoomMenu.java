@@ -93,6 +93,15 @@ public final class RoomMenu {
         /** "Update the art": bring in the repainted layered file; every pin and setting stays. */
         void updateTheArt();
 
+        /** W1-P026: the JoyBrush drawing the open character was pinned from (a file in JoyBrush's list), or null. */
+        default String joyBrushDrawing() {
+            return null;
+        }
+
+        /** W1-P026 "Back to the drawing": save the character, then that drawing opens in JoyBrush. */
+        default void backToDrawing() {
+        }
+
         /** "Create new avatar": a blank page (the one on the stage is kept first). */
         default void newBlank() {
         }
@@ -253,6 +262,9 @@ public final class RoomMenu {
 
         box.addView(hinted(c, dp, "layers", c.getString(R.string.avatar_update_art), c.getString(R.string.avatar_menu_hint_update), c.getString(R.string.avatar_hover_update_art), v -> { d.dismiss(); host.updateTheArt(); }));
         box.addView(hinted(c, dp, "image", c.getString(R.string.avatar_add_pictures), c.getString(R.string.avatar_menu_hint_add), c.getString(R.string.avatar_hover_add_pictures), v -> { d.dismiss(); host.addPictures(); }));
+        if (host.joyBrushDrawing() != null)                                     // W1-P026: a character pinned in JoyBrush goes back to its drawing
+            box.addView(hinted(c, dp, "brush", c.getString(R.string.avatar_back_to_drawing), c.getString(R.string.avatar_menu_hint_back_to_drawing),
+                    c.getString(R.string.avatar_hover_back_to_drawing), v -> { d.dismiss(); host.backToDrawing(); }));
         box.addView(rule(c, dp));
         box.addView(action(c, dp, "help_outline", c.getString(R.string.avatar_about_title), c.getString(R.string.avatar_hover_about), v -> about(c)));
         box.addView(WalkSections.tick(c, c.getString(R.string.avatar_long_card), host.longCard(), c.getString(R.string.avatar_hover_long_card), dp,
@@ -328,7 +340,7 @@ public final class RoomMenu {
         int a = Math.max(user, Math.round(alpha * 255));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor((a << 24) | (Studio.PANEL & 0xFFFFFF));
-        float r = 18 * dp;
+        float r = com.fadcam.ui.faditor.SheetKit.SHEET_RADIUS_DP * dp;                     // Studio's sheet corner (look ruling 12-11: was a hand-set 18)
         bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         bg.setStroke(Math.max(1, px(dp, 1)), 0xFF3A3A46);
         return bg;

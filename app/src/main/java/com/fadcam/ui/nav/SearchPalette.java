@@ -142,6 +142,10 @@ public final class SearchPalette {
         column.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // A wide window (tablet, sideways phone): the card stops at the reading column, centred, as Settings does;
+        // the see-through fill round it still covers the lobby and still closes on a tap. A phone held upright is
+        // narrower than the column, so nothing changes there. Seen edge to edge on the 2560 px tablet, 12-11.
+        com.fadcam.ui.size.ContentColumn.keep(root);
         dialog.setContentView(root);
         Window w = dialog.getWindow();
         if (w != null) {

@@ -8,6 +8,15 @@
 
 
 
+## 12-11: STU-7k, STU-7l, STU-7m Note 9 checks done (agent; owner has not looked)
+- STU-7l + STU-7m look: the whole `MotionOrderParityTest` (16 cases) on the Note 9, joy-creator `45b0f8959` (queue entry 190), every picture pulled and looked at. Two PiPs, normal, still and ping-pong loops, styled and letter-animated titles, preset sprites, visualizers and a transition all draw as the true-order export does (preview vs export 0.0-1.87%; the plain frame reads 0.53% there, the phone's decoder floor). Still loop repeat 2.4%: the paused editor's background a shade darker than the export's, layer order and placement the same. The silent classic visualizer read 0.53% against an emulator-set 0.5% bar: both pictures show the same nothing, so its bar is now 1% (the bug it guards was 1.2%).
+- STU-7k timing: new phone-only `MotionPlayingTimingTest` plays a blurred 1920x1080 clip in the real editor at full speed and reads the debug frame log (`studio_debug_motion_preview_timing`). Note 9 (entry 220): 87 frames from 1 s on, median 3.65 ms, p95 11.30 ms, max 259 ms (a program build), 1% over 33.3 ms (entry 210, read by hand: 80 frames, 2.23 / 7.57 ms). The whole frame is far inside the film's 33.3 ms. Not measured: the added cost over a sharp PLAYING clip (a sharp clip never engages the GL chain); MotionTimingTest's interleaved 720p figure stands for the §8 gate (16 taps +3.1-3.8 ms).
+- Landed `2735b992f` (tests only: the timing test, the film helper's 1080p size, the silent visualizer's bar).
+
+## 12-11: STU-7n LANDED, ping-pong loops in true order too
+- `LaneRoute.pieceFallback` no longer sends a ping-pong loop to the old order, now that the paused preview shows its backward repeat (STU-5o, same landing). Only a transition's blend, cuts and removed spans keep the time-mapped route.
+- Landed `5382cb941`. Proof (phone only, see STU-5o): `MotionOrderParityTest.aPingPongLoopDrawsTrueOrderInItsRepeat` at 3.4 s failed first on test-only `claude/stu7n-pp-first-20261211` (Note 9 entries 120-150: true and old export 0.0% apart); passes on the Note 9 (entries 170 and 180: 9.0% apart, preview 0.0% off the true export). PC lane harness 58 assertions, negative control `--refuse-other-loops` rejected. STU-7m's Note 9 look now covers a ping-pong repeat.
+
 ## 12-10: STU-7n part LANDED, still loops in true order; ping-pong waits on its preview (STU-5o)
 - A clip with a STILL loop (holds its last frame for the repeat) no longer drops the project to the old order (`LaneRoute.pieceFallback`). The lanes stay on editor time while the repeat holds the frame, as for a normal loop (STU-7f).
 - A PING-PONG loop keeps the old order on purpose: the paused preview shows the clip's last frame where the export plays the repeat backwards, 8.54% off in either order (run 48690048089). The preview's backward repeat needs the reversed bake (`FaditorEditorActivity.kickReverseBakeIfNeeded`), which a freshly opened project has not made. New row STU-5o; STU-7n's ping-pong half waits on it.

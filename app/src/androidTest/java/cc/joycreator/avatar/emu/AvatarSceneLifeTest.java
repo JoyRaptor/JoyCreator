@@ -49,9 +49,13 @@ public class AvatarSceneLifeTest {
             }
             assertNotNull("the room is up", chair);
             SceneRoom room = (SceneRoom) field(a[0], "sceneRoom");
+            // a new scene starts with the room's character standing in its middle (audit A item 8, the pilot's scene.create): the room
+            // opens the built-in Topps first, so Topps is the one who walks in (nothing of yours is touched), alone on the floor
+            Emu.ins().runOnMainSync(() -> a[0].openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.TOPPS));
+            Emu.sleep(2500);
             Emu.ins().runOnMainSync(() -> room.create("meadow", "Life " + System.currentTimeMillis() % 100000));
             Emu.sleep(2500);
-            for (String who : new String[]{"Topps", "Pip"}) {
+            for (String who : new String[]{"Pip"}) {                     // Pip comes in beside him (the second place, left of the middle)
                 Emu.ins().runOnMainSync(room::addCharacterSheet);
                 boolean ok = false;
                 for (int k = 0; k < 20 && !ok; k++) {

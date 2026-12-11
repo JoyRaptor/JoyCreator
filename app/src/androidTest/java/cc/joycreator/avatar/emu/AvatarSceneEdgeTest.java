@@ -63,15 +63,11 @@ public class AvatarSceneEdgeTest {
             }
             assertNotNull("the room is up", chair);
             SceneRoom room = (SceneRoom) field(a[0], "sceneRoom");
-            Emu.ins().runOnMainSync(() -> room.create("meadow", "Edge " + System.currentTimeMillis() % 100000));
+            // a new scene starts with the room's character standing in its middle (audit A item 8, the pilot's scene.create): the room
+            // opens the built-in Topps first, so Topps is the one who walks in (nothing of yours is touched), alone on the floor
+            Emu.ins().runOnMainSync(() -> a[0].openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.TOPPS));
             Emu.sleep(2500);
-            Emu.ins().runOnMainSync(room::addCharacterSheet);
-            boolean ok = false;
-            for (int k = 0; k < 20 && !ok; k++) {
-                ok = click("Topps");
-                if (!ok) Emu.sleep(500);
-            }
-            assertTrue("Topps came in", ok);
+            Emu.ins().runOnMainSync(() -> room.create("meadow", "Edge " + System.currentTimeMillis() % 100000));
             Emu.sleep(3000);
             String id = null;
             for (JSONObject it : room.scene().cast()) if ("topps".equals(it.optString("stock"))) id = it.optString("id");

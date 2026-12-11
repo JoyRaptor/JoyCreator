@@ -72,6 +72,13 @@ public class AvatarSceneFolderTest {
             log.append("in the room: ").append(mine.length()).append(" chars. ");
             assertTrue("it has Topps in it", mine.contains("\"cast\""));
             shot(out, "1-scene-with-topps");
+            // AVA-e path tabs: a character in hand puts its tab after the scene's, whose tab then puts it down; the scene's own panel
+            // (Set up with Leave, the scene's head) is back after that tap, as a finger does it
+            View putDown = byDesc(root, "Put down ");
+            if (putDown != null) {
+                Emu.tap(putDown);
+                Emu.sleep(1200);
+            }
             Emu.tap(byText(root, "Set up"));
             Emu.sleep(1000);
             Emu.tap(byText(root, "Leave"));

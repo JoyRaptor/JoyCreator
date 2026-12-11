@@ -126,6 +126,13 @@ public class AvatarScenePickersTest {
         if (!wasOpen) Emu.tap(chair);
         Emu.sleep(800);
         // 39: Set up of the scene
+        // AVA-e path tabs: a character in hand puts its tab after the scene's, whose tab then puts it down; the scene's own panel
+        // (Set up with Leave, the scene's head) is back after that tap, as a finger does it
+        View putDown = byDesc(root, "Put down ");
+        if (putDown != null) {
+            Emu.tap(putDown);
+            Emu.sleep(1200);
+        }
         Emu.tap(mustText(root, "Set up"));
         Emu.sleep(2500);
         shot(out, "3-scene-set-up");

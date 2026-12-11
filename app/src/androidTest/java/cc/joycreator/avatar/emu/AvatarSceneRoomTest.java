@@ -92,23 +92,25 @@ public class AvatarSceneRoomTest {
             Emu.tap(addCh);
             Emu.sleep(1500);
             assertNotNull("who comes in sheet", node("Add a character"));
+            // a new scene starts with the room's character standing in it (audit A item 8, the pilot's scene.create): count from there
+            final int born = castCount(a[0]);
             shot(out, "7-who-comes-in");
             assertTrue("Topps", click("Topps"));
             Emu.sleep(3500);
             shot(out, "8-topps-in-the-scene");
             // the room's Undo is the scene's while a scene is open: it takes Topps back out (not an edit of some character)
-            assertEquals("Topps is in the scene", 1, castCount(a[0]));
+            assertEquals("Topps is in the scene", born + 1, castCount(a[0]));
             View undo = byDesc(root, "Undo");
             assertNotNull("the Undo button says what it undoes in the scene", undo);
             Emu.tap(undo);
             Emu.sleep(1500);
-            assertEquals("Undo took Topps back out of the scene", 0, castCount(a[0]));
+            assertEquals("Undo took Topps back out of the scene", born, castCount(a[0]));
             shot(out, "8b-undone");
             View redo = byDesc(root, "Redo");
             assertNotNull("the Redo button follows the scene's history", redo);
             Emu.tap(redo);
             Emu.sleep(2500);
-            assertEquals("Redo brought Topps back", 1, castCount(a[0]));
+            assertEquals("Redo brought Topps back", born + 1, castCount(a[0]));
             Emu.tap(mustText(root, "Motion"));
             Emu.sleep(1200);
             shot(out, "9-motion");

@@ -374,14 +374,14 @@ public final class RecordingStoragePaths {
                                        @NonNull JoyKind kind, int part, @NonNull String ending) {
         String joy = joyRecordingName(context, treeUriString, kind, part, ending);
         if (joy != null) return joy;
-        return com.fadcam.joyfolder.ReadableNames.recording(kind.label, System.currentTimeMillis(),
+        return checkPrefix(context) + com.fadcam.joyfolder.ReadableNames.recording(kind.label, System.currentTimeMillis(),
                 java.util.TimeZone.getDefault(), (part > 1 ? " part " + part : "") + ending);
     }
 
     public static String joyRecordingName(@NonNull Context context, @Nullable String treeUriString,
                                           @NonNull JoyKind kind, int part, @NonNull String ending) {
         if (!isJoyFolder(context, treeUriString)) return null;
-        String name = com.fadcam.joyfolder.ReadableNames.recording(kind.label, System.currentTimeMillis(),
+        String name = checkPrefix(context) + com.fadcam.joyfolder.ReadableNames.recording(kind.label, System.currentTimeMillis(),
                 java.util.TimeZone.getDefault(), (part > 1 ? " part " + part : "") + ending);
         com.fadcam.joyfolder.JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(context);
         if (jf == null) return name;
@@ -389,6 +389,21 @@ public final class RecordingStoragePaths {
             return jf.freeName(joyRecordingsRel(context), name);
         } catch (Exception e) {
             return name;
+        }
+    }
+
+    /**
+     * Debug builds only: "TEST " before a take's name while a phone check has switched it on
+     * (debug TakeNameProbe), so the check may delete its own takes under tools/phone-delete-guard.ps1 on every phone.
+     * Always "" in a release build.
+     */
+    static String checkPrefix(@NonNull Context context) {
+        if (!com.fadcam.BuildConfig.DEBUG) return "";
+        try {
+            return context.getSharedPreferences("debug_checks", Context.MODE_PRIVATE)
+                    .getBoolean("test_take_names", false) ? "TEST " : "";
+        } catch (Exception e) {
+            return "";
         }
     }
 }

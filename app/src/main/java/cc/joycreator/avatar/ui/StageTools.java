@@ -23,6 +23,11 @@ public final class StageTools {
         return stage < 2;
     }
 
+    /** The bend mesh: every stage, as the pilot's (the part in hand while building, every bending drawing while moving). */
+    public static boolean mesh(int stage) {
+        return stage >= 0 && stage <= 3;
+    }
+
     /** Turn the whole character around: Perform. */
     public static boolean flip(int stage) {
         return stage == 3;

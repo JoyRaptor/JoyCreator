@@ -285,7 +285,8 @@ final class MotionRouteFixture {
                 upper.getKeyframes().getOrCreate(KeyframeSet.X).put(700, 0.25f, Easing.LINEAR);
                 timeline.addTextOverlay(upper);
             }
-            case "knob-follow", "knob-follow-nobake" -> {
+            case "knob-follow", "knob-follow-nobake", "knob-follow-clip", "knob-follow-clip-nobake",
+                 "knob-follow-pip", "knob-follow-pip-nobake" -> {
                 // W1-P007 Studio half: an adjustment layer's Exposure FOLLOWS the picture across, baked exactly as the
                 // FX panel's "Follows" row does (KnobFollow.bake over the object's time, keys on fx.track(param, 0) of
                 // the stack's own KeyframeSet, LINEAR). "-nobake" is the planted fault: the same moving picture and
@@ -296,7 +297,7 @@ final class MotionRouteFixture {
                 var fx = new com.fadcam.ui.faditor.fx.FxStack();
                 var bright = fx.add("brightness");
                 var exposure = bright.def().param("exposure");
-                if (variant.equals("knob-follow")) {
+                if (!variant.endsWith("-nobake")) {
                     float now = bright.getScalar(exposure);
                     var keys = com.fadcam.ui.faditor.tools.KnobFollow.bake(picture::animatedCenterX,
                             picture.getStartMs(), picture.getEndMs(), now,
@@ -308,7 +309,18 @@ final class MotionRouteFixture {
                     com.fadcam.FLog.i("ExportDebug", "P007 knob-follow baked " + keys.size() + " keys, exposure "
                             + keys.value[0] + " -> " + keys.value[keys.size() - 1]);
                 }
-                adjustment.setFx(fx);
+                // W1-P007b: the same knob on the clip's own FX ("-clip") or a picture-in-picture's ("-pip", needs
+                // motion_lane_include_pip); the adjustment layer then carries nothing.
+                if (variant.startsWith("knob-follow-clip")) {
+                    spine.setFx(fx);
+                    adjustment.setFx(new com.fadcam.ui.faditor.fx.FxStack());
+                } else if (variant.startsWith("knob-follow-pip")) {
+                    if (timeline.getOverlayClips().isEmpty()) throw new IOException("knob-follow-pip needs motion_lane_include_pip");
+                    timeline.getOverlayClips().get(0).setFx(fx);
+                    adjustment.setFx(new com.fadcam.ui.faditor.fx.FxStack());
+                } else {
+                    adjustment.setFx(fx);
+                }
             }
             case "picture-edge" -> picture.setCenter(0.12f, 0.26f);
             case "adjust-window" -> {

@@ -854,6 +854,17 @@ class SelectTool(
      * it is let go and the paint under the selection is picked up again as it is now: the box still moves it, and the next
      * stroke landing inside is still kept inside. No undo step (selecting is not one, D20).
      */
+    /**
+     * SEL-c: a brush stroke is starting while a paint selection is on the canvas. The lift shows stand-in tiles (the paint
+     * removed from its place and floating above), and a stroke painted on those would be thrown away when the lift is let
+     * go. So the lifted paint is put back down, untouched (a brush stroke never comes mid-drag, so it has not moved), and
+     * the stroke paints the layer itself; [reliftPaint] picks the paint up again after it. The selection and its clip stay.
+     */
+    fun putDownPaint() {
+        if (state.current !is SelectionState.Pixels) return
+        liftedPixels?.release(); liftedPixels = null
+    }
+
     fun reliftPaint() {
         val s = state.current as? SelectionState.Pixels ?: return
         if (refusePixelMask(s.loop)) return

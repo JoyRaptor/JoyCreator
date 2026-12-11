@@ -117,7 +117,8 @@ public final class DocStudioProbe extends BroadcastReceiver {
             DocPage hp = ex.load(hd);
             long hMs = android.os.SystemClock.elapsedRealtime() - h0;
             cc.joycreator.textlab.DocHeadingLooks hh = ex.headings(hd);
-            check(hp != null && hh != null, "heading look: the export's page and its heading pictures (" + first.name + ", " + hMs + " ms)");
+            check(hp != null && hh != null, "heading look: the export's page and its heading pictures (" + first.name + ", " + hMs + " ms, app heap limit "
+                    + (Runtime.getRuntime().maxMemory() >> 20) + " MB: TextLab's letters need more than this emulator's 16)");
             if (hp != null && hh != null) {
                 Bitmap he = export(hp, hd, hh, 0, boxH1), hv = preview(app, hp, hd, hh, 0, boxH1);
                 double hdiff = meanDiff(hv, he);

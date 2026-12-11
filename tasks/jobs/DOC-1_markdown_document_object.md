@@ -126,7 +126,13 @@ theme (`.css` in `Supplies/Looks/`, the only style sheets, owner 12-10; files ov
 Heading looks (E2): `new cc.joycreator.textlab.DocHeadingLooks(ctx, Map<level, TitleLook>, onReady)` implements
 `DocDrawer.HeadingPictures`; `d.setHeadingPictures(looks)`; in `onReady` (main thread) call `d.invalidate()` on the drawing
 thread. For export call `looks.prepare(page)` (worker thread) first, then pass `looks` to `paintRange`. Pictures are baked
-into strips: no per-frame cost. VisLab backgrounds: not built yet (host-side).
+into strips: no per-frame cost. In Studio (DOC-1m, 12-10): the document's Document tab has a **Heading look** row (the
+title's chips with moving pictures, Plain first); the look is saved on the document (`DocObject.headingLook`, JSON
+`"head"`) and goes on # and ## (`DocPages.HEADING_LEVELS`). `DocPages.headings(d)` gives one `DocHeadingLooks` per look;
+the preview's `DocBoxView.setHeadings` bakes them into its strips (`TextOverlayLayer` repaints on arrival); an export's
+`new DocPages(ctx, true)` draws every heading before the page is handed back and `release()`s at the end. Note 9 check 78
+(first try) showed the first built-in TextLab look as dark letters on Clean dark: readable looks are the person's pick.
+VisLab backgrounds: not built yet (next slice).
 
 Device proof: `adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe [--ez looks true]` (debug): strips
 vs direct painting pixel for pixel, scroll timing, and `files/doc/look-<id>.png` for each of the five looks.

@@ -39,6 +39,9 @@ PLANTS = [
     ("Keeps its own colours is ignored", [(O, 'boolean k = keeps || n.optBoolean("noTone", false);', "boolean k = false;")]),
     ("the hue turns the wrong way", [(O, "h = ((h + turn) % 360 + 360) % 360;", "h = ((h - turn) % 360 + 360) % 360;")]),
     ("greys are tinted", [(O, "            if (max - min < 3) continue;", "            if (false) continue;")]),
+    ("save drops no unused turned picture (AVA-i3)", [(O, "            pictures.remove(id);\n", "            if (false) pictures.remove(id);\n")]),
+    ("save drops a turned picture the file still uses (AVA-i3)", [(O, "            if (used.contains(JSONObject.quote(id))) continue;\n", "")]),
+    ("save drops pictures that are not turned copies (AVA-i3)", [(O, "            if (!baseOf(id, pictures).equals(id)) turned.add(id);", "            turned.add(id);")]),
     ("a character that does not breathe or idle still counts as moving",
      [(O, 'return s != null && (s.optBoolean("idle") || s.optBoolean("breathe") || s.optBoolean("blinkAuto"));', "return true;")]),
 ]

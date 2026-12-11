@@ -6,6 +6,9 @@
 #   Screen: the toggle switches to it and says what it records (the system consent prompt is not tapped).
 #   Audio:  the voice recorder shows (reels, look pill, bookmark); a take records, takes a bookmark, stops and saves a
 #           recording folder with its parts and voice.json.
+#   Playback (step 5): the saved view plays it back.
+#   Overwrite (step 6): "Record from here" on the bookmark's row shows the warning card; yes records over for 2 s;
+#           voice.json's segments change; one Undo puts the segments back exactly.
 . "$HERE_LIB/lib_app.sh"
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 count() { dump "$1" >/dev/null 2>&1; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$2"; }
@@ -91,6 +94,36 @@ if adb logcat -d 2>/dev/null | grep -qi "VoicePlayer.*\(READY\|playing\)\|isPlay
 elif [ "$(count cap_playing "Pause playback")" != "0" ]; then say "PASS the recording plays back (Pause shows)"
 else say "LOOK no sign of playback (cap_playing.png)"; fi
 tap_text "Pause playback" >/dev/null 2>&1; settle 1
+
+# Step 6: the guarded overwrite from the bookmark's row (list view); one Undo brings the old sound back.
+json_now() { adb shell "run-as $PKG sh -c 'cat files/voice/*/voice.json 2>/dev/null'" | tr -d '\r'; }
+segs() { echo "$1" | grep -o '"segments":\[[^]]*\]'; }
+segs_before=$(segs "$(json_now)")
+echo "segments before: $segs_before"
+tap_text "Show the bookmarks as a list" >/dev/null; settle 2
+if has_soon cap_list "Record over from the bookmark"; then say "PASS the bookmark's row has Record from here"; else say "FAIL no Record from here on the bookmark row (cap_list.png)"; fi
+shot cap_list
+tap_text "Record over from the bookmark" >/dev/null; settle 3
+shot cap_over_card
+if has_soon cap_over_card "One Undo brings it back"; then say "PASS the warning card says what gets replaced"; else say "FAIL no warning card after Record from here (cap_over_card.png)"; fi
+[ "$(svc VoiceRecordService)" = "0" ] && say "PASS nothing records before the card's yes" || say "FAIL recording started before the yes"
+tap_text "=Record over" >/dev/null; settle 2
+shot cap_overwriting
+[ "$(svc VoiceRecordService)" != "0" ] && say "PASS yes on the card records over (its service runs)" || say "FAIL the overwrite did not start (cap_overwriting.png)"
+# Pause (the centre button, by its place in the idle dump) so the screen can be read, then Stop and save.
+at cap_audio "| Record |"; settle 3
+if has_soon cap_over_paused "Recording over from"; then say "PASS the recording view says it is recording over"; else say "FAIL no recording-over label (cap_over_paused.png)"; fi
+shot cap_over_paused
+tap_text "Stop and save" >/dev/null; settle 4
+segs_over=$(segs "$(json_now)")
+echo "segments after the overwrite: $segs_over"
+if [ -n "$segs_over" ] && [ "$segs_over" != "$segs_before" ]; then say "PASS voice.json shows the overwrite (segments changed)"; else say "FAIL voice.json segments did not change after the overwrite"; fi
+shot cap_over_saved
+tap_text "=Undo" >/dev/null; settle 3
+segs_undone=$(segs "$(json_now)")
+echo "segments after Undo: $segs_undone"
+if [ -n "$segs_undone" ] && [ "$segs_undone" = "$segs_before" ]; then say "PASS one Undo puts the old segments back exactly"; else say "FAIL Undo did not restore the earlier segments"; fi
+shot cap_over_undone
 
 tap_text "Record with the camera" >/dev/null; settle 3
 shot cap_back_to_camera

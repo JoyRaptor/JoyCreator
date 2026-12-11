@@ -889,7 +889,13 @@ they want, a centipede; arms that can become feet with one toggle").
       up above the director's strip (it sat on the strip's + at first; the scene export test caught it). JVM
       `PoseKeysLooksTest` 42/0 (whole-state undo check fails on the old code); emulator `AvatarPoseKeysLooksTest` 29/29
       (run 48647610837), fault `keys` fails (48647737583). Format: AVA_FORMAT `take.keys`, `looks`, `wornLook`.
-      Not built: a look card's picture shows layers and drawings but not colour-set buttons (POINTS AVA-j2). Phone look owed.
+      Follow-ups LANDED 12-10: a look card shows its colour sets (AVA-j2: `Tone.stopsOn`/`recolour`, the stage shader on still
+      pixels; JVM `LookTonesTest` 11/0; emulator card check fails on the old code, run 48668861217, passes 48670476208); built-in
+      character cards, look cards, the door's little Topps and the walk-through starters draw on their own thread (AVA-u,
+      `CardPictures`; they waited ~40 s behind the room's file work); saving drops the walk-through's unused turned pictures
+      (AVA-i3, `StarterOps.dropUnusedTurns`, open room keeps them for Undo; JVM plants 21/21). Shots
+      `tasks/screens/AVA-ijs_20261210/j2-*.png`. Phone look queued: pending-any 278 (`AvatarIjsDeviceLookTest`, TEST scene only,
+      emulator green run 48671407045).
 - [x] **Export card (AVA-s), owner decided 12-10:** keep the centred card. "What goes" items become visual chips: the top a
       small picture of the actual character or stage, the bottom its name, lit cyan when included; they replace the plain tick
       boxes. LANDED 12-10 (176158b6a): `ExportGoes` (pure, 7 checks fail-first), `ExportChips`/`ExportPics`; emulator

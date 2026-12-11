@@ -250,7 +250,7 @@ final class ScenePickers {
                 } : () -> CharacterStore.read(c, w.path);
                 String key = fa != null ? "asset:" + fa : "file:" + w.path + "@" + w.modified;
                 row.addView(MenuShelf.character(c, w.name, fa != null ? c.getString(R.string.avatar_card_built_in) : null, false,
-                        c.getString(R.string.avatar_sc_add_one_hover, w.name), key, load, v -> {
+                        c.getString(R.string.avatar_sc_add_one_hover, w.name), key, load, fa != null, v -> {
                             if (shown[0] != null) shown[0].dismiss();
                             put.accept(w);
                         }));

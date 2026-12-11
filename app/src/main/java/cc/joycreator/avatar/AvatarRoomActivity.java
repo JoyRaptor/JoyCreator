@@ -746,6 +746,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         nl.leftMargin = px(8);
         nameBox.addView(topName, nl);
+        topName.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol) v.post(this::paintTopName); });
         nameBox.setOnClickListener(v -> askRenameCharacter());
         topNameBox = nameBox;
         LinearLayout.LayoutParams nbl = new LinearLayout.LayoutParams(0, px(34), 1f);
@@ -865,7 +866,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         boolean inScene = sceneRoom != null && sceneRoom.isOpen();
         // in a scene: the scene's name, and who is in hand after a dot (the pilot's "Meadow · Topps")
         String scene = inScene && sceneRoom.scene() != null ? sceneRoom.scene().name() : null;
-        topName.setText(scene == null ? characterName() : sceneRoom.hand() != null ? scene + " · " + characterName() : scene);
+        String full = scene == null ? characterName() : sceneRoom.hand() != null ? scene + " · " + characterName() : scene;
+        // the whole name or a shorter whole one, never dots (look ruling 12-11): on a phone's narrow bar the scene's name alone, as
+        // the one in hand already has its own tab in the panel's head
+        topName.setText(scene != null && sceneRoom.hand() != null && !topNameFits(full) ? scene : full);
         if (headMap != null) headMap.dive(sceneRoom != null && sceneRoom.dive() != null && sceneRoom.scene() != null ? sceneRoom.scene().name() : null,
                 () -> sceneRoom.toScene(stageIndex));                // AVA-e: worked on alone: the scene's tab with the chair, then the character's path
         if (headMap != null) headMap.scene(scene, scene == null ? null : sceneRoom.selectedName(), scene != null && sceneRoom.selected() != null, scene == null ? null : sceneRoom::putDown);                      // a scene in hand: its name with the director's chair in the panel head, not the character's (item 39)
@@ -873,6 +877,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         String s = getString(R.string.avatar_hover_rename_character);
         TooltipCompat.setTooltipText(topNameBox, s);
         topNameBox.setContentDescription(characterName() + ". " + s);
+    }
+
+    /** The name fits the bar's free width at the smallest size the top name comes down to (11 sp); unknown before the first layout = fits. */
+    private boolean topNameFits(String text) {
+        int room = topName.getWidth() - topName.getPaddingLeft() - topName.getPaddingRight();
+        if (room <= 0) return true;
+        android.text.TextPaint p = new android.text.TextPaint(topName.getPaint());
+        p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11, getResources().getDisplayMetrics()));
+        return p.measureText(text) <= room;
     }
 
     private TextView pickTool, lookTool, onionTool, holdTool, flipTool, heldChip;

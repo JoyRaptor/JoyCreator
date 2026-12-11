@@ -258,7 +258,7 @@ final class SceneCards {
             final android.widget.ImageView iv = new android.widget.ImageView(c);
             iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
             GradientDrawable w = new GradientDrawable();
-            w.setCornerRadius(px(7));
+            w.setCornerRadius(px(com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP));   // Studio's corner (look ruling 12-11: was 7)
             w.setColor((0x59 << 24));
             iv.setBackground(w);
             iv.setClipToOutline(true);

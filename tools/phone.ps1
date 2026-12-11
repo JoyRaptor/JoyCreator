@@ -156,7 +156,9 @@ function Adb {
     # (not one string like "dumpsys window | grep x"), single-quote every argument that has whitespace for the device shell.
     if ($args.Count -ge 3 -and "$($args[0])" -eq "shell") {
         $q = @("shell")
-        foreach ($a in @($args | Select-Object -Skip 1)) {
+        # Unroll nested arrays first: "start" passes its am options as ONE array argument (@($Rest | Select -Skip 1)); "$a" of
+        # that array joined every option into one quoted word ("Unknown option: --es jb_bench ...", queue 120/121, 12-10).
+        foreach ($a in @($args | Select-Object -Skip 1 | ForEach-Object { $_ })) {
             $t = "$a"
             if ($t -match '\s') { $t = "'" + $t.Replace("'", "'\''") + "'" }
             $q += $t

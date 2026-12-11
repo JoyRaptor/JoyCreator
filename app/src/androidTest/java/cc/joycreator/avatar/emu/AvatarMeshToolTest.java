@@ -26,7 +26,7 @@ import cc.joycreator.avatar.file.CharacterDoc;
 /**
  * AVA-p: the pilot's bend-mesh button (al-app.js {@code app.mesh}) on the phone's stage column. The button is on every stage;
  * on, the triangles each bending drawing is cut into show as thin violet lines over the character: on Set up only the part in
- * hand's (none in hand, none shown), on Perform every bending drawing's. Off again, they are gone. Counted as violet pixels on the
+ * hand's (put away, its mesh goes with it), on Perform every bending drawing's. Off again, they are gone. Counted as violet pixels on the
  * stage, against the same stage with the mesh off; every step's picture is kept.
  */
 @RunWith(AndroidJUnit4.class)
@@ -61,11 +61,17 @@ public class AvatarMeshToolTest {
             if (!Boolean.TRUE.equals(get("meshOn"))) problems.append("the tap did not turn the mesh on\n");
             int onSetup = violet(out, "setup-arm-on");
             if (onSetup < offSetup + 150) problems.append("Set up, left arm in hand: no mesh (violet ").append(offSetup).append(" -> ").append(onSetup).append(")\n");
-            ui(() -> room.inHand(arm));                              // a tap on the part in hand puts it away
+            ui(() -> room.inHand(arm));                              // a tap on the part in hand puts it away (the body takes the hand)
             Emu.sleep(1500);
-            int noneSetup = violet(out, "setup-none-on");
-            if (get("inHand") != null) log.append("(the arm stayed in hand: ").append(get("inHand")).append(")\n");
-            else if (noneSetup > offSetup + 150) problems.append("Set up, nothing in hand: a mesh shows (violet ").append(noneSetup).append(")\n");
+            log.append("after the arm: in hand ").append(get("inHand")).append('\n');
+            int otherOn = violet(out, "setup-other-on");
+            Emu.tap(mesh);                                           // the same stage with the mesh off: the pins' own violet is not mesh
+            Emu.sleep(1500);
+            int otherOff = violet(out, "setup-other-off");
+            if (otherOn - otherOff > (onSetup - offSetup) / 2)
+                problems.append("Set up: the arm's mesh stayed after the arm was put away (violet on ").append(otherOn).append(", off ").append(otherOff).append(")\n");
+            Emu.tap(mesh);                                           // on again for Perform
+            Emu.sleep(600);
 
             // Perform: every bending drawing
             stage(tabs, 3);

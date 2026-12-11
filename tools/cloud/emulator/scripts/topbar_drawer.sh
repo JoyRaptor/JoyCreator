@@ -1,7 +1,8 @@
 # UI-TOPBAR, the tablet half: with the top bar's five controls moved into the play row (every case but an upright
 # phone), a Studio drawer that opens as a side panel must not cover them, and must start below the status bar.
-# A blank audio project, Add > Document opens the document drawer; then each turn of the screen is measured from
-# the screen list: the drawer's box (the panel holding "Page background"), the five controls by their ids.
+# A blank audio project, Add > Add text puts a title on the picture and opens its drawer (no folder needed: the API 33
+# images skip the folder step with the picker off); each turn of the screen is measured from the screen list: the
+# drawer's box (the panel holding its "Transform" tab), the five controls by their ids.
 # Prints VERDICT lines per turn: side (a panel, not across the screen), top (starts at or below the empty top bar),
 # controls (Back, pin, title, Export, Joybot each fully outside the panel). Screenshots are the look.
 . "$HERE_LIB/lib_app.sh"
@@ -13,26 +14,34 @@ ORIG_ACCEL=$(adb shell settings get system accelerometer_rotation 2>/dev/null | 
 trap 'adb shell settings put system accelerometer_rotation "${ORIG_ACCEL:-1}"; adb shell settings put system user_rotation "${ORIG_USER_ROT:-0}"' EXIT
 adb shell settings put system accelerometer_rotation 0
 
-F=/sdcard/Documents/JoyCreatorTest
-adb shell mkdir -p "$F"
-printf '# Drawer test\n\nWords for the drawer test.\n\n## Part 1\n\nA line.\n' > /tmp/zzTOPBARDRAWER.md
-adb push /tmp/zzTOPBARDRAWER.md "$F/zzTOPBARDRAWER.md" >/dev/null
-
 through_intro; settle 3
-choose_folder || echo "choose_folder stopped early"
-key 4; settle 3; key 4; settle 3
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1
 settle 4
 tap_text "Blank audio project" >/dev/null 2>&1 || { shot no_blank; echo "VERDICT FAIL setup: no Blank audio project"; exit 1; }
 settle 10
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 
+DRAWER=Transform
 open_drawer() {
-    has "Page background" && return 0
-    tap_text "=Add" >/dev/null 2>&1; settle 3
-    tap_text "=Document" >/dev/null 2>&1 || tap_text "Document" >/dev/null 2>&1; settle 6
-    tap_text "zzTOPBARDRAWER" >/dev/null 2>&1; settle 6
-    has "Page background"
+    has "=$DRAWER" && return 0
+    if [ -z "$ADDED" ]; then
+        tap_text "=Add" >/dev/null 2>&1; settle 3
+        tap_text "Add text" >/dev/null 2>&1 || tap_text "=Text" >/dev/null 2>&1; settle 5
+        adb shell input text "Drawer"; settle 1
+        shot text_added; key KEYCODE_BACK; settle 3; ADDED=1; shot after_back
+        has "=$DRAWER" && return 0
+    fi
+    # the title sits in the middle of the picture: a double-tap there opens its drawer
+    local W H
+    read W H < <(adb shell wm size | tr -d '\r' | awk -F'[ x]' '/Override|Physical/{w=$(NF-1);h=$NF} END{print w, h}')
+    local R=$(adb shell settings get system user_rotation | tr -d '\r')
+    if [ "$R" = 1 ] || [ "$R" = 3 ]; then local t=$W; W=$H; H=$t; fi
+    for f in 30 25 35; do
+        local x=$((W / 2)) y=$((H * f / 100))
+        adb shell "input tap $x $y & sleep 0.12; input tap $x $y"; settle 4
+        has "=$DRAWER" && return 0
+    done
+    return 1
 }
 
 # measure <label>: one VERDICT line per rule, from the current screen list
@@ -46,9 +55,9 @@ parent = {c: p for p in root.iter() for c in p}
 def box(n): return tuple(map(int, re.findall(r"\d+", n.get("bounds", "[0,0][0,0]"))))
 nodes = [n for n in root.iter("node")]
 W = max(box(n)[2] for n in nodes); H = max(box(n)[3] for n in nodes)
-anchor = next((n for n in nodes if n.get("text") == "Page background" or n.get("content-desc") == "Page background"), None)
+anchor = next((n for n in nodes if n.get("text") == "Transform" or n.get("content-desc") == "Transform"), None)
 if anchor is None:
-    print("VERDICT FAIL %s setup: the document drawer is not open" % label); sys.exit(0)
+    print("VERDICT FAIL %s setup: the drawer is not open" % label); sys.exit(0)
 # the panel: the widest ancestor of the anchor still narrower than 60% of the screen
 panel, n = None, anchor
 while n in parent:

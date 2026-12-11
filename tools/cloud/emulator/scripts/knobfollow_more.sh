@@ -30,13 +30,29 @@ settle 12
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 shot editor
 
-# tool <label>: tap a toolbar tool by its label, swiping the tool row along when it is off screen (far and slow)
+# tool <id>: tap a toolbar tool by its view id (from the app's view tree; the screen list came back empty on this
+# editor in run 48842536255), swiping the tool row along when it is off screen (far and slow)
+SW=$(adb shell wm size | tail -1 | tr -d '\r' | sed 's/.*: //; s/x.*//')
 tool() {
-    local row=$(idxy faditor_tools_scroll)
+    local row=$(idxy faditor_tools_scroll) at
     for i in 1 2 3 4 5 6; do
-        tap_text "=$1" >/dev/null 2>&1 && return 0
-        [ -n "$row" ] || row=$(idxy faditor_tools_scroll)
+        vt
+        at=$(python3 "$HERE_LIB/viewtree.py" /tmp/top.txt box "$1" | awk '{print int(($1+$3)/2), int(($2+$4)/2), $3-$1}')
+        if [ -n "$at" ]; then
+            set -- $at
+            # a tool partly off screen has a sliver of width; only tap a whole one
+            if [ "$3" -gt 60 ] && [ "$1" -gt 30 ] && [ "$1" -lt $(( SW - 30 )) ]; then adb shell input tap $1 $2; echo "tap tool $1,$2"; return 0; fi
+        fi
         [ -n "$row" ] && { set -- $row; adb shell input swipe $(( $1 * 17 / 10 )) $2 $(( $1 * 3 / 10 )) $2 800; settle 3; }
+    done
+    return 1
+}
+# udump <label>: the screen list, retried until it is not empty; kept as ui_<label>.xml
+udump() {
+    for i in 1 2 3 4; do
+        dump "$1"
+        [ -s /tmp/ui.xml ] && grep -q '<node' /tmp/ui.xml && return 0
+        echo "INFO empty screen list ($1, try $i)"; settle 2
     done
     return 1
 }
@@ -44,8 +60,10 @@ tool() {
 # pop-up's words go to /tmp/menu.txt
 chip() {
     for i in 1 2 3 4; do
-        if tap_text "An object" >/dev/null 2>&1; then
-            settle 3; dump "$1_menu" >/dev/null; shot "$1_menu"
+        udump "$1_look$i"
+        if [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "An object")" != 0 ]; then
+            python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "An object" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done
+            settle 3; udump "$1_menu"; shot "$1_menu"
             python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > /tmp/menu.txt
             return 0
         fi
@@ -59,7 +77,7 @@ chip() {
 words() { grep -c -- "$1" /tmp/menu.txt; }
 
 # 1. the main clip: Adjust with nothing selected opens its Effects
-if tool Adjust; then settle 5; else echo "INFO no Adjust tool"; fi
+if tool tool_adjustment; then settle 5; else echo "INFO no Adjust tool"; fi
 shot clip_drawer
 if ! drawer_up; then echo "VERDICT FAIL clip setup: the Adjust tool opened no drawer"
 elif chip clip; then
@@ -69,14 +87,14 @@ elif chip clip; then
     else echo "VERDICT FAIL clip: the chip's list lacks a sprite (Stars $s, Moons $m)"; fi
 else shot clip_nochip; echo "VERDICT FAIL clip: no follows chip in the main clip's Effects"; fi
 key KEYCODE_BACK; settle 2
-drawer_up && { tool Adjust; settle 3; }
+drawer_up && { tool tool_adjustment; settle 3; }
 drawer_up && { key KEYCODE_BACK; settle 2; }
 
 # 2. the Star: select it (tap the picture's centre), then the Motion Blur tool opens its drawer on Effects
 c=$(idxy player_container)
 [ -n "$c" ] && { set -- $c; adb shell "input tap $1 $2"; settle 2; }
-tool "Motion Blur"; settle 5
-tap_text "=Effects" >/dev/null 2>&1; settle 3
+tool tool_motion_blur; settle 5
+udump star_tabs; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Effects" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done; settle 3
 shot star_drawer
 if ! drawer_up; then echo "VERDICT FAIL sprite setup: no drawer for the Star"
 elif chip star; then

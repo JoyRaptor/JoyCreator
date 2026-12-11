@@ -730,6 +730,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     // ── Relink catalog ───────────────────────────────────────────────
     private RelinkCatalogBottomSheet relinkCatalogSheet;
+    /** Missing-files reports shown, and held back because the Media Catalog was already open (read by StudioMissingReportTest). */
+    @androidx.annotation.VisibleForTesting int integrityWarningsShown, integrityWarningsHeld;
     private int relinkPendingIndex = -1;
 
     // Pre-edit state capture for undo recording
@@ -7653,6 +7655,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** The missing-media warning (see ProjectIntegrity). Reports; never repairs. */
     private void showIntegrityWarning(int n, @NonNull String body) {
         if (isFinishing() || isDestroyed()) return;
+        // 12-11 (Fold, queue 355): the Media Catalog opens itself when media is missing; this report then opened ON TOP of
+        // it and covered its Relink row, and told the user to reconnect and reopen while the tool that fixes it sat behind.
+        // Both cover the same references (clips, sounds, picture layers). An open catalog already says what is missing
+        // ("0 of N repaired") and holds Relink, so the report is held back. With no catalog up (a file that exists but
+        // cannot be read) the report still shows.
+        if (relinkCatalogSheet != null && relinkCatalogSheet.isAdded() && !relinkCatalogSheet.isRemoving()) {
+            integrityWarningsHeld++;
+            FLog.i(TAG, "INTEGRITY report held: the Media Catalog is open and lists the " + n + " missing file(s)");
+            return;
+        }
+        integrityWarningsShown++;
         StudioDialog.builder(this).kind(DialogKind.WARN_MISSING)
                 .setTitle(n == 1 ? getString(R.string.studio_integrity_one_file_missing)
                         : getString(R.string.studio_integrity_n_files_missing, n))

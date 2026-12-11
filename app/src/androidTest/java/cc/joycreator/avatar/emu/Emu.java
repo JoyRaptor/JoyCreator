@@ -449,4 +449,88 @@ final class Emu {
             sleep(200);
         }
     }
+
+    /**
+     * The video an export reported, as a file the test can read. ExportManager names it as a file path, a file:// or content://
+     * address, or (an export into the Joy Creator folder) the file's bare name there, "Character video 2.mp4": that one is
+     * found in the folder's index (the newest of that name) and copied out. A missing file is an empty one, so the size check fails.
+     */
+    static java.io.File exportedFile(android.content.Context app, String reported, String copyName) throws java.io.IOException {
+        String q = reported;
+        if (q.startsWith("file://")) q = android.net.Uri.parse(q).getPath();
+        java.io.File v = new java.io.File(q);
+        if (v.isFile()) return v;
+        java.io.File out = new java.io.File(app.getCacheDir(), copyName);
+        if (q.startsWith("content://")) {
+            try (java.io.InputStream in = app.getContentResolver().openInputStream(android.net.Uri.parse(q));
+                 java.io.FileOutputStream o = new java.io.FileOutputStream(out)) {
+                byte[] buf = new byte[65536];
+                for (int n; (n = in.read(buf)) > 0; ) o.write(buf, 0, n);
+            }
+            return out;
+        }
+        String best = folderPathOf(app, q);
+        if (best != null) {
+            com.fadcam.joyfolder.JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(app);
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(out)) {
+                o.write(jf.readAll(best));
+            }
+            return out;
+        }
+        return v;
+    }
+
+    /** A bare file name an export reported: its path in the Joy Creator folder (the newest of that name), or null. */
+    static String folderPathOf(android.content.Context app, String name) throws java.io.IOException {
+        if (name == null || name.indexOf('/') >= 0 || name.startsWith("content:")) return null;
+        com.fadcam.joyfolder.JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(app);
+        String best = null;
+        long newest = Long.MIN_VALUE;
+        if (jf != null) for (com.fadcam.joyfolder.FolderIndex.Item it : jf.index.items()) {
+            if (it.path.substring(it.path.lastIndexOf('/') + 1).equals(name) && it.modified > newest) {
+                best = it.path;
+                newest = it.modified;
+            }
+        }
+        return best;
+    }
+
+    /** That export's file put in the Joy Creator folder's Trash (a test's TEST video); false when it is not there. */
+    static boolean trashExported(android.content.Context app, String name) {
+        try {
+            String rel = folderPathOf(app, name);
+            com.fadcam.joyfolder.JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(app);
+            if (rel == null || jf == null) return false;
+            jf.trash(rel, System.currentTimeMillis());
+            jf.saveIndex();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * A fresh install's first-run door ("Make one of your own") lies over the room's panel and takes every tap; tests that are
+     * not about it close it as its X does (the emulator suite starts each class on a cleared app). True when it was showing.
+     */
+    static boolean closeFirstRunDoor(android.app.Activity a) {
+        boolean[] was = {false};
+        ins().runOnMainSync(() -> {
+            android.view.View door = a.getWindow().getDecorView().findViewWithTag(cc.joycreator.avatar.ui.FirstRunDoor.LAYER_TAG);
+            if (door == null) return;
+            try {
+                java.lang.reflect.Method m = cc.joycreator.avatar.ui.FirstRunDoor.class.getDeclaredMethod("close", android.view.View.class);
+                m.setAccessible(true);
+                m.invoke(null, door);
+                was[0] = true;
+            } catch (Exception e) {
+                android.util.Log.w(TAG, "first-run door not closed", e);
+            }
+        });
+        if (was[0]) {
+            android.util.Log.i(TAG, "the first-run door was showing: closed");
+            sleep(800);
+        }
+        return was[0];
+    }
 }

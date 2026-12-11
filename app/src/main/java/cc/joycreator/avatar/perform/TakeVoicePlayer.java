@@ -79,6 +79,22 @@ public final class TakeVoicePlayer {
         }
     }
 
+    /** Where the sound is now, seconds, while it plays; NaN when it is not playing. The take's clock follows it (VoiceSync.follow). */
+    public double heardAt() {
+        if (!sounding || track == null || rate == 0) return Double.NaN;
+        try {
+            if (track.getPlayState() != AudioTrack.PLAYSTATE_PLAYING) return Double.NaN;
+            return track.getPlaybackHeadPosition() / (double) rate;
+        } catch (RuntimeException e) {
+            return Double.NaN;
+        }
+    }
+
+    /** The voice's length, seconds (0: none loaded). */
+    public double seconds() {
+        return track == null ? 0 : seconds;
+    }
+
     /** Is the voice sounding now? (Checked by the emulator test.) */
     public boolean sounding() {
         return sounding && track != null && track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING;

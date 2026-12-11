@@ -53,6 +53,7 @@ public class AvatarSceneRoomTest {
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the director's chair button", chair);
+            Emu.closeFirstRunDoor(a[0]);                          // (a cleared app opens with it over the panel)
             // one real tap: Emu.tap waits until the room's window can take a touch (the 12-05 misses were taps Android dropped while the
             // screen was frozen at boot, "no touchable window"; the old retry of three taps and a performClick is gone)
             Emu.tap(chair);
@@ -92,23 +93,25 @@ public class AvatarSceneRoomTest {
             Emu.tap(addCh);
             Emu.sleep(1500);
             assertNotNull("who comes in sheet", node("Add a character"));
+            // a new scene starts with the room's character standing in it (audit A item 8, the pilot's scene.create): count from there
+            final int born = castCount(a[0]);
             shot(out, "7-who-comes-in");
             assertTrue("Topps", click("Topps"));
             Emu.sleep(3500);
             shot(out, "8-topps-in-the-scene");
             // the room's Undo is the scene's while a scene is open: it takes Topps back out (not an edit of some character)
-            assertEquals("Topps is in the scene", 1, castCount(a[0]));
+            assertEquals("Topps is in the scene", born + 1, castCount(a[0]));
             View undo = byDesc(root, "Undo");
             assertNotNull("the Undo button says what it undoes in the scene", undo);
             Emu.tap(undo);
             Emu.sleep(1500);
-            assertEquals("Undo took Topps back out of the scene", 0, castCount(a[0]));
+            assertEquals("Undo took Topps back out of the scene", born, castCount(a[0]));
             shot(out, "8b-undone");
             View redo = byDesc(root, "Redo");
             assertNotNull("the Redo button follows the scene's history", redo);
             Emu.tap(redo);
             Emu.sleep(2500);
-            assertEquals("Redo brought Topps back", 1, castCount(a[0]));
+            assertEquals("Redo brought Topps back", born + 1, castCount(a[0]));
             Emu.tap(mustText(root, "Motion"));
             Emu.sleep(1200);
             shot(out, "9-motion");
@@ -126,7 +129,11 @@ public class AvatarSceneRoomTest {
             Emu.sleep(1200);
             Emu.tap(mustText(root, "Set up"));
             Emu.sleep(1200);
-            Emu.tap(mustText(root, "Leave"));
+            Emu.closeFirstRunDoor(a[0]);                         // (a fresh Topps's Set up opens the first-run door over the panel)
+            View leave = mustText(root, "Leave");                                   // (below the panel's fold on a phone: brought into view first, as a finger scrolls)
+            Emu.ins().runOnMainSync(() -> leave.requestRectangleOnScreen(new android.graphics.Rect(0, 0, leave.getWidth(), leave.getHeight()), true));
+            Emu.sleep(600);
+            Emu.tap(leave);
             Emu.sleep(2000);
             assertFalse("left the scene", open(a[0]));
             shot(out, "11-back-on-the-empty-scene");

@@ -213,18 +213,7 @@ public class AvatarSceneVideoTest {
         log.append("export took ").append(System.currentTimeMillis() - t0).append(" ms\n");
         if (error.get() != null) throw error.get();
         assertNotNull("the export names its file", path.get());
-        String q = path.get();
-        if (q.startsWith("file://")) q = android.net.Uri.parse(q).getPath();
-        File v = new File(q);
-        if (!v.isFile() && q.startsWith("content://")) {                       // a folder the user chose: copy it out to read it
-            v = new File(app.getCacheDir(), "scene-video.mp4");
-            try (java.io.InputStream in = app.getContentResolver().openInputStream(android.net.Uri.parse(q));
-                 java.io.FileOutputStream o = new java.io.FileOutputStream(v)) {
-                byte[] buf = new byte[65536];
-                for (int n; (n = in.read(buf)) > 0; ) o.write(buf, 0, n);
-            }
-        }
-        return v;
+        return Emu.exportedFile(app, path.get(), "scene-video.mp4");
     }
 
     /** The bright thing on the black frame (Topps): its middle (fractions of the width and height) and its height, or null. */

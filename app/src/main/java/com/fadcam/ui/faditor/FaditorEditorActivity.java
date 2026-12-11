@@ -35686,6 +35686,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 com.fadcam.ui.faditor.tools.DrawerPlace.setColumn(FaditorEditorActivity.this, !column());
                 if (objectDrawer != null) objectDrawer.post(FaditorEditorActivity.this::replaceObjectDrawer);
             }
+            @Override public void moveTo(@NonNull com.fadcam.ui.faditor.tools.DrawerSpot to) {
+                to.save(FaditorEditorActivity.this);
+                if (objectDrawer != null) objectDrawer.post(FaditorEditorActivity.this::replaceObjectDrawer);
+            }
         };
     }
 

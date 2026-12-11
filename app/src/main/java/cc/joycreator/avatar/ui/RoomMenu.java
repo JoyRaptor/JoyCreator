@@ -340,7 +340,7 @@ public final class RoomMenu {
         int a = Math.max(user, Math.round(alpha * 255));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor((a << 24) | (Studio.PANEL & 0xFFFFFF));
-        float r = 18 * dp;
+        float r = com.fadcam.ui.faditor.SheetKit.SHEET_RADIUS_DP * dp;                     // Studio's sheet corner (look ruling 12-11: was a hand-set 18)
         bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         bg.setStroke(Math.max(1, px(dp, 1)), 0xFF3A3A46);
         return bg;

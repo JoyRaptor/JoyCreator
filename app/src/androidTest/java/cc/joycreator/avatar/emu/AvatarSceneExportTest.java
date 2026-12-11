@@ -53,6 +53,7 @@ public class AvatarSceneExportTest {
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the director's chair button", chair);
+            Emu.closeFirstRunDoor(a[0]);                          // (a cleared app opens with it over the panel)
             Emu.tap(chair);
             Emu.sleep(600);
             shot(out, "0a-chair-open");                        // (each setup step pictured: a failure here shows what was on screen)
@@ -105,8 +106,33 @@ public class AvatarSceneExportTest {
             android.graphics.Rect rs = new android.graphics.Rect(), rg = new android.graphics.Rect();
             send.getBoundsInScreen(rs);
             go.getBoundsInScreen(rg);
-            assertTrue("Send to Studio sits beside the go button, not stacked above it (" + rs + " / " + rg + ")",
-                    Math.abs(rs.centerY() - rg.centerY()) < rs.height() / 2 && rs.centerX() < rg.centerX());
+            // the dialog kit's row rule (UI-DIALOGS §K, the owner's 12-04 pick, the same on every sheet): Send to Studio sits beside the
+            // go button when both fit at 14 or 12 sp in the room left of Joybot; when they do not, the two stack, each the row's full
+            // width, Send to Studio first, the go button under it. Both are always there to tap.
+            boolean beside = Math.abs(rs.centerY() - rg.centerY()) < rs.height() / 2;
+            if (beside) {
+                assertTrue("beside: Send to Studio is left of the go button (" + rs + " / " + rg + ")", rs.right <= rg.centerX() && rs.centerX() < rg.centerX());
+            } else {
+                float dpx = app.getResources().getDisplayMetrics().density;
+                assertTrue("stacked: Send to Studio is above the go button, not over it (" + rs + " / " + rg + ")", rs.bottom <= rg.top);
+                assertTrue("stacked: one under the other, the gap the kit's (" + (rg.top - rs.bottom) + " px)",
+                        Math.abs((rg.top - rs.bottom) - com.fadcam.ui.dialogkit.DialogGeometry.GAP * dpx) <= 3 * dpx);
+                assertTrue("stacked: each the row's full width (" + rs + " / " + rg + ")",
+                        Math.abs(rs.left - rg.left) <= 2 * dpx && Math.abs(rs.right - rg.right) <= 2 * dpx);
+                // and stacked only because the two do not fit side by side even at 12 sp in that width (the kit's own sum)
+                android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                paint.setTypeface(com.fadcam.ui.dialogkit.KitButtons.body(app, 600));
+                paint.setTextSize(12f * app.getResources().getDisplayMetrics().scaledDensity);
+                float pad = 2 * com.fadcam.ui.dialogkit.DialogGeometry.labelPad(com.fadcam.ui.dialogkit.DialogGeometry.LEAN) * dpx,
+                        min = com.fadcam.ui.dialogkit.DialogGeometry.BUTTON_MIN_W * dpx;
+                float need = Math.max(min, paint.measureText(String.valueOf(send.getText())) + pad)
+                        + Math.max(min, paint.measureText(String.valueOf(go.getText())) + pad)
+                        - com.fadcam.ui.dialogkit.DialogGeometry.seamOverlap(com.fadcam.ui.dialogkit.DialogGeometry.BUTTON_H,
+                        com.fadcam.ui.dialogkit.DialogGeometry.LEAN, com.fadcam.ui.dialogkit.DialogGeometry.GAP) * dpx;
+                assertTrue("stacked only when the two do not fit beside each other at 12 sp (need " + Math.round(need) + " px, row " + rs.width() + " px)",
+                        need > rs.width() - 2 * dpx);
+            }
+            Log.i(Emu.TAG, "Send to Studio and the go button: " + (beside ? "beside" : "stacked") + " (" + rs + " / " + rg + ")");
             // the set ticked off is left out of the file
             Emu.tapText("=The set", 3000);
             Emu.sleep(500);

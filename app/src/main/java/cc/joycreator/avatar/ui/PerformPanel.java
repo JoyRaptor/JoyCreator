@@ -1022,7 +1022,7 @@ public final class PerformPanel extends LinearLayout {
 
     private void paintHold(TextView t, boolean on) {
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(16));                                       // the pilot's .talk: 16 px corners; held, it goes pink (.talk.on)
+        g.setCornerRadius(px(com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP));                       // Studio's box corner (look ruling 12-11: was the pilot's 16); held, it goes pink
         g.setColor(on ? Studio.LIVE : Studio.RAISED);
         t.setBackground(g);
         t.setTextColor(on ? android.graphics.Color.WHITE : Studio.INK);

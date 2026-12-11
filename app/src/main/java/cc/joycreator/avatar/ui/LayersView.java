@@ -134,7 +134,9 @@ public final class LayersView extends RecyclerView {
             row.setLayoutParams(new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(ROW_DP)));
             TextView arrow = new TextView(c);
             arrow.setGravity(Gravity.CENTER);
-            arrow.setTextSize(10);
+            arrow.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(c));    // Studio's icon font, not a typed arrow (look ruling 12-11)
+            arrow.setIncludeFontPadding(false);
+            arrow.setTextSize(14);
             arrow.setTextColor(Studio.INK_FAINT);
             row.addView(arrow, new LinearLayout.LayoutParams(px(ARROW_DP), ViewGroup.LayoutParams.MATCH_PARENT));
             ImageView pic = new ImageView(c);
@@ -183,7 +185,7 @@ public final class LayersView extends RecyclerView {
             String label = labelOf(n);
             // the fold arrow, on a layer that holds others (the pilot's ▸ / ▾)
             boolean holds = !n.kids.isEmpty(), isOpen = holds && open.contains(n.id);
-            h.arrow.setText(holds ? (isOpen ? "▾" : "▸") : "");
+            h.arrow.setText(holds ? (isOpen ? "expand_more" : "chevron_right") : "");   // (the pilot's arrows, from the icon font)
             if (holds) {
                 h.arrow.setOnClickListener(v -> {
                     if (!open.remove(n.id)) open.add(n.id);

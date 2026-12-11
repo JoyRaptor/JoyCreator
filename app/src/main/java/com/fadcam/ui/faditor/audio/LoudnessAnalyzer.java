@@ -73,8 +73,12 @@ public class LoudnessAnalyzer {
      * @param inputFile audio/video file to measure
      * @return result or null on failure (logs contain tail)
      */
+    /** Set by an emulator test only: no loudness measuring (the x86 emulator's ARM translation dies on ffmpeg's ebur128 code, AVA-y). */
+    public static volatile boolean disabledForTests;
+
     @Nullable
     public static Result measure(@NonNull File inputFile) {
+        if (disabledForTests) return null;
         if (!inputFile.canRead()) {
             FLog.w(TAG, "measure: unreadable " + inputFile);
             return null;

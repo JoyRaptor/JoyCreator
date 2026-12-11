@@ -25,7 +25,7 @@ import java.util.List;
  * entry), sync (strip pictures sent to the GPU) and command issue (the GPU work handed over). Their sum is the
  * drawer's cost per frame; total is the whole frame including waiting for vsync.
  *
- * <p>adb shell am start -n com.fadcam.beta/com.fadcam.doc.DocViewFrameProbe [--ez looks true]. Lines go out as
+ * <p>adb shell am start -n com.fadcam.beta/com.fadcam.doc.DocViewFrameProbe [--ez looks true | --ez baseline true]. Lines go out as
  * {@code PROBE docview ...} (warn) and into files/doc/view-probe[-looks].txt; the screen closes itself when done.
  */
 public final class DocViewFrameProbe extends Activity {
@@ -39,12 +39,19 @@ public final class DocViewFrameProbe extends Activity {
     private HandlerThread metricsThread;
     private Window.OnFrameMetricsAvailableListener listener;
     private boolean looks;
+    /** No drawer: one ready full-screen picture moved each frame, the phone's own floor for this scroll. */
+    private boolean baseline;
+    /** DocDrawer.setPaintAhead: strips about to show painted on a worker thread (the hosts' setting). Default on. */
+    private boolean ahead;
     private volatile boolean measuring;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         looks = getIntent().getBooleanExtra("looks", false);
+        baseline = getIntent().getBooleanExtra("baseline", false);
+        if (baseline) looks = false;
+        ahead = getIntent().getBooleanExtra("ahead", true);
         Scroller view = new Scroller(this);
         setContentView(view);
         metricsThread = new HandlerThread("doc-frame-metrics");
@@ -79,8 +86,12 @@ public final class DocViewFrameProbe extends Activity {
                 draw[i] = r[0]; sync[i] = r[1]; cmd[i] = r[2]; work[i] = r[0] + r[1] + r[2]; total[i] = r[3];
                 if (r[3] > 16.7) janky++;
             }
-            say(String.format(java.util.Locale.ROOT, "PROBE docview view=%dx%d scrolled=%.0fpx (%.1f screens) frames=%d looks=%s",
-                    v.getWidth(), v.getHeight(), end, end / Math.max(1, v.getHeight()), n, looks));
+            say(String.format(java.util.Locale.ROOT, "PROBE docview view=%dx%d scrolled=%.0fpx (%.1f screens) frames=%d looks=%s baseline=%s ahead=%s",
+                    v.getWidth(), v.getHeight(), end, end / Math.max(1, v.getHeight()), n, looks, baseline, ahead));
+            StringBuilder csv = new StringBuilder("frame,draw,sync,command,total\n");
+            for (int i = 0; i < f.length; i++) csv.append(i).append(',').append(f[i][0]).append(',').append(f[i][1]).append(',')
+                    .append(f[i][2]).append(',').append(f[i][3]).append('\n');
+            writeFile("view-frames-" + mode() + ".csv", csv.toString());
             say(String.format(java.util.Locale.ROOT, "PROBE docview draw median=%.2fms p95=%.2fms | sync median=%.2fms p95=%.2fms | command median=%.2fms p95=%.2fms",
                     med(draw), p95(draw), med(sync), p95(sync), med(cmd), p95(cmd)));
             say(String.format(java.util.Locale.ROOT, "PROBE docview work (draw+sync+command) median=%.2fms p95=%.2fms max=%.2fms; total median=%.2fms; over 16.7ms: %d of %d; strips painted=%d",
@@ -88,18 +99,28 @@ public final class DocViewFrameProbe extends Activity {
             say("PROBE docview gate work median under 4 ms: " + (n > 0 && med(work) < 4.0 ? "PASS" : "FAIL"));
             write();
             v.drawer.release();
+            if (v.headings != null) v.headings.release();          // the next run starts clean
             finish();
         }, 500);
     }
 
     private void write() {
+        writeFile("view-probe-" + mode() + ".txt", out.toString());
+    }
+
+    /** baseline, plain or looks, with -inframe when strips are painted inside the frame that shows them (the old way). */
+    private String mode() {
+        return (baseline ? "baseline" : looks ? "looks" : "plain") + (!ahead && !baseline ? "-inframe" : "");
+    }
+
+    private void writeFile(String name, String text) {
         File dir = new File(getFilesDir(), "doc");
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
-        try (FileOutputStream os = new FileOutputStream(new File(dir, looks ? "view-probe-looks.txt" : "view-probe.txt"))) {
-            os.write(out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        try (FileOutputStream os = new FileOutputStream(new File(dir, name))) {
+            os.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (java.io.IOException e) {
-            android.util.Log.e(TAG, "PROBE docview could not write its result file", e);
+            android.util.Log.e(TAG, "PROBE docview could not write " + name, e);
         }
     }
 
@@ -120,6 +141,7 @@ public final class DocViewFrameProbe extends Activity {
         DocPage page;
         cc.joycreator.textlab.DocHeadingLooks headings;
         float scroll, end;
+        android.graphics.Bitmap still;
         boolean started;
 
         Scroller(Context c) { super(c); }
@@ -141,6 +163,12 @@ public final class DocViewFrameProbe extends Activity {
             }
             drawer.setDocument(page);
             drawer.setHeadingPictures(headings);
+            drawer.setPaintAhead(ahead);
+            if (baseline) {                       // the first window painted once, then only moved: no strips, no text
+                still = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+                drawer.draw(new Canvas(still), 0, h);
+                drawer.release();
+            }
             end = Math.min(DocScroll.max(page.layout, h), 3f * h);
             say(String.format(java.util.Locale.ROOT, "PROBE docview laid out height=%.0f (%.1f screens) heap=%dMB",
                     page.layout.height, page.layout.height / h, Runtime.getRuntime().maxMemory() >> 20));
@@ -149,7 +177,11 @@ public final class DocViewFrameProbe extends Activity {
         @Override
         protected void onDraw(Canvas c) {
             if (page == null) return;
-            drawer.draw(c, scroll, getHeight());
+            if (still != null) {
+                c.drawColor(0xFF000000);
+                c.drawBitmap(still, 0, -(scroll % getHeight()), null);
+                c.drawBitmap(still, 0, getHeight() - (scroll % getHeight()), null);
+            } else drawer.draw(c, scroll, getHeight());
             if (!started) {                       // the first window is on screen: start scrolling and measuring
                 started = true;
                 measuring = true;

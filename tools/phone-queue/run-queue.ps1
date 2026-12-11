@@ -21,9 +21,34 @@ $name    = "phone-queue-$Slot"
 $timeoutMin = 30
 $idleLimitHours = 30
 foreach ($d in $pending, $done, $failed, $results) { New-Item -ItemType Directory -Force $d | Out-Null }
-if (-not (Test-Path $summary)) { "# Phone queue results`n`n| When | Entry | Result | Temp C | Notes |`n|---|---|---|---|---|" | Out-File $summary -Encoding utf8 }
+if (-not (Test-Path $summary)) { "# Phone queue results`n`n| When | Entry | Result | Temp C | Notes | Took (min) |`n|---|---|---|---|---|---|" | Out-File $summary -Encoding utf8 }
+# Older summaries have five columns: add the sixth to the header once (old rows stay as they are; markdown shows them with an empty Took).
+elseif ((Get-Content $summary -TotalCount 3) -notmatch 'Took') { (Get-Content $summary -Raw) -replace '\| Notes \|\r?\n\|---\|---\|---\|---\|---\|', ('| Notes | Took (min) |' + [Environment]::NewLine + '|---|---|---|---|---|---|') | Out-File $summary -Encoding utf8 -NoNewline }
 $env:JB_PHONE_HOLDER = $name
 
+# SUPERSEDED (12-11): an entry is old news when the same lane has queued a newer revision of it. "NN-lane-what" and
+# "NN-lane-what-r3" are one family (number prefix and -rN suffix stripped); in one folder the highest -rN wins and the older
+# ones move to superseded\ (kept, never deleted) with a SUMMARY line. The Note 9 queue is the bottleneck, so a re-run that has
+# already been replaced by its fix must not burn a 30 minute slot. Only exact family matches count; "-FAULT" or differently
+# named proofs are different entries.
+function Move-Superseded([string]$dir) {
+  $files = @(Get-ChildItem $dir -Filter *.ps1 -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '999-filler-*' })
+  if ($files.Count -lt 2) { return }
+  $info = foreach ($f in $files) {
+    $b = [IO.Path]::GetFileNameWithoutExtension($f.Name); $rev = 0
+    if ($b -match '-r(\d+)$') { $rev = [int]$Matches[1]; $b = $b -replace '-r\d+$', '' }
+    [pscustomobject]@{ File = $f; Key = ($b -replace '^\d+[a-z]?-', ''); Rev = $rev }
+  }
+  foreach ($g in ($info | Group-Object Key | Where-Object { $_.Count -gt 1 })) {
+    $top = ($g.Group | Measure-Object Rev -Maximum).Maximum
+    foreach ($o in ($g.Group | Where-Object { $_.Rev -lt $top })) {
+      $dest = Join-Path $root 'superseded'; New-Item -ItemType Directory -Force $dest | Out-Null
+      Move-Item -LiteralPath $o.File.FullName -Destination (Join-Path $dest $o.File.Name) -Force
+      "| $(Get-Date -Format 'MM-dd HH:mm') | $Slot $($o.File.BaseName) | SUPERSEDED by a newer -r$top of the same check; moved to superseded\ unrun |  |  |  |" | Out-File $summary -Append -Encoding utf8
+      Log "superseded $($o.File.Name): a newer -r$top is queued"
+    }
+  }
+}
 function Log($m) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $m" | Tee-Object -FilePath (Join-Path $root "runner-$Slot.log") -Append }
 function Serial { (& $phone serial 2>$null | Select-Object -Last 1).Trim() }
 function DeviceUp { $s = Serial; if (-not $s) { return $false }; (& $adb -s $s get-state 2>$null) -eq 'device' }
@@ -170,6 +195,7 @@ New-Item -ItemType Directory -Force $retryDir | Out-Null
 while (-not (Test-Path (Join-Path $root 'STOP'))) {
   Update-Idle
   $fromAny = $false
+  Move-Superseded $pending; Move-Superseded $pendingAny
   $next = Get-ChildItem $pending -Filter *.ps1 | Sort-Object Name | Select-Object -First 1
   if (-not $next -and (DeviceUp)) {
     # Shared bucket: any free device takes the oldest entry. The move is the claim;
@@ -232,6 +258,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   }
   # wake the screen: devices doze while the queue is empty
   $s = Serial; if ($s) { & $adb -s $s shell input keyevent KEYCODE_WAKEUP 2>$null | Out-Null; & $adb -s $s shell wm dismiss-keyguard 2>$null | Out-Null; Start-Sleep -Seconds 2 }
+  $entryStart = Get-Date
   Log "running $($next.Name) (phone $temp C)"
   $pinned = Get-PinnedPkg; if ($pinned -and $pinned -ne 'com.fadcam.beta') { Log "$base WARN stray pinned window: $pinned" } else { $pinned = $null }
   $s0 = Serial; $bootBefore = if ($s0) { ((& $adb -s $s0 shell cat /proc/sys/kernel/random/boot_id 2>$null) -join '').Trim() } else { '' }
@@ -308,7 +335,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   }
   if (-not $ok -and (Test-Path $marker) -and ((Get-Content $marker -Raw) -notmatch "slot=$Slot\b")) { $res = "$res (also failed on the first device: see retry\$base.txt)" }
   Move-Item $next.FullName (Join-Path ($(if ($ok) { $done } else { $failed })) $next.Name) -Force
-  "| $(Get-Date -Format 'MM-dd HH:mm') | $Slot $base | $(if ($ok) {'ran'} else {"FAILED ($code)"}): $res | $(TempC) | results\$base |" | Out-File $summary -Append -Encoding utf8
+  "| $(Get-Date -Format 'MM-dd HH:mm') | $Slot $base | $(if ($ok) {'ran'} else {"FAILED ($code)"}): $res | $(TempC) | results\$base | $([math]::Round(((Get-Date) - $entryStart).TotalMinutes, 1)) |" | Out-File $summary -Append -Encoding utf8
   Log "finished $base exit=$code"
   $lastWork = Get-Date
   $idleSince = $null; Remove-Item $idleFile -Force -ErrorAction SilentlyContinue

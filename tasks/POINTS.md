@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 524 points**
+**Total open: 522 points**
 
 | Wing | Points |
 |---|---|
@@ -29,15 +29,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 27 |
 | Joybot | 48 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 57 |
+| FadCam freedom | 55 |
 | Library/files/safety | 21 |
 | App-wide UI | 27 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 122 |
-| **Total** | **524** |
+| **Total** | **522** |
 
 **Owner (needs the owner): 84 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 440.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 438.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -223,7 +223,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (57)
+## FadCam freedom (55)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -234,7 +234,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-lens2 | Open lenses that phones expose only under the main back camera (Camera2 physical ids, API 28+) in the recorder engine, so every lens in the row can switch; needs the Note 9 recording-safety test before and after. Until then those lenses show dimmed with the reason | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | REC-dbl | Recorder double start (owner Note 20 can hit it): while a take is STARTING, the camera-opened callback and a preview surface change each posted startRecording; two sessions, the second closed the first, every take on the Z Fold 4 came out 0.0 s (queue 287). Fix: TakeStartGate, once per take (claude/rec-double-start; JVM fail-first 1/6 -> 6/6); owed: emulator, Fold re-walk, Note 9 safety | 0 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
+| FR2-b | Old-folder move to the Play app (section 4: side-load build saves into the folder, the Play app picks the same folder; Note 9 against a copy). No-folder names proven 12-11 (emulator 48875413561 PASS, planted FadCam_ 48876087736 FAIL) | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
 | FR2-d | The app's own recordings folder is still `Android/data/<package>/files/FadCam/` (found 12-11 by capture_fallback_names, emulator 48875413561: `files/FadCam/Camera/Back/Camera 2026-12-11 21.13.mp4`); the card's table wants `files/Joy Creator/`. The owner's Note 20 has real takes there: **no constant flip.** Plan, before any build: (1) read both: one helper `RecordingStoragePaths.appRecordingDirs(ctx)` returns [Joy Creator, FadCam] and every reader of `Constants.RECORDING_DIRECTORY` (24 uses in 13 files: Library/Records/Watch, FastFileScanner, Trash + Classic, Forensics, QR, B-roll, VideoSourceBottomSheet, HomeFragment, Utils) lists both, so nothing disappears whether or not a move happens; (2) new takes write to `Joy Creator`; (3) the move, a later step: both folders sit on one volume, so each take is renamed in place (atomic: the file is at the old path or the new, never neither), then `StudioMirror.rememberMoved` + `repointOthers` so projects keep their links; LegacyFolderMove's log and its plan-first start; a clash gets " 2"; a take a project still names that can't be repointed stays put and stays listed by (1); trash sidecars and thumbnail keys follow the file; (4) proof: JVM tests for the helper and the move rules; emulator with an old-path take and a project linking it (Library lists it, the project opens, a new take lands in Joy Creator, the move killed partway loses nothing), then the Note 9; the Note 20 last, after his backup is checked | 5 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FLD-a | Note 9: motion-started take, Detect / loud marks, front and back as two files | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
@@ -750,3 +750,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 QSHIM-a queue adb shim refused taps inside the app's own popups (focus none; queue 45/46): +1, fixed 53f2bac2a (test-shim 8/0, 6/2 before), deploy waits on the owner's OK: row added
 - 2026-12-11 KBD-r landed on claude/kbd-r-20261211: 14 kbd_shell scripts (a b c d e g h i l m o p q + the planted-fault script) green on the emulator with a measured keyboard-overlap check (tools/cloud/emulator/kbd_overlap.py; fail-first on a planted KeyboardCover fault, run 48866332654 red, fixed build green): -2. 7 route rows never reached their box and became KBD-r2: +1. No app overlap fault found. Totals re-added by script.
 - 2026-12-11 FR2-d new (finding from FR2-b proof): the app's own recordings folder is still files/FadCam/; read-both first, then an in-place move with links kept (plan in the row): +5
+- 2026-12-11 FR2-b no-folder recording names proven on the emulator (fail-first by a planted fault): -2

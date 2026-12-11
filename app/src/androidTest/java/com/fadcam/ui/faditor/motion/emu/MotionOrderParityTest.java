@@ -389,6 +389,48 @@ public final class MotionOrderParityTest {
         assertTrue(faults.toString(), faults.length() == 0);
     }
 
+    /**
+     * STU-5o: a ping-pong loop just opened. The export bakes the clip's reversed copy before it
+     * runs, so at 3.4 s (1.5 s into the repeat) it draws the clip's 0.4 s frame. The paused
+     * preview of a project opened with no reversed copy must draw that frame too.
+     *
+     * <p>Before the fix the editor made the copy only when the loop was edited, so a project
+     * opened from disk stayed on the old player, and a paused seek into the repeat held the
+     * clip's last frame (run 48690048089 measured 8.54% at 2.9 s).</p>
+     */
+    @Test public void aPingPongRepeatOpenedPausedDrawsTheBackwardFrame() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-pingpong-open");
+        long at = 1900 + 1500;
+        FaditorProject p = loopProject(film, green, magenta, true, Clip.LOOP_MODE_PING_PONG);
+        Clip c = p.getTimeline().getClips().get(0);
+        com.fadcam.ui.faditor.export.ReversedSegmentCache cache =
+                new com.fadcam.ui.faditor.export.ReversedSegmentCache(app);
+        File baked = cache.fileFor(c.getSourceUri(), c.getInPointMs(), c.getOutPointMs());
+        assertTrue("no reversed copy left from an earlier run", !baked.exists() || baked.delete());
+        Bitmap forward = small(MotionFootageTransitionTest.render(app, p, at));
+        assertTrue("the reversed copy bakes", cache.bakeSync(c.getSourceUri(), film,
+                c.getInPointMs(), c.getOutPointMs()) != null);
+        Bitmap export = small(MotionFootageTransitionTest.render(app, p, at));
+        assertTrue("the reversed copy is removed before the editor opens", baked.delete());
+        Bitmap preview = pausedPreview(app, p, at);
+        MotionEmu.save(forward, new File(dir, "export-without-reversed-copy.png"));
+        MotionEmu.save(export, new File(dir, "export.png"));
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        double backward = MotionFootageTransitionTest.differs(export, forward);
+        double off = MotionFootageTransitionTest.differs(preview, export);
+        String line = "order-parity-pingpong-open at " + at + " ms: backward vs forward repeat differ on "
+                + pct(backward) + "%; preview vs export " + pct(off) + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("the export plays the repeat backward: " + line, backward > 0.03);
+        assertTrue("a ping-pong repeat just opened: the paused preview draws the export's backward frame: "
+                + line, off < 0.03);
+    }
+
     private static FaditorProject loopProject(File film, File green, File magenta, boolean trueOrder) {
         return loopProject(film, green, magenta, trueOrder, Clip.LOOP_MODE_NORMAL);
     }

@@ -179,9 +179,8 @@ public final class HandoffHost {
 
     /** Room his whole body needs under the card, dp: his seat, his hover, his thruster's rings. */
     private static final float UNDER_DP = 128f;
-    /** His seat under the card's wall, dp. Drawn, his hover ring is about 66 dp above his seat and his papers' top
-     *  about 150 dp (tablet and phone emulators 12-11, measured in their pictures), so this keeps him 8 dp clear. */
-    private static final float SEAT_BELOW_DP = 158f;
+    /** His seat (his body's centre) under the card's wall, dp: his body reaches about 40 dp above it. */
+    private static final float SEAT_BELOW_DP = 58f;
 
     /**
      * His seat is by the card's lower left corner (his corner in the chat too). A card too tall to
@@ -234,14 +233,13 @@ public final class HandoffHost {
             card.post(() -> card.post(() -> seat(dialog, dw, card, tries - 1)));
             return;
         }
-        // His drawing hangs above his seat (SEAT_BELOW_DP), so the seat may sit a little past the window's foot.
-        float seatY = Math.min(winH + 30f, bottom + SEAT_BELOW_DP);
+        float seatY = Math.min(winH - 60f, bottom + SEAT_BELOW_DP);
         android.util.Log.i("HandoffHost", String.format(java.util.Locale.ROOT,
                 "seat: card %.0f-%.0f dp, Joybot at %.0f dp, window %.0f dp, tries left %d, card x %.0f-%.0f dp",
                 at[1] / density, bottom, seatY, winH, tries, left, left + boxW / density));
         engine.ask(left + 34f, seatY);
         // the question is his: its tail points at him, as his answers do in the chat (owner, 14 Nov)
-        tail.point((left + 22f) * density, (at[1] + boxH) - 2f * density, (left + 34f) * density, (bottom + 12f) * density);
+        tail.point((left + 22f) * density, (at[1] + boxH) - 2f * density, (left + 34f) * density, (bottom + 15f) * density);
     }
 
     /** The dialog kit's card in {@code root}'s tree, or null (an older dialog). */

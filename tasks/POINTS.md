@@ -18,36 +18,35 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 614 points**
+**Total open: 586 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 48 |
-| JoyBrush | 177 |
+| Studio | 47 |
+| JoyBrush | 176 |
 | VisLab | 6 |
 | TextLab | 11 |
-| Avatar/puppets/SpriteLab | 38 |
-| Joybot | 52 |
+| Avatar/puppets/SpriteLab | 33 |
+| Joybot | 49 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 56 |
+| FadCam freedom | 53 |
 | Library/files/safety | 28 |
-| App-wide UI | 40 |
+| App-wide UI | 38 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 129 |
-| **Total** | **614** |
+| Wave 1 (owner picks, after the current list) | 116 |
+| **Total** | **586** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 534.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 506.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (48)
+## Studio (47)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
-| STU-UNDO-a | Undo across a reopen: the 251 'emptied project' was correct (244 shows that TEST project empty before the text; the 5 s clip was the automatic Blank filler), but Redo was never saved with the project, so after Undo and a reopen the step was gone (252). Fixed 0797d110928 (UndoHistorySidecar saves and loads Redo; older builds ignore it). UndoReopenTest 62/62 (18 Redo checks failed before); cloud 350/0. Left: Note 9 check (queue 36, own TEST project) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing) | 1 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
@@ -81,7 +80,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1s | Studio document: Outline tab of headings (tap jumps there) plus progress keyframes (owner addition 12-10): **built 12-10** (tap = a Scroll key that puts the heading at the top, saved); Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (177)
+## JoyBrush (176)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -102,7 +101,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
 | MED-a | Large water brush 10-20x faster without changing the look (no coarser grid) | 13 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-b | 512 px oil (500-900 ms a stroke) | 5 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
-| MED-c | Big knives speed | 3 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
+| MED-c | Big knives speed: each paste step is now 0.8-1.5 ms on the Note 9 (12-11), but a blade steps every 0.13 mm, so a fast Scraper scribble is still ~3,600 steps (1-5 s). Next: paired steps with bands (2 passes a step, not 3), the brush pass's fixed cost | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-d | Cold first stroke over 1 s: a wash within 1.5 s of opening still waits ~0.9 s (sheet prewarm landed 12-09) | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-e | Large brushes on the Note 20 | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | PAP-a | S21: owner paints with the 40 papers and flags each (Keep / Maybe a pack / Don't like) | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | owner |
@@ -166,7 +165,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background (TextLab heading looks landed 12-11: Note 9 check 80, 7 of 7 headings drawn) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (38)
+## Avatar/puppets/SpriteLab (33)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -191,7 +190,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-p | Stage side buttons vs the pilot (12-09): look, pick and onion now only where a selection shows, Flip added on Perform (built, JVM-proved, phone look owed). Still differs: the pilot's bend-mesh grid button has no phone equivalent (needs a mesh overlay in the stage GL); decide build or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (52)
+## Joybot (49)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -245,7 +244,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (56)
+## FadCam freedom (53)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -295,7 +294,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (40)
+## App-wide UI (38)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -304,7 +303,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-a | VisLab moving look on a real tablet; two bottom panels on an upright tablet | 2 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-b | Layer column floating anywhere | 3 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
-| TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 2 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
+| TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | ICON-a | Wire icons into the remaining screens: JoyBrush brush settings (JoyBrush lane's files) and a Note 9 look of the 12-10 rest (floor fan, Settings Studio/Recording rows, Library Open in Studio; emulator run 48687530974 passed) | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-b | Draw the missing icons (Setup, Remote, Detect, Space, Recently deleted) | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
@@ -333,7 +332,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (129)
+## Wave 1 (116)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -677,3 +676,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 DLG-b closed: shimmer kept, queue 1021 on the test tablet costs no frame time (p90 18-21 ms on vs 20-21 off) or heat: -1
 - 2026-12-11 Joybot lane, Note 9 queue bot2e-proof-note9 16/16 on aad41f76e: BOT2-e Joybot no longer floods accessibility (his parts' moves stop at JoybotView), `uiautomator dump` reads the Library (112 labels): -2; FX1-c VisLab and TextLab Send to Studio each answered New project, landed in Studio with the look / title / song in the project file: -2; BOT6-e pairing screen opens with code, tabs, copy line and QR and Stop closes it: -2
 - 2026-12-11 BOT4-c a VisLab look drawn on a Studio visualizer seen on the Note 9 (bot2e-proof-note9 vislab_5_landed.png: "Record Hop" look on the VIZ layer over its song); Joybot's set_visualizer_look vislabLook sets the same `setVisLook` the send uses (VisualizerActions:138, RoomLanding:93), its parsing tested: -1
+- 2026-12-11 TAB-d done: TextLab turns (manifest no longer pins portrait; sideways the picture and its rows sit left, the sliders right, rearranged in place). Proof: emulator textlab_turn 13/13 on phone (48734001895) and tablet (48731327312), turn mid-edit keeps words, slider, open tab, Undo and the same room; also TextLab sliders in columns on wide panels (TAB-c finding, 48720361074) and a still that runs out of memory no longer kills the room: -2
+- 2026-12-11 STU-UNDO-a proven on the Note 9 (queue 38, own TEST project): opening records no step, one Undo takes only the text and keeps the clip, Redo survives reopening and brings the text back, clip and text both there after a third reopen: 1 -> 0. New STU-UNDO-b (undo badge read 0 right after adding a text): +1
+- 2026-12-11 STU-UNDO-b by design, no change: a new text's undo step is recorded when the text drawer closes (folding its style edits into one step, W5-2); queue 38's shot was taken with the drawer open: 1 -> 0

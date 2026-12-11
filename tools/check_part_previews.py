@@ -16,13 +16,14 @@ DONE = {
     'app/src/main/java/com/fadcam/ui/faditor/layers/LayerRowRenderer.java': 'Studio text lanes: the title\'s first letters in its font (drawTextSample)',
     'app/src/main/java/cc/joycreator/avatar/ui/SceneRoom.java': 'Avatar room stage tabs: the waiting character\'s picture (castPic)',
     'app/src/main/java/com/fadcam/vislab/room/LookStrip.java': 'VisLab look strip: a still of each look (LookStripPictures)',
+    'app/src/main/java/com/fadcam/vislab/studio/VisLabStyleTab.java': 'Studio VisLab style chips: a still of each look (LookStripPictures)',
 }
 # A file whose preview is drawn its own way names the call that draws it.
 MARKER = {'app/src/main/java/com/fadcam/ui/faditor/layers/LayerRowRenderer.java': 'drawTextSample(',
           'app/src/main/java/cc/joycreator/avatar/ui/SceneRoom.java': 'castPic(',
-          'app/src/main/java/com/fadcam/vislab/room/LookStrip.java': 'LookStripPictures.show('}
+          'app/src/main/java/com/fadcam/vislab/room/LookStrip.java': 'LookStripPictures.show(',
+          'app/src/main/java/com/fadcam/vislab/studio/VisLabStyleTab.java': 'LookStripPictures.show('}
 OWED = [
-    'Studio VisLab style chips (the strip has stills; the chips still show colour dots)', 
 'the 26 GL transitions (need a GPU render)', 'duck-under lane picker (audio lanes: no picture to show)', 'Unibrush tip textures (JoyBrush lane)',
 ]
 bad = []

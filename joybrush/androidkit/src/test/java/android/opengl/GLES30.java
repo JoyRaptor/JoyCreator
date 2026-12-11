@@ -74,8 +74,22 @@ public class GLES30 {
     private static final Map<Integer, Integer> framebufferTextures = new HashMap<>();
     private static int nextFramebuffer = 100000;
 
+    /**
+     * DRG-e GPU load (Note 9 queue 345, 12-11): while {@link #recordSubmits} is on, every instanced draw (its target texture,
+     * instance count and the floats last uploaded to the array buffer) and every glFlush/glFinish, in order, so a test can
+     * see how much drawing goes to the GPU between flushes. Off by default (it copies every upload).
+     */
+    public static boolean recordSubmits = false;
+    public static final class Draw {
+        public final int target, instances; public final float[] data;
+        Draw(int target, int instances, float[] data) { this.target = target; this.instances = instances; this.data = data; }
+    }
+    /** {@link Draw}s and the string "flush", in the order GL met them. */
+    public static final java.util.List<Object> submits = new java.util.ArrayList<>();
+    private static float[] arrayData = new float[0];
+
     /** Forget every name (call at the start of a test). */
-    public static synchronized void reset() { nextName = 1; freed.clear(); freedOrder.clear(); reuseOldestFreedFirst = false; reuseNewestFreedFirst = false; alive.clear(); attached.clear(); failOneIn = 0; failures = new java.util.Random(1); refuseStorageAt = 0; storageless.clear(); boundTexture = 0; outOfMemoryAt = 0; failBlitAt = 0; pendingError = 0; blits.clear(); deadUses.clear(); feedbacks.clear(); unitTextures.clear(); activeUnit = 0; drawFramebuffer = 0; readFramebuffer = 0; framebufferTextures.clear(); nextFramebuffer = 100000; }
+    public static synchronized void reset() { nextName = 1; freed.clear(); freedOrder.clear(); reuseOldestFreedFirst = false; reuseNewestFreedFirst = false; alive.clear(); attached.clear(); failOneIn = 0; failures = new java.util.Random(1); refuseStorageAt = 0; storageless.clear(); boundTexture = 0; outOfMemoryAt = 0; failBlitAt = 0; pendingError = 0; blits.clear(); deadUses.clear(); feedbacks.clear(); unitTextures.clear(); activeUnit = 0; drawFramebuffer = 0; readFramebuffer = 0; framebufferTextures.clear(); nextFramebuffer = 100000; recordSubmits = false; submits.clear(); arrayData = new float[0]; }
 
     /** A draw: its target must be a texture still, and no unit may sample that same texture. */
     private static synchronized void checkDraw() {
@@ -150,7 +164,14 @@ public class GLES30 {
         Integer src = attached.get(0x8CA8), dst = attached.get(0x8CA9);
         blits.add(new int[] { src == null ? 0 : src, dst == null ? 0 : dst });
     }
-    public static void glBufferData(int a, int b, Buffer c, int d) {}
+    public static synchronized void glBufferData(int a, int b, Buffer c, int d) {
+        if (!recordSubmits || a != 0x8892) return;
+        if (c instanceof java.nio.FloatBuffer) {
+            java.nio.FloatBuffer f = ((java.nio.FloatBuffer) c).duplicate();
+            arrayData = new float[Math.min(f.remaining(), b / 4)];
+            f.get(arrayData);
+        } else arrayData = new float[0];
+    }
     public static void glClear(int a) {}
     public static void glClearColor(float a, float b, float c, float d) {}
     public static void glColorMask(boolean a, boolean b, boolean c, boolean d) {}
@@ -161,11 +182,15 @@ public class GLES30 {
     public static void glDeleteVertexArrays(int n, int[] t, int o) {}
     public static void glDisable(int a) {}
     public static void glDrawArrays(int a, int b, int c) {}
-    public static void glDrawArraysInstanced(int a, int b, int c, int d) {}
+    public static synchronized void glDrawArraysInstanced(int a, int b, int c, int d) {
+        if (!recordSubmits) return;
+        Integer target = framebufferTextures.get(drawFramebuffer);
+        submits.add(new Draw(target == null ? 0 : target, d, arrayData));
+    }
     public static void glDrawBuffers(int n, int[] t, int o) {}
     public static void glEnable(int a) {}
     public static void glEnableVertexAttribArray(int a) {}
-    public static void glFinish() {}
+    public static synchronized void glFinish() { if (recordSubmits) submits.add("flush"); }
     public static void glPixelStorei(int a, int b) {}
     public static void glReadBuffer(int a) {}
     public static void glReadPixels(int a, int b, int c, int d, int e, int f, Buffer g) {}
@@ -201,7 +226,7 @@ public class GLES30 {
     public static void glDisableVertexAttribArray(int a) {}
     public static void glVertexAttrib2f(int a, float b, float c) {}
     public static void glVertexAttrib4f(int a, float b, float c, float d, float e) {}
-    public static void glFlush() {}
+    public static synchronized void glFlush() { if (recordSubmits) submits.add("flush"); }
     public static void glGenerateMipmap(int a) {}
     public static void glGetFloatv(int p, float[] v, int o) { v[o] = 0f; }
     public static void glGetBooleanv(int p, boolean[] v, int o) { v[o] = false; }

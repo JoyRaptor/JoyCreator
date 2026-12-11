@@ -212,6 +212,13 @@ const val MEDIA_LOOK = "look"
 private const val NO_LOOK = 0
 
 /**
+ * Most tile dabs a live stroke pass queues before it flushes them to the GPU (DRG-e GPU load, GlPaintEngine.drawDabBuckets).
+ * On the Note 9 passes of 1,106 and 1,824 tile dabs of a 300 px soft airbrush went through; one of 13,646 was followed by a
+ * failed GPU submit. 1,024 keeps a pass under the size seen to work; a fast pen pass of a normal brush stays one submit.
+ */
+private const val SUBMIT_TILE_DABS = 1024
+
+/**
  * The two rates of a smudge stroke (JB-1.06): how fast the ONE carried colour takes on the canvas ([pickup]) and the brush's
  * own colour ([load]), both 0..1. How hard a dab presses is the dab's own flow. See `core/brush/Smudge.kt` for the rule.
  */
@@ -6756,18 +6763,35 @@ class GlPaintEngine(
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
     }
 
-    /** Draws bucketed dabs into their stroke tiles ([fbo] bound, blending set); per-batch uniforms from [newest]. */
+    /**
+     * Draws bucketed dabs into their stroke tiles ([fbo] bound, blending set); per-batch uniforms from [newest].
+     *
+     * DRG-e GPU load (Note 9 queue 345, 12-11): after a stall one pass of a 300 px soft airbrush held 13,646 tile dabs over
+     * 32 tiles, sent as one command stream; the next submit failed "IOCTL_KGSL_GPU_COMMAND failed: errno 35" (queue 344:
+     * the process was killed). So the queue is flushed after every [SUBMIT_TILE_DABS] tile dabs, cutting inside a tile when
+     * one tile alone holds more. Each tile still gets its dabs in the same order with the same uniforms and instance layout
+     * (drawInto's whole-batch [of]), and blending is in draw order, so the pixels are the unsplit pass's.
+     */
     private fun drawDabBuckets(buckets: Map<Long, List<Dab>>, newest: Dab) {
         dabProg.use()
         stamp.setStrokeUniforms(GlUniformSink, dabProg::loc, look, newest, size, 1f)
         GLES30.glBindVertexArray(dabVao)
 
+        var queued = 0
         for ((key, list) in buckets) {
             val tex = strokeTiles.getValue(key)
             attach(tex)
             clipTileStroke(key)
             stampColors.drawWith(key) {
-                stamp.drawInto(GlUniformSink, dabProg::loc, look, instanceVbo, (Tiles.tx(key) * size).toFloat(), (Tiles.ty(key) * size).toFloat(), list)
+                var from = 0
+                while (from < list.size) {
+                    val to = minOf(list.size, from + (SUBMIT_TILE_DABS - queued))
+                    stamp.drawInto(GlUniformSink, dabProg::loc, look, instanceVbo, (Tiles.tx(key) * size).toFloat(), (Tiles.ty(key) * size).toFloat(),
+                        if (from == 0 && to == list.size) list else list.subList(from, to), list)
+                    queued += to - from
+                    from = to
+                    if (queued >= SUBMIT_TILE_DABS) { GLES30.glFlush(); queued = 0 }
+                }
             }
         }
         GLES30.glBindVertexArray(0)

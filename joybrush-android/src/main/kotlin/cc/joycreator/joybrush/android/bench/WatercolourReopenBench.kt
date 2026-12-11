@@ -27,7 +27,9 @@ import org.json.JSONObject
  *     stops; Redo gives a picture that stays put; a fourth line saved 150 ms after its lift (mid-fade), and that file
  *     reopened, equals the fourth line finished on the screen.
  *
- * Not covered: the process killed (the working save; see the review), a real S Pen, graphics lost (the 11-16 gate).
+ * Break test (`jb_wc_break_reopen`, debug only): the file is read back with its line records dropped, as a broken reopen would;
+ * the probe must report FAIL. The process killed is checked by `wc-b-queue.ps1` (host half: `KillUnsavedLineTest`). Not covered:
+ * a real S Pen, graphics lost (the 11-16 gate).
  */
 class WatercolourReopenBench(private val canvas: JbCanvasView, private val spec: BenchRunner.Spec, private val line: BrushPreset,
                              private val run: Int, private val next: () -> Unit) {
@@ -131,7 +133,9 @@ class WatercolourReopenBench(private val canvas: JbCanvasView, private val spec:
             try {
                 val t0 = android.os.SystemClock.elapsedRealtime()
                 JbArchive.save(file, contents)
-                val back = JbArchive.open(file)
+                val read = JbArchive.open(file)
+                // The deliberate fault of the break test: the reopen loses the line records.
+                val back = if (spec.wcBreakReopen) read.copy(strokes = read.strokes.mapValues { emptyList() }) else read
                 val ms = android.os.SystemClock.elapsedRealtime() - t0
                 ui.post {
                     if (finished) return@post

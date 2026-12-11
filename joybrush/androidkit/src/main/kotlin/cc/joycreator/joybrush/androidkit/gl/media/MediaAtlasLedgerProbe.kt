@@ -43,8 +43,12 @@ internal object MediaAtlasLedgerProbe {
             MediaAtlasGl.enabled = true
             MediaAtlasPark.units = 0
             val roomy = paint(paper, presets, memory, null)
-            // The control: water's steps follow the frame budget's clock, so two roomy runs may differ too.
+            // The control: the same run again. On the fixed clock (MediaSimClock, L2) it must be the same bytes; when it is
+            // not, something other than the clock still varies and the comparison below is inconclusive.
             val again = paint(paper, presets, memory, null)
+            // What the fixed clock buys: one roomy run on today's clock. Water's wet age and its ledger read that clock, so it
+            // may differ from the fixed runs (11-01: 87 tiles). Reported, never part of the verdict.
+            val wallClock = paint(paper, presets, memory, null, fixedClock = false)
             MediaAtlasPark.units = parkUnits
             val squeezed = paint(paper, presets, memory, tight)
             fun side(r: Run) = JSONObject().put("tiles", r.tiles.size).put("frames", r.frames).put("parkedTotal", r.parked)
@@ -60,13 +64,18 @@ internal object MediaAtlasLedgerProbe {
             val unexplained = differ.filter { it !in noisy }
             report.put("roomyAgainDiffering", noisy.size).put("differingByStore", JSONObject(differ.groupingBy { it.substringBefore(' ') }.eachCount()))
                 .put("unexplainedDiffering", unexplained.size).put("firstUnexplained", unexplained.take(12).joinToString(" "))
-                // Two roomy runs differing means no exact answer exists here (water follows the frame clock): not a pass, not proof of a fault.
+                // Two roomy runs differing means no exact answer exists here: not a pass, not proof of a fault.
                 .put("inconclusive", noisy.isNotEmpty())
+                .put("clock", "fixed, $FRAME_MS ms a frame").put("wallClockDiffering", (roomy.tiles.keys + wallClock.tiles.keys).count { (roomy.tiles[it] ?: ZERO) != (wallClock.tiles[it] ?: ZERO) })
+                .put("wallClockRefused", wallClock.refused ?: JSONObject.NULL)
             val glError = GLES30.glGetError()
             report.put("glError", glError)
             val painted = roomy.tiles.keys.count { it.startsWith("look ") }
-            report.put("pass", roomy.refused == null && squeezed.refused == null && unexplained.isEmpty() && painted >= 12 &&
-                squeezed.evictions > 0 && (!squeezed.wet || squeezed.parked > 0) && roomy.frames == squeezed.frames && glError == GLES30.GL_NO_ERROR)
+            val pass = roomy.refused == null && squeezed.refused == null && unexplained.isEmpty() && painted >= 12 &&
+                squeezed.evictions > 0 && (!squeezed.wet || squeezed.parked > 0) && roomy.frames == squeezed.frames && glError == GLES30.GL_NO_ERROR
+            report.put("pass", pass)
+                // L2: parity proved, not excused: a pass with a quiet control, so no differing tile was let off as noise.
+                .put("parityProved", pass && noisy.isEmpty())
         } catch (e: Throwable) {
             report.put("pass", false).put("error", e.toString()).put("at", e.stackTrace.take(8).joinToString(" < ") { "${it.fileName}:${it.lineNumber}" })
         } finally {
@@ -76,8 +85,20 @@ internal object MediaAtlasLedgerProbe {
         return report.toString()
     }
 
-    /** One fresh engine and canvas, every stroke, the water left to run, everything written back, then every tile hashed. */
-    private fun paint(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?): Run {
+    /**
+     * One fresh engine and canvas, every stroke, the water left to run, everything written back, then every tile hashed.
+     * [fixedClock]: the water's clock ([MediaSimClock]) is this run's synthetic frame clock, so the run repeats exactly.
+     */
+    private fun paint(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?, fixedClock: Boolean = true): Run {
+        val clock = SimTime()
+        return if (fixedClock) MediaSimClock.fixed({ clock.ms * 1_000_000L }) { paintAt(paper, presets, memory, grid, clock) }
+            else paintAt(paper, presets, memory, grid, clock)
+    }
+
+    /** The run's synthetic frame clock (ms). */
+    private class SimTime { var ms = 1_000L }
+
+    private fun paintAt(paper: Paper, presets: List<BrushPreset>, memory: () -> Pair<Long, Long>, grid: Pair<Int, Int>?, clock: SimTime): Run {
         val engine = GlPaintEngine()
         val canvas = MediaCanvas(engine, memory)
         var parked = 0; var misses = 0; var blocks = 0; var evictions = 0; var wet = false; var slots = "?"
@@ -86,7 +107,6 @@ internal object MediaAtlasLedgerProbe {
             engine.setDocumentPaper(paper)
             engine.addLayer(LAYER)
             canvas.slotGrid = grid
-            var now = 1_000L
             var frames = 0
             try {
                 fun counters() { wet = wet || canvas.running; canvas.atlas?.let { a -> parked = maxOf(parked, a.parkedTotal); misses = maxOf(misses, a.admissionMisses)
@@ -94,20 +114,20 @@ internal object MediaAtlasLedgerProbe {
                 for ((i, preset) in presets.withIndex()) {
                     val pts = path(i)
                     val colour = COLOURS[i % COLOURS.size]
-                    canvas.begin(LAYER, preset, colour, null, pts[0].x, pts[0].y, now)?.let { why ->
+                    canvas.begin(LAYER, preset, colour, null, pts[0].x, pts[0].y, clock.ms)?.let { why ->
                         return Run(emptyMap(), frames, parked, misses, blocks, evictions, wet, slots, why)
                     }
                     for (chunk in pts.chunked(SAMPLES_PER_FRAME)) {
                         canvas.addSamples(chunk)
-                        now += FRAME_MS; frames++
-                        canvas.frame(now)
+                        clock.ms += FRAME_MS; frames++
+                        canvas.frame(clock.ms)
                         counters()
                     }
                     canvas.end()
                     counters()
                 }
                 var dry = 0
-                while (dry < DRY_FRAMES) { now += FRAME_MS; dry++; frames++; val more = canvas.frame(now); counters(); if (!more) break }
+                while (dry < DRY_FRAMES) { clock.ms += FRAME_MS; dry++; frames++; val more = canvas.frame(clock.ms); counters(); if (!more) break }
             } catch (room: cc.joycreator.joybrush.androidkit.gl.MediaRoomException) {
                 // Refused mid-stroke: what the frame count reached tells how far it got.
                 return Run(emptyMap(), frames, parked, misses, blocks, evictions, wet, slots, "frame $frames: ${room.message}")

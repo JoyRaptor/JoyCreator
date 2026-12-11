@@ -174,7 +174,7 @@ public final class HandoffHost {
         scrim.setAlpha(1f);
         final View card = dw != null ? dw.getDecorView() : null;
         if (card == null) { engine.ask(60f, .7f * winH); return; }
-        card.post(() -> seat(dialog, dw, card, 3));
+        card.post(() -> seat(dialog, dw, card, 6));
     }
 
     /** Room his whole body needs under the card, dp: his seat, his hover, his thruster's rings. */
@@ -197,6 +197,24 @@ public final class HandoffHost {
         at[1] -= mine[1];
         float left = at[0] / density, bottom = (at[1] + box.getHeight()) / density;
         float short_ = UNDER_DP - (winH - bottom);     // how much more room he needs under the card
+        // First lift the card, whole: a short card low on a tall screen (an upright tablet, emulator 12-11) has room
+        // above it, and cannot be shortened, so he used to be drawn over its rows. Measured again after each move.
+        int[] win = new int[2];
+        card.getLocationOnScreen(win);
+        float above = (win[1] - mine[1]) / density - 8f;  // what the card's window can still rise, dp
+        if (tries > 0 && short_ > 2f && above > 2f) {
+            WindowManager.LayoutParams lp = dw.getAttributes();
+            int lift = Math.round(Math.min(short_, above) * density);
+            if ((lp.gravity & android.view.Gravity.VERTICAL_GRAVITY_MASK) != android.view.Gravity.TOP) {
+                lp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
+                lp.y = Math.max(0, win[1] - mine[1] - lift);
+            } else {
+                lp.y = Math.max(0, lp.y - lift);
+            }
+            dw.setAttributes(lp);
+            card.post(() -> card.post(() -> seat(dialog, dw, card, tries - 1)));
+            return;
+        }
         if (tries > 0 && short_ > 2f && box.getHeight() / density - short_ > 160f) {
             // Measured, not worked out: where a dialog sits depends on the phone's bars and cut-outs.
             // Hang it from the top and take off what is missing; look again once it has been laid out.

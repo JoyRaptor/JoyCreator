@@ -14,6 +14,7 @@ trap restore_rotation EXIT
 rot() { adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation "$1"; settle 6; }
 
 PASS=0; FAIL=0
+DENS=$(adb shell wm density | tr -d '\r' | awk -F': ' '{print $NF}' | tail -1)
 ok() { PASS=$((PASS+1)); echo "PASS $1"; }
 bad() { FAIL=$((FAIL+1)); echo "FAIL $1"; }
 fdump() { for _ in 1 2 3; do adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; dump "$1" && [ -s /tmp/ui.xml ] && return 0; sleep 1; done; return 1; }
@@ -112,35 +113,43 @@ for R in $ROTS; do
     shot "r${R}_board"
     if ! send_it; then bad "r$R: could not send the board"; key 4; settle 2; continue; fi
     # "Preparing board..." first; the question comes once the board is saved (the tree is unreadable while he moves)
-    wait_for "Untitled audio" 40 >/dev/null || echo "no question seen within 40 s"
+    wait_for "Where should I take it" 40 >/dev/null || echo "no question seen within 40 s"
     settle 2
     shot "r${R}_question"
     fdump "r${R}_question"
-    # the question: the project row is on screen, and its card is inside the screen
-    python3 - "$SW" "$R" > /tmp/carry_q.txt <<'P'
+    # The question: it lists the existing project, its card is on screen, and Joybot's seat under it has room (he is
+    # drawn on a surface the tree cannot see, so the room under the lowest row is measured: HandoffHost keeps 128 dp
+    # under the card; the card's own padding under its last row is about 16 dp, so 100 dp is the floor here).
+    # Upright tablet 12-11 (run 48769139973): the card sat low and he was drawn over its rows.
+    python3 - "$SW" "$R" "$DENS" > /tmp/carry_q.txt <<'P'
 import re, sys, xml.etree.ElementTree as ET
-w, h = map(int, sys.argv[1].split("x"))
+w, h = map(int, sys.argv[1].split("x")); dens = int(sys.argv[3] or 160); r = sys.argv[2]
 ns = [n for n in ET.parse("/tmp/ui.xml").getroot().iter("node") if n.get("bounds")]
 def b(n): return tuple(map(int, re.findall(r"\d+", n.get("bounds"))))
-row = [n for n in ns if "untitled audio" in (n.get("text") or "").lower()]
-print("PASS" if row else "FAIL", f"r{sys.argv[2]}: the question lists the existing project")
-panel = [n for n in ns if (n.get("resource-id") or "").endswith("parentPanel")]
-if panel:
-    x0, y0, x1, y1 = b(panel[0])
-    inside = x0 >= 0 and y0 >= 0 and x1 <= w and y1 <= h
-    print("PASS" if inside else "FAIL", f"r{sys.argv[2]}: the question card {x0},{y0}-{x1},{y1} is inside the {w}x{h} screen")
-    room = h - y1
-    print(f"INFO r{sys.argv[2]}: {room}px under the card for Joybot's seat")
-else:
-    print("INFO", f"r{sys.argv[2]}: no parentPanel in the tree")
+q = [n for n in ns if "where should i take it" in (n.get("text") or "").lower()]
+rows = [n for n in ns if (n.get("text") or "").strip() and b(n)[1] > (b(q[0])[3] if q else 0)
+        and (n.get("text") or "").strip().lower() not in ("",)]
+names = [(n.get("text") or "").strip() for n in rows]
+print("PASS" if q else "FAIL", f"r{r}: the question is up")
+other = [t for t in names if t.lower() != "new project"]
+print("PASS" if other else "FAIL", f"r{r}: the question lists an existing project ({', '.join(names[:4])})")
+if rows:
+    low = max(b(n)[3] for n in rows); top = b(q[0])[1] if q else 0
+    room = round((h - low) * 160 / dens); at_top = round(top * 160 / dens) < 60
+    print("PASS" if (room >= 100 or at_top) else "FAIL",
+          f"r{r}: room for Joybot under the last row: {room} dp (card top {round(top*160/dens)} dp, screen {w}x{h})")
+    inside = all(b(n)[0] >= 0 and b(n)[2] <= w and b(n)[3] <= h for n in rows + q)
+    print("PASS" if inside else "FAIL", f"r{r}: the question's words are inside the screen")
+    open("/tmp/carry_row.txt", "w").write(other[-1] if other else "")
 P
     cat /tmp/carry_q.txt
     PASS=$((PASS + $(grep -c '^PASS' /tmp/carry_q.txt))); FAIL=$((FAIL + $(grep -c '^FAIL' /tmp/carry_q.txt)))
+    ROW=$(cat /tmp/carry_row.txt 2>/dev/null); ROW=${ROW:-Untitled audio}
     # record the show: pick the project, Studio opens
     adb shell rm -f "/sdcard/carry_$R.mp4"
     adb shell screenrecord --time-limit 15 "/sdcard/carry_$R.mp4" & REC=$!
     sleep 1
-    tap_text "Untitled audio" >/dev/null 2>&1 || bad "r$R: no project row to tap"
+    tap_text "=$ROW" >/dev/null 2>&1 || tap_text "$ROW" >/dev/null 2>&1 || bad "r$R: no project row to tap ($ROW)"
     wait $REC 2>/dev/null
     adb pull "/sdcard/carry_$R.mp4" "$OUT/carry_$R.mp4" >/dev/null 2>&1 && echo "recording carry_$R.mp4 ($(stat -c %s "$OUT/carry_$R.mp4") bytes)"
     settle 3

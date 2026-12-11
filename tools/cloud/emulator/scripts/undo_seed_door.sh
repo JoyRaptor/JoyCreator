@@ -59,8 +59,14 @@ else say "VERDICT FAIL seed_test: front is $(front), id '$ID'"; fi
 expect s1 "1 0 0 0" "the seeded project: one clip, no text, no steps"
 
 # 2. add a text, close its editor, leave
-# a fresh project opens with its clip picked (clip tools in the bar): Back leaves clip tools for the main bar
-tap_text "=Text" >/dev/null 2>&1 || { key 4; settle 2; tap_text "=Text" >/dev/null 2>&1; } || say "VERDICT FAIL no Text button"
+# a project opens with its first clip picked (clip tools in the bar); a tap on the picked clip lets it go and brings the
+# main bar back. The clip is the first row under the play row ("Multi-select" is in that row).
+unpick_clip() {
+    dump >/dev/null
+    local y; y=$(python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "Multi-select" | head -1 | sed -n 's/.*(\([0-9]*\), \([0-9]*\), \([0-9]*\), \([0-9]*\)).*/\2 \4/p' | awk '{print int(($1+$2)/2)}')
+    [ -n "$y" ] && { tap 780 $((y + 205)); settle 2; }
+}
+tap_text "=Text" >/dev/null 2>&1 || { unpick_clip; tap_text "=Text" >/dev/null 2>&1; } || say "VERDICT FAIL no Text button"
 settle 3; shot text_editor
 key 4; settle 2
 has_toolbar || { key 4; settle 2; }

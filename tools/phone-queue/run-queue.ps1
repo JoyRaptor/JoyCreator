@@ -48,6 +48,43 @@ function Test-InstrumentBelow([int]$rootPid) {
   }
   return $false
 }
+# Disk care (owner/orchestrator 12-11: C: fell to 3 GB). Every loop: LOW-DISK.txt in the queue folder while C: has under 15 GB free.
+# Once an hour (shared stamp, so the three runners do not all sweep): delete APK folders/files under apk\, apks\ and the sibling
+# phone-queue-apk folder that no pending*, staging*, or held entry mentions by name and that are over 6 h old. door-e24ec6719 (the
+# Note 20 install build) is never touched. Freed GB goes to diskcare.log.
+function Invoke-DiskCare {
+  $free = [math]::Round((Get-PSDrive C).Free / 1GB, 1)
+  $low = Join-Path $root 'LOW-DISK.txt'
+  if ($free -lt 15) { "C: has $free GB free (warning under 15 GB). Written $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') by runner '$Slot'; removed once C: has 15 GB or more." | Out-File $low -Encoding utf8 }
+  elseif (Test-Path $low) { Remove-Item $low -Force -ErrorAction SilentlyContinue }
+  $stamp = Join-Path $root 'diskcare.stamp'
+  if ((Test-Path $stamp) -and ((Get-Date) - (Get-Item $stamp).LastWriteTime).TotalMinutes -lt 60) { return }
+  (Get-Date).ToString('s') | Out-File $stamp -Encoding ascii
+  try {
+    $texts = @()
+    foreach ($d in (Get-ChildItem $root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'pending*' -or $_.Name -like 'staging*' -or $_.Name -eq 'held' })) {
+      $texts += Get-ChildItem $d.FullName -Recurse -File -Include *.ps1,*.txt,*.cmd -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue }
+    }
+    $texts += Get-ChildItem $root -File -Filter 'staging*' -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue }
+    $all = ($texts -join "`n").ToLowerInvariant()
+    $freedBytes = 0; $gone = @()
+    foreach ($base in @((Join-Path $root 'apk'), (Join-Path $root 'apks'), (Join-Path (Split-Path $root -Parent) 'phone-queue-apk'))) {
+      if (-not (Test-Path $base)) { continue }
+      foreach ($it in (Get-ChildItem $base -Force -ErrorAction SilentlyContinue)) {
+        if ($it.Name -like '*door-e24ec6719*') { continue }
+        $files = if ($it.PSIsContainer) { @(Get-ChildItem $it.FullName -Recurse -File -Force -ErrorAction SilentlyContinue) } else { @($it) }
+        $newest = if ($files.Count) { ($files | Measure-Object LastWriteTime -Maximum).Maximum } else { $it.LastWriteTime }
+        if (((Get-Date) - $newest).TotalHours -lt 6) { continue }
+        $key = [IO.Path]::GetFileNameWithoutExtension($it.Name).ToLowerInvariant()
+        if ($all.Contains($key) -or $all.Contains($it.Name.ToLowerInvariant())) { continue }
+        $sz = ($files | Measure-Object Length -Sum).Sum
+        try { Remove-Item -LiteralPath $it.FullName -Recurse -Force -ErrorAction Stop; $freedBytes += $sz; $gone += "$(Split-Path $base -Leaf)\$($it.Name)" } catch { }
+      }
+    }
+    "$(Get-Date -Format 'yyyy-MM-dd HH:mm') [$Slot] freed $([math]::Round($freedBytes / 1GB, 2)) GB in $($gone.Count) items; C: free $([math]::Round((Get-PSDrive C).Free / 1GB, 1)) GB" | Add-Content (Join-Path $root 'diskcare.log') -Encoding utf8
+    if ($gone.Count) { "   removed: $($gone -join ', ')" | Add-Content (Join-Path $root 'diskcare.log') -Encoding utf8 }
+  } catch { "$(Get-Date -Format 'yyyy-MM-dd HH:mm') [$Slot] diskcare error: $($_.Exception.Message)" | Add-Content (Join-Path $root 'diskcare.log') -Encoding utf8 }
+}
 function Get-EntryTags([string]$file) {
     $head = @(Get-Content -LiteralPath $file -TotalCount 15 -ErrorAction SilentlyContinue)
     $dev = $null; $port = $false
@@ -220,6 +257,7 @@ $retryDir = Join-Path $root 'retry'
 New-Item -ItemType Directory -Force $retryDir | Out-Null
 while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path $root "STOP-$Slot"))) {   # STOP = every runner, STOP-<slot> = this one (restart-runners.ps1)
   Update-Idle
+  Invoke-DiskCare
   $fromAny = $false
   Move-Superseded $pending; Move-Superseded $pendingAny
   $next = Get-ChildItem $pending -Filter *.ps1 | Sort-Object Name | Select-Object -First 1

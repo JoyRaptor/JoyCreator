@@ -1,0 +1,19 @@
+PASS the pairing code was read off the phone card
+PASS the real server serves the new page (has the password link)
+PASS before any password the server says hasPassword false
+PASS a wrong code is refused (401)
+PASS the pairing code signs in (200)
+PASS a browser cannot switch Trust (403: the phone decides)
+PASS the sign-in page shows (code box)
+PASS no password link before a password is set
+PASS the code signs the browser in
+PASS Joybot's panel opens
+PASS the panel saves the password
+PASS signed out, the 'Use password instead' link shows
+PASS the link switches to the password box
+PASS the password signs the browser in
+PASS after setting it the server says hasPassword true
+PASS the password signs in (200)
+PASS a wrong password is refused (401)
+PASS the pairing code still works after a password is set
+PASS no crash

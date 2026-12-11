@@ -3219,6 +3219,8 @@ public class ProjectStorage {
                 if (o.getImageFadeInMs() != 0) oJson.addProperty("imageFadeInMs", o.getImageFadeInMs());
                 if (o.getImageFadeOutMs() != 0) oJson.addProperty("imageFadeOutMs", o.getImageFadeOutMs());
                 serializeGeneratedSource(oJson, o.getGeneratedSource());
+                // DOC-1j: a Markdown document names its file and keeps its look and keyed window (absent = not a document).
+                if (o.getDocObject() != null) oJson.add("doc", o.getDocObject().toJson());
                 // §4.5 per-object eye/lock (write-if-true — pre-§4.5 JSON unchanged).
                 if (o.isHidden()) oJson.addProperty("objHidden", true);
                 if (o.isProxy()) oJson.addProperty("proxy", true);
@@ -4390,6 +4392,9 @@ public class ProjectStorage {
                         if (hasValue(oObj, "generatedSource")) {
                             o.setGeneratedSource(deserializeGeneratedSource(
                                     oObj.getAsJsonObject("generatedSource")));
+                        }
+                        if (oObj.has("doc") && oObj.get("doc").isJsonObject()) {
+                            o.setDocObject(com.fadcam.ui.faditor.model.DocObject.fromJson(oObj.getAsJsonObject("doc")));
                         }
                         // §4.5 per-object eye/lock (tolerant: absent = false).
                         if (hasValue(oObj, "objHidden")) o.setHidden(oObj.get("objHidden").getAsBoolean());

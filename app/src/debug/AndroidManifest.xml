@@ -22,6 +22,12 @@
         <receiver
             android:name="com.fadcam.doc.DocDrawProbe"
             android:exported="true" />
+        <!-- DOC-1j/k: a Studio document object's preview view against its export drawing at three moments
+             (tools/cloud/emulator/scripts/doc_studio.sh); adb shell am broadcast -n
+             com.fadcam.beta/com.fadcam.ui.faditor.doc.DocStudioProbe -e rel <path in the Joy Creator folder> -->
+        <receiver
+            android:name="com.fadcam.ui.faditor.doc.DocStudioProbe"
+            android:exported="true" />
         <!-- DOC-1d: the teleprompter is never in the recording: share of a colour in a take's frames or a screenshot
              (tools/cloud/emulator/scripts/capture_prompter.sh); adb shell am broadcast -n
              com.fadcam.beta/com.fadcam.ui.capture.prompter.PrompterFrameProbe -e path <mp4|png> -e colour F6F1E7 -->

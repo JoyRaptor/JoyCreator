@@ -543,7 +543,8 @@ public final class FxLivePreviewController {
         // an empty string while its view was handed over at alpha 0: the slide vanished from the
         // preview in any project with a blending picture above it (Joybot P0-1, Note 9
         // 2026-10-15, measured: drawChild alpha=0.0 every frame). Same preview-only gap as above.
-        belowTexts.removeIf(t -> t.hasMesh() || t.hasCornerPin() || t.isGeneratedSlide());
+        belowTexts.removeIf(t -> t.hasMesh() || t.hasCornerPin() || t.isGeneratedSlide()
+                || t.isDocument());   // DOC-1j: a document is its own view, never a text raster
         // Every text left is drawn by the composite, UNDER the blend, which is where the
         // export paints it - so its Canvas view hands over (buildPlan -> onGlOwnedImages).
         // It used to paint a second copy on top, over the blend.

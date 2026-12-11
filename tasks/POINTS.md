@@ -18,14 +18,14 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 673 points**
+**Total open: 656 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 57 |
+| Studio | 48 |
 | JoyBrush | 178 |
 | VisLab | 12 |
-| TextLab | 22 |
+| TextLab | 14 |
 | Avatar/puppets/SpriteLab | 43 |
 | Joybot | 59 |
 | Lobby/first-run | 21 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 52 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 133 |
-| **Total** | **673** |
+| **Total** | **656** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 609.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (57)
+## Studio (48)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -75,9 +75,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| DOC-1j | Document object + drawer, preview/export parity | 8 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1k | Keyframes for scroll, aspect, zoom | 3 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1s | Studio document: Outline tab of headings (tap jumps there) plus progress keyframes (owner addition 12-10) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1j | Document object + drawer, preview/export parity: **built 12-10** (Add > Document, Document tab, five looks, background, text size; preview = export 0.00 mean diff, emulator doc_studio 48691722086); Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1k | Keyframes for scroll, aspect, zoom: **built 12-10** (house ‹◆› rows, eased, one undo a key); Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1s | Studio document: Outline tab of headings (tap jumps there) plus progress keyframes (owner addition 12-10): **built 12-10** (tap = a Scroll key that puts the heading at the top, saved); Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape (today they show only in its drawer) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## JoyBrush (178)
 
@@ -157,7 +158,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 
-## TextLab (22)
+## TextLab (14)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -165,7 +166,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-d | S24: the wing's real name | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | TextLab looks on headings, VisLab look backgrounds | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Avatar/puppets/SpriteLab (43)
@@ -654,3 +654,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 FR1-f: Capture rebuild (camera/screen/audio in one, voice record + playback + guarded overwrite; emulator 13/13, 24 PASS; landed 1f3ef5422..57b226e02) -3 and the Joy Creator player (REB-REC; emulator 17/17; 552485cc7) -2, phone looks owed: 11 -> 6; FR1-lens lens row + Lenses API (lens 51/51, landed 1f3ef5422), phone look owed: 2 -> 1: -6
 - 2026-12-10 FLD-d board screen + FLD-d1 pinboard look + FLD-d2 top bar (front door + files): emulator storyboard_screen 19/19 (run 48689602721), StoryBoardSendTests 21; FLD-d 6 -> 2 (Detect door/board/moments left), d1 3 -> 1 (Note 9 look), d2 3 -> 0: -9
 - 2026-12-10 DOC-1c Note 9 look passed (queue 277/278: card words clear of the mark, Open to the editor); left: rendered preview: -1
+- 2026-12-10 DOC-1j/k/s Studio document object built (branch claude/doc1-studio-20261210: Add > Document, Document + Outline tabs, keyed Scroll/Zoom/Aspect, five looks, background on/off; DocObjectTest 28/0, cloud Studio 354/0, emulator doc_studio 48691722086 13 UI checks + 13 parity checks, preview = export 0.00 mean diff at 0/2.5/5 s, planted wrong-moment fault caught): 8+3+2 -> 1+1+1 (Note 9 look owed): -10; DOC-1t keys on the timeline tape: +1. Totals re-added by script.
+- 2026-12-10 TX-j closed as the same item as W1-P037 (the JoyBrush text tool, built by the JoyBrush tools lane; its own row keeps what is left: ink as letters, device check): -8

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DOC-1j/k/s: a Markdown document on the video in Studio (Add > Document, its drawer, its Outline tab). -->
+<resources>
+    <string name="doc_studio_add_row">Document</string>
+    <string name="doc_studio_add_row_hover">Put a Markdown or text document from your folder on the video, and scroll down it with keys</string>
+    <string name="doc_studio_pick">Choose a document</string>
+    <string name="doc_studio_kind">Document</string>
+    <string name="doc_studio_undo_add">Add document</string>
+    <string name="doc_studio_tab">Document</string>
+    <string name="doc_studio_tab_outline">Outline</string>
+    <string name="doc_studio_change">Change</string>
+    <string name="doc_studio_change_tip">Show another document from your folder in this box</string>
+    <string name="doc_studio_edit">Edit words</string>
+    <string name="doc_studio_edit_tip">Open the document\'s words in the editor; the video follows the file</string>
+    <string name="doc_studio_look">Look</string>
+    <string name="doc_studio_look_tip">Show the document in the %1$s look</string>
+    <string name="doc_studio_background">Page background</string>
+    <string name="doc_studio_background_tip">Off: only the words show, over the video</string>
+    <string name="doc_studio_text">Text</string>
+    <string name="doc_studio_window">Window</string>
+    <string name="doc_studio_progress">Scroll</string>
+    <string name="doc_studio_zoom">Zoom</string>
+    <string name="doc_studio_aspect">Aspect</string>
+    <string name="doc_studio_progress_note">Scroll is how far down the document the window is. Put a key at two times to scroll between them.</string>
+    <string name="doc_studio_outline_note">Tap a heading to put a Scroll key here that shows it at the top. Then fine-tune the key on the Document tab.</string>
+    <string name="doc_studio_outline_reading">Reading the document…</string>
+    <string name="doc_studio_outline_missing">This document cannot be read. It may have been moved or deleted from your folder.</string>
+    <string name="doc_studio_outline_none">This document has no headings. Lines that start with # are headings.</string>
+    <string name="doc_studio_outline_tip">Scroll to %1$s here</string>
+    <string name="doc_studio_undo_file">Change document</string>
+    <string name="doc_studio_undo_look">Document look</string>
+    <string name="doc_studio_undo_background">Page background</string>
+    <string name="doc_studio_undo_jump">Scroll to heading</string>
+    <string name="doc_studio_delete">Delete document</string>
+</resources>

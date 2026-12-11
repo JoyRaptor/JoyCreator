@@ -50,7 +50,10 @@ on:
   push:
     paths:
       - .github/workflows/avatar-emulator.yml
-      - app/src/androidTest/**
+      # 12-10: only the avatar tests and their pictures (the whole androidTest tree also started this on every motion, export
+      # and doc test change; those have their own workflows or are asked for by hand).
+      - app/src/androidTest/java/cc/joycreator/avatar/**
+      - app/src/androidTest/assets/**
       - app/src/main/java/cc/joycreator/avatar/**
       - app/src/main/assets/avatar/**
       - app/src/main/res/values/strings_avatar*.xml

@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 580 points**
+**Total open: 577 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 45 |
+| Studio | 42 |
 | JoyBrush | 157 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 34 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 124 |
-| **Total** | **580** |
+| **Total** | **577** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 499.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (45)
+## Studio (42)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -75,9 +75,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| DOC-1j | Document object + drawer, preview/export parity: **built 12-10** (Add > Document, Document tab, five looks, background, text size; preview = export 0.00 mean diff, emulator doc_studio 48691722086); Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1k | Keyframes for scroll, aspect, zoom: **built 12-10** (house ‹◆› rows, eased, one undo a key); Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1s | Studio document: Outline tab of headings (tap jumps there) plus progress keyframes (owner addition 12-10): **built 12-10** (tap = a Scroll key that puts the heading at the top, saved); Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## JoyBrush (157)
@@ -704,3 +701,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 FLD-d1 Story Board pinboard look (Note 9 queue 328, picture looked at: warm ground, paper cards, tape, tilt, numbers and names readable; drag then one Undo put the order back): -1
 - 2026-12-11 STU-6a round 3 landed e2d6a5862 (effect chain at the shown size during playback; export and paused frames unchanged); Note 9 A/B queue 40: Steamed and Stained Glass janky halved, plain unchanged; Caustics still ~40%: 3 -> 1
 - 2026-12-11 ANI-a tape slide proven on the Note 9 (1017) after two fixes: a default swing thinned to loose keys (no bar), and a bar's middle could not be grabbed at ordinary zoom; the stretch is left (a stretched bar falls apart): -1
+- 2026-12-11 DOC-1j, DOC-1k, DOC-1s Studio document on the Note 9 (queue 1017, build 801599ec7, pictures looked at: page drawn with sharp words, Document tab rows with diamonds, Outline tap puts Part 3 at the top as a Scroll key, Undo takes it back; preview = export 0.00 mean diff at 0/2.5/5 s, planted fault caught): -3

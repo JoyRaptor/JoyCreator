@@ -118,9 +118,9 @@ public final class RoomMenu {
         default void setLongCard(boolean on) {
         }
 
-        /** "Motion blur on the puppet" (W1-P055): a faint smear on fast moves, off unless ticked. */
+        /** "Motion blur on the puppet" (W1-P055): a faint smear on fast moves, on unless the tick is cleared. */
         default boolean puppetBlur() {
-            return false;
+            return true;
         }
 
         default void setPuppetBlur(boolean on) {

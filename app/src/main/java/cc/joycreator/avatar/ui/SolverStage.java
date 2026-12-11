@@ -254,10 +254,20 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         return lastTips;
     }
 
-    // W1-P055: live motion blur on the puppet (PuppetBlur decides; off by default)
+    // W1-P055: live motion blur on the puppet (PuppetBlur decides; on unless the room Menu's tick is cleared)
     private volatile boolean blurOn;
     private SolveOut blurPrev;                  // GL thread: the last frame's pose, kept only while the setting is on and the character moves
     private long blurLastNs;
+    // GL thread: what the faint poses are refilled into each frame (see blurUnder)
+    private final java.util.HashMap<String, cc.joycreator.avatar.solve.Item> blurWas = new HashMap<>();
+    private final SolveOut[] blurOut = new SolveOut[cc.joycreator.avatar.draw.PuppetBlur.MAX_GHOSTS];
+    @SuppressWarnings("unchecked")
+    private final java.util.ArrayList<cc.joycreator.avatar.solve.Item>[] blurPool = new java.util.ArrayList[cc.joycreator.avatar.draw.PuppetBlur.MAX_GHOSTS];
+    @SuppressWarnings("unchecked")
+    private final java.util.ArrayList<float[]>[] blurBufs = new java.util.ArrayList[cc.joycreator.avatar.draw.PuppetBlur.MAX_GHOSTS];
+    {
+        for (int g = 0; g < blurPool.length; g++) { blurPool[g] = new java.util.ArrayList<>(); blurBufs[g] = new java.util.ArrayList<>(); }
+    }
     /** Extra poses laid on the last frame (what the checks read). */
     public volatile int blurGhosts;
     /** Optional timing for a phone check: CPU time the character's drawing took (nanoseconds) over how many frames. */
@@ -277,7 +287,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     }
 
     private void blurUnder(SolveOut out, CharacterGl.View view) {
-        if (!blurOn) { blurPrev = null; blurGhosts = 0; return; }
+        if (!blurOn) { blurPrev = null; blurGhosts = 0; blurWas.clear(); return; }
         long now = System.nanoTime();
         float gap = blurLastNs == 0 ? 1f : (now - blurLastNs) / 1e9f;
         blurLastNs = now;
@@ -285,7 +295,8 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         blurPrev = live ? out : null;
         blurGhosts = 0;
         if (before == null || !live) return;
-        java.util.Map<String, cc.joycreator.avatar.solve.Item> was = new HashMap<>();
+        java.util.Map<String, cc.joycreator.avatar.solve.Item> was = blurWas;
+        was.clear();
         for (cc.joycreator.avatar.solve.Item it : before.items) if (!it.ghost && it.mask == null) was.put(it.id, it);
         float moved = 0f;
         for (cc.joycreator.avatar.solve.Item it : out.items) {
@@ -293,18 +304,33 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             if (p != null) moved = Math.max(moved, cc.joycreator.avatar.draw.PuppetBlur.movedPx(p.v, it.v, view.s));
         }
         cc.joycreator.avatar.draw.PuppetBlur.Plan plan = cc.joycreator.avatar.draw.PuppetBlur.plan(true, moved, gap);
+        // Cheap: the faint poses, their pieces and their vertex lists are kept between frames and refilled, never made anew
+        // (a fast swing used to make up to 3 poses x every piece x a vertex list each, 60 times a second).
         for (int g = 0; g < plan.ghosts; g++) {
-            SolveOut ghost = new SolveOut();
+            if (blurOut[g] == null) blurOut[g] = new SolveOut();
+            SolveOut ghost = blurOut[g];
+            ghost.items.clear();
             ghost.toneStops = out.toneStops;
             ghost.toneBox = out.toneBox;
             ghost.toneDir = out.toneDir;
+            java.util.ArrayList<cc.joycreator.avatar.solve.Item> pool = blurPool[g];
+            java.util.ArrayList<float[]> bufs = blurBufs[g];
+            int k = 0;
             for (cc.joycreator.avatar.solve.Item it : out.items) {
                 if (it.ghost || it.mask != null) continue;          // (a masked piece is left out of the faint poses: its mask is of the true pose)
                 cc.joycreator.avatar.solve.Item p = was.get(it.id);
-                cc.joycreator.avatar.solve.Item c = new cc.joycreator.avatar.solve.Item();
+                if (k == pool.size()) { pool.add(new cc.joycreator.avatar.solve.Item()); bufs.add(null); }
+                cc.joycreator.avatar.solve.Item c = pool.get(k);
                 c.id = it.id; c.img = it.img; c.tag = it.tag; c.under = it.under; c.uv = it.uv; c.idx = it.idx; c.a = it.a; c.nc = it.nc; c.nx = it.nx; c.ny = it.ny;
-                c.v = p != null && p.v.length == it.v.length ? cc.joycreator.avatar.draw.PuppetBlur.toward(it.v, p.v, plan.back[g], null) : it.v;
+                if (p != null && p.v.length == it.v.length) {
+                    float[] own = cc.joycreator.avatar.draw.PuppetBlur.toward(it.v, p.v, plan.back[g], bufs.get(k));   // (its own list, never the solver's)
+                    bufs.set(k, own);
+                    c.v = own;
+                } else {
+                    c.v = it.v;
+                }
                 ghost.items.add(c);
+                k++;
             }
             gl.fade = plan.alpha[g];
             gl.draw(ghost, pics, view, null, 0, width, height);

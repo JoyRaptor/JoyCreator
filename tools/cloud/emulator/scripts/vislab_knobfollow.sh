@@ -69,7 +69,7 @@ ok=0
 for i in 1 2 3 4 5 6; do
     dump row_try
     if has "A knob follows"; then ok=1; break; fi
-    swipe 540 1900 540 1300 400; settle 2
+    swipe 540 900 540 400 400; settle 2   # inside the drawer
 done
 result "the \"A knob follows\" row is there" $ok
 shot follow_row; list follow_row 120

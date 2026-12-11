@@ -53,7 +53,9 @@ final class StoryBoardAdapter extends RecyclerView.Adapter<StoryBoardAdapter.Hol
             private StoryBoard.Card dragging;
 
             @Override
-            public boolean isLongPressDragEnabled() { return !filtered; }
+            // The drag starts from the card's own long press (bind): the app gives every named tappable view a hover
+            // label, and that label took the long press, so the helper's own long-press detection never moved a card.
+            public boolean isLongPressDragEnabled() { return false; }
 
             @Override
             public boolean onMove(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder from,
@@ -141,8 +143,11 @@ final class StoryBoardAdapter extends RecyclerView.Adapter<StoryBoardAdapter.Hol
         h.card.setThumbPx(thumbPx);
         h.card.bind(look, card, place, it, shownName(h.itemView.getContext(), card, it));
         h.card.setOnClickListener(v -> listener.onTap(card));
-        h.card.setOnLongClickListener(filtered ? v -> { listener.onHold(card); return true; } : null);
-        h.card.setLongClickable(filtered);
+        h.card.setOnLongClickListener(v -> {
+            if (filtered) listener.onHold(card);
+            else dragger.startDrag(h);
+            return true;
+        });
     }
 
     @Override

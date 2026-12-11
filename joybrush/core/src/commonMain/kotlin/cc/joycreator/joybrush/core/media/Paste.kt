@@ -374,10 +374,7 @@ class PasteStroke(
         // showed as a sawtooth edge and bands across big strokes (the owner's oil, 2026-10-31). At 0.3 mm a
         // 256 px oil round overlapped itself 98 % and took 0.8 s a frame on the Note 9 (2026-10-31).
         val baseMm = if (b.blade) min(0.3, 0.6 * half * 0.35) else 0.3 * b.stepScale
-        // MED-c (12-11): a blade that falls behind may stretch its hops to a fifth of its thin edge (the bound its test holds),
-        // not 12 % of it: a fast Scraper scribble was ~3,600 steps at 0.126 mm and took 1-5 s on the Note 9.
-        val stretch = (if (b.blade) PasteSpacing.bladeBehindShare else 0.12) * reachWidth() / baseMm
-        val stepMm = baseMm * max(if (turning) 1.0 else spacing, PasteSpacing.behind(steps.size, stretch))
+        val stepMm = baseMm * max(if (turning) 1.0 else spacing, PasteSpacing.behind(steps.size, 0.12 * reachWidth() / baseMm))
         val stepPx = max(1 / layerScale, stepMm * pxPerMm / layerScale)
         fun interp(w: Double) = MediaSample(
             prev.x + dx * w, prev.y + dy * w, prev.p + (s.p - prev.p) * w, prev.tilt + (s.tilt - prev.tilt) * w,
@@ -603,9 +600,6 @@ object PasteSpacing {
         return min(max(1.0, limit), over * over)
     }
     const val FRAME_STEPS = 8
-
-    /** How far a blade's hops may stretch while steps pile up, as a share of its thin edge (bench `jb_blade_behind`; 0.12 = before 12-11). */
-    var bladeBehindShare = 0.2
 
     fun next(spacing: Double, frameMs: Long): Double = when {
         frameMs > SLOW_MS -> min(MAX, spacing * STEP)

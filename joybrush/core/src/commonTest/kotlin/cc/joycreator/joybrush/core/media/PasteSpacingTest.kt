@@ -100,15 +100,4 @@ class PasteSpacingTest {
         val gaps = s.take().zipWithNext { a, b -> abs(b.x - a.x) / ppm }
         assertTrue(gaps.size > 100 && gaps.max() < 0.25, "hops stay under a fifth of the 1.2 mm edge, at most ${gaps.max()} mm")
     }
-
-    @Test fun aBladeThatFallsBehindStretchesItsHopsToAFifthOfItsEdge() {
-        // MED-c 12-11: behind, Knife 2's hops were held to 12 % of its 1.2 mm edge (0.144 mm), so a fast Scraper scribble
-        // was ~3,600 steps. Now up to a fifth of the edge: nearly half the steps, still under the bound above.
-        val ppm = DOC_PX_PER_MM
-        val s = PasteStroke(PasteBrushes.ALL.getValue("Palette knife 2"), ppm)
-        var t = 0.0
-        for (i in 0..200) s.add(MediaSample(400 + i * 0.5 * ppm, 400.0, 0.6, 0.3, 0.0, t.also { t += 16.0 }))
-        val gaps = s.take().zipWithNext { a, b -> abs(b.x - a.x) / ppm }
-        assertTrue(gaps.max() > 0.2 && gaps.max() < 0.25, "behind, hops reach a fifth of the edge: at most ${gaps.max()} mm")
-    }
 }

@@ -94,3 +94,10 @@ run 45309374777 on `0543b0c06`: green. Still owed: everything under "Not started
 - Host check: `tools/check_part_previews.py` names the three new places by the call that draws them; owed 6 -> 4.
 - **Owed after the rush:** a Note 9 look at a Studio project with two titles in different fonts, and at the VisLab strip (the strip is
   about 46 dp taller, which comes out of the look picture above it: judge whether that is too much).
+
+**12-11 (VisLab + SpriteLab worker, 69bf80fa6):** Studio's VisLab **style chips** (the visualiser's Style tab) show a
+still of each look, drawn by `LookStripPictures` (the strip's one shared renderer and cache), the name across the bottom
+and a cyan ring on the chosen look; Classic stays a word. `tools/check_part_previews.py`: DONE (fails on the old file),
+owed 4 -> 3. Emulator `vislab_knobfollow` now checks the stills (run 48834967641: 13 drawn, picture
+`08_look_picked.png`). **Caution:** an earlier run of the same chip code (48831095122) got no stills at all and the
+cause is not known (no log then; `LookStripPictures` now logs each still's outcome). Owed: the Note 9 look (PRV-a).

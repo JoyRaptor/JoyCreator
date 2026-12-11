@@ -124,7 +124,7 @@ internal object MediaClipProbe {
             var outsideChanged = 0L
             var insideChanged = 0L
             val bad = JSONArray()
-            for (k in (before.keys + after.keys).sorted()) {
+            for (k in (before.keys + after.keys).sortedWith(compareBy({ it.store }, { it.key }))) {
                 val b = before[k]; val a = after[k]
                 val d = diff(k, b, a, clip)
                 outsideChanged += d.first; insideChanged += d.second

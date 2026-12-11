@@ -145,9 +145,19 @@ public class AvatarBodyAngleClipTest {
             asked[1] = fieldOr(room, "bodyView");
         });
         check(asked[0] != null && "front".equals(asked[1]), "the tap asks the phone for a picture for Front (" + asked[1] + ")");
-        Emu.shell("input keyevent 4");                                       // Back out of the picker: nothing changes
-        Emu.sleep(2000);
-        room = Emu.resumed(AvatarRoomActivity.class, 20_000);
+        AvatarRoomActivity back = null;                                      // Back out of the picker (a Back first goes up its folders): nothing changes
+        for (int i = 0; i < 5 && back == null; i++) {
+            Emu.shell("input keyevent 4");
+            Emu.sleep(1500);
+            try {
+                back = Emu.resumed(AvatarRoomActivity.class, 2_500);
+            } catch (Throwable notYet) {
+                back = null;
+            }
+        }
+        check(back != null, "Back leaves the picker for the room");
+        if (back == null) return false;
+        room = back;
         boolean stillNone = onMain(() -> {
             CharacterDoc.Node t = cc.joycreator.avatar.ui.BodyPins.torso(character());
             return t != null && !BodyViews.hasDrawingAt(t.json, "front");

@@ -16952,6 +16952,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void performUndo() {
         if (!undoManager.canUndo()) return;
+        stopTransportForHistoryStep();
         // Read the description BEFORE undoing — afterwards this entry has moved to the redo stack.
         String what = undoManager.peekUndoDescription();
         Timeline openedOn = project == null ? null : project.getTimeline();
@@ -16969,10 +16970,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     /**
+     * Undo/Redo stop a rolling transport first, the way a tap on pause stops it (every kind: player, picture
+     * timer, sound tail, marker loop), so the refresh after the step runs on a paused editor: the path that keeps
+     * the preview and the playhead right. Undoing Joybot's slide WHILE PLAYING left the transport stuck (Note 9,
+     * queue 1028, 12-11): the pause icon stayed, the playhead froze and the preview sat on the film's first frame.
+     */
+    private void stopTransportForHistoryStep() {
+        if (btnPlayPause != null && (puppetTransportRolling() || markerPlaybackRequested)) btnPlayPause.performClick();
+    }
+
+    /**
      * Perform redo: re-applies a previously undone edit action and refreshes UI.
      */
     private void performRedo() {
         if (!undoManager.canRedo()) return;
+        stopTransportForHistoryStep();
         String what = undoManager.peekRedoDescription();
         Timeline openedOn = project == null ? null : project.getTimeline();
         java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();

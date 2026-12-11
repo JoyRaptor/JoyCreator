@@ -36,6 +36,22 @@ settle 12
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 shot editor
 
+# tabstrip: the box of the tab strip (the first scroll row inside the drawer's header)
+tabstrip() {
+    python3 - /tmp/top.txt "$HERE_LIB" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[2])
+import viewtree
+vs = [v for v in viewtree.views(sys.argv[1]) if v["vis"]]
+d = next((v["box"] for v in vs if v["cls"].endswith("tools.ObjectDrawer")), None)
+if d:
+    for v in vs:
+        b = v["box"]
+        if v["cls"] == "android.widget.HorizontalScrollView" and d[0] <= b[0] and b[2] <= d[2] and d[1] <= b[1] and b[3] <= d[1] + 120 and b[2] > b[0]:
+            print(*b); break
+PY
+}
+
 open_lanes() {
     if ! drawer_up; then
         local c=$(idxy player_container)
@@ -48,7 +64,19 @@ open_lanes() {
         drawer_up || { tap_text "=Motion Blur" >/dev/null 2>&1; settle 5; }
         drawer_up || return 1
     fi
-    tap_text "=Lanes" >/dev/null 2>&1 || tap_text "Lanes" >/dev/null 2>&1
+    if ! { tap_text "=Lanes" >/dev/null 2>&1 || tap_text "Lanes" >/dev/null 2>&1; }; then
+        # a narrow drawer shows only the chosen tab; the others sit along the header's tab strip: swipe it along
+        vt; local strip=$(tabstrip)
+        if [ -n "$strip" ]; then
+            set -- $strip
+            # fling it to its end (unchosen tabs are bare icons, so they cannot be found by name); Lanes is the
+            # sprite drawer's last tab, so it then sits at the strip's right edge
+            local y=$(( ($2 + $4) / 2 ))
+            for k in 1 2 3; do adb shell input swipe $(( $3 - 6 )) $y $(( $1 + 6 )) $y 120; settle 1; done
+            shot "tabs_swiped"
+            tap_text "=Lanes" >/dev/null 2>&1 || adb shell input tap $(( $3 - 30 )) $y
+        fi
+    fi
     settle 3
     has "=Above"
 }
@@ -120,7 +148,15 @@ for r in $ROTS; do
     if ! open_lanes; then shot "rot${r}_no_lanes"; vt "rot${r}_no_lanes"; echo "VERDICT FAIL rot$r setup: no Lanes tab"; continue; fi
     if [ -z "$LANED" ]; then
         LANED=1
-        has_move || { tap_text "=Above" >/dev/null 2>&1; settle 4; open_lanes; settle 2; }
+        # a lone sprite moved to a new lane leaves its old lane empty, and empty lanes are pruned: duplicate it
+        # first (toolbar Duplicate on the selected sprite) so two lanes stay, then put one on a new lane above
+        if ! has_move; then
+            key KEYCODE_BACK; settle 3
+            tap_text "=Duplicate" >/dev/null 2>&1; settle 4
+            shot duplicated
+            open_lanes
+            has_move || { tap_text "=Above" >/dev/null 2>&1; settle 4; open_lanes; settle 2; }
+        fi
     fi
     has_move || { key KEYCODE_BACK; settle 3; open_lanes; }
     shot "rot${r}_lanes"

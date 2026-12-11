@@ -39,12 +39,73 @@ public class DocLookTest {
 
     public static void main(String[] args) {
         css();
+        modernTheme();
         looks();
         strips();
         outline();
         scrubber();
         System.out.println(fail == 0 ? "DocLookTest: all " + pass + " passed" : "DocLookTest: " + pass + " passed, " + fail + " FAILED");
         if (fail > 0) System.exit(1);
+    }
+
+    /** Each channel (and alpha) within 2 steps: CSS rounding differs a step between readers. */
+    static boolean nearColour(Integer a, int b) {
+        if (a == null) return false;
+        for (int sh = 0; sh <= 24; sh += 8) if (Math.abs(((a >>> sh) & 0xFF) - ((b >>> sh) & 0xFF)) > 2) return false;
+        return true;
+    }
+
+    /**
+     * DOC-1l: a theme file laid out like current Obsidian community themes (tools/jvm-harness/fixtures/obsidian-theme-modern.css):
+     * colours built from hue/saturation/lightness numbers with hsl(var()) and calc(), var() fallbacks that hold brackets,
+     * color-mix, rgb() with a slash, light and dark halves on body.theme-*, rules behind :is(), CSS nesting, a Style Settings
+     * block, keyframes, a data: font and a remote import.
+     */
+    static void modernTheme() {
+        String css;
+        try {
+            css = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("tools/jvm-harness/fixtures/obsidian-theme-modern.css")),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) { check(false, "modern theme: fixture file read " + e); return; }
+        long t0 = System.nanoTime();
+        DocCss.Result r = DocCss.parse(css);
+        double ms = (System.nanoTime() - t0) / 1e6;
+        DocLook d = r.look, base = DocLooks.cleanDark();
+        check(nearColour(d.background, 0xFF181B20), "modern theme: page colour from hsl(var(--base-h), var(--base-s), var(--base-l)) " + Integer.toHexString(d.background));
+        check(nearColour(d.text, 0xFFD5DAE2), "modern theme: text colour " + Integer.toHexString(d.text));
+        check(nearColour(d.muted, 0xFF8A929E), "modern theme: muted colour " + Integer.toHexString(d.muted));
+        check(nearColour(d.link, 0xFF39AEE1), "modern theme: link from an accent built with calc() on each hsl part " + Integer.toHexString(d.link));
+        check(nearColour(d.codeBg, 0xFF21252C), "modern theme: code box from calc(var(--base-l) + 4%) " + Integer.toHexString(d.codeBg));
+        check(nearColour(d.codeText, 0xFFEAB886), "modern theme: code text from a var() fallback holding hsl(...) " + Integer.toHexString(d.codeText));
+        check(nearColour(d.quoteBar, 0xFF39AEE1), "modern theme: quote bar from var(--unset, var(--text-accent)) " + Integer.toHexString(d.quoteBar));
+        check(nearColour(d.rule, 0x1FD5DAE2), "modern theme: rule from color-mix(in srgb, text 12%, transparent) " + Integer.toHexString(d.rule));
+        check(nearColour(d.tableLine, 0x1AFFFFFF), "modern theme: table lines from rgb(255 255 255 / 10%) " + Integer.toHexString(d.tableLine));
+        check(nearColour(d.tableHeaderBg, 0xFF252A31), "modern theme: table header from space-separated hsl with calc " + Integer.toHexString(d.tableHeaderBg));
+        check(d.heading == d.text, "modern theme: headings take the text colour (no --h1-color)");
+        check(near(d.headingScale[0], 2.1f) && near(d.headingScale[1], 1.6f) && near(d.headingScale[5], 0.92f),
+                "modern theme: heading sizes from --hN-size " + java.util.Arrays.toString(d.headingScale));
+        check(d.headingBold, "modern theme: --h1-weight 700 is bold");
+        check(d.bodyFace == TextMeasurer.Face.SERIF && d.headingFace == TextMeasurer.Face.SERIF, "modern theme: Literata/Georgia serif text and headings");
+        check(d.bodyScale >= 16f / 16f - 0.01f && d.bodyScale <= 17f / 16f + 0.01f, "modern theme: body size 16-17 px " + d.bodyScale);
+        check(near(d.lineSpacing, 1.55f / 1.17f), "modern theme: line height " + d.lineSpacing);
+        String refused = String.join(" | ", r.refused);
+        check(refused.contains("@import") && refused.contains("@font-face"), "modern theme: the import and the data: font refused, nothing loaded " + refused);
+        check(d.background != 0xFF000000, "modern theme: an opt-in class (.theme-dark.harbour-oled) does not take over the page colour");
+        check(ms < 200, "modern theme: read in " + ms + " ms");
+        DocLook light = DocCss.parse(css, base, "h", "Harbour", false).look;
+        check(nearColour(light.background, 0xFFF9F8F6) && nearColour(light.text, 0xFF28251F) && nearColour(light.codeBg, 0xFFEEECE7)
+                        && nearColour(light.link, 0xFF2295D3),
+                "modern theme: the light half " + Integer.toHexString(light.background) + " " + Integer.toHexString(light.text) + " "
+                        + Integer.toHexString(light.codeBg) + " " + Integer.toHexString(light.link));
+        check(contrast(d.text, d.background) >= 7 && contrast(light.text, light.background) >= 7, "modern theme: both halves read (contrast 7:1 or more)");
+        // the pieces on their own
+        check(nearColour(DocCss.colour("color-mix(in srgb, #ff0000 25%, #0000ff)"), 0xFF4000BF), "color-mix: 25% red into blue");
+        check(nearColour(DocCss.colour("color-mix(in srgb, white, black)"), 0xFF808080), "color-mix: no shares is half and half");
+        check(DocCss.colour("color-mix(in oklch, white, black)") == null, "color-mix: other colour spaces are not guessed");
+        DocLook bad = DocCss.parse(":root{--background-primary: hsl(10, 10%, calc(5% + 3px)); --text-normal: hsl(0,0%,calc(100% / 0))}").look;
+        check(bad.background == base.background && bad.text == base.text, "calc: mixed units and dividing by zero are unreadable, not wrong");
+        DocLook nest = DocCss.parse(":root{--l: 40%; --background-primary: hsl(0, 0%, calc((var(--l) + 10%) * 2))}").look;
+        check(nearColour(nest.background, 0xFFFFFFFF), "calc: brackets inside, 100% lightness is white " + Integer.toHexString(nest.background));
     }
 
     static void css() {

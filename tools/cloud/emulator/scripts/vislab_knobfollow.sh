@@ -26,15 +26,14 @@ shot vis_added; list vis_added
 
 # its drawer: the Style tab may already be open; else tap the visualiser's own bar on the timeline. Run 48757539799:
 # a hold on the preview's middle opened the PICTURE's drawer (the picture fills the preview) and this step failed; the
-# visualiser's bar sits in the lanes below the play row (about y=1900 there), so try the lanes until Style shows.
+# visualiser's bar sits in the lanes below the play row (y=1893 on the phone, selected after Add). A LONG-PRESS on a
+# layer-row item opens its drawer (FaditorEditorActivity's long-press route -> showVisualizerObjectDrawer). The script's
+# first fallback held the PREVIEW's middle, where the picture is, and opened the picture's drawer (48757539799); taps,
+# a scripted double-tap and a swipe on the bar did not open it reliably (48798753756, 48800271665, 48802145627).
 dump vis_drawer
-if ! has "=Style"; then
-    xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "isuali")
-    if [ -n "$xy" ]; then tap $xy; settle 3; dump vis_drawer; fi
-fi
-for y in 1900 1840 1960 1780 2020 1720; do
-    has "=Style" && break
-    tap 540 $y; settle 3; dump vis_drawer
+for y in 1893 1880 1906; do
+    { has "=Style" || has "Sound City"; } && break
+    hold 780 $y 1100; settle 4; dump vis_drawer
 done
 shot vis_held; list vis_held
 ok=0

@@ -178,7 +178,7 @@ public final class HelpBook {
                     "In JoyBrush's brush drawer, on the Pencils shelf, pick any colour and the pencil draws in it. "
                             + "Colours layer and mix the way coloured pencils do (yellow over blue reads green); black is "
                             + "graphite, a grey lightens the lead and white is a white pencil.", "joybrush", null),
-            new Topic("joybrush_brush_editor", "brush editor|brush settings screen|test stroke|footprint of a brush"
+            new Topic("joybrush_brush_editor", "brush editor|brush settings screen|test stroke|footprint of a brush|sample stroke|stroke preview|preview in brush settings"
                     + "|tilt curve|pressure curve|edit a brush|tune a brush",
                     "Hold any brush in the drawer to open its editor. Every brush has the same look: a live test stroke "
                             + "on your paper, then one pen row with the pen monitor, the brush's footprint at three tilts and "
@@ -853,7 +853,7 @@ public final class HelpBook {
                             + "has Dry the wash now (while wet), Wash, Wash lifts, Paper grain in washes, Paper fibres and "
                             + "Water detail: Detailed or Fast. The old watercolour is under Joybot → Look → Advanced.",
                     "joybrush", null),
-            new Topic("joybrush_knife", "palette knife 3|knife 3|real knife|hold the knife|knife tilt|scrape paint"
+            new Topic("joybrush_knife", "palette knife 3|knife 3|real knife|hold the knife|knife tilt|scrape paint|palette knife 2|palette knife 1|knife 2|knife 1|which knife"
                     + "|scrape the paint|carve the paint",
                     "In JoyBrush, Palette knife 3 is held like a real knife: tilt the pen to use its tip, edge or "
                             + "face, press harder to bear down (a light touch breaks over the canvas), and push it "
@@ -1171,6 +1171,27 @@ public final class HelpBook {
                             + "side button (while the pen hovers) or its remote button does. Choices include flipping a "
                             + "palette knife between laying and scraping, swapping to your previous colour, undo, play or "
                             + "pause and onion skin. Nothing happens while you are drawing a line.",
+                    "joybrush", null),
+            // ── L12 (12-11): JoyBrush rows that had no help ──
+            new Topic("joybrush_select_swap", "swap the brush of|swap brush|swap list|change the brush of my lines"
+                    + "|change the brush of lines|change the brush of the selected|another brush on my lines"
+                    + "|redraw my lines with|brush of lines i already drew|brush of selected lines",
+                    "In JoyBrush, select some lines, then open the brush drawer: it shows the brushes that can keep "
+                            + "lines editable, drawn in the selected lines' colour on your paper, with the ones the lines "
+                            + "use now ringed. Tap a brush to give the selected lines that brush.",
+                    "joybrush", null),
+            new Topic("joybrush_quick_sketch", "quick sketch|sketch from the lock screen|draw from the lock screen"
+                    + "|lock screen sketch|sketch on the lock screen|without unlocking|notes button|notes app shortcut",
+                    "In JoyBrush, open Joybot's menu, Pen, and tick Quick sketch from the lock screen. Then the phone's "
+                            + "notes button (choose Joy Creator as your Notes app in Android settings) starts a drawing while "
+                            + "the phone stays locked. Only the drawing opens, it is saved as Quick sketch with the date, and "
+                            + "it ends when the screen goes off.",
+                    "joybrush", null),
+            new Topic("joybrush_screen_on", "screen stay on|screen stays on|screen turn off|screen go dark|screen going dark"
+                    + "|screen timeout in joybrush|screen goes off while i draw|keep the screen on|screen sleep while drawing",
+                    "JoyBrush keeps the screen on while you are drawing, so it does not go dark between strokes. Leave "
+                            + "JoyBrush and the phone's own timeout applies again. A Quick sketch from the lock screen is the "
+                            + "exception: it lets the screen time out, and the sketch saves by itself.",
                     "joybrush", null),
             new Topic("joybrush_brush_drag", "brush size|drag the brush button|resize the brush|bigger brush|smaller brush|eyedropper"
                     + "|pick a colour from the drawing|pick a color from the drawing|unibrush lines",

@@ -5905,14 +5905,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
         boolean folderUsable = folder != null && folder.isDirectory();
         String pickedName = originalFilename(justPicked);
         if (pickedName == null) pickedName = "file";
-        String cleanPickedName = pickedName.replaceFirst("(?i)^remuxed_", "");
-        // Hash of picked file for hash-based match (falls back to filename when unreadable)
-        String pickedHash = null;
-        try {
-            if (picked != null && picked.exists()) pickedHash = AssetResolver.sha256(picked);
-            else pickedHash = AssetResolver.sha256(this, justPicked);
-        } catch (Exception ignored) {}
-
         Timeline tl = project.getTimeline();
         int found = 0;
         for (int i = 0; i < tl.getClipCount(); i++) {
@@ -5923,37 +5915,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             String name = originalFilename(c.getSourceUri());
             if (name == null) name = c.getDisplayName();
             if (name == null) continue;
-            String cleanName = name.replaceFirst("(?i)^remuxed_", "");
-
-            Uri matchedUri = null;
-
-            if (folderUsable) {
-                File candidate = new File(folder, name);
-                if (candidate.exists() && candidate.canRead()) matchedUri = Uri.fromFile(candidate);
-                if (matchedUri == null && cleanName.equals(cleanPickedName)) matchedUri = justPicked;
-                if (matchedUri == null) {
-                    candidate = new File(folder, cleanName);
-                    if (candidate.exists() && candidate.canRead()) matchedUri = Uri.fromFile(candidate);
-                }
-                // Hash fallback: scan folder for file with same hash (handles renames)
-                if (matchedUri == null && pickedHash != null) {
-                    File[] siblings = folder.listFiles();
-                    if (siblings != null) {
-                        for (File sf : siblings) {
-                            if (!sf.isFile() || !sf.canRead()) continue;
-                            String h = AssetResolver.sha256(sf);
-                            if (pickedHash.equals(h)) { matchedUri = justPicked; break; }
-                            // Also allow matching by content of sibling vs picked? We already have pickedHash,
-                            // but missing clip's original hash unknown — filename fallback already covered.
-                            // So hash match is: picked file hash == sibling file hash, and sibling name == missing name
-                            // Already handled via filename; this branch handles rename where sibling was renamed to missing's name? Covered.
-                        }
-                    }
-                }
-            } else {
-                // No folder (content:// pick without file path) — match by cleaned name directly
-                if (cleanName.equals(cleanPickedName)) matchedUri = justPicked;
-            }
+            // By name in the picked file's folder, or the pick itself for a clip cut from the same file
+            // (SiblingRelink; the old "hash" step matched the pick against itself and relinked every clip to it).
+            com.fadcam.ui.faditor.project.SiblingRelink.Match m =
+                    com.fadcam.ui.faditor.project.SiblingRelink.find(folderUsable ? folder : null, name, pickedName);
+            Uri matchedUri = m == null ? null : m.samePick ? justPicked : Uri.fromFile(m.file);
 
             if (matchedUri != null) {
                 Clip relinked = c.relinked(matchedUri);

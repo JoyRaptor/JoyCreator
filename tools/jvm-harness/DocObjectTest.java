@@ -150,6 +150,35 @@ public class DocObjectTest extends WorkLossStorageTest {
         jump.keyAt(DocObject.PROGRESS, 2500, e3.progress);
         check(near(DocWindow.at(lay, jump, 600f, 2500).scroll, at3.scroll), "a key from the outline lands on that heading");
 
+        // ── DOC-1t: the document's keys are the row's diamonds, and a diamond drag undoes them ──
+        TextOverlayItem tape = new TextOverlayItem("", 0xFFFFFFFF, 0.5f, 0.5f, 0.6f, 0f);
+        tape.setTimeRange(1000, 9000);
+        DocObject td = new DocObject("t.md");
+        td.keyAt(DocObject.PROGRESS, 1500, 0.2f);
+        td.keyAt(DocObject.ZOOM, 3000, 1.5f);
+        tape.setDocObject(td);
+        java.util.Set<Long> times = new java.util.TreeSet<>();
+        int docTracks = 0;
+        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack tr : com.fadcam.ui.faditor.layers.RowKeys.tracksOf(tape.getKeyframes(), tape)) {
+            if (tr.property.startsWith("doc_")) docTracks++;
+            for (com.fadcam.ui.faditor.keyframe.Keyframe k : tr.keyframes) times.add(k.timeMs);
+        }
+        check(docTracks == 2 && times.contains(1500L) && times.contains(3000L),
+                "the row's key tracks include the document's Scroll and Zoom keys (" + times + ")");
+        TextOverlayItem plainText = new TextOverlayItem("Hi", 0xFFFFFFFF, 0.5f, 0.5f, 0.1f, 0f);
+        check(com.fadcam.ui.faditor.layers.RowKeys.tracksOf(
+                plainText.getKeyframes(), plainText).isEmpty(), "a plain text with no keys shows none");
+        TextOverlayItem.TransformSnapshot before = tape.snapshotTransform();
+        td.keys().get(DocObject.PROGRESS).keyframes.get(0).timeMs = 2200;   // what a diamond drag does to the key
+        TextOverlayItem.TransformSnapshot after = tape.snapshotTransform();
+        check(!before.matches(after), "a moved document key makes the step worth an undo (snapshots differ)");
+        tape.restoreTransform(before);
+        check(tape.getDocObject() == td && td.keys().get(DocObject.PROGRESS).keyframes.get(0).timeMs == 1500,
+                "undo puts the document key back, in the same document object (an open drawer keeps working)");
+        tape.restoreTransform(after);
+        check(td.keys().get(DocObject.PROGRESS).keyframes.get(0).timeMs == 2200, "redo moves it again");
+        check(tape.snapshotTransform().matches(tape.snapshotTransform()), "an untouched document snapshots equal (a tap records nothing)");
+
         System.out.println("DocObjectTest: " + passes + " passed, " + fails + " failed");
         if (fails > 0) System.exit(1);
     }

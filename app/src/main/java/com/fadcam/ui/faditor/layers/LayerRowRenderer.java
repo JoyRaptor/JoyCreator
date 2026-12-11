@@ -2461,6 +2461,12 @@ public final class LayerRowRenderer {
         return null;
     }
 
+    /** The key tracks the row shows as diamonds: {@link RowKeys} (DOC-1t adds a document's own keys). */
+    @NonNull
+    static List<KeyframeTrack> keyTracksOf(@NonNull TimedItem item) {
+        return RowKeys.tracksOf(keyframeSetOf(item), item.getTextOverlay());
+    }
+
     /**
      * Timeline ms of a raw key time from {@link #keyframeSetOf}.
      *
@@ -2498,10 +2504,8 @@ public final class LayerRowRenderer {
      */
     @NonNull
     static List<Long> consolidatedKeyTimesLocal(@NonNull TimedItem item) {
-        KeyframeSet set = keyframeSetOf(item);
-        if (set == null) return Collections.emptyList();
         List<Long> times = new ArrayList<>();
-        for (KeyframeTrack t : set.tracks()) {
+        for (KeyframeTrack t : keyTracksOf(item)) {
             for (Keyframe k : t.keyframes) times.add(k.timeMs);
         }
         if (times.isEmpty()) return Collections.emptyList();
@@ -2530,11 +2534,9 @@ public final class LayerRowRenderer {
     /** Buckets with easing — single-source family for timeline diamonds (§3 contract). Preset-owned bucket if ANY key in bucket is owned. */
     @NonNull
     static List<ConsolidatedKey> consolidatedKeysWithEasing(@NonNull TimedItem item) {
-        KeyframeSet set = keyframeSetOf(item);
-        if (set == null) return Collections.emptyList();
         // Collect (time, easing, presetOwned) triples — preset true if any track has owned at that time
         List<ConsolidatedKey> all = new ArrayList<>();
-        for (KeyframeTrack t : set.tracks()) {
+        for (KeyframeTrack t : keyTracksOf(item)) {
             for (Keyframe k : t.keyframes) all.add(new ConsolidatedKey(k.timeMs, k.easing, k.presetOwned));
         }
         if (all.isEmpty()) return Collections.emptyList();

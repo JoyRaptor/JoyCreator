@@ -127,6 +127,8 @@ public class RecordingService extends Service {
     private static final long MIN_START_INTERVAL_MS = 2000; // 2 seconds minimum between starts
 
     private CameraDevice cameraDevice;
+    /** Lets each take initialise once (the double start on the Z Fold 4, queue 287). */
+    private final TakeStartGate takeStartGate = new TakeStartGate();
     /**
      * FR1-lens2: the physical sub-camera every session output is routed to under the opened logical back camera
      * (API 28+, a PHYSICAL_ONLY lens chosen in the lens row); null = the opened camera itself, as always.
@@ -1226,6 +1228,7 @@ public class RecordingService extends Service {
             if (recordingState == RecordingState.NONE) {
                 // Update the UI and Service state atomically
                 recordingState = RecordingState.STARTING;
+                takeStartGate.newTake();   // a fresh take may initialise once
                 clearRecordingTimelineState();
                 sharedPreferencesManager.setRecordingInProgress(true);
                 CameraType selectedType = sharedPreferencesManager.getCameraSelection();
@@ -6098,7 +6101,19 @@ public class RecordingService extends Service {
         // Apply zoom ratio to the capture request
         // CONTROL_ZOOM_RATIO was added in Android 11 (API 30)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            builder.set(CaptureRequest.CONTROL_ZOOM_RATIO, zoomRatio);
+            // Kept inside the open camera's range: a directly opened ultra-wide (Tab S8 camera 2, 1.0-8.0) got the
+            // wide-angle default 0.5, failed with device error 4 and left an empty take (REC-uw, queue 289/298).
+            Float lower = null, upper = null;
+            try {
+                android.util.Range<Float> range = currentCameraCharacteristics == null ? null
+                        : currentCameraCharacteristics.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
+                if (range != null) { lower = range.getLower(); upper = range.getUpper(); }
+            } catch (Exception e) {
+                FLog.w(TAG, "applyZoomSettings: zoom range: " + e.getMessage());
+            }
+            float use = ZoomClamp.clamp(zoomRatio, lower, upper);
+            if (use != zoomRatio) FLog.w(TAG, "applyZoomSettings: zoom " + zoomRatio + " outside " + lower + "-" + upper + ", using " + use);
+            builder.set(CaptureRequest.CONTROL_ZOOM_RATIO, use);
         }
     }
 
@@ -6652,6 +6667,14 @@ public class RecordingService extends Service {
     private void startRecording() {
         if (recordingState != RecordingState.STARTING) {
             FLog.e(TAG, "startRecording was called but state is " + recordingState + ", expected STARTING");
+            return;
+        }
+        // Once per take: the camera-opened callback and a preview surface change can each post a start while the take is
+        // still STARTING. Two starts built two sessions, the second closed the first, and the take stopped with empty
+        // files (Z Fold 4, queue 287: every take 0.0 s, "RECORDING INITIALIZED" logged twice). All starts run on the
+        // background handler (TakeStartGate).
+        if (!takeStartGate.tryBegin()) {
+            FLog.w(TAG, "startRecording: this take already started initialising; duplicate start ignored");
             return;
         }
 

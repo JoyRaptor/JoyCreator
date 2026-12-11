@@ -96,11 +96,11 @@ if ($still.Count -lt 1) { Add-Result "FAIL no still control found to check the c
 # Pairs of screenshots about 0.3 s apart, taken on the device in one call (two pulls from the PC would be seconds apart).
 $pairs = @()
 for ($k = 1; $k -le 3; $k++) {
-    & $phone shell-write "screencap -p /sdcard/.sl57a.png; sleep 0.3; screencap -p /sdcard/.sl57b.png" | Out-Null
+    & $phone shell-write "screencap -p /sdcard/TEST_sl57a.png; sleep 0.3; screencap -p /sdcard/TEST_sl57b.png" | Out-Null
     $pa = Join-Path $Out "pair$k-a.png"; $pb = Join-Path $Out "pair$k-b.png"
-    & $adb -s $ser pull /sdcard/.sl57a.png $pa | Out-Null
-    & $adb -s $ser pull /sdcard/.sl57b.png $pb | Out-Null
-    & $phone shell-write "rm -f /sdcard/.sl57a.png /sdcard/.sl57b.png" | Out-Null
+    & $adb -s $ser pull /sdcard/TEST_sl57a.png $pa | Out-Null
+    & $adb -s $ser pull /sdcard/TEST_sl57b.png $pb | Out-Null
+    & $phone shell-write "rm -f /sdcard/TEST_sl57a.png /sdcard/TEST_sl57b.png" | Out-Null
     if ((Test-Path $pa) -and (Test-Path $pb)) { $pairs += ,@($pa, $pb) }
     Start-Sleep -Milliseconds 700
 }

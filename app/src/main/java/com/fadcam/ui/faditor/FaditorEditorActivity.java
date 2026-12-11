@@ -3845,6 +3845,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 } else {
                     // For image clips or missing clips: store the seek position for playback resumption
                     imagePlaybackStartOffsetMs = seekPosition;
+                    // A picture blends too (STU-5l/5m, tablet queue 1035): paused inside the blend out of a picture,
+                    // the preview showed the bare picture while the export drew the transition.
+                    if (clip.isImageClip() && isSourceResolvable(clip.getSourceUri())) {
+                        updateScrubTransitionPreview(clip, segmentIndex, seekPosition);
+                    }
                 }
                 // Update both timeline playhead position AND time display
                 // Only update playhead fraction when NOT dragging to avoid calculated-position jumping
@@ -14566,10 +14571,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         transitionPlaybackDurationMs = transitionSourceDuration;
         float progress = (seekPosition - startPosition) / (float) transitionSourceDuration;
         progress = Math.max(0f, Math.min(1f, progress));
-        if (slideOutgoing) {
-            // Outgoing is a slide rendered in the WebView (not playerView). Lift the
-            // transition layers above the WebView so the incoming frame composites
-            // over the held slide frame for a true crossfade instead of being hidden.
+        if (slideOutgoing || clip.isImageClip()) {
+            // Outgoing is a slide rendered in the WebView, or a picture in imagePreview (not playerView); both
+            // sit above the transition layers in the layout. Lift the transition layers above them so the
+            // incoming frame composites over the held outgoing frame instead of being hidden under it.
             if (transitionPreviewOverlay != null) transitionPreviewOverlay.bringToFront();
             if (glTransitionPreviewView != null) glTransitionPreviewView.bringToFront();
         }

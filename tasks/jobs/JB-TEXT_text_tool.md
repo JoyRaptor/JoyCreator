@@ -52,3 +52,22 @@ died in Gradle's configuration cache before compiling, a runner fault, rerun cle
   UI files; the edits are small additions, nothing removed.
 - `PaintFloat` refuses more than 128 tiles: the picture is capped at 2048 px a side (about 81 tiles at most).
 - TextLab draws on its own GL thread; the first look compiles shaders (a second or two on the Note 9).
+
+## Ink as letters (W1-P037's last 3 points, 12-11, jb-tools)
+The owner's idea: hand-drawn ink becomes the "letter" a TextLab look dresses. TextLab already does this in its own
+room (TX-k: `TlInk`, `TextLabRenderer.setInk`); JoyBrush only needs a door to it.
+
+Plan:
+1. Select some paint, More (⋮) › **Text look…**: the same look chips as the Text tool, then **Dress**.
+2. The selected paint, as it stands now (`PaintLift.copy`), goes to TextLab as the drawing. The app draws it in the
+   look at the drawing's own size (`StudioTextLab` ink request; the ink's height in the picture = its height on the
+   page) and says where the marks sit in the picture, so the dressed picture lands exactly over the old marks.
+3. **ONE undo step:** a new `PaintLift.replaceWith(clip)` takes the old paint away and writes the dressed picture in
+   one write, then floats it in the Select box (as a paste does). If the drawing changed meanwhile, it is refused in
+   words and nothing is written.
+4. Tests first: `PaintLift` replace (one step, old paint gone, new paint there, stale refused) in jb-android;
+   the placement maths in `TlInkTest` (run-tlink.sh).
+
+- [ ] fail-first tests red
+- [ ] built, jb-android + jb-androidkit + app suites green
+- [ ] Note 9: select a scribble, Text look…, Dress: the look sits on the marks; Undo brings the scribble back

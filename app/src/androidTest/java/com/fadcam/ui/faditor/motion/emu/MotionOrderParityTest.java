@@ -238,6 +238,66 @@ public final class MotionOrderParityTest {
         assertTrue("the paused preview inside a Defocus draws the export's frame: " + line, off < 0.03);
     }
 
+    /**
+     * STU-5l/5m on pictures: two picture clips (green, then magenta) with a 400 ms transition on the seam, paused at
+     * 1700 ms (the middle of the blend). For a dissolve, a wipe and the Defocus shader the export blends, and the
+     * paused preview must draw the export's frame.
+     *
+     * <p>Fails first (tablet queue 1035, 12-11): a paused seek drew the transition only when the outgoing clip was a
+     * film or a slide; out of a picture it showed the bare picture, so the editor and the export disagreed for the
+     * whole blend.</p>
+     */
+    @Test public void aPausedBlendOutOfAPictureDrawsTheExportsTransition() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        solid(green, Color.rgb(40, 220, 60));
+        solid(magenta, Color.rgb(230, 40, 200));
+        File dir = MotionEmu.dir("order-parity-picture-blend");
+        Transition dissolve = new Transition(Transition.Type.CROSS_DISSOLVE, 400, 0);
+        Transition wipe = new Transition(Transition.Type.WIPE_LEFT, 400, 0);
+        Transition defocus = new Transition(Transition.Type.GL_SHADER, 400, 0);
+        defocus.glTransitionId = "DefocusBlur";
+        Bitmap held = small(MotionFootageTransitionTest.render(app, pictures(green, magenta, null), 1700));
+        StringBuilder log = new StringBuilder("order-parity-picture-blend at 1700 ms:");
+        StringBuilder faults = new StringBuilder();
+        for (Transition t : new Transition[]{dissolve, wipe, defocus}) {
+            String name = t.glTransitionId != null ? t.glTransitionId : t.type.name().toLowerCase(java.util.Locale.ROOT);
+            FaditorProject p = pictures(green, magenta, t);
+            Bitmap export = small(MotionFootageTransitionTest.render(app, p, 1700));
+            Bitmap preview = pausedPreview(app, p, 1700);
+            MotionEmu.save(export, new File(dir, name + "-export.png"));
+            MotionEmu.save(preview, new File(dir, name + "-preview.png"));
+            double blend = MotionFootageTransitionTest.differs(export, held);
+            double off = MotionFootageTransitionTest.differs(preview, export);
+            log.append(' ').append(name).append(": export vs the plain picture ").append(pct(blend))
+                    .append("%, preview vs export ").append(pct(off)).append('%');
+            if (!(blend > 0.10)) faults.append(name).append(": the export does not blend\n");
+            if (!(off < 0.03)) faults.append(name).append(": the paused preview is not the export's blend\n");
+        }
+        MotionEmu.log(log.toString());
+        assertTrue("paused in a blend out of a picture, the preview draws the export's transition: " + log + "\n"
+                + faults, faults.length() == 0);
+    }
+
+    /** A green picture clip, then a magenta one (1900 ms each), with {@code seam} between them; green alone when null. */
+    private static FaditorProject pictures(File green, File magenta, Transition seam) {
+        FaditorProject p = new FaditorProject("motion-emu-pictures-" + (seam == null ? "plain"
+                : seam.type.name().toLowerCase(java.util.Locale.ROOT)
+                + (seam.glTransitionId != null ? "-" + seam.glTransitionId : "")));
+        File[] files = seam == null ? new File[]{green} : new File[]{green, magenta};
+        for (File f : files) {
+            Clip c = new Clip(Uri.fromFile(f), seam == null ? 3800 : 1900);
+            c.setSourceDurationMs(60_000L);
+            c.setImageClip(true);
+            c.setAudioMuted(true);
+            p.getTimeline().addClip(c);
+        }
+        if (seam != null) p.getTimeline().addTransition(seam);
+        p.setTrueLayerOrder(true);
+        return p;
+    }
+
     /** {@code p} without its adjustment layers, renamed with {@code suffix} so it saves as its own project. */
     private static FaditorProject withoutLayers(FaditorProject p, String suffix) {
         p.setName(p.getName() + suffix);

@@ -138,7 +138,15 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
 
     private static void seed(Context app, @Nullable String rot) throws Exception {
         ProjectStorage storage = new ProjectStorage(app);
-        FaditorProject p = new FaditorProject(storage.uniqueName(NAME));
+        seedInto(app, storage, new FaditorProject(storage.uniqueName(NAME)), rot);
+    }
+
+    /** STU-4 looks: the rigged figure picture added to {@code p} (a TEST project of the caller's) and saved; false on a save failure. */
+    public static boolean addFigure(Context app, FaditorProject p) throws Exception {
+        return seedInto(app, new ProjectStorage(app), p, null);
+    }
+
+    private static boolean seedInto(Context app, ProjectStorage storage, FaditorProject p, @Nullable String rot) throws Exception {
         File assets = new File(storage.projectDir(p.getId()), "assets");
         if (!assets.exists() && !assets.mkdirs()) FLog.w(TAG, "PF could not make " + assets);
         File png = new File(assets, "finger-figure.png");
@@ -170,6 +178,7 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
         boolean ok = storage.save(p);
         FLog.i(TAG, "PF seeded ok=" + ok + " project=" + p.getId() + " item=" + pic.getId() + " name=" + p.getName()
                 + " rot=" + pic.getRotationDeg());
+        return ok;
         // NOT opened from here: Android 10+ blocks an activity start from a receiver whose app has nothing on screen
         // ("Background activity launch blocked", seen on the Tab S8, SDK 36). The entry opens Studio itself with
         // am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio -e project_id <id>.

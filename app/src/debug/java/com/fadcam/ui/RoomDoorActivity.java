@@ -116,8 +116,8 @@ public final class RoomDoorActivity extends Activity {
         if ("bridge".equals(room)) { String br = getIntent() != null ? getIntent().getStringExtra("bridge_room") : null; i.putExtra("room", br == null ? "STUDIO" : br); }
         String seed = "studio".equals(room) && getIntent() != null ? getIntent().getStringExtra("seed_test") : null;
         if (seed != null) {
-            // --es seed_test "TEST ...": a new TEST project with one clip, opened (StudioTestSeed); never anyone's work.
-            String id = com.fadcam.ui.faditor.StudioTestSeed.seed(getApplicationContext(), seed);
+            // --es seed_test "TEST ...": a new TEST project with one clip, opened (StudioTestSeed); with --es seed_kind sprite,puppet,sound extras too (STU-4 looks); never anyone's work.
+            String id = com.fadcam.ui.faditor.StudioTestSeed.seed(getApplicationContext(), seed, getIntent().getStringExtra("seed_kind"));
             if (id == null) { Log.w(TAG, "no TEST project seeded: Studio not opened"); return null; }
             return i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, id);
         }

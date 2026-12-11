@@ -39887,15 +39887,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return previewPip != null && previewPip.isPromoted();
                 }
 
-                @Override public float drawerBottomPx() {
+                @Override public boolean drawerCovers(float x, float y) {
                     if (objectDrawer == null || !objectDrawer.isShowing()
                             || puppetOverlay == null) {
-                        return 0f;
+                        return false;
                     }
                     int[] dloc = new int[2], oloc = new int[2];
                     objectDrawer.getLocationInWindow(dloc);
                     puppetOverlay.getLocationInWindow(oloc);
-                    return (dloc[1] + objectDrawer.getHeight()) - oloc[1];
+                    float l = dloc[0] - oloc[0], t = dloc[1] - oloc[1];
+                    return com.fadcam.ui.faditor.puppet.DrawerCover.covers(
+                            l, t, objectDrawer.getWidth(), objectDrawer.getHeight(), x, y);
                 }
 
                 @Override public boolean readOffset(int pin, @NonNull float[] outXY) {

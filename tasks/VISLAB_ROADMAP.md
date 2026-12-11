@@ -124,6 +124,10 @@ real in export), through the GL preview compositor.
 
 ## Log (newest first)
 
+- 2026-12-10 (VisLab + SpriteLab worker, evening): VL-d done on the Note 9 (queue 80): Sound City's own key knobs each change
+  the picture at 188% on the real GPU (controls: drawn twice and an ignored knob change 0), and a performing avatar shows
+  inside Trap Halo's picture layer, moving where a still take does not. VL-g done: R16's backdrop has no seam on a real
+  phone (queue 81r2, the Fold upright); the Joybot bloom half was done 10-28 (BOT-1). VL-c done earlier today (V3, V4).
 - 2026-12-09 (VisLab + SpriteLab worker): W1-P042 the screen recorder's visualiser can be any VisLab look, and VL-e
   sprite particles (look Record Rain), both proved on the Note 9 GPU with `RecorderLookBenchActivity` (queue 74: the
   recorder's call 0.23 ms average, 4 ms worst; pictures move; released after it stops). VL-b: the GPU export of

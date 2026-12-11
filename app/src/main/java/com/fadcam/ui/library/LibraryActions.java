@@ -272,19 +272,26 @@ final class LibraryActions {
         final Context app = c.getApplicationContext();
         sayMoving(c);
         JoyFolderHome.io().execute(() -> {
+            final long t0 = android.os.SystemClock.elapsedRealtime();
             final List<com.fadcam.model.TrashItem> before = trashNow(app);
+            final long t1 = android.os.SystemClock.elapsedRealtime();
             String msg;
             boolean changed = false;
             try {
                 msg = trashNow(app, it);
                 changed = msg == null;
+                // where the time goes on a big folder (LIB-trash: 150 s on the Note 9)
+                FLog.i("LibraryActions", "trash timing: list before " + (t1 - t0) + " ms, move "
+                        + (android.os.SystemClock.elapsedRealtime() - t1) + " ms");
             } catch (Exception e) {
                 FLog.w("LibraryActions", "trash failed for " + it.key, e);
                 msg = cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(app.getString(R.string.library_trash_failed, String.valueOf(e.getMessage())));
             }
             final String m = msg == null ? app.getString(R.string.library_trashed) : msg;
             final boolean ch = changed;
+            final long t2 = android.os.SystemClock.elapsedRealtime();
             final List<com.fadcam.model.TrashItem> added = ch ? TrashUndo.added(before, trashNow(app)) : Collections.emptyList();
+            FLog.i("LibraryActions", "trash timing: list after " + (android.os.SystemClock.elapsedRealtime() - t2) + " ms");
             MAIN.post(() -> done.onTrashed(m, ch, added));
         });
     }
@@ -360,7 +367,9 @@ final class LibraryActions {
             SafJoyFs saf = JoyFolderHome.fsOf(JoyFolderHome.open(app));
             Uri doc = saf == null ? null : saf.documentUri(it.folderPath);
             if (doc != null && it.kind != LibraryKind.PROJECTS) {
+                final long u0 = android.os.SystemClock.elapsedRealtime();
                 Set<String> used = StudioMirror.usedByAnyProject(app);
+                FLog.i("LibraryActions", "trash timing: in-use check " + (android.os.SystemClock.elapsedRealtime() - u0) + " ms");
                 if (used.contains(StudioMirror.usageKey(doc.toString()))) return app.getString(R.string.library_trash_in_use);
             }
             // a TextLab look goes to Trash with its moving preview (one item to the person)

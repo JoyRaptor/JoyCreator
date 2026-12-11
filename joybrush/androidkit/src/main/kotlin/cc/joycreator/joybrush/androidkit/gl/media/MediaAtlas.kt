@@ -3,11 +3,14 @@ package cc.joycreator.joybrush.androidkit.gl.media
 import cc.joycreator.joybrush.androidkit.gl.GlPaintEngine
 import cc.joycreator.joybrush.androidkit.gl.MEDIA_LOOK
 import cc.joycreator.joybrush.androidkit.gl.MediaRoomException
+import cc.joycreator.joybrush.core.media.MediaAtlasDraw
 import cc.joycreator.joybrush.core.media.MediaAtlasPage
 import cc.joycreator.joybrush.core.media.MediaAtlasPlacement
 import cc.joycreator.joybrush.core.media.MediaAtlasSlots
 import cc.joycreator.joybrush.core.media.MediaAtlasWater
+import cc.joycreator.joybrush.core.media.MediaAtlasWaterMeter
 import cc.joycreator.joybrush.core.media.MediaStores
+import cc.joycreator.joybrush.core.media.WaterParkPlan
 import cc.joycreator.joybrush.core.paint.Tiles
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -112,8 +115,12 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
      */
     private val frameInput = ArrayList<FloatArray>()
     private var framesSinceQuery = 0
-    /** Slot -> tile when the water was last measured: a measurement counts only for tiles still in the same slot. */
-    private var querySlots: Map<Int, Long>? = null
+    /** Which tiles a water measurement speaks for, and where each was read (L2 B2: the same tiles whatever the atlas's size). */
+    private val meter = MediaAtlasWaterMeter()
+    /** Reads the measured tiles that are out of the atlas (parked, or in their stores); made when first needed. */
+    private var meterGl: MediaWaterMeterGl? = null
+    /** The tiles [meterGl] reads, in its order. */
+    private var meterAway: List<Long> = emptyList()
     /** Quiet components dried in place, and drip tails dried and taken out of the water (D1, D2), since this atlas was made. */
     var settledComponents = 0; private set
     var drainedTails = 0; private set
@@ -159,6 +166,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         pinned.clear(); admitted = false; slots.clear(); borrowedBlockTiles.clear(); media.setResidency(emptyMap()); media.waterPaused = emptySet()
         unpark()   // the water sleeps from its stores (as before the park)
         resetWater()
+        meterGl?.release(); meterGl = null
         media.sleep()
         layerId = null
     }
@@ -226,7 +234,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
             keys += tilesOf(n.rect, n.reach)
             if (n.input && n.lookRect != null && media.waterBudget.isFinite()) frameInput += n.lookRect else frameDirty += n.rect
             box = union(box, n.rect)
-            if (n.input) wetSinceQuery += tilesOf(n.rect, 0)
+            if (n.input) meter.brushed(tilesOf(n.rect, 0))
             if (n.input) water.touched(intArrayOf(floor(n.rect[0]).toInt(), floor(n.rect[1]).toInt(), ceil(n.rect[2]).toInt(), ceil(n.rect[3]).toInt()), now)
         }
         // The look at the frame's end ([writeLook]): the dirty area (inside these rects), its halo, whole pixels, its reach.
@@ -324,7 +332,8 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     private fun storedWater(key: Long): Boolean = paint.mediaTile(layerId!!, "w0", key, plane) != null
 
     private fun resetWater() {
-        water.reset(); waterHeld = emptySet(); media.waterSkip = emptySet(); media.waterPaused = emptySet(); querySlots = null; framesSinceQuery = 0
+        water.reset(); waterHeld = emptySet(); media.waterSkip = emptySet(); media.waterPaused = emptySet(); framesSinceQuery = 0
+        meter.reset(); meterGl?.drop(); meterAway = emptyList()
     }
 
     /** The water passes' ask: after admission it is held by the water's rules; outside a frame (the Dry button), the same rules. */
@@ -340,41 +349,60 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     /** Takes in a finished measurement and starts the next one every [QUERY_FRAMES] frames while water runs. */
     private fun measureWater() {
         media.takeWaterActivity()?.let { a ->
-            val slotsNow = querySlots
-            querySlots = null
-            if (slotsNow != null) applyActivity(a, slotsNow)
+            val asked = meter.take()
+            val away = if (meterAway.isEmpty()) null else meterGl?.take()
+            applyActivity(a, asked, away)
+            meterAway = emptyList()
         }
-        if (++framesSinceQuery >= QUERY_FRAMES && querySlots == null && media.requestWaterActivity()) {
-            querySlots = resident().entries.associate { (k, s) -> s to k }
+        if (++framesSinceQuery >= QUERY_FRAMES && !meter.waiting && media.requestWaterActivity()) {
+            // The tiles the water's rules need (what runs, and what it may run into), wherever each is: a squeezed atlas
+            // measures the same tiles as a roomy one (L2 B2), the ones out of the atlas from their park unit or their stores.
+            val asked = meter.request(waterDomainKeys, resident(), parked)
+            val items = ArrayList<MediaWaterMeterGl.Item>()
+            val away = ArrayList<Long>()
+            val cells = MediaAtlasDraw.SIDE / media.waterCell
+            for ((key, src) in asked) {
+                when (src) {
+                    is MediaAtlasWaterMeter.Source.Slot -> continue
+                    is MediaAtlasWaterMeter.Source.Park -> {
+                        val (ux, uy) = park!!.texel(src.unit)
+                        items += MediaWaterMeterGl.Item(park!!.texture(src.unit, WaterParkPlan.Plane.W0), ux / media.waterCell, uy / media.waterCell, cells, linear = false)
+                    }
+                    MediaAtlasWaterMeter.Source.Stores -> {
+                        // No stored water: it reads as none, as it would in a slot ([applyActivity]).
+                        val w0 = paint.mediaTile(layerId!!, "w0", key, plane) ?: continue
+                        items += MediaWaterMeterGl.Item(w0, 0, 0, Tiles.SIZE, linear = media.waterCell > 1)
+                    }
+                }
+                away += key
+            }
+            if (items.isNotEmpty()) (meterGl ?: MediaWaterMeterGl(media).also { meterGl = it }).request(items)
+            meterAway = away
             framesSinceQuery = 0
-            wetSinceQuery.clear()
         }
     }
 
-    /** Tiles brush water landed on since the running measurement began. */
-    private val wetSinceQuery = HashSet<Long>()
-
-    private fun applyActivity(a: FloatArray, at: Map<Int, Long>) {
+    /**
+     * A finished measurement into the water's ledger: [a] the atlas's own reading, [away] what [meterGl] read for [meterAway].
+     * A tile read out of the atlas with no stored water reads as none.
+     */
+    private fun applyActivity(a: FloatArray, asked: Map<Long, MediaAtlasWaterMeter.Source>, away: FloatArray?) {
         val now = nowMs()
         val perRow = media.textureWidth / 16   // the measurement's rows: one value per 16 px of the atlas's width
-        val minMm = WET_MIN_MM
-        for ((slot, key) in at) {
-            // Painted since the measurement was taken: it says nothing of the water there now, and a stale DRY drops water stores.
-            if (slots.resident(page(key))?.slot != slot || key in wetSinceQuery) continue
-            val (ax, ay) = media.slotTexel(slot)
-            var mw = 0f; var ms = 0f; var mf = 0f
-            // Where the water is: the 16 px blocks holding any, as one rectangle (layer px).
-            var ext: IntArray? = null
-            var wetExt: IntArray? = null
-            val tx0 = Tiles.tx(key) * tile; val ty0 = Tiles.ty(key) * tile
-            for (j in 0 until tile / 16) for (i in 0 until tile / 16) {
-                val o = ((ay / 16 + j) * perRow + ax / 16 + i) * 4
-                mw = maxOf(mw, a[o]); ms = maxOf(ms, a[o + 1]); mf = maxOf(mf, a[o + 2])
-                val b = intArrayOf(tx0 + i * 16, ty0 + j * 16, tx0 + i * 16 + 16, ty0 + j * 16 + 16)
-                if (a[o] > minMm || a[o + 1] > MediaAtlasWater.DAMP_S) ext = MediaAtlasWater.union(ext, b)
-                if (a[o] > minMm) wetExt = MediaAtlasWater.union(wetExt, b)
+        val awayAt = meterAway.withIndex().associate { (i, k) -> k to i }
+        val none = FloatArray(4)
+        for ((key, src) in asked) {
+            if (src is MediaAtlasWaterMeter.Source.Slot) {
+                val (ax, ay) = media.slotTexel(src.slot)
+                MediaAtlasWaterMeter.observe(water, key, a, { i, j -> ((ay / 16 + j) * perRow + ax / 16 + i) * 4 }, now, WET_MIN_MM, FLOW_EPS)
+                continue
             }
-            water.observe(key, mw, ms, mf, now, minMm, FLOW_EPS, ext, wetExt)
+            val item = awayAt[key]
+            if (item == null) { MediaAtlasWaterMeter.observe(water, key, none, { _, _ -> 0 }, now, WET_MIN_MM, FLOW_EPS); continue }
+            // The GPU did not answer for the tiles out of the atlas: they keep their last measurement.
+            val r = away ?: continue
+            val gl = meterGl ?: continue
+            MediaAtlasWaterMeter.observe(water, key, r, { i, j -> gl.offset(item, i, j) }, now, WET_MIN_MM, FLOW_EPS)
         }
     }
 
@@ -922,7 +950,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
             if (lookTodo.isNotEmpty() || lookDrawn.isNotEmpty()) advanceWaterLook(id, Double.POSITIVE_INFINITY)
             if (rect != null) writeLook(id, rect)
         }
-        if (media.wetActive) measureWater() else if (querySlots != null || framesSinceQuery != 0) resetWater()
+        if (media.wetActive) measureWater() else if (meter.waiting || framesSinceQuery != 0) resetWater()
         if (MediaAtlasDropDry.on && media.wetActive && !paint.mediaStrokeInProgress) dropDryWater(id)
         // Before this frame's stores are reserved or written: what is only cached makes way if the drawing's room is tight.
         yieldForRoom()
@@ -1198,6 +1226,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         layerId = null; dryPending = false; pendingStores.clear(); pendingRect = null; pinned.clear(); admitted = false; slots.clear(); borrowedBlockTiles.clear(); media.setResidency(emptyMap()); media.waterPaused = emptySet()
         unpark()
         resetWater()
+        meterGl?.release(); meterGl = null
         media.takeDirty(); media.takeDirtyStores(); media.stopWater()
     }
 

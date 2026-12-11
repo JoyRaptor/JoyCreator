@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 536 points**
+**Total open: 541 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 29 |
-| JoyBrush | 151 |
+| JoyBrush | 156 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 31 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 31 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 122 |
-| **Total** | **536** |
+| **Total** | **541** |
 
 **Owner (needs the owner): 83 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 453.
@@ -71,7 +71,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (151)
+## JoyBrush (156)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -88,6 +88,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SEL-c | Paint clip: a brush paints only inside a paint selection (H4 / P9) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | SEL-d | Dim the rest outside a selection (G7 / SEL-C3, needs the compositor hook) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | SEL-e | Bend on the ring (G12) and resting thumb count (G15) | 3 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
+| SEL-i | Realistic paint (pencil, watercolour, oil) kept inside a paint selection: they write the layer tile by tile as they paint (no stroke buffer to clip at the end), so the clip must go into the media window's own writes; refused in words until then | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
 | MED-a | Large water brush 10-20x faster without changing the look (no coarser grid) | 13 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-b | 512 px oil (500-900 ms a stroke) | 5 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
@@ -519,6 +520,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-7n ping-pong loops draw in true order (landed 5382cb941 with STU-5o; Note 9 failed first entries 120-150: 0.0%, passes: 9.0% vs old order, preview 0.0%); STU-7m now also covers a ping-pong repeat: -1
 - 2026-12-11 STU-7l + STU-7m Note 9 look done (agent): the true-order suite on the Note 9 (entry 190), 15/16 then the silent visualizer's bar fitted to the phone's 0.53% floor; pictures match the export: -2
 - 2026-12-11 STU-7k Note 9 playing timing of a blurred 1080p clip at the 720p working size (MotionPlayingTimingTest, entry 220): 87 frames, median 3.65 ms, p95 11.30 ms, 1% over 33.3 ms; landed 2735b992f: -1
+12-11 jb-tools: SEL-i new: realistic paint inside a paint selection (refused in words today, Note 9 run 114/118): +5
 12-11 jb-tools: DOC-1n done: Note 9 run 112 (c942ad96f) asked Joybot in JoyBrush 'how do I use the teleprompter' and 'how do I paint over my notes in joybrush'; the chat answered from the help book (capture_prompter, joybrush_document_board; 05/06 png): -1
 12-11 jb-tools: Note 9 run 111 (c942ad96f): DOC-1r done (a new document board starts Locked, a tap unlocks and locks again, Collapse to an icon and a tap opens it, reopens after Home/stop): -2; DOC-1h a 120-line page scrolls under a finger, board fixed: 3 -> 2: -1. (DOC-1h's row had lost its Source/Who columns; restored)
 12-11 jb-tools: DOC-1n 2 -> 1: Joybot help for the document in all four rooms, 13 languages (a875c8858; cloud joybot suite green), hover labels (UI gate clear) and STATE rows done; left: an answer seen on a phone. Also translated joybrush_oil, which had landed English-only and failed JoybotWordsTest: -1

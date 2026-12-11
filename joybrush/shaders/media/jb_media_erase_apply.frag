@@ -7,6 +7,7 @@ precision highp float;
 precision highp int;
 #include "media/jb_media_common.glsl"
 #include "media/jb_media_atlas.glsl"
+#include "media/jb_media_clip.glsl"
 in vec2 v_layerPx;
 uniform vec2 u_targetSize;
 uniform sampler2D u_a;       // p0, or w0 in the water pass
@@ -18,7 +19,11 @@ uniform int u_wf;            // the water pass: pixels per water cell side (2: c
 layout(location = 0) out vec4 o_a;
 layout(location = 1) out vec4 o_b;
 layout(location = 2) out vec4 o_c;
+#ifdef JB_CLIP
+void jb_unclipped() {
+#else
 void main() {
+#endif
     jb_atlasBegin();
     ivec2 c = jb_cell();
     float keep = 1.0 - clamp(jb_fetch(u_cover, c).r, 0.0, 1.0);
@@ -43,3 +48,14 @@ void main() {
     o_b = vec4(b.rgb * keep, b.a);                               // S·X; openness is the surface's, kept
     o_c = vec4(ps.r, ps.g * keep, ps.b * keep, ps.a * keep);     // crush stays; the deposit, its reflectance and its tinted share go
 }
+
+#ifdef JB_CLIP
+// SEL-i: an eraser stroke inside the paint selection takes away only inside it (jb_media_clip.glsl).
+void main() {
+    jb_unclipped();
+    highp float s = jb_sel();
+    o_a = jb_clip(jb_same(u_a), o_a, s);
+    o_b = jb_clip(jb_same(u_b), o_b, s);
+    if (u_water == 0) o_c = jb_clip(jb_same(u_c), o_c, s);
+}
+#endif

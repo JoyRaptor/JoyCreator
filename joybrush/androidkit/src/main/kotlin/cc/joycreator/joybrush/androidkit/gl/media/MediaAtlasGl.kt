@@ -203,8 +203,48 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
         u.i4("u_atlasWrap", 0, 0, 0, 0)
         u.i4("u_atlasWalls", if (wallsOn) 1 else 0, 0, 0, 0)
         val (zx, zy) = slotTexel(zeroSlot); zero[0] = zx; zero[1] = zy; u.i2v("u_atlasZero", zero)
+        if (clipping) u.tex("u_select", selectTex)
     }
     private val zero = IntArray(2)
+
+    // ---- SEL-i: the paint selection, slot by slot (jb_media_clip.glsl's u_select) ----
+    /** R8, the full-resolution atlas's size and slot layout: how much of each layer pixel the selection covers. 0 until a clip. */
+    var selectTex = 0; private set
+    /** True while the passes draw their JB_CLIP builds and read [selectTex]. */
+    var clipping = false; private set
+    private var zeros: ByteBuffer? = null
+
+    /** Starts keeping the passes inside the selection; every slot reads "not covered" until [fillSelect] says otherwise. */
+    fun startClip() {
+        if (selectTex == 0) {
+            val ids = IntArray(1)
+            GLES30.glGenTextures(1, ids, 0); selectTex = ids[0]
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, selectTex)
+            GLES30.glTexStorage2D(GLES30.GL_TEXTURE_2D, 1, GLES30.GL_R8, nx shl MediaAtlasDraw.SHIFT, ny shl MediaAtlasDraw.SHIFT)
+            for ((k, v) in listOf(GLES30.GL_TEXTURE_MIN_FILTER to GLES30.GL_NEAREST, GLES30.GL_TEXTURE_MAG_FILTER to GLES30.GL_NEAREST,
+                    GLES30.GL_TEXTURE_WRAP_S to GLES30.GL_CLAMP_TO_EDGE, GLES30.GL_TEXTURE_WRAP_T to GLES30.GL_CLAMP_TO_EDGE))
+                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, k, v)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+        }
+        clipping = true
+        for (slot in 0 until nx * ny) fillSelect(slot, null)
+    }
+
+    fun stopClip() { clipping = false }
+
+    /** Slot [slot]'s coverage: [coverage] (a selection tile, row 0 = the tile's top layer row, as the slot) or none at all. */
+    fun fillSelect(slot: Int, coverage: ByteArray?) {
+        if (selectTex == 0) return
+        val side = 1 shl MediaAtlasDraw.SHIFT
+        val buf = if (coverage != null) ByteBuffer.allocateDirect(side * side).put(coverage).also { it.position(0) }
+            else (zeros ?: ByteBuffer.allocateDirect(side * side).also { zeros = it }).also { it.position(0) }
+        val (ax, ay) = slotTexel(slot)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, selectTex)
+        GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
+        GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, ax, ay, side, side, GLES30.GL_RED, GLES30.GL_UNSIGNED_BYTE, buf)
+        GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 4)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+    }
 
     /** B3: tiles the current pass leaves alone even though they are resident (a drip's dried tail, out of the water). */
     var skip: Set<Long> = emptySet()
@@ -415,6 +455,7 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
 
     fun release() {
         GLES30.glDeleteTextures(1, intArrayOf(table), 0)
+        if (selectTex != 0) { GLES30.glDeleteTextures(1, intArrayOf(selectTex), 0); selectTex = 0; clipping = false }
         GLES30.glDeleteBuffers(2, intArrayOf(instBuf, dabBuf), 0)
         GLES30.glDeleteVertexArrays(2, intArrayOf(quadVao, dabVao), 0)
         upload.reset()

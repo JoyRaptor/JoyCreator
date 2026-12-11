@@ -199,39 +199,39 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
      */
     private val programTable: List<ProgramSpec> = listOf(
         ProgramSpec({ progDab = it }, "jb_dry_dab.vert", "jb_dry_dab.frag", "media dry dab"),
-        ProgramSpec({ progApply = it }, "jb_media_quad.vert", "jb_media_apply.frag", "media apply", atlasDefs = ATLAS_NBR),
+        ProgramSpec({ progApply = it }, "jb_media_quad.vert", "jb_media_apply.frag", "media apply", atlasDefs = ATLAS_NBR, clip = true),
         // Copy and erase read only their own cell: no neighbours, so one instanced draw for every slot (2026-10-20: drawn slot by
         // slot with the 3x3 handed over, the copies were most of an oil or knife step's cost in the atlas).
         ProgramSpec({ progCopy = it }, "jb_media_quad.vert", "jb_media_copy.frag", "media copy", atlasDefs = ATLAS_OWN),
         ProgramSpec({ progCopy2 = it }, "jb_media_quad.vert", "jb_media_copy.frag", "media copy (paint pair)", atlasDefs = ATLAS_OWN,
             defs = listOf("JB_COPY_TWO")),
         ProgramSpec({ progRender = it }, "jb_media_screen.vert", "jb_media_render.frag", "media render", wet = true, atlasDefs = ATLAS_NBR,
-            ownReach = LOOK_NEAR_REACH, ownDefine = "JB_ATLAS_NEAR"),
+            ownReach = LOOK_NEAR_REACH, ownDefine = "JB_ATLAS_NEAR", clip = true),
         ProgramSpec({ progBake = it }, "jb_media_quad.vert", "jb_media_bake.frag", "media bake", atlasDefs = ATLAS_NBR, fibre = true),
         ProgramSpec({ progWetDab = it }, "jb_wet_dab.vert", "jb_wet_dab.frag", "media wet dab", wet = true),
         ProgramSpec({ progFlux = it }, "jb_media_quad.vert", "jb_wet_flux.frag", "media wet flux", wet = true, atlasDefs = ATLAS_NBR,
             ownReach = 128 /* none until set each frame ([fluxReach]) */, ownDefine = "JB_ATLAS_NEAR"),
         ProgramSpec({ progUpdate = it }, "jb_media_quad.vert", "jb_wet_update.frag", "media wet update", wet = true, atlasDefs = ATLAS_NBR,
-            ownReach = UPDATE_REACH),
+            ownReach = UPDATE_REACH, clip = true),
         ProgramSpec({ progPasteDab = it }, "jb_media_quad.vert", "jb_paste_dab.frag", "media paste dab", atlasDefs = ATLAS_NBR,
-            ownReach = PASTE_DAB_REACH),
+            ownReach = PASTE_DAB_REACH, clip = true),
         ProgramSpec({ progPasteDabHeap = it }, "jb_media_quad.vert", "jb_paste_dab.frag", "media paste dab (heap)", atlasDefs = ATLAS_NBR,
-            ownReach = HEAP_DAB_REACH, defs = listOf("JB_PASTE_HEAP")),
+            ownReach = HEAP_DAB_REACH, defs = listOf("JB_PASTE_HEAP"), clip = true),
         ProgramSpec({ progPasteBrush = it }, "jb_media_quad.vert", "jb_paste_brush.frag", "media paste brush", plain = true, atlasDefs = ATLAS_NBR5),
         ProgramSpec({ progBead = it }, "jb_media_quad.vert", "jb_wet_bead.frag", "media wet bead", wet = true, atlasDefs = ATLAS_NBR,
             ownReach = BEAD_REACH),
         ProgramSpec({ progEraseDab = it }, "jb_media_erase_dab.vert", "jb_media_erase_dab.frag", "media erase dab"),
-        ProgramSpec({ progErase = it }, "jb_media_quad.vert", "jb_media_erase_apply.frag", "media erase"),
+        ProgramSpec({ progErase = it }, "jb_media_quad.vert", "jb_media_erase_apply.frag", "media erase", clip = true),
         ProgramSpec({ progActivity = it }, "jb_media_screen.vert", "jb_wet_activity.frag", "media wet activity", wet = true),
     ) + (if (!atlasMode) emptyList() else listOf(
         // The quadrant reads pay nothing for walls; these do, and only run while one exists (jb_media_atlas.glsl).
         ProgramSpec({ progFluxW = it }, "jb_media_quad.vert", "jb_wet_flux.frag", "media wet flux (walls)", wet = true, atlasDefs = ATLAS_NBR_WALLS),
-        ProgramSpec({ progUpdateW = it }, "jb_media_quad.vert", "jb_wet_update.frag", "media wet update (walls)", wet = true, atlasDefs = ATLAS_NBR_WALLS),
+        ProgramSpec({ progUpdateW = it }, "jb_media_quad.vert", "jb_wet_update.frag", "media wet update (walls)", wet = true, atlasDefs = ATLAS_NBR_WALLS, clip = true),
         ProgramSpec({ progBeadW = it }, "jb_media_quad.vert", "jb_wet_bead.frag", "media wet bead (walls)", wet = true, atlasDefs = ATLAS_NBR_WALLS),
     )) + (if (!coarseWater) emptyList() else listOf(
         // Coarse water: each pixel's share of a water step (it reads only its own pixel and its own cell), and the ground under
         // each cell once a frame (its own four pixels): both the OWN build alone, every slot in one draw.
-        ProgramSpec({ progWetPaint = it }, "jb_media_quad.vert", "jb_wet_paint.frag", "media wet paint", wet = true, atlasDefs = ATLAS_OWN),
+        ProgramSpec({ progWetPaint = it }, "jb_media_quad.vert", "jb_wet_paint.frag", "media wet paint", wet = true, atlasDefs = ATLAS_OWN, clip = true),
         ProgramSpec({ progWetTerrain = it }, "jb_media_quad.vert", "jb_wet_terrain.frag", "media wet terrain", wet = true, atlasDefs = ATLAS_OWN),
     ))
     private class ProgramSpec(val set: (MediaProgram) -> Unit, val vert: String, val frag: String, val label: String,
@@ -243,7 +243,9 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
                               val ownReach: Int = -1,
                               /** The twin's define: JB_ATLAS_OWN, or JB_ATLAS_NEAR (its far reads keep the quadrant address). */
                               val ownDefine: String = "JB_ATLAS_OWN",
-                              /** Defines for every build (the heap's JB_PASTE_HEAP). */ val defs: List<String> = emptyList())
+                              /** Defines for every build (the heap's JB_PASTE_HEAP). */ val defs: List<String> = emptyList(),
+                              /** SEL-i: writes state or the look, so it has a JB_CLIP build (atlas only; jb_media_clip.glsl). */
+                              val clip: Boolean = false)
 
     /** The programs compiled so far, in [programTable]'s order (what [releasePrograms] deletes). */
     private val programs = ArrayList<MediaProgram>()
@@ -258,11 +260,29 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         val defs = (if (atlasMode) listOf("JB_ATLAS") + spec.atlasDefs else emptyList()) + (if (coarseWater && spec.wet) listOf("JB_WET_COARSE") else emptyList()) +
             (if (fibres && (spec.wet || spec.fibre) && !atlasMode && !coarseWater) listOf("JB_WET_FIBRES") else emptyList()) + spec.defs
         val made = MediaProgram(shaders, "media/${spec.vert}", "media/${spec.frag}", spec.label, if (spec.plain && atlasMode) defs + "JB_PLAIN_TARGET" else defs,
-            if (atlasMode && !atlasBroken) spec.ownReach else -1, spec.ownDefine)
+            if (atlasMode && !atlasBroken) spec.ownReach else -1, spec.ownDefine, clipAware = spec.clip && atlasMode)
+        made.clipOn = clipping
         programs += made
         spec.set(made)
         return programs.size < programTable.size
     }
+
+    /**
+     * SEL-i: realistic paint kept inside a paint selection. While on, every pass that writes state or the look draws its
+     * JB_CLIP build (MediaProgram.clipped) reading the atlas's coverage ([MediaAtlasGl.selectTex], filled by the host slot
+     * by slot as tiles load). Only an atlas engine can clip (the old window engine is refused in words before this).
+     */
+    var clipping = false; private set
+    fun setClip(on: Boolean) {
+        val a = atlas
+        check(!on || a != null) { "only the atlas keeps paint inside a selection" }
+        if (on == clipping) return
+        clipping = on
+        if (on) a!!.startClip() else a?.stopClip()
+        for (p in programs) p.clipOn = on
+    }
+    /** The atlas's coverage of [slot] (a selection tile, or null = not covered). */
+    fun fillSelect(slot: Int, coverage: ByteArray?) { atlas?.fillSelect(slot, coverage) }
 
     /** Deletes the programs compiled so far (an engine compiled ahead and let go before any media stroke, or [release]). */
     fun releasePrograms() { programs.forEach { it.release() }; programs.clear(); progRenderSheet = null; progFeather = null; progApplyInk = null }
@@ -272,8 +292,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     private var progApplyInk: MediaProgram? = null
     private fun applyInk(): MediaProgram = progApplyInk
         ?: MediaProgram(shaders, "media/jb_media_quad.vert", "media/jb_media_apply.frag", "media apply (ink)",
-            (if (atlasMode) listOf("JB_ATLAS") + ATLAS_NBR else emptyList()) + "JB_INK")
-            .also { progApplyInk = it; programs += it }
+            (if (atlasMode) listOf("JB_ATLAS") + ATLAS_NBR else emptyList()) + "JB_INK", clipAware = atlasMode)
+            .also { progApplyInk = it; it.clipOn = clipping; programs += it }
     private var progRenderSheet: MediaProgram? = null
     private fun sheetRender(): MediaProgram = progRenderSheet
         ?: MediaProgram(shaders, "media/jb_media_screen.vert", "media/jb_media_render.frag", "media render (sheet)", listOf("JB_LOOK_SHEET"))

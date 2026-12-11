@@ -959,6 +959,7 @@ class GlPaintEngine(
         // Preview names belong to the dead context too. Do NOT endLift here: it would restore
         // old originals into current stores and recycle/delete names the new context can reuse.
         lift = null; liftMatrix = null; liftProg = null; overlayProg = null; overlayGrainProg = null; overlayGrainBroken = false
+        overlayClipProg = null; overlayGrainClipProg = null; overlayClipTextures.clear(); overlayClipMask = null; mediaClip = null
         dimProg = null; dimKeepTex = 0; dimKeepRect = null; dimKeepStep = 1   // SEL-d: names of the dead context, never deleted
         resetJointPaint(RecordedScene.ResetMode.CONTEXT_LOST)
         recordedScene?.forget(); recordedScene = null
@@ -1033,7 +1034,7 @@ class GlPaintEngine(
         GLES30.glDeleteTextures(all.size, all.toIntArray(), 0)
         all.forEach { if (it != 0) recordedWorkingTiles.forget(physicalContextEpoch, it) }
         layers.clear(); freeLayerTex.clear(); freeStrokeTex.clear(); freeSmudgeTex.clear(); freeFloatTex.clear(); floatNames.clear()
-        mediaStroke = null; mediaStrokeHeld.clear()
+        mediaStroke = null; mediaStrokeHeld.clear(); releaseOverlayClip(); mediaClip = null
         GLES30.glDeleteBuffers(3, intArrayOf(quadVbo, unitVbo, instanceVbo), 0)
         GLES30.glDeleteVertexArrays(4, intArrayOf(dabVao, tileVao, smudgeVao, tuftVao), 0)
         GLES30.glDeleteFramebuffers(3, intArrayOf(fbo, readFbo, copyFbo), 0)
@@ -6597,6 +6598,11 @@ class GlPaintEngine(
         clipTextures[key]?.let { return if (it == 0) clearTex else it }
         val bytes = clip.tile(key)
         if (bytes == null) { clipTextures[key] = 0; return clearTex }
+        return uploadCoverage(bytes).also { clipTextures[key] = it }
+    }
+
+    /** A selection tile's coverage (R8, row 0 = the tile's top row) as a texture. GL thread. */
+    private fun uploadCoverage(bytes: ByteArray): Int {
         val ids = IntArray(1)
         GLES30.glGenTextures(1, ids, 0)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[0])
@@ -6610,7 +6616,6 @@ class GlPaintEngine(
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
-        clipTextures[key] = ids[0]
         return ids[0]
     }
 
@@ -8122,6 +8127,24 @@ class GlPaintEngine(
 
     val mediaStrokeInProgress: Boolean get() = mediaStroke != null
 
+    /**
+     * SEL-i: the paint selection realistic paint is kept inside, taken from [paintClip] when a media stroke begins and held
+     * while that stroke's water still runs (MediaClipProbe). Null: the media paints freely. GL thread.
+     */
+    @Volatile var mediaClip: cc.joycreator.joybrush.core.select.SelectionMask? = null
+        private set
+    val mediaClipped: Boolean get() = mediaClip != null
+
+    /** Told (GL thread) when realistic paint lets go of a paint selection: its stroke and its water are done with it. */
+    var onMediaClipReleased: (() -> Unit)? = null
+
+    /** The media canvas: [mask] is what realistic paint keeps to now (null: let go, once its water has stopped). */
+    fun holdMediaClip(mask: cc.joycreator.joybrush.core.select.SelectionMask?) {
+        val was = mediaClip
+        mediaClip = mask
+        if (was != null && mask == null) onMediaClipReleased?.invoke()
+    }
+
     fun beginMediaStroke() {
         requireLocalPaint()
         if(clipMovePreview != null) setClipMovePreview(null,null)
@@ -8632,7 +8655,9 @@ class GlPaintEngine(
                        /** The layer's plane the picture belongs to: null the shared one, else an animation frame's cel. It is drawn only while that frame shows. */
                        val plane: String? = null,
                        /** The parts of the rectangle that plane owns ((x, y, w, h) document px each; [planeRegion]); null = all of it. */
-                       val pieces: List<FloatArray>? = null)
+                       val pieces: List<FloatArray>? = null,
+                       /** SEL-i: the paint selection the picture is kept inside (shown and printed only where it covers); null = all. */
+                       val clip: cc.joycreator.joybrush.core.select.SelectionMask? = null)
 
     /**
      * What a plane of a layer with animation frames owns of the document (RegionPaintPlan): a frame's plane its board's
@@ -8666,6 +8691,25 @@ class GlPaintEngine(
 
     private var overlayProg: GlProgram? = null
     private var overlayGrainProg: GlProgram? = null
+    /** SEL-i: the overlay programs' JB_CLIP builds, made when a wash is first kept inside a selection. */
+    private var overlayClipProg: GlProgram? = null
+    private var overlayGrainClipProg: GlProgram? = null
+    /** SEL-i: the selection an overlay keeps to, tile by tile as R8 textures (0 = not covered); rebuilt when it changes. */
+    private var overlayClipMask: cc.joycreator.joybrush.core.select.SelectionMask? = null
+    private val overlayClipTextures = HashMap<Long, Int>()
+    private fun overlayClipTex(mask: cc.joycreator.joybrush.core.select.SelectionMask, key: Long): Int {
+        if (mask !== overlayClipMask) { releaseOverlayClip(); overlayClipMask = mask }
+        overlayClipTextures[key]?.let { return it }
+        val t = mask.tile(key)?.let(::uploadCoverage) ?: 0
+        overlayClipTextures[key] = t
+        return t
+    }
+    private fun releaseOverlayClip() {
+        val names = overlayClipTextures.values.filter { it != 0 }.toIntArray()
+        if (names.isNotEmpty()) GLES30.glDeleteTextures(names.size, names, 0)
+        overlayClipTextures.clear()
+        overlayClipMask = null
+    }
     /** The grain shader would not build on this phone: overlays are drawn plain from then on (never a lost wash). */
     private var overlayGrainBroken = false
 
@@ -8679,14 +8723,17 @@ class GlPaintEngine(
     private fun drawOverlay(o: LayerOverlay, docToClip: FloatArray, opacity: Float) {
         // With the paper's grain when the overlay asks for it and the document has a paper map to read.
         val paper = if ((o.grain > 0f || o.cell > 1.05f) && !overlayGrainBroken) mediaPaper().takeIf { it.surface.id != 0 && it.texelPx > 0f } else null
-        val grainProg = if (paper == null) null else overlayGrainProg ?: try {
-            GlProgram(shaders.source("jb_overlay.vert"), shaders.source("jb_overlay_grain.frag"), "overlay grain").also { overlayGrainProg = it }
+        val clip = o.clip
+        val grainProg = if (paper == null) null else (if (clip != null) overlayGrainClipProg else overlayGrainProg) ?: try {
+            if (clip != null) GlProgram(shaders.source("jb_overlay.vert", listOf("JB_CLIP")), shaders.source("jb_overlay_grain.frag", listOf("JB_CLIP")), "overlay grain (clip)").also { overlayGrainClipProg = it }
+            else GlProgram(shaders.source("jb_overlay.vert"), shaders.source("jb_overlay_grain.frag"), "overlay grain").also { overlayGrainProg = it }
         } catch (e: RuntimeException) {
             cc.joycreator.joybrush.androidkit.diag.TileIncidents.e("the overlay's grain shader did not build: overlays are drawn plain", e)
             overlayGrainBroken = true
             null
         }
-        val prog = grainProg ?: overlayProg ?: GlProgram(shaders.source("jb_overlay.vert"), shaders.source("jb_tile.frag"), "overlay").also { overlayProg = it }
+        val prog = grainProg ?: (if (clip != null) overlayClipProg ?: GlProgram(shaders.source("jb_overlay.vert", listOf("JB_CLIP")), shaders.source("jb_tile.frag", listOf("JB_CLIP")), "overlay (clip)").also { overlayClipProg = it }
+            else overlayProg ?: GlProgram(shaders.source("jb_overlay.vert"), shaders.source("jb_tile.frag"), "overlay").also { overlayProg = it })
         prog.use()
         if (grainProg != null && paper != null) {
             GLES30.glUniform1f(prog.loc("u_grain"), o.grain)
@@ -8710,7 +8757,24 @@ class GlPaintEngine(
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, o.texture)
         val pieces = o.pieces
-        if (pieces == null) {
+        if (clip != null) {
+            // SEL-i: each piece once per selection tile it crosses, cut to that tile, with that tile's coverage: every pixel
+            // drawn once, and where no tile of the selection lies, not at all.
+            GLES30.glUniform1i(prog.loc("u_select"), 2)
+            for (p in pieces ?: listOf(floatArrayOf(o.x, o.y, o.w, o.h))) for (key in clip.tileKeys) {
+                val tx0 = (Tiles.tx(key) * size).toFloat(); val ty0 = (Tiles.ty(key) * size).toFloat()
+                val x0 = maxOf(p[0], tx0); val y0 = maxOf(p[1], ty0)
+                val x1 = minOf(p[0] + p[2], tx0 + size); val y1 = minOf(p[1] + p[3], ty0 + size)
+                if (x1 <= x0 || y1 <= y0) continue
+                val tex = overlayClipTex(clip, key).takeIf { it != 0 } ?: continue
+                GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
+                GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex)
+                GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+                GLES30.glUniform2f(prog.loc("u_selOrigin"), tx0, ty0)
+                GLES30.glUniform4f(prog.loc("u_piece"), x0, y0, x1 - x0, y1 - y0)
+                GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+            }
+        } else if (pieces == null) {
             GLES30.glUniform4f(prog.loc("u_piece"), o.x, o.y, o.w, o.h)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         } else for (p in pieces) {
@@ -8828,8 +8892,11 @@ class GlPaintEngine(
         if (layer != null && o.texture != 0) {
             // The plane's own tiles: the layer's, or the frame cel's (the picture is drawn in the pieces that plane owns).
             val store = planeTiles(layer, o.plane)
+            // SEL-i: a tile the wash's selection does not reach is not printed (it stays exactly as it was, in no step).
+            val clipKeys = o.clip?.tileKeys
             try {
                 for (key in keys) {
+                    if (clipKeys != null && key !in clipKeys) continue
                     val before = store[key]
                     val after = newLayerTile()
                     changes.add(UndoLog.TileChange(layer.id, key, before, after, o.plane))

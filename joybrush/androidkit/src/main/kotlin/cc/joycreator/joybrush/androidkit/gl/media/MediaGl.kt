@@ -210,10 +210,16 @@ internal class UniformBank(private val slots: Map<String, UniformSlot>, private 
  * in declaration order. The program's active uniforms and their locations are read once, here, at link time. GL thread
  * only.
  */
-class MediaProgram(shaders: ShaderLibrary, vert: String, frag: String, label: String, defines: List<String> = emptyList(),
-                   /** >= 0: also build the OWN-tile twin ([ownDefine]) for a pass reading this far ([UniformBank.own]). */ ownReach: Int = -1,
+class MediaProgram(private val shaders: ShaderLibrary, private val vert: String, private val frag: String, private val label: String,
+                   private val defines: List<String> = emptyList(),
+                   /** >= 0: also build the OWN-tile twin ([ownDefine]) for a pass reading this far ([UniformBank.own]). */ private val ownReach: Int = -1,
                    /** JB_ATLAS_OWN, or JB_ATLAS_NEAR: only the reads within the reach take the own tile (jb_bilinearLSFar). */
-                   ownDefine: String = "JB_ATLAS_OWN") {
+                   private val ownDefine: String = "JB_ATLAS_OWN",
+                   /**
+                    * SEL-i: the pass writes state or the look and has a JB_CLIP build (jb_media_clip.glsl). While [clipOn], [use]
+                    * hands out that build, made the first time it is wanted: an unclipped stroke never compiles it.
+                    */
+                   private val clipAware: Boolean = false) {
     val program = GlProgram(shaders.source(vert, defines), shaders.source(frag, defines), label)
 
     private val bank: UniformBank
@@ -236,10 +242,20 @@ class MediaProgram(shaders: ShaderLibrary, vert: String, frag: String, label: St
         if (ownReach >= 0) { bank.own = MediaProgram(shaders, vert, frag, "$label (own tile)", defines + ownDefine); bank.ownReach = ownReach }
     }
 
-    /** Makes this program current and returns its uniform bank. */
-    internal fun use(): UniformBank { program.use(); return bank }
+    /** SEL-i: set by the engine while a stroke (or its running water) is kept inside a paint selection. */
+    internal var clipOn = false
+    private var clipTwin: MediaProgram? = null
+    /** The JB_CLIP build, made now if it was not yet (a clipped stroke's start prewarms them). */
+    internal fun clipped(): MediaProgram? = if (!clipAware) null else clipTwin
+        ?: MediaProgram(shaders, vert, frag, "$label (clip)", defines + "JB_CLIP", ownReach, ownDefine).also { clipTwin = it }
 
-    fun release() { program.release(); bank.own?.release() }
+    /** Makes this program current and returns its uniform bank (the clip build's while [clipOn]). */
+    internal fun use(): UniformBank {
+        if (clipOn) clipped()?.let { return it.use() }
+        program.use(); return bank
+    }
+
+    fun release() { program.release(); bank.own?.release(); clipTwin?.release(); clipTwin = null }
 }
 
 /** Texture and framebuffer helpers for the media engine (GL thread only). */

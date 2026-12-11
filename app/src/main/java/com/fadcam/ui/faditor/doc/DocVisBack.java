@@ -85,7 +85,7 @@ public final class DocVisBack {
 
     @Nullable
     private static String json(@NonNull Context c, @NonNull DocObject d, @Nullable Runnable whenLoaded) {
-        String id = d.visBackground();
+        String id = d.visLook;
         if (id == null) return null;
         VisLabSession s = VisLabSession.get(c);
         String json = s.lookJson(id);

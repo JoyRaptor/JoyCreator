@@ -26,6 +26,7 @@ public final class DocBoxView extends android.view.View {
     private long localMs, timelineMs;
     @NonNull private String itemId = "";
     @Nullable private com.fadcam.ui.faditor.model.Timeline timeline;
+    private int under;
 
     public DocBoxView(@NonNull Context c) {
         super(c);
@@ -46,6 +47,13 @@ public final class DocBoxView extends android.view.View {
         if (h == headings) return;
         headings = h;
         drawer.setHeadingPictures(h);
+        invalidate();
+    }
+
+    /** DOC-1m: the page colour painted under a VisLab look's picture (0 = none). */
+    public void setUnderColour(int colour) {
+        if (colour == under) return;
+        under = colour;
         invalidate();
     }
 
@@ -89,9 +97,9 @@ public final class DocBoxView extends android.view.View {
         }
         // the view is the box: its height is the box height, the aspect gives the same width the layer gave it
         // DOC-1m: a VisLab look behind the words: its newest picture, and a request for this moment (redraws when it is in)
-        android.graphics.Bitmap back = d.visBackground() == null ? null
+        android.graphics.Bitmap back = d.visLook == null ? null
                 : DocVisBack.preview(getContext(), itemId, d, timeline, timelineMs, w, h, this::invalidate);
-        DocItemDraw.draw(c, p, DocWindow.at(p.layout, d, h, localMs), drawer, null, back);
+        DocItemDraw.draw(c, p, DocWindow.at(p.layout, d, h, localMs), drawer, null, back, under);
     }
 
     @Override

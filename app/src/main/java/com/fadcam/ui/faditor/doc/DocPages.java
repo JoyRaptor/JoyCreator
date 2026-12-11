@@ -117,6 +117,16 @@ public final class DocPages {
      * folder or the file is gone or too big. Blocks on the folder: a worker thread (an export), or the folder thread with the
      * result handed to the main thread ({@link #loadAsync}).
      */
+    /**
+     * DOC-1m: the colour the host paints under {@code d}'s VisLab look (its page look's own), or 0 when none is painted
+     * (no look, Page background off, or the look not read yet: the page is not drawn before it is).
+     */
+    public synchronized int underColour(@NonNull DocObject d) {
+        if (!d.underColour()) return 0;
+        DocLook look = looks.get(d.lookKey);
+        return look == null ? 0 : look.background;
+    }
+
     @WorkerThread
     @Nullable
     public synchronized DocPage load(@NonNull DocObject d) {

@@ -710,12 +710,12 @@ public class CompositeExportOverlay extends BitmapOverlay {
         float boxH = o.animatedSizeFraction(timelineMs) * outH;
         // DOC-1m: a VisLab look behind the words, drawn at the box's own size for this frame (the renderer the preview uses)
         android.graphics.Bitmap back = null;
-        if (d.visBackground() != null && boxH > 0.5f) {
+        if (d.visLook != null && boxH > 0.5f) {
             int[] wh = com.fadcam.ui.faditor.doc.DocItemDraw.boxSize(page, d, boxH, local);
             back = com.fadcam.ui.faditor.doc.DocVisBack.export(context, o.getId(), d, docTimeline, timelineMs, wh[0], wh[1], null);
         }
         try {
-            return com.fadcam.ui.faditor.doc.DocItemDraw.drawOnFrame(canvas, page, d, docPages.headings(d), back, local,
+            return com.fadcam.ui.faditor.doc.DocItemDraw.drawOnFrame(canvas, page, d, docPages.headings(d), back, docPages.underColour(d), local,
                     o.animatedCenterX(timelineMs) * outW, o.animatedCenterY(timelineMs) * outH,
                     boxH, o.animatedRotation(timelineMs), opacity);
         } finally {

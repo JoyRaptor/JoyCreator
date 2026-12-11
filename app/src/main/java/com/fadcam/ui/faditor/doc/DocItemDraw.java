@@ -26,12 +26,14 @@ public final class DocItemDraw {
     /**
      * Draw window {@code w} of {@code page}; {@code drawer} null paints directly (the export, with {@code headings}: the
      * heading pictures, DOC-1m), else from its strips (which hold their own heading pictures). {@code back}: a VisLab
-     * look's picture of this moment (DOC-1m), stretched over the whole box behind the words; null = none.
+     * look's picture of this moment (DOC-1m), stretched over the whole box behind the words, on {@code under} (the page's
+     * colour, 0 = none: the look then sits on the video); null = none.
      */
     public static void draw(@NonNull Canvas c, @NonNull DocPage page, @NonNull DocWindow w, @Nullable DocDrawer drawer,
-                            @Nullable DocDrawer.HeadingPictures headings, @Nullable Bitmap back) {
+                            @Nullable DocDrawer.HeadingPictures headings, @Nullable Bitmap back, int under) {
         int save = c.save();
         c.clipRect(0f, 0f, w.boxW, w.boxH);
+        if (back != null && (under >>> 24) != 0) c.drawColor(under);
         if (back != null && !back.isRecycled()) c.drawBitmap(back, null, new RectF(0f, 0f, w.boxW, w.boxH), BACK);
         c.scale(w.scale, w.scale);
         c.translate(-w.x0, 0f);
@@ -56,10 +58,11 @@ public final class DocItemDraw {
     /**
      * The export's whole draw for one item: the box centred on {@code (cx, cy)} frame px, {@code boxH} tall, turned by
      * {@code rotDeg}, faded by {@code opacity}, its headings wearing {@code headings}
-     * (null = plain), over {@code back} (a VisLab look's picture, null = none). False when there is nothing to draw.
+     * (null = plain), over {@code back} (a VisLab look's picture, null = none) on {@code under} (the page colour, 0 = none).
+     * False when there is nothing to draw.
      */
     public static boolean drawOnFrame(@NonNull Canvas c, @NonNull DocPage page, @NonNull DocObject d,
-                                      @Nullable DocDrawer.HeadingPictures headings, @Nullable Bitmap back, long localMs,
+                                      @Nullable DocDrawer.HeadingPictures headings, @Nullable Bitmap back, int under, long localMs,
                                       float cx, float cy, float boxH, float rotDeg, float opacity) {
         if (opacity <= 0.001f || boxH <= 0.5f) return false;
         DocWindow w = DocWindow.at(page.layout, d, boxH, localMs);
@@ -67,7 +70,7 @@ public final class DocItemDraw {
         c.rotate(rotDeg, cx, cy);
         c.translate(cx - w.boxW / 2f, cy - w.boxH / 2f);
         if (opacity < 0.999f) c.saveLayerAlpha(0f, 0f, w.boxW, w.boxH, Math.round(opacity * 255f));
-        draw(c, page, w, null, headings, back);
+        draw(c, page, w, null, headings, back, under);
         c.restoreToCount(save);
         return true;
     }

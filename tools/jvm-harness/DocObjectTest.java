@@ -142,11 +142,11 @@ public class DocObjectTest extends WorkLossStorageTest {
 
         // ── DOC-1m: a VisLab look behind the words ──
         DocObject vb = new DocObject("Notes/Talk.md");
-        check(vb.visLook == null && !vb.toJson().has("vis") && vb.pageColour() && vb.visBackground() == null,
+        check(vb.visLook == null && !vb.toJson().has("vis") && vb.pageColour() && !vb.underColour(),
                 "a new document has the page's own colour behind its words (nothing saved for a VisLab look)");
         vb.visLook = "neon-tunnel";
-        check(!vb.pageColour() && "neon-tunnel".equals(vb.visBackground()),
-                "a VisLab look stands in for the page's colour (the page is laid out clear)");
+        check(!vb.pageColour() && vb.underColour(),
+                "with a VisLab look the page is laid out clear and its colour is painted under the look (colour, look, words)");
         DocObject vbBack = DocObject.fromJson(JsonParser.parseString(vb.toJson().toString()).getAsJsonObject());
         check(vbBack != null && "neon-tunnel".equals(vbBack.visLook) && vbBack.equals(vb),
                 "the VisLab background survives the document's saved form");
@@ -156,8 +156,8 @@ public class DocObjectTest extends WorkLossStorageTest {
         vbCopy.visLook = null;
         check("neon-tunnel".equals(vb.visLook) && !vbCopy.toJson().has("vis"), "a copy's VisLab background is its own");
         vb.background = false;
-        check(!vb.pageColour() && vb.visBackground() == null && "neon-tunnel".equals(vb.visLook),
-                "Page background off hides the VisLab look too, and keeps the pick for when it comes back");
+        check(!vb.pageColour() && !vb.underColour() && "neon-tunnel".equals(vb.visLook),
+                "Page background off: the VisLab look sits on the video, no page colour under it");
         vb.background = true;
         DocObject vbBad = DocObject.fromJson(JsonParser.parseString("{\"rel\":\"a.md\",\"vis\":{},\"text\":2}").getAsJsonObject());
         check(vbBad != null && vbBad.visLook == null && vbBad.textSize == 2f, "an unreadable VisLab background reads as none and loses nothing else");

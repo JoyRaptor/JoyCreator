@@ -1,7 +1,13 @@
 package com.fadcam.ui.faditor.doc;
 
 import android.content.Context;
+import android.graphics.Outline;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -11,6 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.R;
+import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.faditor.tools.ObjectDrawer;
 import com.fadcam.vislab.room.LookStripPictures;
 import com.fadcam.vislab.room.VisLabSession;
@@ -20,17 +27,19 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * DOC-1m: the Document tab's background row: "Page colour" (the look's own) first, then every VisLab look, each a chip
- * with a still of the look above its name (VisLab's own look-strip stills, one renderer for the whole row). The chip of
- * what shows now is lit. Picking calls {@code pick} with the look id (null = page colour); the host makes it one undo step.
+ * DOC-1m: the Document tab's Background look row: "None" first, then every VisLab look as a picture chip (a still of the
+ * look, VisLab's own look-strip stills: one renderer for the whole row, cached), its name along the bottom. The chip of
+ * what shows now has the cyan ring, as the Heading look row's does. Picking calls {@code pick} with the look id (null =
+ * none); the host makes it one undo step.
  */
 final class DocVisLookRow {
 
-    private static final int STILL_W = 112, STILL_H = 64;   // px of the still (shown at 56 x 32 dp)
+    private static final int STILL_W = 232, STILL_H = 134;   // px of a still (a chip is 116 x 67 dp)
+    private static final int CONTROL = 0xFF1F1F26;
 
     private DocVisLookRow() {}
 
-    /** Builds the row into {@code into}; returns the refresh that lights the chosen chip. Main thread. */
+    /** Builds the row into {@code into}; returns the refresh that rings the chosen chip. Main thread. */
     @NonNull
     static Runnable build(@NonNull Context c, @NonNull LinearLayout into, @NonNull Supplier<String> current,
                           @NonNull Consumer<String> pick) {
@@ -38,15 +47,16 @@ final class DocVisLookRow {
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout chips = new LinearLayout(c);
         chips.setOrientation(LinearLayout.HORIZONTAL);
+        int p = dp(c, 8);
+        chips.setPadding(p, p, p, p);
         scroll.addView(chips);
         into.addView(scroll);
         Runnable lit = () -> {
             String now = current.get();
             for (int i = 0; i < chips.getChildCount(); i++) {
-                LinearLayout cell = (LinearLayout) chips.getChildAt(i);
+                View cell = chips.getChildAt(i);
                 Object id = cell.getTag();
-                boolean on = now == null ? id == null : now.equals(id);
-                ObjectDrawer.Kit.setChipOn((TextView) cell.getChildAt(1), on);
+                ring(c, cell, now == null ? id == null : now.equals(id));
             }
         };
         Runnable fill = () -> {
@@ -62,31 +72,56 @@ final class DocVisLookRow {
         };
         fill.run();
         VisLabSession s = VisLabSession.get(c);
-        if (!s.isLoaded()) s.whenLoaded(() -> {   // the person's own looks join the row once read
-            if (chips.isAttachedToWindow() || chips.getChildCount() > 0) fill.run();
-        });
+        if (!s.isLoaded()) s.whenLoaded(fill);   // the person's own looks join the row once read
         return lit;
     }
 
     private static void add(@NonNull Context c, @NonNull LinearLayout chips, @Nullable String id, @NonNull String name,
                             @NonNull String hover, @Nullable String json, @NonNull Consumer<String> pick) {
-        LinearLayout cell = new LinearLayout(c);
-        cell.setOrientation(LinearLayout.VERTICAL);
-        cell.setGravity(Gravity.CENTER_HORIZONTAL);
+        FrameLayout cell = new FrameLayout(c);
         cell.setTag(id);
+        int r = dp(c, 2);
+        cell.setPadding(r, r, r, r);
         ImageView still = new ImageView(c);
         still.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        still.setBackgroundColor(0xFF101114);
-        float d = c.getResources().getDisplayMetrics().density;
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Math.round(56 * d), Math.round(32 * d));
-        slp.bottomMargin = Math.round(3 * d);
-        cell.addView(still, slp);
+        still.setBackgroundColor(CONTROL);
+        still.setClipToOutline(true);
+        still.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(c, 6));
+            }
+        });
+        cell.addView(still, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (json != null) LookStripPictures.show(c, json, still, STILL_W, STILL_H);
-        TextView chip = ObjectDrawer.Kit.chip(c, name);
-        cell.addView(chip);
+        TextView word = new TextView(c);
+        word.setText(name);
+        word.setTextColor(0xFFE4E4E7);
+        word.setTextSize(11.5f);
+        word.setSingleLine(true);
+        word.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        word.setShadowLayer(4f, 0f, 1f, 0xCC000000);   // readable on any still
+        int pad = dp(c, 6);
+        word.setPadding(pad, 0, pad, dp(c, 4));
+        word.setGravity(json == null ? Gravity.CENTER : Gravity.BOTTOM | Gravity.START);
+        cell.addView(word, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         ObjectDrawer.Kit.describe(cell, hover);
         cell.setOnClickListener(x -> pick.accept(id));
-        chip.setOnClickListener(x -> pick.accept(id));
-        chips.addView(cell, ObjectDrawer.Kit.chipLp(c));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(c, 116), dp(c, 67));
+        lp.setMarginEnd(dp(c, 6));
+        chips.addView(cell, lp);
+    }
+
+    /** The chosen chip: a cyan ring (the house ON colour), as the TextLab look chips. */
+    private static void ring(@NonNull Context c, @NonNull View cell, boolean on) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(c, 8));
+        bg.setColor(on ? Studio.ARMED : 0x00000000);
+        cell.setBackground(bg);
+        cell.setSelected(on);
+    }
+
+    private static int dp(@NonNull Context c, float v) {
+        return Math.round(v * c.getResources().getDisplayMetrics().density);
     }
 }

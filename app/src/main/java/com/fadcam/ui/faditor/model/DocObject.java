@@ -57,7 +57,8 @@ public final class DocObject {
     @Nullable public cc.joycreator.textlab.TitleLook headingLook;
     /**
      * DOC-1m: a VisLab look's id drawn behind the words, moving with the sound under the moment ({@code DocVisSound});
-     * null = the page's own colour. Shows only while {@link #background} is on.
+     * null = none. VisLab looks are partly see-through: with {@link #background} on they sit on the page's own colour,
+     * with it off on the video.
      */
     @Nullable public String visLook;
 
@@ -154,15 +155,17 @@ public final class DocObject {
         textSize = Float.isNaN(v) ? 1f : Math.max(MIN_TEXT, Math.min(MAX_TEXT, v));
     }
 
-    /** True when the page's own colour is drawn: a background is on and no VisLab look stands in for it. */
+    /**
+     * True when the page is laid out with its own colour in it. With a VisLab look the page is laid out clear and the host
+     * paints the colour ({@link #underColour}) under the look's picture instead, so the look sits between colour and words.
+     */
     public boolean pageColour() {
         return background && visLook == null;
     }
 
-    /** The VisLab look drawn behind the words, or null (none chosen, or the background is off). */
-    @Nullable
-    public String visBackground() {
-        return background ? visLook : null;
+    /** True when the host paints the page's colour under a VisLab look's picture. */
+    public boolean underColour() {
+        return background && visLook != null;
     }
 
     @NonNull

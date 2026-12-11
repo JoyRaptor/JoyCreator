@@ -176,23 +176,34 @@ public final class DocStudioProbe extends BroadcastReceiver {
         Bitmap back = com.fadcam.ui.faditor.doc.DocVisBack.export(app, "probe", vd, null, t, w, h, null);
         check(back != null, "VisLab background: the export's picture of the look at " + t + " ms is drawn (" + w + "x" + h + ")");
         if (back == null) return;
-        Bitmap ve = export(vp, vd, null, back, t, boxH);
-        Bitmap words = export(vp, vd, null, null, t, boxH);
+        int under = pages.underColour(vd);
+        check((under >>> 24) == 0xFF, "VisLab background: the page colour goes under the look (" + Integer.toHexString(under) + ")");
+        Bitmap ve = export(vp, vd, null, back, under, t, boxH);
+        Bitmap words = export(vp, vd, null, null, under, t, boxH);
         double shows = meanDiff(ve, words);
         check(shows > 3, "VisLab background shows: behind the words differs from the words alone (mean diff " + fmt(shows) + ")");
-        check(alphaShare(ve) > 0.99, "VisLab background covers the box (" + fmt(alphaShare(ve) * 100) + "% covered)");
+        check(alphaShare(ve) > 0.99, "VisLab background on the page colour covers the box (" + fmt(alphaShare(ve) * 100) + "% covered)");
+        DocObject onVideo = vd.copy();
+        onVideo.background = false;
+        DocPage op = pages.load(onVideo);
+        Bitmap ov = op == null ? null : export(op, onVideo, null, back, pages.underColour(onVideo), t, boxH);
+        check(ov != null && pages.underColour(onVideo) == 0 && alphaShare(ov) < alphaShare(ve),
+                "Page background off: the look sits on the video, no page colour under it (" + (ov == null ? "-" : fmt(alphaShare(ov) * 100)) + "% covered)");
         // the preview: ask until the picture of this moment is in (StudioVis draws it on its own thread)
         DocBoxView v = onMain(() -> new DocBoxView(app));
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, w, h);
         v.setPage(vp);
+        v.setUnderColour(under);
         v.bind(vd, t, "probe", t, null);
         Bitmap got = null;
-        for (int i = 0; i < 100 && got == null; i++) {
+        long asked = android.os.SystemClock.elapsedRealtime();
+        for (int i = 0; i < 600 && got == null; i++) {   // up to 60 s: an emulator's software GPU is slow
             got = onMain(() -> com.fadcam.ui.faditor.doc.DocVisBack.preview(app, "probe", vd, null, t, w, h, () -> { }));
             if (got == null) Thread.sleep(100);
         }
-        check(got != null, "VisLab background: the preview's picture of the look arrives");
+        check(got != null, "VisLab background: the preview's picture of the look arrives ("
+                + (android.os.SystemClock.elapsedRealtime() - asked) + " ms)");
         Bitmap vv = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         onMain(() -> { v.draw(new Canvas(vv)); return null; });
         double pd = meanDiff(vv, ve), planted = meanDiff(vv, words);
@@ -233,14 +244,15 @@ public final class DocStudioProbe extends BroadcastReceiver {
     }
 
     private static Bitmap export(DocPage page, DocObject d, DocDrawer.HeadingPictures heads, long t, float boxH) {
-        return export(page, d, heads, null, t, boxH);
+        return export(page, d, heads, null, 0, t, boxH);
     }
 
-    private static Bitmap export(DocPage page, DocObject d, DocDrawer.HeadingPictures heads, Bitmap back, long t, float boxH) {
+    private static Bitmap export(DocPage page, DocObject d, DocDrawer.HeadingPictures heads, Bitmap back, int under, long t,
+                                 float boxH) {
         DocWindow win = DocWindow.at(page.layout, d, boxH, t);
         int w = Math.round(win.boxW), h = Math.round(boxH);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        DocItemDraw.drawOnFrame(new Canvas(b), page, d, heads, back, t, w / 2f, h / 2f, boxH, 0f, 1f);
+        DocItemDraw.drawOnFrame(new Canvas(b), page, d, heads, back, under, t, w / 2f, h / 2f, boxH, 0f, 1f);
         return b;
     }
 

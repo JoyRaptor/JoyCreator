@@ -1243,6 +1243,7 @@ public class TextOverlayLayer extends FrameLayout {
         com.fadcam.doc.DocPage p = docPages.cached(d);
         if (p != null) {
             dv.setPage(p);
+            dv.setUnderColour(docPages.underColour(d));   // DOC-1m: the page colour under a VisLab look
             return;
         }
         String key = com.fadcam.ui.faditor.doc.DocPages.pageKey(d);
@@ -1252,6 +1253,7 @@ public class TextOverlayLayer extends FrameLayout {
             if (page == null) docMissing.add(key);
             if (page != null && dv.isAttachedToWindow()) {
                 dv.setPage(page);
+                dv.setUnderColour(docPages.underColour(d));
                 position(dv, o);
             }
         });

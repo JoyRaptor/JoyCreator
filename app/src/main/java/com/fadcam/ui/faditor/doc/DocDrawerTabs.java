@@ -156,10 +156,9 @@ public final class DocDrawerTabs {
         // DOC-1m: what stands behind the words: the page's own colour, or a VisLab look moving with the sound
         v.addView(ObjectDrawer.Kit.sectionLabel(c, c.getString(R.string.doc_studio_vis_back)));
         refresh.add(DocVisLookRow.build(c, v, () -> doc.visLook, id -> {
-            if (doc.background && (id == null ? doc.visLook == null : id.equals(doc.visLook))) return;
+            if (id == null ? doc.visLook == null : id.equals(doc.visLook)) return;
             DocObject before = doc.copy();
             doc.visLook = id;
-            doc.background = true;   // a background was asked for: show it
             commit(c.getString(R.string.doc_studio_undo_vis_back), before);
         }));
 

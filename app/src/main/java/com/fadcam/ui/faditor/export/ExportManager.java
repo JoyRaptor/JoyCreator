@@ -313,6 +313,13 @@ public class ExportManager {
     /** STU-5e timing runs only (ExportService's debug_copy_after extra): the next export copies, as before. */
     static volatile boolean copyAfterForTiming = false;
 
+    /**
+     * STU-5e timing runs only (ExportService's debug_enc_perf extra): "rate,priority" for the video encoder's
+     * KEY_OPERATING_RATE / KEY_PRIORITY ("x" = leave unset). Null = media3's own choice (rate MAX, priority 1).
+     */
+    @Nullable
+    static volatile String encPerfForTiming = null;
+
     /** Staging path for a final output path (same dir → rename commit is atomic). */
     @NonNull
     private static String stagingPathFor(@NonNull String finalPath) {
@@ -6489,6 +6496,23 @@ public class ExportManager {
 
     /** Encoder factory carrying the stereo audio bitrate, plus video settings when given. */
     @NonNull
+    /** {@code video} with the timing run's encoder speed hints, or null when there are none (or they do not read). */
+    @Nullable
+    static VideoEncoderSettings withTimingPerf(@Nullable VideoEncoderSettings video, @Nullable String spec) {
+        if (spec == null || spec.trim().isEmpty()) return null;
+        String[] p = spec.split(",");
+        if (p.length != 2) return null;
+        try {
+            int rate = "x".equals(p[0].trim()) ? VideoEncoderSettings.RATE_UNSET : Integer.parseInt(p[0].trim());
+            int prio = "x".equals(p[1].trim()) ? VideoEncoderSettings.RATE_UNSET : Integer.parseInt(p[1].trim());
+            VideoEncoderSettings.Builder b = video != null ? video.buildUpon() : new VideoEncoderSettings.Builder();
+            FLog.i(TAG, "STU-5e timing: video encoder operating rate " + p[0].trim() + ", priority " + p[1].trim());
+            return b.setEncoderPerformanceParameters(rate, prio).build();
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     private DefaultEncoderFactory exportEncoderFactory(@Nullable FaditorProject project,
                                                        @Nullable VideoEncoderSettings video) {
         DefaultEncoderFactory.Builder b = new DefaultEncoderFactory.Builder(context)
@@ -6496,6 +6520,8 @@ public class ExportManager {
                         new androidx.media3.transformer.AudioEncoderSettings.Builder()
                                 .setBitrate(surroundOut(project) ? SurroundSupport.bitrate()
                                         : chooseExportAudioBitrate(project)).build());
+        VideoEncoderSettings timed = withTimingPerf(video, encPerfForTiming);
+        if (timed != null) video = timed;
         if (video != null) b.setRequestedVideoEncoderSettings(video);
         return b.build();
     }

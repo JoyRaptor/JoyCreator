@@ -64,7 +64,9 @@ expect s1 "1 0 0 0" "the seeded project: one clip, no text, no steps"
 unpick_clip() {
     dump >/dev/null
     local y; y=$(python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "Multi-select" | head -1 | sed -n 's/.*(\([0-9]*\), \([0-9]*\), \([0-9]*\), \([0-9]*\)).*/\2 \4/p' | awk '{print int(($1+$2)/2)}')
-    [ -n "$y" ] && { tap 780 $((y + 205)); settle 2; }
+    # Tap the clip body: the Undo button's column sits over the clip (780 was the clip's right trim handle).
+    local x; x=$(python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "Undo" | head -1 | sed -n 's/.*(\([0-9]*\), \([0-9]*\), \([0-9]*\), \([0-9]*\)).*/\1 \3/p' | awk '{print int(($1+$2)/2)}')
+    [ -n "$y" ] && { tap "${x:-430}" $((y + 205)); settle 2; }
 }
 tap_text "=Text" >/dev/null 2>&1 || { unpick_clip; tap_text "=Text" >/dev/null 2>&1; } || say "VERDICT FAIL no Text button"
 settle 3; shot text_editor

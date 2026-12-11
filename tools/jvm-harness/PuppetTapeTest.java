@@ -31,6 +31,12 @@ public class PuppetTapeTest {
         aBarOfExactlyThreeHasOneInside();
 
         System.out.println();
+        System.out.println("-- tape: a touch inside a bar --");
+        crowdedKeysLeaveTheTouchToTheBody();
+        aKeyClearOfItsNeighboursIsRetimed();
+        betweenClearKeysIsTheBody();
+
+        System.out.println();
         System.out.println("-- tape: degenerate --");
         emptyInEmptyOut();
         oneKeyIsOneDiamond();
@@ -117,6 +123,39 @@ public class PuppetTapeTest {
         long[] in = PuppetTapeMarks.insideOf(t, m[0]);
         check("one key inside", 1, in.length);
         check("and it is the middle one", 1033L, in[0]);
+    }
+
+    /** Note 9 (density 2.625): grab 9 dp = 23.6 px. Keys 134 ms apart at ~131 px/s are ~17 px. */
+    private static final float GRAB = 23.6f;
+
+    /** Queue 1016: at the ordinary zoom every spot of a bar was some key's, so it never slid. */
+    private static void crowdedKeysLeaveTheTouchToTheBody() {
+        float[] xs = new float[20];
+        for (int i = 0; i < xs.length; i++) xs[i] = 100f + i * 17f;
+        boolean anyKey = false;
+        for (float x = xs[0] + 30f; x <= xs[xs.length - 1] - 30f; x += 1f) {
+            if (PuppetTapeMarks.insideKeyAt(xs, x, GRAB) >= 0) anyKey = true;
+        }
+        check("crowded keys: every touch between the caps slides the bar", false, anyKey);
+        check("even right on a key", -1, PuppetTapeMarks.insideKeyAt(xs, xs[5], GRAB));
+    }
+
+    /** Zoomed in, the keys spread out and each can be retimed on its own. */
+    private static void aKeyClearOfItsNeighboursIsRetimed() {
+        float[] xs = {100f, 160f, 220f, 280f};
+        check("a touch 5 px from a clear key takes that key", 2,
+                PuppetTapeMarks.insideKeyAt(xs, 225f, GRAB));
+        float[] oneCrowded = {100f, 160f, 170f, 280f};
+        check("a key with a crowded neighbour is left to the body", -1,
+                PuppetTapeMarks.insideKeyAt(oneCrowded, 160f, GRAB));
+    }
+
+    private static void betweenClearKeysIsTheBody() {
+        float[] xs = {100f, 160f, 220f, 280f};
+        check("midway between clear keys is the body", -1,
+                PuppetTapeMarks.insideKeyAt(xs, 190f, GRAB));
+        check("a bar of two keys has no inside", -1,
+                PuppetTapeMarks.insideKeyAt(new float[]{100f, 200f}, 150f, GRAB));
     }
 
     private static void emptyInEmptyOut() {

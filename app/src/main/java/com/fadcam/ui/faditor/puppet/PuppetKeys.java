@@ -414,7 +414,11 @@ public final class PuppetKeys {
         float tolerance = 0.0006f + detail * 0.008f;
         try {
             MeshPoseTrack dense = spec.track().copy();
-            int removed = spec.track().simplifyRange(fromMs, toMs, tolerance);
+            // Never thin a gap wider than the tape's run gap: a smooth swing at the default
+            // detail thinned to keys ~200 ms apart (the design study's own "13 of 103 keys" is
+            // ~260 ms), so the take drew as loose keys instead of one bar (Note 9 queue 1016).
+            int removed = spec.track().simplifyRange(fromMs, toMs, tolerance,
+                    PuppetTapeMarks.RUN_GAP_MS);
             if (removed > 0) {
                 MeshEasingFit.fit(spec.track(), dense, components, fromMs, toMs,
                         MeshCurves.APP_EASING);

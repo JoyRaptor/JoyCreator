@@ -204,6 +204,50 @@ public final class MapHeader extends LinearLayout {
     private List<ScenePath.Tab> sceneTabs;
     private Runnable scenePutDown;
 
+    /** AVA-e: the scene's tab while one of its characters is worked on alone (null = no dive), and its way back. */
+    private ScenePath.Tab diveTab;
+    private Runnable diveBack;
+
+    /**
+     * AVA-e, the pilot's path with {@code R.dive}: "Meadow > Topps > Head". A character of the scene is worked on alone; its own head
+     * and path stay as they are, after the scene's tab with the director's chair, which takes the scene back in hand
+     * ({@code back}). A null name ends it.
+     */
+    public void dive(String name, Runnable back) {
+        ScenePath.Tab t = name == null ? null : ScenePath.diveTab(name, getContext().getString(R.string.avatar_path_scene_fallback));
+        diveBack = back;
+        if (java.util.Objects.equals(t, diveTab)) return;
+        diveTab = t;
+        if (lastDoc != null && sceneName == null) show(lastDoc, lastInHand, lastPose, lastHost);
+    }
+
+    /** The dive's scene tab: dim, the chair before its name; a tap folds the character's tabs away into it and the scene is in hand. */
+    private View diveTabView(ScenePath.Tab t) {
+        Context c = getContext();
+        LinearLayout tab = (LinearLayout) tab(null, t.label, false, 0, null, null);
+        ImageView chair = new ImageView(c);
+        chair.setImageResource(R.drawable.av_scene_chair);
+        chair.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LayoutParams lp = new LayoutParams(px(20), px(20));
+        lp.rightMargin = px(6);
+        tab.addView(chair, 0, lp);
+        String hover = c.getString(R.string.avatar_hover_path_dive_back, t.label);
+        TooltipCompat.setTooltipText(tab, hover);
+        tab.setContentDescription(hover);
+        tab.setOnClickListener(v -> {
+            if (ScenePath.tapDive(diveTab) != ScenePath.Tap.TO_SCENE) return;
+            Runnable go = diveBack;
+            if (go == null) return;
+            int last = tabs.getChildCount() - 1;
+            if (last < 1) {
+                go.run();
+                return;
+            }
+            for (int k = 1; k <= last; k++) RoomAnim.crumbOut(tabs.getChildAt(k), k == last ? go : null);
+        });
+        return tab;
+    }
+
     /**
      * The scene's Scenes tile (left of the scene's tab and the four-way row, where the body map stands on a character) and the stage's
      * line (one line under the row, cut with an ellipsis), as the pilot's scene head. Null for both clears them (Perform has neither).
@@ -379,6 +423,7 @@ public final class MapHeader extends LinearLayout {
         String cname = doc.name.isEmpty() ? c.getString(R.string.avatar_untitled) : doc.name;
         PartPath.Feature feat = PartPath.feature(doc, inHand);          // a face part: Head > Eyes > Left eye, as the pilot's feature crumb
         List<String> ids = new ArrayList<>();
+        if (diveTab != null) ids.add("scene");                        // (AVA-e: the scene's tab first)
         ids.add("");                                                  // (the character's own tab)
         for (CharacterDoc.Node q : path) {
             if (feat != null && q == feat.before) ids.add("f:" + feat.label);
@@ -386,7 +431,8 @@ public final class MapHeader extends LinearLayout {
         }
         int slide = RoomMotion.firstNew(shownPath, ids);              // the pilot's crumbs: the tabs from the first changed one slide in
         shownPath = ids;
-        tabs.addView(tab(null, cname, path.isEmpty(), 0, host, thumbs.ofDrawing(doc.root, 48)));
+        if (diveTab != null) tabs.addView(diveTabView(diveTab));
+        tabs.addView(tab(null, cname, path.isEmpty(), tabs.getChildCount(), host, thumbs.ofDrawing(doc.root, 48)));
         for (int i = 0; i < path.size(); i++) {
             CharacterDoc.Node q = path.get(i);
             if (feat != null && q == feat.before)                     // the feature's tab backs out to its first part (what the head's chip opens)

@@ -24,10 +24,11 @@ import cc.joycreator.avatar.file.CharacterDoc;
 
 /**
  * AVA-q1: the Spotlight is the pilot's (al-app.js outline 'spot'): black at 58% over the stage with a HOLE the shape of the part
- * in hand, so everything under it keeps its light, the head's skin round a picked eye too. The phone used to draw the part again
- * over the veil, so a picked eye (dark pupil art) stayed as dim as the rest. Topps's left eye in hand on Set up, photographed in
- * the Spotlight and in Corners (no veil, the same framing); per pixel, of the pixels lit in Corners, how many keep their light in
- * the Spotlight (the hole) and how many are dimmed (the veil).
+ * in hand, so what is under it keeps its light. Topps's left eye in hand on Set up, photographed in the Spotlight and in Corners
+ * (no veil, the same framing); per pixel, of the pixels lit in Corners, how many keep their light in the Spotlight (the hole) and
+ * how many are dimmed (the veil). A guard, not a fail-first proof: for opaque art the old drawing (the part drawn again over the
+ * veil) gave the same pixels (12-11: 3379 kept, 67229 dimmed both ways); the hole differs only at soft edges and where something
+ * sits in front of the part.
  */
 @RunWith(AndroidJUnit4.class)
 public class AvatarSpotHoleTest {

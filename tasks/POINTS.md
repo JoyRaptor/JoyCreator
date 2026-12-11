@@ -511,6 +511,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-7n ping-pong loops draw in true order (landed 5382cb941 with STU-5o; Note 9 failed first entries 120-150: 0.0%, passes: 9.0% vs old order, preview 0.0%); STU-7m now also covers a ping-pong repeat: -1
 - 2026-12-11 STU-7l + STU-7m Note 9 look done (agent): the true-order suite on the Note 9 (entry 190), 15/16 then the silent visualizer's bar fitted to the phone's 0.53% floor; pictures match the export: -2
 - 2026-12-11 STU-7k Note 9 playing timing of a blurred 1080p clip at the 720p working size (MotionPlayingTimingTest, entry 220): 87 frames, median 3.65 ms, p95 11.30 ms, 1% over 33.3 ms; landed 2735b992f: -1
+- 2026-12-11 STU-1p 1 -> 0 (tablet 1036: the Library pill after a dead export) and STU-5c 1 -> 0 (queue 1038: D11 editor/export agree, E5 echo kept under the blend). Studio STU worker.
 - 2026-12-11 STU-7c worker part done: 32-shot blind A/B corpus captured on the Note 9 and audited (all required tags; speed-ramp no longer required, Studio has no ramp control); the row stays for the owner's rating, now owner: 0
 - 2026-12-11 STU-7o a ping-pong backward leg gets no footage blur (found by STU-7c): +1
 12-11 jb-tools: SEL-c done: paint clip, Note 9 selectPaint 13/13 run 118 (2b1bbe98a): -5

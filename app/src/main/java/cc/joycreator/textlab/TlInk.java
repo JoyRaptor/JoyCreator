@@ -84,6 +84,24 @@ final class TlInk {
         return new double[]{s, marks[0] - drawn[0] * s, marks[1] - drawn[1] * s};
     }
 
+    /**
+     * W1-P037: what to keep of a dressed picture ({@code w} x {@code h}) whose marks are at {@code marks} (x, y, w, h px):
+     * the marks and {@link #KEEP_ROUND} of their height round them, inside the picture; (x, y, w, h). Null = nothing.
+     * A look's far-flung extras (a reflection, rising bubbles, its wide margins) would make the paint too large to
+     * put down in one go (Note 9 run 108); the glow and edges next to the marks stay.
+     */
+    @Nullable
+    static int[] keep(int w, int h, @NonNull double[] marks) {
+        double pad = marks[3] * KEEP_ROUND;
+        int x0 = (int) Math.max(0, Math.floor(marks[0] - pad)), y0 = (int) Math.max(0, Math.floor(marks[1] - pad));
+        int x1 = (int) Math.min(w, Math.ceil(marks[0] + marks[2] + pad));
+        int y1 = (int) Math.min(h, Math.ceil(marks[1] + marks[3] + pad));
+        return x1 <= x0 || y1 <= y0 ? null : new int[]{x0, y0, x1 - x0, y1 - y0};
+    }
+
+    /** How far round the marks a dressed picture is kept, in the marks' heights. */
+    static final double KEEP_ROUND = 0.25;
+
     private static int percentile(int[] hist, int n, double q) {
         long need = (long) Math.ceil(n * q), seen = 0;
         for (int v = 0; v < 256; v++) {

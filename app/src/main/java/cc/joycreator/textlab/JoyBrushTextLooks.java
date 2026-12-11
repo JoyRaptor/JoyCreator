@@ -178,7 +178,17 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
             if (scaled != picture) picture.recycle();
             picture = scaled;
         }
-        return new JbTextLooks.Dressed(picture, (int) Math.round(place[1]), (int) Math.round(place[2]));
+        // only what lies near the marks: a look's far-flung extras would be too large to put down (Note 9 run 108)
+        double s = place[0];
+        int[] keep = TlInk.keep(picture.getWidth(), picture.getHeight(),
+                new double[]{f.inkBox[0] * s, f.inkBox[1] * s, f.inkBox[2] * s, f.inkBox[3] * s});
+        if (keep == null) { picture.recycle(); return null; }
+        if (keep[2] < picture.getWidth() || keep[3] < picture.getHeight()) {
+            Bitmap cut = Bitmap.createBitmap(picture, keep[0], keep[1], keep[2], keep[3]);
+            if (cut != picture) picture.recycle();
+            picture = cut;
+        }
+        return new JbTextLooks.Dressed(picture, (int) Math.round(place[1] + keep[0]), (int) Math.round(place[2] + keep[1]));
     }
 
     /** One renderer for dressed drawings, apart from the words' (its drawing stays set between the two pictures). */

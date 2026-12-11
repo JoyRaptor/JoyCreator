@@ -36,6 +36,18 @@ $env:JB_PHONE_HOLDER = $name
 #   "# DEVICE: note9|fold|tablet"  only that device takes it (performance floor, S Pen, thermal, hinge).
 #   "# PORTABLE"                   label-driven taps, sha256 install guard, no fixed coordinates: any free device may take it.
 #   neither                        legacy entry: only the device whose folder it is in (a Note 9 script run elsewhere would run hollow).
+# Is an `am instrument` (an off-screen instrumentation run: the launcher may stay in front by design) running anywhere below this
+# entry's process? Walks the entry's descendants (adb and its shell wrappers), so another slot's instrument never counts.
+function Test-InstrumentBelow([int]$rootPid) {
+  $all = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
+  $kids = @($rootPid); $seen = @{}
+  for ($d = 0; $d -lt 6 -and $kids.Count -gt 0; $d++) {
+    $next = @()
+    foreach ($pr in $all) { if ($kids -contains $pr.ParentProcessId -and -not $seen.ContainsKey($pr.ProcessId)) { $seen[$pr.ProcessId] = 1; $next += $pr.ProcessId; if ("$($pr.CommandLine)" -match '\binstrument\b') { return $true } } }
+    $kids = $next
+  }
+  return $false
+}
 function Get-EntryTags([string]$file) {
     $head = @(Get-Content -LiteralPath $file -TotalCount 15 -ErrorAction SilentlyContinue)
     $dev = $null; $port = $false
@@ -313,6 +325,8 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
   $hdr = Select-String -Path $next.FullName -Pattern '^\s*#\s*STALL-MIN:\s*(\d+)' -List -ErrorAction SilentlyContinue | Where-Object { $_.LineNumber -le 15 } | Select-Object -First 1
   if ($hdr) { $stallMin = [int]$hdr.Matches[0].Groups[1].Value }
   $stalled = $false; $lastSig = ''; $lastChange = Get-Date; $tick = 0; $devLost = $false; $downChecks = 0; $notFront = $null
+  $offscreen = [bool](Get-Content -LiteralPath $next.FullName -TotalCount 15 -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\s*#\s*OFFSCREEN\b' })
+  $instrChecked = [datetime]::MinValue; $instrNow = $false
   while ($true) {
     if ($proc.WaitForExit(1500)) { $finished = $true; break }
     if (((Get-Date) - $t0).TotalMinutes -ge $timeoutMin) { break }
@@ -334,7 +348,13 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
         # 12-11: the first minutes of an entry are its APK install (60-100 s on the Note 9), with the launcher in front, so 4 misses
         # alone prove nothing (97 false "noted" lines). The app NEVER having been in front for 5 minutes does: that entry is hollow,
         # so it ends now as "FAIL not in front" (and an entry from the shared bucket gets one retry on another device).
-        if (-not $armed -and ((Get-Date) - $t0).TotalMinutes -ge 5) { $notFront = $pkg; break }
+        if (-not $armed -and ((Get-Date) - $t0).TotalMinutes -ge 5) {
+          # Opt-out: "# OFFSCREEN" in the entry's first 15 lines, or an `am instrument` running below it (off-screen captures keep the
+          # launcher in front by design: stu7 trails entry 270, 12-11).
+          if ($offscreen) { }
+          elseif (((Get-Date) - $instrChecked).TotalSeconds -ge 15) { $instrChecked = Get-Date; $instrNow = Test-InstrumentBelow $proc.Id }
+          if (-not $offscreen -and -not $instrNow) { $notFront = $pkg; break }
+        }
         if (-not $noted) { $noted = $true; Log "$base : $pkg in front for ${miss} checks (noted; taps are refused by the shim, entry keeps running)" }
       }
     }

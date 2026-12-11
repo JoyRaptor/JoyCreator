@@ -46,6 +46,20 @@ class CanvasGestures(
      */
     var fingersNavigate: Boolean = false
 
+    /**
+     * DOC-1h: something under a one-finger drag that scrolls before the page pans (a document board: web-page scroll
+     * chaining, owner D1). [move] gets the finger's start and this move (screen px) and returns what the page still takes
+     * ({dx, dy}); [end] is told when the drag ends. Null: a finger only pans.
+     */
+    interface FingerScroll {
+        fun move(startX: Float, startY: Float, dx: Float, dy: Float): FloatArray
+        fun end()
+    }
+    var fingerScroll: FingerScroll? = null
+    private var startX = 0f
+    private var startY = 0f
+    private var scrolled = false
+
     private var active = false
     private var handedOver = false
     private var downTimeMs = 0L
@@ -86,6 +100,7 @@ class CanvasGestures(
      * takes over mid-gesture, so a stroke is never half-pan and half-navigate.
      */
     fun reset() {
+        if (scrolled) { scrolled = false; fingerScroll?.end() }
         active = false
         handedOver = false
         wandered = false
@@ -121,6 +136,9 @@ class CanvasGestures(
         downY[ev.getPointerId(0)] = ev.getY(0)
         prevCx = ev.getX(0)
         prevCy = ev.getY(0)
+        startX = prevCx
+        startY = prevCy
+        scrolled = false
         prevDist = 0f
         prevAngle = 0f
     }
@@ -173,10 +191,20 @@ class CanvasGestures(
         val x = ev.getX(0)
         val y = ev.getY(0)
         if (x != prevCx || y != prevCy) {
-            view.panX += x - prevCx
-            view.panY += y - prevCy
+            var dx = x - prevCx
+            var dy = y - prevCy
+            val f = fingerScroll
+            if (f != null && maxPointers == 1) {
+                val rest = f.move(startX, startY, dx, dy)
+                if (rest[0] != dx || rest[1] != dy) scrolled = true
+                dx = rest[0]; dy = rest[1]
+            }
+            if (dx != 0f || dy != 0f) {
+                view.panX += dx
+                view.panY += dy
+                onViewChanged()
+            }
             navigated = true
-            onViewChanged()
         }
         prevCx = x
         prevCy = y

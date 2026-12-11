@@ -4168,6 +4168,38 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /**
+     * DOC-1h: [picture] drawn over board [id]'s rectangle on the paper, under every layer (a document board's page); null
+     * takes it away. Uploaded on the GL thread before [uploaded] runs on the UI thread: keep [picture] untouched until then.
+     */
+    fun setBoardUnderlay(id: String, rect: cc.joycreator.joybrush.core.doc.RectPx?, picture: android.graphics.Bitmap?, uploaded: () -> Unit = {}) {
+        onGl {
+            try { engine.boardUnderlays.set(id, rect, picture) } finally { post(uploaded) }
+        }
+    }
+
+    /** DOC-1h: drops every board page but those of [keep] (boards removed or no longer documents). */
+    fun retainBoardUnderlays(keep: Set<String>) { val ids = keep.toSet(); onGl { engine.boardUnderlays.retain(ids) } }
+
+    /** DOC-1h: a one-finger drag scrolls this first (a document board), then the page pans (CanvasGestures.FingerScroll). */
+    var fingerScroll: CanvasGestures.FingerScroll?
+        get() = gestures.fingerScroll
+        set(value) { gestures.fingerScroll = value }
+
+    /** DOC-1h: a saved change to the boards that is not an undo step (a document board's scroll or collapse), as frame choice. */
+    fun viewBoards(change: (JbDocument) -> JbDocument) {
+        onBeforeHistoryChange?.invoke()
+        if (drawing) finishStroke()
+        onGl {
+            try {
+                val current = engine.boardDocument ?: error("The boards are not ready")
+                val next = change(syncBoardLayers(current))
+                engine.setBoardDocument(next)
+                if (next != current) reportHistory(contentChanged = false)
+            } catch (e: Exception) { post { onRefused?.invoke(e.message ?: "That board could not be changed") } }
+        }
+    }
+
     /** Saved navigation, deliberately absent from Undo. Playback uses [previewBoardFrames] instead. */
     fun selectBoardFrame(boardId: String, frameId: String) {
         onBeforeHistoryChange?.invoke()

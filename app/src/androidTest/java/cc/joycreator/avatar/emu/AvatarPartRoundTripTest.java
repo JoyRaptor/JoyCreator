@@ -11,7 +11,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
 import android.util.Log;
-import android.view.MotionEvent;
 import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -117,17 +116,12 @@ public class AvatarPartRoundTripTest {
 
     /** A finger stroke across the middle of JoyBrush's canvas (a real paint, so what comes back differs from what went out). */
     private static void stroke(View v) {
+        // a shell swipe on display 0, not injected events: on a phone a window above JoyBrush's (a hint, Joybot) refused
+        // instrumentation's injection (tablet queue 1041: "not directed at a window owned by uid"), and the Fold has two displays
         int[] at = new int[2];
         Emu.ins().runOnMainSync(() -> v.getLocationOnScreen(at));
-        float x0 = at[0] + v.getWidth() * 0.3f, x1 = at[0] + v.getWidth() * 0.7f, y = at[1] + v.getHeight() * 0.5f;
-        long down = SystemClock.uptimeMillis();
-        android.app.Instrumentation ins = Emu.ins();
-        ins.sendPointerSync(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x0, y, 0));
-        for (int i = 1; i <= 20; i++) {
-            float x = x0 + (x1 - x0) * i / 20f;
-            ins.sendPointerSync(MotionEvent.obtain(down, down + i * 16L, MotionEvent.ACTION_MOVE, x, y + (i % 2) * 6f, 0));
-        }
-        ins.sendPointerSync(MotionEvent.obtain(down, down + 21 * 16L, MotionEvent.ACTION_UP, x1, y, 0));
+        int x0 = Math.round(at[0] + v.getWidth() * 0.3f), x1 = Math.round(at[0] + v.getWidth() * 0.7f), y = Math.round(at[1] + v.getHeight() * 0.5f);
+        Emu.shell("input -d 0 swipe " + x0 + " " + y + " " + x1 + " " + (y + 12) + " 400");
     }
 
     @Test

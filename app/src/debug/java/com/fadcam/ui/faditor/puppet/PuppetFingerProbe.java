@@ -62,6 +62,9 @@ import java.util.concurrent.TimeUnit;
  *                     picture view's real on-screen transform puts it (every View matrix up to the window), and the gap
  * ... -e do stream -e pts X,Y_X,Y_... -e every MS   one touch through Studio's window: DOWN at the first screen point,
  *                     MOVE at each next one every MS ms, UP at the last (to build a take with a tape bar)
+ * ... -e do bar        every visualiser's bar on the timeline, in screen px: "PF bar waveform id=... rect=L,T,R,B" (so a
+ *                     script can long-press it with 'stream', the app's own touch path; adb gestures there were not
+ *                     reliable on the cloud emulator, 12-11). Send any broadcast BEFORE Studio opens, so 'front' is set.
  * </pre>
  * Results: {@code adb logcat -s PuppetFinger}, every line starts "PF ".
  */
@@ -90,6 +93,8 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
                 else if ("record".equals(what)) {
                     final boolean on = Boolean.parseBoolean(intent.getStringExtra("on"));
                     onMain(() -> record(on));
+                } else if ("bar".equals(what)) {
+                    onMain(PuppetFingerProbe::bars);
                 } else if ("seek".equals(what)) {
                     final long ms = parse(intent.getStringExtra("ms"), 0L);
                     onMain(() -> seek(ms));
@@ -698,6 +703,29 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
             if (k < at.length - 1) Thread.sleep(Math.max(10L, every));
         }
         FLog.i(TAG, "PF stream sent=" + sent[0] + " of " + at.length + " ms=" + (android.os.SystemClock.uptimeMillis() - t0));
+    }
+
+    private static void bars() {
+        Activity a = editor();
+        if (a == null) { FLog.i(TAG, "PF bar: Studio is not in front"); FLog.i(TAG, "PF bar done"); return; }
+        try {
+            java.lang.reflect.Field f = a.getClass().getDeclaredField("project");
+            f.setAccessible(true);
+            com.fadcam.ui.faditor.model.FaditorProject p = (com.fadcam.ui.faditor.model.FaditorProject) f.get(a);
+            EditorTimelineView tl = find(a.getWindow().getDecorView(), EditorTimelineView.class);
+            if (p == null || tl == null) { FLog.i(TAG, "PF bar: no project or timeline"); FLog.i(TAG, "PF bar done"); return; }
+            int[] at = new int[2];
+            tl.getLocationOnScreen(at);
+            for (com.fadcam.ui.faditor.model.WaveformOverlayInstance w : p.getTimeline().getWaveformOverlays()) {
+                android.graphics.RectF r = tl.layerItemRectInView(w.getId());
+                FLog.i(TAG, r == null ? "PF bar waveform id=" + w.getId() + " off screen"
+                        : String.format(java.util.Locale.US, "PF bar waveform id=%s rect=%.0f,%.0f,%.0f,%.0f", w.getId(),
+                        at[0] + r.left, at[1] + r.top, at[0] + r.right, at[1] + r.bottom));
+            }
+        } catch (ReflectiveOperationException e) {
+            FLog.w(TAG, "PF bar failed: " + e);
+        }
+        FLog.i(TAG, "PF bar done");
     }
 
     private static void seek(long ms) {

@@ -234,3 +234,9 @@ sweep already deleted 203 landed ones), `C:/Temp/jb-*` and `AppData/Local/Temp/j
 89 untracked owner files (art, logs; no tracked change, nothing staged).
 Next, when the lanes are quiet: re-run the inventory (`git worktree list --porcelain` plus `merge-base --is-ancestor` against
 `origin/joy-creator`) and take the next 24 h-idle merged-clean batch; then the landed local branches.
+
+### Addendum 2026-12-11 (after the second pass): kept, needs a land decision
+3 more merged-clean worktrees removed (`jc-bonetap`, `land2`, `stu7-c6-exact-flow-sampling`; every commit already patch-equal on `joy-creator`). 83 worktrees remain.
+These 16 idle worktrees hold commits not on `joy-creator`. They are pushed, so nothing is at risk; the worktrees stay. Ruling for each: **kept, needs a land decision** from the owning lane
+(`claude/p010-puppet-video`, `claude/p010-bend-video`, `claude/device-benches`, `claude/kbd-routes-shell-20261208`, `claude/p113-mouth-sheet`, `claude/p101-p094-themes`, `claude/p095-templates`, `claude/scripted-finger-entries-r2`, `claude/pipbend-export-fix`, `claude/pipbend-export-fix-before`, `claude/stu7k-timing-20261211`, `claude/puppet-wide-drawer`, `claude/door4-before`, `codex/stu7-avatar-base-sampling-probe-20261127`, and two unnamed `worktree-agent-*` branches).
+Half-built is not abandoned.

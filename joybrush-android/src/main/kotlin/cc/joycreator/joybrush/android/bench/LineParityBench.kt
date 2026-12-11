@@ -47,6 +47,8 @@ class LineParityBench(
         // Every sentence the canvas says during the run, so "kept as pixels" is read from what the person would be told.
         notice = UnibrushProbeNoticeLease(lifetime, { canvas.onNotice }, { canvas.onNotice = it }) { m -> notices.add(m) }
         canvas.benchFailLiftRedraw = spec.failLiftRedraw
+        // DRG-e GPU fault: JoyBrushTiles lines at every stroke pass and line-edit batch (debug builds), so a GPU death shows where.
+        canvas.benchTileCheckpoints = true
         try {
             canvas.clearCanvas()
             canvas.preset = preset
@@ -203,6 +205,7 @@ class LineParityBench(
         ui.removeCallbacks(timeout)
         notice?.close()
         canvas.benchFailLiftRedraw = false
+        canvas.benchTileCheckpoints = false
         canvas.colorArgb = priorColor
     }
 

@@ -41,6 +41,8 @@ public final class DocViewFrameProbe extends Activity {
     private boolean looks;
     /** No drawer: one ready full-screen picture moved each frame, the phone's own floor for this scroll. */
     private boolean baseline;
+    /** DocDrawer.setGpuStrips(true): strips handed to the GPU once as they are painted. */
+    private boolean gpu;
     private volatile boolean measuring;
 
     @Override
@@ -49,6 +51,7 @@ public final class DocViewFrameProbe extends Activity {
         looks = getIntent().getBooleanExtra("looks", false);
         baseline = getIntent().getBooleanExtra("baseline", false);
         if (baseline) looks = false;
+        gpu = getIntent().getBooleanExtra("gpu", false);
         Scroller view = new Scroller(this);
         setContentView(view);
         metricsThread = new HandlerThread("doc-frame-metrics");
@@ -83,8 +86,12 @@ public final class DocViewFrameProbe extends Activity {
                 draw[i] = r[0]; sync[i] = r[1]; cmd[i] = r[2]; work[i] = r[0] + r[1] + r[2]; total[i] = r[3];
                 if (r[3] > 16.7) janky++;
             }
-            say(String.format(java.util.Locale.ROOT, "PROBE docview view=%dx%d scrolled=%.0fpx (%.1f screens) frames=%d looks=%s baseline=%s",
-                    v.getWidth(), v.getHeight(), end, end / Math.max(1, v.getHeight()), n, looks, baseline));
+            say(String.format(java.util.Locale.ROOT, "PROBE docview view=%dx%d scrolled=%.0fpx (%.1f screens) frames=%d looks=%s baseline=%s gpu=%s",
+                    v.getWidth(), v.getHeight(), end, end / Math.max(1, v.getHeight()), n, looks, baseline, gpu));
+            StringBuilder csv = new StringBuilder("frame,draw,sync,command,total\n");
+            for (int i = 0; i < f.length; i++) csv.append(i).append(',').append(f[i][0]).append(',').append(f[i][1]).append(',')
+                    .append(f[i][2]).append(',').append(f[i][3]).append('\n');
+            writeFile("view-frames-" + mode() + ".csv", csv.toString());
             say(String.format(java.util.Locale.ROOT, "PROBE docview draw median=%.2fms p95=%.2fms | sync median=%.2fms p95=%.2fms | command median=%.2fms p95=%.2fms",
                     med(draw), p95(draw), med(sync), p95(sync), med(cmd), p95(cmd)));
             say(String.format(java.util.Locale.ROOT, "PROBE docview work (draw+sync+command) median=%.2fms p95=%.2fms max=%.2fms; total median=%.2fms; over 16.7ms: %d of %d; strips painted=%d",
@@ -92,18 +99,28 @@ public final class DocViewFrameProbe extends Activity {
             say("PROBE docview gate work median under 4 ms: " + (n > 0 && med(work) < 4.0 ? "PASS" : "FAIL"));
             write();
             v.drawer.release();
+            if (v.headings != null) v.headings.release();          // the next run starts clean
             finish();
         }, 500);
     }
 
     private void write() {
+        writeFile("view-probe-" + mode() + ".txt", out.toString());
+    }
+
+    /** baseline, plain or looks, with -gpu when the strips go to the GPU as they are painted. */
+    private String mode() {
+        return (baseline ? "baseline" : looks ? "looks" : "plain") + (gpu && !baseline ? "-gpu" : "");
+    }
+
+    private void writeFile(String name, String text) {
         File dir = new File(getFilesDir(), "doc");
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
-        try (FileOutputStream os = new FileOutputStream(new File(dir, baseline ? "view-probe-baseline.txt" : looks ? "view-probe-looks.txt" : "view-probe.txt"))) {
-            os.write(out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        try (FileOutputStream os = new FileOutputStream(new File(dir, name))) {
+            os.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (java.io.IOException e) {
-            android.util.Log.e(TAG, "PROBE docview could not write its result file", e);
+            android.util.Log.e(TAG, "PROBE docview could not write " + name, e);
         }
     }
 
@@ -146,6 +163,7 @@ public final class DocViewFrameProbe extends Activity {
             }
             drawer.setDocument(page);
             drawer.setHeadingPictures(headings);
+            drawer.setGpuStrips(gpu);
             if (baseline) {                       // the first window painted once, then only moved: no strips, no text
                 still = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
                 drawer.draw(new Canvas(still), 0, h);

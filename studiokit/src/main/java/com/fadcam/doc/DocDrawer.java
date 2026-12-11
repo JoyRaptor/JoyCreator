@@ -70,6 +70,10 @@ public final class DocDrawer {
     private final android.graphics.Rect src = new android.graphics.Rect(), dst = new android.graphics.Rect();
     @Nullable private HeadingPictures pictures;
     private int painted;
+    /** DOC-1b trial: strips copied to GPU-resident (hardware) bitmaps once painted; see {@link #setGpuStrips}. */
+    private boolean gpuStrips;
+    /** Whether the cached strips are hardware bitmaps (they cannot be drawn on a software canvas). */
+    private boolean cacheOnGpu;
 
     public DocDrawer(int stripPx) {
         this.stripPx = Math.max(64, stripPx);
@@ -93,6 +97,15 @@ public final class DocDrawer {
         invalidate();
     }
 
+    /**
+     * DOC-1b trial: on a hardware-drawn canvas, hand each strip to the GPU once, as it is painted (a hardware bitmap),
+     * instead of leaving the upload to the frame that first shows it. A software canvas (an export, a still) keeps
+     * ordinary strips. Off by default until the Note 9 frame-time check picks it.
+     */
+    public void setGpuStrips(boolean on) {
+        if (gpuStrips != on) { gpuStrips = on; invalidate(); }
+    }
+
     /** Paint every strip again as it comes into view (a heading picture arrived). The drawing thread only. */
     public void invalidate() {
         for (Bitmap b : cache.values()) b.recycle();
@@ -105,6 +118,8 @@ public final class DocDrawer {
         int[] keep = strips.keep(scroll, viewportPx);
         int[] vis = strips.visible(scroll, viewportPx);
         if (keep == null || vis == null) return;
+        boolean onGpu = gpuStrips && canvas.isHardwareAccelerated() && android.os.Build.VERSION.SDK_INT >= 26;
+        if (onGpu != cacheOnGpu) { invalidate(); cacheOnGpu = onGpu; }
         for (Iterator<Map.Entry<Integer, Bitmap>> it = cache.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Integer, Bitmap> e = it.next();
             if (e.getKey() < keep[0] || e.getKey() > keep[1]) { e.getValue().recycle(); it.remove(); }
@@ -144,6 +159,10 @@ public final class DocDrawer {
         float top = strips.top(i) - OVERLAP_PX;
         c.translate(0, -top);
         paintRange(c, p, pictures, top, top + stripPx + 2 * OVERLAP_PX);
+        if (cacheOnGpu && android.os.Build.VERSION.SDK_INT >= 26) {
+            Bitmap g = b.copy(Bitmap.Config.HARDWARE, false);                             // uploaded here, once
+            if (g != null) { b.recycle(); b = g; }
+        }
         cache.put(i, b);
         painted++;
         return b;

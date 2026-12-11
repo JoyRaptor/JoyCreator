@@ -56,6 +56,7 @@ P1=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "1. Sbone"); P2=$(python3 "$HERE
 echo "card 1 at $P1, card 2 at $P2"
 if [ -n "$P1" ] && [ -n "$P2" ]; then
     set -- $P2; X2=$1; Y2=$2; set -- $P1; X1=$1; Y1=$2
+    X1=20   # past card 1: a swap needs the dragged card's edge beyond the other card's edge, not just its middle
     adb shell input motionevent DOWN $X2 $Y2 2>&1 | head -3; sleep 1.2
     for k in 1 2 3 4 5 6; do adb shell input motionevent MOVE $(( X2 + (X1 - X2) * k / 6 )) $(( Y2 + (Y1 - Y2) * k / 6 )) 2>&1 | head -1; sleep 0.15; done
     sleep 0.4; adb shell input motionevent UP $X1 $Y1 2>&1 | head -1

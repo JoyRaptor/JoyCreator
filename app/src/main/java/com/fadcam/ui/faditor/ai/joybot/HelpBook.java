@@ -859,6 +859,13 @@ public final class HelpBook {
                             + "face, press harder to bear down (a light touch breaks over the canvas), and push it "
                             + "point first to scrape. Palette knife 1 and 2 are still there to compare.",
                     "joybrush", null),
+            new Topic("joybrush_oil", "oil paint|oil brush|oil brushes|oil settings|thick paint|heaped paint"
+                    + "|wet paint pulled|pull the paint|hairs varied|bristle marks|crossing strokes|knife passage",
+                    "In JoyBrush, hold an oil brush for its settings. Hair brushes: Hairs (Varied bunches or Even), "
+                            + "Wet paint (Pulled along or Left lying) and Thick paint (Heaped up or Picked up flat). "
+                            + "Knives and the Scraper: Passage (Soft drags the paint it crosses, Hard planes it off). "
+                            + "Covers (Ink), Carries (Colour) and Leans (Pressure & tilt) are sliders in the same settings.",
+                    "joybrush", null),
             new Topic("name_layers", "name a layer|name the layer|name my clip|name a clip|call it cat|label a layer"
                     + "|label the clip|rename a layer|rename the layer|rename a clip|rename the clip|name the picture"
                     + "|rename a sound|rename the sound|rename a video layer|rename an effect layer"

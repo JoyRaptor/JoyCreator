@@ -53,7 +53,7 @@ one undo step.
   refused in words with no step, the paint moves with the box). Runs 114-117 found the bench's own faults (Select still in the
   hand; a pen near the box edge took the edge handle and resized the box) and one real one (a stroke over a showing lift
   would be thrown away when the lift is let go; now put down first).
-- [ ] Dim the rest (G7), Bend on the ring (G12; vector owner). Resting thumb count (G15) built 12-09 (`RestingFingers`, host tests); phone touch owed after the rush.
+- [ ] Bend on the ring (G12; SEL-e, jb-tools 12-11). Dim the rest (G7) done 12-11 (SEL-d, above). Resting thumb count (G15) built 12-09 (`RestingFingers`, host tests); phone touch owed after the rush.
 - [x] Copy to other apps (system clipboard PNG) (SEL-f, 12-09, Note 9). Box select moves paint as one step (SEL-h, queue 72: `selectPaint` 12/12).
 
 ## Specs, handoffs and evidence

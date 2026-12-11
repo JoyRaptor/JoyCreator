@@ -20,10 +20,13 @@ final class Limbs {
     /** The solved bones: stretch, the two turns, the elbow and wrist. */
     static final class Bend {
         double st, r1, r2;
-        double[] e, w;
+        final double[] e = new double[2], w = new double[2];
     }
 
-    static Bend solveLimb(JSONObject l, double Tx, double Ty) {
+    static Bend solveLimb(JSONObject l, double Tx, double Ty) { return solveLimb(l, Tx, Ty, new Bend()); }
+
+    /** Solved into {@code k} (AVA-z: the solver reuses one every frame). */
+    static Bend solveLimb(JSONObject l, double Tx, double Ty, Bend k) {
         JSONObject A = l.optJSONObject("a"), B = l.optJSONObject("b"), C = l.optJSONObject("c");
         double ax = J.x(A), ay = J.y(A), bx = J.x(B), by = J.y(B), cx = J.x(C), cy = J.y(C);
         double L1 = hyp(bx - ax, by - ay), L2 = hyp(cx - bx, cy - by);
@@ -49,12 +52,11 @@ final class Limbs {
         double hx = Tx - ex, hy = Ty - ey, hd = hyp(hx, hy);
         if (hd == 0) hd = 1;
         double wx = ex + hx / hd * l2, wy = ey + hy / hd * l2;
-        Bend k = new Bend();
         k.st = st;
         k.r1 = Math.atan2(ey - ay, ex - ax) - Math.atan2(by - ay, bx - ax);
         k.r2 = Math.atan2(wy - ey, wx - ex) - Math.atan2(cy - by, cx - bx);
-        k.e = new double[] {ex, ey};
-        k.w = new double[] {wx, wy};
+        k.e[0] = ex; k.e[1] = ey;
+        k.w[0] = wx; k.w[1] = wy;
         return k;
     }
 

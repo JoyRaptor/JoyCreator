@@ -39,6 +39,11 @@ public class AvatarPuppetBlurTimingTest {
             SolverStage st = find(a.getWindow().getDecorView());
             if (st == null) throw new AssertionError("no GPU stage in the room");
             check(st.motionBlur() && a.puppetBlur(), "a fresh room has the puppet's motion blur on (stage " + st.motionBlur() + ", Menu tick " + a.puppetBlur() + ")");
+            // A warm-up window first, not judged: on the Note 9 (queue p055, 12-11) the first 6 s read 0.8 MB/s and every later one about
+            // 3 MB/s whatever the blur did (the room's own churn starts a few seconds in), so the first "off" made "on" look 2 MB/s dearer.
+            run(st, false);
+            runs = 0;
+            log.append("(the window above was a warm-up, not judged)\n");
             run(st, false);
             run(st, true);
             run(st, false);

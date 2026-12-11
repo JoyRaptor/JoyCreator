@@ -320,18 +320,32 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                 report("dimRest", false, JSONObject().put("why", "no paint selection left from clipPaint")); next(); return@step
             }
             val outside = 0.52f * w to 0.79f * h    // the free stroke's part outside the box: never moved
-            alphaPx(outside.first, outside.second) { aOut -> alphaPx(inside.first, inside.second) { aIn ->
-                val pts = JSONObject().put("selectPaintBench", "dimPoints").put("pass", aOut > 0 && aIn > 0)
-                    .put("outside", org.json.JSONArray(listOf(outside.first / w, outside.second / h)))
-                    .put("inside", org.json.JSONArray(listOf(inside.first / w, inside.second / h)))
-                    .put("alphaOutside", aOut).put("alphaInside", aIn)
-                emit(pts.put("phase", "dimOn"))
-                waitFor(3000, 3000, { false }) {
+            val paper = 0.85f * w to 0.30f * h      // bare paper, outside the selection
+            // The canvas's own pixels on screen (no buttons over them): the darkest near each painted point, and the paper.
+            fun look(then: (Double, Double, Double) -> Unit) {
+                val pts = ArrayList<Float>()
+                for (p in listOf(outside, inside)) for (dy in -4..4 step 2) for (dx in -4..4 step 2) { pts += p.first + dx; pts += p.second + dy }
+                pts += paper.first; pts += paper.second
+                canvas.sampleScreen(pts.toFloatArray()) { c ->
+                    if (!active) return@sampleScreen
+                    fun lum(argb: Int) = 0.299 * ((argb shr 16) and 0xFF) + 0.587 * ((argb shr 8) and 0xFF) + 0.114 * (argb and 0xFF)
+                    then(c.take(25).minOf(::lum), c.drop(25).take(25).minOf(::lum), lum(c.last()))
+                }
+            }
+            waitFor(1500, 1500, { false }) { look { outOn, inOn, paperOn ->
+                emit(JSONObject().put("selectPaintBench", "dimPoints").put("pass", true).put("phase", "dimOn"))
+                waitFor(1500, 1500, { false }) {
                     t.end()
-                    waitFor(800, 800, { false }) {
+                    waitFor(1500, 1500, { false }) { look { outOff, inOff, paperOff ->
                         emit(JSONObject().put("selectPaintBench", "dimPoints").put("pass", true).put("phase", "dimOff"))
-                        waitFor(3000, 3000, { false }) { next() }
-                    }
+                        val r = { v: Double -> Math.round(v * 10) / 10.0 }
+                        // dimmed: the paint outside is much lighter; the paint inside and the paper are as they are
+                        val ok = outOn - outOff >= 40 && kotlin.math.abs(inOn - inOff) <= 20 && kotlin.math.abs(paperOn - paperOff) <= 15
+                        report("dimRest", ok, JSONObject().put("outsidePaintOn", r(outOn)).put("outsidePaintOff", r(outOff))
+                            .put("insidePaintOn", r(inOn)).put("insidePaintOff", r(inOff))
+                            .put("paperOn", r(paperOn)).put("paperOff", r(paperOff)).put("luminance", "0 black, 255 white"))
+                        waitFor(1500, 1500, { false }) { next() }
+                    } }
                 }
             } }
         }

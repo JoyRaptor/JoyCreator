@@ -6373,6 +6373,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     private void loadClipForPlayback(@NonNull Clip clip) {
+        loadClipForPlayback(clip, 0L);
+    }
+
+    /** @param startMediaMs where to start, in media ms after the clip's in-point. */
+    private void loadClipForPlayback(@NonNull Clip clip, long startMediaMs) {
         if (playerManager == null) return;
         transitionPlaybackActive = false;
         // Loading a VIDEO clip means no image timer can still be running — clear it HERE, at the
@@ -6388,7 +6393,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // path that advances into the NEXT clip mid-playback.
         imagePlaybackActive = false;
         hideTransitionPreview();
-        playerManager.loadClip(getPlaybackClip(clip));
+        playerManager.loadClip(getPlaybackClip(clip), startMediaMs);
         durationCorrectionPending = true;
         if (playerView != null) playerView.setAlpha(1f);
     }
@@ -15436,17 +15441,25 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * starts at its in-point as before (a LIVE blend still moves it on, at its own call site).
      */
     private void continueAfterBlend(int nextIndex, boolean autoPlay) {
-        advanceToSegment(nextIndex, autoPlay);
-        if (project == null || playerManager == null) return;
-        Timeline tl = project.getTimeline();
-        if (!tl.isClipsOverlapAtTransitions() || nextIndex < 0 || nextIndex >= tl.getClipCount()) return;
-        Clip next = tl.getClip(nextIndex);
-        if (next == null || next.isImageClip()) return;
-        long head = com.fadcam.ui.faditor.model.PreviewClock.headMediaMs(tl, nextIndex);
-        if (head > 0L) playerManager.seekInClip(next, head);   // queued as a pending seek if B is not ready yet
+        long head = 0L;
+        Timeline tl = project != null ? project.getTimeline() : null;
+        if (tl != null && tl.isClipsOverlapAtTransitions() && nextIndex >= 0 && nextIndex < tl.getClipCount()) {
+            Clip next = tl.getClip(nextIndex);
+            if (next != null && !next.isImageClip()) {
+                head = Math.max(0L, com.fadcam.ui.faditor.model.PreviewClock.headMediaMs(tl, nextIndex));
+            }
+        }
+        // The head goes in WITH the load, not as a seek after it: a seek made while the new clip still buffered was
+        // dropped by the player when the outgoing clip had ENDED, and B played its head twice (STU-5p).
+        advanceToSegment(nextIndex, autoPlay, head);
     }
 
     private void advanceToSegment(int nextIndex, boolean autoPlay) {
+        advanceToSegment(nextIndex, autoPlay, 0L);
+    }
+
+    /** @param startMediaMs where in the clip to start, in media ms after its in-point (its head played under a blend). */
+    private void advanceToSegment(int nextIndex, boolean autoPlay, long startMediaMs) {
         loopVisualOffsetMs = 0;
         loopStillExtensionStartMs = -1;
         loopRestartPending = false;
@@ -15501,7 +15514,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // (The image-timer flag is cleared inside loadClipForPlayback, the funnel every
             // video-clip load goes through — see the comment there for why the call site is the
             // wrong place to fix it.)
-            loadClipForPlayback(nextClip);
+            loadClipForPlayback(nextClip, startMediaMs);
             playerManager.setVolume(project == null ? (nextClip.isAudioMuted() ? 0f : nextClip.getVolumeLevel())
                         : com.fadcam.ui.faditor.compositor.LayerPreviewController.effectiveMasterVolume(project.getTimeline(), nextClip));
             playerManager.setPlaybackSpeed(nextClip.getSpeedMultiplier(), nextClip.isPitchCompensationEnabled());
@@ -15511,7 +15524,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
         }
 
-        float startFraction = (float) nextClip.getInPointMs() / nextClip.getSourceDurationMs();
+        // From the start it was loaded at, so the playhead does not step back to the clip's in-point for a tick.
+        float startFraction = (float) (nextClip.getInPointMs() + (nextClip.isImageClip() ? 0L : startMediaMs))
+                / nextClip.getSourceDurationMs();
         FLog.d(TAG, "advanceToSegment: loopMode=" + nextClip.getLoopMode()
                 + " hasLoopExt=" + nextClip.hasLoopExtension()
                 + " visualDur=" + (nextClip.hasLoopExtension() ? nextClip.getVisualDurationMs() : "n/a")

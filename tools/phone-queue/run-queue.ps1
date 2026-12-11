@@ -312,7 +312,7 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
   $stallMin = $stallDefaultMin
   $hdr = Select-String -Path $next.FullName -Pattern '^\s*#\s*STALL-MIN:\s*(\d+)' -List -ErrorAction SilentlyContinue | Where-Object { $_.LineNumber -le 15 } | Select-Object -First 1
   if ($hdr) { $stallMin = [int]$hdr.Matches[0].Groups[1].Value }
-  $stalled = $false; $lastSig = ''; $lastChange = Get-Date; $tick = 0; $devLost = $false; $downChecks = 0
+  $stalled = $false; $lastSig = ''; $lastChange = Get-Date; $tick = 0; $devLost = $false; $downChecks = 0; $notFront = $null
   while ($true) {
     if ($proc.WaitForExit(1500)) { $finished = $true; break }
     if (((Get-Date) - $t0).TotalMinutes -ge $timeoutMin) { break }
@@ -331,11 +331,22 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
       if ($miss -ge 4) {
         # The adb shim and phone.ps1 now refuse every tap while another app is in front, so the watchdog only NOTES this
         # (12-10: it failed 115-jbengine-connect after all its checks passed, because the entry went Home to finish).
+        # 12-11: the first minutes of an entry are its APK install (60-100 s on the Note 9), with the launcher in front, so 4 misses
+        # alone prove nothing (97 false "noted" lines). The app NEVER having been in front for 5 minutes does: that entry is hollow,
+        # so it ends now as "FAIL not in front" (and an entry from the shared bucket gets one retry on another device).
+        if (-not $armed -and ((Get-Date) - $t0).TotalMinutes -ge 5) { $notFront = $pkg; break }
         if (-not $noted) { $noted = $true; Log "$base : $pkg in front for ${miss} checks (noted; taps are refused by the shim, entry keeps running)" }
       }
     }
   }
-  if ($devLost) {
+  if ($notFront) {
+    try { & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null } catch { try { $proc.Kill() } catch {} }
+    $s3 = Serial; try { & $phone shot (Join-Path $out 'not-in-front.png') 2>&1 | Out-Null } catch {}
+    "FAIL not in front: $notFront was on screen for 5 min and the app never came up, so the entry was ended instead of running blind (not an app result; check the launch step or an app crash at launch)." | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
+    Log "$base FAIL not in front ($notFront, app never up in 5 min)"
+    $code = 'not-in-front'
+  }
+  elseif ($devLost) {
     try { & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null } catch { try { $proc.Kill() } catch {} }
     "FAIL device lost: $Slot dropped off adb while this entry ran (cut after $([math]::Round(((Get-Date) - $entryStart).TotalMinutes, 1)) min); nothing it did after that counts. This is not an app result." | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
     Log "$base FAIL device lost (off adb mid-entry)"

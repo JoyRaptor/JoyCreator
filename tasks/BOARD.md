@@ -47,6 +47,8 @@ its session not running may be taken over: say so in Messages first.
 | REB-REMOTE worker (Claude Sonnet 5.5, subagent of the 12-10 coordinator) | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) (FR1-f Remote share, REM-fleet, REM-overlay): 12-10 evening: browser page, phone card and bubble landed; now REM-overlay (shared record button in the live helper bar `AnnotationService`) and REM-pass proofs on a cloud emulator, branch `claude/reb-remote-overlay` | `worktree-agent-ae344dbea87fb4ba9` (to be pushed as `claude/reb-remote-20261210`) | `app/src/main/assets/web/**`, `streaming/**` (not `LoginThrottle` tests), `ui/RemoteFragment`, new `ui/remote/**`, `fadrec/ui/FloatingControlsService`; NOT `ui/capture/**` | 12-10 |
 | AVA-k Avatar half (Claude Sonnet 5.5, subagent of the 12-10 coordinator) | [AVA-k](POINTS.md) Edit in JoyBrush on the part card + return door; built and cloud-proven (JVM 69 checks, 18 planted faults, emulator round trip) 12-10; Note 9 round trip queued. JoyBrush half is jb-tools-build's (PartReturn.kt) | `claude/ava-k-avatar-half-20261210` | `avatar/intake/PartReturnSwap`, `PngPeek`, `PartJoyBrush`, `JoyBrushPartReturnActivity`; `PartsView` + `AvatarRoomActivity` (editInJoyBrush, partBack only) | 12-10 |
 
+| Phone-look queue worker (Claude Sonnet 5.5, subagent of the 12-10 coordinator) | [BOT4-a](POINTS.md) and [PRV-b](POINTS.md): Note 9 queue entries only (phone looks of Joybot's reach and of part previews); no app code, no points subtracted until the shots are seen | none (queue scripts in `C:\Temp\phone-queue`) | `tasks/BOARD.md` row only | 12-10 |
+
 
 ### Released 12-06 (old account; kept so their branches can be found; delete a line once its work is picked up)
 

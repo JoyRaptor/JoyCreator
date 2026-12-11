@@ -383,6 +383,7 @@ class JoyBrushActivity : Activity() {
     private lateinit var overlaysView: FrameLayout
     private lateinit var boardOverlay: FrameLayout
     private var boardController: BoardRuntimeController? = null
+    private var docBoardsRef: cc.joycreator.joybrush.android.board.DocBoardRuntime? = null
     private var boardThumbnailRevision = 0L
     private lateinit var prefs: SharedPreferences
     private var placement = StripPlacement.DEFAULT
@@ -812,6 +813,7 @@ class JoyBrushActivity : Activity() {
         // DOC-1i: with the UI hidden, a finger tap plays a clip or toggles a tile (only once a pen has been seen, G1).
         canvas.onFingerTap = { x, y -> if (!chromeShown) boardController?.hiddenTap(x, y) }
         canvas.onBoardsChanged = { boardController?.documentChanged(it); docBoards.documentChanged(it); updateAnimationLayerMarkers() }
+        docBoardsRef = docBoards
         canvas.onTileBoardChanged = { boardController?.tileChanged(it) }
         // A pen stroke over a line selection ends it, as in Concepts (D12).
         canvas.onBeforeStroke = { boardController?.stopPreview(); endLineSelection(); drewThisVisit = true }
@@ -4093,6 +4095,8 @@ class JoyBrushActivity : Activity() {
         recoveryTimeout = null
         recoveringDrawing = false
         overlaysView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        // DOC-1h: the page textures went with the graphics; send them again to the new context.
+        docBoardsRef?.graphicsRestored()
         saves.drain()
         pauseViewIfDrained()
     }

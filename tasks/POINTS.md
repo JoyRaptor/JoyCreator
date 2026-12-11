@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 549 points**
+**Total open: 551 points**
 
 | Wing | Points |
 |---|---|
@@ -30,14 +30,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 48 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 54 |
-| Library/files/safety | 24 |
+| Library/files/safety | 26 |
 | App-wide UI | 29 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 124 |
-| **Total** | **549** |
+| **Total** | **551** |
 
 **Owner (needs the owner): 83 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 466.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 468.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -258,7 +258,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1g | Countdown, rehearse, Screen-mode hide or warn (built, phone look owed) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (24)
+## Library/files/safety (26)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -274,6 +274,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | LIB-trash | Library item sheet Move to Trash (armed, tapped again) closes the sheet and leaves a camera take where it was, on the new Trash code (Note 9 queue 344; no exception logged). Fix the cause, and any refusal tells the person why (toast or Joybot), never a sheet that just closes | 2 | [REB-TRASH](jobs/REB-TRASH_classic_trash_rewrite.md) | worker |
+| LIB-sheet | Library item sheet on a short or sideways screen: a plain column in a half-open sheet, so Move to Trash sat below the edge on the Fold's inner panel (349) and the last rows could not be reached at all on a phone turned sideways. Built 4077a1d6e on claude/lib-trash (opens expanded, rows scroll); emulator check library_sheet_short (must fail first on joy-creator) and the portable phone run owed | 2 | [REB-TRASH](jobs/REB-TRASH_classic_trash_rewrite.md) | worker |
 
 ## App-wide UI (29)
 
@@ -725,3 +726,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 JB paint engine: ATL-h long mixed session on the Note 9 (queues 345 + 348: every media brush on one uncleared page, 96 strokes at 110 px, 72 at 256 and 440 px, 0 refused, no new line in files/joybrush-incidents.log): the worker half done, the re-lit seam left to the owner's look: 2 -> 1 (owner). Totals re-added by script.
 - 2026-12-11 PREVIEW-1 Studio VisLab style chips get look stills (69bf80fa6; owed list 4 -> 3); PRV-a keeps its 1 for the Note 9 look: 0
 - 2026-12-11 DLG-a closed: one emulator shot per DialogKind (33) and per toast kind (5) looked at, contact sheet + README in tasks/screens/dialogkit/ (runs 48838251098, 48838819466, 48838883786, 48838945343, 48840232501; no pre-kit shots exist, after only): -1
+- 2026-12-11 LIB-sheet: the Library item sheet could not reach Move to Trash on short or sideways screens (Fold 349): +2. Totals re-added by script.

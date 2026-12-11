@@ -364,6 +364,13 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
   (BoardExportTest: paint over the page, page where unpainted, refused without a page), jb-android 820/0 (DocBoardGesturesTest:
   G1 tap, tap position, drag chained to the document then the page). Note 9 check queued (board, picker, page, finger
   scroll, pen over the page).
-- **Not yet / limits:** not seen on a phone; **play-while-held per board (E1's second half) not built**; a drawing whose screen
+- **12-11 E1 second half built:** an animation board's menu (hold its tab) has **Play only while held (UI hidden)** (tick
+  box, one undo step); with the UI hidden such a board plays while a finger holds it and stops on the lift (or a second
+  finger). Saved as `Board.holdToPlay`, document version 16 (HOLD_PLAY_DOC_VERSION; HoldToPlayTest failed first at
+  0dd65f8e6, 3 red; green at 416a2a092: jb-core 3244/0, jb-androidkit 1526/0, jb-android 821/0).
+- **12-11 Note 9 run 100:** Tools lists Document board, the picker opened with the Joy folder's documents (03_picker.png);
+  the script stopped there (no screen dump while Joybot moved; run 101 finds the picker on the screenshot). The picture showed
+  an empty tick box on every row, read as multi-select: removed (a new board's list has none; 8b56a1408, jb-android 821/0).
+- **Not yet / limits:** not seen working end to end on a phone; a drawing whose screen
   paper is transparent exports the board without its page; the words are a copy (Read the file again picks up edits); the
   board icon is a stand-in until the icon specialist draws it; Multiply layers blend with the page as with paper (to look at).

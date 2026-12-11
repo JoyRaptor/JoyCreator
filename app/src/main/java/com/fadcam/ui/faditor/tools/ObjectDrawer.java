@@ -228,6 +228,8 @@ public final class ObjectDrawer extends LinearLayout {
     private final List<Tab> tabs = new ArrayList<>();
     /** One view per tab, INCLUDING tab 0 — see {@link #buildTabRow}. */
     private final List<LinearLayout> tabViews = new ArrayList<>();
+    /** The tab strip's width when last laid out; 0 before that. */
+    private int stripWidth;
     /** The {@code .dt} row the tabs live in, and its scroller (right-edge fade on overflow). */
     private final LinearLayout tabRow;
     private final android.widget.HorizontalScrollView tabScroll;
@@ -462,6 +464,14 @@ public final class ObjectDrawer extends LinearLayout {
         tabScroll.addView(tabRow, new FrameLayout.LayoutParams(
                 LayoutParams.WRAP_CONTENT, dp(32)));
         header.addView(tabScroll, new LayoutParams(0, dp(32), 1f));
+        // STU-4t: the strip's width decides whether the chosen pill keeps its word (see paintTabs); repaint when it
+        // changes (a turn of the screen, a narrower side drawer).
+        tabScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != stripWidth) {
+                stripWidth = r - l;
+                post(() -> paintTabs(activeTab));
+            }
+        });
 
         iconRow = new LinearLayout(ctx);
         iconRow.setOrientation(HORIZONTAL);
@@ -1125,16 +1135,32 @@ public final class ObjectDrawer extends LinearLayout {
             int ink = on ? Kit.inkOn(accent) : TXT_DIM;
             icon.setVisibility(hasIcon ? VISIBLE : GONE);
             if (hasIcon) icon.setColorFilter(ink);
-            label.setVisibility(on || !hasIcon ? VISIBLE : GONE);
-            label.setTextColor(ink);
+            // STU-4t: a narrow strip (a phone on its side) could hold only the chosen pill, word and all, and the
+            // tabs after it sat past the edge with no sign they were there. When the word would leave no room
+            // for a peek of the next tab, the chosen pill keeps its filled icon alone (its name stays its
+            // description and hover label), so the next tab shows and the edge fade says there is more.
             Type.body(label, on ? Type.BOLD : Type.SEMIBOLD);
-            ((LayoutParams) label.getLayoutParams()).leftMargin = hasIcon && on ? dp(5) : 0;
+            boolean word = on && !(hasIcon && crowdsNextTab(i, label));
+            label.setVisibility(word || !hasIcon ? VISIBLE : GONE);
+            label.setTextColor(ink);
+            ((LayoutParams) label.getLayoutParams()).leftMargin = hasIcon && word ? dp(5) : 0;
             // 9 + 14 + 9 = the record's 32dp idle square; 11 is its active side padding.
             int side = on ? dp(11) : dp(9);
             v.setPadding(side, 0, side, 0);
             Kit.background(v, Kit.tabBackground(getContext(), on ? Kit.onFill(accent) : Kit.CTL));
             v.setSelected(on);
         }
+    }
+
+    /**
+     * STU-4t: would tab {@code i}'s pill WITH its word leave less than a 20dp peek of a following tab in the strip?
+     * False before the strip is laid out, and for the last tab (nothing follows it).
+     */
+    private boolean crowdsNextTab(int i, @NonNull TextView label) {
+        if (stripWidth <= 0 || i >= tabViews.size() - 1) return false;
+        int word = Math.min(dp(112), Math.round(label.getPaint().measureText(String.valueOf(label.getText()))));
+        int pill = dp(11) + dp(14) + dp(5) + word + dp(11);
+        return tabRow.getPaddingLeft() + pill + dp(3) + dp(20) > stripWidth;
     }
 
     /**

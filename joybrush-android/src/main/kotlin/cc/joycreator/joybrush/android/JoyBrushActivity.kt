@@ -1066,7 +1066,7 @@ class JoyBrushActivity : Activity() {
         val overlays = FrameLayout(this)
         popovers = Popovers(kit, overlays).apply {
             topInsetPx = kit.dpi(TOP_RESERVE_DP) - kit.dpi(6f)
-            endInsetPx = { if (columnOpen && this@JoyBrushActivity::column.isInitialized && column.isShown) column.widthPx else 0 }
+            endInsetPx = { if (this@JoyBrushActivity::column.isInitialized) column.edgeInsetPx(columnOpen) else 0 }   // TAB-b: not while it floats
             onSheetMoved = { overlays.post { placeStrip() } }
             onOpenChanged = { backWatch.sync() }
         }
@@ -1148,6 +1148,7 @@ class JoyBrushActivity : Activity() {
         // ── the layer column (JB-2.04), on the right edge under the top bar ──
         column = LayerColumnView(kit, columnHost)
         column.visibility = View.GONE
+        column.onPlaced = { placeStrip() }   // TAB-b: floated off the edge or docked again
         overlays.addView(column, FrameLayout.LayoutParams(column.widthPx, WRAP, Gravity.TOP or Gravity.END).apply {
             topMargin = kit.dpi(TOP_RESERVE_DP)
             bottomMargin = kit.dpi(8f)
@@ -1311,7 +1312,7 @@ class JoyBrushActivity : Activity() {
             if (top > room) top = maxOf(highest, room)
         }
         // A strip on the right steps aside for the open layer column rather than sit on it.
-        val end = if (placement.edge == StripPlacement.Edge.RIGHT && columnOpen) column.widthPx else 0
+        val end = if (placement.edge == StripPlacement.Edge.RIGHT) column.edgeInsetPx(columnOpen) else 0
         if (lp.gravity != g || lp.topMargin != top || lp.marginEnd != end) {
             lp.gravity = g
             lp.topMargin = top
@@ -1319,7 +1320,7 @@ class JoyBrushActivity : Activity() {
             strip.layoutParams = lp
         }
         // The tilt pad takes the bottom corner on the side the strip is not on, and steps aside of the open layer column.
-        if (::tiltPad.isInitialized) tiltPad.dock(left = placement.edge == StripPlacement.Edge.RIGHT, endInsetPx = if (columnOpen) column.widthPx else 0)
+        if (::tiltPad.isInitialized) tiltPad.dock(left = placement.edge == StripPlacement.Edge.RIGHT, endInsetPx = column.edgeInsetPx(columnOpen))
         // On the Invisible backing the strip's marks read the picture where the strip now sits.
         if (kit.stripInvisible) checkIcons()
     }

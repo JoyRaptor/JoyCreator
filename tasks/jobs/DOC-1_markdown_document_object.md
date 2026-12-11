@@ -371,6 +371,14 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
 - **12-11 Note 9 run 100:** Tools lists Document board, the picker opened with the Joy folder's documents (03_picker.png);
   the script stopped there (no screen dump while Joybot moved; run 101 finds the picker on the screenshot). The picture showed
   an empty tick box on every row, read as multi-select: removed (a new board's list has none; 8b56a1408, jb-android 821/0).
+- **12-11 reopen bug, found on the Note 9 and fixed:** run 101 made a document board in the working sketch and it
+  showed (empty dark page: Script.md held no words). Run 102 then met "This drawing didn't open": JbCanvasView's open
+  check allowed only canvas, animation and sprite boards (log, run 104: "This renderer does not show puppet or character
+  boards yet"). The file was intact. CanvasLoadAdmissionTest.aDrawingWithADocumentBoardOpensAgainAndPuppetBoardsStayRefused
+  (encode, decode, open check) failed first at 3abbebd6f (run 48729555770, that exact message); fix landed fd5f4e6a1
+  (jb-android 822/0, run 48730830035; the jb-androidkit run hung on GitHub, and no androidkit test touches this line).
+  Builds 2fb129b22..a9ce4d816 cannot reopen such a drawing; none went to the owner's Note 20 (e24ec6719 predates it).
+  Lesson: a new board kind needs a save, reopen test, not only create and render tests.
 - **Not yet / limits:** not seen working end to end on a phone; a drawing whose screen
   paper is transparent exports the board without its page; the words are a copy (Read the file again picks up edits); the
   board icon is a stand-in until the icon specialist draws it; Multiply layers blend with the page as with paper (to look at).

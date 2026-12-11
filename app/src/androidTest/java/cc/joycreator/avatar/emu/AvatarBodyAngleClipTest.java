@@ -120,7 +120,11 @@ public class AvatarBodyAngleClipTest {
         check(give != null, "the body card offers Give the body its own angles");
         if (give == null) return false;
         Emu.ins().runOnMainSync(() -> scrollTo(give));
-        Emu.sleep(500);
+        Emu.sleep(700);
+        shot(out, "0-body-card");
+        boolean shows = onMain(() -> middleShows(clickable(give)));
+        check(shows, "Give the body its own angles is on the screen to tap");
+        if (!shows) return false;
         Emu.tap(clickable(give));
         Emu.sleep(2000);
         View label = onMain(() -> byText(root(), "Add another angle by picture"));
@@ -136,6 +140,8 @@ public class AvatarBodyAngleClipTest {
         View front = onMain(() -> chipView(byText(root(), LABEL), "Front"));
         check(front != null, "the Front chip is there to tap");
         if (front == null) return false;
+        Emu.ins().runOnMainSync(() -> scrollTo(front));
+        Emu.sleep(500);
         Emu.tap(front);
         Emu.sleep(3500);
         shot(out, "2-picture-picker");
@@ -476,14 +482,25 @@ public class AvatarBodyAngleClipTest {
         return c == null ? v : c;
     }
 
+    /** Brings a view onto the screen as a finger scrolling every panel around it would (a short panel on a folded phone hides the card's foot). */
     private static void scrollTo(View v) {
         for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent())
             if (p instanceof android.widget.ScrollView || p instanceof androidx.core.widget.NestedScrollView) {
                 android.graphics.Rect r = new android.graphics.Rect(0, 0, v.getWidth(), v.getHeight());
                 ((ViewGroup) p).offsetDescendantRectToMyCoords(v, r);
-                ((View) p).scrollTo(0, Math.max(0, r.top - 200));
-                return;
+                ((View) p).scrollTo(0, Math.max(0, r.top - Math.max(0, (((View) p).getHeight() - v.getHeight()) / 2)));
+                break;
             }
+        v.requestRectangleOnScreen(new android.graphics.Rect(0, 0, v.getWidth(), v.getHeight()), true);
+    }
+
+    /** Whether the middle of a view is on the screen and not cut off by a panel around it. */
+    private static boolean middleShows(View v) {
+        android.graphics.Rect r = new android.graphics.Rect();
+        if (!v.getGlobalVisibleRect(r)) return false;
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        return r.contains(at[0] + v.getWidth() / 2, at[1] + v.getHeight() / 2);
     }
 
     private interface Get<T> {

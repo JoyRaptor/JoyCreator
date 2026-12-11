@@ -103,6 +103,10 @@ if tap_text "=Size" >/dev/null 2>&1 || tap_text "Size" >/dev/null 2>&1; then set
 result "Size lists the picture (Image) with Across / Up / Size / Turn" $ok
 shot obj_menu; list obj_menu 60
 
+# PREVIEW-1: the look chips show a still of each look (LookStripPictures logs each still: drawn / no picture / cannot draw / no answer)
+adb logcat -d -s LookStripPictures:I > "$OUT/lookstrip.txt"; cat "$OUT/lookstrip.txt" | tail -12
+ok=0; grep -q ": drawn " "$OUT/lookstrip.txt" && ok=1
+result "the look chips show stills of the looks" $ok
 ok=0
 adb logcat -c
 if tap_text "Image: Across"; then

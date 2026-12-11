@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 510 points**
+**Total open: 508 points**
 
 | Wing | Points |
 |---|---|
@@ -27,17 +27,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
-| Joybot | 50 |
+| Joybot | 48 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 55 |
 | Library/files/safety | 21 |
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 118 |
-| **Total** | **510** |
+| **Total** | **508** |
 
 **Owner (needs the owner): 84 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 426.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 424.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -166,7 +166,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | AVA-x | Avatar emulator: X6Popup is the one class still red (12-11, every-class run b2962068c: 71 of 74 green, then Cards and Walk green at 7690d538e). On the x86 emulator Studio never rolls a blank video, so each Record a pass ends at once (M14 take back, M1 pass kept); the portable phone entry ava-x6-portable (pending-any) decides emulator or app. Cards, TakeVoice, LaneH, KeyVideo green (tween-finish) | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
 
-## Joybot (50)
+## Joybot (48)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -195,7 +195,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT5-d | Fly to his corner and show-off moves: built to his picks 12-10, phone look owed | 2 | [BOT-5](jobs/BOT-5_joybot_character.md) | worker |
 | BOT6-a | A real Claude Code / Codex / OpenCode / Hermes run with his own login | 1 | [BOT-6](jobs/BOT-6_bring_your_own_ai.md) | owner |
 | BOT6-b | S17: ask Anthropic in writing about starting a person's Claude Code | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| BOT6-c | Door half on the phone | 2 | [BOT-6](jobs/BOT-6_bring_your_own_ai.md) | worker |
 | BOT6-d | Claude Code and Codex talk half (after S17 / written terms) | 5 | [BOT-6](jobs/BOT-6_bring_your_own_ai.md) | worker |
 | BOT7-a | Owner's OK on Joybot's lobby colours | 1 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | owner |
 | BOT7-b | "Sprite (edit one)" landing, model-picked trick, connected-AI checks | 2 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | worker |
@@ -521,7 +520,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 12-11 jb-tools: DOC-1h 8 -> 3 (Note 9 runs 105/107: document board made, its page shows the file's words, short page pans, reopens after save; found and fixed the reopen bug on the way, fd5f4e6a1, fail-first a3363d6b8): -5
 12-11 jb-tools: W1-P037 device check passed on the Note 9 (queue 99: Place lands the words in the Select box, one Undo removes them; run 97 on the tablet was a false pass, the script tapped beside the pop-up) 4 -> 3: -1
 12-11 JB paint engine: SEL-i done: pencil, watercolour (wet sheet and layer) and oil keep inside a paint selection, Note 9 queue 352/353b/354b (0 px changed outside, one undo restores every tile); old window engine refuses in words: -5
-12-11 JB paint engine: ledger fix while re-totalling: the Wave 1 heading still read 122 after W1-P051 went 5 -> 1 (rows sum to 118); now 519 -> 510 in all (-5 SEL-i, -4 stale)
 12-10 jb-tools: JB-POPBACK closed: tablet queue 95 passed (Android 16: Back closes Joybot's panel, then the Layers menu, JoyBrush stays; with nothing open Back leaves): -1
 12-10 jb-tools: new JB-POPBACK, Back with a JoyBrush menu open on Android 13+ ended JoyBrush (+3); fixed and cloud-tested (PopoversBackTest failed first on 9ad27e10d, jb-android 817/0 on e9760ad24), tablet check left (-2): +1 net
 12-10 jb-tools: JBR-d closed: Joybot's chat inside JoyBrush seen on the Note 9 (90: upright keeps his screen, Back to the drawing) and the tablet (93: panel inside JoyBrush, Back closes it, after the Android 13 back fix) -1
@@ -754,3 +752,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 BOT2-h new: the lobby's Joybot opens no chat on the Fold's inner screen and the tablet (the in-room chat path; the emulator shows it): +2
 - 2026-12-11 DR2-c bug found and fixed: a VisLab look card opened the first built-in look (Sound City) until the whole folder was read, 2 min 21 s on a fresh emulator folder; VisLab now reads the tapped file ahead on its own thread (dr2c_vislab_look_card 6/0, old build FAIL). Row stays 1 for the phone proof: 0
 - 2026-12-11 AVA-q1 Spotlight closed (a hole in the veil in the part's shape, the pilot's method; the eye premise came from a Glow shot: invisible lids are mask-only, so an eye lights only its pupil in the pilot too), AVA-q2 closed (no build: the phone's Arrange card is never empty for a part, nothing to dim), AVA-q3 section folds landed (CardFolds; seldom-used sections start folded and always fold, long ones fold and stay as left; tests open folds first via Emu.openFoldAround). 14 emulator classes PASS at 25b826415 (CardFolds, SpotHole, FitMenu, BodyMap, LaneH/K/M, FaceMask, X6, MeshTool, PerformParity, ScenePickers, Cards, Layers): -4
+- 2026-12-11 BOT6-c done: phone-queue bot6c-door (a7fdeedd, sha256-guarded install): the bridge door opens with a six-digit code, a wrong code gets 401, initialize 200 with serverInfo over USB, tools/list about 213 tools, where_am_i answers, Stop closes the door: -2

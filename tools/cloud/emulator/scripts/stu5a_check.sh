@@ -16,6 +16,8 @@ adb logcat -c
 adb shell am start -n "$DOOR" -e room studio --es seed_stu5a TEST_stu5a_timing --es seed_shape timing >/dev/null
 settle 14
 adb logcat -d -s StudioTestSeed:I | tail -5
+PID_T=$(adb logcat -d -s StudioTestSeed:I | grep -o 'project=[^ ]*' | tail -1 | cut -d= -f2)
+adb shell "run-as $PKG cat files/faditor/projects/$PID_T/project.json" > "$OUT/timing_project_open.json" 2>&1
 for l in "Got it" "Not now" "Skip"; do tap_text "=$l" >/dev/null 2>&1; done
 settle 2
 shot timing_open
@@ -26,6 +28,9 @@ tap_text "btn_play_pause" || echo "no Play button"
 settle 16
 shot timing_end
 adb logcat -d -v epoch -s PreviewTiming:I > "$OUT/timing_log.txt"
+adb logcat -d -v epoch > "$OUT/timing_full_logcat.txt"
+dump timing_end
+adb shell "run-as $PKG cat files/faditor/projects/$PID_T/project.json" > "$OUT/timing_project_end.json" 2>&1
 python3 "$PY" timing "$OUT/timing_log.txt" | tee "$OUT/timing_result.txt"
 adb logcat -d | grep -E "FATAL|AndroidRuntime|ANR in" | head -5
 

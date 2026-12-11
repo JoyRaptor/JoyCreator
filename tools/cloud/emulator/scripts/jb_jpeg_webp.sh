@@ -11,7 +11,7 @@ if ! command -v ffprobe >/dev/null 2>&1; then
     sudo apt-get update -q >/dev/null 2>&1; sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
 fi
 adb shell pm enable com.android.documentsui >/dev/null 2>&1
-adb shell 'find /sdcard -name "*.jpg" -o -name "*.webp" 2>/dev/null' > /tmp/had.txt
+adb shell 'find /sdcard/ -name "*.jpg" -o -name "*.webp" 2>/dev/null' > /tmp/had.txt
 adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null
 settle 12
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
@@ -43,7 +43,7 @@ open_export
 save_as "Export as WebP" webp
 key 4; settle 2
 
-adb shell 'find /sdcard -name "*.jpg" -o -name "*.webp" 2>/dev/null' > /tmp/now.txt
+adb shell 'find /sdcard/ -name "*.jpg" -o -name "*.webp" 2>/dev/null' > /tmp/now.txt
 new=$(comm -13 <(sort /tmp/had.txt) <(sort /tmp/now.txt) | tr -d '\r')
 echo "new files:"; echo "$new"
 for kind in jpg webp; do

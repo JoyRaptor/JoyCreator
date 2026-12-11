@@ -52024,7 +52024,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return durationMs;
                 }
             }
-        } catch (Exception e) {
+        } catch (Exception | Error e) {
+            // FFmpegKit throws java.lang.Error when its native library will not load (an x86 emulator, a phone
+            // without its ABI): fall back to MediaMetadataRetriever below instead of closing Studio.
             FLog.e(TAG, "FFprobe duration failed", e);
         }
 

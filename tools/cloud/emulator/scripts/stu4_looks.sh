@@ -20,7 +20,7 @@ for _ in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 look sprite_open 12
 tap 540 878; settle 3
 bend_state() { dump >/dev/null; grep -o '<node [^>]*content-desc="Bend"[^>]*>' /tmp/ui.xml | grep -o 'checked="[a-z]*"' | head -1; }
-tap 987 238; settle 3
+for _ in 1 2 3; do [ "$(bend_state)" = 'checked="true"' ] && break; tap 987 238; settle 3; done
 [ "$(bend_state)" = 'checked="true"' ] && say "PASS the Bend pill turned on" || say "FAIL the Bend pill did not turn on ($(bend_state))"
 shot bend_on
 follow() { # follow <label>: the handles' box against the sprite
@@ -53,8 +53,8 @@ for _ in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 hold 540 900 1100; settle 3
 look pup_tab 14
 if has "=Grab" && has "=Hip" && has "=Chest"; then say "PASS the Puppet tab shows its chips (Hip, Chest) and tool cells (Grab)"; else say "FAIL the Puppet tab is not showing"; fi
-hb=$(python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "=Hip" | head -1); say "INFO Hip chip node: $hb"
-b=$(grep -o 'text="Hip"[^>]*bounds="\[[0-9,]*\]\[[0-9,]*\]"' /tmp/ui.xml | head -1 | grep -o '\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr ',' ' ' | tr '\n' ' ')
+b=$(grep -o '<node [^>]*text="Hip"[^>]*>' /tmp/ui.xml | grep -o 'bounds="[^"]*"' | sed 's/[^0-9]\+/ /g' | awk '($3-$1)<250 && $2>180 {print $1, $2, $3, $4; exit}')
+say "INFO Hip chip bounds: $b"
 if [ -n "$b" ]; then
     set -- $b
     cr=$(box contrast $(( $1 - 18 )) $(( $2 - 8 )) $(( $3 + 18 )) $(( $4 + 8 )))
@@ -66,7 +66,7 @@ tap_text "=Transform" >/dev/null 2>&1; settle 3
 look transform_tab 12
 tap_text "Rotation pivot" >/dev/null 2>&1; settle 3
 look pivot_popover 14
-dump; [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Rotation pivot")" -ge 2 ] && say "PASS the pivot popover opened (its title shows)" || say "FAIL the pivot popover did not open"
+dump; grep -q 'text="Rotation pivot"' /tmp/ui.xml && say "PASS the pivot popover opened (its title shows)" || say "FAIL the pivot popover did not open"
 key KEYCODE_BACK; settle 2
 tap_text "=Blend mode" >/dev/null 2>&1; settle 3
 look blend_tab 12

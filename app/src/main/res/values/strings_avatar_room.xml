@@ -616,6 +616,9 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hover_rename_character">Tap to rename this character</string>
     <string name="avatar_step_rename_character">Rename the character</string>
     <!-- the stage's hint pill (audit item 7), the pilot's coach lines; <b> words are lit (cyan building, pink alive) -->
+    <string name="avatar_hover_fold">Show or hide “%1$s”</string>
+    <string name="avatar_fold_open">Open</string>
+    <string name="avatar_fold_shut">Folded</string>
     <string name="avatar_hint_layers"><![CDATA[<b>Layers.</b> Tap a layer to find it on the stage.]]></string>
     <string name="avatar_hint_layers_lit"><![CDATA[<b>%1$s.</b> Lit on the stage.]]></string>
     <string name="avatar_layers_line">Every layer of the file. Tap one to work on just that layer; the eye hides it.</string>

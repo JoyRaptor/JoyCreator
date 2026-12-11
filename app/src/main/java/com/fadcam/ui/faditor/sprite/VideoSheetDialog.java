@@ -12,6 +12,7 @@ import androidx.appcompat.widget.TooltipCompat;
 import com.fadcam.R;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.StudioDialog;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * P059: the one question a video clip asks on its way to becoming a sprite sheet: how many frames, and whether to
@@ -71,7 +72,7 @@ public final class VideoSheetDialog {
         root.addView(key, kLp);
 
         final boolean[] picked = {false};
-        StudioDialog.builder(ctx)
+        StudioDialog.builder(ctx).kind(DialogKind.YES_NO)
                 .setTitle(R.string.sprite_video_title)
                 .setView(root)
                 .setPositiveButton(R.string.btn_import, (d, w) -> { picked[0] = true; done.go(frames[0], key.isChecked()); })

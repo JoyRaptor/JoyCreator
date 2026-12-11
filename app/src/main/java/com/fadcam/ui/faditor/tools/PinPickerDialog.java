@@ -21,6 +21,7 @@ import com.fadcam.ui.type.Type;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.function.IntConsumer;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * "FOLLOW WHAT?" for a picture or sprite with pins: a small map of the pins on top, a short
@@ -51,7 +52,7 @@ public final class PinPickerDialog {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Studio.PANEL);
         bg.setCornerRadius(SheetKit.dp(ctx, SheetKit.SHEET_RADIUS_DP));
-        final androidx.appcompat.app.AlertDialog dialog = StudioDialog.builder(ctx)
+        final androidx.appcompat.app.AlertDialog dialog = StudioDialog.builder(ctx).kind(DialogKind.PICKER_GRID)
                 .setBackground(bg)
                 .create();
 

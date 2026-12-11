@@ -75,6 +75,8 @@ final class LibraryBatchBar {
 
         studio = SheetKit.iconButton(c, "movie_edit", Studio.INK, c.getString(R.string.library_action_open_studio));
         studio.setBackground(LibraryViews.pressable(Studio.RAISED, LibraryViews.dp(c, 99)));
+        // ICON-a: the house's Send-to-Studio art (Studio with an arrow), not a generic film glyph.
+        com.fadcam.ui.faditor.util.GlyphArt.show(studio, com.fadcam.studiokit.R.drawable.ic_send_to_studio, "movie_edit");
         studio.setOnClickListener(v -> l.onOpenInStudio());
         row.addView(studio, button(c));
 

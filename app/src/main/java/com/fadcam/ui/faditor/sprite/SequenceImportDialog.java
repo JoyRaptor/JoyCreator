@@ -21,6 +21,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.List;
 import java.util.Locale;
 import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The image-sequence import dialog (SPEC_IMAGE_SEQUENCE §3b).
@@ -165,7 +166,7 @@ public final class SequenceImportDialog {
 
         render.run();
 
-        StudioDialog.builder(ctx)
+        StudioDialog.builder(ctx).kind(DialogKind.NUMBER)
                 .setTitle(com.fadcam.R.string.sequence_import_title)
                 .setView(root)
                 .setPositiveButton(com.fadcam.R.string.btn_import, (d, w) -> cb.onImport(SequenceTiming.clampFps(fps[0])))

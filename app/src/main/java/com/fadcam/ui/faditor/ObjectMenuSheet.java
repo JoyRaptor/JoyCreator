@@ -25,6 +25,7 @@ import com.fadcam.ui.faditor.keyframe.KeyframeGlyph;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * G2 (gesture contract §2/§3): the object's GENERAL ADVANCED MENU as a
@@ -644,7 +645,7 @@ public final class ObjectMenuSheet extends LinearLayout {
         in.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
         in.setText(fmtTime(scrubDisplayMs));
         in.setSelectAllOnFocus(true);
-        StudioDialog.builder(getContext())
+        StudioDialog.builder(getContext()).kind(DialogKind.NUMBER)
                 .setTitle(R.string.studio_object_jump_to_time_title)
                 .setView(in)
                 .setPositiveButton(R.string.studio_object_jump_go, (d, w) -> {
@@ -792,7 +793,7 @@ public final class ObjectMenuSheet extends LinearLayout {
         hint.setPadding(0, dp(12), 0, 0);
         sheet.addView(hint);
 
-        StudioDialog.builder(ctx)
+        StudioDialog.builder(ctx).kind(DialogKind.HELP)
                 .setView(sheet)
                 .setPositiveButton(R.string.studio_ui_got_it, null)
                 .show();

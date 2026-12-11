@@ -17,6 +17,10 @@ The structural ones make every later Studio fix cheaper and stop "fiddly" bugs; 
 ## Done when
 - [ ] Each piece is phone-proven with a STATE row, or parked by the owner.
 
+## 12-10: STU-5n LANDED (stu7-trails, with STU-7g visualizers)
+- A visualizer on a clip with no sound data (a silent recording) is silence for every look. The export left a classic look out (`ExportManager.buildWaveformSlots` skipped a slot with no cached data; only VisLab looks got silence) while the editor kept its loading bars up for good (its analysis fails with "no audio track" and stored nothing). Now the export builds a silent slot for any look and the editor stores silence on a failed analysis: both draw the look's silent frame (nothing, for bar styles).
+- Proof: emulator `MotionOrderParityTest.aClassicVisualizerOnSilenceMatches` (bar `off < 0.5%`): failed first on test-only `claude/stu5n-first-20261210` (run 48673819631: 4.88%), passes on run 48679796131. Details in [STU-7](STU-7_motion_blur.md). No Note 9 look (owed after the rush, STU-7m).
+
 ## 12-09: paused-preview parity, STU-5i and STU-5j LANDED (worker stu7-next)
 - **STU-5j (paused PiP):** a paused PiP showed the nearest keyframe (`CLOSEST_SYNC`), up to a second early. `OverlayVideoPreviewView.syncPlayerTo` now seeks EXACT while paused and keeps keyframe seeks while playing. Emulator `MotionOrderParityTest` sped-PiP box: 18.31% off before, 1.69% after.
 - **STU-5i (paused dissolve):** once the GL chain owned the picture (any adjustment layer), the dissolve's player alpha landed on nothing and the incoming clip was painted RAW over the layers. The chain now mixes it in itself (`FxPreviewTextureView.setDissolveIncoming`, pass 2d, before the layers above: the export's order), fed a private copy by `FxLivePreviewController.syncDissolve`; a paused dissolve decodes exact frames. Whole blend frame: 64.55% off before, 1.24% after (emulator). Shader transitions (GL glTransitionPreviewView) still paint raw over the chain: not covered here.

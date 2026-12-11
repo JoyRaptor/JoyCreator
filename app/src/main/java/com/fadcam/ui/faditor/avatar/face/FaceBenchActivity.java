@@ -33,6 +33,7 @@ import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * FACE-1: the face bench. A small proving screen for the face engine on a real phone, reached from
@@ -361,7 +362,7 @@ public final class FaceBenchActivity extends AppCompatActivity {
     private void editLane(@NonNull String lane, @NonNull String label) {
         if (take == null || pass != null) { hint.setText("Record a take first, then hold a lane to edit it"); return; }
         String[] items = {"Clear " + label, label + " stronger", label + " softer", label + " earlier", label + " later"};
-        com.fadcam.ui.faditor.StudioDialog.builder(this)
+        com.fadcam.ui.faditor.StudioDialog.builder(this).kind(DialogKind.MENU)
                 .setTitle(label + " lane")
                 .setItems(items, (d, which) -> {
                     AvatarParamTrack t = take;

@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * WatchTrashFragment — Watch-optimized "Recently Deleted" screen.
@@ -232,7 +233,7 @@ public class WatchTrashFragment extends Fragment {
     private void confirmDeleteItem(int position) {
         if (position < 0 || position >= items.size()) return;
         final String name = items.get(position).getOriginalDisplayName();
-        com.fadcam.ui.faditor.StudioDialog.danger(requireContext())
+        com.fadcam.ui.faditor.StudioDialog.danger(requireContext()).kind(DialogKind.DELETE)
                 .setTitle(R.string.watch_perm_delete_title)
                 .setMessage(getString(R.string.watch_perm_delete_msg, name != null ? name : ""))
                 .setPositiveButton(R.string.watch_perm_delete_action, (d, w) -> deleteItem(position))
@@ -242,7 +243,7 @@ public class WatchTrashFragment extends Fragment {
 
     private void confirmDeleteAll() {
         if (items.isEmpty()) return;
-        com.fadcam.ui.faditor.StudioDialog.danger(requireContext())
+        com.fadcam.ui.faditor.StudioDialog.danger(requireContext()).kind(DialogKind.DELETE)
                 .setTitle(R.string.watch_perm_delete_all_title)
                 .setMessage(getString(R.string.watch_perm_delete_all_msg, items.size()))
                 .setPositiveButton(R.string.watch_perm_delete_action, (d, w) -> deleteAll())

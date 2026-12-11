@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Find a model, star it, pick it: chat models and picture models in one searchable list.
@@ -87,7 +88,7 @@ public final class ModelPicker {
         final Set<String> stars = ModelCatalog.stars(a);
         final List<ModelCatalog.Model> shown = new ArrayList<>();
 
-        AlertDialog dialog = StudioDialog.builder(a)
+        AlertDialog dialog = StudioDialog.builder(a).kind(DialogKind.PICK)
                 .setTitle(com.fadcam.R.string.model_picker_title)
                 .setView(root)
                 .setNegativeButton(com.fadcam.R.string.btn_close, null)

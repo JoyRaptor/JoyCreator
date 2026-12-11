@@ -173,6 +173,10 @@ public class LibraryFragment extends BaseFragment {
         SheetKit.label(back, getString(R.string.library_back));
         back.setOnClickListener(b -> OverlayNavUtil.dismiss(requireActivity()));
 
+        // FLD-d (pick I3): the Story Boards' door from the Library.
+        TextView boardsBtn = v.findViewById(R.id.library_storyboard);
+        SheetKit.label(boardsBtn, getString(R.string.library_open_storyboard));
+        boardsBtn.setOnClickListener(b -> startActivity(StoryBoardActivity.intent(requireContext())));
         sortBtn = v.findViewById(R.id.library_sort);
         viewBtn = v.findViewById(R.id.library_view);
         sortBtn.setOnClickListener(b -> cycleSort());

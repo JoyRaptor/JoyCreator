@@ -78,6 +78,7 @@ public final class RoomDoorActivity extends Activity {
             case "textlab": cls = "cc.joycreator.textlab.TextLabActivity"; break;
             case "avatar": cls = "cc.joycreator.avatar.AvatarRoomActivity"; break;
             case "joybot-chat": cls = "com.fadcam.ui.faditor.ai.ChatAssistantActivity"; break;
+            case "storyboard": cls = "com.fadcam.ui.library.StoryBoardActivity"; break;
             // Screens that live inside the main screen as overlays: MainActivity's open_overlay hook opens them.
             // "packs" is the Library with the Joy packs sheet already open (P092's Update button).
             case "packs": case "trash": case "settings": case "projects": case "supplies":

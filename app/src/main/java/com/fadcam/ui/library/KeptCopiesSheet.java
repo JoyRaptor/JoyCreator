@@ -16,6 +16,7 @@ import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * SAFE-1: bring back an earlier copy of a project.
@@ -62,7 +63,7 @@ final class KeptCopiesSheet {
             labels[i] = c.getString(mine ? R.string.kept_copies_item_before_restore
                     : R.string.kept_copies_item_replaced, when.format(new Date(DiskStamp.keptAt(f))));
         }
-        StudioDialog.builder(c)
+        StudioDialog.builder(c).kind(DialogKind.PICK)
                 .setTitle(c.getString(R.string.kept_copies_title, it.name))
                 .setItems(labels, (d, which) -> confirm(c, it, list.get(which), done))
                 .setNegativeButton(R.string.kept_copies_cancel, null)
@@ -74,7 +75,7 @@ final class KeptCopiesSheet {
         final String projectId = it.projectId;
         if (projectId == null) return;
         final Context app = c.getApplicationContext();
-        StudioDialog.builder(c)
+        StudioDialog.builder(c).kind(DialogKind.RESET)
                 .setTitle(R.string.kept_copies_confirm_title)
                 .setMessage(R.string.kept_copies_confirm_body)
                 .setPositiveButton(R.string.kept_copies_confirm_go, (d, w) ->

@@ -14,6 +14,7 @@ import com.fadcam.ui.faditor.StudioDialog;
 import com.google.gson.JsonObject;
 
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * P017: the one "Saved looks" row a Studio drawer drops in to save its settings as a preset and
@@ -66,7 +67,7 @@ public final class PresetRow {
                 }
             });
             c.setOnLongClickListener(v -> {
-                StudioDialog.danger(ctx)
+                StudioDialog.danger(ctx).kind(DialogKind.DELETE)
                         .setTitle(ctx.getString(R.string.preset_row_delete_confirm, name))
                         .setPositiveButton(R.string.universal_delete, (dlg, w) -> {
                             UserPresets.delete(ctx, kind, name);
@@ -90,7 +91,7 @@ public final class PresetRow {
         final android.widget.EditText input = new android.widget.EditText(ctx);
         input.setHint(R.string.preset_row_name_hint);
         input.setSingleLine(true);
-        StudioDialog.builder(ctx)
+        StudioDialog.builder(ctx).kind(DialogKind.NAME)
                 .setTitle(R.string.preset_row_save)
                 .setView(input)
                 .setPositiveButton(R.string.preset_row_keep, (dlg, w) -> {

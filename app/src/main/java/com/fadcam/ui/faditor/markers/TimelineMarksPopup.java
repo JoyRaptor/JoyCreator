@@ -32,6 +32,7 @@ import com.fadcam.ui.type.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /** Compact native bookmarks and regions wheel for the editor timeline. */
 public final class TimelineMarksPopup {
@@ -555,7 +556,7 @@ public final class TimelineMarksPopup {
             colors.addView(chip, lp);
         }
         form.addView(colors);
-        androidx.appcompat.app.AlertDialog dialog = com.fadcam.ui.faditor.StudioDialog.dangerNeutral(context)
+        androidx.appcompat.app.AlertDialog dialog = com.fadcam.ui.faditor.StudioDialog.dangerNeutral(context).kind(DialogKind.NAME)
                 .setTitle(region ? R.string.timeline_marks_edit_region : R.string.timeline_marks_edit_bookmark)
                 .setView(form)
                 .setNegativeButton(R.string.timeline_marks_cancel, null)

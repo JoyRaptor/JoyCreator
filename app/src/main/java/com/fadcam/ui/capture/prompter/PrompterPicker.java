@@ -28,12 +28,12 @@ import java.util.List;
 
 /**
  * DOC-1d: choose the teleprompter's script from the Joy Creator folder's documents ({@code .md}, {@code .txt}; DOC-1c's
- * kind), or make a new one there and write it in the document editor. The list shows what the folder's index knows at
+ * kind), or make a new one there and write it in the document editor. Studio's document object (DOC-1j) uses it too. The list shows what the folder's index knows at
  * once, then looks through the folder again (a file copied in from a computer) and adds what it finds.
  */
-final class PrompterPicker {
+public final class PrompterPicker {
 
-    interface Pick {
+    public interface Pick {
         void onScript(@NonNull String rel, boolean isNew);
     }
 
@@ -43,20 +43,29 @@ final class PrompterPicker {
     @Nullable private BottomSheetDialog dialog;
     @Nullable private LinearLayout list;
     @Nullable private String current;
+    /** The sheet's title (Studio's document object asks for "a document", Capture for "a script"). */
+    private int title = R.string.capture_prompter_pick;
 
-    PrompterPicker(@NonNull Activity a, @NonNull Pick pick) {
+    public PrompterPicker(@NonNull Activity a, @NonNull Pick pick) {
         this.a = a;
         this.pick = pick;
     }
 
-    void show(@Nullable String currentRel) {
+    /** DOC-1j: the same picker with another title (Studio's Add > Document). */
+    @NonNull
+    public PrompterPicker titled(int words) {
+        title = words;
+        return this;
+    }
+
+    public void show(@Nullable String currentRel) {
         current = currentRel;
         BottomSheetDialog d = new BottomSheetDialog(a);
         ScrollView scroll = new ScrollView(a);
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(0, 0, 0, SheetKit.dp(a, 12));
-        body.addView(SheetKit.header(a, a.getString(R.string.capture_prompter_pick), null).view);
+        body.addView(SheetKit.header(a, a.getString(title), null).view);
         body.addView(SheetKit.row(a, "add", a.getString(R.string.capture_prompter_new), false, SheetKit.Trail.NONE,
                 v -> makeNew()).view);
         LinearLayout rows = new LinearLayout(a);

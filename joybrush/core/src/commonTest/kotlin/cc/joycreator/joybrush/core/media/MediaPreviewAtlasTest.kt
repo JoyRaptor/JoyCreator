@@ -69,4 +69,14 @@ class MediaPreviewAtlasTest {
         val most = mb(MediaPreviewAtlas.bytes(4, 3, water = true))
         assertTrue(most <= 147, "a 4 x 3 preview with water and a full park: $most MB")
     }
+
+    @Test
+    fun aPreviewsWaterStopsSoonAfterThePenLifts() {
+        // Queue 87 (Note 9, 12-10): thinner 1-3 drew the whole wet curve but stayed busy past 33 s, because running water stops
+        // only after 240 simulated seconds with no brush input (MediaLayerEngine.wetFrame). A settings preview must not keep the
+        // GPU simulating water for minutes; it settles after 10 simulated seconds. A drawing keeps its 240.
+        assertEquals(10.0, MediaPreviewAtlas.maxWetSeconds(preview = true))
+        assertEquals(240.0, MediaPreviewAtlas.maxWetSeconds(preview = false))
+        assertTrue(MediaPreviewAtlas.maxWetSeconds(preview = true) < MediaPreviewAtlas.maxWetSeconds(preview = false))
+    }
 }

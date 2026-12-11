@@ -65,19 +65,42 @@ sys.exit(0 if sd >= 6 else 1)
 PY
     [ $? -eq 0 ] && ok "the card has a picture, not an empty grey box" || bad "the card's picture is one flat colour"
     adb logcat -c
-    tap_text "$NAME" >/dev/null 2>&1; settle 3
+    tap_text "$NAME" >/dev/null 2>&1
+    # What the person sees: the room's title (beside "VisLab", top bar) must be the tapped look within 20 s of the tap,
+    # however long the folder read takes (on a fresh folder it first copies ~40 built-in looks out: minutes here).
+    # Old code (run 48872383631): "Sound City" for over a minute.
+    TITLE=""
+    for _ in $(seq 1 10); do
+        sleep 2; dump vislab
+        TITLE=$(python3 - "$NAME" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
+    t = n.get('text', '')
+    b = list(map(int, re.findall(r'\d+', n.get('bounds', '0,0,0,0'))))
+    if t and b[3] < 260 and t.strip().lower() not in ('vislab', 'edit', 'demo song', 'microphone', 'a song'):
+        print(t.strip()); break
+PY
+)
+        [ "$TITLE" = "$NAME" ] && break
+    done
     shot vislab_opened
-    # on a fresh folder VisLab first copies its built-in looks out (slow on an emulator): wait for the room's pick
-    for _ in $(seq 1 30); do adb logcat -d | grep -a -q "VisLabRoom" && break; sleep 2; done
-    adb logcat -d | grep -a "VisLabRoom\|VisLabSession\|VisLookFiles" | tail -8
-    settle 3; shot vislab_after_read
-    adb logcat -d | grep -a -i "vl_room_look_gone\|look is gone\|VisLook" | tail -5
-    dump vislab
-    python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -30
-    adb shell dumpsys activity activities | grep -a "mResumedActivity\|topResumedActivity" | head -2
+    echo "room title: '$TITLE'"
+    adb logcat -d | grep -a "VisLabRoom\|VisLabSession" | tail -6
     adb shell dumpsys activity activities | grep -a -q "VisLabActivity" && ok "the tap opened VisLab" || bad "the tap did not open VisLab"
-    adb logcat -d | grep -a "VisLabRoom" | grep -a -q "found at" && ok "VisLab found the look it was opened for" || bad "VisLab did not find the look it was opened for"
-    python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$NAME" | grep -qv '^0$' && ok "VisLab shows the look by its name" || bad "VisLab is not on the look"
+    [ "$TITLE" = "$NAME" ] && ok "VisLab shows the tapped look within 20 s" || bad "VisLab shows '$TITLE', not the tapped look, 20 s after the tap"
+    # and it stays on it while the rest of the folder is read (the full read must not swap it back)
+    sleep 90; dump vislab_later; shot vislab_later
+    LATER=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
+    t = n.get('text', '')
+    b = list(map(int, re.findall(r'\d+', n.get('bounds', '0,0,0,0'))))
+    if t and b[3] < 260 and t.strip().lower() not in ('vislab', 'edit', 'demo song', 'microphone', 'a song'):
+        print(t.strip()); break
+PY
+)
+    adb logcat -d | grep -a "VisLabRoom\|VisLabSession" | tail -4
+    [ "$LATER" = "$NAME" ] && ok "still on the tapped look 90 s later" || bad "90 s later the room shows '$LATER'"
 else
     bad "no card for the look in the lobby"
     # the Library is the other door to it

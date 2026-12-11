@@ -590,6 +590,41 @@ public final class VisLabSession {
         });
     }
 
+    /**
+     * DR2-c (12-11): the room was opened for one of the person's look files (a Library or lobby card) before the
+     * folder has been read. That read first copies every built-in look out, which on a fresh folder took minutes on
+     * an emulator and seconds on a phone, and all that time the room showed the first built-in look instead of the
+     * one tapped. So that one file is read now and joins the list at once; the full read later replaces it with the
+     * same look (same id), and nothing is written before then (sync waits for the full read). {@code then} runs on
+     * the main thread either way.
+     */
+    public void readAheadFile(@NonNull String rel, @NonNull Runnable then) {
+        JoyFolderHome.io().execute(() -> {
+            VisScene got = null;
+            try {
+                LookFiles.Home h = LookFiles.home(app);
+                JsonObject o = JsonParser.parseString(LookFiles.readText(h, rel)).getAsJsonObject();
+                if (!o.has("id") || !o.get("id").isJsonPrimitive()) {
+                    String file = rel.substring(rel.lastIndexOf('/') + 1);
+                    o.addProperty("id", slug(file.substring(0, file.length() - LookFiles.ENDING.length())));
+                }
+                LookValidator.fix(o, VisLab.get(app).types());
+                got = new VisScene(o);
+            } catch (IOException | RuntimeException e) {
+                FLog.w(TAG, "Couldn't read " + rel + " ahead of the folder", e);
+            }
+            final VisScene look = got;
+            main.post(() -> {
+                if (look != null && !loaded && indexOf(look.id()) < 0) {
+                    looks.add(look);
+                    files.put(look.id(), rel);
+                    FLog.i(TAG, "read ahead: " + rel + " (the folder is still being read)");
+                }
+                then.run();
+            });
+        });
+    }
+
     void bind(@Nullable Listener l) {
         room = l;
         if (l != null && !looks.isEmpty()) {

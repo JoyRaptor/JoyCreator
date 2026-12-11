@@ -103,6 +103,8 @@ internal object MediaClipProbe {
                 for (chunk in pts.chunked(SAMPLES_PER_FRAME)) { canvas.addSamples(chunk); now += FRAME_MS; canvas.frame(now) }
                 canvas.end()
                 settle()
+                // A wash on the wet sheet goes into the layer once dry (a print hold later); here at once, as a save would.
+                if (canvas.sheetHolding) { canvas.settleSheet(); settle() }
             }
             val clip = mask()
 
@@ -117,7 +119,13 @@ internal object MediaClipProbe {
             canvas.settleOwed()
             check(engine.undoStep()) { "nothing to undo" }
             settle()
-            val undone = snapshot(engine, clip)
+            var undone = snapshot(engine, clip)
+            // The wet sheet's history: its print is its own step after the stroke that laid it (WetSheet.print).
+            var undos = 1
+            if ((before.keys + undone.keys).any { (before[it]?.sha ?: ZERO) != (undone[it]?.sha ?: ZERO) } && engine.undoStep()) {
+                undos = 2; settle(); undone = snapshot(engine, clip)
+            }
+            o.put("undoSteps", undos)
             canvas.releaseWindow()
 
             // Outside: every byte where the selection covers nothing, look and every store.

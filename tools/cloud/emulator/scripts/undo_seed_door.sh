@@ -64,9 +64,17 @@ expect s1 "1 0 0 0" "the seeded project: one clip, no text, no steps"
 # Touch the tool's icon, never its label: the label row lies in the bottom strip where a touch can bring the system bar up
 # (run 48718513538: a label-row swipe + tap ended on "Close Editor?"). icon_xy <needle> prints "x y" of the icon.
 icon_xy() {
-    python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "$1" | head -1 \
-      | sed -n 's/.*(\([0-9]*\), \([0-9]*\), \([0-9]*\), \([0-9]*\)).*/\1 \2 \3 \4/p' \
-      | awk '{h=$4-$2; y=(h>80)?$2+int(h*0.35):$2-25; print int(($1+$3)/2), y}'
+    python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "$1" | head -2 >&2
+    python3 - "$HERE_LIB" "$1" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import uia
+ms = uia.match(uia.nodes("/tmp/ui.xml"), sys.argv[2])
+if ms:
+    x0, y0, x1, y1 = ms[0]["b"]
+    h = y1 - y0
+    print((x0 + x1) // 2, y0 + int(h * 0.35) if h > 80 else y0 - 25)
+PY
 }
 text_into_view() {
     local i xy

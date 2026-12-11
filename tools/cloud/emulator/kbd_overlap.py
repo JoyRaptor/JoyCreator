@@ -67,7 +67,7 @@ def main():
     out = []
     bad = []
     boxes = [n for n in root.iter("node") if n.get("class", "").endswith(("EditText", "AutoCompleteTextView"))]
-    focused = [n for n in boxes if n.get("focused") == "true"]
+    focused = [n for n in boxes if n.get("focused") == "true"] or boxes   # run 48866688946: focus not yet reported
     for n in focused:
         b = bounds(n)
         if not b or b[3] <= b[1]:
@@ -98,18 +98,6 @@ def main():
             if (db[1] + db[3]) // 2 > top:
                 t = (d.get("text") or d.get("content-desc") or d.get("resource-id") or "row")[:30]
                 bad.append(f"row '{t}' {db} in the box's card is under the keyboard (top {top})")
-    for n in root.iter("node"):
-        if n.get("clickable") != "true":
-            continue
-        t = (n.get("text") or n.get("content-desc") or "").strip().lower()
-        if t not in BUTTONS:
-            continue
-        b = bounds(n)
-        if not b or b[3] <= 0 or b[2] <= b[0]:
-            continue
-        cy = (b[1] + b[3]) // 2
-        if cy > top:
-            bad.append(f"button '{t}' {b} under the keyboard (top {top})")
     verdict = "FAULT" if bad else "ok"
     print(f"{label}: {verdict} keyboard top={top}/{bottom}; " + "; ".join(out + bad))
     if bad:

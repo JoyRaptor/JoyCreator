@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 602 points**
+**Total open: 600 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 47 |
-| JoyBrush | 168 |
+| JoyBrush | 166 |
 | VisLab | 6 |
 | TextLab | 11 |
 | Avatar/puppets/SpriteLab | 37 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 36 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 132 |
-| **Total** | **602** |
+| **Total** | **600** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 522.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 520.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -80,7 +80,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1s | Studio document: Outline tab of headings (tap jumps there) plus progress keyframes (owner addition 12-10): **built 12-10** (tap = a Scroll key that puts the heading at the top, saved); Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (168)
+## JoyBrush (166)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -114,7 +114,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BUI-b | Hover outline and picture-tip stroke with a real pen; find "pattern has to be set" refusal | 2 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
 | BUI-c | Wet oil spread on the live stage. **Built 12-10, landed fb9e03dcb:** thinned oil was refused at the curve's start (the marks' water held 9 of the stage's 10 slots and the start's 3 x 3 preload asked for 12); a preview's start now loads what fits, its water is coarse with an 8-tile park (~117 MB, at most ~146, still over the ~110 signed), and the stage's own small atlas is back (a 12-10 probe had moved its setter). MediaPreviewAtlasTest failed first (3); cloud 3209/1511/813. Note 9 queue 87 owed | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
 | BUI-d | Rest of the card: items 1, 2, 4, 6, 7 seen on the Note 9; item 5 design picked | 3 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
-| IMP-a | Krita fast strokes vanishing | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
+| IMP-a | Krita fast strokes vanishing: **fixed and proven 12-11** (speed axis confirmed in Krita's source, replayed fast stroke keeps Krita's width, jb-core 3246/0). Left: re-import Val's V2 on a phone and draw fast | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | IMP-b | A real Procreate brush file imports | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | IMP-d | Pack brushes on the phone (shelf, choose, paint) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
@@ -680,4 +680,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 AVA-l closed: queue 1021 on the Fold (cover screen) PASS: a layered file through the room's door, the clipped layer cut to the one under it, the unclipped one whole; picture looked at: -1
 - 2026-12-11 JB paint rows side session: L1 closed, 5fd1b277e (T1-T5 failures injected on the host; each test fails with its fix undone, 12 failures, and passes with it): -3; WC-b landed e0f99f161: 2 -> 1; L2 landed f63ebcf24: 3 -> 1 (queues 90, 91 owed)
 - 2026-12-11 TAB-b the layer column floats anywhere on a wide window (built, cloud-tested), a tablet look left: -2
+- 2026-12-11 IMP-a Krita speed confirmed in source + replayed fast-stroke test (fail-first), a phone draw left: -2
 - 2026-12-11 JB paint engine (9): OIL-d Note 9 films, each oil switch off then on (Passage, Wet paint, Thick paint, Hairs; queues 298-299, tasks/screens/oil-films-20261211), STATE row, help joybrush_oil: -2. phone.ps1 now quotes # ; ' & values for the device shell (queue 297 proof). Totals re-added by script.

@@ -90,6 +90,42 @@ class KritaImportTest {
         assertEquals(emptyList(), BrushValidate.validate(p))
     }
 
+    /**
+     * IMP-a, replayed: a quick pen stroke drawn through the real dabber with a Krita ink whose size thins with
+     * speed. The expected widths come from Krita's own speed model, not from the importer: Krita reads a stroke's
+     * speed as `min(1, viewPxPerMs / 30)` (`kis_painting_information_builder.cpp`, `maxAllowedSpeedValue` default
+     * 30, confirmed against Krita's source 12-11), so a 2 px/ms stroke keeps `1 - 2/30` of its width under the
+     * curve `0,1;1,0`. Joy Brush's own speed reading tops out at 3 px/ms, so at 4 px/ms it reads Krita's 3/30, a
+     * touch wider than Krita's 4/30, never thinner. Before the fix both strokes came out at the brush's floor:
+     * the line vanished.
+     */
+    @Test
+    fun aFastStrokeWithAKritaSpeedThinnedInkKeepsKritasWidth() {
+        val thinsWhenFast = realPreset().replace("""<ChildSensor id="speed"/>""",
+            """<ChildSensor id="speed"> <curve>0,1;1,0;</curve> </ChildSensor>""")
+        val preset = KritaImport.convertBundle(
+            bundleOf(ZipEntry("paintoppresets/Hand Ink.kpp", ZIP_DEFLATED, kpp(thinsWhenFast))), "Real Pack")
+            .brushes.single().preset
+
+        /** The last dab's radius of a 400 ms straight stroke at full pressure, [pxPerMs] fast, one sample a ms. */
+        fun lastRadius(pxPerMs: Float): Float {
+            val dabber = cc.joycreator.joybrush.core.brush.BrushDabber(preset, seed = 7L)
+            var r = 0f
+            for (i in 0..400) {
+                val d = i * pxPerMs
+                r = dabber.look(cc.joycreator.joybrush.core.input.PenSample(d, 0f, i.toDouble(), pressure = 1f), d, i).radius
+            }
+            return r
+        }
+
+        val slow = lastRadius(0.01f)     // Krita reads 0.01/30: the full width
+        assertEquals(6f, slow, 0.05f, "a slow stroke is (all but) the ink's full 12 px diameter")
+        // The speed filter (50 ms) has long settled by 400 ms, so these are Krita's numbers to well under 1 %.
+        assertEquals(1f - 2f / 30f, lastRadius(2f) / slow, 0.01f, "2 px/ms keeps Krita's width")
+        assertEquals(1f - 3f / 30f, lastRadius(4f) / slow, 0.01f, "4 px/ms: Joy Brush's reading is full at 3 px/ms")
+        assertTrue(lastRadius(20f) / slow >= 0.89f, "even a 20 px/ms flick keeps most of the line")
+    }
+
     @Test
     fun aKritaSpeedSensorWithNoCurveIsKritasStraightLineOnTheShorterAxis() {
         val p = KritaImport.convertBundle(

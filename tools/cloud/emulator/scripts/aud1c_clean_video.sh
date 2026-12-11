@@ -16,7 +16,7 @@ FOLDER=/sdcard/Documents/JoyCreatorTest
 FILES="/data/user/0/$PKG/files"
 
 adb shell mkdir -p "$FOLDER"
-adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 10
+adb shell pm enable com.android.documentsui >/dev/null 2>&1; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1; settle 10
 through_intro; settle 2
 choose_folder || echo "choose_folder stopped early"
 adb shell am force-stop "$PKG"

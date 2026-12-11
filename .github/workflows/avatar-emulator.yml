@@ -255,8 +255,19 @@ jobs:
           timeout 30 adb -e logcat -c
           adb -e logcat -v time > emu-out/logcat-live.txt 2>&1 &   # kept even if the emulator dies mid-test
           : > emu-out/instrument.txt; : > emu-out/classes.txt
-          # each class on its own: a crash (it kills the whole instrumentation) costs only that class
+          mkdir -p "$RUNNER_TEMP/pics"
+          # the app's permissions, given again after each clean start (as install -g gave them; a grant that is not a runtime one fails, harmlessly)
+          PERMS=$(timeout 30 adb -e shell dumpsys package "$PKG" | sed -n '/requested permissions:/,/install permissions:/p' | grep -o 'android.permission.[A-Z_]*' | sort -u)
+          FIRST=1
+          # each class on its own, from a clean start as when it runs alone (the app's data cleared, an empty JoyTest folder):
+          # a crash, or what a class leaves behind (characters, scenes, the room's last tab), costs only that class
           for C in $(echo "$CLASSES" | tr ',' ' '); do
+            if [ "$FIRST" = 0 ]; then
+              timeout 60 adb -e shell pm clear "$PKG" > /dev/null 2>&1
+              for P in $PERMS; do timeout 20 adb -e shell pm grant "$PKG" "$P" > /dev/null 2>&1; done
+              timeout 30 adb -e shell "rm -rf /sdcard/JoyTest && mkdir -p /sdcard/JoyTest" > /dev/null 2>&1
+            fi
+            FIRST=0
             echo "=== $C" | tee -a emu-out/instrument.txt
             SEEN=$(wc -l < emu-out/logcat-live.txt)
             timeout 900 adb -e shell am instrument -w -r -e class "$C" "${COMMON[@]}" "$PKG.test/$RUNNER_CLASS" > emu-out/one.txt 2>&1
@@ -276,6 +287,8 @@ jobs:
             if grep -q '^OK (' emu-out/one.txt; then echo "PASS $C" >> emu-out/classes.txt; else echo "FAIL $C" >> emu-out/classes.txt; fi
             tail -1 emu-out/classes.txt
             timeout 20 adb -e shell input keyevent 3 > /dev/null 2>&1 || true   # (Home between classes)
+            # this class's pictures, before the next clean start clears them
+            timeout 120 adb -e exec-out run-as "$PKG" tar -cf - files/avatar-emu 2> /dev/null > "$RUNNER_TEMP/one.tar" && tar -xf "$RUNNER_TEMP/one.tar" -C "$RUNNER_TEMP/pics" 2> /dev/null || true
           done
           grep -h 'instrument exit' emu-out/instrument.txt | tail -1 > emu-out/device.txt
           # every adb call from here has a time limit: a frozen emulator must not hold the run (it once held it 2 hours)
@@ -283,7 +296,8 @@ jobs:
           timeout 60 adb -e logcat -d -s AvatarEmu:V TestRunner:V AndroidRuntime:E > emu-out/avatar-log.txt || true
           [ -s emu-out/avatar-log.txt ] || grep -E ' (I|W|E)/(AvatarEmu|TestRunner|AndroidRuntime)' emu-out/logcat-live.txt > emu-out/avatar-log.txt || true
           # the pictures the tests saved in the app's own files
-          timeout 120 adb -e exec-out run-as "$PKG" tar -cf - files/avatar-emu > "$RUNNER_TEMP/emu.tar" && tar -xf "$RUNNER_TEMP/emu.tar" -C emu-out || true
+          timeout 120 adb -e exec-out run-as "$PKG" tar -cf - files/avatar-emu > "$RUNNER_TEMP/emu.tar" && tar -xf "$RUNNER_TEMP/emu.tar" -C "$RUNNER_TEMP/pics" || true
+          [ -d "$RUNNER_TEMP/pics/files" ] && mkdir -p emu-out/files && cp -r "$RUNNER_TEMP/pics/files/." emu-out/files/ || true
           # Studio's motion tests (com.fadcam.ui.faditor.motion.emu) save theirs in files/motion-emu (STU-5l)
           mkdir -p "$RUNNER_TEMP/motion" && timeout 120 adb -e exec-out run-as "$PKG" tar -cf - files/motion-emu > "$RUNNER_TEMP/motion.tar" && tar -xf "$RUNNER_TEMP/motion.tar" -C "$RUNNER_TEMP/motion" && mv "$RUNNER_TEMP/motion/files/motion-emu" emu-out/motion-pictures || true
           kill %1 2>/dev/null || true

@@ -202,7 +202,7 @@ the phone. **Step 3 (11-15): the side-loaded build moves old FadCam folders** (`
 projects pointed at them, then the originals removed on a later start; a readable move log in the Joy Creator
 folder's `.joycreator/`; any failed check keeps the old file. Proof: 35 off-phone tests; a test-mode run on copies on
 the Note 9 (plan, copy, remove, all fingerprints equal, no crash). Not the Play build (Android keeps it out of those
-folders). Still to come: the app ID move (step 4, after the owner's S1). Design and inventory: `tasks/jobs/FREE-2_names_and_ids.md`, `tasks/launch/FADCAM_NAMES_INVENTORY_20261114.md`.
+folders). **12-11 (FR2-d step 1, 5af041acc):** with no folder chosen new takes are named `Camera <date time>` and go to the app's own `files/Joy Creator/`; takes made before in `files/FadCam/` stay where they are and are still listed and opened (every reader lists both; nothing is moved). Emulator capture_two_folders 48880896117 3/3 PASS (new place, listed, opens in the player), the build before 48879265978 FAIL new place; phone check `fr2d-two-folders-any` queued. Still to come: moving the old takes (FR2-d step 2, after a phone pass) and the app ID move (step 4, after the owner's S1). Design and inventory: `tasks/jobs/FREE-2_names_and_ids.md`, `tasks/launch/FADCAM_NAMES_INVENTORY_20261114.md`.
 Help: not owed (no new control).
 
 ---

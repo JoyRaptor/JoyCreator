@@ -92,12 +92,17 @@ EXPECT_BLEND = {0: 1900, 1: 5300}
 EXPECT_START = {1: 2500, 2: 5900, 3: 7300, 4: 10300}
 
 
+SPEED = {0: 2.0, 1: 0.5}
+MODEL_START = {1: 1900, 2: 5300, 3: 7300, 4: 10300}   # where each clip starts (clips overlap at the blends)
+
+
 def timing(path):
     ticks, blends = [], []
     for line in open(path, encoding="utf-8", errors="replace"):
-        m = re.match(r"\s*(\d+\.\d+)\s.*PreviewTiming: tick head=(-?\d+) sel=(\d+) blend=(\w+)", line)
+        m = re.match(r"\s*(\d+\.\d+)\s.*PreviewTiming: tick head=(-?\d+) sel=(\d+) blend=(\w+)(?: pos=(-?\d+))?", line)
         if m:
-            ticks.append((float(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(4) == "true"))
+            ticks.append((float(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(4) == "true",
+                          int(m.group(5)) if m.group(5) is not None else None))
             continue
         m = re.search(r"PreviewTiming: blend-open seam=(\d+) editorMs=(-?\d+) modelMs=(-?\d+)", line)
         if m:
@@ -120,8 +125,17 @@ def timing(path):
         if first is None:
             print(f"FAIL timing clip {sel}: never played (expected from {want} ms)")
             continue
-        ok = want - 60 <= first[1] <= want + 250
-        print(f"{'PASS' if ok else 'FAIL'} timing clip {sel}: first playing tick at {first[1]} ms, expected {want} (-60..+250)")
+        if first[4] is not None:
+            # The clip's start as the playhead places it: head minus the player's position at the clip's speed. A slow
+            # decoder start makes the first tick late but must not move where the clip sits (that is what captions follow).
+            placed = first[1] - first[4] / SPEED.get(sel, 1.0)
+            start = MODEL_START[sel]
+            # ...and it goes on from where the blend left it, never replaying its head (first tick not before `want`).
+            ok = abs(placed - start) <= 60 and first[1] >= want - 60
+            print(f"{'PASS' if ok else 'FAIL'} timing clip {sel}: placed at {placed:.0f} ms (head {first[1]} at player {first[4]} ms), model start {start} (+-60), first tick {want} or later (-60)")
+        else:
+            ok = want - 60 <= first[1] <= want + 250
+            print(f"{'PASS' if ok else 'FAIL'} timing clip {sel}: first playing tick at {first[1]} ms, expected {want} (-60..+250)")
     worst_fwd, worst_back, stall = 0, 0, 0
     worst_at = None
     for a, b in zip(ticks, ticks[1:]):

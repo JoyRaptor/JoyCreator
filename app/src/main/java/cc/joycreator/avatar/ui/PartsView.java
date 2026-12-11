@@ -325,6 +325,8 @@ public final class PartsView extends ScrollView {
             head.show(doc, inHandId, host.poseEditing(), mapHost);
             head.jumps(sections(), this::scrollToSection);
         }
+        CharacterDoc.Node folded = shownDoc == null || shownId == null ? null : shownDoc.find(shownId);
+        CardFolds.apply(getContext(), (folded == null || folded.role == null ? "whole" : folded.role) + "|" + stage, sections(), dp);   // AVA-q3: titles fold, as the pilot's
     }
 
     /** The card's section titles, top to bottom (every label made with {@link RoomType#label} is one). */
@@ -345,6 +347,7 @@ public final class PartsView extends ScrollView {
 
     /** A shortcut's tap: the card scrolls so that section's title sits at the top (the pilot: 4 px under the top). */
     private void scrollToSection(View label) {
+        CardFolds.open(label);                                         // (a folded section opens first, as the pilot's shortcut)
         android.graphics.Rect r = new android.graphics.Rect();
         label.getDrawingRect(r);
         offsetDescendantRectToMyCoords(label, r);

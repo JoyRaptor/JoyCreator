@@ -113,10 +113,12 @@ public final class IdeaEngine {
         // talking-video tree, and a sheet-only project is not "empty" to Sprite Lab.
         if (room == Room.SPRITELAB) {
             sheets(f, room, out);
+            HowTos.add(room, out);
             return;
         }
         if (room == Room.LIBRARY) {
             library(f, out);
+            HowTos.add(room, out);
             return;
         }
         if (room == Room.PLAYER) {
@@ -129,14 +131,17 @@ public final class IdeaEngine {
         }
         if (room == Room.VISLAB) {
             vislab(out);
+            HowTos.add(room, out);
             return;
         }
         if (room == Room.TEXTLAB) {
             textlab(out);
+            HowTos.add(room, out);
             return;
         }
         if (room == Room.JOYBRUSH) {
             joybrush(f.drawing, out);
+            HowTos.add(room, out);
             return;
         }
         if (f.isEmpty()) {

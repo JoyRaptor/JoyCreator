@@ -2115,6 +2115,8 @@ public final class ChatPane extends android.content.ContextWrapper {
             case ASK:
                 if (AiService.ready(this, apiKey)) {
                     handleAiQuery(idea.say);
+                } else if (!idea.needsKey && answerFromHelpBook(idea.say)) {
+                    // BOT2-g: a room's how-to (HowTos) is answered on the phone, with its Take me there / Show me how.
                 } else {
                     addBotMessage("That one needs an AI to think it through. Connect one in ⚙ "
                             + "(the free one works) and tap it again.");

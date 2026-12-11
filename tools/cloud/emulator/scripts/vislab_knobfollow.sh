@@ -46,13 +46,6 @@ if ! has "=Style"; then
         settle 4
     fi
 fi
-# it opens folded to its header ("More" over the grip): a tap on the grip unfolds it
-dump vis_drawer
-# (only while "More" shows: with nothing below the fold the same tap closes the drawer)
-if ! has "Sound City" && has "More ⌄"; then
-    xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Drag to resize, tap to close")
-    [ -n "$xy" ] && { tap $xy; settle 3; }
-fi
 shot vis_held; list vis_held
 ok=0
 for n in "=Style" "Style"; do if tap_text "$n" >/dev/null 2>&1; then ok=1; break; fi; done
@@ -61,6 +54,18 @@ has "Sound City" && ok=1             # or the tab's own looks are already in sig
 settle 3
 result "the visualiser's Style tab" $ok
 shot style_tab; list style_tab 90
+# the drawer opens folded to its header with "MORE" over its grip (run 48813467598). ObjectDrawer's grip: a tap while
+# MORE shows (or while collapsed) unfolds it; only without MORE does a tap close it. So tap the grip only when MORE shows.
+dump unfold
+if ! has "Sound City" && has "MORE"; then
+    xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Drag to resize, tap to close")
+    [ -n "$xy" ] && { tap $xy; settle 3; }
+fi
+dump unfold; shot unfolded
+# scrolls stay INSIDE the drawer: from just above its grip (the grip is its bottom edge) upward
+GY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Drag to resize, tap to close" | awk '{print $2}')
+GY=${GY:-1100}; SY=$((GY - 120)); EY=$((GY - 620)); [ $EY -lt 220 ] && EY=220
+echo "drawer grip at y=$GY; scroll $SY -> $EY"
 
 # a VisLab look (a built-in one by name); scroll the drawer if it is not in sight
 ok=0
@@ -70,7 +75,7 @@ for i in 1 2 3 4; do
         if has "$n"; then tap_text "$n" >/dev/null 2>&1; ok=1; echo "picked look $n"; break; fi
     done
     [ "$ok" = 1 ] && break
-    swipe 540 1900 540 1300 400; settle 2
+    swipe 540 $SY 540 $EY 400; settle 2   # inside the drawer
 done
 settle 4
 result "picked a VisLab look" $ok
@@ -80,7 +85,7 @@ ok=0
 for i in 1 2 3 4 5 6; do
     dump row_try
     if has "A knob follows"; then ok=1; break; fi
-    swipe 540 1900 540 1300 400; settle 2
+    swipe 540 $SY 540 $EY 400; settle 2   # inside the drawer
 done
 result "the \"A knob follows\" row is there" $ok
 shot follow_row; list follow_row 120

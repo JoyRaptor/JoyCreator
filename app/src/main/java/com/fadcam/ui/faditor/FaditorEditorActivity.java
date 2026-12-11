@@ -23911,6 +23911,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 .putExtra(com.fadcam.vislab.room.VisLabActivity.EXTRA_LOOK, lookId));
                     }
                     // R8: what a look layer can follow, dummies first (marked as their tapes are).
+                    @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() {
+                        return fxFollowSources(null);   // W1-P007: a look's knob follows an object
+                    }
                     @NonNull @Override public java.util.List<String[]> followables() {
                         java.util.List<String[]> out = new java.util.ArrayList<>();
                         if (project == null) return out;

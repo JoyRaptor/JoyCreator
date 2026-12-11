@@ -114,7 +114,7 @@ class LineEditTextureOwnershipTest {
         }
     }
 
-    private fun penLine() {
+    private fun penLine(after: (GlPaintEngine, String) -> Unit = { _, _ -> }) {
         val e = engine()
         val plane = LinePlane(layer, null)
         val line = wideWash("wash")
@@ -126,11 +126,88 @@ class LineEditTextureOwnershipTest {
         e.addDabs(replay.dabs)
         e.setPendingLine(line, mapOf(brush.id to brush))
         e.endStroke()
+        after(e, "pen")
         val kept = native(e).lines(plane).single()
         assertTrue(native(e).footprint(plane, kept.id).size > 64, "the line must outgrow the 64-name layer pool")
-        recolour(e, plane, kept.copy(colorArgb = 0xFFE04020.toInt()))
-        recolour(e, plane, kept)
-        e.undoStep(); e.undoStep(); e.redoStep(); e.redoStep()
-        recolour(e, plane, kept.copy(samples = kept.samples.map { it.copy(x = it.x + 40f, y = it.y + 30f) }))
+        recolour(e, plane, kept.copy(colorArgb = 0xFFE04020.toInt())); after(e, "recolour")
+        recolour(e, plane, kept); after(e, "recolour back")
+        e.undoStep(); after(e, "undo"); e.undoStep(); after(e, "undo 2")
+        e.redoStep(); after(e, "redo"); e.redoStep(); after(e, "redo 2")
+        recolour(e, plane, kept.copy(samples = kept.samples.map { it.copy(x = it.x + 40f, y = it.y + 30f) })); after(e, "move")
+    }
+
+    /**
+     * Every texture name some owner list of the engine holds, with the lists that hold it: what [GlPaintEngine.composeRecordedTile]
+     * and the replay take as borrowed (layers, pools, history, staged and pending tiles, the lines' bases and slabs).
+     */
+    private fun owners(e: GlPaintEngine): Map<Int, String> {
+        val out = HashMap<Int, String>()
+        fun add(what: String, names: Collection<Int>) = names.forEach { if (it != 0) out.merge(it, what) { a, b -> "$a, $b" } }
+        add("engine inventory", e.protectedRecordedTextureHandles())
+        add("undo", e.undo.heldTextures())
+        add("line bases and slabs", native(e).textures())
+        @Suppress("UNCHECKED_CAST")
+        add("pending", (GlPaintEngine::class.java.getDeclaredField("recordedPendingTileBytes").also { it.isAccessible = true }.get(e) as Map<Int, Long>).keys)
+        val ledger = GlPaintEngine::class.java.getDeclaredField("recordedWorkingTiles").also { it.isAccessible = true }.get(e)
+        val epoch = GlPaintEngine::class.java.getDeclaredField("physicalContextEpoch").also { it.isAccessible = true }.getLong(e)
+        @Suppress("UNCHECKED_CAST")
+        add("staged", (ledger.javaClass.getMethod("snapshot", Long::class.javaPrimitiveType).invoke(ledger, epoch) as Map<Int, Long>).keys)
+        return out
+    }
+
+    /**
+     * The driver is asked for the names it would hand out next (the ones deleted most recently, on the Note 9): none may be
+     * one an owner list still holds, or the next replay or composition would alias it. They are given straight back.
+     */
+    private fun noOwnerHoldsTheNextNames(e: GlPaintEngine, step: String) {
+        val held = owners(e)
+        val dead = held.filterKeys { !GLES30.glIsTexture(it) }
+        kotlin.test.assertEquals(emptyMap(), dead, "after $step: owner lists hold deleted names")
+        val next = IntArray(16).also { GLES30.glGenTextures(it.size, it, 0) }
+        val reissued = next.filter { it in held }.associateWith { held.getValue(it) }
+        GLES30.glDeleteTextures(next.size, next.reversedArray(), 0)
+        kotlin.test.assertEquals(emptyMap(), reissued, "after $step: the driver reissued names an owner still holds")
+    }
+
+    @Test fun noOwnerListKeepsADeletedNameThroughAPageWideEditWhenTheNewestFreedNameComesBackFirst() {
+        GLES30.reuseNewestFreedFirst = true
+        penLine(::noOwnerHoldsTheNextNames)
+    }
+
+    @Test fun noOwnerListKeepsADeletedNameThroughAPageWideEditWhenTheOldestFreedNameComesBackFirst() {
+        GLES30.reuseOldestFreedFirst = true
+        penLine(::noOwnerHoldsTheNextNames)
+    }
+
+    /**
+     * DRG-e (Note 9 queue 89, 12-10): "Recorded composition scratch aliases a borrowed owner" said nothing of who held the
+     * name. The check stays; before it refuses, the incident log now names the scratch texture, the condition it broke and
+     * every owner list holding it, and whether the driver still has it. Planted here: a history step still lists a texture
+     * that was deleted, and the driver (newest freed first, as the Note 9's) hands that name back as composition scratch.
+     */
+    @Test fun aStaleOwnerReissuedAsCompositionScratchIsRefusedAndNamedInTheIncidentLog() {
+        val log = java.io.File.createTempFile("incidents", ".log").also { it.deleteOnExit() }
+        val before = cc.joycreator.joybrush.androidkit.diag.TileIncidents.file
+        cc.joycreator.joybrush.androidkit.diag.TileIncidents.file = log
+        try {
+            GLES30.reuseNewestFreedFirst = true
+            val e = engine()
+            val source = IntArray(1).also { GLES30.glGenTextures(1, it, 0) }[0]
+            val stale = IntArray(1).also { GLES30.glGenTextures(1, it, 0) }[0]
+            e.undo.push(cc.joycreator.joybrush.core.paint.UndoLog.Step(listOf(
+                cc.joycreator.joybrush.core.paint.UndoLog.TileChange(layer, 0L, stale, source))))
+            GLES30.glDeleteTextures(1, intArrayOf(stale), 0)   // let go while the step still lists it
+            val refused = kotlin.test.assertFailsWith<IllegalStateException> {
+                e.composeRecordedTile(listOf(GlPaintEngine.OrderedRecordedUnit(1L, source, "normal")))
+            }
+            kotlin.test.assertEquals("Recorded composition scratch aliases a borrowed owner", refused.message)
+            val said = log.readText()
+            assertTrue(said.contains("scratch texture $stale (glGen): broke borrowed at start") &&
+                said.contains("held now by undo") && said.contains("glIsTexture=true"), said)
+            // The refusal let go of only what it made: the source stays.
+            assertTrue(GLES30.glIsTexture(source))
+        } finally {
+            cc.joycreator.joybrush.androidkit.diag.TileIncidents.file = before
+        }
     }
 }

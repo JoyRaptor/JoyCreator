@@ -26,14 +26,14 @@ shot vis_added; list vis_added
 
 # its drawer: the Style tab may already be open; else tap the visualiser's own bar on the timeline. Run 48757539799:
 # a hold on the preview's middle opened the PICTURE's drawer (the picture fills the preview) and this step failed; the
-# visualiser's bar sits in the lanes below the play row (y=1893 on the phone). A DOUBLE-tap on a bar opens its
-# drawer (the gesture contract's express lane; a single tap brings a drawer back only for titles and pictures, run
-# 48798753756), on the bar's middle (x=780; x=540 is the playhead line on its left end). Try the lanes until Style shows.
-double_tap() { adb shell "input tap $1 $2 & sleep 0.12; input tap $1 $2"; }
+# visualiser's bar sits in the lanes below the play row (y=1893 on the phone, selected after Add). What opened its drawer
+# in runs 48757539799 and 48800271665 was a swipe up from that bar (the look search's own scroll gesture); a single tap
+# reopens only titles/pictures (48798753756) and a double-tap there opened the picture's drawer (48800271665). So swipe up
+# from the bar until a Style tab or a look shows.
 dump vis_drawer
-for y in 1893 1840 1950; do
-    has "=Style" && break
-    double_tap 780 $y; settle 4; dump vis_drawer
+for y in 1900 1893 1910; do
+    { has "=Style" || has "Sound City"; } && break
+    swipe 540 $y 540 1300 400; settle 4; dump vis_drawer
 done
 shot vis_held; list vis_held
 ok=0

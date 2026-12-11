@@ -66,8 +66,13 @@ function Get-PF {
 }
 function Invoke-PF([string]$what, [string]$extra = "", [string]$donePattern = '^PF state done', [int]$tries = 40) {
     $before = @(Get-PF).Count
-    & $phone shell-write "am broadcast -n $probe -e do $what $extra" *>> (Join-Path $Out "probe-sends.txt")
+    # Run 1004: the third send never reached the phone and nothing was logged; record each send's exit code and output,
+    # and resend once halfway if no answer came (a broadcast the probe already answered is never resent).
+    $send = { $o = (& $phone shell-write "am broadcast -n $probe -e do $what $extra" 2>&1 | Out-String).Trim()
+              Add-Content (Join-Path $Out "probe-sends.txt") ("{0} {1} exit={2}: {3}" -f (Get-Date -Format "HH:mm:ss"), $what, $LASTEXITCODE, $o) }
+    & $send
     for ($i = 0; $i -lt $tries; $i++) {
+        if ($i -eq [int]($tries / 2) -and @(Get-PF).Count -le $before) { Add-Content (Join-Path $Out "probe-sends.txt") "resend $what (no answer yet)"; & $send }
         Start-Sleep -Milliseconds 700
         $all = @(Get-PF)
         if ($all.Count -gt $before) {
@@ -259,6 +264,9 @@ $perInput = [math]::Max(0.0, ($t3 - $t0) / 3.0)
 $swingStep = [math]::Max(0.0, 2.0 / 31.0 - $perInput)
 Add-Content (Join-Path $Out "device.txt") ("one input call ~{0:N3} s; swing pause per step {1:N3} s" -f $perInput, $swingStep)
 
+# 1009 found a system "Complete action using" chooser left on screen by another run; Back closes it (no choice made).
+$focus = (& $phone adb shell dumpsys window windows 2>$null | Select-String "mCurrentFocus" | Select-Object -First 1)
+if ("$focus" -match 'Resolver|Chooser') { & $phone key 4 | Out-Null; Start-Sleep -Milliseconds 800; Add-Content (Join-Path $Out "device.txt") "closed a system chooser with Back: $focus" }
 $seed = Invoke-PF "seed" "" '^PF seeded'
 if (-not ($seed -match 'ok=true')) { Add-Result "FAIL setup: the probe did not seed the TEST project (probe-lines.txt)"; Save-Log "seed"; & $phone key 3 | Out-Null; exit 0 }
 $seedLine = ($seed | Where-Object { $_ -match '^PF seeded' } | Select-Object -First 1)

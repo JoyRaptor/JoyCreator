@@ -44,6 +44,8 @@ open_lanes() {
         set -- $c
         adb shell input swipe $1 $2 $1 $2 900; settle 5
         tap_text "Got it" >/dev/null 2>&1 && { settle 1; adb shell input swipe $1 $2 $1 $2 900; settle 5; }
+        # the selected sprite's full drawer also comes from the toolbar's Motion Blur tool (it opens the Effects tab)
+        drawer_up || { tap_text "=Motion Blur" >/dev/null 2>&1; settle 5; }
         drawer_up || return 1
     fi
     tap_text "=Lanes" >/dev/null 2>&1 || tap_text "Lanes" >/dev/null 2>&1

@@ -39,10 +39,15 @@ import cc.joycreator.joybrush.android.JoyBrushActivity;
  * One Undo brings the old drawing back (the old art stays reachable), and there is no second step.
  *
  * <p>Fail-first: the planted-fault branch drops the return request on the way out, so JoyBrush has nowhere to send it back.</p>
+ *
+ * <p>Safe on a phone with real work: the character is built-in Topps copied as "TEST AVA-k round trip" (nothing of the person's is
+ * opened), and at the end that character and the JoyBrush drawing this run made go to the folder's Trash.</p>
  */
 @RunWith(AndroidJUnit4.class)
 public class AvatarPartRoundTripTest {
     private static final String TAG = Emu.TAG;
+
+    private static final String NAME = "TEST AVA-k round trip";
 
     private AvatarRoomActivity room;
 
@@ -136,6 +141,22 @@ public class AvatarPartRoundTripTest {
             Emu.sleep(4000);
             room = Emu.resumed(AvatarRoomActivity.class, 60_000);
             Emu.sleep(2000);
+            drawingsBefore = drawingFiles(app);
+            // built-in Topps as a TEST character (on a phone, the room may have opened the person's own: it is left as it was)
+            org.json.JSONObject topps = cc.joycreator.avatar.file.CharacterAssets.load(app, cc.joycreator.avatar.file.CharacterAssets.TOPPS).json;
+            topps.put("name", NAME);
+            final CharacterDoc test = CharacterDoc.parse(topps.toString());
+            onMain(() -> {
+                Method adopt = AvatarRoomActivity.class.getDeclaredMethod("adopt", CharacterDoc.class, String.class, boolean.class);
+                adopt.setAccessible(true);
+                adopt.invoke(room, test, null, true);
+                Method show = AvatarRoomActivity.class.getDeclaredMethod("showCharacter");
+                show.setAccessible(true);
+                show.invoke(room);
+                return null;
+            });
+            Emu.sleep(2000);
+            assertEquals("the TEST character is on the stage", NAME, character().name);
 
             // two parts with a drawing each, and the character saved
             final String[] parts = new String[2];
@@ -152,6 +173,7 @@ public class AvatarPartRoundTripTest {
             final String a = parts[0], b = parts[1];
             Emu.ins().runOnMainSync(() -> room.saveNow());
             assertTrue("the character was saved in the folder", until(() -> field(room, "characterPath") != null, 20_000));
+            testPath = (String) onMain(() -> field(room, "characterPath"));
             final String imgA = imgOf(a), imgB = imgOf(b);
             final byte[] oldBytes = PartReturnSwap.pictureBytes(character().json, imgA, PartJoyBrush.CODEC);
             assertNotNull("the part's old drawing reads", oldBytes);
@@ -212,6 +234,43 @@ public class AvatarPartRoundTripTest {
             Log.i(TAG, log.toString());
             Activity top = Emu.resumed();
             if (top instanceof JoyBrushActivity) Emu.ins().runOnMainSync(top::finish);
+            cleanUp(app);
+        }
+    }
+
+    private String testPath;
+    private java.util.Set<String> drawingsBefore;
+
+    private static java.util.Set<String> drawingFiles(Context app) throws Exception {
+        java.util.Set<String> s = new java.util.HashSet<>();
+        for (cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing d : com.fadcam.joyfolder.android.JoyFolderHome.io()
+                .submit(() -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(app)).get()) s.add(d.file);
+        return s;
+    }
+
+    /** The TEST character and the drawing this run made go to the folder's Trash (both can be got back). */
+    private void cleanUp(Context app) {
+        try {
+            if (room != null) {                                   // the room's last save lands first, then the stage is let go
+                Emu.ins().runOnMainSync(() -> room.saveNow());
+                Emu.sleep(3000);
+            }
+            if (testPath != null && testPath.contains("TEST")) {
+                final String p = testPath;
+                boolean gone = com.fadcam.joyfolder.android.JoyFolderHome.io()
+                        .submit(() -> cc.joycreator.avatar.file.CharacterStore.remove(app, p)).get();
+                Log.i(TAG, "partroundtrip TEST character to the Trash: " + gone + " (" + p + ")");
+            }
+            if (drawingsBefore != null) {
+                for (String f : drawingFiles(app)) {
+                    if (drawingsBefore.contains(f)) continue;
+                    String why = com.fadcam.joyfolder.android.JoyFolderHome.io()
+                            .submit(() -> cc.joycreator.joybrush.android.library.DrawingLibrary.delete(app, f)).get();
+                    Log.i(TAG, "partroundtrip drawing " + f + " to the Trash: " + (why == null ? "done" : why));
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "partroundtrip clean-up", e);
         }
     }
 }

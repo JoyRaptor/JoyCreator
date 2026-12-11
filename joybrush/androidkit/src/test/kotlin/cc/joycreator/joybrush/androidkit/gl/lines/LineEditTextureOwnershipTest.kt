@@ -197,6 +197,36 @@ class LineEditTextureOwnershipTest {
     }
 
     /**
+     * DRG-e GPU fault: with the bench's checkpoints on, the stroke's paint pass, its commit, the edit's fresh lines and every
+     * tile batch each leave one JoyBrushTiles line (flushed, with the GL error), so the last line before a GPU death says
+     * how far the work got. Off (the app), not one line.
+     */
+    @Test fun benchCheckpointsMarkEveryStrokePassCommitAndEditBatchOnlyWhenOn() {
+        val said = ArrayList<String>()
+        var made: GlPaintEngine? = null
+        penLine { e, step -> if (step == "pen") { made = e; e.tileCheckpoints.log = { said += it }; e.tileCheckpoints.on = true } }
+        val e = checkNotNull(made)
+        assertTrue(said.any { it.startsWith("line edit: 1 fresh lines drawn") }, said.joinToString("\n"))
+        assertTrue(said.any { it.startsWith("line edit batch 1/") && it.endsWith("GL ok") }, said.joinToString("\n"))
+        said.clear(); e.tileCheckpoints.on = false
+        val plane = LinePlane(layer, null)
+        recolour(e, plane, native(e).lines(plane).single().copy(colorArgb = 0xFF10A040.toInt()))
+        kotlin.test.assertEquals(emptyList(), said.toList())
+        // The stroke's own pass and commit, on a fresh engine.
+        val f = engine()
+        f.tileCheckpoints.log = { said += it }; f.tileCheckpoints.on = true
+        val line = wideWash("wash2")
+        val replay = cc.joycreator.joybrush.core.vector.InkReplay.replay(line, brush)
+        f.beginStroke(layer, line.colorArgb, replay.strokeOpacity, cc.joycreator.joybrush.core.paint.Accumulate.WASH,
+            cc.joycreator.joybrush.core.paint.StrokeBlend.NORMAL, cc.joycreator.joybrush.core.paint.TipShape(hardness = replay.strokeHardness),
+            replay.strokeGrain)
+        f.addDabs(replay.dabs)
+        f.endStroke()
+        assertTrue(said.any { it.startsWith("stroke pass 1: ") } && said.any { it.startsWith("stroke commit: ") && it.contains("after 1 passes") },
+            said.joinToString("\n"))
+    }
+
+    /**
      * DRG-e (Note 9 queue 89, 12-10): "Recorded composition scratch aliases a borrowed owner" said nothing of who held the
      * name. The check stays; before it refuses, the incident log now names the scratch texture, the condition it broke and
      * every owner list holding it, and whether the driver still has it. Planted here: a history step still lists a texture

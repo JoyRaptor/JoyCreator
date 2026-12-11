@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 572 points**
+**Total open: 569 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 38 |
-| JoyBrush | 157 |
+| JoyBrush | 154 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 45 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 34 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **572** |
+| **Total** | **569** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 491.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 488.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -75,7 +75,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (157)
+## JoyBrush (154)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -344,7 +344,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P100j | (parked: last) Light mode guards: colour ratchet host check, emulator script shooting every room dark and light | 3 | [P100](jobs/P100_light_mode.md) | worker |
 | W1-P003 | Studio: Automatic lip sync. A character's mouth moves to a voice track by itself. Built 12-09 (lips chip on a character: finds its voice, lips from that sound, keeps following it), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P003 | worker |
 | W1-P005 | Studio: Luma key. Cut out the bright or dark parts of a clip (like the green-screen tool, but by brightness). Built (Colour / Dark / Bright chips in the key tab, run-key.sh); Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P005 | worker |
-| W1-P007 | Studio: Any knob follows any object. Built 12-09 (adjustment-layer and title/picture FX sliders bake an object's across/up/size/turn into keys), cloud-tested; Note 9 check owed. Clip FX, PiP and VisLab not yet. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P007 12-11: VisLab half built (visualizer Style tab, "A knob follows": its six knobs and the look's own follow a title, picture or sprite; host test run-visknobfollow.sh, emulator vislab_knobfollow 8/9 with the one miss a script step); clip FX and PiP still not | worker |
+| W1-P007 | Studio: Any knob follows any object. Built 12-09 (adjustment-layer and title/picture FX sliders bake an object's across/up/size/turn into keys), cloud-tested; Note 9 check owed. Clip FX, PiP and VisLab not yet. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P007 12-11: VisLab half built (visualizer Style tab, "A knob follows": its six knobs and the look's own follow a title, picture or sprite; host test run-visknobfollow.sh, emulator vislab_knobfollow 8/9 with the one miss a script step); clip FX and PiP still not 12-11 Note 9 queue 1019: the VisLab half seen on the phone GPU (Sound City's Density follows a moving object: 17% of pixels changed at 3-4 s, controls 0%, planted no-bake fault caught); the point stays for the Studio half's Note 9 check | worker |
 | W1-P008 | Studio: One slider style everywhere. Built 12-09 (start ghost, magnets, fine drag in every drawer; FX icon column), cloud 196/196; Note 9 look owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P008 | worker |
 | W1-P009 | Studio: Double-tap closes any drawer. Built 12-09 (picture double-tap again closes it for image, text, sprite, visualiser, PiP, captions), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P009 | worker |
 | W1-P012 | Studio: Fade or trim many clips at once. Select several clips and fade or trim them together by the same amount, as one undo. Built 12-09 (Trim selected: start or end, to the playhead or by 0.25-2 s; Fade selected reaches every kind that fades), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P012 | worker |
@@ -705,3 +705,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 DOC-1j, DOC-1k, DOC-1s Studio document on the Note 9 (queue 1017, build 801599ec7, pictures looked at: page drawn with sharp words, Document tab rows with diamonds, Outline tap puts Part 3 at the top as a Scroll key, Undo takes it back; preview = export 0.00 mean diff at 0/2.5/5 s, planted fault caught): -3
 - 2026-12-11 LIB-trash found: Library sheet Move to Trash leaves a camera take in place and closes silently (Note 9 queue 344; diagnostic 346 queued): +2
 - 2026-12-11 ANI-a closed: the puppet tape's stretch keeps a take one bar (it fills the gaps it opens from the motion), and Note 9 queue 1018 passed the live take, tape slide, tape stretch, bone tap and moved-pin replay (scripted finger; owner feel-check stays on the card): -1
+- 2026-12-11 W1-P007 VisLab half proven on the Note 9 (1019, LookKnobAvatarBenchActivity -e mode follow); the row keeps its 1 point for the Studio half's phone check: 0

@@ -69,7 +69,8 @@ icon_xy() {
 import sys
 sys.path.insert(0, sys.argv[1])
 import uia
-ms = uia.match(uia.nodes("/tmp/ui.xml"), sys.argv[2])
+# skip 0x0 copies: the dump also holds a laid-out-empty "Text"/"Split" at (0,0); tapping it hits the back arrow
+ms = [n for n in uia.match(uia.nodes("/tmp/ui.xml"), sys.argv[2]) if n["b"][3] > n["b"][1] and n["b"][2] > n["b"][0]]
 if ms:
     x0, y0, x1, y1 = ms[0]["b"]
     h = y1 - y0
@@ -80,14 +81,16 @@ text_into_view() {
     local i xy
     for i in 1 2 3 4; do
         dump >/dev/null
-        [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=Text")" != "0" ] && return 0
+        [ -n "$(icon_xy "=Text" 2>/dev/null)" ] && return 0
         xy=$(icon_xy "=Split"); echo "split icon at $xy"
         [ -n "$xy" ] || return 1
         swipe 900 "${xy#* }" 300 "${xy#* }" 500; settle 3
     done
     dump >/dev/null
-    [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=Text")" != "0" ]
+    [ -n "$(icon_xy "=Text" 2>/dev/null)" ]
 }
+# tap_vis <needle>: tap the first on-screen match (a 0x0 copy would tap the top-left back arrow)
+tap_vis() { dump >/dev/null; local xy; xy=$(icon_xy "$1"); [ -n "$xy" ] && tap ${xy% *} ${xy#* }; }
 tapped_text() {
     text_into_view || return 1
     local xy; xy=$(icon_xy "=Text"); echo "text icon at $xy"
@@ -104,14 +107,14 @@ expect s3 "1 1 1 0" "after adding a text: clip and text saved, one undo step"
 # 3. reopen, Undo once, leave
 open_named; shot reopen1
 in_studio || say "VERDICT FAIL reopen 1: front is $(front)"
-tap_text "=Undo" >/dev/null 2>&1 || say "VERDICT FAIL no Undo button"
+tap_vis "=Undo" || say "VERDICT FAIL no Undo button"
 settle 3; shot undone
 leave
 expect s5 "1 0 0 1" "one Undo took only the text; the step is kept for Redo"
 
 # 4. reopen, Redo, leave
 open_named; shot reopen2
-tap_text "=Redo" >/dev/null 2>&1 || say "VERDICT FAIL no Redo button"
+tap_vis "=Redo" || say "VERDICT FAIL no Redo button"
 settle 3; shot redone
 leave
 expect s7 "1 1 1 0" "Redo after reopening brought the text back"

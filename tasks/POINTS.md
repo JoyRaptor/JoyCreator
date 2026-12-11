@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 556 points**
+**Total open: 555 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 30 |
-| JoyBrush | 153 |
+| JoyBrush | 152 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 45 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 33 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **556** |
+| **Total** | **555** |
 
 **Owner (needs the owner): 82 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 477.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 473.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -71,7 +71,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (153)
+## JoyBrush (152)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -97,7 +97,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | PAP-c | Phone decode of grey JPEG heights; final ids; brush and save/export checks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | DRG-a | Owner try of brush-button drag with finger and S Pen | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | owner |
-| DRG-e | Editing a very large soft line is refused: one 300 px Soft airbrush wash = 749 unit + 408 composed tiles (~289 MB) over the 192 MB `LineEditBudget` (Note 9 queue 75, 12-09); edit it in batches or a smaller footprint (engine). **Built 12-10, landed 507e5bbbc:** the lines under an edit are drawn batch by batch, each kept only on the batch's tiles (LineTileClip, LineTileClipTest); Fold queue 83 PASS (52 tiles); Note 9 queue 84 (204 tiles) FAIL "Recorded replay returned borrowed or aliased source names": a single-line edit, so the batches never run; an older ownership fault the size refusal hid. Diagnostic naming the holder owed on the Note 9 (queue 89), then the fix **12-11:** queue 89 (Note 9) refused one step earlier, in the composer: "Recorded composition scratch aliases a borrowed owner" (glGen reissued a name an owner list still holds). Not reproduced on the host (3 driver orders, softair, paper, chunked dabs); landed 9841d0de7: the composer now logs which owner holds the name. Note 9 queue 343 owed; the fix targets the owner it names. **12-11 queue 343:** the bench started and logged nothing more for 12 min (no row, no alias report): inconclusive. **6c274535f:** 343 was silent because the home screen came to front and the bench waited forever for a surface; it now gives up in 60 s with a row and logs the screen's state. Fixed one real stale owner (thumbTex kept a deleted name when new storage was refused); not shown to be the 89 cause. Note 9 queue 344 owed. | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
+| DRG-e | Editing a very large soft line is refused: one 300 px Soft airbrush wash = 749 unit + 408 composed tiles (~289 MB) over the 192 MB `LineEditBudget` (Note 9 queue 75, 12-09); edit it in batches or a smaller footprint (engine). **Built 12-10, landed 507e5bbbc:** the lines under an edit are drawn batch by batch, each kept only on the batch's tiles (LineTileClip, LineTileClipTest); Fold queue 83 PASS (52 tiles); Note 9 queue 84 (204 tiles) FAIL "Recorded replay returned borrowed or aliased source names": a single-line edit, so the batches never run; an older ownership fault the size refusal hid. Diagnostic naming the holder owed on the Note 9 (queue 89), then the fix **12-11:** queue 89 (Note 9) refused one step earlier, in the composer: "Recorded composition scratch aliases a borrowed owner" (glGen reissued a name an owner list still holds). Not reproduced on the host (3 driver orders, softair, paper, chunked dabs); landed 9841d0de7: the composer now logs which owner holds the name. Note 9 queue 343 owed; the fix targets the owner it names. **12-11 queue 343:** the bench started and logged nothing more for 12 min (no row, no alias report): inconclusive. **6c274535f:** 343 was silent because the home screen came to front and the bench waited forever for a surface; it now gives up in 60 s with a row and logs the screen's state. Fixed one real stale owner (thumbTex kept a deleted name when new storage was refused); not shown to be the 89 cause. Note 9 queue 344 owed. **344/v4:** 344 died ~4 s into the live 300 px stroke with an Adreno KGSL fault (errno 35), not in the edit; host finds no deleted-name or feedback draw. 9adb9d7b5: debug-bench checkpoints (flush + GL error + JoyBrushTiles line) per stroke pass, commit and edit batch. Note 9 queue 345 owed to place the fault. | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
 | DRG-d | Slice / Smudge on touched line sections (K25 smudge split, SLICE-SMUDGE) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BUI-a | Owner tries the one brush editor with the S Pen | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | BUI-b | Hover outline and picture-tip stroke with a real pen; find "pattern has to be set" refusal | 2 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
@@ -113,7 +113,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ART-c | Selection row's brush icon | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | worker |
 | WC-a | Owner draws editable watercolour lines with the S Pen and judges the wash | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | owner |
 | WC-b | Kill recovery of editable watercolour lines on an animation frame (agent, Note 9; the one WC-COMPLETE item still owed besides the owner look) | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | worker |
-| L2 | Watercolour atlas parity with a fixed simulation clock. **Built 12-11, landed f63ebcf24:** `MediaSimClock` seam (the app never sets it), `mediaAtlasLedgerProbe` runs on a fixed clock and reports `parityProved` (roomy vs squeezed with the park, 0 differing tiles); `MediaSimClockTest` failed first. Queue 91 (any device) owed: the pixel parity that proves T2/T3 **12-11:** queue 91 started nothing (script quoted the brush). Queue 93 (any) owed. **12-11 queue 93:** scripts fixed; oil-round parityProved (18 evictions, 0 differing); wc-round and wc-wash ran 672/672 frames with 0 differing but never parked or evicted, so nothing was squeezed and parity is unproven: open. **141d5210a:** queue 93's watercolour went to the wet sheet (no atlas at all); the probe now turns the sheet off for its runs, draws a stroke of 47 tiles against 23 slots, and never passes a run that squeezed nothing. Queue 97 (any) owed. (With the wet sheet on, ordinary watercolour never uses the atlas.) | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L2 | Watercolour atlas parity with a fixed simulation clock. **Built 12-11, landed f63ebcf24:** `MediaSimClock` seam (the app never sets it), `mediaAtlasLedgerProbe` runs on a fixed clock and reports `parityProved` (roomy vs squeezed with the park, 0 differing tiles); `MediaSimClockTest` failed first. Queue 91 (any device) owed: the pixel parity that proves T2/T3 **12-11:** queue 91 started nothing (script quoted the brush). Queue 93 (any) owed. **12-11 queue 93:** scripts fixed; oil-round parityProved (18 evictions, 0 differing); wc-round and wc-wash ran 672/672 frames with 0 differing but never parked or evicted, so nothing was squeezed and parity is unproven: open. **141d5210a:** queue 93's watercolour went to the wet sheet (no atlas at all); the probe now turns the sheet off for its runs, draws a stroke of 47 tiles against 23 slots, and never passes a run that squeezed nothing. Queue 97 (any) owed. (With the wet sheet on, ordinary watercolour never uses the atlas.) **6ff307841:** queues 97/99 squeezed for real; 65 tiles differed (97 and 99 both ran full-resolution water: coarse is off unless asked). Fixed B1 (a block host paused far pools with the pen up; MediaAtlasWaterTest failed first); B2 (measureWater skips parked tiles) and A (block vs band job budget) open; probe now reports pixelDiff. Queue 101 (any) isolates A, C and coarse. | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L6 | Unibrush: real-driver probe, retry after failed commit, failing engine init, speed, Note 20 | 5 | [JB roadmap](joybrush/ROADMAP.md) | worker |
@@ -126,7 +126,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PLAIN | Phone look at plain error words | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BRD | Board residual acceptance (K / K10 / G7a visuals) | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| SET-b | A brush with a loaded texture. **Built 12-10, landed 507e5bbbc:** Sponge (joybrush/brushes/sponge, grain picture sponge_256.png, also a Unibrush grain choice); its phone look owed **12-11:** queue 86 lineParity counted one line per symmetry copy (the phone's saved guide was on; bench forced none only on plain cases). Landed 30f7b74bc: lineParity sets the run's symmetry at pen-down and counts lanes. Queue 94 (any) owed. **12-11 queue 94:** Sponge alone PASS (lanes 1, one line, recolour/replay match); under a mirror (2 lanes) "Replayed pixels differ from the original stroke": open. **Fixed 92a1514cc:** a mirrored copy's record now keeps its lane frame (StrokeLaneFrame, StrokeCodec v7; files without copies stay v6), so its replay draws the dabs its lane drew (SymmetryReplayParityTest failed first). Queue 98 (any) owed. | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export. **12-11 Note 9 (105, 107, build fd5f4e6a1):** board made from Tools, page drawn with the file's words, a short page pans, the drawing reopens after save (reopen bug fixed fd5f4e6a1). **12-11 Note 9 run 111 (c942ad96f):** a 120-line page scrolled under a finger with the board fixed (05_scrolled.png). Left: a pen stroke over the page (1; adb's stylus arrives as a finger), the exported picture (1) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1i | Hidden-UI taps: play animation (per-board loop/hold), toggle tile, scroll documents | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
@@ -671,6 +670,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-UNDO-b by design, no change: a new text's undo step is recorded when the text drawer closes (folding its style edits into one step, W5-2); queue 38's shot was taken with the drawer open: 1 -> 0
 - 2026-12-11 AUD-1c re-estimated 2 -> 5 (a video's or PiP's clean copy must replace the file's own sound in export and preview; handed to the Studio Voice session): +3
 - 2026-12-11 AVA-l closed: queue 1021 on the Fold (cover screen) PASS: a layered file through the room's door, the clipped layer cut to the one under it, the unclipped one whole; picture looked at: -1
+- 2026-12-11 JB paint rows side session: SET-b proven (queue 100: Sponge one line; a crossing mirror kept as pixels with the notice; copies apart 2 lines with matching replay; d8f6d1984): -1.
 - 2026-12-11 JB paint rows side session (rechecks): WC-b proven (queue 92: kill check, probe and break test PASS): -1; DRG-c proven (queue 95: lines on, off, mirror, fillBench PASS): -1; BUI-c proven (queue 96: thinner 0-3 idle in 1.6-5.8 s with the whole wet curve, b1b9e85bd): -1.
 - 2026-12-11 JB paint rows side session: L1 closed, 5fd1b277e (T1-T5 failures injected on the host; each test fails with its fix undone, 12 failures, and passes with it): -3; WC-b landed e0f99f161: 2 -> 1; L2 landed f63ebcf24: 3 -> 1 (queues 90, 91 owed)
 - 2026-12-11 TAB-b the layer column floats anywhere on a wide window (built, cloud-tested), a tablet look left: -2

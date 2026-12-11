@@ -1,0 +1,282 @@
+package com.fadcam.ui.faditor.motion.emu;
+
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+import android.net.Uri;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.motion.MotionBlurModes;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * STU-7c: the authored half of the 20-shot blind A/B corpus (tools/motionref/BLIND_REVIEW.md).
+ *
+ * <p>Each shot is one Studio project with moving pictures over the still-striped test film. The
+ * Studio crop is the real export frame ({@code ExportManager.renderFrame}) with each picture's own
+ * Motion Blur card (Natural: 180 degrees, centred). The reference is the converged exposure of the
+ * same project with motion blur off: 17 sharp export frames at 1 ms steps across the shutter
+ * (frame time -8..+8 ms, 16 ms of the 33.3 ms frame), averaged in linear light. The frame time
+ * sits inside one film frame, so the film itself is the same decoded picture in every sample and
+ * only the authored motion differs.</p>
+ *
+ * <p>Writes files/motion-emu/blind-corpus/&lt;shot&gt;-studio.png and -reference.png, plus
+ * shots.csv and tags.txt for the corpus audit. No pass mark beyond "every shot rendered and
+ * moved": a person judges the pairs blind.</p>
+ */
+@RunWith(AndroidJUnit4.class)
+public final class MotionBlindCorpusTest {
+
+    /** Inside film frame 30 (1000..1033 ms): every shutter sample decodes the same film frame. */
+    private static final long MS = 1017;
+    private static final int HALF = 8;
+
+    private interface Build { void add(FaditorProject p, Pics pics); }
+
+    private record Shot(String id, String tags, Build build) {}
+
+    private record Pics(String checker, String spokes, String dot, String ringBlack, String ringWhite) {}
+
+    @Test public void authoredShots() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-corpus-film.mp4");
+        MotionFootageTransitionTest.film(film);
+        File dir = MotionEmu.dir("blind-corpus");
+        Pics pics = pictures(app);
+
+        Shot[] shots = {
+                new Shot("still", "still", (p, x) -> {
+                    TextOverlayItem a = pic(x.checker(), 0.5f, 0.5f, 0.3f);
+                    a.addKeyframeAt(0);
+                    a.addKeyframeAt(1900);
+                    p.getTimeline().addTextOverlay(a);
+                }),
+                new Shot("slide-slow", "translation", (p, x) -> slide(p, x.checker(), 0.35f, 0.65f, 0.5f)),
+                new Shot("slide-fast", "translation", (p, x) -> slide(p, x.checker(), 0.1f, 0.9f, 0.5f)),
+                new Shot("zoom", "zoom", (p, x) -> {
+                    TextOverlayItem a = pic(x.checker(), 0.5f, 0.5f, 0.1f);
+                    a.addKeyframeAt(0);
+                    a.setSizeFraction(0.7f);
+                    a.addKeyframeAt(1900);
+                    p.getTimeline().addTextOverlay(a);
+                }),
+                new Shot("spoked-wheel", "spoked-wheel", (p, x) -> {
+                    TextOverlayItem a = pic(x.spokes(), 0.5f, 0.5f, 0.45f);
+                    a.addKeyframeAt(0);
+                    a.setRotationDeg(720f);
+                    a.addKeyframeAt(1900);
+                    p.getTimeline().addTextOverlay(a);
+                }),
+                new Shot("crossing", "crossing translation", (p, x) -> {
+                    slide(p, x.checker(), 0.15f, 0.85f, 0.45f);
+                    slide(p, x.spokes(), 0.85f, 0.15f, 0.55f);
+                }),
+                new Shot("curved-arm", "bezier-arm", (p, x) -> {
+                    TextOverlayItem a = pic(x.checker(), 0.2f, 0.8f, 0.2f);
+                    a.setRotationDeg(-40f);
+                    a.addKeyframeAt(0);
+                    a.setCenter(0.5f, 0.2f);
+                    a.setRotationDeg(0f);
+                    a.addKeyframeAt(950);
+                    a.setCenter(0.8f, 0.8f);
+                    a.setRotationDeg(40f);
+                    a.addKeyframeAt(1900);
+                    p.getTimeline().addTextOverlay(a);
+                }),
+                new Shot("highlight", "highlight-streak", (p, x) -> slide(p, x.dot(), 0.1f, 0.9f, 0.3f)),
+                new Shot("edge-black", "transparent-black", (p, x) -> slide(p, x.ringBlack(), 0.15f, 0.85f, 0.5f)),
+                new Shot("edge-white", "transparent-white", (p, x) -> slide(p, x.ringWhite(), 0.15f, 0.85f, 0.5f)),
+        };
+
+        StringBuilder csv = new StringBuilder("shot_id,studio,reference\n");
+        StringBuilder tags = new StringBuilder();
+        List<String> flat = new ArrayList<>();
+        for (Shot s : shots) {
+            Bitmap studio = MotionFootageTransitionTest.render(app, project(film, pics, s, true), MS);
+            Bitmap sharp = null;
+            double[] sum = null;
+            for (int k = -HALF; k <= HALF; k++) {
+                Bitmap b = MotionFootageTransitionTest.render(app, project(film, pics, s, false), MS + k);
+                if (k == 0) sharp = b;
+                sum = accumulate(sum, b);
+            }
+            Bitmap reference = average(sum, 2 * HALF + 1, studio.getWidth(), studio.getHeight());
+            MotionEmu.save(studio, new File(dir, s.id() + "-studio.png"));
+            MotionEmu.save(reference, new File(dir, s.id() + "-reference.png"));
+            csv.append(s.id()).append(',').append(s.id()).append("-studio.png,").append(s.id()).append("-reference.png\n");
+            tags.append(s.id()).append(' ').append(s.tags()).append('\n');
+            double blurred = MotionFootageTransitionTest.differs(studio, sharp);
+            double refMoved = MotionFootageTransitionTest.differs(reference, sharp);
+            double off = MotionFootageTransitionTest.differs(studio, reference);
+            String line = String.format(Locale.ROOT, "blind-corpus %s at %d ms: studio vs sharp %.2f%%, reference vs sharp "
+                    + "%.2f%%, studio vs reference %.2f%%", s.id(), MS, blurred * 100, refMoved * 100, off * 100);
+            MotionEmu.log(line);
+            flat.add(line);
+            if (!"still".equals(s.id())) {
+                assertTrue("the reference shows the motion: " + line, refMoved > 0.001);
+            }
+        }
+        write(new File(dir, "shots.csv"), csv.toString());
+        write(new File(dir, "tags.txt"), tags.toString());
+        write(new File(dir, "measured.txt"), String.join("\n", flat) + "\n");
+    }
+
+    private static FaditorProject project(File film, Pics pics, Shot s, boolean blur) {
+        FaditorProject p = new FaditorProject("motion-emu-corpus-" + s.id() + (blur ? "" : "-sharp"));
+        Clip c = new Clip(Uri.fromFile(film), 2000);
+        c.setOutPointMs(1900);
+        c.setAudioMuted(true);
+        p.getTimeline().addClip(c);
+        s.build().add(p, pics);
+        for (TextOverlayItem item : p.getTimeline().getTextOverlays()) {
+            item.setLayerId("text");
+            item.setTimeRange(0, 1900);
+            if (blur) MotionBlurModes.LIVE.applyTo(item);
+        }
+        p.getTimeline().getOrCreateTrackFlags("text").zIndex = 1;
+        p.setMotionBlurEnabled(blur);
+        return p;
+    }
+
+    private static TextOverlayItem pic(String uri, float x, float y, float size) {
+        TextOverlayItem a = TextOverlayItem.createImage(uri, x, y, size);
+        a.setCenter(x, y);
+        return a;
+    }
+
+    private static void slide(FaditorProject p, String uri, float x0, float x1, float y) {
+        TextOverlayItem a = pic(uri, x0, y, 0.22f);
+        a.addKeyframeAt(0);
+        a.setCenter(x1, y);
+        a.addKeyframeAt(1900);
+        p.getTimeline().addTextOverlay(a);
+    }
+
+    // ---- linear-light average ----
+
+    private static double toLinear(int c) {
+        double v = c / 255.0;
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+
+    private static int toSrgb(double v) {
+        double s = v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+        return Math.max(0, Math.min(255, (int) Math.round(s * 255)));
+    }
+
+    private static double[] accumulate(double[] sum, Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] px = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        if (sum == null) sum = new double[w * h * 3];
+        for (int i = 0; i < px.length; i++) {
+            sum[i * 3] += toLinear((px[i] >> 16) & 255);
+            sum[i * 3 + 1] += toLinear((px[i] >> 8) & 255);
+            sum[i * 3 + 2] += toLinear(px[i] & 255);
+        }
+        return sum;
+    }
+
+    private static Bitmap average(double[] sum, int n, int w, int h) {
+        int[] px = new int[w * h];
+        for (int i = 0; i < px.length; i++) {
+            px[i] = Color.rgb(toSrgb(sum[i * 3] / n), toSrgb(sum[i * 3 + 1] / n), toSrgb(sum[i * 3 + 2] / n));
+        }
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        out.setPixels(px, 0, w, 0, 0, w, h);
+        return out;
+    }
+
+    // ---- pictures ----
+
+    private static Pics pictures(Context app) throws Exception {
+        return new Pics(save(app, "corpus-checker", checker()), save(app, "corpus-spokes", spokes()),
+                save(app, "corpus-dot", dot()), save(app, "corpus-ring-black", ring(Color.BLACK)),
+                save(app, "corpus-ring-white", ring(Color.WHITE)));
+    }
+
+    private static String save(Context app, String name, Bitmap b) throws Exception {
+        File f = new File(app.getCacheDir(), "motion-emu-" + name + ".png");
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, out);
+        }
+        return Uri.fromFile(f).toString();
+    }
+
+    /** An 8x8 checkerboard, red and cyan: plenty of edges to smear. */
+    private static Bitmap checker() {
+        Bitmap b = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint paint = new Paint();
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 8; x++) {
+                paint.setColor(((x + y) & 1) == 0 ? Color.rgb(250, 60, 40) : Color.rgb(20, 230, 240));
+                c.drawRect(x * 32, y * 32, x * 32 + 32, y * 32 + 32, paint);
+            }
+        }
+        return b;
+    }
+
+    /** A wheel of twelve spokes on a transparent ground (the spinning-wheel case). */
+    private static Bitmap spokes() {
+        Bitmap b = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(Color.rgb(250, 210, 40));
+        paint.setStrokeWidth(10f);
+        for (int i = 0; i < 12; i++) {
+            double a = Math.PI * 2 * i / 12;
+            c.drawLine(128, 128, (float) (128 + 118 * Math.cos(a)), (float) (128 + 118 * Math.sin(a)), paint);
+        }
+        paint.setStyle(Paint.Style.STROKE);
+        c.drawCircle(128, 128, 118, paint);
+        return b;
+    }
+
+    /** A small hot-white dot with a soft glow: a highlight that should streak. */
+    private static Bitmap dot() {
+        Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setShader(new RadialGradient(64, 64, 60, new int[]{Color.WHITE, Color.argb(160, 255, 240, 200),
+                Color.TRANSPARENT}, new float[]{0f, 0.25f, 1f}, Shader.TileMode.CLAMP));
+        c.drawCircle(64, 64, 60, paint);
+        return b;
+    }
+
+    /** A solid ring of {@code color} on a transparent ground: its soft edges show any alpha fringe. */
+    private static Bitmap ring(int color) {
+        Bitmap b = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(color);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(40f);
+        c.drawCircle(128, 128, 90, paint);
+        return b;
+    }
+
+    private static void write(File f, String s) throws Exception {
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            out.write(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+    }
+}

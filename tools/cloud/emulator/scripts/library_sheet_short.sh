@@ -13,7 +13,7 @@ for label in "Start creating" "Continue" "Skip" "Not now"; do tap_text "$label" 
 settle 3
 choose_folder || echo "choose_folder stopped early"
 make_test_png /tmp/sheet_pic.png
-adb push /tmp/sheet_pic.png "$F/zz SHEET TEST.png" >/dev/null
+adb push /tmp/sheet_pic.png "$F/zz SHEETTEST.png" >/dev/null
 DOOR="$PKG/com.fadcam.ui.RoomDoorActivity"
 
 ORIG_USER_ROT=$(adb shell settings get system user_rotation 2>/dev/null | tr -d '\r')
@@ -32,10 +32,11 @@ echo "screen now ${SW}x${SH}"
 if [ -n "$SH" ] && [ "$SW" -gt "$SH" ]; then echo "CHECK the screen is sideways (${SW}x${SH}): PASS"; else echo "CHECK the screen is sideways (${SW}x${SH}): FAIL"; fi
 
 adb logcat -c
-adb shell am start -n "$DOOR" -e room library --ez all true -e q "SHEET TEST" --ez sheet true >/dev/null; settle 12
+adb shell am start -n "$DOOR" -e room library --ez all true -e q "SHEETTEST" --ez sheet true >/dev/null; settle 12
 shot sheet_1_opened
 adb logcat -d -s LibraryDoor:I | tee /tmp/sheet_door.txt
-if grep -q "shown 1: zz SHEET TEST |" /tmp/sheet_door.txt; then echo "CHECK the door opens the TEST picture's sheet: PASS"; else echo "CHECK the door opens the TEST picture's sheet: FAIL"; fi
+if grep -q "LibraryDoor: row " /tmp/sheet_door.txt; then echo "CHECK the sheet opened (rows logged): PASS"; else echo "CHECK the sheet opened (rows logged): FAIL"; echo "script done"; exit 0; fi
+if grep -q "shown 1: zz SHEETTEST |" /tmp/sheet_door.txt; then echo "CHECK the door opens the TEST picture's sheet: PASS"; else echo "CHECK the door opens the TEST picture's sheet: FAIL"; fi
 
 # fully on screen: top >= 0 and bottom <= the screen height; prints "cx cy" or nothing
 on_screen() {
@@ -73,7 +74,9 @@ if [ -n "$XY" ]; then
     tap ${XY% *} ${XY#* }; settle 10
 fi
 shot sheet_3_after
-if adb shell ls "$F/zz SHEET TEST.png" >/dev/null 2>&1; then echo "CHECK the picture left its place after Move to Trash: FAIL"; else echo "CHECK the picture left its place after Move to Trash: PASS"; fi
+if [ -z "$XY" ]; then echo "CHECK the picture left its place after Move to Trash: FAIL (never tapped)"
+elif adb shell "ls '$F/zz SHEETTEST.png'" 2>/dev/null | tr -d '\r' | grep -q 'zz SHEETTEST.png'; then echo "CHECK the picture left its place after Move to Trash: FAIL"
+else echo "CHECK the picture left its place after Move to Trash: PASS"; fi
 restore_rotation
 settle 4
 shot sheet_4_upright

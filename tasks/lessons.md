@@ -1431,3 +1431,9 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
   the delete guard (it split the path at the space and read 'Joy'), so the run's own TEST file stayed on two test devices.
   Rule: delete with `phone.ps1 shell-write rm -f $path`, the path passed bare (phone.ps1 quotes it), and test the exact
   argument list against `Get-DeleteRefusal` (tools/phone-delete-guard.ps1) before queueing.
+- 2026-12-11 (STU-7c): my landing push dropped another lane's commit (360a11496, restored as c21f21c56). I rebased
+  onto `origin/joy-creator`, resolved a conflict, then read the ref again for `--force-with-lease`; another session's
+  fetch had moved it, so the lease matched and the push forced over the new commit. Rule: after a rebase push with a
+  plain (non-force) `git push`; if a lease is needed, lease on the SHA read once before the rebase, never on a ref that
+  can move. A push output saying "forced update" on joy-creator means stop and check
+  `git merge-base --is-ancestor <old remote> <new>`.

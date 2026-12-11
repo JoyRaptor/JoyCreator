@@ -17,6 +17,9 @@ The structural ones make every later Studio fix cheaper and stop "fiddly" bugs; 
 ## Done when
 - [ ] Each piece is phone-proven with a STATE row, or parked by the owner.
 
+## 12-10: STU-5o found (stu7-trails): a ping-pong repeat paused in the editor shows the wrong frame
+- Inside a ping-pong loop's repeat the export plays the clip backwards; the paused editor shows its last frame (8.54% off at 2.9 s, emulator run 48690048089, in either layer order). The editor's backward repeat comes from a reversed copy baked in the background (`FaditorEditorActivity.kickReverseBakeIfNeeded`, kicked by loop edits, not on open), so a freshly opened project has none. Ping-pong keeps the old layer order until this matches (STU-7n).
+
 ## 12-10: STU-5n LANDED (stu7-trails, with STU-7g visualizers)
 - A visualizer on a clip with no sound data (a silent recording) is silence for every look. The export left a classic look out (`ExportManager.buildWaveformSlots` skipped a slot with no cached data; only VisLab looks got silence) while the editor kept its loading bars up for good (its analysis fails with "no audio track" and stored nothing). Now the export builds a silent slot for any look and the editor stores silence on a failed analysis: both draw the look's silent frame (nothing, for bar styles).
 - Proof: emulator `MotionOrderParityTest.aClassicVisualizerOnSilenceMatches` (bar `off < 0.5%`): failed first on test-only `claude/stu5n-first-20261210` (run 48673819631: 4.88%), passes on run 48679796131. Details in [STU-7](STU-7_motion_blur.md). No Note 9 look (owed after the rush, STU-7m).

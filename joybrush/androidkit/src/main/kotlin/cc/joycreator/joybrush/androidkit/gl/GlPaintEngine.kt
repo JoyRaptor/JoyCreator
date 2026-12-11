@@ -959,6 +959,7 @@ class GlPaintEngine(
         // Preview names belong to the dead context too. Do NOT endLift here: it would restore
         // old originals into current stores and recycle/delete names the new context can reuse.
         lift = null; liftMatrix = null; liftProg = null; overlayProg = null; overlayGrainProg = null; overlayGrainBroken = false
+        dimProg = null; dimKeepTex = 0; dimKeepRect = null; dimKeepStep = 1   // SEL-d: names of the dead context, never deleted
         resetJointPaint(RecordedScene.ResetMode.CONTEXT_LOST)
         recordedScene?.forget(); recordedScene = null
         wcPass?.forget(); wcPass = null; wcSpec = null; wcFading = false; wcPrepared = false
@@ -6620,6 +6621,104 @@ class GlPaintEngine(
         strokeClip = null
     }
 
+    // ── SEL-d "Dim the rest" (JB-5.20e D17 / G7) ─────
+    // While a selection is up, everything on screen outside it fades toward the paper. Display only (jb_dim.frag): drawn on
+    // the screen after the finished picture and before the lift overlay, never into a layer, an export or a thumbnail.
+    // A paint selection keeps its own region ([dimKeep], moved with the live drag); lifted lines are drawn on top of it.
+
+    /** How far the rest fades toward the paper (0 = off; the Select tool uses 0.66). GL thread. */
+    var dimAlpha: Float = 0f
+
+    /** The paint selection the dim leaves alone (document space), or null (lines, or no selection). GL thread. */
+    var dimKeep: cc.joycreator.joybrush.core.select.SelectionMask? = null
+        set(value) { if (value !== field) { field = value; dropDimKeepTex() } }
+
+    private var dimProg: GlProgram? = null
+    private var dimKeepTex = 0
+    private var dimKeepRect: RectPx? = null   // what dimKeepTex covers, document px
+    private var dimKeepStep = 1               // document px per texel (big selections are sampled)
+
+    private fun dropDimKeepTex() {
+        if (dimKeepTex != 0) GLES30.glDeleteTextures(1, intArrayOf(dimKeepTex), 0)
+        dimKeepTex = 0; dimKeepRect = null; dimKeepStep = 1
+    }
+
+    /** [dimKeep] as one R8 texture over its bounds (at most [DimMath.KEEP_MAX] texels a side). GL thread. */
+    private fun dimKeepTexture(): Int {
+        if (dimKeepTex != 0) return dimKeepTex
+        val keep = dimKeep ?: return 0
+        val b = keep.bounds() ?: return 0
+        val step = maxOf(1, (maxOf(b.w, b.h) + DimMath.KEEP_MAX - 1) / DimMath.KEEP_MAX)
+        val tw = (b.w + step - 1) / step; val th = (b.h + step - 1) / step
+        val bytes = ByteArray(tw * th)
+        val tiles = HashMap<Long, ByteArray?>()
+        for (y in 0 until th) {
+            val dy = b.y + y * step
+            for (x in 0 until tw) {
+                val dx = b.x + x * step
+                val key = Tiles.key(Math.floorDiv(dx, size), Math.floorDiv(dy, size))
+                val t = tiles.getOrPut(key) { keep.tile(key) } ?: continue
+                bytes[y * tw + x] = t[Math.floorMod(dy, size) * size + Math.floorMod(dx, size)]
+            }
+        }
+        val ids = IntArray(1)
+        GLES30.glGenTextures(1, ids, 0)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[0])
+        GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
+        val pixels = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder())
+        pixels.put(bytes).rewind()
+        GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_R8, tw, th, 0, GLES30.GL_RED, GLES30.GL_UNSIGNED_BYTE, pixels)
+        GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 4)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+        dimKeepTex = ids[0]; dimKeepRect = b; dimKeepStep = step
+        return dimKeepTex
+    }
+
+    /**
+     * Fades the screen outside the selection toward [paperArgb] (see [dimAlpha]). On the screen only ([targetFbo] 0), and
+     * only while there is something to keep: a paint selection ([dimKeep]) or lifted lines (drawn after this, on top).
+     */
+    private fun drawDim(w: Int, h: Int, docToClip: FloatArray, paperArgb: Int, targetFbo: Int) {
+        if (targetFbo != 0 || dimAlpha <= 0f) return
+        val keepTex = if (dimKeep != null) dimKeepTexture() else 0
+        val linesLifted = lift?.lifted?.isNotEmpty() == true
+        if (keepTex == 0 && !linesLifted) return
+        val clipToDoc = DimMath.invert3(docToClip) ?: return
+        val docRect = DimMath.visibleDoc(clipToDoc)
+        val tx0 = Math.floorDiv(kotlin.math.floor(docRect[0]).toInt(), size); val tx1 = Math.floorDiv(kotlin.math.ceil(docRect[2]).toInt(), size)
+        val ty0 = Math.floorDiv(kotlin.math.floor(docRect[1]).toInt(), size); val ty1 = Math.floorDiv(kotlin.math.ceil(docRect[3]).toInt(), size)
+        if ((tx1 - tx0 + 1).toLong() * (ty1 - ty0 + 1) > DimMath.MAX_TILES) return
+        // document -> keep uv, through the inverse of the live drag (the paint and its region move together)
+        val docToKeep = dimKeepRect?.let { r -> DimMath.docToKeep(r.x, r.y, r.w, r.h, liftMatrix) }
+        val prog = dimProg ?: GlProgram(shaders.source("jb_tile.vert"), shaders.source("jb_dim.frag"), "dim the rest").also { dimProg = it }
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, targetFbo)
+        GLES30.glViewport(0, 0, w, h)
+        GLES30.glEnable(GLES30.GL_BLEND)
+        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        GLES30.glBindVertexArray(tileVao)
+        prog.use()
+        GLES30.glUniform1f(prog.loc("u_tileSize"), size.toFloat())
+        GLES30.glUniformMatrix3fv(prog.loc("u_docToClip"), 1, false, docToClip, 0)
+        GLES30.glUniform1f(prog.loc("u_alpha"), dimAlpha.coerceIn(0f, 1f))
+        // the drawing's own paper (the argument is only the fallback when no paper is loaded: Fold run 119 faded to black)
+        val paper = loadedPaper?.paper?.baseArgb ?: paperArgb
+        GLES30.glUniform3f(prog.loc("u_paper"), ((paper shr 16) and 0xFF) / 255f, ((paper shr 8) and 0xFF) / 255f, (paper and 0xFF) / 255f)
+        GLES30.glUniform1i(prog.loc("u_hasKeep"), if (keepTex != 0 && docToKeep != null) 1 else 0)
+        GLES30.glUniform1i(prog.loc("u_keep"), 0)
+        GLES30.glUniformMatrix3fv(prog.loc("u_docToKeep"), 1, false, docToKeep ?: DimMath.IDENTITY, 0)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, if (keepTex != 0) keepTex else clearTex)
+        for (ty in ty0..ty1) for (tx in tx0..tx1) {
+            GLES30.glUniform2f(prog.loc("u_tileOrigin"), (tx * size).toFloat(), (ty * size).toFloat())
+            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        }
+        GLES30.glBindVertexArray(0)
+    }
+
     /** Scratch replay shares dab setup, but cannot enter any public pixel/history commit route. */
     private fun beginStrokeBuffer(layerId: String, argb: Int, opacity: Float, accumulate: Accumulate,
                                   blend: StrokeBlend, tip: TipShape,
@@ -8514,6 +8613,7 @@ class GlPaintEngine(
         }
         GLES30.glBindVertexArray(0)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        drawDim(viewportW, viewportH, docToClip, paperArgb, targetFbo)
         drawLiftOverlay(docToClip, targetFbo)
     }
 
@@ -8967,6 +9067,7 @@ class GlPaintEngine(
         compositor.blitToScreen(targetFbo)
         GLES30.glBindVertexArray(0)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        drawDim(w, h, docToClip, paperArgb, targetFbo)
         drawLiftOverlay(docToClip, targetFbo)
     }
 

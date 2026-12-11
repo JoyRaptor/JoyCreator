@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI1-g (12-11): the lock screens in the app's languages; the library shipped English only (queue 316 r10: "Create a PIN" on the German Security screen) -->
+<resources>
+    <string name="applock__description_chooser">选择解锁方式</string>
+    <string name="applock__description_create_pin">设置 PIN 码</string>
+    <string name="applock__description_create_pin_reattempt">PIN 码不一致，请重试：</string>
+    <string name="applock__description_create_password">设置密码</string>
+    <string name="applock__description_create_password_reattempt">密码不一致，请重试：</string>
+    <string name="applock__description_create_fingerprint">扫描指纹以保护此应用。</string>
+    <string name="applock__description_create_fingerprint_paused">指纹识别已暂停。</string>
+    <string name="applock__description_confirm">确认输入</string>
+    <string name="applock__description_unlock_pin">输入 PIN 码</string>
+    <string name="applock__description_unlock_fingerprint">触摸指纹传感器</string>
+    <string name="applock__description_unlock_password">输入密码</string>
+    <string name="applock__create_chooser_option_pin">PIN 码</string>
+    <string name="applock__create_chooser_option_fingerprint">指纹</string>
+    <string name="applock__create_chooser_option_password">密码</string>
+    <string name="applock__unlock_error_no_matching_pin_found">尚未设置 PIN 码</string>
+    <string name="applock__unlock_error_match_failed">输入错误</string>
+    <string name="applock__unlock_error_insufficient_selection">输入不足</string>
+    <string name="applock__unlock_error_retry_limit_exceeded">尝试次数过多，请在 %s 秒后重试。</string>
+    <string name="applock__unlock_error_no_matching_password_found">尚未设置密码</string>
+    <string name="applock__toast_unlock_required">需要解锁</string>
+    <string name="applock__action_settings">设置</string>
+    <string name="applock__fingerprint_error_not_enrolled">你尚未设置指纹解锁。</string>
+    <string name="applock__fingerprint_error_unrecognized">无法识别你的指纹。</string>
+    <string name="applock__fingerprint_error_unknown">出现了问题。</string>
+    <string name="applock__fingerprint_error_none">未找到指纹，请在系统设置中添加。</string>
+    <string name="applock__fingerprint_error_hardware">未找到指纹传感器。</string>
+    <string name="applock__fingerprint_error_permission">需要指纹权限</string>
+    <string name="applock__fingerprint_error_permission_multiple">指纹识别需要授予指纹权限</string>
+    <string name="applock__fingerprint_error_enrolled">此设备上没有指纹</string>
+    <string name="applock__fingerprint_error_fingerprints_empty">没有已登记的指纹</string>
+    <string name="applock__fingerprint_error_api_version">不支持此 Android 版本</string>
+    <string name="applock__password_hint">输入密码</string>
+    <string name="applock__password_show">显示</string>
+    <string name="applock__password_hide">隐藏</string>
+    <string name="applock__password_validation_min_length">密码至少需要 %d 个字符</string>
+    <string name="applock__password_complexity_requirement">密码至少需要包含一个数字和一个字母</string>
+    <string name="applock__settings_title">设置</string>
+    <string name="applock__settings_setup_fingerprint">设置指纹</string>
+    <string name="applock__settings_security_settings">安全设置</string>
+    <string name="applock__settings_setup_new_fingerprint">设置新指纹</string>
+    <string name="applock__settings_cancel">取消</string>
+</resources>

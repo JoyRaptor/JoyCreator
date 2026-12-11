@@ -18,26 +18,26 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 510 points**
+**Total open: 522 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 30 |
-| JoyBrush | 151 |
+| JoyBrush | 146 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 25 |
-| Joybot | 45 |
+| Avatar/puppets/SpriteLab | 28 |
+| Joybot | 48 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 51 |
-| Library/files/safety | 25 |
+| FadCam freedom | 53 |
+| Library/files/safety | 21 |
 | App-wide UI | 29 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **510** |
+| Wave 1 (owner picks, after the current list) | 122 |
+| **Total** | **527** |
 
 **Owner (needs the owner): 83 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 427.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 444.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -71,7 +71,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (151)
+## JoyBrush (146)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -85,7 +85,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | OIL-c | Hover outline seen with a real S Pen (window check done 12-09) | 1 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
 | SEL-b | Paint crossing editable lines on the same tiles (P7, refused today) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
-| SEL-d | Dim the rest outside a selection (G7 / SEL-C3, needs the compositor hook) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | SEL-e | Bend on the ring (G12) and resting thumb count (G15) | 3 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | SEL-i | Realistic paint (pencil, watercolour, oil) kept inside a paint selection: they write the layer tile by tile as they paint (no stroke buffer to clip at the end), so the clip must go into the media window's own writes; refused in words until then. Owner: the JB paint engine lane | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
@@ -147,7 +146,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (25)
+## Avatar/puppets/SpriteLab (28)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -171,7 +170,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q3 | Section titles fold, as the pilot's (a chevron before EYELIDS, ITS DRAWINGS...); the phone's titles are plain. AVA-q side-by-side 12-11 | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-w2 | AvatarSceneRoomTest red on joy-creator (12-11: "left the scene" at 94b57531b and at d418f7e3d, once "Put Night behind" not found after Set up); passed at f51d8cd54 | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
 
-## Joybot (45)
+## Joybot (48)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -224,7 +223,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (51)
+## FadCam freedom (53)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -255,7 +254,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1g | Countdown, rehearse, Screen-mode hide or warn (built, phone look owed) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (25)
+## Library/files/safety (21)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -270,8 +269,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: **12-11:** 5 rows proven by tests (fonts, zip, relink, loudness, apply over adb; 3 bugs fixed on the way); the 21 rows still marked "~" need a device or owner look each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| LIB-trash | Library item sheet Move to Trash (armed, tapped again) closes the sheet and leaves a camera take where it was, on the new Trash code (Note 9 queue 344; no exception logged). Fix the cause, and any refusal tells the person why (toast or Joybot), never a sheet that just closes | 2 | [REB-TRASH](jobs/REB-TRASH_classic_trash_rewrite.md) | worker |
-| LIB-sheet | Library item sheet on a short or sideways screen: a plain column in a half-open sheet, so Move to Trash sat below the edge on the Fold's inner panel (349) and the last rows could not be reached at all on a phone turned sideways. Built 4077a1d6e on claude/lib-trash (opens expanded, rows scroll); emulator check library_sheet_short (must fail first on joy-creator) and the portable phone run owed | 2 | [REB-TRASH](jobs/REB-TRASH_classic_trash_rewrite.md) | worker |
 
 ## App-wide UI (29)
 
@@ -288,7 +285,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
 | UI1-a | Update sheets seen on a phone (mode popup passed on the Tab S8 12-09) | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
-| UI1-g | More German leftovers (Tab S8 12-09). Built 12-09 (e7997c5a9): Lobby pictures / Sharp / Hand-off rows translated in all 12 languages, French security strings, German Privacy Black Screen, Watermark preview date in the app's language. Still: the Security screen and Tab Lock sheet showed English on the tablet although German strings exist (does that screen ignore the app language?), and the theme name shows its raw id (`SettingsStatus.java:149`). Built 12-10 (61dd34047): cause found, the Tab Lock dialogs come from the bundled lock library whose 42 strings were English-only, now translated in all 12 languages; the Security screen's own 35 strings already had German; Settings names the theme in the app's language. Still: see German Security + Tab Lock on a device | 2 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
 | STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
 | HOV-a | Note 9 long-press label sample in each room; real mouse / S Pen hover | 2 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
@@ -311,7 +307,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (109)
+## Wave 1 (122)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -743,3 +739,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 PRV-a VisLab/Studio half seen on the Note 9 (1036) and the tablet; fixture prv_look_fixture + fixture_only landed; row keeps 1 for the Unibrush tips and the owner's strip-height call: 0
 - 2026-12-11 STU-6a closed: queue 44 same-run repeats on the Note 9, Caustics janky 15.6/25.5/12.0% vs plain playback 19.0/11.5/13.1/17.9% (in line; earlier 39.9% was run-to-run variance); Steamed 13.0/11.8/20.9%: -1
 - 2026-12-11 DR2-d cover half done: the lobby wordmark reserve on a 411dp screen was never applied (set inside the banner layout listener, dropped by the same pass); now posted, emulator dr2d_cover_width 5/0, fault 4 FAIL. Row stays 1 for the Fold look of the hero: 0
+- 2026-12-11 LIB-trash fixed and proven (claude/lib-trash): the trash job ran 150-173 s on the Note 9 (queue 349d) because the in-use check stat'ed every file of every project copy; the check now reads the fresh index only, and Moving to Trash / refusal toasts replace the silent close. Note 9 queue 349f: the take left 12 s after the tap (in-use check 2.4 s, move 3.6 s), Restore, Delete forever, Classic trash all PASS; Tab S8 349c PASS: -2.
+- 2026-12-11 LIB-sheet fixed and proven: the Library item sheet opens fully expanded and scrolls (4077a1d6e). Fail-first: Fold 349 on the old code (Move to Trash below the sheet's edge, never on screen); Fold queue 349e on the fix: Move to Trash on screen as the sheet opens, no drag. The emulator sideways check (library_sheet_short.sh) fits the old sheet too, so it guards the scroll, not the fault: -2.
+- 2026-12-11 UI1-g proven on the Tab S8 (queue 316 r10/r11): Security title, rows and Tab Lock sheet German; the PIN dialog was English again after 30de79424 dropped the app-side copies, so the lock library's 41 strings now live in its own res folder in 12 languages; r11 shows 'PIN festlegen': -2.
+- 2026-12-11 SEL-d done -5 (Dim the rest, G7 / SEL-C3): while a selection is up the screen outside it fades toward the drawing's paper (display only, after the finished picture: no layer, export or thumbnail touched); a paint selection keeps its own region and it moves with a drag; lifted lines draw on top. Red first (DimMathTest 4 + DimRestTest, cloud c9d66cc48), then jb-android 848/0, jb-androidkit 1571/0; Fold portable run 120 selectPaint 14/14: paint outside 78 -> 195 with the dim, inside 78 = 78, paper 255 = 255 (landed 3b39a7f7e). Run 119 failed first: faded toward black (fallback paper), fixed.

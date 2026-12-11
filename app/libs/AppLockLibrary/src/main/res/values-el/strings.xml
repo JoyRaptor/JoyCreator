@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI1-g (12-11): the lock screens in the app's languages; the library shipped English only (queue 316 r10: "Create a PIN" on the German Security screen) -->
+<resources>
+    <string name="applock__description_chooser">Επίλεξε τρόπο ξεκλειδώματος</string>
+    <string name="applock__description_create_pin">Δημιούργησε PIN</string>
+    <string name="applock__description_create_pin_reattempt">Τα PIN δεν ταιριάζουν. Δοκίμασε ξανά:</string>
+    <string name="applock__description_create_password">Δημιούργησε κωδικό</string>
+    <string name="applock__description_create_password_reattempt">Οι κωδικοί δεν ταιριάζουν. Δοκίμασε ξανά:</string>
+    <string name="applock__description_create_fingerprint">Σάρωσε το αποτύπωμά σου για να προστατέψεις την εφαρμογή.</string>
+    <string name="applock__description_create_fingerprint_paused">Η αναγνώριση αποτυπώματος έχει παύσει.</string>
+    <string name="applock__description_confirm">Επιβεβαίωσε την καταχώριση</string>
+    <string name="applock__description_unlock_pin">Βάλε το PIN σου</string>
+    <string name="applock__description_unlock_fingerprint">Άγγιξε τον αισθητήρα αποτυπωμάτων</string>
+    <string name="applock__description_unlock_password">Βάλε τον κωδικό σου</string>
+    <string name="applock__create_chooser_option_pin">PIN</string>
+    <string name="applock__create_chooser_option_fingerprint">Αποτύπωμα</string>
+    <string name="applock__create_chooser_option_password">Κωδικός</string>
+    <string name="applock__unlock_error_no_matching_pin_found">Δεν έχει οριστεί PIN</string>
+    <string name="applock__unlock_error_match_failed">Λάθος καταχώριση</string>
+    <string name="applock__unlock_error_insufficient_selection">Η καταχώριση είναι πολύ μικρή</string>
+    <string name="applock__unlock_error_retry_limit_exceeded">Πάρα πολλές προσπάθειες. Δοκίμασε ξανά σε %s δευτερόλεπτα.</string>
+    <string name="applock__unlock_error_no_matching_password_found">Δεν έχει οριστεί κωδικός</string>
+    <string name="applock__toast_unlock_required">Απαιτείται ξεκλείδωμα</string>
+    <string name="applock__action_settings">Ρυθμίσεις</string>
+    <string name="applock__fingerprint_error_not_enrolled">Δεν έχεις ρυθμίσει ξεκλείδωμα με αποτύπωμα.</string>
+    <string name="applock__fingerprint_error_unrecognized">Το αποτύπωμά σου δεν αναγνωρίστηκε.</string>
+    <string name="applock__fingerprint_error_unknown">Κάτι πήγε στραβά.</string>
+    <string name="applock__fingerprint_error_none">Δεν βρέθηκαν αποτυπώματα. Πρόσθεσέ τα στις ρυθμίσεις συστήματος.</string>
+    <string name="applock__fingerprint_error_hardware">Δεν βρέθηκε αισθητήρας αποτυπωμάτων.</string>
+    <string name="applock__fingerprint_error_permission">Απαιτείται άδεια αποτυπώματος</string>
+    <string name="applock__fingerprint_error_permission_multiple">Η αναγνώριση αποτυπώματος χρειάζεται την άδεια αποτυπώματος</string>
+    <string name="applock__fingerprint_error_enrolled">Δεν υπάρχουν αποτυπώματα σε αυτή τη συσκευή</string>
+    <string name="applock__fingerprint_error_fingerprints_empty">Δεν υπάρχουν καταχωρισμένα αποτυπώματα</string>
+    <string name="applock__fingerprint_error_api_version">Αυτή η έκδοση Android δεν υποστηρίζεται</string>
+    <string name="applock__password_hint">Βάλε κωδικό</string>
+    <string name="applock__password_show">Εμφάνιση</string>
+    <string name="applock__password_hide">Απόκρυψη</string>
+    <string name="applock__password_validation_min_length">Ο κωδικός χρειάζεται τουλάχιστον %d χαρακτήρες</string>
+    <string name="applock__password_complexity_requirement">Ο κωδικός χρειάζεται τουλάχιστον ένα ψηφίο και ένα γράμμα</string>
+    <string name="applock__settings_title">Ρυθμίσεις</string>
+    <string name="applock__settings_setup_fingerprint">Ρύθμιση αποτυπώματος</string>
+    <string name="applock__settings_security_settings">Ρυθμίσεις ασφαλείας</string>
+    <string name="applock__settings_setup_new_fingerprint">Ρύθμιση νέου αποτυπώματος</string>
+    <string name="applock__settings_cancel">Ακύρωση</string>
+</resources>

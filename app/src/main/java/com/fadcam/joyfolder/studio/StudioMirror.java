@@ -696,14 +696,24 @@ public final class StudioMirror {
         return applyGather(context, g);
     }
 
-    /** The folder files a project's folder copy points at (its joy: references). */
+    /** The folder files a project's folder copy points at (its joy: references) that are there now. */
     private static java.util.List<String> filesOfCopy(JoyFolder jf, String rel) {
+        return filesOfCopy(jf, rel, true);
+    }
+
+    /**
+     * @param onlyThere true to keep only files still in the folder (one stat each over the folder picker, which is slow
+     *                  on a big folder); a "is this file used" question does not need it: a reference to a file that is
+     *                  gone never matches one that is there (LIB-trash, 12-11: the Note 9's Move to Trash spent 150 s
+     *                  stat-ing every file of every project copy)
+     */
+    private static java.util.List<String> filesOfCopy(JoyFolder jf, String rel, boolean onlyThere) {
         java.util.List<String> out = new ArrayList<>();
         try {
             JsonObject copy = JsonParser.parseString(new String(jf.readAll(rel), StandardCharsets.UTF_8)).getAsJsonObject();
             if (copy.has("joyFolder") && copy.getAsJsonObject("joyFolder").has("files")) {
                 for (Map.Entry<String, JsonElement> e : copy.getAsJsonObject("joyFolder").getAsJsonObject("files").entrySet()) {
-                    if (jf.fs.stat(e.getKey()) != null) out.add(e.getKey());
+                    if (!onlyThere || jf.fs.stat(e.getKey()) != null) out.add(e.getKey());
                 }
             }
         } catch (Exception ignored) {
@@ -1313,10 +1323,11 @@ public final class StudioMirror {
             JoyFolder jf = JoyFolderHome.open(context);
             SafJoyFs saf = JoyFolderHome.fsOf(jf);
             if (jf != null && saf != null) {
-                jf.index.scan(jf.fs);
+                // a walk of the whole folder under a minute old (the Lobby's sync, the Library) is used as it is
+                if (!jf.index.scannedWithin(60_000L)) jf.index.scan(jf.fs);
                 for (FolderIndex.Item it : jf.index.items()) {
                     if (FileKind.of(Placement.nameOf(it.path)) != FileKind.PROJECT) continue;
-                    for (String f : filesOfCopy(jf, it.path)) used.add(usageKey(saf.documentUri(f).toString()));
+                    for (String f : filesOfCopy(jf, it.path, false)) used.add(usageKey(saf.documentUri(f).toString()));
                 }
             }
         } catch (Exception ignored) {

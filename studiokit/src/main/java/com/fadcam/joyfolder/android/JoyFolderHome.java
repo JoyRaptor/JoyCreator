@@ -13,7 +13,6 @@ import com.fadcam.joyfolder.JoyFolder;
 
 import java.io.IOException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Where the user's Joy Creator folder is, and the one place every wing opens it from.
@@ -29,11 +28,7 @@ public final class JoyFolderHome {
     private static final String KEY_TREE = "tree_uri";
     private static final String KEY_COPY_MEDIA = "copy_media";
 
-    private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "joy-folder");
-        t.setPriority(Thread.MIN_PRIORITY);
-        return t;
-    });
+    private static final ExecutorService IO = new FolderThread();   // logs any job that waits or runs over 2 s
 
     private static volatile JoyFolder cached;
     private static volatile String cachedFor;

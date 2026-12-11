@@ -1160,7 +1160,10 @@ public class TextOverlayLayer extends FrameLayout {
             fv.post(() -> position(fv, o));
             return view;
         }
-        if (o.isImage()) {
+        if (o.isDocument()) {
+            // DOC-1j: a Markdown document, drawn from the shared document drawer's strips; sized like a picture below.
+            view = new com.fadcam.ui.faditor.doc.DocBoxView(getContext());
+        } else if (o.isImage()) {
             // A CornerPinImageView, not a bare ImageView: it IS an ImageView (so every
             // instanceof branch, the hit-testing, the z-order and the drawable attach/detach
             // below are untouched) and it falls through to ImageView's own onDraw whenever the
@@ -1216,6 +1219,41 @@ public class TextOverlayLayer extends FrameLayout {
         final View fv = view;
         fv.post(() -> position(fv, o));
         return view;
+    }
+
+    /** DOC-1j: the preview's document pages (laid out on the folder thread, drawn here). */
+    @Nullable private com.fadcam.ui.faditor.doc.DocPages docPages;
+    /** Page keys being read now, so a tick does not ask twice. */
+    private final java.util.Set<String> docLoading = new java.util.HashSet<>();
+    /** Page keys whose file could not be read: not asked again each tick (until the file is edited or reopened). */
+    private final java.util.Set<String> docMissing = new java.util.HashSet<>();
+
+    /** Give {@code dv} the page for {@code d}: at once when it is laid out, else after the folder thread has read it. */
+    private void docPageFor(@NonNull com.fadcam.ui.faditor.doc.DocBoxView dv, @NonNull TextOverlayItem o,
+                            @NonNull com.fadcam.ui.faditor.model.DocObject d) {
+        if (docPages == null) docPages = new com.fadcam.ui.faditor.doc.DocPages(getContext());
+        com.fadcam.doc.DocPage p = docPages.cached(d);
+        if (p != null) {
+            dv.setPage(p);
+            return;
+        }
+        String key = d.rel + "|" + d.lookKey + "|" + d.background + "|" + d.textSize;
+        if (docMissing.contains(key) || !docLoading.add(key)) return;
+        docPages.loadAsync(d, page -> {
+            docLoading.remove(key);
+            if (page == null) docMissing.add(key);
+            if (page != null && dv.isAttachedToWindow()) {
+                dv.setPage(page);
+                position(dv, o);
+            }
+        });
+    }
+
+    /** DOC-1j: the document file {@code rel} was edited in the app: read it again on the next draw. */
+    public void forgetDocument(@NonNull String rel) {
+        if (docPages != null) docPages.forget(rel);
+        docMissing.clear();
+        refreshPositions();
     }
 
     private void position(@NonNull View view, @NonNull TextOverlayItem o) {
@@ -1356,6 +1394,17 @@ public class TextOverlayLayer extends FrameLayout {
                     boxInset = total;
                 }
             }
+        } else if (o.isDocument() && view instanceof com.fadcam.ui.faditor.doc.DocBoxView) {
+            // DOC-1j: the box is the item's size of the frame tall and the keyed aspect wide, as the export's
+            // DocItemDraw.drawOnFrame places it; the view draws the window DocWindow picks at the playhead.
+            com.fadcam.ui.faditor.doc.DocBoxView dv = (com.fadcam.ui.faditor.doc.DocBoxView) view;
+            com.fadcam.ui.faditor.model.DocObject d = o.getDocObject();
+            long local = Math.max(0L, currentTimeMs - o.getStartMs());
+            float hPx = Math.max(1f, sizeFraction * r.height());
+            h = Math.round(hPx);
+            w = Math.max(1, Math.round(hPx * d.at(com.fadcam.ui.faditor.model.DocObject.ASPECT, local)));
+            dv.bind(d, local);
+            docPageFor(dv, o, d);
         } else if (o.isImage() && view instanceof ImageView) {
             // THE ZOOM ARRIVED AFTER THE DECODE. Pinch-zoom multiplies sizeFraction, and the
             // pixels this view is holding were decoded for whatever zoom the item had when it
@@ -1616,7 +1665,7 @@ public class TextOverlayLayer extends FrameLayout {
      * one tap on it must keep meaning select.</p>
      */
     private boolean isEmptyTextBox(@NonNull TextOverlayItem o) {
-        if (o.isImage() || o.isGeneratedSlide()) return false;
+        if (o.isImage() || o.isGeneratedSlide() || o.isDocument()) return false;
         String t = o.getText();
         if (t == null || t.trim().isEmpty()) return true;
         // The HINT counts as empty too. A box abandoned before typing carries the prompt string
@@ -2033,7 +2082,7 @@ public class TextOverlayLayer extends FrameLayout {
                 // transform surface owns: JoyRaptor's "zooming by some other legacy means, then it
                 // completely disjoints, and eventually it snaps back" (2026-09-05). Decline: a
                 // miss above stays a miss, and no second, competing mover exists.
-                if (o.isImage()) return false;
+                if (o.isImage() || o.isDocument()) return false;
                 scaleDetector.onTouchEvent(e);
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:

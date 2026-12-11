@@ -765,6 +765,7 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         // Deep-copied, never shared: two texts fed by one stack would grade together.
         c.fx = fx == null ? null : fx.copy();
         c.generatedSource = generatedSource == null ? null : generatedSource.copy();
+        c.docObject = docObject == null ? null : docObject.copy();
         c.timerSpec = timerSpec == null ? null : timerSpec.copy();
         c.styleSpans = copySpans(styleSpans);
         c.scaleX = scaleX;
@@ -2142,6 +2143,20 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
 
     /** True if this overlay renders from an AI-authored PNG frame sequence. */
     public boolean isGeneratedSlide() { return generatedSource != null; }
+
+    // ── Markdown document on the video (DOC-1j/k/s) ─────────────────────
+
+    /** The document this overlay shows (a file in the Joy Creator folder, its look and keyed window), or null. */
+    @Nullable
+    private DocObject docObject;
+
+    @Nullable
+    public DocObject getDocObject() { return docObject; }
+
+    public void setDocObject(@Nullable DocObject d) { this.docObject = d; }
+
+    /** True if this overlay is a Markdown document (drawn by the shared document drawer, never as text). */
+    public boolean isDocument() { return docObject != null; }
 
     // ── Countdown / count-up timer (SPEC_TIMER_OBJECT) ──────────────────
 

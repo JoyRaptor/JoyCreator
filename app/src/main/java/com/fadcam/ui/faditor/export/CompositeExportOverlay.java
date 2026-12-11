@@ -678,6 +678,33 @@ public class CompositeExportOverlay extends BitmapOverlay {
         }
     }
 
+    /** DOC-1j: this export's document pages (read and laid out on this thread, once per file and look). */
+    @Nullable private com.fadcam.ui.faditor.doc.DocPages docPages;
+    private boolean loggedDocMissing;
+
+    /**
+     * A Markdown document object: the same box as a picture (its height a fraction of the frame, its width from the keyed
+     * aspect), centred, turned and faded as the preview's view is, showing the window {@code DocWindow} picks at this moment.
+     * Painted straight from the page, so it is sharp at any export size.
+     */
+    private boolean drawDocItem(@NonNull Canvas canvas, @NonNull TextOverlayItem o, long timelineMs, float opacity) {
+        com.fadcam.ui.faditor.model.DocObject d = o.getDocObject();
+        if (d == null) return false;
+        if (docPages == null) docPages = new com.fadcam.ui.faditor.doc.DocPages(context);
+        com.fadcam.doc.DocPage page = docPages.load(d);
+        if (page == null) {
+            if (!loggedDocMissing) {
+                FLog.w(TAG, "document not drawn (file gone or no folder): " + d.rel);
+                loggedDocMissing = true;
+            }
+            return false;
+        }
+        long local = Math.max(0L, timelineMs - o.getStartMs());
+        return com.fadcam.ui.faditor.doc.DocItemDraw.drawOnFrame(canvas, page, d, local,
+                o.animatedCenterX(timelineMs) * outW, o.animatedCenterY(timelineMs) * outH,
+                o.animatedSizeFraction(timelineMs) * outH, o.animatedRotation(timelineMs), opacity);
+    }
+
     /** The frame {@link #drawTextItem} lays text out in. */
     int drawWidth() { return outW; }
 
@@ -686,6 +713,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
     boolean drawTextItem(@NonNull Canvas canvas, @NonNull TextOverlayItem o, long timelineMs) {
         float opacity = o.animatedOpacity(timelineMs);
         if (opacity <= 0.001f) return false;
+        if (o.isDocument()) return drawDocItem(canvas, o, timelineMs, opacity);
         if (o.isGeneratedSlide()) {
             // AI-authored transparent overlay slide (spec Phase 4): composite
             // the pre-rendered PNG frame for this timeline position across the
@@ -796,6 +824,11 @@ public class CompositeExportOverlay extends BitmapOverlay {
                         o.getTextAnimPreset())
                         != com.fadcam.ui.faditor.transcript.CaptionAnimator.Preset.NONE;
         if (clocked) sb.append("t=").append(timelineMs).append('|');
+        // DOC-1j: a document's look and window (its keys run on the item's clock, so a keyed one carries the time)
+        if (o.getDocObject() != null) {
+            sb.append("doc=").append(o.getDocObject().toJson()).append('|');
+            if (o.getDocObject().isAnimated()) sb.append("dt=").append(timelineMs).append('|');
+        }
         sb.append(com.fadcam.ui.faditor.overlay.TextBoxRenderer.textAt(
                 o, timelineMs, projectDurationMs)).append('|')
                 .append(o.animatedCenterX(timelineMs)).append(',')

@@ -1065,6 +1065,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             showSpriteDrawer(sprite, false);
         } else if (item instanceof TextOverlayItem overlay) {
             if (overlay.isImage()) showImageOverlayDrawer(overlay);
+            else if (overlay.isDocument()) showDocumentDrawer(overlay);
             else { showTextFxDrawer(overlay); return; }
         } else if (item instanceof Clip clip) {
             if (clip.isOverlayClip()) showPipDrawerForObject(clip);
@@ -2759,6 +2760,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         takeSharedFiles(0);
         takeBringInFromJoybot();
         refreshOutsideWarning();
+        // DOC-1j: back from editing a document's words: the preview reads the file again.
+        if (pendingDocEditRel != null) {
+            String rel = pendingDocEditRel;
+            pendingDocEditRel = null;
+            if (overlayLayer != null) overlayLayer.forgetDocument(rel);
+            if (overlayLayerBelow != null) overlayLayerBelow.forgetDocument(rel);
+            if (docPages != null) docPages.forget(rel);
+        }
 
         // A sequence offer parked by the picker's result callback (see the field's doc).
         if (pendingSequenceOffer != null) {
@@ -40877,6 +40886,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     private void showTextOverlayEditor(
             @NonNull com.fadcam.ui.faditor.model.TextOverlayItem item, boolean type) {
+        if (item.isDocument()) {
+            // DOC-1j: nothing to type in the box; its words live in the file. Its drawer is where it is set up.
+            showDocumentDrawer(item);
+            return;
+        }
         if (item.isImage()) {
             // The top drawer IS the image overlay's type editor — the interim sheet had no
             // per-axis scale, pass-through, blend or compositing to offer.
@@ -42018,6 +42032,109 @@ public class FaditorEditorActivity extends AppCompatActivity {
             enterTextTransformMode(item);
         }
     }
+    // -- DOC-1j/k/s: a Markdown document on the video ------------------------------------------
+
+    /** The document whose words are open in the editor, so the preview reads it again on return. */
+    @Nullable private String pendingDocEditRel;
+    /** Pages for the document drawer's Outline tab (the preview layers keep their own). */
+    @Nullable private com.fadcam.ui.faditor.doc.DocPages docPages;
+
+    /** Add > Document: choose one from the folder (or start a new one), then it lands at the playhead. */
+    private void pickStudioDocument() {
+        if (project == null) return;
+        if (inCropMode) exitCropMode(false);
+        new com.fadcam.ui.capture.prompter.PrompterPicker(this, (rel, isNew) -> {
+            addDocumentOverlay(rel);
+            if (isNew) editDocumentWords(rel);
+        }).titled(R.string.doc_studio_pick).show(null);
+    }
+
+    /** A document object for {@code rel} at the playhead, on a free lane, selected, its drawer open. One undo step. */
+    private void addDocumentOverlay(@NonNull String rel) {
+        if (project == null) return;
+        final com.fadcam.ui.faditor.model.TextOverlayItem item =
+                new com.fadcam.ui.faditor.model.TextOverlayItem("", 0xFFFFFFFF, 0.5f, 0.5f, 0.8f, 0f);
+        item.setDocObject(new com.fadcam.ui.faditor.model.DocObject(rel));
+        item.setName(com.fadcam.joyfolder.Placement.nameOf(rel));
+        placeNewOverlayAtPlayhead(item);   // before the lane search, as for text and pictures
+        assignTextOverlayToFreeLane(item);
+        project.getTimeline().addTextOverlay(item);
+        project.getTimeline().attachOverlayToHostUnderStart(item);
+        overlayLayer.setData(com.fadcam.ui.faditor.compositor.LayerPreviewController.visibleTextOverlaysAboveVideo(project.getTimeline()),
+                overlayLayerCallback());
+        syncTimelineOverlays();
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.doc_studio_undo_add),
+                () -> project.getTimeline().addTextOverlay(item),
+                () -> project.getTimeline().removeTextOverlay(item)));
+        scheduleAutoSave();
+        selectAndRevealNewObject(item.getId());
+        showDocumentDrawer(item);
+    }
+
+    private void editDocumentWords(@NonNull String rel) {
+        pendingDocEditRel = rel;
+        startActivity(com.fadcam.ui.library.DocEditActivity.intent(this, rel));
+    }
+
+    /**
+     * A document's drawer: Document (file, look, background, text size, keyed Scroll / Zoom / Aspect), Outline (tap a
+     * heading = a Scroll key there), then the shared Transform and Lanes. The move handles come up at once, as on a picture.
+     */
+    private void showDocumentDrawer(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem item) {
+        if (item.getDocObject() == null) return;
+        dismissOpenObjectSheets();
+        final com.fadcam.ui.faditor.tools.ObjectDrawer drawer = ensureObjectDrawer();
+        final com.fadcam.ui.faditor.doc.DocDrawerTabs.Host host = new com.fadcam.ui.faditor.doc.DocDrawerTabs.Host() {
+            @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
+            @Override public void seek(long timelineMs) {
+                if (editorTimeline != null) editorTimeline.seekToTimelineMs(timelineMs);
+            }
+            @Override public void changed() {
+                setTextOverlayPlayhead(Math.max(0, lastPlayheadAbsoluteMs));
+                syncTimelineOverlays();
+                scheduleAutoSave();
+            }
+            @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) {
+                undoManager.recordAction(new EditActions.LambdaAction(label, redo, undo));
+            }
+            @Override public void pickDocument(@Nullable String current, @NonNull java.util.function.Consumer<String> done) {
+                new com.fadcam.ui.capture.prompter.PrompterPicker(FaditorEditorActivity.this, (rel, isNew) -> {
+                    done.accept(rel);
+                    if (isNew) editDocumentWords(rel);
+                }).titled(R.string.doc_studio_pick).show(current);
+            }
+            @Override public void editWords(@NonNull String rel) { editDocumentWords(rel); }
+            @NonNull @Override public com.fadcam.ui.faditor.doc.DocPages pages() {
+                if (docPages == null) docPages = new com.fadcam.ui.faditor.doc.DocPages(FaditorEditorActivity.this);
+                return docPages;
+            }
+        };
+        String name = item.getName() == null || item.getName().isEmpty()
+                ? getString(R.string.doc_studio_kind) : item.getName();
+        java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs = new java.util.ArrayList<>();
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                name, getString(R.string.doc_studio_tab), R.drawable.ic_text_tab_24,
+                ctx -> com.fadcam.ui.faditor.doc.DocDrawerTabs.documentTab(ctx, item, host)));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                name, getString(R.string.doc_studio_tab_outline), R.drawable.ic_list,
+                ctx -> com.fadcam.ui.faditor.doc.DocDrawerTabs.outlineTab(ctx, item, host)));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                name, getString(R.string.drawer_tab_transform), R.drawable.ic_transform_24,
+                ctx -> buildTextTransformTab(item)));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                name, getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
+                ctx -> buildImageMoveTab(item)));
+        drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
+        drawer.setOnTabChanged(null);
+        textDrawerItemId = null;
+        proxyDrawerItemId = null;
+        drawer.show(tabs, overlayToggles(item), false);
+        offerItemRename(drawer, item.getName(), item::setName);
+        if (transformItemId == null || !transformItemId.equals(item.getId())) {
+            enterTextTransformMode(item);
+        }
+    }
+
     /**
      * A PROXY's drawer: Transform and Lanes. No Text tab (it never takes the keyboard), no
      * Effects (it is never drawn). The move handles come up at once, as on an image.
@@ -53172,6 +53289,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override
             public void onGeneratedSlideSelected() {
                 showSlideImportSheet();
+            }
+
+            @Override
+            public void onDocumentSelected() {   // DOC-1j
+                pickStudioDocument();
             }
 
             @Override

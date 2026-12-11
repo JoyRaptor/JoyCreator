@@ -1,0 +1,151 @@
+import com.fadcam.markdoc.DocLayout;
+import com.fadcam.markdoc.DocLooks;
+import com.fadcam.markdoc.DocScroll;
+import com.fadcam.markdoc.MdParser;
+import com.fadcam.markdoc.TextMeasurer;
+import com.fadcam.ui.faditor.doc.DocWindow;
+import com.fadcam.ui.faditor.model.DocObject;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.project.ProjectStorage;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.nio.file.Files;
+import java.util.List;
+
+/**
+ * DOC-1j/k/s, off device: a Studio document object through the REAL model, ProjectStorage save/load, the overlay copy, and
+ * the window math the preview and export share (DocWindow), on the real Markdown engine with a fixed fake measurer.
+ * Storage harness of run-workloss.sh.
+ */
+public class DocObjectTest extends WorkLossStorageTest {
+
+    static final TextMeasurer FAKE = new TextMeasurer() {
+        @Override public float width(String text, Font font) { return text.length() * font.size * 0.5f; }
+        @Override public float lineHeight(Font font) { return font.size * 1.25f; }
+    };
+
+    static boolean near(float a, float b) {
+        return Math.abs(a - b) < 0.01f;
+    }
+
+    public static void main(String[] args) throws Exception {
+        root = Files.createTempDirectory("doc-object").toFile();
+
+        // ── the model ──
+        DocObject d = new DocObject("Talks/Intro.md");
+        check(DocObject.DEFAULT_LOOK.equals(d.lookKey) && d.background && d.textSize == 1f,
+                "a new document wears Clean dark, background on, text as made");
+        check(d.at(DocObject.PROGRESS, 500) == 0f && d.at(DocObject.ZOOM, 0) == 1f && d.at(DocObject.ASPECT, 0) == DocObject.DEFAULT_ASPECT,
+                "defaults: top of the page, no zoom, a portrait page");
+        d.set(DocObject.PROGRESS, 7f);
+        d.set(DocObject.ZOOM, 0.2f);
+        check(d.get(DocObject.PROGRESS) == 1f && d.get(DocObject.ZOOM) == 1f, "values are kept in range");
+        d.set(DocObject.PROGRESS, 0f);
+        d.setAt(DocObject.PROGRESS, 2000, 0.4f);
+        check(!d.hasKeys(DocObject.PROGRESS) && d.get(DocObject.PROGRESS) == 0.4f,
+                "with no keys, a row's change sets the value for the whole object");
+
+        // two keys = two scroll positions, eased between (the owner's addition)
+        d.keyAt(DocObject.PROGRESS, 1000, 0f);
+        d.keyAt(DocObject.PROGRESS, 5000, 1f);
+        float mid = d.at(DocObject.PROGRESS, 3000);
+        check(d.at(DocObject.PROGRESS, 0) == 0f && d.at(DocObject.PROGRESS, 1000) == 0f && d.at(DocObject.PROGRESS, 9000) == 1f,
+                "progress keys: before the first key it holds the first, after the last it holds the last");
+        check(near(mid, 0.5f), "progress keys: halfway in time is halfway down the page (" + mid + ")");
+        float q = d.at(DocObject.PROGRESS, 2000);
+        check(q > 0f && q < 0.25f, "progress keys ease in (a quarter of the time is less than a quarter of the way: " + q + ")");
+        d.setAt(DocObject.PROGRESS, 3000, 0.8f);
+        check(d.keys().get(DocObject.PROGRESS).keyframes.size() == 3 && near(d.at(DocObject.PROGRESS, 3000), 0.8f),
+                "once keyed, a row's change adds a key at the playhead");
+        check(d.isAnimated(), "a keyed document moves with time");
+
+        // ── saved form ──
+        d.lookKey = "builtin:paper";
+        d.background = false;
+        d.setTextSize(1.5f);
+        d.keyAt(DocObject.ZOOM, 0, 2f);
+        JsonObject j = d.toJson();
+        DocObject back = DocObject.fromJson(JsonParser.parseString(j.toString()).getAsJsonObject());
+        check(back != null && back.equals(d), "a document's settings and keys survive its saved form");
+        check(back != null && near(back.at(DocObject.PROGRESS, 3000), 0.8f) && back.at(DocObject.ZOOM, 9000) == 2f,
+                "keys read back play the same");
+        String plain = new DocObject("a.md").toJson().toString();
+        check(plain.equals("{\"rel\":\"a.md\"}"), "a document at its defaults saves only its file (" + plain + ")");
+        JsonObject bad = JsonParser.parseString("{\"rel\":\"b.md\",\"look\":\"folder:Supplies/Looks/x.css\",\"progress\":\"oops\","
+                + "\"keys\":{\"progress\":[{\"t\":0,\"v\":0.5,\"e\":\"EASE_IN_OUT\"},{\"bad\":1}],\"wobble\":[{\"t\":0,\"v\":3}]}}").getAsJsonObject();
+        DocObject tol = DocObject.fromJson(bad);
+        check(tol != null && "folder:Supplies/Looks/x.css".equals(tol.lookKey) && near(tol.at(DocObject.PROGRESS, 0), 0.5f)
+                        && tol.keys().get("doc_wobble") == null,
+                "a damaged block keeps what it can read and drops the rest");
+        check(DocObject.fromJson(JsonParser.parseString("{\"look\":\"x\"}").getAsJsonObject()) == null,
+                "no file named: not a document");
+
+        // ── on the overlay: copy and project file ──
+        FaditorProject project = video("Doc");
+        TextOverlayItem o = new TextOverlayItem("", 0xFFFFFFFF, 0.5f, 0.5f, 0.6f, 0f);
+        o.setTimeRange(0, 8000);
+        o.setDocObject(d);
+        project.getTimeline().addTextOverlay(o);
+        check(o.isDocument() && !o.isImage() && !o.isGeneratedSlide(), "an overlay with a document is a document, not text or a picture");
+        TextOverlayItem dup = o.copyWithNewId("dup");
+        check(dup.getDocObject() != null && dup.getDocObject() != o.getDocObject() && dup.getDocObject().equals(d),
+                "a duplicate carries its own copy of the document");
+        dup.getDocObject().keyAt(DocObject.PROGRESS, 4000, 0.1f);
+        check(!dup.getDocObject().equals(o.getDocObject()), "keying the duplicate leaves the original alone");
+
+        ProjectStorage disk = storage();
+        disk.save(project);
+        FaditorProject reopened = storage().load(project.getId());
+        TextOverlayItem ro = reopened == null || reopened.getTimeline().getTextOverlays().isEmpty() ? null
+                : reopened.getTimeline().getTextOverlays().get(0);
+        check(ro != null && ro.isDocument() && d.equals(ro.getDocObject()), "the document survives save and reopen");
+        FaditorProject words = video("Words");
+        TextOverlayItem t = new TextOverlayItem("Hello", 0xFFFFFFFF, 0.5f, 0.5f, 0.1f, 0f);
+        words.getTimeline().addTextOverlay(t);
+        check(!disk.toJson(words).contains("\"doc\""), "a text box saves no document field (older projects unchanged)");
+
+        // ── the window: one authority for preview and export ──
+        StringBuilder md = new StringBuilder();
+        for (int s = 1; s <= 6; s++) {
+            md.append("# Part ").append(s).append("\n\n");
+            for (int p = 0; p < 6; p++) md.append("Words that wrap across the page so the document is several windows tall. ");
+            md.append("\n\n");
+        }
+        com.fadcam.markdoc.DocLook look = DocLooks.cleanDark();
+        float lw = DocWindow.layoutWidth(1f);
+        DocLayout lay = DocLayout.of(MdParser.parse(md.toString()), lw, look.style(DocWindow.REF_WIDTH), look.measurer(FAKE));
+        check(lw == DocWindow.REF_WIDTH && DocWindow.layoutWidth(2f) == DocWindow.REF_WIDTH / 2f
+                && DocWindow.layoutWidth(99f) == DocWindow.REF_WIDTH / DocObject.MAX_TEXT, "text size narrows the page, in range");
+        DocWindow top = DocWindow.of(lay, 600f, 1f, 0.75f, 0f);
+        DocWindow end = DocWindow.of(lay, 600f, 1f, 0.75f, 1f);
+        check(top.scroll == 0f && near(end.scroll + end.viewH, lay.height), "progress 0 shows the top, 1 shows the end");
+        check(near(top.boxW, 450f) && near(top.viewW, lw) && near(top.viewH, lw / 0.75f) && top.x0 == 0f,
+                "the box is the item's height by the aspect; the whole page width shows");
+        DocWindow small = DocWindow.of(lay, 300f, 1f, 0.75f, 0.37f);
+        DocWindow big = DocWindow.of(lay, 2160f, 1f, 0.75f, 0.37f);
+        check(near(small.scroll, big.scroll) && near(small.viewH, big.viewH) && near(big.scale / small.scale, 7.2f),
+                "the preview's small box and a 4K export show the same part of the page, only scaled");
+        DocWindow z = DocWindow.of(lay, 600f, 2f, 0.75f, 0f);
+        check(near(z.viewW, lw / 2f) && near(z.x0, lw / 4f) && near(z.scale, 2f * top.scale) && near(z.boxW, top.boxW),
+                "zoom 2 shows half the width about the centre, twice as big, in the same box");
+        DocWindow wide = DocWindow.of(lay, 600f, 1f, 2f, 0f);
+        check(near(wide.boxW, 1200f) && near(wide.viewH, lw / 2f), "a wide aspect makes a wide, short window");
+
+        // the Outline tab: a heading's progress puts that heading at the top of the window
+        float vh = DocWindow.viewHeight(lay, 1f, 0.75f);
+        List<DocScroll.OutlineEntry> outline = DocScroll.outline(lay, vh);
+        check(outline.size() == 6 && "Part 3".equals(outline.get(2).title), "the outline lists the headings in order");
+        DocScroll.OutlineEntry e3 = outline.get(2);
+        DocWindow at3 = DocWindow.of(lay, 600f, 1f, 0.75f, e3.progress);
+        check(near(at3.scroll, lay.headings.get(2).y) || near(at3.scroll, DocScroll.max(lay, vh)),
+                "jumping to a heading's progress puts the heading at the window's top (" + at3.scroll + " vs " + lay.headings.get(2).y + ")");
+        DocObject jump = new DocObject("x.md");
+        jump.keyAt(DocObject.PROGRESS, 2500, e3.progress);
+        check(near(DocWindow.at(lay, jump, 600f, 2500).scroll, at3.scroll), "a key from the outline lands on that heading");
+
+        System.out.println("DocObjectTest: " + passes + " passed, " + fails + " failed");
+        if (fails > 0) System.exit(1);
+    }
+}

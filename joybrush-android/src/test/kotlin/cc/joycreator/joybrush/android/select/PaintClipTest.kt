@@ -56,6 +56,7 @@ class PaintClipTest {
         override fun setTransform(h: Homography) {}
         override fun commit() = true
         override fun clear() = false
+        override fun fill(argb: Int) = false
         override fun release() { releases++ }
     }
     private class Host : SelectionHost {

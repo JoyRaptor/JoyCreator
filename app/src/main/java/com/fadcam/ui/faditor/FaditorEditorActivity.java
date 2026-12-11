@@ -7321,6 +7321,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
                     overlayVideoLayer.setPlayheadMs(lastPlayheadAbsoluteMs, isPlaying);
                 }
+                // STU-6a r3: the effect chain plays at the shown size and the pause edge
+                // redraws the held frame at full size; the tick loop may stop before telling it.
+                if (fxLivePreview != null) fxLivePreview.setPlaying(isPlaying);
                 // Sync audio player with ExoPlayer state
                 if (isPlaying) {
                     syncAndPlayAudioPlayer();

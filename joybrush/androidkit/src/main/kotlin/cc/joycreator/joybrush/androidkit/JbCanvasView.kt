@@ -4381,6 +4381,18 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** Bench only: the shaped redraw at the lift fails after the plain stroke is let go (U6's worst moment). */
     @Volatile var benchFailLiftRedraw = false
 
+    /**
+     * Debug bench only (DRG-e GPU fault): a flush, a GL error read and a JoyBrushTiles line at every paint pass of a stroke,
+     * its commit and each tile batch of a line edit, so the last line before a GPU death says how far the work got
+     * (TileCheckpoints). Never on in a build that is not debuggable.
+     */
+    var benchTileCheckpoints: Boolean
+        get() = engine.tileCheckpoints.on
+        set(value) {
+            engine.tileCheckpoints.on = value &&
+                context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        }
+
     /** Why the last stroke meant as a line stayed pixels, in the engine's words; the bench reports it. */
     val lastLineRefusal: String? get() = engine.lastLineRefusal
 

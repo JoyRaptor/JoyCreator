@@ -681,6 +681,9 @@ class GlPaintEngine(
     /** A tile-board stroke's dabs and tuft stamps waiting for this frame's one paint pass (TileStrokeBatch). */
     private val tileDabs = TileStrokeBatch<Dab>()
     private val tileTufts = TileStrokeBatch<TuftStamp>()
+    /** DRG-e GPU fault: debug-bench breadcrumbs (flush + GL error + a log line) at stroke passes and line-edit batches. */
+    internal val tileCheckpoints = TileCheckpoints()
+    private var strokePass = 0
     private var colR = 0f; private var colG = 0f; private var colB = 0f
     private var opacity = 1f
     private var accumulate = Accumulate.WASH
@@ -4010,12 +4013,13 @@ class GlPaintEngine(
                     newFootprints[plane to r.id] = footprint
                     affected += footprint
                 }
+                tileCheckpoints.mark { "line edit: ${fresh.size} fresh lines drawn on ${fresh.sumOf { rendered.getValue(it.id).tiles.size }} tiles, ${affected.size} tiles affected" }
                 val tiles = planeTiles(layer, cel)
                 // DRG-e: the standing lines are drawn batch by batch, each line kept only on the batch's tiles, and let go
                 // once the batch is composed. The plan is the budget's own; the fresh lines' real tiles may add a batch.
                 val batches = LineTileClip.batches(affected, standingOn(plane, affected, newById) { brushOf(it) }, batchRoom, size)
                     ?: throw IllegalStateException(LineEditBudget.MESSAGE)
-                for (batch in batches) {
+                for ((batchIndex, batch) in batches.withIndex()) {
                     val batchUnits = ArrayList<RecordedLineUnit>()
                     try {
                         for (key in batch) for (r in nativeLines.linesAt(plane, key)) {
@@ -4056,6 +4060,7 @@ class GlPaintEngine(
                         batchUnits.forEach { u -> discardRecordedLine(u) }
                         rendered.entries.removeAll { (id, u) -> u in batchUnits && id !in freshFootprint }
                     }
+                    tileCheckpoints.mark { "line edit batch ${batchIndex + 1}/${batches.size}: ${batch.size} tiles, ${batchUnits.size} standing lines redrawn" }
                 }
                 for (o in gone) if (newById[o.id] == null) lineChanges += UndoLog.LineChange(layer.id, cel, o.id, CelComposer.Line(o.seq, o), null)
                 for (n in fresh) {
@@ -6584,6 +6589,7 @@ class GlPaintEngine(
         // which a tween render never reaches.
         if (framePreviews.isNotEmpty() && !tweenReplay) setFramePreviews(emptyMap())
         strokeTravel.reset()
+        strokePass = 0
         strokeLayer = storeOf(layerId) ?: error("no layer $layerId")
         strokePlan = strokeLayer?.plan
         strokeTileRect=tileBoardId?.let { TilePainting.board(requireNotNull(boardDocument),it).rect }
@@ -7023,7 +7029,9 @@ class GlPaintEngine(
         if (tileDabs.isEmpty()) return
         val newest = requireNotNull(tileDabs.uniformsFrom)
         bindStrokeTarget()
-        drawDabBuckets(tileDabs.take(), newest)
+        val buckets = tileDabs.take()
+        drawDabBuckets(buckets, newest)
+        tileCheckpoints.mark { "stroke pass ${++strokePass}: ${buckets.size} tiles drawn, ${buckets.values.sumOf { it.size }} tile dabs, ${strokeTiles.size} stroke tiles" }
     }
 
     /** The stroke buffer as addDabs / addTuftStamps bind it: [fbo], tile viewport, premultiplied blending. */
@@ -7113,6 +7121,7 @@ class GlPaintEngine(
                     GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
                 }
             }
+            tileCheckpoints.mark { "stroke commit: ${pending.size} tiles after $strokePass passes" }
             // The items are made, then applied all-or-nothing, BEFORE any tile is installed (H5): a throw here leaves the
             // layer and its lines exactly as they were. Installing the tiles below cannot fail.
             items = commitPendingLine(layer, pending)

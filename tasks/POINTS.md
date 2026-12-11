@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 573 points**
+**Total open: 572 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 154 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 46 |
+| Avatar/puppets/SpriteLab | 45 |
 | Joybot | 51 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 54 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 34 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **573** |
+| **Total** | **572** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 492.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 491.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -155,7 +155,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (46)
+## Avatar/puppets/SpriteLab (45)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -174,7 +174,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FACE2-c | Note 9 with a real face: Test with your face turns the head, Make the face captures, Start from your face, See it at bends the head (poses screens built and emulator-proven 12-10) | 1 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | worker |
 | SHR-a | A real shrug in the phone room on the Note 9, with the body model's cost | 2 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
-| ANI-a | Tape stretch (a keyed take's bar lengthened by finger; the slide is proven) | 1 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) (12-11: a take now stays one bar (thinning never leaves a gap wider than the tape's 134 ms) and a bar's middle slides it (crowded keys leave the touch to the body); Note 9 queue 1017: tape slide PASS (+459/+460 ms). Left: stretching a bar spreads its keys past 134 ms and it falls apart into loose keys (1017); owner feel-check still owed) | worker |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | AVA-p | Stage side buttons vs the pilot (12-09): look, pick and onion now only where a selection shows, Flip added on Perform (built, JVM-proved, phone look owed). Still differs: the pilot's bend-mesh grid button has no phone equivalent (needs a mesh overlay in the stage GL); decide build or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-v | Sending a drawing to Avatar a second time made a new character instead of updating the one made from that drawing (found by lobby-library-build 12-11). BUILT 12-11 (e0f249400): the receiver finds the character made from the drawing; the room puts the new pictures in as ONE undo step (bones, pins, motion, settings, name kept) and offers Make a new one instead. DrawingUpdateTest 21 checks, 3 planted faults caught; emulator `AvatarJoyBrushResendTest` failed first on the old room (2 made, pin and breathing lost), 17/17 on the fix. Device run queued as pending-any `ava-dhv-device` | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish, claimed 12-11) |
@@ -704,3 +703,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 ANI-a tape slide proven on the Note 9 (1017) after two fixes: a default swing thinned to loose keys (no bar), and a bar's middle could not be grabbed at ordinary zoom; the stretch is left (a stretched bar falls apart): -1
 - 2026-12-11 DOC-1j, DOC-1k, DOC-1s Studio document on the Note 9 (queue 1017, build 801599ec7, pictures looked at: page drawn with sharp words, Document tab rows with diamonds, Outline tap puts Part 3 at the top as a Scroll key, Undo takes it back; preview = export 0.00 mean diff at 0/2.5/5 s, planted fault caught): -3
 - 2026-12-11 LIB-trash found: Library sheet Move to Trash leaves a camera take in place and closes silently (Note 9 queue 344; diagnostic 346 queued): +2
+- 2026-12-11 ANI-a closed: the puppet tape's stretch keeps a take one bar (it fills the gaps it opens from the motion), and Note 9 queue 1018 passed the live take, tape slide, tape stretch, bone tap and moved-pin replay (scripted finger; owner feel-check stays on the card): -1

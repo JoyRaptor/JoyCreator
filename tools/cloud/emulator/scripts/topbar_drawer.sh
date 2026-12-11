@@ -1,6 +1,6 @@
 # UI-TOPBAR, the tablet half: with the top bar's five controls moved into the play row (every case but an upright
 # phone), a Studio drawer that opens as a side panel must not cover them, and must start below the status bar.
-# A blank audio project, Add > Black clip for a picture, a bottom-bar tool (Filter first) opens the clip's drawer (no
+# A blank audio project, Add > Black clip for a picture, a double-tap on the clip opens its drawer (no
 # file and no folder needed: the API 33 images skip the folder step with the picker off); each turn of the screen is
 # measured from the screen list: the drawer's box (the panel holding its tabs), the five controls by their ids.
 # Prints VERDICT lines per turn: side (a panel, not across the screen), top (starts at or below the empty top bar),
@@ -39,23 +39,35 @@ open_drawer() {
         for k in 1 2; do tap_text "=OK" >/dev/null 2>&1; settle 2; done
         shot black_added
     fi
-    # the new clip is selected: a bottom-bar tool that opens its drawer (Effects tab)
-    for t in Filter Effects FX Adjust Opacity; do
-        tap_text "=$t" >/dev/null 2>&1 || continue
-        settle 4; drawer_up && { echo "drawer opened by $t"; return 0; }
-        key KEYCODE_BACK; settle 2
+    # double-tap the clip just right of the playhead (the playhead sits mid-timeline; the clip starts there)
+    local xy
+    for dx in 80 200 40; do
+        dump >/dev/null
+        xy=$(python3 - /tmp/ui.xml $dx <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+r = ET.parse(sys.argv[1]).getroot()
+for n in r.iter("node"):
+    if n.get("resource-id", "").endswith(":id/editor_timeline_view"):
+        x0, y0, x1, y1 = map(int, re.findall(r"\d+", n.get("bounds")))
+        print((x0 + x1) // 2 + int(sys.argv[2]), y0 + (y1 - y0) * 48 // 100); break
+PY
+)
+        [ -n "$xy" ] || break
+        adb shell "input tap $xy & sleep 0.12; input tap $xy"; settle 4
+        drawer_up && { echo "drawer opened by a double-tap at $xy"; return 0; }
     done
-    shot no_tool_drawer
-    # an object in the middle of the picture: a double-tap there opens its drawer
-    local W H
-    read W H < <(adb shell wm size | tr -d '\r' | awk -F'[ x]' '/Override|Physical/{w=$(NF-1);h=$NF} END{print w, h}')
-    local R=$(adb shell settings get system user_rotation | tr -d '\r')
-    if [ "$R" = 1 ] || [ "$R" = 3 ]; then local t=$W; W=$H; H=$t; fi
-    for f in 30 25 35; do
-        local x=$((W / 2)) y=$((H * f / 100))
-        adb shell "input tap $x $y & sleep 0.12; input tap $x $y"; settle 4
-        drawer_up && return 0
-    done
+    # else the Adjust tool by its id (it may sit off screen in the scrolling tool row)
+    dump >/dev/null
+    xy=$(python3 - /tmp/ui.xml <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+r = ET.parse(sys.argv[1]).getroot()
+for n in r.iter("node"):
+    if n.get("resource-id", "").endswith(":id/tool_adjustment"):
+        x0, y0, x1, y1 = map(int, re.findall(r"\d+", n.get("bounds"))); print((x0 + x1) // 2, (y0 + y1) // 2); break
+PY
+)
+    if [ -n "$xy" ]; then adb shell input tap $xy; settle 4; drawer_up && { echo "drawer opened by the Adjust tool"; return 0; }; fi
+    shot no_drawer_try
     return 1
 }
 

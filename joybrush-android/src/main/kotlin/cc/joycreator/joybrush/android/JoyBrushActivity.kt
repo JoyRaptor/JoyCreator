@@ -1890,6 +1890,9 @@ class JoyBrushActivity : Activity() {
             box.addView(menuRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
             box.addView(menuRow("Recent drawings…", "Recover one of the last drawings kept before Open") { recentDrawings(anchor) })
             box.addView(menuRow("Export…", "Export this board or the whole drawing, as a flat picture or a layered file") { exportMenu(anchor) })
+            // FILE-a (brief §0 3b): the Library picture is the last view unless the person pins one; one row, its words say
+            // which way it goes now.
+            workingFile()?.name?.let { file -> coverRow(box, file) }
             // W1-P026: pin the parts and open the drawing in Avatar Studio (board/PuppetPinsOverlay, handoff/AvatarExport).
             box.addView(menuRow(getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_row), getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_label)) {
                 cc.joycreator.joybrush.android.board.PuppetPinsOverlay.open(this, kit, boardOverlay.parent as android.view.ViewGroup, canvas, workingFile(), joybotEnv.drawingName() ?: canvas.boardDocument?.name ?: "New character")
@@ -4101,6 +4104,29 @@ class JoyBrushActivity : Activity() {
         docBoardsRef?.graphicsRestored()
         saves.drain()
         pauseViewIfDrained()
+    }
+
+    /**
+     * FILE-a: "Use this view as the Library picture" pins what the screen shows now as the drawing's Library picture;
+     * with one pinned the row offers to go back to the last view. The picture itself is redrawn when the person leaves
+     * the drawing (that save always makes it), so nothing is saved here.
+     */
+    private fun coverRow(box: LinearLayout, file: String) {
+        val lib = cc.joycreator.joybrush.android.library.DrawingLibrary
+        val pinned = lib.hasCover(this, file)
+        box.addView(menuRow(if (pinned) "Library picture: back to the last view" else "Use this view as the Library picture",
+            if (pinned) "The Library shows the part of the drawing you last looked at again"
+            else "The Library shows this view of the drawing from now on, wherever you look later") {
+            popovers.close()
+            val view = if (pinned) null else cc.joycreator.joybrush.android.library.ThumbFrame.shownRect(canvas.view, canvas.width, canvas.height)
+            Thread {
+                val ok = lib.setCover(this, file, view)
+                runOnUiThread {
+                    if (!ok) { toast("The Library picture could not be changed."); return@runOnUiThread }
+                    toast(if (pinned) "The Library picture will follow your last view again." else "The Library will show this view once you leave the drawing.")
+                }
+            }.start()
+        })
     }
 
     private fun recentDrawings(anchor: View) {

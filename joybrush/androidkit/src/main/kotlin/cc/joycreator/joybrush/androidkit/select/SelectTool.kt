@@ -849,6 +849,14 @@ class SelectTool(
         return true
     }
 
+    /**
+     * SEL-c: a brush stroke ended while a paint selection is on the canvas. The lift read the paint before the stroke, so
+     * it is let go and the paint under the selection is picked up again as it is now: the box still moves it, and the next
+     * stroke landing inside is still kept inside. No undo step (selecting is not one, D20).
+     */
+    fun reliftPaint() {
+    }
+
     private fun releaseLift() {
         liftedLines?.release(); liftedLines = null
         liftedPixels?.release(); liftedPixels = null

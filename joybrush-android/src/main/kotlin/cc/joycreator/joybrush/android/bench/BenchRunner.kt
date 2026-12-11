@@ -729,7 +729,11 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     }
 
     private fun waitForSurface() {
-        if (!canvas.surfaceReady || canvas.width == 0) { ui.postDelayed({ waitForSurface() }, 200); return }
+        BenchSurfaceWait({ canvas.surfaceReady && canvas.width != 0 }, { d, step -> ui.postDelayed({ step() }, d) },
+            { android.os.SystemClock.uptimeMillis() }, { Log.i(TAG, it) }).await(::startAfterSurface) { }
+    }
+
+    private fun startAfterSurface() {
         // Let startup settle (paper bakes, first frames, media prewarm); then, when asked, most of the graphics memory is
         // taken away before the first stroke (`jb_gpu_hog_mb`: the lost-tile hunt).
         ui.postDelayed({

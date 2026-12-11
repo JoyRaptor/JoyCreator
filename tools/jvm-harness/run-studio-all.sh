@@ -43,6 +43,7 @@ STUDIO_SUITES="$STUDIO_SUITES avatar-firstrun" # AVA-i: the first-run door and J
 STUDIO_SUITES="$STUDIO_SUITES markdoc" # DOC-1a: Markdown engine parse, layout, scroll (own line)
 STUDIO_SUITES="$STUDIO_SUITES trashstore" # REB-TRASH: the rewritten Trash store against a Trash the old app wrote (own line)
 STUDIO_SUITES="$STUDIO_SUITES capturestatus" # BOT4-a: "is it recording" answered locally, no model (CaptureStatusTest; own line)
+STUDIO_SUITES="$STUDIO_SUITES durationcorrection" # STU-5a: the player's duration correction changes the loaded clip, not the one under the playhead (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

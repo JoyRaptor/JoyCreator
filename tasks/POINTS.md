@@ -18,30 +18,30 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 534 points**
+**Total open: 511 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 29 |
+| Studio | 31 |
 | JoyBrush | 151 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 31 |
-| Joybot | 48 |
+| Avatar/puppets/SpriteLab | 25 |
+| Joybot | 45 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 54 |
+| FadCam freedom | 51 |
 | Library/files/safety | 25 |
 | App-wide UI | 29 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 122 |
-| **Total** | **534** |
+| Wave 1 (owner picks, after the current list) | 109 |
+| **Total** | **511** |
 
 **Owner (needs the owner): 83 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 451.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 428.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (29)
+## Studio (31)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -54,7 +54,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-3b | Owner tries timeline marks and regions | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
 | STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8): built 12-10, Note 9 look left | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
-| STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5a | Phone checks left: preview timing, snapping feel (owner), the moved text block redrawing after a drag trim. 12-11 landed ce9f93791: two preview-timing bugs found by the new check and fixed (after a blend the incoming clip's length was written onto the outgoing clip; in a blend's overlap the playhead read the wrong clip, ran slow then jumped 830 ms), durationcorrection 24/0 (9 failed before), cloud 360/0; emulator: trim text follows its clip (98 px = 98 px), timing 8/10. Portable phone run queued (48) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5p | Preview: at the end of a blend into a 0.5x clip the playhead steps back ~160 ms and the clip starts from its head instead of the seeked 300 ms (emulator 48848027351; was there before ce9f93791); phone run 48 will say if real | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5c | Time-authority edge cases (D9, D11 and E5 built 12-10; Note 9 listen left) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5e | Export speed ("one tap, fast"). Measured 12-10 (queue 30 traces): layers are cheap (pictures uploaded once; 3 -> 6 layers +1.4 s per film minute), the encoder sets the pace (GL thread blocked on its input 52-54%, decoder idle 1%), so a one-pass GPU stage would save about 1.4 s and was not built. Landed 9aa824612: exports into the Joy Creator folder are written in place and moved in, no copy after. Note 9 re-time (queue 34 r3, 12-15): finish step 2.3-2.5 s vs 2.9-3.7 s old; 0 layers 12.0 s (5.0x) vs 14.7 s; 3 and 6 layers unchanged at ~30 s (2.0x, encoder-bound). **12-11: encoder hint landed** (operating rate 240, realtime priority; was MAX/priority 1 from media3): Note 9 A/B 1013 22.0 s vs 29-33 s, confirm 1016 new 28.6 / 21.8 s vs old 29.7 / 29.6 s, same size, SSIM 0.996. **Fold queue 1030:** the Fold's encoder echoes no rate/priority; default runs 12.3-18.2 s, the 240/realtime arm 14.4 s: no harm on a second phone. Left: decoder operating rate untried | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
@@ -85,9 +86,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | OIL-c | Hover outline seen with a real S Pen (window check done 12-09) | 1 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
 | SEL-b | Paint crossing editable lines on the same tiles (P7, refused today) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
-| SEL-c | Paint clip: a brush paints only inside a paint selection (H4 / P9) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | SEL-d | Dim the rest outside a selection (G7 / SEL-C3, needs the compositor hook) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | SEL-e | Bend on the ring (G12) and resting thumb count (G15) | 3 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
+| SEL-i | Realistic paint (pencil, watercolour, oil) kept inside a paint selection: they write the layer tile by tile as they paint (no stroke buffer to clip at the end), so the clip must go into the media window's own writes; refused in words until then | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
 | MED-a | Large water brush 10-20x faster without changing the look (no coarser grid) | 13 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-b | 512 px oil (500-900 ms a stroke) | 5 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
@@ -147,7 +148,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (31)
+## Avatar/puppets/SpriteLab (25)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -169,7 +170,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-x | Avatar emulator: X6Popup is the one class still red (12-11, every-class run b2962068c: 71 of 74 green, then Cards and Walk green at 7690d538e). On the x86 emulator Studio never rolls a blank video, so each Record a pass ends at once (M14 take back, M1 pass kept); the portable phone entry ava-x6-portable (pending-any) decides emulator or app. Cards, TakeVoice, LaneH, KeyVideo green (tween-finish) | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (48)
+## Joybot (45)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -222,7 +223,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (54)
+## FadCam freedom (51)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -275,6 +276,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 ## App-wide UI (29)
 
 | ID | Item | Points | Source | Who |
+| KBD-r | Land the keyboard-route emulator scripts parked on `claude/kbd-routes-shell-20261208` (19 `kbd_shell_*` scripts: Library, Settings, recorder screens, player, new project, annotation tools): run each on the emulator, fix or drop the ones that fail, land the rest (HYG-3 verdict 12-11) | 2 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-a | VisLab moving look on a real tablet (two bottom panels on an upright tablet fixed 12-11: the editor drawer stacks above Joybot's chat, emulator taba_stack) | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -309,7 +311,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (122)
+## Wave 1 (109)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -518,6 +520,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-7n ping-pong loops draw in true order (landed 5382cb941 with STU-5o; Note 9 failed first entries 120-150: 0.0%, passes: 9.0% vs old order, preview 0.0%); STU-7m now also covers a ping-pong repeat: -1
 - 2026-12-11 STU-7l + STU-7m Note 9 look done (agent): the true-order suite on the Note 9 (entry 190), 15/16 then the silent visualizer's bar fitted to the phone's 0.53% floor; pictures match the export: -2
 - 2026-12-11 STU-7k Note 9 playing timing of a blurred 1080p clip at the 720p working size (MotionPlayingTimingTest, entry 220): 87 frames, median 3.65 ms, p95 11.30 ms, 1% over 33.3 ms; landed 2735b992f: -1
+12-11 jb-tools: SEL-c done: paint clip, Note 9 selectPaint 13/13 run 118 (2b1bbe98a): -5
+12-11 jb-tools: SEL-i new: realistic paint inside a paint selection (refused in words today, Note 9 run 114/118): +5
 12-11 jb-tools: DOC-1n done: Note 9 run 112 (c942ad96f) asked Joybot in JoyBrush 'how do I use the teleprompter' and 'how do I paint over my notes in joybrush'; the chat answered from the help book (capture_prompter, joybrush_document_board; 05/06 png): -1
 12-11 jb-tools: Note 9 run 111 (c942ad96f): DOC-1r done (a new document board starts Locked, a tap unlocks and locks again, Collapse to an icon and a tap opens it, reopens after Home/stop): -2; DOC-1h a 120-line page scrolls under a finger, board fixed: 3 -> 2: -1. (DOC-1h's row had lost its Source/Who columns; restored)
 12-11 jb-tools: DOC-1n 2 -> 1: Joybot help for the document in all four rooms, 13 languages (a875c8858; cloud joybot suite green), hover labels (UI gate clear) and STATE rows done; left: an answer seen on a phone. Also translated joybrush_oil, which had landed English-only and failed JoybotWordsTest: -1
@@ -728,3 +732,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 DOC-1c: the editor's Read side (rendered preview, shared drawer; emulator library_doc all 20): -1
 - 2026-12-11 STU-relink-cover found and fixed the same day: the "files are missing" report opened over the Media Catalog and covered Relink (Fold, queue 355). Now held back while the catalog is showing; emulator StudioMissingReportTest passes, fail-first on the fault branch: +1 -1 = 0
 - 2026-12-11 W1-P007b done: follows chip in the main clip, PiP, title and sprite Effects; emulator knobfollow_more PASS (old FAIL): -2
+- 2026-12-11 STU-5a preview-timing check found 2 bugs (wrong clip's length after a blend; overlap playhead jump): +2, fixed ce9f93791: -2
+- 2026-12-11 STU-5p blend into a 0.5x clip starts from the clip head, playhead steps back (found by the STU-5a check): +2
+- 2026-12-11 KBD-r new row: 19 keyboard-route emulator scripts found unlanded on claude/kbd-routes-shell-20261208 while ruling on the 16 unmerged worktrees (HYG-3): +2

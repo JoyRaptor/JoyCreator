@@ -139,6 +139,14 @@ function Test-FocusOk {
         if ($last -ne "none") { break }      # a real other app: no point waiting. "none" is a window switch: look again.
         Start-Sleep -Milliseconds 500
     }
+    # Studio's Marks & regions is a focusable PopupWindow: during it the focus line has no package ("unknown") or reads null
+    # ("none"), on the Note 9 (12-11 queue 41/42, every tap refused). When the RESUMED activity is still the app, the popup is
+    # the app's own, so the tap goes through. A real other app in front is resumed itself and still refuses.
+    if ($last -eq "unknown" -or $last -eq "none") {
+        $ra = @(& $adb -s $Serial shell dumpsys activity activities 2>$null | Select-String 'mResumedActivity|topResumedActivity')
+        $global:LASTEXITCODE = 0
+        if ($ra.Count -ge 1 -and $ra[0].Line -match '([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+' -and $Matches[1] -eq $pkgWant) { return $true }
+    }
     $msg = "FAIL focus lost: $last"
     Write-Host "$msg (wanted $pkgWant). Nothing was pressed."
     if ($env:JB_FOCUS_LOG) { try { "$msg" | Out-File -FilePath $env:JB_FOCUS_LOG -Append -Encoding utf8 } catch {} }
@@ -363,7 +371,7 @@ switch ($Cmd) {
     }
 
     # Exit 0 when the caller holds this device, else the REFUSED line and exit 3 (for scripts such as phone.sh deploy).
-    "holds" { Assert-Holder; Write-Output "$(Get-Caller) holds $deviceName" }
+    "holds" { Assert-Holder; Write-Output "$(Get-Caller) holds $deviceName"; exit 0 }   # explicit exit 0: callers test $LASTEXITCODE, and without it a script run with & leaves the LAST native command's code there (a failed adb call earlier = "lost the lock" while the lock was held, 315-r2, 12-11)
 
     "install" {
         Assert-Holder

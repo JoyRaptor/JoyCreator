@@ -56,7 +56,7 @@ internal class MediaWaterPark(private val wf: Int, private val maxUnits: Int, pr
                 }
             }
         } catch (x: IllegalStateException) {
-            // mutant: half a chunk leaks
+            if (made.isNotEmpty()) MediaTex.deleteTex(*made.toIntArray())   // no half a chunk
             throw x
         }
         chunks += made.toIntArray()

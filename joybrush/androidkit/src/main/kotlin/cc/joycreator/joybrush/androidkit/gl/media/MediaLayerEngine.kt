@@ -799,8 +799,9 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
 
     /** True if a GL error is waiting: the park's copies check it before trusting a parked tile. */
     internal fun copyFailed(): Boolean {
-        while (GLES30.glGetError() != GLES30.GL_NO_ERROR) Unit
-        return false
+        var failed = false
+        while (GLES30.glGetError() != GLES30.GL_NO_ERROR) failed = true
+        return failed
     }
 
     /** Empties one slot of every slot-shaped target (a tile about to be loaded there starts from rest, as a new window did). */
@@ -2460,7 +2461,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         // Asleep, [sleep] already deleted these. Their names are free for anyone: a stroke's new tile can hold one by now, and
         // deleting it again took that tile's memory while the layer kept the name (a tile that draws black; the owner's four
         // tiles of 2026-10-31 read back exactly that way: a texture name with no storage).
-        val own = state.toList()
+        val own = if (asleep) emptyList() else state.toList()
         for (s in own) tex += listOf(s.p0, s.p1, s.paper)
         for (b in brush) tex += listOf(b.b0, b.b1)
         tex += pasteNoise

@@ -60,12 +60,13 @@ public class GLES30 {
     public static final java.util.List<int[]> blits = new java.util.ArrayList<>();
 
     /**
-     * DRG-e GPU fault (Note 9 queue 344, 12-11): every GL use of a texture NAME that is no texture any more, or of a texture
-     * that is both the draw target and bound for sampling, in the order met. On a phone such a draw renders to or samples
-     * memory the driver has let go (or a feedback loop), which an Adreno can fault on. Read by tests; [reset] clears it.
-     * "bind dead T", "attach dead T", "draw into dead T", "feedback T on unit U".
+     * DRG-e GPU fault (Note 9 queue 344, 12-11): every GL use of a texture NAME that is no texture any more, in the order met:
+     * "bind dead T", "attach dead T", "draw into dead T". On a phone such a draw renders to or samples memory the driver has
+     * let go, which an Adreno can fault on. Read by tests; [reset] clears it. A draw whose target is also bound on a texture
+     * unit goes to [feedbacks] ("feedback T on unit U"): the stand-in cannot tell whether the program samples that unit.
      */
     public static final java.util.List<String> deadUses = new java.util.ArrayList<>();
+    public static final java.util.List<String> feedbacks = new java.util.ArrayList<>();
     /** The texture on each unit (GL_TEXTURE0 = 0), the active unit, the framebuffers bound for drawing and reading. */
     private static final Map<Integer, Integer> unitTextures = new HashMap<>();
     private static int activeUnit = 0, drawFramebuffer = 0, readFramebuffer = 0;

@@ -57,7 +57,8 @@ public final class MotionBlindCorpusTest {
     private record Shot(String id, String tags, Build build) {}
 
     private record Pics(String checker, String spokes, String dot, String ringBlack, String ringWhite,
-                        String pairSheet, String flipSheet) {}
+                        String pairSheet, String flipSheet, String fence, String scene, String white,
+                        String darkScene, String darkBlock) {}
 
     @Test public void authoredShots() throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
@@ -154,6 +155,45 @@ public final class MotionBlindCorpusTest {
                     for (int j = 0; j < 15; j++) {
                         a.getFrameTrack().put(com.fadcam.ui.faditor.sprite.FrameTrack.Key.ofCell(125L * j + o, j % 4));
                     }
+                }),
+                // A fence of bars (a repeating pattern) pans fast over the film: 0.04 of the frame
+                // width in 33 ms (about 25 px). Repeating detail is where a motion estimate aliases.
+                new Shot("fence-pan", "fence-pan translation", (p, x, o) -> {
+                    TextOverlayItem a = pic(x.fence(), -0.5f, 0.5f, 2.2f);
+                    a.addKeyframeAt(100 + o);
+                    a.setCenter(1.5f, 0.5f);
+                    a.addKeyframeAt(1800 + o);
+                    p.getTimeline().addTextOverlay(a);
+                }),
+                // The background grows (a zoom) while the subject keeps its size and place: the
+                // look of a dolly zoom. Only the background should smear, radially.
+                new Shot("dolly-zoom", "dolly-zoom zoom", (p, x, o) -> {
+                    TextOverlayItem bg = pic(x.scene(), 0.5f, 0.5f, 1.0f);
+                    bg.addKeyframeAt(100 + o);
+                    bg.setSizeFraction(2.4f);
+                    bg.addKeyframeAt(1800 + o);
+                    p.getTimeline().addTextOverlay(bg);
+                    TextOverlayItem subject = pic(x.spokes(), 0.5f, 0.55f, 0.3f);
+                    subject.addKeyframeAt(100 + o);
+                    subject.addKeyframeAt(1800 + o);
+                    p.getTimeline().addTextOverlay(subject);
+                }),
+                // A white flash pops on 3 ms after the rendered frame (1033.3 ms) and off 33 ms later,
+                // over a sliding picture: the exposure is part lit; nothing should streak.
+                new Shot("flash", "flash translation", (p, x, o) -> {
+                    slide(p, x.checker(), 0.1f, 0.9f, 0.5f, o);
+                    TextOverlayItem f = pic(x.white(), 0.5f, 0.5f, 1.0f);
+                    com.fadcam.ui.faditor.keyframe.KeyframeTrack op =
+                            f.getKeyframes().getOrCreate(com.fadcam.ui.faditor.keyframe.KeyframeSet.OPACITY);
+                    op.put(100 + o, 0f, com.fadcam.ui.faditor.keyframe.Easing.HOLD);
+                    op.put(1036 + o, 0.85f, com.fadcam.ui.faditor.keyframe.Easing.HOLD);
+                    op.put(1069 + o, 0f, com.fadcam.ui.faditor.keyframe.Easing.HOLD);
+                    p.getTimeline().addTextOverlay(f);
+                }),
+                // A dim, grainy picture slides over a dark, grainy full-frame picture: low light.
+                new Shot("low-light", "low-light translation", (p, x, o) -> {
+                    p.getTimeline().addTextOverlay(pic(x.darkScene(), 0.5f, 0.5f, 1.0f));
+                    slide(p, x.darkBlock(), 0.1f, 0.9f, 0.5f, o);
                 }),
                 new Shot("step-key", "step-key", (p, x, o) -> {
                     TextOverlayItem a = pic(x.checker(), 0.3f, 0.5f, 0.22f);
@@ -296,7 +336,9 @@ public final class MotionBlindCorpusTest {
         return new Pics(save(app, "corpus-checker", checker()), save(app, "corpus-spokes", spokes()),
                 save(app, "corpus-dot", dot()), save(app, "corpus-ring-black", ring(Color.BLACK)),
                 save(app, "corpus-ring-white", ring(Color.WHITE)), save(app, "corpus-pair-sheet", pairSheet()),
-                save(app, "corpus-flip-sheet", flipSheet()));
+                save(app, "corpus-flip-sheet", flipSheet()), save(app, "corpus-fence", fence()),
+                save(app, "corpus-scene", scene(1f, 11)), save(app, "corpus-white", white()),
+                save(app, "corpus-dark-scene", scene(0.18f, 12)), save(app, "corpus-dark-block", darkBlock()));
     }
 
     private static String save(Context app, String name, Bitmap b) throws Exception {
@@ -343,6 +385,73 @@ public final class MotionBlindCorpusTest {
             c.drawCircle(cell * 128 + 64, heights[cell], 20, ball);
             c.drawCircle(cell * 128 + 64, heights[cell], 20, edge);
         }
+        return b;
+    }
+
+    /** Wooden-fence bars: 12 px boards every 32 px, gaps transparent, 1280 x 360. */
+    private static Bitmap fence() {
+        Bitmap b = Bitmap.createBitmap(1280, 360, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint board = new Paint();
+        for (int x = 0; x < 1280; x += 32) {
+            board.setColor(Color.rgb(200, 150, 90));
+            c.drawRect(x, 0, x + 12, 360, board);
+            board.setColor(Color.rgb(120, 80, 40));
+            c.drawRect(x + 10, 0, x + 12, 360, board);
+        }
+        return b;
+    }
+
+    /** A 640 x 360 scene of random soft-edged blobs (no repeat), at {@code bright} of full level. */
+    private static Bitmap scene(float bright, long seed) {
+        Bitmap b = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        java.util.Random r = new java.util.Random(seed);
+        c.drawColor(Color.rgb(Math.round(70 * bright), Math.round(80 * bright), Math.round(95 * bright)));
+        Paint blob = new Paint(Paint.ANTI_ALIAS_FLAG);
+        for (int i = 0; i < 90; i++) {
+            blob.setColor(Color.rgb(Math.round((60 + r.nextInt(195)) * bright),
+                    Math.round((60 + r.nextInt(195)) * bright), Math.round((60 + r.nextInt(195)) * bright)));
+            c.drawCircle(r.nextInt(640), r.nextInt(360), 6 + r.nextInt(30), blob);
+        }
+        if (bright < 0.5f) addGrain(b, r, 10);
+        return b;
+    }
+
+    /** A dim block of random cells with grain (a low-light subject). */
+    private static Bitmap darkBlock() {
+        Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        java.util.Random r = new java.util.Random(13);
+        Paint cell = new Paint();
+        for (int y = 0; y < 128; y += 16) {
+            for (int x = 0; x < 128; x += 16) {
+                cell.setColor(Color.rgb(20 + r.nextInt(60), 20 + r.nextInt(50), 15 + r.nextInt(40)));
+                c.drawRect(x, y, x + 16, y + 16, cell);
+            }
+        }
+        addGrain(b, r, 12);
+        return b;
+    }
+
+    private static void addGrain(Bitmap b, java.util.Random r, int amount) {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] px = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        for (int i = 0; i < px.length; i++) {
+            int n = r.nextInt(2 * amount + 1) - amount;
+            int cr = Math.max(0, Math.min(255, ((px[i] >> 16) & 255) + n));
+            int cg = Math.max(0, Math.min(255, ((px[i] >> 8) & 255) + n));
+            int cb = Math.max(0, Math.min(255, (px[i] & 255) + n));
+            px[i] = Color.rgb(cr, cg, cb);
+        }
+        b.setPixels(px, 0, w, 0, 0, w, h);
+    }
+
+    /** A plain white 640 x 360 frame. */
+    private static Bitmap white() {
+        Bitmap b = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
+        b.eraseColor(Color.WHITE);
         return b;
     }
 

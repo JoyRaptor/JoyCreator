@@ -137,12 +137,16 @@ final class SceneTabs extends FrameLayout {
         }
 
         void set(Want w) {
-            boolean left = w.side != side;
+            // (once a frame: only what changed is set again, and the tab is drawn again only then. A redraw asked for every frame
+            // kept the whole window drawing while a character waited off the picture, item 43; AVA-z 12-11)
+            boolean changed = w.side != side || w.pic != pic || !w.initial.equals(initial);
             side = w.side;
             pic = w.pic;
             initial = w.initial;
-            setContentDescription(w.say);                               // every control has a hover label
-            if (android.os.Build.VERSION.SDK_INT >= 26) setTooltipText(w.say);
+            if (!w.say.contentEquals(String.valueOf(getContentDescription()))) {
+                setContentDescription(w.say);                           // every control has a hover label
+                if (android.os.Build.VERSION.SDK_INT >= 26) setTooltipText(w.say);
+            }
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) getLayoutParams();
             int g = w.side == 'l' ? android.view.Gravity.START : android.view.Gravity.END;
             if (lp.gravity != (g | android.view.Gravity.TOP) || lp.topMargin != Math.round(w.top)) {
@@ -150,8 +154,7 @@ final class SceneTabs extends FrameLayout {
                 lp.topMargin = Math.round(w.top);
                 setLayoutParams(lp);
             }
-            if (left) invalidate();
-            else postInvalidate();
+            if (changed) invalidate();
         }
 
         @Override

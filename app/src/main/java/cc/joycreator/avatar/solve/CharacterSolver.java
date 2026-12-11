@@ -59,6 +59,8 @@ public final class CharacterSolver {
     final Map<String, Meshes.Lathe> lathes = new HashMap<>();
     final Map<String, List<double[]>> holds = new HashMap<>();
     final Map<String, Boolean> maskIds = new HashMap<>();
+    /** working space reused from frame to frame (AVA-z): never part of what eval hands out */
+    final Scratch scratch = new Scratch();
 
     static final class State {
         final Map<String, String> pick = new LinkedHashMap<>();

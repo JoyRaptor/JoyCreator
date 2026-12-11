@@ -22,6 +22,10 @@ import android.util.Log;
  *
  * <p>The Studio door also takes {@code --es seed_test "TEST ..."} (a new TEST project with one clip, opened), and the
  * room {@code studio-cleanup-test --es project "TEST ..."} moves that project to Trash; see {@code StudioTestSeed}.</p>
+ *
+ * <p>{@code detect} opens Detect's gallery. {@code detect-seed-test} puts three TEST moments in Detect,
+ * {@code detect-pin-test} pins them to Detect's board as its batch sheet does, and {@code detect-cleanup-test} takes them, and their
+ * cards on Detect's board, away again; see {@code DetectTestSeed}.</p>
  */
 public final class RoomDoorActivity extends Activity {
 
@@ -31,6 +35,14 @@ public final class RoomDoorActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         String room = getIntent() != null ? getIntent().getStringExtra("room") : null;
+        if ("detect-seed-test".equals(room) || "detect-pin-test".equals(room) || "detect-cleanup-test".equals(room)) {
+            // three TEST moments in Detect for a phone look at Detect's Story Board, and away again (DetectTestSeed)
+            if ("detect-seed-test".equals(room)) DetectTestSeed.seed(getApplicationContext());
+            else if ("detect-pin-test".equals(room)) DetectTestSeed.pin(getApplicationContext());
+            else DetectTestSeed.cleanup(getApplicationContext());
+            finish();
+            return;
+        }
         if ("studio-cleanup-test".equals(room)) {
             // --es project "TEST ...": every project of exactly that TEST name goes to Trash (StudioTestSeed).
             com.fadcam.ui.faditor.StudioTestSeed.cleanup(getApplicationContext(), getIntent().getStringExtra("project"));
@@ -39,6 +51,15 @@ public final class RoomDoorActivity extends Activity {
         }
         Intent open = intentFor(room);
         Intent in = getIntent();
+        // Fold lobby tap bisect (12-11): --es chat_frost on|off, --es chat_place panel|card, --es chat_nav on|off
+        // set Joybot's chat's blur, wide-window place and navigation-strip inset before the room opens.
+        if (in != null) {
+            String fr = in.getStringExtra("chat_frost"), pl = in.getStringExtra("chat_place"), nv = in.getStringExtra("chat_nav");
+            if (fr != null) com.fadcam.ui.lobby.JoybotArrival.setFrost(this, !"off".equals(fr));
+            if (pl != null) com.fadcam.ui.lobby.JoybotArrival.setSidePanel(this, !"card".equals(pl));
+            if (nv != null) com.fadcam.ui.lobby.arrival.ChatPlace.debugNoNavInset = "off".equals(nv);
+            if (fr != null || pl != null || nv != null) Log.i(TAG, "chat switches: frost " + fr + ", place " + pl + ", nav " + nv);
+        }
         if (open != null && in != null && ("library".equals(room) || "library-new".equals(room))
                 && (in.hasExtra("all") || in.hasExtra("q") || in.hasExtra("sheet") || in.hasExtra("kind"))) {
             // Phone-queue scripts can't read the screen: show every kind, fill the search, open the first match's sheet,
@@ -89,7 +110,7 @@ public final class RoomDoorActivity extends Activity {
             case "bridge": cls = "com.fadcam.ui.faditor.ai.bridge.BridgeActivity"; break;
             // Screens that live inside the main screen as overlays: MainActivity's open_overlay hook opens them.
             // "packs" is the Library with the Joy packs sheet already open (P092's Update button).
-            case "packs": case "trash": case "settings": case "projects": case "supplies":
+            case "packs": case "trash": case "settings": case "projects": case "supplies": case "detect":
                 cls = "com.fadcam.MainActivity"; overlay = room; break;
             // BOT2-d: the Library people see (LibraryFragment over the lobby) and Capture (the record tab), as Joybot opens them.
             case "library-new": cls = "com.fadcam.MainActivity"; break;
@@ -102,6 +123,15 @@ public final class RoomDoorActivity extends Activity {
         if ("library-new".equals(room)) i.putExtra("open_overlay", "library");
         if ("capture".equals(room)) i.putExtra("navigate_to_tab", 0);
         if ("bridge".equals(room)) { String br = getIntent() != null ? getIntent().getStringExtra("bridge_room") : null; i.putExtra("room", br == null ? "STUDIO" : br); }
+        String seed5a = "studio".equals(room) && getIntent() != null ? getIntent().getStringExtra("seed_stu5a") : null;
+        if (seed5a != null) {
+            // --es seed_stu5a "TEST ..." --es seed_shape timing|trim: real video clips for the STU-5a phone check (Stu5aSeed);
+            // the editor opens with its playhead trace on (PreviewTiming lines). Never anyone's work.
+            String id = com.fadcam.ui.faditor.Stu5aSeed.seed(getApplicationContext(), seed5a, getIntent().getStringExtra("seed_shape"));
+            if (id == null) { Log.w(TAG, "no STU-5a TEST project seeded: Studio not opened"); return null; }
+            return i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, id)
+                    .putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_TIMING_TRACE, true);
+        }
         String seed = "studio".equals(room) && getIntent() != null ? getIntent().getStringExtra("seed_test") : null;
         if (seed != null) {
             // --es seed_test "TEST ...": a new TEST project with one clip, opened (StudioTestSeed); never anyone's work.

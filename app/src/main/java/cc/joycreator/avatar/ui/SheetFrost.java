@@ -81,7 +81,7 @@ public final class SheetFrost {
             out.getPixels(px, 0, bw, 0, 0, bw, bh);
             FrostBlur.blur(px, bw, bh, FrostBlur.radius(sheet.getResources().getDisplayMetrics().density), FrostBlur.PASSES);
             out.setPixels(px, 0, bw, 0, 0, bw, bh);
-            sheet.setBackground(new Frost(out, RoomMenu.ground(sheet.getContext(), dp, RoomLook.SHEET_ALPHA), sheet, new int[]{origin[0], origin[1], W, H}, 18 * dp));
+            sheet.setBackground(new Frost(out, RoomMenu.ground(sheet.getContext(), dp, RoomLook.SHEET_ALPHA), sheet, new int[]{origin[0], origin[1], W, H}, com.fadcam.ui.faditor.SheetKit.SHEET_RADIUS_DP * dp));
         };
         PixelCopy.request(rw, win, r -> { if (r != PixelCopy.SUCCESS) ok[0] = false; done.run(); }, main);
         for (int i = 0; i < stages.size(); i++) {

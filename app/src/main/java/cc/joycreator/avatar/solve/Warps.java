@@ -19,12 +19,15 @@ final class Warps {
         String key;
     }
 
-    static float[] warpMLS(float[] src, List<double[]> P, List<double[]> Q, Geo geo, double[] K) {
+    static float[] warpMLS(float[] src, List<double[]> P, List<double[]> Q, Geo geo, double[] K) { return warpMLS(src, P, Q, geo, K, null); }
+
+    /** With {@code W} (at least P.size() long, or null) as the weights' working space: the solver passes its own (AVA-z). */
+    static float[] warpMLS(float[] src, List<double[]> P, List<double[]> Q, Geo geo, double[] K, double[] W) {
         float[] out = new float[src.length];
         int n = P.size(), live = n;
         if (K != null) { live = 0; for (int k0 = 0; k0 < n; k0++) if (K[k0] > 1e-4) live++; }
         if (n == 0 || live == 0) { System.arraycopy(src, 0, out, 0, src.length); return out; }
-        double[] W = new double[n];
+        if (W == null || W.length < n) W = new double[n];
         for (int i = 0; i < src.length; i += 2) {
             double x = src[i], y = src[i + 1], sw = 0, px = 0, py = 0, qx = 0, qy = 0, w;
             int gi = -1;

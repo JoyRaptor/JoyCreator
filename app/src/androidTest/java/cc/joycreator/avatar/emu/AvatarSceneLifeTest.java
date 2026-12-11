@@ -48,10 +48,15 @@ public class AvatarSceneLifeTest {
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the room is up", chair);
+            Emu.closeFirstRunDoor(a[0]);                          // (a cleared app opens with it over the panel)
             SceneRoom room = (SceneRoom) field(a[0], "sceneRoom");
+            // a new scene starts with the room's character standing in its middle (audit A item 8, the pilot's scene.create): the room
+            // opens the built-in Topps first, so Topps is the one who walks in (nothing of yours is touched), alone on the floor
+            Emu.ins().runOnMainSync(() -> a[0].openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.TOPPS));
+            Emu.sleep(2500);
             Emu.ins().runOnMainSync(() -> room.create("meadow", "Life " + System.currentTimeMillis() % 100000));
             Emu.sleep(2500);
-            for (String who : new String[]{"Topps", "Pip"}) {
+            for (String who : new String[]{"Pip"}) {                     // Pip comes in beside him (the second place, left of the middle)
                 Emu.ins().runOnMainSync(room::addCharacterSheet);
                 boolean ok = false;
                 for (int k = 0; k < 20 && !ok; k++) {
@@ -63,7 +68,7 @@ public class AvatarSceneLifeTest {
             }
             String topps = null, pip = null;
             for (JSONObject it : room.scene().cast()) {
-                if ("topps".equals(it.optString("stock"))) topps = it.optString("id");
+                if ("Topps".equals(it.optString("name"))) topps = it.optString("id");      // (walked in by his uid, not as a stock one)
                 if ("pip".equals(it.optString("stock"))) pip = it.optString("id");
             }
             for (int k = 0; k < 15 && (pip == null || !pip.equals(room.hand())); k++) {      // what the room holds while it settles

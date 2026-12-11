@@ -85,6 +85,8 @@ public final class LookStripPictures {
             if (busy != job || mine != ticket) return;
             Bitmap got = vis.cannotDraw(KEY, job.json) ? null
                     : vis.previewFrame(KEY, job.json, null, AT_MS, AT_MS, w, h, AS_MADE, null, null);
+            com.fadcam.FLog.i("LookStripPictures", "still " + job.cacheKey + ": "
+                    + (got == null ? "no picture" : got.isRecycled() ? "recycled" : "drawn " + got.getWidth() + "x" + got.getHeight()));
             if (got != null && !got.isRecycled()) {
                 Bitmap copy = got.copy(Bitmap.Config.ARGB_8888, false);           // StudioVis owns its picture: keep a copy
                 if (copy != null) {
@@ -96,6 +98,7 @@ public final class LookStripPictures {
             next(app, w, h);
         };
         if (vis.cannotDraw(KEY, job.json)) {                                   // VisLab already knows it cannot draw this one
+            com.fadcam.FLog.i("LookStripPictures", "still " + job.cacheKey + ": cannot draw");
             busy = null;
             next(app, w, h);
             return;
@@ -103,7 +106,10 @@ public final class LookStripPictures {
         // What this first call returns is the previous look's still (the newest for the key): only the answer after done counts.
         vis.previewFrame(KEY, job.json, null, AT_MS, AT_MS, w, h, AS_MADE, null, done);
         MAIN.postDelayed(() -> {                                               // a look that never answers keeps its swatch
-            if (busy == job && mine == ticket) { busy = null; next(app, w, h); }
+            if (busy == job && mine == ticket) {
+                com.fadcam.FLog.i("LookStripPictures", "still " + job.cacheKey + ": no answer in " + GIVE_UP_MS + " ms");
+                busy = null; next(app, w, h);
+            }
         }, GIVE_UP_MS);
     }
 }

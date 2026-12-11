@@ -131,13 +131,13 @@ public final class DocCss {
 
         String var(String name) {
             String raw = vars.get(name);
-            return raw == null ? null : resolve(raw, vars, 0);
+            return raw == null ? null : calc(resolve(raw, vars, 0));
         }
 
         String el(String tag, String prop) {
             Map<String, String> m = elem.get(tag);
             String raw = m == null ? null : m.get(prop);
-            return raw == null ? null : resolve(raw, vars, 0);
+            return raw == null ? null : calc(resolve(raw, vars, 0));
         }
 
         String first(String... tries) {
@@ -221,19 +221,135 @@ public final class DocCss {
         return out;
     }
 
-    private static final Pattern VAR = Pattern.compile("var\\(\\s*(--[A-Za-z0-9_-]+)\\s*(?:,\\s*([^)]*))?\\)");
+    private static final Pattern VAR = Pattern.compile("var\\(\\s*(--[A-Za-z0-9_-]+)\\s*");
 
-    /** var(--x, fallback), a few levels deep (a loop resolves to nothing). */
+    /**
+     * var(--x, fallback), a few levels deep (a loop resolves to nothing). The fallback runs to var()'s own closing bracket,
+     * so it may hold brackets itself: {@code var(--quote, hsl(30, 70%, 72%))}, {@code var(--a, var(--b))}.
+     */
     private static String resolve(String v, Map<String, String> vars, int depth) {
-        if (depth > 8) return null;
+        if (v == null || depth > 8) return null;
         Matcher m = VAR.matcher(v);
         if (!m.find()) return v;
+        int open = v.indexOf('(', m.start());
+        int close = closing(v, open);
+        if (close < 0) return null;
+        String fallback = null;
+        if (m.end() < close && v.charAt(m.end()) == ',') fallback = v.substring(m.end() + 1, close).trim();
         String sub = null;
         String named = vars.get(m.group(1));
         if (named != null) sub = resolve(named, vars, depth + 1);
-        if (sub == null && m.group(2) != null && !m.group(2).trim().isEmpty()) sub = resolve(m.group(2), vars, depth + 1);
+        if (sub == null && fallback != null && !fallback.isEmpty()) sub = resolve(fallback, vars, depth + 1);
         if (sub == null) return null;
-        return resolve(v.substring(0, m.start()) + sub + v.substring(m.end()), vars, depth + 1);
+        return resolve(v.substring(0, m.start()) + sub + v.substring(close + 1), vars, depth + 1);
+    }
+
+    /** Index of the bracket closing the one at {@code open}, or -1. */
+    private static int closing(String s, int open) {
+        if (open < 0) return -1;
+        int depth = 0;
+        for (int k = open; k < s.length(); k++) {
+            char ch = s.charAt(k);
+            if (ch == '(') depth++;
+            else if (ch == ')' && --depth == 0) return k;
+        }
+        return -1;
+    }
+
+    private static final Pattern CALC = Pattern.compile("calc\\(", Pattern.CASE_INSENSITIVE);
+    private static final Pattern QTY = Pattern.compile("^(-?[0-9]*\\.?[0-9]+)([a-z%]*)$");
+
+    /**
+     * Every calc() in {@code v} worked out, innermost first: + - * / over numbers with one unit (%, px, em, deg...), a
+     * product or quotient by a plain number, brackets. Themes build colours this way:
+     * {@code hsl(var(--base-h), var(--base-s), calc(var(--base-l) - 4%))}. A calc it cannot work out makes the value
+     * unreadable (null), never a wrong number.
+     */
+    static String calc(String v) {
+        if (v == null) return null;
+        for (int guard = 0; guard < 32; guard++) {
+            Matcher m = CALC.matcher(v);
+            int at = -1;
+            while (m.find()) at = m.start();                                                  // the last calc( is innermost
+            if (at < 0) return v;
+            int open = at + 4, close = closing(v, open);
+            if (close < 0) return null;
+            String got = sum(v.substring(open + 1, close).trim());
+            if (got == null) return null;
+            v = v.substring(0, at) + got + v.substring(close + 1);
+        }
+        return null;
+    }
+
+    /** a + b - c, each a product; plain brackets worked out first. */
+    private static String sum(String e) {
+        int p = e.indexOf('(');
+        while (p >= 0) {
+            int c = closing(e, p);
+            if (c < 0) return null;
+            String in = sum(e.substring(p + 1, c).trim());
+            if (in == null) return null;
+            e = e.substring(0, p) + in + e.substring(c + 1);
+            p = e.indexOf('(');
+        }
+        // CSS needs spaces round + and - in calc: split there (a minus glued to a number is its sign)
+        String[] t = e.trim().split("\\s+(?=[+-]\\s)|(?<=\\s[+-])\\s+");
+        double total = 0;
+        String unit = null;
+        int sign = 1;
+        boolean any = false;
+        for (String part : t) {
+            part = part.trim();
+            if (part.isEmpty()) continue;
+            if (part.equals("+")) { sign = 1; continue; }
+            if (part.equals("-")) { sign = -1; continue; }
+            Object[] q = product(part);
+            if (q == null) return null;
+            String u = (String) q[1];
+            double n = (Double) q[0];
+            if (!u.isEmpty()) {
+                if (unit != null && !unit.isEmpty() && !unit.equals(u)) return null;
+                unit = u;
+            }
+            total += sign * n;
+            sign = 1;
+            any = true;
+        }
+        if (!any) return null;
+        return fmt(total) + (unit == null ? "" : unit);
+    }
+
+    /** a * b / c: one side of each * may carry a unit, a divisor never. Returns {value, unit}. */
+    private static Object[] product(String e) {
+        String[] t = e.split("\\s*(?=[*/])|(?<=[*/])\\s*");
+        double v = 0;
+        String unit = null;
+        char op = 0;
+        for (String part : t) {
+            part = part.trim();
+            if (part.isEmpty()) continue;
+            if (part.equals("*") || part.equals("/")) { op = part.charAt(0); continue; }
+            Matcher m = QTY.matcher(part.toLowerCase(Locale.ROOT));
+            if (!m.find()) return null;
+            double n = Double.parseDouble(m.group(1));
+            String u = m.group(2);
+            if (unit == null) { v = n; unit = u; continue; }
+            if (op == '*') {
+                if (!u.isEmpty() && !unit.isEmpty()) return null;
+                v *= n;
+                if (unit.isEmpty()) unit = u;
+            } else if (op == '/') {
+                if (!u.isEmpty() || n == 0) return null;
+                v /= n;
+            } else return null;
+            op = 0;
+        }
+        return unit == null ? null : new Object[]{v, unit};
+    }
+
+    private static String fmt(double d) {
+        if (Math.abs(d - Math.rint(d)) < 1e-9) return Long.toString(Math.round(d));
+        return String.format(Locale.ROOT, "%.4f", d).replaceAll("0+$", "").replaceAll("\\.$", "");
     }
 
     private static String cut(String s, int n) {
@@ -279,6 +395,7 @@ public final class DocCss {
                 default: return null;
             }
         }
+        if (s.startsWith("color-mix(")) return mix(s);
         Matcher fn = FN.matcher(s);
         if (!fn.find()) return null;
         List<String> parts = new ArrayList<>();
@@ -296,6 +413,64 @@ public final class DocCss {
         Float hue = flt(hs), sat = num(parts.get(1), 1f), lig = num(parts.get(2), 1f);
         if (hue == null || sat == null || lig == null) return null;
         return hsl(hue, Math.max(0f, Math.min(1f, sat)), Math.max(0f, Math.min(1f, lig)), alpha);
+    }
+
+    /**
+     * color-mix(in srgb, A [p%], B [q%]): the CSS mix with alpha weighted in (a text colour at 12% over transparent is that
+     * colour at 12% alpha). Other colour spaces are not read (null).
+     */
+    private static Integer mix(String s) {
+        int open = s.indexOf('(');
+        int close = closing(s, open);
+        if (close != s.length() - 1) return null;
+        List<String> parts = topLevel(s.substring(open + 1, close));
+        if (parts.size() != 3 || !parts.get(0).trim().matches("in\\s+srgb")) return null;
+        Object[] a = mixPart(parts.get(1)), b = mixPart(parts.get(2));
+        if (a == null || b == null) return null;
+        Float pa = (Float) a[1], pb = (Float) b[1];
+        if (pa == null && pb == null) { pa = 0.5f; pb = 0.5f; }
+        else if (pa == null) pa = 1f - pb;
+        else if (pb == null) pb = 1f - pa;
+        float sumP = pa + pb;
+        if (sumP <= 0f) return null;
+        float wa = pa / sumP, wb = pb / sumP, scale = Math.min(1f, sumP);
+        int ca = (Integer) a[0], cb = (Integer) b[0];
+        float aa = (ca >>> 24) / 255f, ab = (cb >>> 24) / 255f;
+        float alpha = aa * wa + ab * wb;
+        if (alpha <= 0f) return 0;
+        int[] out = new int[3];
+        for (int k = 0; k < 3; k++) {
+            int sh = 16 - 8 * k;
+            float va = ((ca >> sh) & 0xFF) * aa * wa, vb = ((cb >> sh) & 0xFF) * ab * wb;
+            out[k] = clamp255(Math.round((va + vb) / alpha));
+        }
+        return argb(clamp255(Math.round(alpha * scale * 255f)), out[0], out[1], out[2]);
+    }
+
+    private static final Pattern SHARE = Pattern.compile("\\s+(-?[0-9]*\\.?[0-9]+)%$");
+
+    /** "colour [p%]" -> {colour, share or null}. */
+    private static Object[] mixPart(String part) {
+        String t = part.trim();
+        Float share = null;
+        Matcher m = SHARE.matcher(t);
+        if (m.find()) { share = Float.parseFloat(m.group(1)) / 100f; t = t.substring(0, m.start()).trim(); }
+        Integer c = colour(t);
+        return c == null ? null : new Object[]{c, share};
+    }
+
+    /** Split on commas outside brackets. */
+    private static List<String> topLevel(String s) {
+        List<String> out = new ArrayList<>();
+        int depth = 0, from = 0;
+        for (int k = 0; k < s.length(); k++) {
+            char ch = s.charAt(k);
+            if (ch == '(') depth++;
+            else if (ch == ')') depth--;
+            else if (ch == ',' && depth == 0) { out.add(s.substring(from, k)); from = k + 1; }
+        }
+        out.add(s.substring(from));
+        return out;
     }
 
     private static int hx(String h, int at) { return Integer.parseInt(h.substring(at, at + 2), 16); }

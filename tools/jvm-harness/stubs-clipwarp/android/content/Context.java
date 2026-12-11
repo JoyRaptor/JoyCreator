@@ -24,4 +24,7 @@ public class Context {
     public java.io.File getExternalFilesDir(String type) { return null; }
     public ContentResolver getContentResolver() { return new ContentResolver(); }
     public void startActivity(Intent intent) {}
+    /** HYG5-b (run-bundle.sh): ProjectBundle names the app version in a zip's manifest; the stub has none. */
+    public android.content.pm.PackageManager getPackageManager() { return new android.content.pm.PackageManager(); }
+    public String getPackageName() { return "harness"; }
 }

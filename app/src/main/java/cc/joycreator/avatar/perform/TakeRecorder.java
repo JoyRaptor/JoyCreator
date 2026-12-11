@@ -112,6 +112,14 @@ public final class TakeRecorder {
         if (recording) ph = Math.max(0, seconds);
     }
 
+    /**
+     * While playing, puts the clock where the take's voice is when frames dropped and the clock fell behind it, so the voice
+     * plays on instead of being restarted on the late clock (VoiceSync.follow decides; the scene's clock follows this one).
+     */
+    public void followVoice(double seconds) {
+        if (playing && !recording) ph = Math.max(0, seconds);
+    }
+
     public double duration() {
         return take == null ? 0 : take.seconds();
     }

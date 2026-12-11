@@ -374,12 +374,12 @@ class StrokeCodecAdversarialCorpusTest {
         val wrongMagic = good.copyOf().also { "XXXX".encodeToByteArray().copyInto(it, 0) }
         assertTrue(messageOf { StrokeCodec.decode(wrongMagic) }.contains("magic"), "bad magic")
 
-        // Boundaries of the supported [OLDEST_VERSION, VERSION] = [1, 6]: 0 below, 7 above.
+        // Boundaries of the supported [OLDEST_VERSION, VERSION] = [1, 7]: 0 below, 8 above.
         assertEquals("unsupported stroke version 0", messageOf {
             StrokeCodec.decode(good.copyOf().also { it[4] = 0; it[5] = 0 })
         })
-        assertEquals("unsupported stroke version 7", messageOf {
-            StrokeCodec.decode(good.copyOf().also { it[4] = 7; it[5] = 0 })
+        assertEquals("unsupported stroke version 8", messageOf {
+            StrokeCodec.decode(good.copyOf().also { it[4] = 8; it[5] = 0 })
         })
         assertEquals("unsupported stroke version 65535", messageOf {
             StrokeCodec.decode(good.copyOf().also { it[4] = 0xFF.toByte(); it[5] = 0xFF.toByte() })
@@ -455,8 +455,8 @@ class StrokeCodecAdversarialCorpusTest {
         assertTrue(messageOf {
             StrokeCodec.decode(good.copyOf().also { it[it.size - 1] = 9 })
         }.contains("tool"), "mutated tool refused")
-        assertEquals("unsupported stroke version 7", messageOf {
-            StrokeCodec.decode(good.copyOf().also { it[4] = 7; it[5] = 0 })
+        assertEquals("unsupported stroke version 8", messageOf {
+            StrokeCodec.decode(good.copyOf().also { it[4] = 8; it[5] = 0 })
         })
     }
 }

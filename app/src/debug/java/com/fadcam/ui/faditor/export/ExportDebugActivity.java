@@ -144,6 +144,22 @@ public class ExportDebugActivity extends Activity {
             in.putExtra("project_id", fixture.getId());
             FLog.i(TAG, "C1 route fixture project_id=" + fixture.getId());
         }
+        if (in.getBooleanExtra("prv_look_fixture", false)) {
+            FaditorProject fixture = MotionRouteFixture.createPreviewLook(this);
+            in.putExtra("project_id", fixture.getId());
+            FLog.i(TAG, "PRV-a preview fixture project_id=" + fixture.getId());
+        }
+        if (in.getBooleanExtra("fixture_only", false)) {
+            // Open the saved fixture in Studio instead of exporting it (PRV-a pictures).
+            String pid = in.getStringExtra("project_id");
+            if (pid == null) { FLog.w(TAG, "fixture_only: no fixture made"); return false; }
+            Intent ed = new Intent(this, com.fadcam.ui.faditor.FaditorEditorActivity.class);
+            ed.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, pid);
+            ed.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(ed);
+            FLog.i(TAG, "fixture_only: opened " + pid + " in Studio");
+            return false;
+        }
         String id = in.getStringExtra("project_id");
         if (id == null) {
             FLog.w(TAG, "no project_id extra");
@@ -226,6 +242,8 @@ public class ExportDebugActivity extends Activity {
         si.putExtra(ExportService.EXTRA_DEBUG_COPY_AFTER, in.getBooleanExtra("copy_after", false));
         // STU-5e: enc_perf = "rate,priority" for the video encoder ("x" leaves one unset), for an A/B timing
         si.putExtra(ExportService.EXTRA_DEBUG_ENC_PERF, in.getStringExtra("enc_perf"));
+        // STU-5e: dec_rate = "on"/"off" asks the video decoders for an operating rate (absent = the default)
+        si.putExtra(ExportService.EXTRA_DEBUG_DEC_RATE, in.getStringExtra("dec_rate"));
         si.putExtra(ExportService.EXTRA_DEBUG_LANE_COMPOSITOR,
                 in.getBooleanExtra("motion_lane_compositor", false));
         si.putExtra(ExportService.EXTRA_DEBUG_PROJECT_LANE_ORDER,

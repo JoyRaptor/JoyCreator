@@ -38,6 +38,7 @@ import cc.joycreator.avatar.ui.StageView;
  *   its first frame and nothing was kept);</li>
  *   <li>F10: going Home closes the pop-up, so its camera and microphone let go (before: it stayed open, holding them).</li>
  * </ul>
+ * <p>Safe on a phone with real work: Studio's project is renamed "TEST AVA-x X6 pop-up" and put in the folder's Trash at the end.</p>
  */
 @RunWith(AndroidJUnit4.class)
 public class AvatarX6PopupTest {
@@ -51,11 +52,25 @@ public class AvatarX6PopupTest {
             .putExtra(RoomExportSheet.EXTRA_OPEN_EXPORT, false);
         ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(it);
         List<String> failed = new ArrayList<>();
+        String[] projectId = {null};
         try {
             SpriteOverlayItem item = waitForCharacter();
             assertNotNull("Studio opened with Topps on the picture", item);
             final FaditorEditorActivity[] ed = new FaditorEditorActivity[1];
             sc.onActivity(a -> ed[0] = a);
+            Emu.ins().runOnMainSync(() -> {
+                try {
+                    Field pf = FaditorEditorActivity.class.getDeclaredField("project");
+                    pf.setAccessible(true);
+                    com.fadcam.ui.faditor.model.FaditorProject pr = (com.fadcam.ui.faditor.model.FaditorProject) pf.get(ed[0]);
+                    if (pr != null) {
+                        projectId[0] = pr.getId();
+                        pr.setName("TEST AVA-x X6 pop-up");
+                    }
+                } catch (Exception e) {
+                    log.append("(project not named: ").append(e).append(")\n");
+                }
+            });
 
             open(sc, item);
 
@@ -118,6 +133,15 @@ public class AvatarX6PopupTest {
         } finally {
             Log.i(Emu.TAG, log.toString());
             Emu.closeSoon(sc, 15000);
+            if (projectId[0] != null) {                                  // Studio's TEST project to the folder's Trash
+                final String id = projectId[0];
+                boolean[] gone = {false};
+                Thread t = new Thread(() -> gone[0] = new com.fadcam.ui.faditor.project.ProjectStorage(Emu.ins().getTargetContext()).delete(id));
+                t.start();
+                t.join(60000);
+                log.append("TEST project in the Trash: ").append(gone[0]).append('\n');
+                Log.i(Emu.TAG, "X6 TEST project in the Trash: " + gone[0]);
+            }
         }
         assertTrue("the performing pop-up: " + failed + "\n" + log, failed.isEmpty());
     }

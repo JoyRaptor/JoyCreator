@@ -76,6 +76,9 @@ internal class FakeCanvas : HostCanvas {
         answerAtOnce?.let(done)
     }
     override fun redraw() { redraws++ }
+    /** SEL-c: the paint selection the canvas was handed. */
+    var clip: cc.joycreator.joybrush.core.select.SelectionMask? = null
+    override fun setPaintClip(mask: cc.joycreator.joybrush.core.select.SelectionMask?) { clip = mask }
     override fun beginLineLift(ids: Set<cc.joycreator.joybrush.core.stroke.LineAddress>): Boolean = supportsLineLift
     override fun previewLineLift(records: List<cc.joycreator.joybrush.core.stroke.AddressedStroke>) { previews += records.toList() }
 

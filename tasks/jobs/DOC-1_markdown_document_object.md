@@ -153,10 +153,26 @@ for TextLab's letters (build-speed asked to raise it). Seen on the Note 9: the p
 letters that almost vanish on Clean dark; readable looks are the person's pick, but the chips do not yet preview on the
 page's own colour. VisLab backgrounds: not built yet (next slice).
 
-Frame-time gate (A1): Note 9 checks 79/80 measure 8.3-9.2 ms median per frame, over the 4 ms target, with or without
-heading looks. The probe times copying strips onto a software canvas the size of the screen, not a hardware-drawn view,
-so this number is not yet the real screen cost; a real-view measurement (frame metrics while a DocBoxView scrolls) is
-owed before A1's frame-time gate can pass or fail.
+Modern themes (DOC-1l, 12-11): `DocCss` works out `calc()` (innermost first, brackets; mixed units or a divide by
+zero leave the value unreadable, never wrong), reads var() fallbacks that hold brackets (`var(--x, hsl(30, 70%, 72%))`,
+`var(--a, var(--b))`) and `color-mix(in srgb, A p%, B)`. Test fixture `tools/jvm-harness/fixtures/obsidian-theme-modern.css`
+is written in the layout of current community themes (Style Settings block, hsl(var(--base-h)...) bases with calc(),
+body.theme-* halves, :is(), nesting, a data: font, a remote import); DocLookTest 97/0, the new checks failed first.
+No third-party theme file was fetched (downloading one needs the owner's yes).
+
+Frame-time gate (A1), settled 12-11 on a real view: `DocViewFrameProbe` (debug) scrolls a hardware-drawn view 3 screens,
+12 px a frame, and reads Android's frame metrics (draw + sync + command issue; -ez looks, -ez baseline = no drawer,
+-ez ahead false = the old way; per-frame CSV). Findings, Note 9 queues 1022-1031: the drawer's own work is ~0.6 ms; the
+cost was one strip painted (27 ms) or first uploaded (24 ms) inside a frame, after which every frame waited a whole
+refresh (2 -> 13-16 ms) for the rest of the scroll. Fix: `DocDrawer.setPaintAhead(true)` (on in PrompterView and
+DocBoxView): the strip about to show is painted on one shared low-priority worker and, on a hardware canvas, copied to a
+hardware bitmap there; a software canvas (exports, tests) keeps ordinary strips; a strip still missing when it shows is
+painted at once. The page's measurer is locked while a strip paints (its Paints are not thread-safe). Result 1031:
+painted ahead 2.66-4.03 ms median with 3-8 slow frames of 452 in 4 of 6 runs; in-frame painting had 56-123 in every run.
+The phone itself sometimes slips into the slow state (the no-drawer baseline did once, 220 slow frames), and the run
+after it was slow too. Proof: DocDrawerTest.paintAheadKeepsStripPaintingOutOfTheFrame (avatar emulator OK 4; a build with
+paint-ahead switched off, branch `tmp/doc1b-fault`, failed it); doc_studio 16 PASS, every parity check; a GPU-strips-only
+trial (copy inside the frame) was dropped: no gain.
 
 Device proof: `adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe [--ez looks true]` (debug): strips
 vs direct painting pixel for pixel, scroll timing, and `files/doc/look-<id>.png` for each of the five looks.
@@ -314,7 +330,7 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
 - Library: grid cards of .md/.txt show their words (`LibraryDocPreview`, first 4 KB read off the main thread, cached); tap opens `DocEditActivity`; the Documents chip's pill is **New document** (`LibraryNewDoc`, "Untitled.md" at the top).
 - Share-in: `.md`/`.markdown`/`.txt` (or text/plain with no ending) is `ShareInRoute.Home.DOCUMENT`, new work at the top; words shared with no file become "<first line>.md". The result offers "Open the document".
 - Debug door: `-e kind <chip>` picks a Library chip for scripts. Emulator `library_doc` run 48636221695: all checks pass.
-- Waiting on DOC-1a/1b for the rendered preview beside the editor; a Note 9 look is owed.
+- 12-11: the rendered preview is built as the editor's **Read** side (`DocReadView`: shared `DocDrawer`, Clean dark, strips painted ahead, finger scroll and fling; an Edit | Read pill in the bar as the prompter's column/ticker pair, side remembered, Edit at first; reading writes nothing). Emulator `library_doc` step 2b, run 48838885938: all 20 checks PASS. The Read side's phone look rides with the next portable Library check.
 
 ## 12-10 B1/B2 + DOC-1q built (Capture teleprompter; DOC-1d, 1e, 1q)
 - **Where:** branch `claude/doc1-prompter`, new `app/src/main/java/com/fadcam/ui/capture/prompter/` (`Prompter` glue, `PrompterView` words, `SpeedStrip`, `PrompterControls`, `PrompterTune` look sheet, `PrompterPicker`, `PrompterPrefs`; pure `PrompterKeys`, `PrompterSpeed`, `PrompterMotion`, `PrompterPlace`); `CaptureFragment` gains 8 lines of hooks; `fragment_capture.xml` the button `capture_prompter_toggle`; strings in `strings_prompter.xml`. The recording engine is untouched: the words are an ordinary view over the TextureView.
@@ -400,3 +416,19 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
   on a phone; hidden-UI taps (DOC-1i) and Collapse (DOC-1r) need a hand; a drawing whose screen
   paper is transparent exports the board without its page; the words are a copy (Read the file again picks up edits); the
   board icon is a stand-in until the icon specialist draws it; Multiply layers blend with the page as with paper (to look at).
+
+## 12-11 Note 9 run 111 (build c942ad96f, jb-tools): DOC-1r done, DOC-1h long page
+- A 120-line TEST document in the Joy folder, on a new document board: a finger drag scrolled it to lines 10-21 and the
+  board's tab did not move (05_scrolled.png). The lock button's hover label read Locked; a tap made it Unlocked (amber
+  ring, handles), a second tap Locked again. Lines button: Look, Another document, Read the file again, Shape, Collapse
+  to an icon; Collapse left the corner icon (09_collapsed.png), a tap on it opened the page at its saved scroll
+  (10_reopened_board.png). Home, stop, start: the drawing opened. No crash. DOC-1r 2 -> 0, DOC-1h 3 -> 2.
+- Still owed: a pen stroke over the page, the exported picture (DOC-1h); hidden-UI taps (DOC-1i: four fingers, a hand).
+
+## DOC-1n help (12-11, jb-tools)
+- Joybot help topics `library_document`, `capture_prompter`, `studio_document`, `joybrush_document_board` in `HelpBook`
+  (English) and all 12 translations in `assets/joybot/help/` (a875c8858). `run-language.sh` was red first (5 topics
+  untranslated, one of them `joybrush_oil`, landed English-only by the paint lane), now 4115/0; `run-ideas.sh` 2074/0.
+- Hover labels: UI gate clear. STATE rows now name their help topic.
+- Seen on the Note 9 (run 112, c942ad96f): in JoyBrush, Joybot answered "how do I use the teleprompter" with
+  capture_prompter and "how do I paint over my notes in joybrush" with joybrush_document_board, from the help book. Done.

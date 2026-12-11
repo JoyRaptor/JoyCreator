@@ -178,7 +178,7 @@ public final class HelpBook {
                     "In JoyBrush's brush drawer, on the Pencils shelf, pick any colour and the pencil draws in it. "
                             + "Colours layer and mix the way coloured pencils do (yellow over blue reads green); black is "
                             + "graphite, a grey lightens the lead and white is a white pencil.", "joybrush", null),
-            new Topic("joybrush_brush_editor", "brush editor|brush settings screen|test stroke|footprint of a brush"
+            new Topic("joybrush_brush_editor", "brush editor|brush settings screen|test stroke|footprint of a brush|sample stroke|stroke preview|preview in brush settings"
                     + "|tilt curve|pressure curve|edit a brush|tune a brush",
                     "Hold any brush in the drawer to open its editor. Every brush has the same look: a live test stroke "
                             + "on your paper, then one pen row with the pen monitor, the brush's footprint at three tilts and "
@@ -853,7 +853,7 @@ public final class HelpBook {
                             + "has Dry the wash now (while wet), Wash, Wash lifts, Paper grain in washes, Paper fibres and "
                             + "Water detail: Detailed or Fast. The old watercolour is under Joybot → Look → Advanced.",
                     "joybrush", null),
-            new Topic("joybrush_knife", "palette knife 3|knife 3|real knife|hold the knife|knife tilt|scrape paint"
+            new Topic("joybrush_knife", "palette knife 3|knife 3|real knife|hold the knife|knife tilt|scrape paint|palette knife 2|palette knife 1|knife 2|knife 1|which knife"
                     + "|scrape the paint|carve the paint",
                     "In JoyBrush, Palette knife 3 is held like a real knife: tilt the pen to use its tip, edge or "
                             + "face, press harder to bear down (a light touch breaks over the canvas), and push it "
@@ -1127,17 +1127,71 @@ public final class HelpBook {
                             + "(a name and a list of colours like #B5442A); Joy packs with palettes show there too, under "
                             + "the pack's name.", "joybrush", null),
             new Topic("joybrush_words", "text in joybrush|words in joybrush|type words|add text to my drawing|lettering"
-                    + "|text tool|write words on my drawing|textlab look in joybrush",
+                    + "|text tool|write words on my drawing|textlab look in joybrush|my drawing as letters"
+                    + "|dress my drawing|hand lettering look",
                     "In JoyBrush, tap the Text button (T) in the tool strip, or Joybot, Layers, Words: type your "
                             + "words, pick a look by its moving picture and tap Place. They land as paint on the layer you "
                             + "are painting on, picked up in the Select box so you can move, size, turn or flip them, and "
-                            + "one Undo takes them back.", "joybrush", null),
+                            + "one Undo takes them back. To make your own lettering the letters, select it, then More, "
+                            + "Text look…, pick a look and tap Dress: one Undo brings your drawing back.", "joybrush", null),
+            // DOC-1n: the document object in each room it lives in (DOC-1c, 1d-g/q, 1j-k/s, 1h/i/r).
+            new Topic("library_document", "new document|document file|markdown file|md file|txt file|text file"
+                    + "|notes file|script file|write a script|edit a document",
+                    "In the Library, the Documents chip lists your .md and .txt files (a script, notes, a story) "
+                            + "with their first lines. Tap one to open Joy Creator's own editor: it saves a moment after "
+                            + "you type. New document, under the Documents chip, makes Untitled.md. Sharing a .md or .txt "
+                            + "file, or plain words, into Joy Creator saves it as a document too.", "library", null),
+            new Topic("capture_prompter", "teleprompter|prompter|autocue|read a script while recording"
+                    + "|read my script|script on screen while filming|words under the lens",
+                    "In Capture, Camera mode, tap the lines button at the top left of the picture and choose a "
+                            + "script (a .md or .txt in the Joy Creator folder, or New script). The words roll near the "
+                            + "top, close to the lens, past a reading line; only the camera is recorded, never the words. "
+                            + "Under the picture: the look sheet (looks, word size, width, Mirror), back to top, slower, "
+                            + "start or stop, faster. The strip at the right edge sets the speed: the further from its "
+                            + "middle, the faster. Rehearse rolls the words without recording; a take starts with 3, 2, 1. "
+                            + "A finger scrubs the words, and Bluetooth remote or keyboard keys work too.", "record", null),
+            new Topic("studio_document", "document in studio|script on the video|markdown on the video"
+                    + "|scroll a document|notes on the video|lesson on the video|document object",
+                    "In Studio, Add, Document: pick a .md or .txt (or New document); it lands at the playhead with "
+                            + "its drawer open. The Document tab has the look, Page background, Text size, then Scroll, "
+                            + "Zoom and Aspect rows: two Scroll keys and the page scrolls between those two places. The "
+                            + "Outline tab lists the headings: tap one to show it at the top from the playhead. Edit the "
+                            + "words and the video follows the file.", "studio", null),
+            new Topic("joybrush_document_board", "document board|paint over my notes|draw over a document"
+                    + "|script in joybrush|notes in joybrush|markdown in joybrush|page board",
+                    "In JoyBrush, Tools (the set square), Boards, Document board: drag out its shape and pick a .md "
+                            + "or .txt (or New document). A finger scrolls the page like a web page, your paint goes over "
+                            + "it, and its export holds page and paint. The board's lines button has Look, Another "
+                            + "document, Read the file again, Shape and Collapse to an icon (tap the icon to open it). Its "
+                            + "lock: locked it scrolls, unlocked it moves and resizes. With the buttons hidden (four "
+                            + "fingers), a one-finger tap plays or stops an animation board.", "joybrush", null),
             new Topic("joybrush_pen_button", "pen button|s pen button|side button|pen side button|button on the pen"
                     + "|remote button|knife scrape|flip the knife|swap colours|swap colors|pen buttons",
                     "In JoyBrush, open Joybot's menu, Pen, then the Pen buttons rows: tap a row to change what the S Pen's "
                             + "side button (while the pen hovers) or its remote button does. Choices include flipping a "
                             + "palette knife between laying and scraping, swapping to your previous colour, undo, play or "
                             + "pause and onion skin. Nothing happens while you are drawing a line.",
+                    "joybrush", null),
+            // ── L12 (12-11): JoyBrush rows that had no help ──
+            new Topic("joybrush_select_swap", "swap the brush of|swap brush|swap list|change the brush of my lines"
+                    + "|change the brush of lines|change the brush of the selected|another brush on my lines"
+                    + "|redraw my lines with|brush of lines i already drew|brush of selected lines",
+                    "In JoyBrush, select some lines, then open the brush drawer: it shows the brushes that can keep "
+                            + "lines editable, drawn in the selected lines' colour on your paper, with the ones the lines "
+                            + "use now ringed. Tap a brush to give the selected lines that brush.",
+                    "joybrush", null),
+            new Topic("joybrush_quick_sketch", "quick sketch|sketch from the lock screen|draw from the lock screen"
+                    + "|lock screen sketch|sketch on the lock screen|without unlocking|notes button|notes app shortcut",
+                    "In JoyBrush, open Joybot's menu, Pen, and tick Quick sketch from the lock screen. Then the phone's "
+                            + "notes button (choose Joy Creator as your Notes app in Android settings) starts a drawing while "
+                            + "the phone stays locked. Only the drawing opens, it is saved as Quick sketch with the date, and "
+                            + "it ends when the screen goes off.",
+                    "joybrush", null),
+            new Topic("joybrush_screen_on", "screen stay on|screen stays on|screen turn off|screen go dark|screen going dark"
+                    + "|screen timeout in joybrush|screen goes off while i draw|keep the screen on|screen sleep while drawing",
+                    "JoyBrush keeps the screen on while you are drawing, so it does not go dark between strokes. Leave "
+                            + "JoyBrush and the phone's own timeout applies again. A Quick sketch from the lock screen is the "
+                            + "exception: it lets the screen time out, and the sketch saves by itself.",
                     "joybrush", null),
             new Topic("joybrush_brush_drag", "brush size|drag the brush button|resize the brush|bigger brush|smaller brush|eyedropper"
                     + "|pick a colour from the drawing|pick a color from the drawing|unibrush lines",

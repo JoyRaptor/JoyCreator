@@ -253,8 +253,8 @@ private const val WHEEL_DP = 176
 
 /** The brush size slider runs 0..SIZE_STEPS on a log scale from the smallest brush to the largest. */
 private const val SIZE_STEPS = 1000
-/** No brush reads a paint selection as a clip yet (SELECT_PIXELS P2+): a stroke then ends it, so the ants never lie. */
-private const val PAINT_CLIP_WIRED = false
+/** SEL-c (H4): a brush stroke landing inside a paint selection paints inside it, and the selection stays (D12). */
+private const val PAINT_CLIP_WIRED = true
 /**
  * The shipped line erasers, with what each takes: Whole lines (brushes/lineeraser), Trim to crossing (brushes/trimeraser,
  * Concepts' slice) and Part of a line (brushes/parteraser). With one in the hand, StrokeEraserTool takes the stroke.
@@ -663,6 +663,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        activeBench?.screen("stopped")
         // The screen turning off (or Back) ends a locked sketch; onPause has already asked for its save.
         if (cc.joycreator.joybrush.android.quicksketch.QuickSketchPolicy.shouldFinishOnStop(lockedSketch, isChangingConfigurations)) finish()
     }
@@ -889,6 +890,8 @@ class JoyBrushActivity : Activity() {
                 if (ColorRecents.get(this).firstOrNull()?.let { it and 0xFFFFFF } != (c and 0xFFFFFF)) ColorRecents.push(this, c)
             }
             recentBar.setCurrent(canvas.strokeColor)
+            // SEL-c: a paint selection that stayed through the stroke picks its paint up again as it is now.
+            if (PAINT_CLIP_WIRED) selection?.tool?.reliftPaint()
         }
         canvas.onEyedrop = { state -> ring.setState(state) }
         canvas.onColorPicked = { argb ->
@@ -957,6 +960,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        activeBench?.screen("in front")
         if (chatMade) roomChat?.onResume()
         loadPalettes()
         // Back in front after a newer screen had this drawing: what this one shows is older than the file. Start again
@@ -980,6 +984,7 @@ class JoyBrushActivity : Activity() {
     override fun onPause() {
         if (drewThisVisit && !benchMode) { drewThisVisit = false; JoyBrushEvents.drew() }   // BOT5-d: the app counts a first drawing
         if (chatMade) roomChat?.onPause()
+        activeBench?.screen("paused")
         activeBench?.abortSelect()
         paperTilt.onPause()
         boardController?.stop()
@@ -1028,7 +1033,7 @@ class JoyBrushActivity : Activity() {
         if (chatMade) roomChat?.onDestroy()
         WorkingFileOwners.release(this)
         penTrickAdapter.stop()
-        activeBench?.abortSelect(); activeBench = null
+        activeBench?.screen("closed"); activeBench?.abortSelect(); activeBench = null
         JoybotHands.detach(joybotEnv)
         unibrush?.close(); unibrush = null
         brushImports.destroy()
@@ -4476,7 +4481,8 @@ class JoyBrushActivity : Activity() {
     //
     // The canvas's own tool slot belongs to the SelectController for good; whether Select is the tool IN THE HAND is
     // [selectInHand]. With a brush in the hand only the S Pen button selects and the pen paints. Lines lift live, paint lifts
-    // through the canvas (G9, 12-05); still owed: a brush painting only inside a paint selection (H4) and Dim the rest (G7).
+    // through the canvas (G9, 12-05); a brush stroke landing inside a paint selection paints only inside it (H4, SEL-c,
+    // 12-11). Still owed: Dim the rest (G7).
 
     /** The strip's Select is the tool in the hand (the brush buttons then show unchosen). */
     private var selectInHand = false
@@ -4682,7 +4688,7 @@ class JoyBrushActivity : Activity() {
      * selection too (11-27). When it is wired, end only [SelectionState.Lines] here again.
      */
     private fun endLineSelection() {
-        selection?.tool?.let { if (it.selection is SelectionState.Lines || !PAINT_CLIP_WIRED) it.end() }
+        selection?.tool?.let { if (it.selection is SelectionState.Lines || !PAINT_CLIP_WIRED) it.end() else it.putDownPaint() }
     }
 
     private fun recolourSelection(argb: Int) {

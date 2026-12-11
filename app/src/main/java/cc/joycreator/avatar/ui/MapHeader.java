@@ -107,6 +107,15 @@ public final class MapHeader extends LinearLayout {
         ll.topMargin = px(6);
         side.addView(lineSlot, ll);
         lineSlot.setVisibility(GONE);
+        layersLine = new TextView(c);                                        // AVA-q: Layers' own line, as the pilot's panel head
+        layersLine.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        layersLine.setTextColor(Studio.INK_DIM);
+        layersLine.setMaxLines(2);
+        layersLine.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LayoutParams nl = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nl.topMargin = px(6);
+        side.addView(layersLine, nl);
+        layersLine.setVisibility(GONE);
         addView(side, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         setPadding(px(12), px(8), px(12), px(8));                            // (#panelhead padding: 8 12)
     }
@@ -117,7 +126,7 @@ public final class MapHeader extends LinearLayout {
 
     /** The button at the end of the path's row (the pilot's Layers chip). */
     public void setTrailing(View v) {
-        LayoutParams lp = new LayoutParams(px(32), px(TAB_H_DP));
+        LayoutParams lp = new LayoutParams(px(32), px(RoomLook.CHIP_H_DP));   // the chip keeps Studio's 32 (look ruling 12-11: was the tab's 30)
         lp.leftMargin = px(8);
         pathRow.addView(v, lp);
         trailing = v;
@@ -127,6 +136,8 @@ public final class MapHeader extends LinearLayout {
 
     /** The scene in hand (null = none): its name for the head, and the arguments of the latest {@link #show} to come back to. */
     private String sceneName;
+    private final TextView layersLine;
+    private boolean layersOn;
     private CharacterDoc lastDoc;
     private String lastInHand, lastPose;
     private Host lastHost;
@@ -161,12 +172,14 @@ public final class MapHeader extends LinearLayout {
             map.setVisibility(railOnly ? GONE : VISIBLE);
             if (trailing != null) trailing.setVisibility(VISIBLE);
             if (lastDoc != null) show(lastDoc, lastInHand, lastPose, lastHost);
-            jumpScroll.setVisibility(!railOnly && jumpsWanted ? VISIBLE : GONE);
+            jumpScroll.setVisibility(!railOnly && jumpsWanted && !layersOn ? VISIBLE : GONE);
+            layersLine.setVisibility(!railOnly && layersOn ? VISIBLE : GONE);
             return;
         }
         map.setVisibility(GONE);
         if (trailing != null) trailing.setVisibility(GONE);
         jumpScroll.setVisibility(GONE);
+        layersLine.setVisibility(GONE);
         List<String> ids = new ArrayList<>();
         for (int i = 0; i < want.size(); i++) ids.add(want.get(i).chair ? "scene" : "item");
         int slide = RoomMotion.firstNew(shownPath, ids);                     // the character's path slides the same way: only what changed comes in
@@ -250,7 +263,7 @@ public final class MapHeader extends LinearLayout {
 
     /**
      * The scene's Scenes tile (left of the scene's tab and the four-way row, where the body map stands on a character) and the stage's
-     * line (one line under the row, cut with an ellipsis), as the pilot's scene head. Null for both clears them (Perform has neither).
+     * line (under the row, wrapping to a second line on a narrow panel), as the pilot's scene head. Null for both clears them (Perform has neither).
      * They show only while a scene is in hand and Perform is not the stage.
      */
     public void sceneTile(View tile, TextView line) {
@@ -258,7 +271,8 @@ public final class MapHeader extends LinearLayout {
         lineSlot.removeAllViews();
         if (tile != null) tileSlot.addView(tile, new FrameLayout.LayoutParams(-1, -1));
         if (line != null) {
-            line.setSingleLine(true);
+            line.setSingleLine(false);                               // the whole line: two lines on a narrow panel before any dots
+            line.setMaxLines(2);                                     // (look ruling 12-11: words never end in dots where there's room)
             line.setEllipsize(android.text.TextUtils.TruncateAt.END);
             line.setPadding(0, 0, 0, 0);
             lineSlot.addView(line, new FrameLayout.LayoutParams(-1, -2));
@@ -284,7 +298,8 @@ public final class MapHeader extends LinearLayout {
         pathRow.setVisibility(on ? GONE : VISIBLE);
         railOnly = on;
         syncSceneTile();
-        jumpScroll.setVisibility(!on && jumpsWanted && sceneName == null ? VISIBLE : GONE);      // (the card's latest shortcuts, not the ones from before Perform)
+        jumpScroll.setVisibility(!on && jumpsWanted && !layersOn && sceneName == null ? VISIBLE : GONE);      // (the card's latest shortcuts, not the ones from before Perform)
+        layersLine.setVisibility(!on && layersOn && sceneName == null ? VISIBLE : GONE);
     }
 
     public void setRail(View rail) {
@@ -296,6 +311,17 @@ public final class MapHeader extends LinearLayout {
      * The card's sections as shortcuts under the four-way row (the pilot shows them when a card has three or more): each a quiet
      * outlined chip with the section's short name; a tap scrolls the card to it. Fewer than three, or null: no row.
      */
+    /**
+     * Layers is up (AVA-q, the pilot's Layers head): its own line under the four-way row instead of the hidden card's shortcuts;
+     * null puts the card's shortcuts back.
+     */
+    public void layersLine(String line) {
+        layersOn = line != null;
+        layersLine.setText(line == null ? "" : line);
+        layersLine.setVisibility(layersOn && !railOnly && sceneName == null ? VISIBLE : GONE);
+        jumpScroll.setVisibility(!layersOn && jumpsWanted && !railOnly && sceneName == null ? VISIBLE : GONE);
+    }
+
     public void jumps(List<TextView> sections, java.util.function.Consumer<View> goTo) {
         jumpRow.removeAllViews();
         if (sections != null && sections.size() >= 3) {
@@ -319,13 +345,13 @@ public final class MapHeader extends LinearLayout {
                 chip.setContentDescription(hover);
                 chip.setOnClickListener(v -> goTo.accept(s));
                 com.fadcam.ui.faditor.SheetKit.press(chip);
-                LayoutParams lp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(28));
+                LayoutParams lp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(RoomLook.CHIP_H_DP));   // Studio's chip height, 32 (look ruling 12-11: was 28)
                 lp.rightMargin = px(6);
                 jumpRow.addView(chip, lp);
             }
         }
         jumpsWanted = jumpRow.getChildCount() > 0;
-        jumpScroll.setVisibility(jumpsWanted && !railOnly && sceneName == null ? VISIBLE : GONE);
+        jumpScroll.setVisibility(jumpsWanted && !layersOn && !railOnly && sceneName == null ? VISIBLE : GONE);
         jumpScroll.scrollTo(0, 0);
     }
 

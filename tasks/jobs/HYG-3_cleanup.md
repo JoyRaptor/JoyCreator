@@ -211,3 +211,53 @@ Each worktree below had uncommitted files or commits only on this PC. Commits we
 | `jbroad` | detached | - | 1 changed/untracked file(s) -> `origin/backup-wip/jbroad-20261127` |
 
 **Not saved:** the main folder, this session's worktree, `hover-labels-8c53af` and `tickbox-palette-fc3dc7` (live sessions); `face-capture-scout-b847e5`, `gracious-mendel-3513fb`, `priceless-yalow-249f46`, `avatarlab-20261118`, `stu7-finish-20261125` (touched in the last 48 h); `D:/stu7-avatar-base-sampling-probe-20261127` and `D:/Temp/stu7-c6-exact-flow-sampling-20261127` (git refuses them as "dubious ownership"; needs `safe.directory`, a global setting I did not change). `r4-combined-check` also has an older, incomplete `backup-wip/r4-combined-check-20261127` (only the base tree) on origin; the `...b` one is the full copy. Removing a worktree afterwards leaves the backup branches on origin.
+
+## Ruling table 2026-12-11 (build-speed session; read-only inventory first, then only the clearly landed and idle)
+
+Inventory of 109 worktrees (of the repo's main checkout), 1,006 local and 1,361 remote branches. A worktree is judged by:
+its HEAD against `origin/joy-creator` (merged or not), a tracked-or-untracked change (dirty), whether its HEAD is on any remote
+branch (pushed), a live session or a BOARD / JoyBrush-roadmap name (live), and a lock.
+
+| Bucket | Count | Ruling |
+|---|---|---|
+| live session folders (15 lanes + this one + the main folder) | 18 | keep; never touched |
+| named on the BOARD or the JoyBrush roadmap | 9 | keep (2 locked, `p080`, `p081`, `reb-remote-overlay`) |
+| merged, clean, idle, no BOARD name, not locked, folder untouched for 24 h+ | 27 | **removed today** (`git worktree remove`, no force; branches kept): agent-a0921d19645531d4a agent-a0c6b04595ab27ef3 agent-a20d4682820c3c751 agent-a25a2e6b59ccd9e1a agent-a3a006a57bbe060ec agent-a4f86e1c7b36f4341 agent-a4fdf5bc482af0086 agent-a58deb5956fbc9b4a agent-a5a8ebaa37d102deb agent-a7cfd34bfb4d25f15 agent-a8334df03ed24a7fa agent-a870c8b2f2241e0fe agent-a8d2e930efdef4c49 agent-a9a0ab772972ace41 agent-aa98ba3cf6f22d747 agent-ab0e1492763999dfa agent-ab2d9db9cd37195a7 agent-abe17837873b80140 agent-ac676ac0f8db6ae46 agent-ad2ecc73d25c3fc3c agent-ae7a508f9e1ddd1ad agent-ae7b6af25bfa1b532 agent-afc3eb1d637dc4254 shell-lobby-20261113-78172a claude-firstrun-1209 jc-stu5l points-ledger-20261208 |
+| merged, clean, but touched in the last 24 h (a lane may be using it) | 12 | keep; revisit when quiet (includes fresh agent worktrees `a02900ba`, `af536644`, `jc-slbench2`, `jc-tapebars`, `jc-undo`, `jc-stu6a4`, `jc-voiceplay`, `jc-prompter`, `jc-lanefix`, `jc-stu5e2`, `jc-voiceow`) |
+| merged but with a change (`avatar-parity-audit`, `joybot-play-20261204`, `agent-a51eb805`, `agent-a7378c06`, `agent-a8545be1`) | 5 | keep; the change must be pushed to `backup/<name>` or dropped by its owner |
+| pushed, not merged (unique commits, on a remote branch) | ~37 | keep; each is a recorded ruling "unique work, owner lane decides"; the JoyBrush `jb-*` ones belong to the JoyBrush lead |
+| locked (`jb-*` agent worktrees, `p080`, `p081`) | 10 | keep; the lock is another session's claim |
+| idle, **unpushed** unique commits | 3 | **pushed today, not removed**: `claude/keydiag-safe`, `claude/vislab-land-1211b`, `codex/stu7-avatar-base-sampling-probe-20261127` (all now on origin under their own names) |
+
+Not touched on purpose: the 1,006 local branches (a branch with unique work is a recorded ruling, never a deletion; the 11-23
+sweep already deleted 203 landed ones), `C:/Temp/jb-*` and `AppData/Local/Temp/jb-*` (the JoyBrush lead's), the main folder's
+89 untracked owner files (art, logs; no tracked change, nothing staged).
+Next, when the lanes are quiet: re-run the inventory (`git worktree list --porcelain` plus `merge-base --is-ancestor` against
+`origin/joy-creator`) and take the next 24 h-idle merged-clean batch; then the landed local branches.
+
+### Addendum 2026-12-11 (after the second pass): kept, needs a land decision
+3 more merged-clean worktrees removed (`jc-bonetap`, `land2`, `stu7-c6-exact-flow-sampling`; every commit already patch-equal on `joy-creator`). 83 worktrees remain.
+These 16 idle worktrees hold commits not on `joy-creator`. They are pushed, so nothing is at risk; the worktrees stay. Ruling for each: **kept, needs a land decision** from the owning lane
+(`claude/p010-puppet-video`, `claude/p010-bend-video`, `claude/device-benches`, `claude/kbd-routes-shell-20261208`, `claude/p113-mouth-sheet`, `claude/p101-p094-themes`, `claude/p095-templates`, `claude/scripted-finger-entries-r2`, `claude/pipbend-export-fix`, `claude/pipbend-export-fix-before`, `claude/stu7k-timing-20261211`, `claude/puppet-wide-drawer`, `claude/door4-before`, `codex/stu7-avatar-base-sampling-probe-20261127`, and two unnamed `worktree-agent-*` branches).
+Half-built is not abandoned.
+
+### Verdicts on the 16 "needs a land decision" branches (12-11, build-speed session)
+Method: for each branch, `git cherry` against `origin/joy-creator`, then the branch's changed files against the tip (files absent there, lines only the branch has), then a search of the tip for the work by name. Nothing was discarded; branches are all kept. A worktree was removed only where the work is landed another way.
+
+| Branch | Verdict | Worktree |
+|---|---|---|
+| `claude/p010-puppet-video` | LANDED another way: P010 stage 2 (`5ab7fa019`, merged into AUD-1 `3103a9a12`); its `pip_pins.sh` is on the tip | removed |
+| `claude/p010-bend-video` | LANDED another way: P010 stage 1 (`9d4b27fc7`) | removed |
+| `claude/p101-p094-themes` | LANDED another way: P101 `0a9bb5b74`, P094 `cc0b215f7` (13 branch-only lines, all in files since reworked) | removed |
+| `claude/p095-templates` | LANDED another way: P095 `e3b022a47` (9 branch-only lines) | removed |
+| `worktree-agent-af64d81bb5cbf260e` | LANDED another way: P090 `3ea85c478` (0 branch-only lines in 26 files) | removed |
+| `claude/scripted-finger-entries-r2` | LANDED another way: ANI-a bone tap fixed and passed on the Note 9 (queue 1013, POINTS 12-11); the entry scripts it holds are older takes of `tools/phone-queue/entries/ani-a-scripted-finger.ps1` | removed |
+| `claude/puppet-wide-drawer` | LANDED another way: ANI-a wide-window drawer fix (POINTS 12-10) and the same entry script | removed |
+| `claude/pipbend-export-fix` and `-before` | LANDED another way: `b11da3af7` (a bent video PiP exports bent) and `PipBendExportLatchTest` on the tip; only an 8-line difference in one test file that moved on | removed |
+| `claude/stu7k-timing-20261211` | LANDED: no unique commits left on the tip check (STU-7 K.3 merged); worktree already gone | gone |
+| `claude/door4-before` | DEAD, by its own message ("before-shots ... not for landing"): one copy of an emulator script as it was on 12-05 | removed |
+| `claude/kbd-routes-shell-20261208` | UNFINISHED, matters: 19 keyboard-route emulator scripts (`kbd_shell_a..r`) not on the tip (the tip has 14 different `kbd_*` scripts). The class is "does the screen stay usable with the keyboard open", the same work as the dialog-keyboard lane. POINTS row **KBD-r** added (App-wide UI, 2) | kept |
+| `claude/device-benches` | KEPT, tooling: debug bench activities for P090 gadgets, P095 templates and the bent PiP export (6 files absent on the tip). No row: the features they check are closed; revive them when one of those regresses | kept |
+| `worktree-agent-a114e4409a62231ef` | KEPT, serves open rows: BOT4-a and REM-overlay phone checks (queue scripts) and a debug-door `helper-overlay` room, none on the tip. Owner: owed-checks lane; no new row, REM-overlay and BOT4-a already list the check | kept |
+| `claude/p113-mouth-sheet` | PARKED by the owner's ruling (commit `40561d0d5`: P113 waits for the Joybot ideas wave 1): mouth-sheet sorter, 1,027 lines, not wired. No row until the owner lifts the ruling | kept |
+| `codex/stu7-avatar-base-sampling-probe-20261127` | KEPT as evidence: Codex's 11-26 production-shaped avatar staging proof (a trace class and a capture script, 456 lines, not on the tip); STU-7 closed past it. No row | kept |

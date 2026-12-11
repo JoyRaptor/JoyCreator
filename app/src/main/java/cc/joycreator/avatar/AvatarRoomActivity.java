@@ -739,9 +739,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         topName.setSingleLine(true);
         topName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         com.fadcam.ui.type.Type.display(topName, com.fadcam.ui.type.Type.BOLD);
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        // the whole name where the bar has room for it: the words come down to 11 sp before they end in dots ("New scene 1 · Topps"
+        // in a phone's 126 dp, look ruling 12-11). The box takes the width the bar leaves, so the size can fit it.
+        topName.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         nl.leftMargin = px(8);
         nameBox.addView(topName, nl);
+        topName.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol) v.post(this::paintTopName); });
         nameBox.setOnClickListener(v -> askRenameCharacter());
         topNameBox = nameBox;
         LinearLayout.LayoutParams nbl = new LinearLayout.LayoutParams(0, px(34), 1f);
@@ -861,7 +865,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         boolean inScene = sceneRoom != null && sceneRoom.isOpen();
         // in a scene: the scene's name, and who is in hand after a dot (the pilot's "Meadow · Topps")
         String scene = inScene && sceneRoom.scene() != null ? sceneRoom.scene().name() : null;
-        topName.setText(scene == null ? characterName() : sceneRoom.hand() != null ? scene + " · " + characterName() : scene);
+        String full = scene == null ? characterName() : sceneRoom.hand() != null ? scene + " · " + characterName() : scene;
+        // the whole name or a shorter whole one, never dots (look ruling 12-11): on a phone's narrow bar the scene's name alone, as
+        // the one in hand already has its own tab in the panel's head
+        String shown = scene != null && sceneRoom.hand() != null && topNameSp(full) == 0 ? scene : full;
+        float sp = topNameSp(shown);
+        topName.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp == 0 ? 11 : sp);
+        topName.setText(shown);
         if (headMap != null) headMap.dive(sceneRoom != null && sceneRoom.dive() != null && sceneRoom.scene() != null ? sceneRoom.scene().name() : null,
                 () -> sceneRoom.toScene(stageIndex));                // AVA-e: worked on alone: the scene's tab with the chair, then the character's path
         if (headMap != null) headMap.scene(scene, scene == null ? null : sceneRoom.selectedName(), scene != null && sceneRoom.selected() != null, scene == null ? null : sceneRoom::putDown);                      // a scene in hand: its name with the director's chair in the panel head, not the character's (item 39)
@@ -871,11 +881,28 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         topNameBox.setContentDescription(characterName() + ". " + s);
     }
 
-    private TextView pickTool, lookTool, onionTool, holdTool, flipTool, heldChip;
+    /**
+     * The largest size from the top name's own (15 sp) down to 11 sp, a whole step at a time, at which {@code text} fits the bar's free
+     * width; 0 = it does not fit even at 11. Before the first layout (no width yet) the name's own size.
+     */
+    private float topNameSp(String text) {
+        int room = topName.getWidth() - topName.getPaddingLeft() - topName.getPaddingRight();
+        if (room <= 0) return RoomLook.TOP_NAME_SP;
+        android.text.TextPaint p = new android.text.TextPaint(topName.getPaint());
+        for (float sp = RoomLook.TOP_NAME_SP; sp >= 11; sp -= 1) {
+            p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, getResources().getDisplayMetrics()));
+            if (p.measureText(text) <= room) return sp;
+        }
+        return 0;
+    }
+
+    private TextView pickTool, lookTool, onionTool, holdTool, flipTool, meshTool, heldChip;
     private cc.joycreator.avatar.ui.StageFoot stageFoot;
     /** Hold this pose: the living pose kept as it was (null = not held). Onion skin: on or off. */
     private cc.joycreator.avatar.solve.Signals heldPose;
     private boolean onionOn;
+    private boolean meshOn;                                     // AVA-p: the pilot's bend-mesh button
+    private String meshSig;
 
     /** The stage tools, a column at the stage's right edge (36 dp round, grey; on = solid cyan): Fit, the selection look, Pick a piece. */
     private View buildStageTools() {
@@ -908,6 +935,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(RoomLook.TOP_BUTTON_DP), px(RoomLook.TOP_BUTTON_DP));
         lp.bottomMargin = px(6);                                    // (#tools: 34 dp round, 6 dp apart)
         col.addView(fit, lp);
+        meshTool = roundButton("grid_on", getString(R.string.avatar_hover_mesh));   // AVA-p: the pilot's second button, on every stage
+        meshTool.setOnClickListener(v -> {
+            meshOn = !meshOn;
+            paintStageAids();
+            paintMesh();
+        });
+        col.addView(meshTool, lp);
         col.addView(lookTool, lp);
         col.addView(pickTool, lp);
         col.addView(onionTool, lp);
@@ -958,6 +992,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         onionTool.setVisibility(cc.joycreator.avatar.ui.StageTools.onion(stageIndex) ? View.VISIBLE : View.GONE);
         holdTool.setVisibility(stageIndex >= 2 || heldPose != null ? View.VISIBLE : View.GONE);
         paintAid(onionTool, onionOn);
+        meshTool.setVisibility(cc.joycreator.avatar.ui.StageTools.mesh(stageIndex) ? View.VISIBLE : View.GONE);
+        paintAid(meshTool, meshOn);
+        hover(meshTool, getString(stageIndex < 2 ? R.string.avatar_hover_mesh : R.string.avatar_hover_mesh_live));
         paintAid(holdTool, heldPose != null);
         hover(onionTool, getString(onionOn ? R.string.avatar_hover_onion_off : R.string.avatar_hover_onion));
         hover(holdTool, getString(heldPose != null ? R.string.avatar_hover_held : R.string.avatar_hover_hold));
@@ -1063,6 +1100,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         String lh = getString(on ? R.string.avatar_hover_layers_back : R.string.avatar_hover_layers);
         TooltipCompat.setTooltipText(layersButton, lh);
         layersButton.setContentDescription(lh);
+        if (headMap != null) headMap.layersLine(on ? getString(R.string.avatar_layers_line) : null);   // AVA-q: the pilot's Layers head line
+        hintSig = null;                                                      // (the pill says Layers' line, or the part's again)
         applyPanels();
         refreshPins();
         updateGl();
@@ -2644,6 +2683,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             key = sk;
             name = taken == null ? "" : taken.optString("name");
         }
+        if (sk == null && !whole && key.startsWith("limb_")) {        // AVA-q: "Three pins per drawing" when the limb has more than one, as the pilot's armCard
+            int art = 0;
+            for (CharacterDoc.Node k : n.kids) if ("art".equals(k.type)) art++;
+            if (art > 1 && getResources().getIdentifier("avatar_hint_" + key + "_many", "string", getPackageName()) != 0) key = key + "_many";
+        }
+        if (showLayers && sk == null) key = whole ? "layers" : "layers_lit";   // AVA-q: Layers says its own line, as the pilot's (al-cards layers)
         String sig = key + "|" + name + "|" + (stageIndex >= 2);
         if (sig.equals(hintSig)) return;
         hintSig = sig;
@@ -2682,7 +2727,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         com.fadcam.ui.type.Type.body(t, com.fadcam.ui.type.Type.MEDIUM);
         t.setPadding(px(10), px(6), px(10), px(6));
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(12));
+        g.setCornerRadius(px(com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP));                     // Studio's box corner (look ruling 12-11: was a hand-set 12)
         g.setColor((0x8C << 24) | (Studio.SURFACE & 0xFFFFFF));      // var(--veil): the panel grey at 55%
         g.setStroke(Math.max(1, px(1)), 0x0FFFFFFF);
         t.setBackground(g);
@@ -2698,12 +2743,27 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     private String focusSig;
 
+    /** AVA-p: the bend mesh of the part in hand (the whole feature, as the spotlight) while building; the stage shows every one while live. */
+    private void paintMesh() {
+        String sig = meshOn + "|" + inHand + "|" + System.identityHashCode(character);
+        if (sig.equals(meshSig)) return;
+        meshSig = sig;
+        java.util.List<String> ids = null;
+        CharacterDoc.Node n = meshOn && character != null && inHand != null ? character.find(inHand) : null;
+        if (n != null) {
+            ids = new java.util.ArrayList<>();
+            for (CharacterDoc.Node m : featureMates(n)) ids.add(m.id);
+        }
+        glStage.setMesh(meshOn, character == null ? null : character.json.optJSONObject("root"), ids);
+    }
+
     /**
      * The stage follows the pick (audit item 7): on Set up and Arrange it closes in on the part in hand (the pilot's focusSel) and,
      * in the Spotlight look, everything else steps back; the whole character otherwise. Worked out again only when the pick changes.
      */
     private void followPick() {
         if (character == null) return;
+        paintMesh();
         boolean building = stageIndex < 2 && heldPose == null && (landmarks == null || !landmarks.isOpen());
         CharacterDoc.Node n = building && inHand != null ? character.find(inHand) : null;
         if (n == character.root || (n != null && ("body".equals(n.role) || "torso".equals(n.role)))) n = null;   // (the body: the whole figure, as the pilot's)
@@ -4002,6 +4062,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (tx instanceof Number && ty instanceof Number) performPanel.showHead(((Number) tx).doubleValue(), ((Number) ty).doubleValue());
         performPanel.tick();
         takeVoicePlayer.frame(currentTakeVoice(), (inputs.recorder.playing() && !inputs.recorder.recording()) || (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.handFollowed()), inputs.recorder.clock());   // (in a scene: the scene's take of the one in hand)
+        if (inputs.recorder.playing() && !inputs.recorder.recording()) {   // the voice is the clock: dropped frames do not restart it
+            double c = inputs.recorder.clock(), f = cc.joycreator.avatar.perform.VoiceSync.follow(c, takeVoicePlayer.heardAt(), takeVoicePlayer.seconds());
+            if (f != c) inputs.recorder.followVoice(f);
+        }
         if (wasRecording && inputs.recorder.recording()) voiceCap.mic(inputs.micOn(), inputs.recorder.clock(), System.nanoTime());
         if (wasRecording && !inputs.recorder.recording()) endRecord();     // the pass ended itself (the take's limit)
     }

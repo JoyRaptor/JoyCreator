@@ -15,4 +15,10 @@
     <string name="tab1_settings_left">The drawer stands on the left of the picture instead of the right.</string>
     <string name="tab1_settings_split_title">Second drawer on the other side</string>
     <string name="tab1_settings_split">When a small drawer (volume, opacity, loop, move...) opens with another drawer beside the picture, it stands on the other side of the picture, as in an editing suite. Off: it stacks above the other drawer in the same column.</string>
+    <!-- DrawerSpot: the one drawer-place button (owner 12-11): where the drawer is, and where a tap puts it -->
+    <string name="drawer_spot_drop_top">Drawer drops down from the top: tap to put it beside the picture</string>
+    <string name="drawer_spot_drop_bottom">Drawer along the bottom: tap to put it beside the picture</string>
+    <string name="drawer_spot_desk">Drawer beside the picture: tap for a tall column</string>
+    <string name="drawer_spot_column_top">Drawer in a tall column: tap to drop it down from the top</string>
+    <string name="drawer_spot_column_bottom">Drawer in a tall column: tap to put it along the bottom</string>
 </resources>

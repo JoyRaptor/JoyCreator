@@ -433,7 +433,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         // you were last working on, which is the whole premise of this screen. With no
         // projects he opens with no context, which the chat already handles — every use of
         // the project id in there is null-guarded.
-        joybot.setOnClickListener(b -> { joybot.react(); openAssistant(); });
+        joybot.setOnClickListener(b -> { android.util.Log.i("RoomChat", "lobby: Joybot tapped"); joybot.react(); openAssistant(); });
         androidx.appcompat.widget.TooltipCompat.setTooltipText(joybot,
                 getString(R.string.lobbyv2_joybot_tip));
 

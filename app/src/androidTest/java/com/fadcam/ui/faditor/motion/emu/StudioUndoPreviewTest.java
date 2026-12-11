@@ -112,6 +112,71 @@ public final class StudioUndoPreviewTest {
         }
     }
 
+    /**
+     * STU-2a, found on the Note 9 (queue 1028, 12-11): Undo of Joybot's slide WHILE PLAYING left the transport
+     * stuck: the pause icon stayed, the playhead froze (04.224 for 2.5 s) and the preview sat on the film's first
+     * frame. Undo and Redo now stop the transport first, as a tap on pause does, then refresh as when paused.
+     */
+    @Test public void undoOfTheSlideWhilePlayingStopsThePlayerAndPlayGoesOn() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        ProjectStorage storage = new ProjectStorage(app);
+        File film = new File(app.getCacheDir(), "stu2-undo-film.mp4");
+        MotionFootageTransitionTest.film(film);
+
+        FaditorProject p = new FaditorProject("stu2-undo-playing");
+        p.getTimeline().addClip(filmClip(film));
+        assertTrue("the project saves", storage.save(p));
+        String before = storage.toJson(storage.load(p.getId()));
+        FaditorProject withSlide = storage.load(p.getId());
+        withSlide.getTimeline().addClip(0, slideClip(app, storage.projectDir(p.getId()), film));
+        assertTrue("the slide saves", storage.save(withSlide));
+        AIChatState.pushStep(p.getId(), "Cinematic title slide", before);
+        AIChatState.signalModified(p.getId(), "Cinematic title slide");
+
+        Intent it = new Intent(app, FaditorEditorActivity.class)
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
+        File dir = MotionEmu.dir("stu2-undo-playing");
+        try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(it)) {
+            AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
+            sc.onActivity(ed::set);
+            FaditorEditorActivity a = ed.get();
+            Thread.sleep(5000);
+            assertEquals("the editor holds the slide and the film", 2, clipCount(a));
+            onMain(() -> ((View) field(a, "btnPlayPause")).performClick());
+            // Play through the slide into the film.
+            long until = System.currentTimeMillis() + 12000;
+            while (timelinePlayhead(a) < SLIDE_MS + 200 && System.currentTimeMillis() < until) Thread.sleep(100);
+            assertTrue("playback reached the film after the slide (timeline " + timelinePlayhead(a) + ")",
+                    timelinePlayhead(a) >= SLIDE_MS + 200);
+            assertTrue("the transport rolls before Undo", rolling(a));
+
+            onMain(() -> call(a, "performUndo"));
+            Thread.sleep(2000);
+            shot(dir, "1-after-undo-while-playing");
+            assertEquals("Undo took the slide out", 1, clipCount(a));
+            assertTrue("Undo while playing stops the transport, as a tap on pause does", !rolling(a));
+            assertTrue("the play button shows play again", "play_arrow".contentEquals(playLabel(a)));
+            assertTrue("after Undo the slide has left the preview", !slideShowing(a));
+            assertTrue("after Undo the player shows the film", playerShowing(a));
+            long parked = timelinePlayhead(a);
+            assertEquals("the editor clock and the timeline agree after Undo", parked, playhead(a));
+
+            // Play goes on from there: start again at 0 and the playhead must move (the Note 9 froze).
+            onMain(() -> MotionOrderParityTest.seek(a, 0));
+            Thread.sleep(1000);
+            onMain(() -> ((View) field(a, "btnPlayPause")).performClick());
+            Thread.sleep(1500);
+            long moved = timelinePlayhead(a);
+            shot(dir, "2-playing-after-undo");
+            onMain(() -> ((View) field(a, "btnPlayPause")).performClick());
+            MotionEmu.log("stu2-undo-playing: parked " + parked + " ms after Undo, Play then reached " + moved + " ms");
+            assertTrue("after Undo, Play moves the playhead (reached " + moved + " ms)", moved > 300);
+        } finally {
+            AIChatState.clearModified();
+            AIChatState.drainSteps(p.getId());
+        }
+    }
+
     @Test public void undoOfAVolumeOrATextColourLeavesThePlayhead() throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
         ProjectStorage storage = new ProjectStorage(app);
@@ -238,6 +303,26 @@ public final class StudioUndoPreviewTest {
             View s = (View) field(a, "slidePreview");
             v[0] = s != null && s.getVisibility() == View.VISIBLE;
         });
+        return v[0];
+    }
+
+    private static boolean rolling(FaditorEditorActivity a) {
+        boolean[] v = new boolean[1];
+        onMain(() -> {
+            try {
+                Method m = FaditorEditorActivity.class.getDeclaredMethod("puppetTransportRolling");
+                m.setAccessible(true);
+                v[0] = (Boolean) m.invoke(a);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError("could not ask whether the transport rolls", e);
+            }
+        });
+        return v[0];
+    }
+
+    private static CharSequence playLabel(FaditorEditorActivity a) {
+        CharSequence[] v = new CharSequence[1];
+        onMain(() -> v[0] = ((android.widget.TextView) field(a, "btnPlayPause")).getText());
         return v[0];
     }
 

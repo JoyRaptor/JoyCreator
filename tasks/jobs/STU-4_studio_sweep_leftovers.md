@@ -333,7 +333,7 @@ voiceover lane jumps the film under it too (one rule: a jump is a jump of the wh
 - [ ] Caption hide-eye and outline swatch show no visible response.
 - [ ] Invert effect not visible on an image overlay.
 - [ ] Puppet RECORDING tab button column clipped.
-- [ ] Sprite Lanes tab pills sit over the preview edge.
+- [x] Sprite Lanes tab pills sit over the preview edge. 12-11: not so on the emulator, upright or sideways, with both rows (below).
 - [ ] Audio envelope Clear / In oddities.
 - [x] `OverlayNavUtil.dismiss` hides the whole overlay but pops one level (Library → Trash close path). 12-09 confirmed in source: a child overlay pops back to its parent, only the last one hides the container (`OverlayNavUtil.java:44`, 7ffd27e4b).
       The 10-17 UI handoff says this was fixed for child overlays: confirm.
@@ -410,3 +410,43 @@ Branch `claude/studio-fixes-20261206` (pushed, NOT landed; thread "Fix the open 
   After the fix (run 48402347200) the whole tool row shows, 1x to Transcript, the preview popped out. `WideToolsTest` 9/0
   (fails on the old code), cloud Studio 193/0. Landed c6820a7e6. **Owed after the rush:** the Note 9 look (`wm size
   2220x1080` on "Restore video test", then back to 1080x2220).
+
+## 12-11 Lanes pills held sideways (STU-4a, room-sweep, cloud emulator, Android 13)
+- Script `tools/cloud/emulator/scripts/stu4a_lanes_side.sh`: the sprite_fx project, the sprite duplicated (a lone
+  sprite moved to a new lane leaves an empty lane, which is pruned, so the Move row never shows), one copy put on a
+  new lane above, its drawer opened from the toolbar's Motion Blur tool (a hold or double-tap on the sprite selects it
+  only, on these images), Lanes tab; drawer box from the view tree (`viewtree.py`), pills from the screen list.
+- ✅ tablet33 sideways: side drawer 1840..2560 x 0..1058, "New lane | Above | Below" and "Move | Down a lane" inside it, apart (run 48799062993).
+- ✅ tablet33 upright: drawer across the top 0..1800 x 0..320, both rows inside, apart (run 48797850200).
+- ✅ phone33 sideways: side drawer 1511..2220 x 0..349, both rows inside, apart (run 48798347260).
+- Fail-first of the check (no bug found, so no app fix): the same measurement with "Down a lane" moved 400 px left reports it outside the drawer.
+- **Found (STU-4t, new POINTS row):** on a sideways phone the drawer's tab strip is 145 px wide: only the chosen tab
+  shows ("Transf…"), FX and Lanes sit off its edge with no sign they are there; a user has to know to swipe the header.
+- Shots: `tasks/screens/stu4a-lanes-sideways-20261211/`.
+
+## 12-11 STU-4t: a sideways phone's drawer hid all but the chosen tab (room-sweep) - fixed d547864e1
+- **Cause:** on a phone held sideways the header's tab strip is 145 px (72dp); the chosen pill with its word
+  ("Transform") is about 92dp, so it filled the strip and FX and Lanes sat past the edge. The strip already had an edge
+  fade (record 06 MAJOR 05), but with nothing of the next tab inside the strip there was nothing for it to fade.
+- **Fix (`ObjectDrawer.paintTabs` + `crowdsNextTab`):** when the chosen pill with its word would leave less than a 20dp
+  peek of the next tab, the chosen pill keeps its filled icon alone; its name stays its description and hover label.
+  Repainted when the strip's width changes. Wide strips (tablet upright, phone upright) are unchanged.
+- **Proof (emulator `stu4t_tab_peek`, phone33 sideways):** before (old APK, run 48801834379) FAIL: tabs visible
+  129/0/0 px; after (run 48802866902) PASS: 72/51/0 px, FX shows beside the chosen Transform icon. No crashes.
+- Shots: `tasks/screens/stu4t-tab-peek-20261211/` (before/after, whole screen and header crop). Not seen on a real phone.
+
+## 12-11 STU-4u: one drawer-place button (owner ask; room-sweep)
+Owner: "These two icons don't need to be there at the same time. It should be one icon that toggles between the two."
+On a wide window Studio's drawer header and VisLab's editor head showed two place icons (beside, tall column), the
+beside one filled when on. Now ONE button (shared `faditor/tools/DrawerSpot` + `DrawerSpotLook`): its icon is where
+the drawer is now, a tap moves it on, drop-down -> beside -> tall column -> drop-down, so all three places Studio had
+stay one button away. The hover label says both, e.g. "Drawer beside the picture: tap for a tall column". Same size
+and style as the eye and lock, never filled. Not an undo step (it never was: a layout choice). Two new icons for the
+dropped place (from the top in Studio, along the bottom in VisLab). SpriteLab, Avatar and TextLab have no such pair.
+- JVM `run-vislabplace.sh` 85/0 (cycle visits three spots and comes back; each saved spot is the place taken).
+- Emulator `drawer_place_one` (Studio sprite drawer) and `vislab_place_one` (VisLab editor head). Old APK: FAIL, two
+  buttons, phone33 sideways run 48830553398, tablet33 48830600472, VisLab tablet33 48830645359. Fixed: PASS one and
+  cycle, phone33 sideways 48830908374, tablet33 48833123151, VisLab tablet33 48833174479; no crashes.
+- Shots `tasks/screens/drawer-place-one-20261211/` (before_*, after_* beside/column/drop).
+- Owed (owner look): the button on his tablet.
+

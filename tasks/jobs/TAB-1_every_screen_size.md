@@ -336,3 +336,6 @@ sideways); the looks and sound buttons disappeared; Joybot's chat squeezed the s
   chat's top 644, 566 px tall; no crashes. Shots `tasks/screens/taba-stack-20261211/`.
 - Left on TAB-a: the moving look on a real tablet (the cloud tablet cannot carry one).
 
+## 12-11 TAB-a closed: a moving look on the real tablet
+
+Queue entry `taba-vislab-moving-look2-tablet` (VisLab + SpriteLab worker; am start and label taps only): on the Tab S8, held sideways (never rotated by the test), VisLab's look moves alone, with the editor drawer open and with Joybot's chat open inside the room: 5.6%, 5.1% and 5.5% of the look's area change between shots 1.5 s apart; a shot against itself reads 0, so the rule can fail. The chat opened inside VisLab (the room stayed in front); the drawer moved in beside it and overlapped the look without shrinking it. Pictures: `tasks/screens/tab1-vislab-20261205/tabS8-moving-drawer.jpg`, `tabS8-moving-chat.jpg`. Not seen: upright on the real tablet.

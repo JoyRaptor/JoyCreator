@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 641 points**
+**Total open: 640 points**
 
 | Wing | Points |
 |---|---|
@@ -33,8 +33,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 28 |
 | App-wide UI | 51 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 132 |
-| **Total** | **641** |
+| Wave 1 (owner picks, after the current list) | 131 |
+| **Total** | **640** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 539.
@@ -339,7 +339,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (132)
+## Wave 1 (131)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -386,7 +386,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P026 | JoyBrush: Puppet and character boards, what is left: a way back from the Avatar room's rig test to the same JoyBrush drawing (testing runs in the Avatar room on purpose: one solver), plus the Note 9 look of the character board (a board as mouth Aa / a face button, export, the voice picks the mouth) | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
 | W1-P026c | Note 9 look: File menu, Pin parts for Avatar Studio, place and drag pins, Open in Avatar Studio lands in the Avatar room with the character pinned | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
 | W1-P027 | Note 9 look: a Studio picture layer's Paint tab opens it in JoyBrush; Back to Studio puts the painting in its place (same spot, size, blend; one undo step) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P027 | worker |
-| W1-P028 | JoyBrush: More export formats. Export drawings as JPEG or WebP too, and choose what goes to Studio. Built (JPEG/WebP chips, Send to Studio stays PNG); phone check owed. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P028 | worker |
+| W1-P028 | JoyBrush: More export formats. Export drawings as JPEG or WebP too, and choose what goes to Studio. Built (JPEG/WebP chips, Send to Studio stays PNG). **12-10 the Export menu rows proven on the emulator** (jb_jpeg_webp 11/11, run 48718754773: Board 1.jpg and Board 1.webp written through the save screen, real JPEG / WebP by their first bytes, 1080x2220, opaque); left: the board export sheet's JPEG/WebP chips and a phone look. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P028 | worker |
 | W1-P029 | JoyBrush: Symmetry for every brush. Tapered and dashed strokes, tuft brushes and fill all mirror properly in symmetry. (12-09: Dry and picture tips now mirror too; left: the owner's look on the phone) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P029 | worker |
 | W1-P030 | JoyBrush: S Pen side button does brush tricks. Press the pen's button to switch a knife between laying and scraping, or load a new colour pair. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 | built, cloud-green, pen check owed (12-09, Pen group in Joybot's menu; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
@@ -673,3 +673,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-15 STU-6a round 2 (glFinish) measured no better (queue 35), not landed; effect chain is GPU-bound (~21 ms/draw); round 3 started: 1 -> 3
 - 2026-12-10 AVA-ij-ph closed: Note 9 queue 278 PASS 15/15 (door, walk-through, pose chips, looks, export chips; TEST scene trashed), pictures looked at: -1
 - 2026-12-10 FACE2-b closed: Note 9 queue 108 AvatarFaceMaskTest PASS 13/13 by real taps, mask drawn on Topps on the real GPU, pictures looked at: -1
+- 2026-12-11 W1-P028 JoyBrush Export as JPEG / WebP proven on the emulator (jb_jpeg_webp 11/11); the board sheet's chips and a phone look left (front door + files): -1

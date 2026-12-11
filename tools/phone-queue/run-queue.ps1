@@ -32,6 +32,19 @@ $env:JB_PHONE_HOLDER = $name
 # ones move to superseded\ (kept, never deleted) with a SUMMARY line. The Note 9 queue is the bottleneck, so a re-run that has
 # already been replaced by its fix must not burn a 30 minute slot. Only exact family matches count; "-FAULT" or differently
 # named proofs are different entries.
+# WHERE AN ENTRY MAY RUN (owner rule 12-11: all three devices work round the clock, no backlog). Read from its first 15 lines:
+#   "# DEVICE: note9|fold|tablet"  only that device takes it (performance floor, S Pen, thermal, hinge).
+#   "# PORTABLE"                   label-driven taps, sha256 install guard, no fixed coordinates: any free device may take it.
+#   neither                        legacy entry: only the device whose folder it is in (a Note 9 script run elsewhere would run hollow).
+function Get-EntryTags([string]$file) {
+    $head = @(Get-Content -LiteralPath $file -TotalCount 15 -ErrorAction SilentlyContinue)
+    $dev = $null; $port = $false
+    foreach ($l in $head) {
+        if ($l -match '^\s*#\s*DEVICE:\s*(note9|fold|tablet)\b') { $dev = $Matches[1] }
+        if ($l -match '^\s*#\s*PORTABLE\b') { $port = $true }
+    }
+    [pscustomobject]@{ Device = $dev; Portable = $port }
+}
 function Move-Superseded([string]$dir) {
   $files = @(Get-ChildItem $dir -Filter *.ps1 -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '999-filler-*' })
   if ($files.Count -lt 2) { return }
@@ -205,7 +218,22 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
     $any = Get-ChildItem $pendingAny -Filter *.ps1 -ErrorAction SilentlyContinue | Where-Object {
       $mk = Join-Path $retryDir ($_.BaseName + '.txt')
       -not ((Test-Path $mk) -and ((Get-Content $mk -Raw) -match "slot=$Slot\b") -and ((Get-Item $mk).LastWriteTime -gt (Get-Date).AddMinutes(-60)))
-    } | Sort-Object LastWriteTime | Select-Object -First 1
+    } | Where-Object { $t = Get-EntryTags $_.FullName; (-not $t.Device) -or ($t.Device -eq $Slot) } | Sort-Object LastWriteTime | Select-Object -First 1
+    if (-not $any) {
+      # Then the OTHER devices' own folders: only entries marked PORTABLE (or tagged for this device), only ones that have waited
+      # 2+ minutes (their own runner gets first go), never one tagged for another device.
+      $dirs = @{ note9 = 'pending'; tablet = 'pending-tablet'; fold = 'pending-fold' }
+      $any = foreach ($k in $dirs.Keys) {
+        if ($k -eq $Slot) { continue }
+        Get-ChildItem (Join-Path $root $dirs[$k]) -Filter *.ps1 -ErrorAction SilentlyContinue | Where-Object {
+          $_.Name -notlike '999-filler-*' -and $_.LastWriteTime -lt (Get-Date).AddMinutes(-2) -and
+          $(Test-Path ($mk = Join-Path $retryDir ($_.BaseName + '.txt'))) -eq $false -and
+          $(($t = Get-EntryTags $_.FullName).Portable -and ((-not $t.Device) -or $t.Device -eq $Slot))
+        }
+      }
+      $any = @($any) | Where-Object { $_ } | Sort-Object LastWriteTime | Select-Object -First 1
+      if ($any) { Log "taking $($any.Name) from another device's queue ($(Split-Path $any.DirectoryName -Leaf)): marked PORTABLE" }
+    }
     if ($any) {
       try {
         Move-Item -LiteralPath $any.FullName -Destination (Join-Path $pending $any.Name) -ErrorAction Stop

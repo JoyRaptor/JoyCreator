@@ -15,9 +15,10 @@ param([string]$Out)
 #     on. PASS: Studio logs "Puppet take A..Bms" spanning >= 400 ms and the Hand pin has >= 3 keys.
 #  2. TAPE DRAGS on the take's bar in the layer row: the middle slid right ~0.5 s (PASS: first and last key both moved
 #     by 50-150% of the slide), then the right cap stretched right (PASS: last key later by >= 100 ms, first key held).
-#     When adb's input is too slow to give the take a bar (one command per point, ~0.5 s each on the Note 9), a second
-#     take of the same arc is streamed through the app's own touch path at 60 ms a point from 3 s (probe 'stream');
-#     the drags stay adb input, and the keys measured are the bar's own, not the whole track's.
+#     Since 12-11 thinning never splits a take past the tape's run gap, so the live take itself is the bar (1016
+#     showed a default swing thinned to loose keys). If no bar with a free middle shows anyway, a second take of the
+#     same arc is streamed through the app's own touch path at 60 ms a point from 3 s (probe 'stream'); the drags stay
+#     adb input, and the keys measured are the bar's own, not the whole track's.
 #  3. BONE TAP on the Hip-Chest bone's shaft, clear of both pins (a real finger's tap: down, two tiny moves under the
 #     drag slop, up). PASS: the probe reads that bone as selected.
 #  4. MOVED KEYED PIN, REPLAYED: record off, playhead 1.5 s after the take, Hand dragged up and in (it keys at the

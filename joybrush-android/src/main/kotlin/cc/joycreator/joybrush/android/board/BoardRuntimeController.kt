@@ -288,7 +288,34 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         cancelInteractions()
     }
 
+    /**
+     * DOC-1i: the four-finger hide. Everything [stop] does, and then a finger tap on the drawing (once a pen has been seen,
+     * G1) plays or stops an animation clip (E1) and turns a tiling image board's tile on or off (F2: not an undo step).
+     */
+    fun hide() { stop(); uiHidden = true }
+    private var uiHidden = false
+
+    /** DOC-1i: a finger tap at screen ([x], [y]) while the UI is hidden; true when a board took it. */
+    fun hiddenTap(x: Float, y: Float): Boolean {
+        if (!uiHidden) return false
+        val (dx, dy) = host.transform().screenToDoc(x, y)
+        val b = doc?.boards.orEmpty().lastOrNull { b -> val r = b.rect
+            b.doc?.collapsed != true && dx >= r.x && dy >= r.y && dx < r.x.toLong() + r.w && dy < r.y.toLong() + r.h } ?: return false
+        return when {
+            b.kind == BoardKind.ANIMATION && b.frames.isNotEmpty() -> {
+                if (playingBoard == b.id) stopPreview() else startPlay(b.id); true
+            }
+            b.kind == BoardKind.CANVAS && b.tiled -> {
+                val on = session.armedBoardId == b.id
+                host.tile(if (on) null else b.id) {}   // the canvas reports the change back through tileChanged
+                true
+            }
+            else -> false
+        }
+    }
+
     fun resume() {
+        uiHidden = false
         active = true
         refreshOnion()
         refreshTransform()
@@ -1077,7 +1104,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
     }
     private fun togglePlay(id: String) { if (playingBoard == id) { stopPreview(); refreshTransform() } else startPlay(id) }
     private fun startPlay(id: String, mode: PlayMode = PlayMode.of(doc?.boards?.firstOrNull { it.id == id }?.end ?: "loop"), hover: Boolean = false) {
-        if (!active) return
+        if (!active && !uiHidden) return
         val b = board(id) ?: return; if (b.frames.isEmpty()) return
         stopPreview(cancelHover = !hover); playingBoard = id; clock = PlaybackClock(b, mode); started = SystemClock.uptimeMillis(); refreshOnion(); tick.run()
     }
@@ -1107,7 +1134,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
     }
     private val tick = object : Runnable {
         override fun run() {
-            if (!active) return
+            if (!active && !uiHidden) return
             val elapsed = (SystemClock.uptimeMillis() - started).toDouble()
             val all=allClips
             // TWEEN-LIVE: one step gives the frames, the in-betweens (tweening holds wake on every tick) and the wake-up;

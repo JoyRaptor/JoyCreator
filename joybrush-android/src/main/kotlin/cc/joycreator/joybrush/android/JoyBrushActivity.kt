@@ -809,6 +809,8 @@ class JoyBrushActivity : Activity() {
             override fun saveView(change: (cc.joycreator.joybrush.core.doc.JbDocument) -> cc.joycreator.joybrush.core.doc.JbDocument) = canvas.viewBoards(change)
         })
         canvas.fingerScroll = docBoards.fingerScroll
+        // DOC-1i: with the UI hidden, a finger tap plays a clip or toggles a tile (only once a pen has been seen, G1).
+        canvas.onFingerTap = { x, y -> if (!chromeShown) boardController?.hiddenTap(x, y) }
         canvas.onBoardsChanged = { boardController?.documentChanged(it); docBoards.documentChanged(it); updateAnimationLayerMarkers() }
         canvas.onTileBoardChanged = { boardController?.tileChanged(it) }
         // A pen stroke over a line selection ends it, as in Concepts (D12).
@@ -2395,7 +2397,7 @@ class JoyBrushActivity : Activity() {
     private fun toggleChrome() {
         chromeShown = !chromeShown
         popovers.close()
-        if (chromeShown) boardController?.resume() else boardController?.stop()
+        if (chromeShown) boardController?.resume() else boardController?.hide()
         val views = if (columnOpen) listOf<View>(topBar, strip, hairline, column, boardOverlay) else listOf<View>(topBar, strip, hairline, boardOverlay)
         tiltPad.setChromeShown(chromeShown)
         for (v in views) {

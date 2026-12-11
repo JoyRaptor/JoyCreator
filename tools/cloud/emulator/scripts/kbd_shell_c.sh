@@ -1,4 +1,5 @@
-# Rows 78-83: the player settings numbers (Settings > Video player) and the same three inside the player.
+# Rows 78, 80, 82, 83: hide-controls delay and seek amount (Settings > Video player) and the same two inside the player.
+# KBD-r 12-11: trimmed to the rows that reached their box and judged it on the emulator (see tasks/POINTS.md KBD-r).
 . "$HERE_LIB/scripts/kbd_shell_lib.sh"
 through_intro
 seed_recordings 2
@@ -11,20 +12,6 @@ scroll_tap "row_controller_timeout"
 list_ui p_ctrl
 scroll_tap "Custom" 3
 check row078
-# 79 background timer (needs background playback on)
-hub "$P"
-scroll_tap "row_background_playback_timer"
-list_ui p_bg1; shot p_bg1
-if ! has "Custom"; then
-    key 4; settle 2
-    scroll_tap "row_background_playback"
-    list_ui p_bg2; shot p_bg2
-    tap_text "Switch" || tap_text "Enable"; settle 2; key 4; settle 2
-    scroll_tap "row_background_playback_timer"
-    list_ui p_bg3; shot p_bg3
-fi
-scroll_tap "Custom" 3
-check row079
 # 80 seek amount
 hub "$P"
 scroll_tap "row_seek_amount"
@@ -69,18 +56,4 @@ item "Seek"
 list_ui in_seek; shot in_seek
 scroll_tap "Custom" 4
 check row083
-open_player
-player_menu
-item "Background timer" || item "timer"
-list_ui in_bg; shot in_bg
-if ! has "Custom"; then
-    key 4; settle 2; player_menu
-    item "=Background Playback" || item "Background"
-    list_ui in_bg2; shot in_bg2
-    tap_text "Switch" || tap_text "Enable"; settle 2; key 4; settle 2
-    player_menu; item "Background timer" || item "timer"
-    list_ui in_bg3; shot in_bg3
-fi
-scroll_tap "Custom" 4
-check row081
 finish

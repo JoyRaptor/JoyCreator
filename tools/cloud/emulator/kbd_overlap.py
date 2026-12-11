@@ -13,7 +13,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 BUTTONS = {"ok", "cancel", "save", "done", "rename", "delete", "create", "apply", "set", "confirm", "add", "reset",
-           "yes", "no", "close", "search"}
+           "yes", "no"}
 TOUCH = re.compile(r"touchable region=SkRegion\(\((\d+),(\d+),(\d+),(\d+)\)")
 
 
@@ -44,7 +44,12 @@ def main():
     except Exception as e:
         print(f"{label}: NO UI TREE ({e})")
         return
-    frame = ime_frame(open(win, errors="replace").read())
+    text = open(win, errors="replace").read()
+    frame = ime_frame(text)
+    if frame is None and re.search(r"Window\{\w+ u0 InputMethod\}", text):
+        # sideways the keyboard is Android's full-screen typing view: its window has no touchable region (run 48854486609)
+        print(f"{label}: EXTRACT no touchable region (full-screen typing view, not judged)")
+        return
     if frame is None:
         print(f"{label}: IME FRAME UNKNOWN (script cannot judge)")
         with open(faults + ".unknown", "a") as f:

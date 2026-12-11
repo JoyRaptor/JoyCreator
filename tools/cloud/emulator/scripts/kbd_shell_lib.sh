@@ -69,7 +69,7 @@ note_kbd() {
 typing() {
     local xy
     xy=$(box_point "${2:-0}")
-    if [ -z "$xy" ]; then say "$1: NO TEXT BOX FOUND"; shot "$1_nobox"; list_ui "$1"; return 1; fi
+    if [ -z "$xy" ]; then say "$1: NO TEXT BOX FOUND"; echo "$1: route not reached (no text box on screen)" >> "$OUT/noroute.txt"; shot "$1_nobox"; list_ui "$1"; return 1; fi
     adb shell input tap $xy
     say "$1: tapped box at $xy"
     settle 4
@@ -113,5 +113,7 @@ finish() {
     grep -q "FATAL EXCEPTION" "$OUT/fatal.txt" && { echo "CRASH: see fatal.txt"; grep -A30 "FATAL EXCEPTION" "$OUT/fatal.txt" | head -60; }
     # KBD-r: a box or answer button under the keyboard fails the script (pictures and window dumps stay in $OUT)
     if [ -s "$OUT/faults.txt" ]; then echo "KEYBOARD OVERLAP FAULTS:"; cat "$OUT/faults.txt"; exit 1; fi
+    # a row whose box was never reached judged nothing: that is the script's failure, not a pass
+    if [ -s "$OUT/noroute.txt" ]; then echo "ROUTE NOT REACHED:"; cat "$OUT/noroute.txt"; exit 2; fi
     return 0
 }

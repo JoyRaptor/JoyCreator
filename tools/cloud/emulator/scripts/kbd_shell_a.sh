@@ -1,4 +1,5 @@
-# Rows 54-58 (Library search and rename, Settings search, Debug log, custom notification), 62, 63.
+# Rows 54-58 (Library search and rename, Settings search, Debug log, custom notification) and 63 (62 is in kbd_shell_h).
+# KBD-r 12-11: trimmed to the rows that reached their box and judged it on the emulator (see tasks/POINTS.md KBD-r).
 . "$HERE_LIB/scripts/kbd_shell_lib.sh"
 through_intro
 seed_recordings 2
@@ -38,14 +39,6 @@ shot row058_sheet; list_ui notif_editor
 check row058 0
 check row058b 1
 
-# 62 rename app shortcut
-hub "Pin start, stop"
-shot shortcuts; list_ui shortcuts
-scroll_tap "rename" 5 || scroll_tap "Edit" 3
-settle 2
-shot row062_after_tap; list_ui shortcuts2
-if [ -z "$(box_point)" ]; then tap_text "Rename"; settle 3; list_ui shortcuts3; fi
-check row062
 # 63 custom watermark text
 hub "branding stamped"
 shot watermark; list_ui watermark

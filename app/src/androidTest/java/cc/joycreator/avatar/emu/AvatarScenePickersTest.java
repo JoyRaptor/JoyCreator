@@ -49,6 +49,7 @@ public class AvatarScenePickersTest {
             if (chair == null) Emu.sleep(1000);
         }
         assertNotNull("the director's chair button", chair);
+        Emu.closeFirstRunDoor(a);                          // (a cleared app opens with it over the panel)
         Emu.sleep(2000);
         final Object ui = field(a, "sceneUi");
         Emu.ins().runOnMainSync(() -> {

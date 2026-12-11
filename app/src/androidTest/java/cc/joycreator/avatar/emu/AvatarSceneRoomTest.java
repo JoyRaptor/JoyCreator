@@ -53,6 +53,7 @@ public class AvatarSceneRoomTest {
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the director's chair button", chair);
+            Emu.closeFirstRunDoor(a[0]);                          // (a cleared app opens with it over the panel)
             // one real tap: Emu.tap waits until the room's window can take a touch (the 12-05 misses were taps Android dropped while the
             // screen was frozen at boot, "no touchable window"; the old retry of three taps and a performClick is gone)
             Emu.tap(chair);
@@ -128,7 +129,10 @@ public class AvatarSceneRoomTest {
             Emu.sleep(1200);
             Emu.tap(mustText(root, "Set up"));
             Emu.sleep(1200);
-            Emu.tap(mustText(root, "Leave"));
+            View leave = mustText(root, "Leave");                                   // (below the panel's fold on a phone: brought into view first, as a finger scrolls)
+            Emu.ins().runOnMainSync(() -> leave.requestRectangleOnScreen(new android.graphics.Rect(0, 0, leave.getWidth(), leave.getHeight()), true));
+            Emu.sleep(600);
+            Emu.tap(leave);
             Emu.sleep(2000);
             assertFalse("left the scene", open(a[0]));
             shot(out, "11-back-on-the-empty-scene");

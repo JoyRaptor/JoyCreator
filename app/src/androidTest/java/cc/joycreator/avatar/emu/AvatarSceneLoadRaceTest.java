@@ -42,6 +42,7 @@ public class AvatarSceneLoadRaceTest {
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the room is up", chair);
+            Emu.closeFirstRunDoor(a[0]);                          // (a cleared app opens with it over the panel)
             SceneRoom room = (SceneRoom) field(a[0], "sceneRoom");
             Emu.ins().runOnMainSync(() -> room.create("meadow", "Race " + System.currentTimeMillis() % 100000));
             Emu.sleep(2500);

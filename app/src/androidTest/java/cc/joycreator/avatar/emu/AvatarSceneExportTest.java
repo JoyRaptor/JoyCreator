@@ -53,6 +53,7 @@ public class AvatarSceneExportTest {
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the director's chair button", chair);
+            Emu.closeFirstRunDoor(a[0]);                          // (a cleared app opens with it over the panel)
             Emu.tap(chair);
             Emu.sleep(600);
             shot(out, "0a-chair-open");                        // (each setup step pictured: a failure here shows what was on screen)

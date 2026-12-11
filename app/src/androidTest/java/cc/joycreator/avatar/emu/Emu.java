@@ -508,4 +508,29 @@ final class Emu {
             return false;
         }
     }
+
+    /**
+     * A fresh install's first-run door ("Make one of your own") lies over the room's panel and takes every tap; tests that are
+     * not about it close it as its X does (the emulator suite starts each class on a cleared app). True when it was showing.
+     */
+    static boolean closeFirstRunDoor(android.app.Activity a) {
+        boolean[] was = {false};
+        ins().runOnMainSync(() -> {
+            android.view.View door = a.getWindow().getDecorView().findViewWithTag(cc.joycreator.avatar.ui.FirstRunDoor.LAYER_TAG);
+            if (door == null) return;
+            try {
+                java.lang.reflect.Method m = cc.joycreator.avatar.ui.FirstRunDoor.class.getDeclaredMethod("close", android.view.View.class);
+                m.setAccessible(true);
+                m.invoke(null, door);
+                was[0] = true;
+            } catch (Exception e) {
+                android.util.Log.w(TAG, "first-run door not closed", e);
+            }
+        });
+        if (was[0]) {
+            android.util.Log.i(TAG, "the first-run door was showing: closed");
+            sleep(800);
+        }
+        return was[0];
+    }
 }

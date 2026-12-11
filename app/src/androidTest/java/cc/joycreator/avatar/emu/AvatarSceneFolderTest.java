@@ -51,6 +51,7 @@ public class AvatarSceneFolderTest {
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the director's chair button", chair);
+            Emu.closeFirstRunDoor(a[0]);                          // (a cleared app opens with it over the panel)
             Emu.tap(chair);
             Emu.sleep(600);
             Emu.tap(byText(root, "Scene"));
@@ -81,7 +82,10 @@ public class AvatarSceneFolderTest {
             }
             Emu.tap(byText(root, "Set up"));
             Emu.sleep(1000);
-            Emu.tap(byText(root, "Leave"));
+            View leave = byText(root, "Leave");                                   // (below the panel's fold on a phone: brought into view first, as a finger scrolls)
+            Emu.ins().runOnMainSync(() -> leave.requestRectangleOnScreen(new android.graphics.Rect(0, 0, leave.getWidth(), leave.getHeight()), true));
+            Emu.sleep(600);
+            Emu.tap(leave);
             Emu.sleep(2500);
             assertFalse("left the scene", open(a[0]));
             Emu.tap(byText(root, "Perform"));

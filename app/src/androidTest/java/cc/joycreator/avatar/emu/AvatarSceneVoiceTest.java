@@ -60,6 +60,7 @@ public class AvatarSceneVoiceTest {
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the director's chair button", chair);
+            Emu.closeFirstRunDoor(a[0]);                          // (a cleared app opens with it over the panel)
             Emu.tap(chair);
             Emu.sleep(600);
             Emu.tap(mustText(root, "Scene"));

@@ -25,7 +25,17 @@ object JbTextLooks {
          * letters have arrived. [done] gets the picture (the caller owns it) or null when it could not be drawn.
          */
         fun render(context: Context, lookKey: String, words: String, letterPx: Double, done: (Bitmap?) -> Unit)
+
+        /**
+         * W1-P037 ink as letters: [ink] (the selected paint, straight alpha, as it stands) dressed in the look [lookKey]
+         * as the letters, its marks drawn the size they are in [ink]. [done] gets the picture and where its top-left goes
+         * in [ink]'s pixels, or null when it could not be drawn. The caller leaves [ink] alone after.
+         */
+        fun dressInk(context: Context, lookKey: String, ink: Bitmap, done: (Dressed?) -> Unit)
     }
+
+    /** A dressed drawing: [picture] (the caller owns it) with its top-left at ([x], [y]) in the drawing's pixels. */
+    class Dressed(val picture: Bitmap, val x: Int, val y: Int)
 
     @Volatile private var host: Host? = null
 

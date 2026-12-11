@@ -170,7 +170,52 @@ class PaintLift private constructor(
      * W1-P037 (Text look…): [clip] takes this paint's place, the old paint gone and the new written as ONE step, then
      * floating in the box as a paste does. Returns the new lift (this one is done); a refusal is said through [refused].
      */
-    fun replaceWith(clip: PaintClip): PaintLift? = null
+    fun replaceWith(clip: PaintClip): PaintLift? {
+        if (dead) return null
+        dead = true
+        val next = PaintLift(gl, layerId, refused)
+        gl.onGl {
+            val f = float
+            float = null
+            if (showing) { gl.endLift(); showing = false }
+            // nothing is written unless the drawing is as this lift last left it; the old paint then shows again
+            if (f == null) { next.fail("That paint can't be changed."); return@onGl }
+            if (gl.historyTop() !== mark) { next.fail("The drawing changed. Select the paint again."); return@onGl }
+            try {
+                val dressed = when (val l = PaintFloat.pasted(clip.tiles, clip.cover)) {
+                    is PaintFloat.Lifted.Refused -> { next.fail(l.reason); return@onGl }
+                    is PaintFloat.Lifted.Ok -> l.float
+                }
+                gl.refusal(layerId, dressed.floatingTiles.keys + f.written)?.let { next.fail(it); return@onGl }
+                // the old paint taken away first, then the new put down over what that leaves: ONE write
+                val cleared = f.clear { gl.readTile(layerId, it) }
+                val read: (Long) -> ByteArray? = { k -> if (k in cleared) cleared[k] else gl.readTile(layerId, k) }
+                when (val p = dressed.plan(Homography.IDENTITY, read)) {
+                    is PaintFloat.Plan.Refused -> { next.fail(p.reason); return@onGl }
+                    is PaintFloat.Plan.Changes -> {
+                        val all = LinkedHashMap<Long, ByteArray?>(cleared)
+                        all.putAll(p.changes)
+                        // a tile the new paint leaves exactly as it was needs no write
+                        val changes = all.filter { (k, v) -> !sameTile(gl.readTile(layerId, k), v) }
+                        if (changes.isNotEmpty()) { gl.writeMove(layerId, changes); gl.historyChanged() }
+                        f.cleared()
+                        dressed.accept(p)
+                    }
+                }
+                next.float = dressed
+                next.mark = gl.historyTop()
+                next.show(dressed)
+            } catch (e: Exception) {
+                next.fail(e.message ?: "That paint can't be changed.")
+            }
+        }
+        return next
+    }
+
+    private fun sameTile(a: ByteArray?, b: ByteArray?): Boolean = when {
+        a == null || b == null -> (a ?: b)?.all { it.toInt() == 0 } ?: true
+        else -> a.contentEquals(b)
+    }
 
     /** The paint as it is now, for the clipboard ([done] on the UI thread; null = nothing could be read). */
     fun copy(done: (PaintClip?) -> Unit) {

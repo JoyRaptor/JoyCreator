@@ -59,7 +59,17 @@ final class TlInk {
     /** W1-P037: the box (x, y, w, h) round the marks of a coverage picture, as {@link #fit} crops it; null = none. */
     @Nullable
     static int[] marks(@NonNull int[] cov, int w, int h) {
-        return null;
+        int x0 = w, y0 = h, x1 = -1, y1 = -1;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (cov[y * w + x] < FAINT) continue;
+                if (x < x0) x0 = x;
+                if (x > x1) x1 = x;
+                if (y < y0) y0 = y;
+                if (y > y1) y1 = y;
+            }
+        }
+        return x1 < 0 ? null : new int[]{x0, y0, x1 - x0 + 1, y1 - y0 + 1};
     }
 
     /**
@@ -69,7 +79,9 @@ final class TlInk {
      */
     @Nullable
     static double[] place(@NonNull int[] marks, @NonNull double[] drawn) {
-        return null;
+        if (drawn[3] <= 0 || marks[3] <= 0) return null;
+        double s = marks[3] / drawn[3];   // fit keeps the marks' shape, so one scale fits both sides
+        return new double[]{s, marks[0] - drawn[0] * s, marks[1] - drawn[1] * s};
     }
 
     private static int percentile(int[] hist, int n, double q) {
@@ -103,18 +115,9 @@ final class TlInk {
      */
     @Nullable
     static Fit fit(@NonNull int[] cov, int w, int h, int tall, int pad) {
-        int x0 = w, y0 = h, x1 = -1, y1 = -1;
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                if (cov[y * w + x] < FAINT) continue;
-                if (x < x0) x0 = x;
-                if (x > x1) x1 = x;
-                if (y < y0) y0 = y;
-                if (y > y1) y1 = y;
-            }
-        }
-        if (x1 < 0) return null;
-        int cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+        int[] m = marks(cov, w, h);
+        if (m == null) return null;
+        int x0 = m[0], y0 = m[1], cw = m[2], ch = m[3];
         double s = (double) tall / ch;
         if (cw * s > tall * MAX_WIDE) s = tall * MAX_WIDE / cw;
         int iw = Math.max(1, (int) Math.round(cw * s)), ih = Math.max(1, (int) Math.round(ch * s));

@@ -8,6 +8,7 @@ import android.util.Log;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.fadcam.joyfolder.android.JoyFolderHome;
 
@@ -118,4 +119,68 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
             main.post(() -> done.invoke(result));
         });
     }
+
+    /**
+     * W1-P037 ink as letters: the selected paint dressed in the look as the letters (TX-k, {@link TlInk}). The marks
+     * are drawn their own height: a first picture at a guessed letter size says how tall the look drew them, and a
+     * second corrects it when it is off; whatever is left over (a size past {@link StudioTextLab#CAP}) is scaled.
+     */
+    @Override
+    public void dressInk(@NonNull Context context, @NonNull String lookKey, @NonNull Bitmap ink,
+                         @NonNull Function1<? super JbTextLooks.Dressed, Unit> done) {
+        TextLookShelf.Item item = offered.get(lookKey);
+        Context app = context.getApplicationContext();
+        worker.execute(() -> {
+            JbTextLooks.Dressed dressed = null;
+            try {
+                dressed = dress(app, item, lookKey, ink);
+            } catch (Exception | OutOfMemoryError e) {
+                Log.w(TAG, "JoyBrush drawing not dressed", e);
+            }
+            // ink is not recycled here: a picture given up on may still be read on the GL thread
+            JbTextLooks.Dressed result = dressed;
+            main.post(() -> done.invoke(result));
+        });
+    }
+
+    @Nullable
+    private static JbTextLooks.Dressed dress(@NonNull Context app, @Nullable TextLookShelf.Item item,
+                                             @NonNull String lookKey, @NonNull Bitmap ink) throws Exception {
+        int w = ink.getWidth(), h = ink.getHeight();
+        int[] px = new int[w * h];
+        ink.getPixels(px, 0, w, 0, 0, w, h);
+        int[] marks = TlInk.marks(TlInk.coverage(px, w, h), w, h);
+        if (marks == null) return null;
+        JSONObject look = item != null ? item.look : TextLookShelf.load(app, lookKey);
+        if (look == null) return null;
+        TitleLook t = TitleLook.of(lookKey, item != null ? item.name : lookKey, look.toString());
+        t.light = TitleLook.STILL;
+        StudioTextLab lab = StudioTextLab.get(app);
+        long at = Math.round(LookExport.PICTURE_AT * 1000);
+        double em = marks[3] / 0.7;   // most faces' capitals are about 0.7 em: the marks are drawn that tall
+        StudioTextLab.Frame f = lab.renderInkBlocking(INK_KEY, t, ink, at, em, PICTURE_WAIT_MS);
+        if (f == null || f.inkBox == null) return null;
+        if (f.inkBox[3] > 0 && Math.abs(f.inkBox[3] - marks[3]) > Math.max(2, marks[3] * 0.02)) {
+            double better = f.em * marks[3] / f.inkBox[3];
+            StudioTextLab.Frame g = lab.renderInkBlocking(INK_KEY, t, ink, at, better, PICTURE_WAIT_MS);
+            if (g != null && g.inkBox != null) {
+                f.bitmap.recycle();
+                f = g;
+            }
+        }
+        double[] place = TlInk.place(marks, f.inkBox);
+        if (place == null) { f.bitmap.recycle(); return null; }
+        Bitmap picture = f.bitmap;
+        if (Math.abs(place[0] - 1) > 0.01) {
+            int sw = Math.max(1, (int) Math.round(picture.getWidth() * place[0]));
+            int sh = Math.max(1, (int) Math.round(picture.getHeight() * place[0]));
+            Bitmap scaled = Bitmap.createScaledBitmap(picture, sw, sh, true);
+            if (scaled != picture) picture.recycle();
+            picture = scaled;
+        }
+        return new JbTextLooks.Dressed(picture, (int) Math.round(place[1]), (int) Math.round(place[2]));
+    }
+
+    /** One renderer for dressed drawings, apart from the words' (its drawing stays set between the two pictures). */
+    private static final String INK_KEY = "joybrush:ink";
 }

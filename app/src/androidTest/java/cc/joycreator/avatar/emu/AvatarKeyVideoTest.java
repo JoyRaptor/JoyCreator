@@ -60,15 +60,6 @@ public class AvatarKeyVideoTest {
 
     @Test
     public void videoWithAKeyColour() throws Exception {
-        // a device only: Studio's sound tools (ffmpeg-kit) are ARM-only, and an x86 emulator's ARM translation dies on them
-        // (SIGILL, every time, a retry too) as soon as Studio opens. SKIPPED, said as such, never counted as a pass; its proof
-        // is a device run, and emulator video export coverage is POINTS row AVA-y.
-        String abi = android.os.Build.SUPPORTED_ABIS.length > 0 ? android.os.Build.SUPPORTED_ABIS[0] : "";
-        if (!abi.startsWith("arm")) {
-            String why = "SKIPPED: ARM-only ffmpeg on x86 emulator (" + abi + ")";
-            Log.i(Emu.TAG, why);
-            org.junit.Assume.assumeTrue(why, false);
-        }
         File out = Emu.dir("key-video");
         Context c = Emu.ins().getTargetContext();
         // AVA-y: the cloud emulator is an x86 image running the app's ARM libraries through a translator that dies (SIGILL) on one
@@ -76,6 +67,7 @@ public class AvatarKeyVideoTest {
         // test is about, so it is off there. On a real (ARM) phone nothing changes.
         final boolean translated = !"arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0]);
         if (translated) com.fadcam.ui.faditor.audio.LoudnessAnalyzer.disabledForTests = true;
+        Log.i(Emu.TAG, "abi " + android.os.Build.SUPPORTED_ABIS[0] + (translated ? ": the export sheet's loudness readout is off (AVA-y)" : ""));
         try {
             AvatarSendToStudioTest.chooseFolder(c, out, log);
         } catch (Throwable t) {

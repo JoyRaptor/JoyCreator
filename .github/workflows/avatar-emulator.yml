@@ -48,7 +48,7 @@ on:
         required: false
         default: manual
   push:
-    # 12-11: heavy emulator run on joy-creator only; a branch asks for it with workflow_dispatch (frequent branch pushes were
+    # 12-11: the heavy emulator run on joy-creator only; a branch asks for it with workflow_dispatch (frequent branch pushes were
     # cancelling each other: 15 of the last 60 avatar runs).
     branches: [joy-creator]
     paths:

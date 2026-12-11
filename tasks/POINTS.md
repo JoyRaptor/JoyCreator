@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 572 points**
+**Total open: 571 points**
 
 | Wing | Points |
 |---|---|
@@ -27,14 +27,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 45 |
-| Joybot | 51 |
+| Joybot | 50 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 54 |
 | Library/files/safety | 26 |
 | App-wide UI | 34 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **572** |
+| **Total** | **571** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 491.
@@ -181,7 +181,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-x | Avatar emulator, other 9 classes failing in the every-class run (12-11, a264ae854): Cards (path tabs, Left arm), FirstRunDoor, FitMenu (Arrange Size slider), TakeVoice (clock), BlinkShots (Eyes card), BodyMap, PoseKeysLooks, X6Popup, KeyVideo (SIGILL crash again). A rerun with a clean start per class is going | 4 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | build-speed |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (51)
+## Joybot (50)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -216,7 +216,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
 | FX1-b | Carry show on tablet, landscape, unfolded Fold | 2 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
 | CJ-8 | Phone check: Joybot re-reads when the project changed under it (cloud run 47243940307) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| DOC-1n | Help topics, hover labels, STATE rows | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1n | Help topics, hover labels, STATE rows. **12-11: help topics in 13 languages** (library_document, capture_prompter, studio_document, joybrush_document_board; run-language 4115/0), hover labels clear (UI gate), STATE rows name them. Left: one answer seen in Joybot's chat on a phone | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Lobby/first-run (19)
 
@@ -529,6 +529,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 STU-7n ping-pong and still loops fall back to the old order (left over from STU-7f; claimed by stu7-trails): +1
 - 2026-12-10 STU-7n part: still loops draw in true order (emulator failed first run 48690048089, passes run 48695883802: 9.0% vs old order, preview 0.78%); the row stays for ping-pong, which waits on STU-5o: 0
 - 2026-12-10 STU-5o paused preview in a ping-pong repeat shows the last frame, the export plays it backwards (found by STU-7n): +1
+12-11 jb-tools: DOC-1n 2 -> 1: Joybot help for the document in all four rooms, 13 languages (a875c8858; cloud joybot suite green), hover labels (UI gate clear) and STATE rows done; left: an answer seen on a phone. Also translated joybrush_oil, which had landed English-only and failed JoybotWordsTest: -1
 12-11 jb-tools: W1-P037 3 -> 0, row closed: hand-drawn ink as letters (Select paint > Text look… dresses the selection in a TextLab look, ONE undo; 3fa922981 + 445bfa2b3) passed on the Note 9 (queue 109: dressed in Titan over the marks, one Undo back, a second Undo clean; 108 found the too-large refusal, fixed by keeping only what lies near the marks).: -3
 12-11 jb-tools: ledger fix while re-totalling: the JoyBrush heading read 160 but its rows sum to 157, FadCam freedom 55 but 54 (headings left stale by earlier landings); now 579 -> 573 in all (-3 for W1-P037, -3 stale)
 12-11 jb-tools: DOC-1h 8 -> 3 (Note 9 runs 105/107: document board made, its page shows the file's words, short page pans, reopens after save; found and fixed the reopen bug on the way, fd5f4e6a1, fail-first a3363d6b8): -5

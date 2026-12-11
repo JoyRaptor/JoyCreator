@@ -385,7 +385,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         while (undos.size() > 50) undos.removeFirst();
         save(board);
         render();
-        Snackbar.make(root, said, 5000).setAction(R.string.storyboard_undo, v -> undo()).show();
+        Snackbar.make(root, said, 8000).setAction(R.string.storyboard_undo, v -> undo()).show();
         return true;
     }
 

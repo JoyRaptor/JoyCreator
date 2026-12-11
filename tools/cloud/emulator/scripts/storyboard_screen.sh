@@ -60,13 +60,13 @@ if [ -n "$P1" ] && [ -n "$P2" ]; then
     adb shell input motionevent DOWN $X2 $Y2 2>&1 | head -3; sleep 1.2
     for k in 1 2 3 4 5 6; do adb shell input motionevent MOVE $(( X2 + (X1 - X2) * k / 6 )) $(( Y2 + (Y1 - Y2) * k / 6 )) 2>&1 | head -1; sleep 0.15; done
     sleep 0.4; adb shell input motionevent UP $X1 $Y1 2>&1 | head -1
-    settle 3
+    settle 2
     if ! board_json | grep -o '"rel":"[^"]*"' | head -1 | grep -q Sbtwo; then
         echo "motionevent did not move it; trying draganddrop"
         adb shell input draganddrop $X2 $Y2 $X1 $Y1 2500 2>&1 | head -4; settle 3
     fi
 fi
-settle 4; shot after_drag
+shot after_drag
 adb logcat -d -s StoryBoard:I | grep -E "drag|drop|hold" | tail -8
 J=$(board_json)
 FIRST=$(echo "$J" | grep -o '"rel":"[^"]*"' | head -1)
@@ -110,5 +110,5 @@ adb logcat -d -s StoryBoard:I | tail -2
 if adb logcat -d -s StoryBoard:I | grep -q "send 2 files, 1 marks"; then echo "CHECK Send hands 2 files and 1 mark to Studio: PASS"; else echo "CHECK Send hands 2 files and 1 mark to Studio: FAIL"; fi
 if resumed | grep -q FaditorEditorActivity; then echo "CHECK Studio opens: PASS"; else echo "CHECK Studio opens: FAIL"; resumed; fi
 shot studio_from_board
-if dump_has "Gate"; then echo "CHECK the note shows as a mark in Studio: PASS"; else echo "CHECK the note shows as a mark in Studio: LOOK (studio_from_board.png)"; fi
+if dump_has "1 mark"; then echo "CHECK the note shows as a mark in Studio: PASS"; else echo "CHECK the note shows as a mark in Studio: LOOK (studio_from_board.png)"; fi
 echo "script done"

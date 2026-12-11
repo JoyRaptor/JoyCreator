@@ -59,7 +59,8 @@ else say "VERDICT FAIL seed_test: front is $(front), id '$ID'"; fi
 expect s1 "1 0 0 0" "the seeded project: one clip, no text, no steps"
 
 # 2. add a text, close its editor, leave
-tap_text "=Text" >/dev/null 2>&1 || say "VERDICT FAIL no Text button"
+# a fresh project opens with its clip picked (clip tools in the bar): Back leaves clip tools for the main bar
+tap_text "=Text" >/dev/null 2>&1 || { key 4; settle 2; tap_text "=Text" >/dev/null 2>&1; } || say "VERDICT FAIL no Text button"
 settle 3; shot text_editor
 key 4; settle 2
 has_toolbar || { key 4; settle 2; }

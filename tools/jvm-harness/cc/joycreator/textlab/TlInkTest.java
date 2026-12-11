@@ -61,6 +61,14 @@ public class TlInkTest {
         check(at != null && Math.abs(at[0] - 0.5) < 1e-9 && Math.abs(at[1] - 23) < 1e-9 && Math.abs(at[2] - 25) < 1e-9,
                 "the dressed picture lands on the marks (" + java.util.Arrays.toString(at) + ")");
         check(TlInk.place(new int[]{30, 30, 60, 20}, new double[]{14, 10, 120, 0}) == null, "no marks drawn, nowhere to put it");
+        // 7. Note 9 run 108: a look's far-flung extras (reflection, bubbles, wide margins) made the dressed picture too
+        // large for one paint move. What is kept: the marks plus a quarter of their height round them, inside the picture.
+        int[] keep = TlInk.keep(400, 300, new double[]{100, 100, 200, 80});
+        check(keep != null && keep[0] == 80 && keep[1] == 80 && keep[2] == 240 && keep[3] == 120,
+                "the marks and a quarter of their height round them are kept (" + java.util.Arrays.toString(keep) + ")");
+        int[] edge = TlInk.keep(220, 150, new double[]{10, 10, 200, 80});
+        check(edge != null && edge[0] == 0 && edge[1] == 0 && edge[2] == 220 && edge[3] == 110,
+                "never past the picture's edges (" + java.util.Arrays.toString(edge) + ")");
         System.out.println((fails == 0 ? "ok   " : "FAILED ") + oks + " of " + (oks + fails) + " drawing-as-letters checks");
         if (fails > 0) System.exit(1);
     }

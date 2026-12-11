@@ -60,7 +60,10 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
         volatile List<float[]> rings = new ArrayList<>();
         final Map<String, Boolean> ringKinds = new HashMap<>();
 
+        final JSONObject src;                                           // the file it was made from (a new one is a new actor)
+
         Actor(JSONObject json) {
+            src = json;
             pics = new BitmapPics(json, null);
             solver = new CharacterSolver(json, pics);
             SolverStage.ringParts(json.optJSONObject("root"), ringKinds);
@@ -209,7 +212,10 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
             }
             if (cast != null) {
                 actors.keySet().retainAll(cast.keySet());
-                for (Map.Entry<String, JSONObject> e : cast.entrySet()) if (!actors.containsKey(e.getKey())) actors.put(e.getKey(), new Actor(e.getValue()));
+                for (Map.Entry<String, JSONObject> e : cast.entrySet()) {
+                    Actor had = actors.get(e.getKey());
+                    if (had == null || had.src != e.getValue()) actors.put(e.getKey(), new Actor(e.getValue()));   // (AVA-e: a dive's changes come back as a new file)
+                }
                 gl.forget();
             }
             float[] bp = pic;

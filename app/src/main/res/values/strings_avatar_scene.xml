@@ -74,6 +74,8 @@
     <string name="avatar_sc_flip">Flip</string>
     <string name="avatar_sc_flip_hover">Turn it to face the other way</string>
     <string name="avatar_sc_another">Another</string>
+    <string name="avatar_sc_open">Open %1$s</string>
+    <string name="avatar_sc_open_hover">Work on %1$s alone: its parts, its fit, its motion. The tab with the scene\'s name brings the scene back. (Two taps on it on the stage do the same.)</string>
     <string name="avatar_sc_another_hover">One more of this, beside it</string>
     <string name="avatar_sc_remove">Remove</string>
     <string name="avatar_sc_remove_hover">Take it out of the scene. You can undo this.</string>

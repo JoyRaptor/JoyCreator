@@ -562,6 +562,7 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_path_scene_fallback">Scene</string>
     <string name="avatar_path_item_fallback">Thing</string>
     <string name="avatar_hover_path_scene_back">Put down %1$s and take the whole scene in hand</string>
+    <string name="avatar_hover_path_dive_back">Back to the whole scene, %1$s</string>
     <!-- what blends a shape in: the same order as ShapeSections.SIG_KEYS -->
     <string-array name="avatar_shape_sig_names">
         <item>nothing yet</item>

@@ -39,5 +39,12 @@ plant equals-ignores-here   's/label.equals(t.label) \&\& here == t.here \&\& ch
 plant equals-ignores-label  's/label.equals(t.label) \&\& here == t.here/here == t.here/'
 plant mutable-list          's/return Collections.unmodifiableList(out);/return out;/'
 plant tappable-inverted     's/return !here;/return here;/'
+plant dive-tab-here         's/return new Tab(nameOr(sceneName, sceneFallback), false, true);/return new Tab(nameOr(sceneName, sceneFallback), true, true);/'
+plant dive-tab-no-chair     's/return new Tab(nameOr(sceneName, sceneFallback), false, true);/return new Tab(nameOr(sceneName, sceneFallback), false, false);/'
+plant dive-tap-any          's/return sceneTab != null \&\& sceneTab.chair \&\& sceneTab.tappable() ? Tap.TO_SCENE/return sceneTab != null ? Tap.TO_SCENE/'
+plant perform-stays         's/return stageIdx == 3;/return false;/'
+plant all-leave             's/return stageIdx == 3;/return true;/'
+plant objects-dive          's/return "cast".equals(kind) \&\& stageIdx >= 0 \&\& stageIdx < 3;/return kind != null \&\& stageIdx >= 0 \&\& stageIdx < 3;/'
+plant perform-dives         's/stageIdx >= 0 \&\& stageIdx < 3;/stageIdx >= 0 \&\& stageIdx < 4;/'
 echo "planted faults not caught: $bad"
 [ "$bad" = 0 ]

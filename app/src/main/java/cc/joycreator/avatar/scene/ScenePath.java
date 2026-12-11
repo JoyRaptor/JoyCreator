@@ -46,7 +46,30 @@ public final class ScenePath {
 
     /** What a tap on a tab asks of the room. */
     public enum Tap {
-        NOTHING, PUT_DOWN
+        NOTHING, PUT_DOWN, TO_SCENE
+    }
+
+    /**
+     * AVA-e: a character of the scene worked on alone (the pilot's {@code R.dive}). The scene's tab comes first, with the chair, and
+     * is never where you are (the character's own path follows it); a tap on it takes the scene back in hand ({@link Tap#TO_SCENE}).
+     */
+    public static Tab diveTab(String sceneName, String sceneFallback) {
+        return new Tab(nameOr(sceneName, sceneFallback), false, true);
+    }
+
+    /** What a tap on the dive's scene tab asks of the room. */
+    public static Tap tapDive(Tab sceneTab) {
+        return sceneTab != null && sceneTab.chair && sceneTab.tappable() ? Tap.TO_SCENE : Tap.NOTHING;
+    }
+
+    /** Where a stage tab leads while a character is worked on alone: Perform is always the whole scene; the others stay with it. */
+    public static boolean stageLeavesDive(int stageIdx) {
+        return stageIdx == 3;
+    }
+
+    /** Two taps on a thing on the scene's stage dive into it: only a character, and only on Set up, Arrange or Motion. */
+    public static boolean divesOnTwoTaps(String kind, int stageIdx) {
+        return "cast".equals(kind) && stageIdx >= 0 && stageIdx < 3;
     }
 
     /**

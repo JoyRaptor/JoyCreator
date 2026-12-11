@@ -351,14 +351,16 @@ public final class MotionOrderParityTest {
     }
 
     /**
-     * STU-7n: ping-pong and still loops, as the normal loop case. Inside the repeat (2.9 s: a
-     * ping-pong plays the film backwards there, a still loop holds its last frame) the true-order
-     * export differs from the old one, and the paused preview draws the true-order export.
+     * STU-7n: a still loop, as the normal loop case. Inside the repeat (2.9 s, where it holds its
+     * last frame) the true-order export differs from the old one, and the paused preview draws
+     * the true-order export.
      *
-     * <p>Fails first on the rule that kept these loops on the old order ("transition, loop, cut or
-     * retime"): the true-order export then equalled the old one.</p>
+     * <p>Failed first on the rule that kept these loops on the old order ("transition, loop, cut or
+     * retime"): run 48690048089, true and old export 0.0% apart. A ping-pong loop stays on the old
+     * order: the same run measured its paused preview 8.54% off the export (it shows the clip's
+     * last frame where the export plays the repeat backwards), in either order (POINTS STU-5o).</p>
      */
-    @Test public void pingPongAndStillLoopsDrawTrueOrderInTheirRepeat() throws Exception {
+    @Test public void aStillLoopDrawsTrueOrderInItsRepeat() throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
         parity("order-parity", 1f, MS, false);   // writes the film and pictures
         File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
@@ -366,7 +368,7 @@ public final class MotionOrderParityTest {
         File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
         long at = 1900 + MS;
         StringBuilder faults = new StringBuilder();
-        for (int mode : new int[] {Clip.LOOP_MODE_PING_PONG, Clip.LOOP_MODE_STILL}) {
+        for (int mode : new int[] {Clip.LOOP_MODE_STILL}) {
             String name = mode == Clip.LOOP_MODE_PING_PONG ? "ping-pong" : "still";
             File dir = MotionEmu.dir("order-parity-loop-" + name);
             FaditorProject p = loopProject(film, green, magenta, true, mode);

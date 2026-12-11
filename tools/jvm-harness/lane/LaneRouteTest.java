@@ -294,17 +294,20 @@ public final class LaneRouteTest {
     }
 
     /**
-     * STU-7f (normal, 12-09) and STU-7n (ping-pong and still, 12-10): a looped clip draws in true
-     * order in both hosts (emulator: MotionOrderParityTest's loop cases). Negative control
-     * {@code --refuse-other-loops}.
+     * STU-7f (normal, 12-09) and STU-7n (still, 12-10): a looped clip draws in true order in both
+     * hosts (emulator: MotionOrderParityTest's loop cases). Negative control
+     * {@code --refuse-other-loops}. A ping-pong loop keeps the old order in both (STU-5o).
      */
     static void loopsAreOrderedInBoth() {
-        for (int mode : new int[] {Clip.LOOP_MODE_NORMAL, Clip.LOOP_MODE_PING_PONG, Clip.LOOP_MODE_STILL}) {
+        for (int mode : new int[] {Clip.LOOP_MODE_NORMAL, Clip.LOOP_MODE_STILL}) {
             Fixture f = looped(mode);
             check(f.timeline.getClips().get(1).hasLoopExtension(), "loop mode " + mode + ": the fixture loops");
             check(preview(f, 1) == null, "loop mode " + mode + ": preview ordered, got " + preview(f, 1));
             check(export(f, 1) == null, "loop mode " + mode + ": export ordered, got " + export(f, 1));
         }
+        Fixture pp = looped(Clip.LOOP_MODE_PING_PONG);
+        check(LaneRoute.TIME_MAPPED.equals(preview(pp, 1)), "ping-pong: preview keeps the old order, got " + preview(pp, 1));
+        check(LaneRoute.TIME_MAPPED.equals(export(pp, 1)), "ping-pong: export keeps the old order, got " + export(pp, 1));
     }
 
     /** A title with a fade-in still keeps the old order. */

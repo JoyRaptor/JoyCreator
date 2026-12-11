@@ -941,7 +941,10 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 if (!active) return@post
                 if (docs == null) { host.refusal("Choose your Joy Creator folder first; documents live there"); return@post }
                 val labels = listOf("New document") + docs.map { it.substringAfterLast('/') + if (it.contains('/')) "  ·  " + it.substringBeforeLast('/') else "" }
-                panels.menu(title, labels, listOf<Boolean?>(null) + docs.map { it == current }) { n ->
+                // A tick only marks the board's current file ("Another document"); a new board's list has none (a row of
+                // empty boxes read as a multi-select on the Note 9, 12-11).
+                val ticks = if (current == null) null else listOf<Boolean?>(null) + docs.map { if (it == current) true else null }
+                panels.menu(title, labels, ticks) { n ->
                     com.fadcam.joyfolder.android.JoyFolderHome.io().execute {
                         val rel = if (n == 0) DocBoardFiles.create(context) else docs[n - 1]
                         val text = rel?.let { DocBoardFiles.read(context, it) }

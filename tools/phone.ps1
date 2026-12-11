@@ -294,6 +294,21 @@ function Assert-Holder {
     (Get-Item $phoneLock).LastWriteTime = Get-Date   # every action refreshes the holder's claim
 }
 
+# Confirm-Front <package/activity>: the app's own activity must be resumed within 10 s, else FAIL loudly (exit 7).
+# 12-11: on the Fold the launcher stayed on screen (the door activity is not in a release APK) and the run "passed" proving nothing.
+function Confirm-Front([string]$comp) {
+    $startPkg = $comp.Split('/')[0]
+    $front = ""
+    for ($w = 0; $w -lt 5; $w++) {
+        Start-Sleep -Seconds 2
+        $dump = (Adb shell dumpsys activity activities | Out-String) -split "`r?`n" | Where-Object { $_ -match 'mResumedActivity|topResumedActivity|ResumedActivity:' } | Select-Object -First 1
+        $front = [string]$dump
+        if ($front -match [regex]::Escape($startPkg) + '/') { return }
+    }
+    Write-Output "FAIL start: $comp is not in front after 10 s (resumed: $($front.Trim())). The app did not open (wrong APK? the activity may not exist in it); do not count this run as a pass."
+    exit 7
+}
+
 switch ($Cmd) {
     "who" {
         $l = Get-PhoneLock
@@ -426,6 +441,7 @@ switch ($Cmd) {
             if ($c -notlike "*/*") { Write-Output "no launchable activity for $($Rest[0])"; exit 1 }
         }
         Adb shell am start -n $c @($Rest | Select-Object -Skip 1)
+        Confirm-Front $c
     }
 
     # adb <anything>: any adb call on THIS slot's device. Looking runs for everyone; everything else needs
@@ -441,7 +457,13 @@ switch ($Cmd) {
     "shell-write" {
         if ($Rest.Count -lt 1) { Write-Output "usage: phone.ps1 shell-write <command>"; exit 1 }
         Assert-Holder
-        Adb shell @Rest
+        $swOut = @(Adb shell @Rest)
+        $swOut
+        if ($Rest.Count -ge 2 -and $Rest[0] -eq 'am' -and $Rest[1] -eq 'start') {
+            $ni = [array]::IndexOf(@($Rest), '-n')
+            if (($swOut -join "`n") -match 'Error type|does not exist|Error:|Exception') { Write-Output "FAIL start: am start reported an error (see above). The app did not open; do not count this run as a pass."; exit 7 }
+            if ($ni -ge 0 -and $ni + 1 -lt $Rest.Count -and ([string]$Rest[$ni + 1]) -like '*/*') { Confirm-Front ([string]$Rest[$ni + 1]) }
+        }
     }
 
     "log" { Adb logcat -d -s $Rest[0] }

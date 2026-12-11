@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 505 points**
+**Total open: 506 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 31 |
+| Studio | 32 |
 | JoyBrush | 141 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 118 |
-| **Total** | **505** |
+| **Total** | **506** |
 
-**Owner (needs the owner): 84 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 85 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 421.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (31)
+## Studio (32)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -65,8 +65,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5l | Shader transitions (Defocus and kin) paused vs export: fixed 1d926e424 (a one-frame export started its transition at 0 while frames carried full-export times, so the shader read the blend as finished: FrameExportDirective.startCursorMs; the paused GL view's letterbox read a hidden view's 0 width). Emulator MotionOrderParityTest 9/9: export vs plain 0.21% -> 29.66% (now blurs), paused vs export 52.02% -> 0.35% bare, 31.93% -> 0.0% under a layer; frameclamp 27/0 (6 failed before); cloud 341/0. Left: Note 9 look at Defocus and wipe paused vs exported (owed after the rush) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5m | Paused editor wipe vs export: fixed (the editor's painter drew Wipe Left's new clip unsqueezed on the left half; the export's owner-checked shader squeezes it into the right half; both windows were 1500-1900 ms). Shared player/WipeReveal now drives the editor overlay (paused, scrubbing, playing, under a layer), the drawer cards and the Wipe Left icon. Emulator 11/11: wipe 13.87% -> 0.0% bare, 14.84% -> 0.07% under a layer; wipereveal 31/0 (14 failed before); cloud 348/0. Left: Note 9 look (owed after the rush). Push transitions still slide in the editor but squeeze in the export (see STU-1m) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
-| STU-7c | Motion blur 20-shot blind A/B (help topic, Joybot tip and STATE row are live: checked 12-09) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
+| STU-7c | Motion blur blind A/B: owner rates the 32-shot packet (built and audited 12-11; see the STU-7 card) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
+| STU-7o | A ping-pong loop's backward leg gets no footage blur (found by STU-7c, entry 360) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | UI-TOPBAR | Owner look: the top bar in the play row on the Note 9 held sideways (agents never turn the Note 9, orchestrator 12-11). Side drawers on a tablet proven 12-11 (emulator topbar_drawer, tablet33 both ways round + phone33 sideways: the drawer ends above the play row, all five controls outside it) | 1 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | owner |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -509,6 +510,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-7n ping-pong loops draw in true order (landed 5382cb941 with STU-5o; Note 9 failed first entries 120-150: 0.0%, passes: 9.0% vs old order, preview 0.0%); STU-7m now also covers a ping-pong repeat: -1
 - 2026-12-11 STU-7l + STU-7m Note 9 look done (agent): the true-order suite on the Note 9 (entry 190), 15/16 then the silent visualizer's bar fitted to the phone's 0.53% floor; pictures match the export: -2
 - 2026-12-11 STU-7k Note 9 playing timing of a blurred 1080p clip at the 720p working size (MotionPlayingTimingTest, entry 220): 87 frames, median 3.65 ms, p95 11.30 ms, 1% over 33.3 ms; landed 2735b992f: -1
+- 2026-12-11 STU-7c worker part done: 32-shot blind A/B corpus captured on the Note 9 and audited (all required tags; speed-ramp no longer required, Studio has no ramp control); the row stays for the owner's rating, now owner: 0
+- 2026-12-11 STU-7o a ping-pong backward leg gets no footage blur (found by STU-7c): +1
 12-11 jb-tools: SEL-c done: paint clip, Note 9 selectPaint 13/13 run 118 (2b1bbe98a): -5
 12-11 jb-tools: SEL-i new: realistic paint inside a paint selection (refused in words today, Note 9 run 114/118): +5
 12-11 jb-tools: DOC-1n done: Note 9 run 112 (c942ad96f) asked Joybot in JoyBrush 'how do I use the teleprompter' and 'how do I paint over my notes in joybrush'; the chat answered from the help book (capture_prompter, joybrush_document_board; 05/06 png): -1

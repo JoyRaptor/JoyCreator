@@ -111,7 +111,7 @@ for R in $ROTS; do
     [ -z "$SW" ] && { fdump size; SW=$(python3 -c "import re,xml.etree.ElementTree as E; b=[list(map(int,re.findall(r\"\\d+\",n.get(\"bounds\")))) for n in E.parse(\"/tmp/ui.xml\").getroot().iter(\"node\") if n.get(\"bounds\")]; print(str(max(x[2] for x in b))+\"x\"+str(max(x[3] for x in b)))"); }
     echo "screen now $SW"
     shot "r${R}_board"
-    adb logcat -c
+    adb logcat -c; rm -f /tmp/carry_row.txt /tmp/carry_card.txt
     if ! send_it; then bad "r$R: could not send the board"; key 4; settle 2; continue; fi
     # "Preparing board..." first; the question comes once the board is saved (the tree is unreadable while he moves)
     wait_for "Where should I take it" 40 >/dev/null || echo "no question seen within 40 s"
@@ -141,27 +141,47 @@ if rows:
           f"r{r}: room for Joybot under the last row: {room} dp (card top {round(top*160/dens)} dp, screen {w}x{h})")
     inside = all(b(n)[0] >= 0 and b(n)[2] <= w and b(n)[3] <= h for n in rows + q)
     print("PASS" if inside else "FAIL", f"r{r}: the question's words are inside the screen")
-    open("/tmp/carry_row.txt", "w").write(other[-1] if other else "")
+    pick = [n for n in rows if (n.get("text") or "").strip().lower() != "new project"]
+    if pick:
+        x1, y1, x2, y2 = b(pick[-1]); open("/tmp/carry_row.txt", "w").write(f"{(x1 + x2) // 2} {(y1 + y2) // 2} {(pick[-1].get('text') or '').strip()}")
 P
-    # Joybot's seat from the app's own log: the seat is his hover ring; his body and papers reach about 95 dp above it
-    SEAT=$(adb logcat -d -s HandoffHost | grep "seat:" | tail -1)
-    echo "seat log: ${SEAT:-none}"
-    python3 - "$R" "$SEAT" >> /tmp/carry_q.txt <<'P'
+    # Is he drawn over the question? Looked at in the picture, not worked out: the card's rows are greys and white
+    # words, he is bright blues, pinks and his papers. Count strongly coloured pixels over the rows. (12-11: the app's
+    # own seat sum said he was 60 dp clear while the picture had him on the last row.)
+    SEAT=$(adb logcat -d -s HandoffHost | grep "seat:" | tail -1); echo "seat log: ${SEAT:-none}"
+    which ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
+    adb exec-out screencap -p > /tmp/carry_q.png
+    # the card from the app's log (a tree dump fails on the tablet while the show animates), in pixels: under its
+    # title (48 dp) to its foot, inside its walls
+    python3 - "$SEAT" "$DENS" > /tmp/carry_card.txt <<'P'
 import re, sys
-m = re.search(r"card (-?\d+)-(-?\d+) dp, Joybot at (-?\d+) dp", sys.argv[2])
-if not m: print(f"FAIL r{sys.argv[1]}: no seat line in the log (HandoffHost)")
-else:
-    top, bottom, y = map(int, m.groups())
-    print("PASS" if y - 95 >= bottom else "FAIL", f"r{sys.argv[1]}: Joybot sits clear of the question (his top {y - 95} dp, card bottom {bottom} dp)")
+m = re.search(r"card (-?\d+)-(-?\d+) dp, .*card x (-?\d+)-(-?\d+) dp", sys.argv[1]); k = int(sys.argv[2] or 160) / 160
+if m:
+    t, b, l, r = map(int, m.groups()); print(round((l + 4) * k), round((t + 48) * k), round((r - 4) * k), round((b - 2) * k))
 P
+    read CL CT CR CB < /tmp/carry_card.txt 2>/dev/null
+    if [ -n "$CB" ] && [ "$CR" -gt "$CL" ] && [ "$CB" -gt "$CT" ]; then
+        ffmpeg -v error -y -i /tmp/carry_q.png -vf "crop=$((CR - CL)):$((CB - CT)):$CL:$CT" -f rawvideo -pix_fmt rgb24 /tmp/carry_q.raw
+        python3 - "$R" /tmp/carry_q.raw "$((CR - CL))" "$((CB - CT))" >> /tmp/carry_q.txt <<'P'
+import sys
+r, path, w, h = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+px = open(path, "rb").read()
+n = sum(1 for i in range(0, len(px) - 2, 3) if max(px[i:i + 3]) > 120 and max(px[i:i + 3]) - min(px[i:i + 3]) > 90)
+print("PASS" if n < 200 else "FAIL", f"r{r}: Joybot is not drawn over the question's rows ({n} strongly coloured pixels over them, {w}x{h} px)")
+P
+    else echo "FAIL r$R: no card rows measured to look at" >> /tmp/carry_q.txt; fi
     cat /tmp/carry_q.txt
     PASS=$((PASS + $(grep -c '^PASS' /tmp/carry_q.txt))); FAIL=$((FAIL + $(grep -c '^FAIL' /tmp/carry_q.txt)))
-    ROW=$(cat /tmp/carry_row.txt 2>/dev/null); ROW=${ROW:-Untitled audio}
+    read RX RY ROW < /tmp/carry_row.txt 2>/dev/null; ROW=${ROW:-Untitled audio}
+    # no tree dump (tablet): the last row sits about 38 dp over the card's foot
+    if [ -z "$RY" ] && [ -n "$CB" ]; then RX=$(( (CL + CR) / 2 )); RY=$(( CB - 36 * DENS / 160 )); fi
     # record the show: pick the project, Studio opens
     adb shell rm -f "/sdcard/carry_$R.mp4"
     adb shell screenrecord --time-limit 15 "/sdcard/carry_$R.mp4" & REC=$!
     sleep 1
-    tap_text "=$ROW" >/dev/null 2>&1 || tap_text "$ROW" >/dev/null 2>&1 || bad "r$R: no project row to tap ($ROW)"
+    # tapped where the dump above found it (a fresh dump fails while the show animates)
+    if [ -n "$RY" ]; then adb shell input tap "$RX" "$RY"
+    else tap_text "=$ROW" >/dev/null 2>&1 || tap_text "$ROW" >/dev/null 2>&1 || bad "r$R: no project row to tap ($ROW)"; fi
     wait $REC 2>/dev/null
     adb pull "/sdcard/carry_$R.mp4" "$OUT/carry_$R.mp4" >/dev/null 2>&1 && echo "recording carry_$R.mp4 ($(stat -c %s "$OUT/carry_$R.mp4") bytes)"
     settle 3

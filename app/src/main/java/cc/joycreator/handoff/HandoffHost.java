@@ -179,8 +179,9 @@ public final class HandoffHost {
 
     /** Room his whole body needs under the card, dp: his seat, his hover, his thruster's rings. */
     private static final float UNDER_DP = 128f;
-    /** His seat (the hover ring) under the card's wall, dp: clear of the card with his papers up. */
-    private static final float SEAT_BELOW_DP = 104f;
+    /** His seat under the card's wall, dp. Drawn, his hover ring is about 66 dp above his seat and his papers' top
+     *  about 150 dp (tablet and phone emulators 12-11, measured in their pictures), so this keeps him 8 dp clear. */
+    private static final float SEAT_BELOW_DP = 158f;
 
     /**
      * His seat is by the card's lower left corner (his corner in the chat too). A card too tall to
@@ -189,7 +190,7 @@ public final class HandoffHost {
      */
     private void seat(@NonNull Dialog dialog, @NonNull Window dw, @NonNull View card, int tries) {
         int[] at = new int[2], mine = new int[2];
-        int boxH;
+        int boxH, boxW;
         View kit = kitCard(card);
         if (kit != null) {
             // The dialog kit's window fills the screen and its card is a view near the bottom of it: measure the card
@@ -199,11 +200,13 @@ public final class HandoffHost {
             at[0] += kit.getLeft() + kit.getPaddingLeft();
             at[1] += kit.getTop() + kit.getPaddingTop();
             boxH = kit.getHeight() - kit.getPaddingTop() - kit.getPaddingBottom();
+            boxW = kit.getWidth() - kit.getPaddingLeft() - kit.getPaddingRight();
         } else {
             View panel = dialog.findViewById(androidx.appcompat.R.id.parentPanel);
             View box = panel != null ? panel : card;     // the card itself, not the window's clear margins round it
             box.getLocationOnScreen(at);
             boxH = box.getHeight();
+            boxW = box.getWidth();
         }
         // The card is in a window of its own; the show is drawn in this screen's. Where this screen's window does
         // not start at the corner of the display (a camera cut-out on the Fold), the two differ: measure both.
@@ -231,11 +234,11 @@ public final class HandoffHost {
             card.post(() -> card.post(() -> seat(dialog, dw, card, tries - 1)));
             return;
         }
-        // His seat is where his hover ring sits: his body and papers reach about 95 dp above it (measured on the
-        // tablet emulator 12-11), so he sits 104 dp under the card's wall; the window keeps UNDER_DP for him.
-        float seatY = Math.min(winH - 24f, bottom + SEAT_BELOW_DP);
+        // His drawing hangs above his seat (SEAT_BELOW_DP), so the seat may sit a little past the window's foot.
+        float seatY = Math.min(winH + 30f, bottom + SEAT_BELOW_DP);
         android.util.Log.i("HandoffHost", String.format(java.util.Locale.ROOT,
-                "seat: card %.0f-%.0f dp, Joybot at %.0f dp, window %.0f dp, tries left %d", at[1] / density, bottom, seatY, winH, tries));
+                "seat: card %.0f-%.0f dp, Joybot at %.0f dp, window %.0f dp, tries left %d, card x %.0f-%.0f dp",
+                at[1] / density, bottom, seatY, winH, tries, left, left + boxW / density));
         engine.ask(left + 34f, seatY);
         // the question is his: its tail points at him, as his answers do in the chat (owner, 14 Nov)
         tail.point((left + 22f) * density, (at[1] + boxH) - 2f * density, (left + 34f) * density, (bottom + 12f) * density);

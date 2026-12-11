@@ -113,6 +113,9 @@ jobs:
             echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
             echo "org.gradle.parallel=true"
             echo "org.gradle.workers.max=4"
+            # Gradle's own download retry (default 3 tries, 125 ms apart): 8 tries, 2 s doubling, for Maven 429s
+            echo "systemProp.org.gradle.internal.repository.max.tentatives=8"
+            echo "systemProp.org.gradle.internal.repository.initial.backoff=2000"
             echo "kotlin.daemon.jvmargs=-Xmx3g"
             echo "org.gradle.caching=true"
           } >> ~/.gradle/gradle.properties
@@ -125,7 +128,7 @@ jobs:
           sed -i 's/abiFilters += listOf("arm64-v8a")/abiFilters += listOf("x86_64")/; s/include("armeabi-v7a", "arm64-v8a")/include("x86_64")/' app/build.gradle.kts
           git diff --stat -- app/build.gradle.kts | tail -1
           START=$(date +%s)
-          ./gradlew :app:assembleDefaultDebug --stacktrace
+          bash tools/cloud/gradlew-retry.sh :app:assembleDefaultDebug --stacktrace
           echo "minutes=$(( ($(date +%s) - START + 59) / 60 ))" >> "$GITHUB_OUTPUT"
           mkdir -p apk-out
           # An x86_64 emulator cannot run the arm64 split: take the universal APK if the build made one, else x86_64.

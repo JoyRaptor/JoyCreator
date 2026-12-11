@@ -78,13 +78,13 @@ if [ "$FIRST" = '"rel":"Sbone.png"' ]; then echo "CHECK Undo puts it back (one s
 
 # a card's sheet: a note and a tag
 tap_text "1. Sbone" >/dev/null 2>&1; settle 3; shot card_sheet
-tap_text "Add a note to this card" >/dev/null 2>&1; settle 2
+tap_text "Add a note to this card" >/dev/null 2>&1; settle 5
 adb shell input text "Gate"; settle 4
 tap_text "=Done" >/dev/null 2>&1; settle 4
 shot after_note; board_json
 if board_json | grep -q '"note":"Gate"'; then echo "CHECK card note saved: PASS"; else echo "CHECK card note saved: FAIL"; fi
 tap_text "1. Sbone" >/dev/null 2>&1; settle 3
-tap_text "=Add a tag" >/dev/null 2>&1; settle 2
+tap_text "=Add a tag" >/dev/null 2>&1; settle 5
 adb shell input text "opening"; settle 3
 tap_text "=Done" >/dev/null 2>&1; settle 4
 if board_json | grep -q '"tags":\["opening"\]'; then echo "CHECK tag saved: PASS"; else echo "CHECK tag saved: FAIL"; fi

@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 
 BUTTONS = {"ok", "cancel", "save", "done", "rename", "delete", "create", "apply", "set", "confirm", "add", "reset",
            "yes", "no", "close", "search"}
-FRAME = re.compile(r"(?:mFrame|frame)=\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+TOUCH = re.compile(r"touchable region=SkRegion\(\((\d+),(\d+),(\d+),(\d+)\)")
 
 
 def ime_frame(text):
@@ -23,7 +23,9 @@ def ime_frame(text):
     for b in blocks:
         head = b.split("\n", 1)[0]
         if "InputMethod" in head and "Window{" in head:
-            m = FRAME.search(b)
+            # the InputMethod window's own frame is the whole screen; the keys are its touchable region
+            # (run 48852908634: mFrame=[0,47][1080,2220], touchable region=SkRegion((0,1569,1080,2125)))
+            m = TOUCH.search(b)
             if m:
                 return tuple(int(v) for v in m.groups())
     return None

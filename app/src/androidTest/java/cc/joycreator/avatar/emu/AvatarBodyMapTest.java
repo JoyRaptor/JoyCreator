@@ -84,8 +84,16 @@ public class AvatarBodyMapTest {
                 if ("ground".equals(z)) {
                     if (stageIndex != 2) problems.append("the ground bar did not open Motion (stage ").append(stageIndex).append(")\n");
                 } else if (full) {
-                    boolean right = "body".equals(z) ? "body".equals(role) || "torso".equals(role) : z.equals(role);   // (Topps' body is role "body")
-                    if (!right) problems.append("tapping ").append(z).append(" put ").append(role).append(" in hand\n");
+                    if ("body".equals(z)) {
+                        // 12-06, 8f4faf959: the Body zone opens the whole character's card (the pilot's zoneNode('body')), nothing in hand,
+                        // and the map lights Body: the check is that, and that it did not put some other part in hand
+                        BodyMap after = map();
+                        String lit = after == null ? null : (String) field(after, "chosen");
+                        if (role != null) problems.append("tapping body put ").append(role).append(" in hand (the whole character's card has none)\n");
+                        if (!"body".equals(lit)) problems.append("tapping body did not light the Body zone (lit: ").append(lit).append(")\n");
+                    } else if (!z.equals(role)) {
+                        problems.append("tapping ").append(z).append(" put ").append(role).append(" in hand\n");
+                    }
                 } else if (picker.getHits() == hitsBefore) {
                     problems.append("tapping the empty ").append(z).append(" did not ask for pictures\n");
                 }

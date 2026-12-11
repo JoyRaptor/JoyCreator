@@ -66,6 +66,8 @@ data class StrokeRecord(
     val secondaryColorArgb: Int? = null,
     /** v6: actual resolved contact settings. Null retains historical record.smoothing. */
     val stabilizer: cc.joycreator.joybrush.core.input.StabilizerSpec? = null,
+    /** v7: a symmetry copy's lane frame (how its lane turned the tip and its scatter). Null = the plain stroke. */
+    val laneFrame: StrokeLaneFrame? = null,
 ) {
     init {
         require(samples.none { it.predicted }) { "predicted points are never recorded" }

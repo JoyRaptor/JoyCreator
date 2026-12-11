@@ -735,3 +735,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-5p blend into a 0.5x clip starts from the clip head, playhead steps back (found by the STU-5a check): +2
 - 2026-12-11 KBD-r new row: 19 keyboard-route emulator scripts found unlanded on claude/kbd-routes-shell-20261208 while ruling on the 16 unmerged worktrees (HYG-3): +2
 - 2026-12-11 REC-uw early failover proven on the Tab S8 (queue 315 r5): camera 2 (Ultra-wide) broke with error 4 1017 ms into the take and recording went on on camera 0; 29 s take, no empty file, lens row back on Wide: -1. Totals re-added by script; the workers line read 428 against owner 83 of 537 (stale), now 453 of 536.
+- 2026-12-11 W1-P007b Note 9 export proof (queue 1037, fixture knob-follow-clip / -pip): the clip's own FX and a PiP's Exposure follow a moving picture through the real export (97% / 7% of pixels at 850 ms, 0% at 0 ms, unbaked identical, fault caught): 0

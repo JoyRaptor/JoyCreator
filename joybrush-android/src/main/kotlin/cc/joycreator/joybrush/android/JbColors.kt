@@ -67,6 +67,7 @@ object JbColors {
             BoardKind.SPRITE -> intArrayOf(p.boardSpriteStart, p.boardSpriteEnd)
             BoardKind.PUPPET -> intArrayOf(p.boardPuppetStart, p.boardPuppetEnd)
             BoardKind.CHARACTER -> intArrayOf(p.boardCharacterStart, p.boardCharacterEnd)
+            BoardKind.DOCUMENT -> intArrayOf(p.boardCanvasStart, p.boardCanvasEnd)          // DOC-1h: a page reads as an Image board
         }
         return GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, stops)
     }

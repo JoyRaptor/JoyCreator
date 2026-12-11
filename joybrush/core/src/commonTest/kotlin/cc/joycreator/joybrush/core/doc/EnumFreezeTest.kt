@@ -47,7 +47,7 @@ class EnumFreezeTest {
     @Test
     fun boardKindNamesAreFrozenInOrder() {
         assertEquals(
-            listOf("CANVAS", "ANIMATION", "SPRITE", "PUPPET", "CHARACTER"),
+            listOf("CANVAS", "ANIMATION", "SPRITE", "PUPPET", "CHARACTER", "DOCUMENT"),
             BoardKind.entries.map { it.name },
             "document.json stores these names, so a rename or a deletion breaks saved files. R3: append only, with a version bump.",
         )
@@ -108,7 +108,8 @@ class EnumFreezeTest {
         // 9 is one layer kind (R51, JB-2.40): float tiles on PAINT cels; MEDIA stays in the enum, read as PAINT.
         // 11 is the persisted captured physical domain and integer appearance placement.
         // 12 adds saved clip end behaviour; 13 adds linked component drawings (Cel.parts); 14 is frame tweening.
-        assertEquals(14, DOC_VERSION)
+        // 15 is the DOCUMENT board kind and Board.doc (DOC-1h).
+        assertEquals(15, DOC_VERSION)
         // 6 is `paper` (JB-9.09): the three numbers each brush carries about how it feels the document
         // paper. Read as BRUSH_VERSION rather than typed, so the bump is one edit here and one there.
         // 8 is `engine: "media"` and its `media` section (MEDIA_ENGINE_PLAN §4).
@@ -166,6 +167,7 @@ class EnumFreezeTest {
                 id = "b-${kind.name}", name = kind.name, kind = kind,
                 rect = RectPx(0, 0, 8, 8),
                 grid = if (kind == BoardKind.SPRITE) SpriteGrid(1, 1, 8, 8) else null,
+                doc = if (kind == BoardKind.DOCUMENT) BoardDoc("Documents/a.md", "# A") else null,
             )
         }
         val layers = LayerKind.entries.flatMap { kind ->

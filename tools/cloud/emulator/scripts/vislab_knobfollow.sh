@@ -35,6 +35,7 @@ shot vis_held; list vis_held
 ok=0
 for n in "=Style" "Style"; do if tap_text "$n" >/dev/null 2>&1; then ok=1; break; fi; done
 dump style_check; has "Style" && ok=1   # the drawer may open on Style already
+has "Sound City" && ok=1             # or the tab's own looks are already in sight
 settle 3
 result "the visualiser's Style tab" $ok
 shot style_tab; list style_tab 90
@@ -76,13 +77,19 @@ result "Size lists the picture (Image) with Across / Up / Size / Turn" $ok
 shot obj_menu; list obj_menu 60
 
 ok=0
-if tap_text "Image: Across" >/dev/null 2>&1; then
+adb logcat -c
+if tap_text "Image: Across"; then
     for i in 1 2 3 4 5; do
-        settle 1; dump after_pick
-        if has "nothing to follow"; then ok=1; break; fi
+        settle 1
+        LINE=$(adb logcat -d -s VisKnobFollow:I | grep "follows" | tail -1)
+        [ -n "$LINE" ] && break
     done
+    echo "bake log: $LINE"
+    # the picture never moves, so the bake must answer STILL (0): nothing written
+    case "$LINE" in *"vis_size follows Image across: 0"*) ok=1;; esac
 fi
-result "picking it reaches the bake: the still picture gets \"nothing to follow\"" $ok
+dump after_pick; has "nothing to follow" && echo "the 'nothing to follow' banner is on screen"
+result "picking Size -> Image: Across reaches the bake, which finds the still picture has nothing to follow" $ok
 shot after_pick; list after_pick 80
 
 adb logcat -d -s AndroidRuntime:E > "$OUT/logcat.txt"

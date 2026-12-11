@@ -51,6 +51,15 @@ public final class RoomDoorActivity extends Activity {
         }
         Intent open = intentFor(room);
         Intent in = getIntent();
+        // Fold lobby tap bisect (12-11): --es chat_frost on|off, --es chat_place panel|card, --es chat_nav on|off
+        // set Joybot's chat's blur, wide-window place and navigation-strip inset before the room opens.
+        if (in != null) {
+            String fr = in.getStringExtra("chat_frost"), pl = in.getStringExtra("chat_place"), nv = in.getStringExtra("chat_nav");
+            if (fr != null) com.fadcam.ui.lobby.JoybotArrival.setFrost(this, !"off".equals(fr));
+            if (pl != null) com.fadcam.ui.lobby.JoybotArrival.setSidePanel(this, !"card".equals(pl));
+            if (nv != null) com.fadcam.ui.lobby.arrival.ChatPlace.debugNoNavInset = "off".equals(nv);
+            if (fr != null || pl != null || nv != null) Log.i(TAG, "chat switches: frost " + fr + ", place " + pl + ", nav " + nv);
+        }
         if (open != null && in != null && ("library".equals(room) || "library-new".equals(room))
                 && (in.hasExtra("all") || in.hasExtra("q") || in.hasExtra("sheet") || in.hasExtra("kind"))) {
             // Phone-queue scripts can't read the screen: show every kind, fill the search, open the first match's sheet,

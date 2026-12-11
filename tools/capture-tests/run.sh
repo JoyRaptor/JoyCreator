@@ -16,10 +16,12 @@ javac -encoding UTF-8 --release 11 -d "$OUT" \
   $P/PrompterWords.java $P/PrompterTake.java \
   studiokit/src/main/java/com/fadcam/markdoc/*.java tools/capture-tests/PrompterTest.java \
   app/src/main/java/com/fadcam/services/TakeStartGate.java tools/capture-tests/TakeStartGateTest.java \
-  app/src/main/java/com/fadcam/services/ZoomClamp.java tools/capture-tests/ZoomClampTest.java
+  app/src/main/java/com/fadcam/services/ZoomClamp.java tools/capture-tests/ZoomClampTest.java \
+  app/src/main/java/com/fadcam/services/EarlyFailover.java tools/capture-tests/EarlyFailoverTest.java
 java -cp "$OUT" CaptureRuleTest
 java -cp "$OUT" LensRuleTest
 java -cp "$OUT" LensOpenTest
 java -cp "$OUT" PrompterTest
 java -cp "$OUT" TakeStartGateTest
 java -cp "$OUT" ZoomClampTest
+java -cp "$OUT" EarlyFailoverTest

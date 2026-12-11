@@ -203,6 +203,7 @@ public final class ChatArrival {
         root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         loadSprites();
         waitUntil = SystemClock.uptimeMillis() + SPRITE_WAIT_MS;
+        root.postDelayed(this::logStuck, 3000L);
         root.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
             @Override
             public void onGlobalLayout() {
@@ -362,6 +363,22 @@ public final class ChatArrival {
         begin();
     }
 
+    /** Where the chat ended up, in the log (Fold lobby tap bisect, 12-11: a panel that never showed). */
+    private void logPlace() {
+        int[] at = new int[2];
+        reveal.getLocationOnScreen(at);
+        Log.i(TAG, "placed: " + kind + (inRoom ? " in the room" : "") + ", panel " + reveal.getWidth() + "x" + reveal.getHeight()
+                + " at " + at[0] + "," + at[1] + ", shown " + reveal.isShown() + ", alpha " + reveal.getAlpha()
+                + ", root " + root.getWidth() + "x" + root.getHeight() + ", opened " + opened);
+    }
+
+    /** The arrival never began (its layout never came): say so once, with the sizes it saw. */
+    private void logStuck() {
+        if (started || closing) return;
+        Log.i(TAG, "not started 3 s after opening: root " + root.getWidth() + "x" + root.getHeight()
+                + ", attached " + root.isAttachedToWindow() + ", sprites " + spritesDone);
+    }
+
     private void begin() {
         started = true;
         int[] ro = new int[2];
@@ -403,6 +420,7 @@ public final class ChatArrival {
         reveal.setVisibility(View.VISIBLE);
         running = true;
         apply(0L);
+        root.postDelayed(this::logPlace, 1500L);
         Choreographer.getInstance().postFrameCallback(tick);
     }
 

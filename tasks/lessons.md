@@ -1419,3 +1419,11 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
 - 2026-12-11 (JoyBrush tools): I added BoardKind.DOCUMENT with create, render, export and JSON round-trip tests, but no test that a SAVED drawing with one REOPENS. JbCanvasView.refusalFor kept an allow-list of board kinds, so the Note 9's working sketch refused to open ("This drawing didn't open"). Rule: any new kind/field in the drawing format gets a save -> reopen test through the public open check (CanvasLoadAdmissionTest `checkContents`), and grep for allow-lists of the enum (`in listOf(BoardKind.` / `setOf(`) before landing.
 
 - 2026-12-11 (Studio STU worker, the same mistake again): a BOARD claim pushed with `git push origin HEAD:joy-creator` carried b9da80bb4 (decoder operating rate, built but its Studio suite still running) onto joy-creator. Rule: before ANY `HEAD:joy-creator` push run `git log --oneline origin/joy-creator..HEAD`; if it lists a code commit that is not green yet, push the doc change from a temp worktree off origin/joy-creator (cherry-pick the doc commit) instead.
+
+## 12-11: jb-android passing does not mean the app builds
+`cloud-build.ps1 test <branch> jb-android` ran 821/821 green on claude/rec-uw-failover, yet the APK build failed at processDefaultDebugMainManifest: a debug manifest comment held `--ei`, and XML comments cannot contain `--`. jb-android compiles the unit-test sources, not the app's manifests or resources. Rule: a change to a manifest, resource or Gradle file is proven only by an APK build (`cloud-build.ps1 run`) or an emulator run, never by jb-android alone; keep `--` out of XML comments.
+
+- 2026-12-11 (free1-ui1): resolving a merge conflict, my Python resolver failed its own assert, but the next commands
+  were joined with `;`, so `git add && git commit` still ran and committed the conflict markers in tasks/lessons.md
+  (caught before any push). Rule: a resolver step and the commit after it are one `&&` chain, and grep for `^<<<<<<<`
+  must return 0 before `git add`.

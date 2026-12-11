@@ -285,7 +285,8 @@ final class MotionRouteFixture {
                 upper.getKeyframes().getOrCreate(KeyframeSet.X).put(700, 0.25f, Easing.LINEAR);
                 timeline.addTextOverlay(upper);
             }
-            case "knob-follow", "knob-follow-nobake" -> {
+            case "knob-follow", "knob-follow-nobake", "knob-follow-clip", "knob-follow-clip-nobake",
+                 "knob-follow-pip", "knob-follow-pip-nobake" -> {
                 // W1-P007 Studio half: an adjustment layer's Exposure FOLLOWS the picture across, baked exactly as the
                 // FX panel's "Follows" row does (KnobFollow.bake over the object's time, keys on fx.track(param, 0) of
                 // the stack's own KeyframeSet, LINEAR). "-nobake" is the planted fault: the same moving picture and
@@ -296,7 +297,7 @@ final class MotionRouteFixture {
                 var fx = new com.fadcam.ui.faditor.fx.FxStack();
                 var bright = fx.add("brightness");
                 var exposure = bright.def().param("exposure");
-                if (variant.equals("knob-follow")) {
+                if (!variant.endsWith("-nobake")) {
                     float now = bright.getScalar(exposure);
                     var keys = com.fadcam.ui.faditor.tools.KnobFollow.bake(picture::animatedCenterX,
                             picture.getStartMs(), picture.getEndMs(), now,
@@ -308,7 +309,18 @@ final class MotionRouteFixture {
                     com.fadcam.FLog.i("ExportDebug", "P007 knob-follow baked " + keys.size() + " keys, exposure "
                             + keys.value[0] + " -> " + keys.value[keys.size() - 1]);
                 }
-                adjustment.setFx(fx);
+                // W1-P007b: the same knob on the clip's own FX ("-clip") or a picture-in-picture's ("-pip", needs
+                // motion_lane_include_pip); the adjustment layer then carries nothing.
+                if (variant.startsWith("knob-follow-clip")) {
+                    spine.setFx(fx);
+                    adjustment.setFx(new com.fadcam.ui.faditor.fx.FxStack());
+                } else if (variant.startsWith("knob-follow-pip")) {
+                    if (timeline.getOverlayClips().isEmpty()) throw new IOException("knob-follow-pip needs motion_lane_include_pip");
+                    timeline.getOverlayClips().get(0).setFx(fx);
+                    adjustment.setFx(new com.fadcam.ui.faditor.fx.FxStack());
+                } else {
+                    adjustment.setFx(fx);
+                }
             }
             case "picture-edge" -> picture.setCenter(0.12f, 0.26f);
             case "adjust-window" -> {
@@ -395,6 +407,41 @@ final class MotionRouteFixture {
             case "pip-blend" -> timeline.getOverlayClips().get(0).setOverlayBlendMode("SCREEN");
             default -> throw new IOException("Unknown lane fixture variant " + variant);
         }
+    }
+
+    /**
+     * PRV-a (12-11) look on a phone: a TEST project for the part-preview pictures. Two titles in different typefaces
+     * and colours (Studio's text lanes show each title's first letters in its own font) and a visualiser on the clip's
+     * sound (its Style tab's look chips show a still of each look). Saved only; ExportDebugActivity's fixture_only
+     * opens it in Studio instead of exporting it.
+     */
+    static FaditorProject createPreviewLook(Context context) throws IOException {
+        ProjectStorage storage = new ProjectStorage(context);
+        var project = new FaditorProject(storage.uniqueName("TEST PRV-a previews"));
+        File media = new File(context.getFilesDir(), "motion-route/" + project.getId());
+        if (!media.mkdirs()) throw new IOException("Cannot create preview fixture media directory");
+        File source = copyAsset(context, media, "card2.mp4");
+        long duration = durationMs(source);
+        long len = Math.min(4_000L, duration);
+        var timeline = project.getTimeline();
+        Clip spine = clip(source, duration, len);
+        timeline.addClip(spine);
+        var serif = new TextOverlayItem("Quiet serif", Color.rgb(250, 220, 70), 0.5f, 0.25f, 0.08f, 0f);
+        serif.setFontFamily("serif");
+        serif.setTimeRange(0L, len - 1);
+        timeline.addTextOverlay(serif);
+        var mono = new TextOverlayItem("Mono shout", Color.rgb(20, 20, 30), 0.5f, 0.40f, 0.08f, 0f);
+        mono.setFontFamily("mono");
+        mono.setTimeRange(0L, len - 1);
+        timeline.addTextOverlay(mono);
+        var wave = new com.fadcam.ui.faditor.model.WaveformOverlayInstance("spectrum_mirror");
+        wave.setAudioSourceRef(spine.getId());
+        wave.setTimeRange(0L, len);
+        wave.setCenter(0.5f, 0.78f);
+        wave.setSize(0.85f, 0.22f);
+        timeline.addWaveformOverlay(wave);
+        if (!storage.save(project)) throw new IOException("Could not save the preview fixture");
+        return project;
     }
 
     static FaditorProject createPicture(Context context, boolean enabled) throws IOException {

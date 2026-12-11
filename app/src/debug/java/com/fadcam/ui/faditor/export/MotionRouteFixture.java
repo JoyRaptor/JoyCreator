@@ -397,6 +397,41 @@ final class MotionRouteFixture {
         }
     }
 
+    /**
+     * PRV-a (12-11) look on a phone: a TEST project for the part-preview pictures. Two titles in different typefaces
+     * and colours (Studio's text lanes show each title's first letters in its own font) and a visualiser on the clip's
+     * sound (its Style tab's look chips show a still of each look). Saved only; ExportDebugActivity's fixture_only
+     * opens it in Studio instead of exporting it.
+     */
+    static FaditorProject createPreviewLook(Context context) throws IOException {
+        ProjectStorage storage = new ProjectStorage(context);
+        var project = new FaditorProject(storage.uniqueName("TEST PRV-a previews"));
+        File media = new File(context.getFilesDir(), "motion-route/" + project.getId());
+        if (!media.mkdirs()) throw new IOException("Cannot create preview fixture media directory");
+        File source = copyAsset(context, media, "card2.mp4");
+        long duration = durationMs(source);
+        long len = Math.min(4_000L, duration);
+        var timeline = project.getTimeline();
+        Clip spine = clip(source, duration, len);
+        timeline.addClip(spine);
+        var serif = new TextOverlayItem("Quiet serif", Color.rgb(250, 220, 70), 0.5f, 0.25f, 0.08f, 0f);
+        serif.setFontFamily("serif");
+        serif.setTimeRange(0L, len - 1);
+        timeline.addTextOverlay(serif);
+        var mono = new TextOverlayItem("Mono shout", Color.rgb(20, 20, 30), 0.5f, 0.40f, 0.08f, 0f);
+        mono.setFontFamily("mono");
+        mono.setTimeRange(0L, len - 1);
+        timeline.addTextOverlay(mono);
+        var wave = new com.fadcam.ui.faditor.model.WaveformOverlayInstance("spectrum_mirror");
+        wave.setAudioSourceRef(spine.getId());
+        wave.setTimeRange(0L, len);
+        wave.setCenter(0.5f, 0.78f);
+        wave.setSize(0.85f, 0.22f);
+        timeline.addWaveformOverlay(wave);
+        if (!storage.save(project)) throw new IOException("Could not save the preview fixture");
+        return project;
+    }
+
     static FaditorProject createPicture(Context context, boolean enabled) throws IOException {
         ProjectStorage storage = new ProjectStorage(context);
         String variant = enabled ? "blur" : "sharp";

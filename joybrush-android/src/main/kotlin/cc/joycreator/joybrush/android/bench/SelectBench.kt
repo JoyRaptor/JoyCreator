@@ -39,6 +39,8 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
     private val tool get() = cc.joycreator.joybrush.androidkit.tools.TapFillTool.selectBehind(canvas.tool) as? SelectTool
     private fun activeLines() = tool?.benchActiveLines().orEmpty()
     private val editableBefore = canvas.editableLines
+    /** A symmetry guide left on by an earlier session would draw every bench line five times (Note 9 queue 122, 12-11). */
+    private val symmetryBefore = canvas.symmetryGuide
     private val restoreClipboard = cc.joycreator.joybrush.android.select.LineSelectionClipboard.preserveForBench()
     private val steps = ArrayDeque<Pair<String, (() -> Unit) -> Unit>>()
     private var passed = 0
@@ -71,6 +73,7 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
         try { g.cancel() } finally {
             restoreClipboard()
             canvas.editableLines = editableBefore
+            canvas.symmetryGuide = symmetryBefore
         }
     }
     /** The five lines' addresses in drawing order, L1..L5. */
@@ -91,6 +94,7 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
             canvas.benchFreshDrawing {
                 if (!active) return@benchFreshDrawing
                 canvas.editableLines = true
+                canvas.symmetryGuide = null
                 val ink = BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }
                     ?: BrushLibrary.builtIn().firstOrNull { it.id == "ink" }
                 if (ink != null) canvas.preset = ink

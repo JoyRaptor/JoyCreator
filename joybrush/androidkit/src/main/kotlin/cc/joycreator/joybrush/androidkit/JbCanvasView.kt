@@ -3764,7 +3764,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         try { cc.joycreator.joybrush.androidkit.io.FrozenBrushAssets.prepare(contents.brushes, contents.brushAssets, retainEntries = false) }
         catch (e: Exception) { return "this drawing's brush pictures are incomplete: ${e.message}" }
         if (doc.layers.isEmpty()) return "this drawing has no layers"
-        if(doc.boards.any{it.kind !in listOf(BoardKind.CANVAS,BoardKind.ANIMATION,BoardKind.SPRITE)})
+        // DOC-1h: a document board's page is drawn by the host (BoardUnderlays), so the canvas opens it like a canvas board.
+        if(doc.boards.any{it.kind !in listOf(BoardKind.CANVAS,BoardKind.ANIMATION,BoardKind.SPRITE,BoardKind.DOCUMENT)})
             return "This renderer does not show puppet or character boards yet"
         for (layer in doc.layers) {
             if (layer.id.endsWith(MASK_SUFFIX)) {

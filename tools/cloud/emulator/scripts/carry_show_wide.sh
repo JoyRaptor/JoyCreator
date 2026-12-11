@@ -157,9 +157,12 @@ P
 import re, sys
 m = re.search(r"card (-?\d+)-(-?\d+) dp, .*card x (-?\d+)-(-?\d+) dp", sys.argv[1]); k = int(sys.argv[2] or 160) / 160
 if m:
-    t, b, l, r = map(int, m.groups()); print(round((l + 4) * k), round((t + 48) * k), round((r - 4) * k), round((b - 2) * k))
+    t, b, l, r = map(int, m.groups())
+    # the rows (under the title, inside the walls), then his place: by the card's lower left corner, under it
+    print(round((l + 4) * k), round((t + 48) * k), round((r - 4) * k), round((b - 2) * k),
+          round(max(0, l - 30) * k), round(b * k), round((l + 90) * k), round((b + 110) * k))
 P
-    read CL CT CR CB < /tmp/carry_card.txt 2>/dev/null
+    read CL CT CR CB JL JT JR JB < /tmp/carry_card.txt 2>/dev/null
     if [ -n "$CB" ] && [ "$CR" -gt "$CL" ] && [ "$CB" -gt "$CT" ]; then
         ffmpeg -v error -y -i /tmp/carry_q.png -vf "crop=$((CR - CL)):$((CB - CT)):$CL:$CT" -f rawvideo -pix_fmt rgb24 /tmp/carry_q.raw
         python3 - "$R" /tmp/carry_q.raw "$((CR - CL))" "$((CB - CT))" >> /tmp/carry_q.txt <<'P'
@@ -168,6 +171,16 @@ r, path, w, h = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 px = open(path, "rb").read()
 n = sum(1 for i in range(0, len(px) - 2, 3) if max(px[i:i + 3]) > 120 and max(px[i:i + 3]) - min(px[i:i + 3]) > 90)
 print("PASS" if n < 200 else "FAIL", f"r{r}: Joybot is not drawn over the question's rows ({n} strongly coloured pixels over them, {w}x{h} px)")
+P
+        # and he is there, bright: the show's Joybot under the card's corner, not dimmed or frosted behind the kit's
+        # window (12-11 phone33: he was there at 0 coloured pixels, dimmed and blurred; a bright Joybot gives thousands)
+        SH=$(python3 -c "import sys; print(min($JB, int(sys.argv[1])) - $JT)" "$(echo "$SW" | cut -dx -f2)")
+        ffmpeg -v error -y -i /tmp/carry_q.png -vf "crop=$((JR - JL)):$SH:$JL:$JT" -f rawvideo -pix_fmt rgb24 /tmp/carry_j.raw
+        python3 - "$R" /tmp/carry_j.raw >> /tmp/carry_q.txt <<'P'
+import sys
+px = open(sys.argv[2], "rb").read()
+n = sum(1 for i in range(0, len(px) - 2, 3) if max(px[i:i + 3]) > 120 and max(px[i:i + 3]) - min(px[i:i + 3]) > 90)
+print("PASS" if n >= 800 else "FAIL", f"r{sys.argv[1]}: Joybot is by the question, bright ({n} strongly coloured pixels under its corner)")
 P
     else echo "FAIL r$R: no card rows measured to look at" >> /tmp/carry_q.txt; fi
     cat /tmp/carry_q.txt

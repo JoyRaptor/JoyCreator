@@ -1226,7 +1226,7 @@ public final class ObjectDrawer extends LinearLayout {
                 // tap run again is its own undo and its own redo.
                 if (undoSink != null && t.state.isOn() != before && !placeToggles.contains(t)) {
                     final Runnable flip = () -> { t.onTap.run(); refreshIcons(); };
-                    undoSink.record(name != null ? name.toString() : "", flip, flip);
+                    // FAULT (fail-first only): no undo record
                 }
             });
             if (name != null) Kit.describe(iv, name);

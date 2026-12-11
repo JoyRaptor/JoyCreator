@@ -29,7 +29,7 @@
     <string name="storyboard_card_desc">%1$d. %2$s, %3$s</string>
     <string name="storyboard_card_note_desc">%1$d. Note: %2$s</string>
     <string name="storyboard_card_has_note">has a note</string>
-    <string name="storyboard_strip_piece_desc">%1$d. %2$s</string>
+    <string name="storyboard_strip_piece_desc">Story order %1$d: %2$s</string>
     <plurals name="storyboard_strip_title">
         <item quantity="one">STORY ORDER · %d PIECE</item>
         <item quantity="other">STORY ORDER · %d PIECES</item>

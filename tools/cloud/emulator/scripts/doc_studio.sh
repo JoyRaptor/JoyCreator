@@ -67,9 +67,9 @@ if drawer_tab "Outline"; then
     verdict outline-heading "Part 3"
     tap_text "Part 3" >/dev/null 2>&1; settle 3
     shot outline_jumped
-    adb shell run-as com.fadcam.beta sh -c 'cat files/faditor/projects/*/project.json' > /tmp/proj.json 2>/dev/null
-    sleep 4
-    adb shell run-as com.fadcam.beta sh -c 'cat files/faditor/projects/*/project.json' > /tmp/proj.json 2>/dev/null
+    sleep 6   # the autosave
+    adb shell "run-as com.fadcam.beta sh -c 'cat files/faditor/projects/*/project.json'" > /tmp/proj.json 2>/dev/null
+    echo "project files read: $(wc -c < /tmp/proj.json) bytes"
     if grep -q '"doc"' /tmp/proj.json && grep -q '"progress"' /tmp/proj.json; then
         echo "VERDICT PASS outline-key: the project saves the document with a Scroll key"
     else
@@ -85,8 +85,8 @@ shot preview_with_document
 # the parity probe: preview view against export drawing
 adb logcat -c
 adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.doc.DocStudioProbe -e rel zzDOCSTUDIO.md >/dev/null
-for i in $(seq 1 30); do sleep 2; adb logcat -d -s DocStudioProbe:I | grep -q "PROBE docstudio done\|PROBE docstudio failed" && break; done
-adb logcat -d -s DocStudioProbe:I DocStudioProbe:E | grep "PROBE" | tee /tmp/probe.txt
+for i in $(seq 1 60); do sleep 2; adb logcat -d | grep -q "PROBE docstudio done\|PROBE docstudio failed" && break; done
+adb logcat -d | grep "PROBE docstudio" | tee /tmp/probe.txt
 grep -q "PROBE docstudio done" /tmp/probe.txt || echo "VERDICT FAIL probe: did not finish"
 if grep -q "CHECK.*FAIL" /tmp/probe.txt; then echo "VERDICT FAIL probe: a check failed"; else grep -q "CHECK" /tmp/probe.txt && echo "VERDICT PASS probe: every parity check passed"; fi
 mkdir -p "$OUT/probe"

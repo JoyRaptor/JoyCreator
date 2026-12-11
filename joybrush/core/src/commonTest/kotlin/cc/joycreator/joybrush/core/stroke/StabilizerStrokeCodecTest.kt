@@ -80,7 +80,7 @@ class StabilizerStrokeCodecTest {
     }
 
     @Test fun explicitModeCodesAndElevenBytePayloadMatchIndependentWriter() {
-        assertEquals(6, StrokeCodec.VERSION)
+        assertEquals(7, StrokeCodec.VERSION)
         assertEquals(listOf(0, 1, 2, 3, 4), StabilizerMode.entries.map { it.code })
         for (mode in StabilizerMode.entries) for (source in listOf(false, true)) {
             val spec = StabilizerSpec(mode, .65f, 17f, 9)

@@ -114,5 +114,33 @@ class SymmetryReplayParityTest {
         val record = requireNotNull(capture.finish())
         assertTrue(drawn.isNotEmpty())
         assertEquals(drawn, InkReplay.replay(record, sponge).dabs)
+        // The plain stroke's record carries no lane frame, so it is still written as the v6 it always was.
+        assertEquals(null, record.laneFrame)
+        assertEquals(6, cc.joycreator.joybrush.core.stroke.StrokeCodec.encode(record)[4].toInt())
+    }
+
+    /** A copy's lane frame survives a save and reopen, and the reopened line still replays as its lane drew it. */
+    @Test fun aCopysLaneFrameSurvivesTheFileAndStillReplaysAsDrawn() {
+        val (drawn, records) = live(sponge, mirror(symmetric = true))
+        val copy = records[1]
+        val frame = kotlin.test.assertNotNull(copy.laneFrame, "the mirrored copy keeps its lane frame")
+        assertTrue(frame.mirrorAxis != null && frame.flipAcross, "a mirror, scattered across the other way: $frame")
+        assertEquals(null, records[0].laneFrame, "the original lane is the plain stroke")
+        val bytes = cc.joycreator.joybrush.core.stroke.StrokeCodec.encode(copy)
+        assertEquals(7, bytes[4].toInt())
+        val reopened = cc.joycreator.joybrush.core.stroke.StrokeCodec.decode(bytes)
+        assertEquals(copy, reopened)
+        assertEquals(drawn[1], InkReplay.replay(reopened, sponge).dabs)
+        // Every lane of a kaleidoscope round-trips with its own frame.
+        val (_, turned) = live(scattered, kaleidoscope(symmetric = true))
+        for (r in turned) assertEquals(r, cc.joycreator.joybrush.core.stroke.StrokeCodec.decode(cc.joycreator.joybrush.core.stroke.StrokeCodec.encode(r)))
+    }
+
+    /** The admitted replay (the engine's footprint path) draws the copy in its own frame too. */
+    @Test fun theAdmittedReplayDrawsTheCopyAsDrawn() {
+        for (brush in listOf(sponge, scattered)) {
+            val (drawn, records) = live(brush, mirror(symmetric = true))
+            for (i in drawn.indices) assertEquals(drawn[i], InkReplay.replayAdmitted(records[i], brush) {}.dabs, "${brush.id} lane $i")
+        }
     }
 }

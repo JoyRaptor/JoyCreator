@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs on the CI runner AFTER the emulator booted (reactivecircus/android-emulator-runner calls it).
-# Environment: EMU_PROFILE (phone|tablet), EMU_SCRIPT (a name under scripts/). Output goes to emu-out/ (uploaded).
+# Environment: EMU_PROFILE (phone|tablet|pixel4), EMU_SCRIPT (a name under scripts/). Output goes to emu-out/ (uploaded).
 set -u
 cd "$(dirname "$0")/../../.." || exit 1
 HERE=tools/cloud/emulator
@@ -15,9 +15,11 @@ echo "profile=${EMU_PROFILE} script=${EMU_SCRIPT}"
 adb devices
 timeout 120 adb wait-for-device || { echo "emulator did not come up"; exit 1; }
 adb shell getprop ro.build.version.sdk | tr -d '\r'
+echo "heap: growth limit $(adb shell getprop dalvik.vm.heapgrowthlimit | tr -d '\r'), size $(adb shell getprop dalvik.vm.heapsize | tr -d '\r')"
 
-# Make the phone profile the Note 9 as the owner uses it: 1080x2220 at density 315 (about 548 dp wide upright).
-if [ "${EMU_PROFILE}" = phone ]; then
+# Make the phone profiles the Note 9 as the owner uses it: 1080x2220 at density 315 (about 548 dp wide upright).
+# pixel4 = the same screen on the Pixel 4 device at API 30 with a 512 MB heap (document checks: TextLab and VisLab need it).
+if [ "${EMU_PROFILE}" = phone ] || [ "${EMU_PROFILE}" = pixel4 ]; then
     adb shell wm size 1080x2220
     adb shell wm density 315
 fi

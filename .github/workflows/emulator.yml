@@ -22,7 +22,7 @@ on:
         required: true
         default: smoke
       profiles:
-        description: phone, tablet or both
+        description: phone, tablet, both or pixel4 (doc_* scripts always run their phone as pixel4)
         required: true
         default: phone
         type: choice
@@ -30,6 +30,7 @@ on:
           - phone
           - tablet
           - both
+          - pixel4
       apk_run:
         description: "Optional: id of an earlier emulator run whose APK to reuse (skips the 6 minute build; script changes only)"
         required: false
@@ -151,10 +152,15 @@ jobs:
     steps:
       - id: m
         run: |
+          # Document checks (doc_*) draw TextLab letters and VisLab looks, which need a phone's memory: the stock API 29
+          # image gives an app 16 MB, so their phone runs on the avatar emulator's device (Pixel 4, API 30, 512 MB heap).
+          phone=phone
+          case "${{ inputs.script }}" in doc_*) phone=pixel4 ;; esac
           case "${{ inputs.profiles }}" in
-            phone)  echo 'matrix={"profile":["phone"]}' >> "$GITHUB_OUTPUT" ;;
+            phone)  echo "matrix={\"profile\":[\"$phone\"]}" >> "$GITHUB_OUTPUT" ;;
+            pixel4) echo 'matrix={"profile":["pixel4"]}' >> "$GITHUB_OUTPUT" ;;
             tablet) echo 'matrix={"profile":["tablet"]}' >> "$GITHUB_OUTPUT" ;;
-            *)      echo 'matrix={"profile":["phone","tablet"]}' >> "$GITHUB_OUTPUT" ;;
+            *)      echo "matrix={\"profile\":[\"$phone\",\"tablet\"]}" >> "$GITHUB_OUTPUT" ;;
           esac
 
   emulator:
@@ -200,11 +206,12 @@ jobs:
           EMU_PROFILE: ${{ matrix.profile }}
           EMU_SCRIPT: ${{ inputs.script }}
         with:
-          api-level: 29
+          api-level: ${{ matrix.profile == 'pixel4' && 30 || 29 }}
           target: google_apis
           arch: x86_64
-          profile: ${{ matrix.profile == 'tablet' && 'pixel_c' || 'pixel_3' }}
-          ram-size: 4096M
+          profile: ${{ matrix.profile == 'tablet' && 'pixel_c' || matrix.profile == 'pixel4' && 'pixel_4' || 'pixel_3' }}
+          ram-size: ${{ matrix.profile == 'pixel4' && '3072M' || '4096M' }}
+          heap-size: ${{ matrix.profile == 'pixel4' && '512M' || '' }}
           disable-animations: true
           emulator-boot-timeout: 600
           # Capture checks (scripts named capture_*) get the emulator's own camera, whose test picture moves.

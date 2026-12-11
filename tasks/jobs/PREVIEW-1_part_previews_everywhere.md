@@ -101,3 +101,5 @@ and a cyan ring on the chosen look; Classic stays a word. `tools/check_part_prev
 owed 4 -> 3. Emulator `vislab_knobfollow` now checks the stills (run 48834967641: 13 drawn, picture
 `08_look_picked.png`). **Caution:** an earlier run of the same chip code (48831095122) got no stills at all and the
 cause is not known (no log then; `LookStripPictures` now logs each still's outcome). Owed: the Note 9 look (PRV-a).
+
+**12-11 later (VisLab + SpriteLab worker): real devices.** Note 9 queue 1036 and the Tab S8 (prv-a-previews-look2-any), from a TEST project the debug route `ExportDebugActivity --ez prv_look_fixture true --ez fixture_only true` makes and opens in Studio: VisLab's strip shows a still per look; the two title lanes show their first letters in their own font; the visualiser's Style chips show look stills (48 and 46 drawn, none failed). The drawer can open collapsed at MORE; the entry taps the grip, as the emulator script does. Open: the owner's call on whether the strip's extra height is too much; the Unibrush tips (JoyBrush lane).

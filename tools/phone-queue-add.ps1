@@ -12,6 +12,9 @@
 
   It fails (exit 1, a plain message, nothing queued) when:
     - the script does not start with  param([string]$Out)
+    - its first 15 lines carry neither  # PORTABLE  nor  # DEVICE: note9|fold|tablet  (owner rule 12-11: every device works round the clock;
+      PORTABLE = label-driven taps, sha256 install guard, no fixed coordinates, runs on whatever device is free; DEVICE: = needs that one)
+    - it says  # DEVICE: x  but is queued for a different device
     - an -Apk file is missing or under 1 MB (a half-finished download)
     - the script mentions an absolute .apk / .aab path (C:\... or D:\...) that does not exist right now
     - the script names a tools\phone.ps1 that does not exist
@@ -34,6 +37,12 @@ $text = Get-Content -LiteralPath $Script -Raw
 $first = ($text -split "`r?`n" | Where-Object { $_.Trim() -ne "" -and $_.Trim() -notlike "#*" } | Select-Object -First 1)
 if ($first -notmatch '^\s*param\(\s*\[string\]\s*\$Out\s*\)') { $problems.Add("first statement must be  param([string]`$Out)") }
 
+# Owner rule 12-11: say where it may run. PORTABLE entries are taken by any free device; DEVICE: entries only by that one.
+$head = @($text -split "`r?`n" | Select-Object -First 15)
+$isPortable = [bool]($head | Where-Object { $_ -match '^\s*#\s*PORTABLE\b' })
+$devTag = $head | ForEach-Object { if ($_ -match '^\s*#\s*DEVICE:\s*(note9|fold|tablet)\b') { $Matches[1] } } | Select-Object -First 1
+if (-not $isPortable -and -not $devTag) { $problems.Add("add `# PORTABLE` (label-driven taps, sha256 install guard, no fixed coordinates: any free device may run it) or `# DEVICE: note9|fold|tablet` (performance floor, S Pen, thermal, hinge...) in the first 15 lines") }
+if ($devTag -and $Device -ne 'any' -and $Device -ne $devTag) { $problems.Add("the script says # DEVICE: $devTag but is queued for $Device") }
 foreach ($a in $Apk) {
     if ($a -match '^[Dd]:') { $problems.Add("APK is on D: (exFAT, hangs): copy it to C: first: $a") }
     if (-not (Test-Path -LiteralPath $a)) { $problems.Add("APK missing: $a (download it first: tools\cloud-build.ps1 fetch <run>)") }

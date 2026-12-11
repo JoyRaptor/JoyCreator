@@ -160,10 +160,19 @@ is written in the layout of current community themes (Style Settings block, hsl(
 body.theme-* halves, :is(), nesting, a data: font, a remote import); DocLookTest 97/0, the new checks failed first.
 No third-party theme file was fetched (downloading one needs the owner's yes).
 
-Frame-time gate (A1): Note 9 checks 79/80 measure 8.3-9.2 ms median per frame, over the 4 ms target, with or without
-heading looks. The probe times copying strips onto a software canvas the size of the screen, not a hardware-drawn view,
-so this number is not yet the real screen cost; a real-view measurement (frame metrics while a DocBoxView scrolls) is
-owed before A1's frame-time gate can pass or fail.
+Frame-time gate (A1), settled 12-11 on a real view: `DocViewFrameProbe` (debug) scrolls a hardware-drawn view 3 screens,
+12 px a frame, and reads Android's frame metrics (draw + sync + command issue; -ez looks, -ez baseline = no drawer,
+-ez ahead false = the old way; per-frame CSV). Findings, Note 9 queues 1022-1031: the drawer's own work is ~0.6 ms; the
+cost was one strip painted (27 ms) or first uploaded (24 ms) inside a frame, after which every frame waited a whole
+refresh (2 -> 13-16 ms) for the rest of the scroll. Fix: `DocDrawer.setPaintAhead(true)` (on in PrompterView and
+DocBoxView): the strip about to show is painted on one shared low-priority worker and, on a hardware canvas, copied to a
+hardware bitmap there; a software canvas (exports, tests) keeps ordinary strips; a strip still missing when it shows is
+painted at once. The page's measurer is locked while a strip paints (its Paints are not thread-safe). Result 1031:
+painted ahead 2.66-4.03 ms median with 3-8 slow frames of 452 in 4 of 6 runs; in-frame painting had 56-123 in every run.
+The phone itself sometimes slips into the slow state (the no-drawer baseline did once, 220 slow frames), and the run
+after it was slow too. Proof: DocDrawerTest.paintAheadKeepsStripPaintingOutOfTheFrame (avatar emulator OK 4; a build with
+paint-ahead switched off, branch `tmp/doc1b-fault`, failed it); doc_studio 16 PASS, every parity check; a GPU-strips-only
+trial (copy inside the frame) was dropped: no gain.
 
 Device proof: `adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe [--ez looks true]` (debug): strips
 vs direct painting pixel for pixel, scroll timing, and `files/doc/look-<id>.png` for each of the five looks.

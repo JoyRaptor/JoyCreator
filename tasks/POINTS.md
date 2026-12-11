@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 553 points**
+**Total open: 549 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 30 |
-| JoyBrush | 152 |
+| Studio | 29 |
+| JoyBrush | 151 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 45 |
@@ -31,25 +31,25 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 19 |
 | FadCam freedom | 54 |
 | Library/files/safety | 24 |
-| App-wide UI | 32 |
+| App-wide UI | 29 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **553** |
+| Wave 1 (owner picks, after the current list) | 124 |
+| **Total** | **549** |
 
-**Owner (needs the owner): 82 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 471.
+**Owner (needs the owner): 83 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 466.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (30)
+## Studio (29)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
-| STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows). **12-11:** STU-1o Note 9 1027 PASS (00:03 -> 00:04 on Remove, back on Undo); STU-1n Note 9 1032 PASS (export process ended mid-encode: 'The export stopped before it finished' + Retry). Left: the Library pill look (portable queue) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 checks: **12-11 emulator 48790651369 8/8** (a text linked to Pin 3 of a bent sprite through "Follow what?", saved as `#pin2`, one Undo removes it; visualiser drawer sliders two to a row). Found on the way and fixed: "Follow what?" opened as an empty card since the 12-04 dialog kit (JoyDialog dropped a view set after create()). Paused-effect redraw was proven 12-08; the drag-rotation fold was replaced by SPEC A (12-10). **Note 9 queue 1021 (a5a0b68d2) PASS:** the picker opens titled "Follow what?" with the 1-9 pin map and list, Pin 3 saves `#pin2`, one Undo removes it, no crash. Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
-| STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing) | 1 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
+| STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing)  **Note 9 queue 1031 (7cb151881) PASS:** slide off on Undo (picture change 59.8), identical on Redo (0.0), playhead kept; Undo while playing stops the transport and Play goes on (the freeze 1028 found, fixed e1ebc79c2). Done | 0 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
 | STU-3a | Phone re-check of marks after the 12-04 changes: loop, region export, rename, reopen, undo | 2 | [STU-3](jobs/STU-3_timeline_marks.md) | worker |
 | STU-3b | Owner tries timeline marks and regions | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
 | STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8): built 12-10, Note 9 look left | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
@@ -57,7 +57,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5c | Time-authority edge cases (D9, D11 and E5 built 12-10; Note 9 listen left) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-5e | Export speed ("one tap, fast"). Measured 12-10 (queue 30 traces): layers are cheap (pictures uploaded once; 3 -> 6 layers +1.4 s per film minute), the encoder sets the pace (GL thread blocked on its input 52-54%, decoder idle 1%), so a one-pass GPU stage would save about 1.4 s and was not built. Landed 9aa824612: exports into the Joy Creator folder are written in place and moved in, no copy after. Note 9 re-time (queue 34 r3, 12-15): finish step 2.3-2.5 s vs 2.9-3.7 s old; 0 layers 12.0 s (5.0x) vs 14.7 s; 3 and 6 layers unchanged at ~30 s (2.0x, encoder-bound). **12-11: encoder hint landed** (operating rate 240, realtime priority; was MAX/priority 1 from media3): Note 9 A/B 1013 22.0 s vs 29-33 s, confirm 1016 new 28.6 / 21.8 s vs old 29.7 / 29.6 s, same size, SSIM 0.996. Left: the same A/B on a second phone's encoder (the fold); decoder operating rate untried | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5e | Export speed ("one tap, fast"). Measured 12-10 (queue 30 traces): layers are cheap (pictures uploaded once; 3 -> 6 layers +1.4 s per film minute), the encoder sets the pace (GL thread blocked on its input 52-54%, decoder idle 1%), so a one-pass GPU stage would save about 1.4 s and was not built. Landed 9aa824612: exports into the Joy Creator folder are written in place and moved in, no copy after. Note 9 re-time (queue 34 r3, 12-15): finish step 2.3-2.5 s vs 2.9-3.7 s old; 0 layers 12.0 s (5.0x) vs 14.7 s; 3 and 6 layers unchanged at ~30 s (2.0x, encoder-bound). **12-11: encoder hint landed** (operating rate 240, realtime priority; was MAX/priority 1 from media3): Note 9 A/B 1013 22.0 s vs 29-33 s, confirm 1016 new 28.6 / 21.8 s vs old 29.7 / 29.6 s, same size, SSIM 0.996. **Fold queue 1030:** the Fold's encoder echoes no rate/priority; default runs 12.3-18.2 s, the 240/realtime arm 14.4 s: no harm on a second phone. Left: decoder operating rate untried | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5l | Shader transitions (Defocus and kin) paused vs export: fixed 1d926e424 (a one-frame export started its transition at 0 while frames carried full-export times, so the shader read the blend as finished: FrameExportDirective.startCursorMs; the paused GL view's letterbox read a hidden view's 0 width). Emulator MotionOrderParityTest 9/9: export vs plain 0.21% -> 29.66% (now blurs), paused vs export 52.02% -> 0.35% bare, 31.93% -> 0.0% under a layer; frameclamp 27/0 (6 failed before); cloud 341/0. Left: Note 9 look at Defocus and wipe paused vs exported (owed after the rush) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
@@ -71,7 +71,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (152)
+## JoyBrush (151)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -80,7 +80,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ATL-e | Water speed steps 1-3 (cheap tilt path, 4x4 running water, step only moving water) | 5 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-f | Measure the wet sheet's 218 MB graphics memory on a smaller phone | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-g | Wet-sheet small fixes, ledger section C (C2 done 12-09) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
-| ATL-h | Long mixed session reading the incidents log for other lost-square causes; tile seam at re-lit thick paint | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-h | Owner look: a tile seam where set paint meets re-lit thick paint (never seen in the runs; the long session found no new lost-square cause, 12-11) | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | OIL-a | Owner looks: heaped paint, crossings, varied hairs | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | OIL-c | Hover outline seen with a real S Pen (window check done 12-09) | 1 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
@@ -273,11 +273,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | LIB-trash | Library item sheet Move to Trash (armed, tapped again) closes the sheet and leaves a camera take where it was, on the new Trash code (Note 9 queue 344; no exception logged). Fix the cause, and any refusal tells the person why (toast or Joybot), never a sheet that just closes | 2 | [REB-TRASH](jobs/REB-TRASH_classic_trash_rewrite.md) | worker |
 
-## App-wide UI (32)
+## App-wide UI (29)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| DLG-a | Dialog kit: before/after shots per screen (12-10: every StudioDialog call names its kind, 228 calls incl. the Trash helper callers; tasks/audits/DLG_A_KINDS_20261210.md) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-a | VisLab moving look on a real tablet (two bottom panels on an upright tablet fixed 12-11: the editor drawer stacks above Joybot's chat, emulator taba_stack) | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -293,10 +292,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
 | HOV-a | Note 9 long-press label sample in each room; real mouse / S Pen hover | 2 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
 | HOV-b | Hover labels: custom-drawn canvas controls (JoyBrush engine views) and Avatar canvas handles; S Pen hover seen on a phone (12-10: pop-ups, overlays and 49 icon-glyph buttons done) | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
-| PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) | worker |
+| PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) 12-11: Studio's VisLab Style tab chips now show look stills too (69bf80fa6, emulator 48834967641 10/10; one earlier run drew none, cause unknown, now checked); the Note 9 look covers them too | worker |
 | PERF-a | AUD-RAIN fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
-| DOC-1b | Shared Android document drawer with strip cache (all hosts): Note 9 checks 79/80 pixel gates passed (strips = direct 0 px, same window twice, 16 strips for 3 screens); left: frame time measured on a real hardware-drawn view | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1b | Shared Android document drawer with strip cache (all hosts): DONE 12-11. Pixel gates (Note 9 79/80) and the real-view frame time (DocViewFrameProbe, frame metrics on a hardware view, queues 1022-1031): strips are painted and handed to the GPU on a worker, so a scroll never paints or uploads inside a frame (one 24-27 ms in-frame strip knocked every later frame to a full refresh). Note 9 1031: painted ahead 2.66-4.03 ms median, 3-8 slow frames of 452 in 4 of 6 runs (in-frame painting: 56-123 every run); the phone itself sometimes slips into that slow state (the no-drawer baseline did once) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): DONE 12-11 (five looks seen on the Note 9, check 79; a modern community-theme layout read: hsl(var()) + calc() bases, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 | DLG-f | Joybot sits slightly over the first word of the toast (banner) message, seen in emulator shot 03_gone_note (AvatarBackToDrawingTest): the words started 4 dp inside his body. Fixed 12-11 on branch worktree-agent-a02900ba7c49f9d95: the banner's margins now come from DialogGeometry (words start a 4 dp breath past his body); DialogKitJoybotClearTest fails first (121 banner checks) and passes (603/603; cloud tests run 48749715055 studio 354/0, build run 48750201267 ok); the other dialog types (corner, under, menu seats) had no overlap. Left: the owner's look at a toast with Joybot on the Note 9 (visual) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
@@ -311,7 +310,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (123)
+## Wave 1 (124)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -334,7 +333,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P100j | (parked: last) Light mode guards: colour ratchet host check, emulator script shooting every room dark and light | 3 | [P100](jobs/P100_light_mode.md) | worker |
 | W1-P003 | Studio: Automatic lip sync. A character's mouth moves to a voice track by itself. Built 12-09 (lips chip on a character: finds its voice, lips from that sound, keeps following it), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P003 | worker |
 | W1-P005 | Studio: Luma key. Cut out the bright or dark parts of a clip (like the green-screen tool, but by brightness). Built (Colour / Dark / Bright chips in the key tab, run-key.sh); Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P005 | worker |
-| W1-P007 | Studio: Any knob follows any object. Built 12-09 (adjustment-layer and title/picture FX sliders bake an object's across/up/size/turn into keys), cloud-tested; Note 9 check owed. Clip FX, PiP and VisLab not yet. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P007 12-11: VisLab half built (visualizer Style tab, "A knob follows": its six knobs and the look's own follow a title, picture or sprite; host test run-visknobfollow.sh, emulator vislab_knobfollow 8/9 with the one miss a script step); clip FX and PiP still not 12-11 Note 9 queue 1019: the VisLab half seen on the phone GPU (Sound City's Density follows a moving object: 17% of pixels changed at 3-4 s, controls 0%, planted no-bake fault caught); the point stays for the Studio half's Note 9 check. 12-11: emulator vislab_knobfollow 9/9 (run 48817137807, the drawer opened by a long-press on the visualiser's bar through PuppetFingerProbe 'bar', 517aaadef); Studio half queued on the Note 9 as 1028 (export of an Exposure following a moving picture vs unbaked) | worker |
+| W1-P007b | Studio: a clip's FX knobs and a picture-in-picture's knobs follow an object too (titles, pictures, adjustment layers and VisLab looks already do, W1-P007 closed 12-11) | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P007 | worker |
 | W1-P008 | Studio: One slider style everywhere. Built 12-09 (start ghost, magnets, fine drag in every drawer; FX icon column), cloud 196/196; Note 9 look owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P008 | worker |
 | W1-P009 | Studio: Double-tap closes any drawer. Built 12-09 (picture double-tap again closes it for image, text, sprite, visualiser, PiP, captions), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P009 | worker |
 | W1-P012 | Studio: Fade or trim many clips at once. Select several clips and fade or trim them together by the same amount, as one undo. Built 12-09 (Trim selected: start or end, to the playhead or by 0.25-2 s; Fade selected reaches every kind that fades), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P012 | worker |
@@ -717,3 +716,12 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-4t fixed (d547864e1): a narrow drawer tab strip keeps the chosen pill to its filled icon so the next tab shows; phone33 sideways before FAIL 48801834379, after PASS 48802866902: -1
 - 2026-12-11 HYG5-a JoyBrush rows checked against the JoyBrush roadmap (front door + files): smudge on touched sections is DRG-d; frame duplicate and Covers/Carries/Leans owner acceptance are L10b/OIL-a; editable watercolour's owner look is WC-a; added WC-b, kill recovery on an animation frame (agent): +1
 - 2026-12-11 TAB-a two bottom panels fixed (11c2e6917): on an upright tablet VisLab's editor drawer stacks above Joybot's chat; run-vislabplace 74/0 failing first, emulator taba_stack before FAIL 48816610057, after PASS 48817420982: -1
+- 2026-12-11 STU-4u added: owner ask, one drawer-place button instead of two (Studio + VisLab): +2
+- 2026-12-11 STU-2a: Undo while playing froze the player (Note 9 1028); fixed e1ebc79c2 (emulator fail-first 48825093811, pass 48825179230). Export single frame: a playhead at the very end pre-filled a time the dialog refused (Note 9 1029); fixed 7cb151881. Studio 358/0. Rows stay at 1 until the Note 9 rechecks (1031-1033).
+- 2026-12-11 STU-2a 1 -> 0: Note 9 1031 passes Undo/Redo of Joybot's slide and Undo while playing (fix e1ebc79c2). STU-1p: 1o (1027) and 1n editor (1032) proven, Library pill left. STU-5e: Fold A/B 1030 shows no harm (encoder ignores the hint); decoder rate left.
+- 2026-12-11 W1-P007 any knob follows any object: Studio half proven on the Note 9 (queue 1034: an adjustment layer's Exposure baked by KnobFollow to follow a moving picture, through the real export: 0% changed at 0 ms, 97% at 950 ms, two unbaked exports identical, planted fault caught; VisLab half 1019, emulator vislab_knobfollow 9/9): -1. Its unbuilt remainder (clip FX and PiP knobs) gets its own row W1-P007b: +2
+- 2026-12-11 DOC-1b real-view frame time: strips painted and uploaded ahead on a worker (Note 9 1031; DocDrawerTest fail-first): -2
+- 2026-12-11 STU-4u done: one drawer-place button in Studio + VisLab, emulator phone33 + tablet33 PASS (old two-icon header FAILs): -2
+- 2026-12-11 JB paint engine: ATL-h long mixed session on the Note 9 (queues 345 + 348: every media brush on one uncleared page, 96 strokes at 110 px, 72 at 256 and 440 px, 0 refused, no new line in files/joybrush-incidents.log): the worker half done, the re-lit seam left to the owner's look: 2 -> 1 (owner). Totals re-added by script.
+- 2026-12-11 PREVIEW-1 Studio VisLab style chips get look stills (69bf80fa6; owed list 4 -> 3); PRV-a keeps its 1 for the Note 9 look: 0
+- 2026-12-11 DLG-a closed: one emulator shot per DialogKind (33) and per toast kind (5) looked at, contact sheet + README in tasks/screens/dialogkit/ (runs 48838251098, 48838819466, 48838883786, 48838945343, 48840232501; no pre-kit shots exist, after only): -1

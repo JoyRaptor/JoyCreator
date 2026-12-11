@@ -19,6 +19,7 @@ import com.fadcam.ui.faditor.model.DocObject;
 public final class DocBoxView extends android.view.View {
 
     private final DocDrawer drawer = new DocDrawer(DocDrawer.DEFAULT_STRIP_PX);
+    { drawer.setPaintAhead(true); }                       // DOC-1b: no strip painted inside a frame while it scrolls
     private final Paint blank = new Paint();
     @Nullable private DocPage page;
     @Nullable private DocObject doc;

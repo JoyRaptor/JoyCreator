@@ -15773,8 +15773,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             frameExtras.addView(frameTimeLabel);
 
             final android.widget.EditText frameTimeInput = new android.widget.EditText(this);
+            // Inside the project: a playhead parked at the very end (5000 of 5000 ms) pre-filled "00:05.0", which the
+            // check below then refused as past the end (Note 9 queue 1029, 12-11). The last moment inside reads 00:04.9.
+            long frameLastMs = project == null ? Long.MAX_VALUE : project.getTimeline().getTotalDurationMs() - 1L;
             frameTimeInput.setText(TimeFormatter.formatMmSsTenths(
-                    Math.max(0L, lastPlayheadAbsoluteMs)));
+                    Math.max(0L, Math.min(lastPlayheadAbsoluteMs, frameLastMs))));
             frameTimeInput.setHint(R.string.export_time_hint);
             frameTimeInput.setSelectAllOnFocus(true);
             frameTimeInput.setSingleLine(true);
@@ -16952,6 +16955,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void performUndo() {
         if (!undoManager.canUndo()) return;
+        stopTransportForHistoryStep();
         // Read the description BEFORE undoing — afterwards this entry has moved to the redo stack.
         String what = undoManager.peekUndoDescription();
         Timeline openedOn = project == null ? null : project.getTimeline();
@@ -16969,10 +16973,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     /**
+     * Undo/Redo stop a rolling transport first, the way a tap on pause stops it (every kind: player, picture
+     * timer, sound tail, marker loop), so the refresh after the step runs on a paused editor: the path that keeps
+     * the preview and the playhead right. Undoing Joybot's slide WHILE PLAYING left the transport stuck (Note 9,
+     * queue 1028, 12-11): the pause icon stayed, the playhead froze and the preview sat on the film's first frame.
+     */
+    private void stopTransportForHistoryStep() {
+        if (btnPlayPause != null && (puppetTransportRolling() || markerPlaybackRequested)) btnPlayPause.performClick();
+    }
+
+    /**
      * Perform redo: re-applies a previously undone edit action and refreshes UI.
      */
     private void performRedo() {
         if (!undoManager.canRedo()) return;
+        stopTransportForHistoryStep();
         String what = undoManager.peekRedoDescription();
         Timeline openedOn = project == null ? null : project.getTimeline();
         java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
@@ -35656,6 +35671,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             @Override public void toggleColumn() {
                 com.fadcam.ui.faditor.tools.DrawerPlace.setColumn(FaditorEditorActivity.this, !column());
+                if (objectDrawer != null) objectDrawer.post(FaditorEditorActivity.this::replaceObjectDrawer);
+            }
+            @Override public void moveTo(@NonNull com.fadcam.ui.faditor.tools.DrawerSpot to) {
+                to.save(FaditorEditorActivity.this);
                 if (objectDrawer != null) objectDrawer.post(FaditorEditorActivity.this::replaceObjectDrawer);
             }
         };

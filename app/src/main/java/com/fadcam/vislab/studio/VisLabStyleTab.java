@@ -24,6 +24,7 @@ import com.fadcam.ui.faditor.model.VisLabKeys;
 import com.fadcam.ui.faditor.model.WaveformOverlayInstance;
 import com.fadcam.vislab.model.KeyKnobs;
 import com.fadcam.ui.faditor.tools.PipDrawerTabs;
+import com.fadcam.vislab.room.LookStripPictures;
 import com.fadcam.vislab.room.Ui;
 import com.fadcam.vislab.room.VisLabSession;
 
@@ -162,19 +163,55 @@ public final class VisLabStyleTab {
 
     // ------------------------------------------------------------------ the look row
 
+    /** A chip's still, in px (the chip is 96 x 54 dp; the same stills cache as VisLab's strip and DOC-1m's row). */
+    private static final int STILL_W = 192, STILL_H = 108;
+
+    /**
+     * PREVIEW-1 (12-11): every look chip shows a still of the look, its name across the bottom (the owner's "a tiny
+     * preview beside every part"). The still comes from {@link LookStripPictures}: one shared preview renderer, drawn
+     * one look at a time and cached, so a long row never holds a renderer per look; a look that does not answer keeps
+     * the plain chip. Classic has no VisLab look, so it stays a word. The chosen chip gets a cyan ring (see refresh).
+     */
     private void addChip(@Nullable String id, @NonNull String name, @NonNull String hover) {
+        String json = id == null ? null : VisLabSession.get(c).lookJson(id);
+        FrameLayout cell = new FrameLayout(c);
+        cell.setTag(id == null ? VisLabKeys.CLASSIC : id);
+        int ring = Ui.dp(c, 2);
+        cell.setPadding(ring, ring, ring, ring);
+        if (json != null) {
+            android.widget.ImageView still = new android.widget.ImageView(c);
+            still.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            still.setBackground(Ui.round(Studio.RAISED, Ui.dp(c, 6)));
+            still.setClipToOutline(true);
+            cell.addView(still, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            LookStripPictures.show(c, json, still, STILL_W, STILL_H);
+        }
         TextView t = Ui.text(c, name, 11.5f, Studio.INK_DIM, false, 600);
-        t.setGravity(Gravity.CENTER);
-        t.setMinHeight(Ui.dp(c, 30));
-        t.setPadding(Ui.dp(c, 12), Ui.dp(c, 6), Ui.dp(c, 12), Ui.dp(c, 6));
-        t.setTag(id == null ? VisLabKeys.CLASSIC : id);
-        Ui.label(t, hover);
-        t.setOnClickListener(v -> pick(id));
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setTag(WORD);
+        if (json != null) {
+            t.setShadowLayer(4f, 0f, 1f, 0xCC000000);   // readable on any still
+            t.setGravity(Gravity.BOTTOM | Gravity.START);
+            t.setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), Ui.dp(c, 4));
+        } else {
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 12), 0);
+        }
+        cell.addView(t, new FrameLayout.LayoutParams(
+                json != null ? FrameLayout.LayoutParams.MATCH_PARENT : FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        Ui.label(cell, hover);
+        cell.setOnClickListener(v -> pick(id));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                json != null ? Ui.dp(c, 96) : LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(c, 54));
         lp.setMarginStart(Ui.dp(c, 6));
-        chips.addView(t, lp);
+        chips.addView(cell, lp);
     }
+
+    /** The tag of a chip's name, so refresh can colour it whatever else the chip holds. */
+    private static final String WORD = "vl_style_chip_word";
 
     /** Classic ({@code id} null) or a VisLab look, at the playhead: one undo step. */
     private void pick(@Nullable String id) {
@@ -684,8 +721,12 @@ public final class VisLabStyleTab {
             for (int i = 0; i < chips.getChildCount(); i++) {
                 View v = chips.getChildAt(i);
                 boolean on = tag.equals(v.getTag());
-                v.setBackground(Ui.round(on ? Studio.ARMED : Studio.RAISED, Ui.dp(c, 999)));
-                ((TextView) v).setTextColor(on ? Studio.GROUND : Studio.INK_DIM);
+                TextView word = v.findViewWithTag(WORD);
+                boolean hasStill = v instanceof android.view.ViewGroup && ((android.view.ViewGroup) v).getChildCount() > 1;
+                // a still chip: a cyan ring round the picture; the word chip (Classic): filled cyan, as before
+                v.setBackground(Ui.round(on ? Studio.ARMED : (hasStill ? 0 : Studio.RAISED), Ui.dp(c, 8)));
+                if (word != null) word.setTextColor(hasStill ? (on ? 0xFFFFFFFF : 0xFFE4E4E7)
+                        : (on ? Studio.GROUND : Studio.INK_DIM));
             }
         }
         lookDiamond.refresh(host.playheadMs());

@@ -331,8 +331,11 @@ internal class StampPass(private val grains: GrainSource) {
     /**
      * One target's dabs: sets the target origin, packs, uploads into [vbo] and draws. The caller has bound the program,
      * the stamp VAO and the target, and set the stroke uniforms ([setStrokeUniforms]) for this batch.
+     * [list] may be one run of a longer batch [of] (a stroke pass split between GPU submits): the instance layout (fade,
+     * quad, colour, sampled tails) is then [of]'s, so every dab packs and draws exactly as it would in the whole batch.
      */
-    fun drawInto(gl: UniformSink, loc: (String) -> Int, look: StrokeLook, vbo: Int, originDocX: Float, originDocY: Float, list: List<Dab>) {
+    fun drawInto(gl: UniformSink, loc: (String) -> Int, look: StrokeLook, vbo: Int, originDocX: Float, originDocY: Float, list: List<Dab>,
+                 of: List<Dab> = list) {
         val dual = list.lastOrNull()?.dual ?: look.tip.dual
         check(list.all { (it.dual ?: look.tip.dual) === dual } &&
             ((dual == null && look.dualBinding == null) || (dual != null && look.dualBinding?.mask === dual))) {
@@ -343,10 +346,10 @@ internal class StampPass(private val grains: GrainSource) {
         val profileB = list.lastOrNull()?.let { if (it.quad != null) it.profileB else look.tip.profileB }
         require(list.all { (if (it.quad != null) it.profileB else look.tip.profileB) == profileB }) { "A stamp batch must use one second radial profile" }
         gl.uniform2f(loc("u_tileOrigin"), originDocX, originDocY)
-        val fade = hasFade(list, look)
-        val quad = hasQuad(list, look)
-        val color = list.any { it.color != null }
-        val sampled = hasSamples(list, look)
+        val fade = hasFade(of, look)
+        val quad = hasQuad(of, look)
+        val color = of.any { it.color != null }
+        val sampled = hasSamples(of, look)
         if (sampled) {
             val set = checkNotNull(look.sampledSet) { "Sampled stamps need their frozen image set" }
             val binding = checkNotNull(look.sampledBinding) { "Sampled stamps need their prepared atlas" }

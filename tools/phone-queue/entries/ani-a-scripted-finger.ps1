@@ -376,11 +376,14 @@ if ($null -eq $bar -and $null -ne $st.tapeRow) {
     # keys land further apart than the tape's 134 ms run gap and no bar wide enough to grab forms. Make a second take
     # of the same arc through the app's own touch path at a steady 60 ms a point (the probe's stream), starting at 3 s,
     # so the drags below have a bar to work on. The drags themselves stay adb input.
+    # The playhead goes to 3 s FIRST and the arc is planned from where the pins stand there: the live take posed the
+    # Hand elsewhere at 3 s than at its end (1015: an arc planned at 12 s began on bone 1, not the Hand, at 3 s).
+    Invoke-PF "seek" "-e ms 3000" '^PF seek ' | Out-Null
+    Start-Sleep 1
+    $st = Get-State
     $hand = Get-Pin $st "Hand"; $chest = Get-Pin $st "Chest"
     $sw = if ($null -ne $hand -and $null -ne $chest) { Get-SwingPlan $st $hand $chest } else { @{ plan = $null; refused = "Hand or Chest pin not reported" } }
     if ($null -ne $sw.plan) {
-        Invoke-PF "seek" "-e ms 3000" '^PF seek ' | Out-Null
-        Start-Sleep 1
         $ptsArg = ($sw.plan | ForEach-Object { "{0},{1}" -f [int]$_[0], [int]$_[1] }) -join "_"
         $sent = Invoke-PF "stream" "-e pts $ptsArg -e every 60" '^PF stream '
         Add-Content (Join-Path $Out "gestures.txt") "streamed take for the tape: $sent"

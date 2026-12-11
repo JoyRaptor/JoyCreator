@@ -58,7 +58,7 @@ def read_png(path):
 
 def is_green(r, g, b): return g > 140 and r < 100 and b < 100
 def is_red(r, g, b): return r > 150 and g < 80 and b < 80
-def is_purple(r, g, b): return b > 200 and g < 120 and 60 < r < 190
+def is_purple(r, g, b): return b > 150 and g < 100 and 60 < r < 170 and b > r + 50   # the text block fill (~100,46,188)
 
 
 def spans(rows, bpp, y, x0, x1, test):

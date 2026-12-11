@@ -12884,7 +12884,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long playerDurationMs = playerManager.getSourceDuration();
         if (playerDurationMs <= 0) return;
 
-        Clip clip = clipUnderPlayhead();
+        // The duration is the LOADED clip's. Picking the clip by the playhead wrote the incoming clip's length onto the
+        // outgoing one after a blend (the playhead is still in A's tail when B loads), cutting A's footage (STU-5a).
+        Clip clip = clipLoadedInPlayer();
         if (clip == null) return;
         // Image clips have a fixed duration; no correction needed
         if (clip.isImageClip()) return;
@@ -12924,7 +12926,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
             // Refresh UI with corrected duration — but DO NOT reset playhead or player position.
             refreshTotalTimeDisplay();
-            editorTimeline.setTrimFromClip(clip);
+            // setTrimFromClip writes the SELECTED block (in, out and speed): only from the selected clip itself, else
+            // every block is re-read from the timeline (writing another clip into it gave B A's speed, STU-5a).
+            if (clip == getSelectedClip()) editorTimeline.setTrimFromClip(clip);
+            else editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
             // Update BOTH trim bounds silently so seeks use the corrected values.
             playerManager.updateTrimBoundsSilently(newIn, newOut);
         } else {
@@ -33904,6 +33909,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
         int seg = editorTimeline != null ? editorTimeline.getSegmentAtPlayhead() : -1;
         if (seg >= 0 && seg < tl.getClipCount()) return tl.getClip(seg);
         return getSelectedClip();   // pre-layout, before the timeline can answer
+    }
+
+    /**
+     * The timeline clip the player has loaded (what its duration and position belong to), found by id; null when the
+     * player's clip is no longer on the timeline. Before the player names one, the clip under the playhead.
+     */
+    @Nullable
+    private Clip clipLoadedInPlayer() {
+        if (project == null) return null;
+        String id = playerManager != null ? playerManager.getLoadedClipId() : null;
+        if (id == null) return clipUnderPlayhead();
+        Timeline tl = project.getTimeline();
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            Clip c = tl.getClip(i);
+            if (c != null && id.equals(c.getId())) return c;
+        }
+        return null;
     }
 
     /** Lazily build the GL preview controller and hand it this tick. */

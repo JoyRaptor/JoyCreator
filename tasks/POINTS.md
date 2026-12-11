@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 587 points**
+**Total open: 610 points**
 
 | Wing | Points |
 |---|---|
@@ -26,15 +26,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 176 |
 | VisLab | 6 |
 | TextLab | 11 |
-| Avatar/puppets/SpriteLab | 33 |
-| Joybot | 49 |
+| Avatar/puppets/SpriteLab | 37 |
+| Joybot | 52 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 53 |
+| FadCam freedom | 56 |
 | Library/files/safety | 28 |
 | App-wide UI | 38 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 116 |
-| **Total** | **587** |
+| Wave 1 (owner picks, after the current list) | 129 |
+| **Total** | **610** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 507.
@@ -166,7 +166,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background (TextLab heading looks landed 12-11: Note 9 check 80, 7 of 7 headings drawn) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (33)
+## Avatar/puppets/SpriteLab (37)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -176,7 +176,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-h | Video with a key colour, phone run | 2 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-i2 | A small starter set of bodies and faces for the guided path (art, Fable specialist or the owner's drawings; plus the picker Joybot shows) | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-k | Send one part to JoyBrush and back (owner's idea). **12-10:** JoyBrush half landed (PartReturn, "Back to Avatar" row); the Avatar receiver is left | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker; Avatar half built 12-10, cloud-proven, branch claude/ava-k-avatar-half-20261210; points stay until the JoyBrush half and a Note 9 round trip |
-| AVA-l | Clipping layers from a PSD: phone check (12-11 emulator `AvatarBodyAngleClipTest`: a made-up layered file through the room's door, the clipped layer cut to the one under it, PASS); device look queued as pending-any 1021 | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-m | One versioned rig through Studio import, save/reopen, preview, export on a device | 2 | [AVA-1A](jobs/AVA-1A_avatar_round10_review.md) | worker |
 | FACE1-a | Live face in the phone room on the Note 9 | 2 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
 | FACE1-b | One-sided smile from the mouth points: built 12-09, a real half smile on the Note 9 owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
@@ -191,7 +190,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-p | Stage side buttons vs the pilot (12-09): look, pick and onion now only where a selection shows, Flip added on Perform (built, JVM-proved, phone look owed). Still differs: the pilot's bend-mesh grid button has no phone equivalent (needs a mesh overlay in the stage GL); decide build or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (49)
+## Joybot (52)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -245,7 +244,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (53)
+## FadCam freedom (56)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -333,7 +332,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (116)
+## Wave 1 (129)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -679,3 +678,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 BOT4-c a VisLab look drawn on a Studio visualizer seen on the Note 9 (bot2e-proof-note9 vislab_5_landed.png: "Record Hop" look on the VIZ layer over its song); Joybot's set_visualizer_look vislabLook sets the same `setVisLook` the send uses (VisualizerActions:138, RoomLanding:93), its parsing tested: -1
 - 2026-12-11 TAB-d done: TextLab turns (manifest no longer pins portrait; sideways the picture and its rows sit left, the sliders right, rearranged in place). Proof: emulator textlab_turn 13/13 on phone (48734001895) and tablet (48731327312), turn mid-edit keeps words, slider, open tab, Undo and the same room; also TextLab sliders in columns on wide panels (TAB-c finding, 48720361074) and a still that runs out of memory no longer kills the room: -2
 - 2026-12-11 STU-UNDO-a proven on the Note 9 (queue 38, own TEST project): opening records no step, one Undo takes only the text and keeps the clip, Redo survives reopening and brings the text back, clip and text both there after a third reopen: 1 -> 0. New STU-UNDO-b (undo badge read 0 right after adding a text): +1
+- 2026-12-11 AVA-l closed: queue 1021 on the Fold (cover screen) PASS: a layered file through the room's door, the clipped layer cut to the one under it, the unclipped one whole; picture looked at: -1

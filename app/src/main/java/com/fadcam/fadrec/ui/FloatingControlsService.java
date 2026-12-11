@@ -35,7 +35,6 @@ public class FloatingControlsService extends Service {
     private static final String TAG = "FloatingControlsService";
     
     private WindowManager windowManager;
-    private com.fadcam.ui.capture.RecordButton recordButton;
     private View floatingView;
     private View unifiedMenuView;
     private TextView btnFloating;
@@ -189,15 +188,6 @@ public class FloatingControlsService extends Service {
         btnAddText = unifiedMenuView.findViewById(R.id.btnAddText);
         btnAddShape = unifiedMenuView.findViewById(R.id.btnAddShape);
         
-        // The shared Capture record button replaces the old start/stop tile (owner 12-10, REM-overlay).
-        recordButton = new com.fadcam.ui.capture.RecordButton(this);
-        recordButton.setLabels(getString(R.string.floating_menu_start_short), getString(R.string.floating_menu_stop_short));
-        int rb = Math.round(56 * getResources().getDisplayMetrics().density);
-        android.view.ViewGroup row = (android.view.ViewGroup) btnStartStop.getParent();
-        row.addView(recordButton, row.indexOfChild(btnStartStop), new android.widget.LinearLayout.LayoutParams(rb, rb));
-        btnStartStop.setVisibility(View.GONE);
-        recordButton.setOnClickListener(v -> btnStartStop.performClick());
-
         // Set up recording control listeners
         btnStartStop.setOnClickListener(v -> {
             if (btnStartStop.isEnabled()) {
@@ -350,10 +340,6 @@ public class FloatingControlsService extends Service {
 
     private void updateQuickMenuButtons() {
         if (unifiedMenuView == null) return;
-        if (recordButton != null) {
-            recordButton.setRecording(recordingState != ScreenRecordingState.NONE);
-            recordButton.setPaused(recordingState == ScreenRecordingState.PAUSED);
-        }
         
         switch (recordingState) {
             case NONE:

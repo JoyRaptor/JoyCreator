@@ -88,6 +88,19 @@ public class DrawingUpdateTest {
         // planted faults: each changes the result the way a wrong update would
         if (FAULT.equals("rebuild")) {                                        // the old behaviour in spirit: take the new character whole
             for (String k : new String[]{"root", "pictures", "triggers", "settings", "name"}) if (in.has(k)) doc.put(k, in.get(k));
+        } else if (FAULT.equals("sameslot")) {                                // the picture swapped in its old slot: Undo cannot see it
+            JSONObject art = WholeDrawing.art(doc);
+            JSONObject pics = doc.getJSONObject("pictures");
+            String now = art.optString("img");
+            if (pics.has(now)) for (java.util.Iterator<String> it = pics.keys(); it.hasNext(); ) {
+                String k = it.next();
+                if (!k.equals(now)) {
+                    pics.put(k, pics.getString(now));
+                    art.put("img", k);
+                    pics.remove(now);
+                    break;
+                }
+            }
         } else if (FAULT.equals("pins")) {                                    // the pins come from the drawing again
             WholeDrawing.art(doc).put("mesh", WholeDrawing.art(in).optJSONObject("mesh"));
         }
@@ -108,14 +121,15 @@ public class DrawingUpdateTest {
         fault(doc, in);
         JSONObject art2 = WholeDrawing.art(doc);
         ok(picOf(doc, art2).endsWith("new-body"), "the body takes the new drawing");
-        ok(art2.optString("img").equals(oldImg), "...in its own picture slot (no new id: undo and the scene keep pointing at it)");
+        ok(!art2.optString("img").equals(oldImg) && doc.getJSONObject("pictures").optString(oldImg).endsWith("old-body"),
+                "...under a new id, the old picture kept (Undo restores the tree, not the pictures)");
         ok(art2.getJSONObject("mesh").getJSONArray("pins").getJSONObject(0).optDouble("x") == 999.5, "the moved pin stays where the artist put it");
         ok(art2.has("bones"), "the room's own rig stays");
         ok(doc.getJSONObject("settings").optBoolean("breathe"), "the settings stay (breathing on)");
         ok("Pip the Brave".equals(doc.optString("name")), "the name the artist gave stays");
         ok(doc.getJSONArray("poses").length() == 1, "the motion stays (its poses)");
         ok(r.replaced == 1 && r.added == 0 && !r.resized, "one picture replaced, none added, same size (" + r.replaced + "," + r.added + ")");
-        ok(doc.getJSONObject("pictures").length() == 1, "no picture left behind or doubled");
+        ok(doc.getJSONObject("pictures").length() == 2, "the new picture added beside the old, nothing else (" + doc.getJSONObject("pictures").length() + ")");
 
         // 2: with looks: each mouth shape by its sound, each button by its name; a button new in the drawing comes in as a new look
         doc = made("old", 300, 400, true, false);

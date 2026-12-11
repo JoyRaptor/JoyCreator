@@ -26,9 +26,9 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   tools/jvm-harness/DrawingUpdateTest.java || exit 1
 java -Djava.awt.headless=true -cp "$OUT" DrawingUpdateTest || exit 1
 caught=0
-for f in rebuild pins; do
+for f in rebuild pins sameslot; do
   if java -Djava.awt.headless=true -Dfault=$f -cp "$OUT" DrawingUpdateTest > /dev/null; then echo "MISSED planted fault: $f"; else caught=$((caught+1)); fi
 done
-echo "planted faults caught: $caught of 2"
-[ "$caught" -eq 2 ] || exit 1
+echo "planted faults caught: $caught of 3"
+[ "$caught" -eq 3 ] || exit 1
 echo "ALL PASS"

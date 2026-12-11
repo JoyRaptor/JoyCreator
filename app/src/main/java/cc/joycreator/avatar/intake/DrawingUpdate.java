@@ -93,12 +93,16 @@ public final class DrawingUpdate {
         return null;
     }
 
-    /** The new picture into the look's own picture slot. True when its size is not the old one's. */
+    /**
+     * The new picture under a new id, the look pointed at it. The old picture stays in the file: Undo restores the tree, not the
+     * pictures (as PsdUpdate). True when its size is not the old one's.
+     */
     private static boolean put(JSONObject pics, JSONObject look, String url, Result r) throws JSONException {
         if (url == null) return false;
-        String img = look.optString("img");
-        int[] was = size(pics.optString(img, null)), now = size(url);
+        int[] was = size(pics.optString(look.optString("img"), null)), now = size(url);
+        String img = id("i");
         pics.put(img, url);
+        look.put("img", img);
         r.replaced++;
         return was != null && now != null && (was[0] != now[0] || was[1] != now[1]);
     }

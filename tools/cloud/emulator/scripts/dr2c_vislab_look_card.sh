@@ -74,11 +74,12 @@ PY
         sleep 2; dump vislab
         TITLE=$(python3 - "$NAME" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
+seen = False   # the room's title is the first text after the word "VisLab" in the top bar
 for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
-    t = n.get('text', '')
-    b = list(map(int, re.findall(r'\d+', n.get('bounds', '0,0,0,0'))))
-    if t and b[3] < 260 and t.strip().lower() not in ('vislab', 'edit', 'demo song', 'microphone', 'a song'):
-        print(t.strip()); break
+    t = n.get('text', '').strip()
+    if not t: continue
+    if seen: print(t); break
+    if t == 'VisLab': seen = True
 PY
 )
         [ "$TITLE" = "$NAME" ] && break
@@ -92,11 +93,12 @@ PY
     sleep 90; dump vislab_later; shot vislab_later
     LATER=$(python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
+seen = False   # the room's title is the first text after the word "VisLab" in the top bar
 for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
-    t = n.get('text', '')
-    b = list(map(int, re.findall(r'\d+', n.get('bounds', '0,0,0,0'))))
-    if t and b[3] < 260 and t.strip().lower() not in ('vislab', 'edit', 'demo song', 'microphone', 'a song'):
-        print(t.strip()); break
+    t = n.get('text', '').strip()
+    if not t: continue
+    if seen: print(t); break
+    if t == 'VisLab': seen = True
 PY
 )
     adb logcat -d | grep -a "VisLabRoom\|VisLabSession" | tail -4

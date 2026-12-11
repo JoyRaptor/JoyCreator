@@ -437,6 +437,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * undo, redo or clear is a history event and is NOT it (JB-0.08b review finding 2).
      */
     var onStrokeEnded: (() -> Unit)? = null
+    /**
+     * SEL-i: realistic paint let go of the paint selection (its stroke ended and its water stopped, or dried where it lay).
+     * Main thread. Until then [mediaClipHeld]: the selection's paint must not be lifted while the water still writes it.
+     */
+    var onMediaClipReleased: (() -> Unit)? = null
+    val mediaClipHeld: Boolean get() = engine.mediaClipped
 
     /**
      * Opt-in UI-thread diagnostic source, never a document/history/save transaction. The observer
@@ -1701,6 +1707,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 engine.onMediaRestored = { layer, plane, keys -> mediaCanvas.restored(layer, plane, keys) }
                 engine.onLookWritten = { layer, plane, keys -> mediaCanvas.lookWritten(layer, plane, keys) }
                 engine.onMediaWarning = { android.util.Log.w("JoyBrushMedia", it) }
+                engine.onMediaClipReleased = { post { onMediaClipReleased?.invoke() } }
                 engine.setDocumentPaper(documentPaperState)
                 // Never let a context-loss placeholder overwrite the person's last good file.
                 contentLost = contentLost || engine.lostContent || retainedContents != null

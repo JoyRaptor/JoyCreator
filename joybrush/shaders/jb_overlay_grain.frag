@@ -29,6 +29,18 @@ uniform float u_paperHTop;      // as the water reads it (jb_media_bake.frag)
 in vec2 v_uv;
 in vec2 v_doc;
 out vec4 o_color;
+#ifdef JB_CLIP
+// SEL-i: the wet sheet's wash kept inside a paint selection: one tile of the selection per draw (GlPaintEngine.drawOverlay
+// draws the overlay tile by tile through the selection's tiles), its coverage scaling the whole premultiplied colour, so
+// blended (ONE, ONE_MINUS_SRC_ALPHA) the layer is exactly what it was where the selection covers nothing.
+uniform highp sampler2D u_select;
+uniform highp vec2 u_selOrigin;   // the selection tile's top-left, document px
+highp float jb_overlaySel(highp vec2 doc) {
+    highp ivec2 t = ivec2(floor(doc - u_selOrigin));
+    if (t.x < 0 || t.y < 0 || t.x >= 256 || t.y >= 256) return 0.0;
+    return texelFetch(u_select, t, 0).r;
+}
+#endif
 
 // The look between its cells, by a cubic B-spline (four bilinear reads). Plain bilinear magnification turned every edge of
 // a wash painted zoomed out into stair steps once the painter zoomed in (the owner's screen, 2026-11-11): this rounds them.
@@ -62,4 +74,7 @@ void main() {
         c = vec4(through - vec3(1.0 - a), a);
     }
     o_color = c * u_layerOpacity;
+#ifdef JB_CLIP
+    o_color *= jb_overlaySel(v_doc);
+#endif
 }

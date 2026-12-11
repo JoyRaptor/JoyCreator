@@ -73,6 +73,8 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
 
     /** Holds water or paint that is not printed yet. */
     var holding = false
+    /** SEL-i: the paint selection everything on the sheet keeps to (shown and printed only there); null = none. */
+    var clip: cc.joycreator.joybrush.core.select.SelectionMask? = null
         private set
 
     /** Water is on the sheet (it runs unless the caller holds it still). */
@@ -447,7 +449,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
         if (!holding || e.asleep) return null
         return GlPaintEngine.LayerOverlay(id, e.lookTexture(), originX, originY, docW, docH,
             grain = if (debugPlain) 0f else (grainPrint * gran).toFloat(), cell = if (debugPlain) 1f else cell.toFloat(), plane = plane, pieces = pieces()?.map { p ->
-                floatArrayOf(p[0].toFloat(), p[1].toFloat(), p[2].toFloat(), p[3].toFloat()) })
+                floatArrayOf(p[0].toFloat(), p[1].toFloat(), p[2].toFloat(), p[3].toFloat()) }, clip = clip)
     }
 
     /** The parts of the sheet's rectangle its plane owns (document px), or null when that is all of it ([region]). */

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 554 points**
+**Total open: 553 points**
 
 | Wing | Points |
 |---|---|
@@ -27,14 +27,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 45 |
-| Joybot | 49 |
+| Joybot | 48 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 54 |
 | Library/files/safety | 24 |
 | App-wide UI | 32 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **554** |
+| **Total** | **553** |
 
 **Owner (needs the owner): 82 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 472.
@@ -173,7 +173,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-x | Avatar emulator, other 9 classes failing in the every-class run (12-11, a264ae854): Cards (path tabs, Left arm), FirstRunDoor, FitMenu (Arrange Size slider), TakeVoice (clock), BlinkShots (Eyes card), BodyMap, PoseKeysLooks, X6Popup, KeyVideo (SIGILL crash again). 12-11 (build-speed): FitMenu, BlinkShots, BodyMap were stale tests, fixed and landed 4832c5d69 (each proven by its own single-class run); FirstRunDoor and PoseKeysLooks were state left by the class before (tween-live's clean start per class); KeyVideo's x86 SIGILL is deterministic, skipped on x86 (e240cb790), device run queued. Still red: Cards (omnibus of stale checks: path tabs moved to MapHeader, stage framing), TakeVoice (the sound resyncs from the take clock on the slow emulator; assert against the take clock), X6Popup (a pass now ends when Studio stops, 118e62c9c; tap Record only if a pass is still on), LaneH (chip scale in 180 ms, likely emulator timing) | 4 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | build-speed |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (49)
+## Joybot (48)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -208,7 +208,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
 | FX1-b | Carry show on tablet, landscape, unfolded Fold. **Emulator half done 12-11** (tablet33 both ways round, phone33 sideways; carry_show_wide): the question had two Joybots (the kit's PICK seats one on the card's last row beside the show's; with the show it is the kit's list without him) and the show's own Joybot was dimmed and frosted behind the kit's window (cleared after show); the card is measured inside the kit's full-screen window and lifted when he has no room. Left: the Fold unfolded on the device | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
 | CJ-8 | Phone check: Joybot re-reads when the project changed under it (cloud run 47243940307) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| DOC-1n | Help topics, hover labels, STATE rows. **12-11: help topics in 13 languages** (library_document, capture_prompter, studio_document, joybrush_document_board; run-language 4115/0), hover labels clear (UI gate), STATE rows name them. Left: one answer seen in Joybot's chat on a phone | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Lobby/first-run (19)
 
@@ -524,6 +523,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-7n ping-pong loops draw in true order (landed 5382cb941 with STU-5o; Note 9 failed first entries 120-150: 0.0%, passes: 9.0% vs old order, preview 0.0%); STU-7m now also covers a ping-pong repeat: -1
 - 2026-12-11 STU-7l + STU-7m Note 9 look done (agent): the true-order suite on the Note 9 (entry 190), 15/16 then the silent visualizer's bar fitted to the phone's 0.53% floor; pictures match the export: -2
 - 2026-12-11 STU-7k Note 9 playing timing of a blurred 1080p clip at the 720p working size (MotionPlayingTimingTest, entry 220): 87 frames, median 3.65 ms, p95 11.30 ms, 1% over 33.3 ms; landed 2735b992f: -1
+12-11 jb-tools: DOC-1n done: Note 9 run 112 (c942ad96f) asked Joybot in JoyBrush 'how do I use the teleprompter' and 'how do I paint over my notes in joybrush'; the chat answered from the help book (capture_prompter, joybrush_document_board; 05/06 png): -1
 12-11 jb-tools: Note 9 run 111 (c942ad96f): DOC-1r done (a new document board starts Locked, a tap unlocks and locks again, Collapse to an icon and a tap opens it, reopens after Home/stop): -2; DOC-1h a 120-line page scrolls under a finger, board fixed: 3 -> 2: -1. (DOC-1h's row had lost its Source/Who columns; restored)
 12-11 jb-tools: DOC-1n 2 -> 1: Joybot help for the document in all four rooms, 13 languages (a875c8858; cloud joybot suite green), hover labels (UI gate clear) and STATE rows done; left: an answer seen on a phone. Also translated joybrush_oil, which had landed English-only and failed JoybotWordsTest: -1
 12-11 jb-tools: W1-P037 3 -> 0, row closed: hand-drawn ink as letters (Select paint > Text look… dresses the selection in a TextLab look, ONE undo; 3fa922981 + 445bfa2b3) passed on the Note 9 (queue 109: dressed in Titan over the marks, one Undo back, a second Undo clean; 108 found the too-large refusal, fixed by keeping only what lies near the marks).: -3

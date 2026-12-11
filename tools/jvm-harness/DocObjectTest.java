@@ -140,6 +140,59 @@ public class DocObjectTest extends WorkLossStorageTest {
                         && hro.getTextLook() == null,
                 "the heading look survives save and reopen, on the document and not as a title look");
 
+        // ── DOC-1m: a VisLab look behind the words ──
+        DocObject vb = new DocObject("Notes/Talk.md");
+        check(vb.visLook == null && !vb.toJson().has("vis") && vb.pageColour() && vb.visBackground() == null,
+                "a new document has the page's own colour behind its words (nothing saved for a VisLab look)");
+        vb.visLook = "neon-tunnel";
+        check(!vb.pageColour() && "neon-tunnel".equals(vb.visBackground()),
+                "a VisLab look stands in for the page's colour (the page is laid out clear)");
+        DocObject vbBack = DocObject.fromJson(JsonParser.parseString(vb.toJson().toString()).getAsJsonObject());
+        check(vbBack != null && "neon-tunnel".equals(vbBack.visLook) && vbBack.equals(vb),
+                "the VisLab background survives the document's saved form");
+        check(!vb.equals(new DocObject("Notes/Talk.md")), "a VisLab background makes the document differ (undo sees the change)");
+        DocObject vbCopy = vb.copy();
+        check("neon-tunnel".equals(vbCopy.visLook) && vbCopy.equals(vb), "a copy carries the VisLab background (undo snapshots keep it)");
+        vbCopy.visLook = null;
+        check("neon-tunnel".equals(vb.visLook) && !vbCopy.toJson().has("vis"), "a copy's VisLab background is its own");
+        vb.background = false;
+        check(!vb.pageColour() && vb.visBackground() == null && "neon-tunnel".equals(vb.visLook),
+                "Page background off hides the VisLab look too, and keeps the pick for when it comes back");
+        vb.background = true;
+        DocObject vbBad = DocObject.fromJson(JsonParser.parseString("{\"rel\":\"a.md\",\"vis\":{},\"text\":2}").getAsJsonObject());
+        check(vbBad != null && vbBad.visLook == null && vbBad.textSize == 2f, "an unreadable VisLab background reads as none and loses nothing else");
+        FaditorProject vp = video("VisBack");
+        TextOverlayItem vo = new TextOverlayItem("", 0xFFFFFFFF, 0.5f, 0.5f, 0.3f, 0f);
+        vo.setDocObject(vb.copy());
+        vp.getTimeline().addTextOverlay(vo);
+        disk.save(vp);
+        FaditorProject vpBack = storage().load(vp.getId());
+        TextOverlayItem vro = vpBack == null || vpBack.getTimeline().getTextOverlays().isEmpty() ? null
+                : vpBack.getTimeline().getTextOverlays().get(0);
+        check(vro != null && vro.getDocObject() != null && "neon-tunnel".equals(vro.getDocObject().visLook),
+                "the VisLab background survives save and reopen");
+
+        // ── DOC-1m: what the background hears (preview and export ask the same) ──
+        FaditorProject sp = video("Sound");   // a 10 s video clip from 0
+        com.fadcam.ui.faditor.doc.DocVisSound.Heard h1 = com.fadcam.ui.faditor.doc.DocVisSound.at(sp.getTimeline(), 2500L);
+        check(h1 != null && h1.uri.toString().endsWith("a.mp4") && h1.sourceMs == 2500L, "with no song, the video clip's sound at that place");
+        check(com.fadcam.ui.faditor.doc.DocVisSound.at(sp.getTimeline(), 12_000L) == null, "past every sound: nothing heard (the look keeps its own clock)");
+        com.fadcam.ui.faditor.model.AudioClip song = new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.parse("file:///sdcard/Music/song.m4a"), 60_000L);
+        song.setInPointMs(500L);
+        song.setOffsetMs(1000L);
+        sp.getTimeline().addAudioClip(song);
+        com.fadcam.ui.faditor.doc.DocVisSound.Heard h2 = com.fadcam.ui.faditor.doc.DocVisSound.at(sp.getTimeline(), 2500L);
+        check(h2 != null && h2.uri.toString().endsWith("song.m4a") && h2.sourceMs == 2000L, "the song under the moment wins, at its own place (trim and offset)");
+        com.fadcam.ui.faditor.doc.DocVisSound.Heard h3 = com.fadcam.ui.faditor.doc.DocVisSound.at(sp.getTimeline(), 500L);
+        check(h3 != null && h3.uri.toString().endsWith("a.mp4"), "before the song starts, the clip's sound");
+        check(com.fadcam.ui.faditor.doc.DocVisSound.at(sp.getTimeline(), 61_600L) == null, "after the song ends (and past the clip): nothing heard");
+        sp.getTimeline().getClip(0).setAudioMuted(true);
+        check(com.fadcam.ui.faditor.doc.DocVisSound.at(sp.getTimeline(), 500L) == null, "a muted clip is not heard");
+        FaditorProject fast = video("Fast");
+        fast.getTimeline().getClip(0).setSpeedMultiplier(2f);
+        com.fadcam.ui.faditor.doc.DocVisSound.Heard h4 = com.fadcam.ui.faditor.doc.DocVisSound.at(fast.getTimeline(), 1000L);
+        check(h4 != null && h4.sourceMs == 2000L, "a clip at double speed is heard twice as far in");
+
         // ── the window: one authority for preview and export ──
         StringBuilder md = new StringBuilder();
         for (int s = 1; s <= 6; s++) {

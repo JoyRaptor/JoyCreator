@@ -681,6 +681,13 @@ public class CompositeExportOverlay extends BitmapOverlay {
     /** DOC-1j: this export's document pages (read and laid out on this thread, once per file and look). */
     @Nullable private com.fadcam.ui.faditor.doc.DocPages docPages;
     private boolean loggedDocMissing;
+    /** DOC-1m: the timeline a document's VisLab background hears; null = it moves on its own clock. */
+    @Nullable private com.fadcam.ui.faditor.model.Timeline docTimeline;
+
+    /** DOC-1m: the project's timeline, so a document's VisLab background hears what the preview hears. */
+    public void setDocTimeline(@Nullable com.fadcam.ui.faditor.model.Timeline tl) {
+        docTimeline = tl;
+    }
 
     /**
      * A Markdown document object: the same box as a picture (its height a fraction of the frame, its width from the keyed
@@ -700,9 +707,20 @@ public class CompositeExportOverlay extends BitmapOverlay {
             return false;
         }
         long local = Math.max(0L, timelineMs - o.getStartMs());
-        return com.fadcam.ui.faditor.doc.DocItemDraw.drawOnFrame(canvas, page, d, docPages.headings(d), local,
-                o.animatedCenterX(timelineMs) * outW, o.animatedCenterY(timelineMs) * outH,
-                o.animatedSizeFraction(timelineMs) * outH, o.animatedRotation(timelineMs), opacity);
+        float boxH = o.animatedSizeFraction(timelineMs) * outH;
+        // DOC-1m: a VisLab look behind the words, drawn at the box's own size for this frame (the renderer the preview uses)
+        android.graphics.Bitmap back = null;
+        if (d.visBackground() != null && boxH > 0.5f) {
+            int[] wh = com.fadcam.ui.faditor.doc.DocItemDraw.boxSize(page, d, boxH, local);
+            back = com.fadcam.ui.faditor.doc.DocVisBack.export(context, o.getId(), d, docTimeline, timelineMs, wh[0], wh[1], null);
+        }
+        try {
+            return com.fadcam.ui.faditor.doc.DocItemDraw.drawOnFrame(canvas, page, d, docPages.headings(d), back, local,
+                    o.animatedCenterX(timelineMs) * outW, o.animatedCenterY(timelineMs) * outH,
+                    boxH, o.animatedRotation(timelineMs), opacity);
+        } finally {
+            if (back != null) back.recycle();
+        }
     }
 
     /** The frame {@link #drawTextItem} lays text out in. */

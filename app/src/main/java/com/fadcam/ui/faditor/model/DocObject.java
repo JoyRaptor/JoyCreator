@@ -55,6 +55,11 @@ public final class DocObject {
      * headings in the page's own look.
      */
     @Nullable public cc.joycreator.textlab.TitleLook headingLook;
+    /**
+     * DOC-1m: a VisLab look's id drawn behind the words, moving with the sound under the moment ({@code DocVisSound});
+     * null = the page's own colour. Shows only while {@link #background} is on.
+     */
+    @Nullable public String visLook;
 
     @NonNull private final KeyframeSet keys = new KeyframeSet();
     /** Static values that differ from their default (used where the value has no keys). */
@@ -149,6 +154,17 @@ public final class DocObject {
         textSize = Float.isNaN(v) ? 1f : Math.max(MIN_TEXT, Math.min(MAX_TEXT, v));
     }
 
+    /** True when the page's own colour is drawn: a background is on and no VisLab look stands in for it. */
+    public boolean pageColour() {
+        return background && visLook == null;
+    }
+
+    /** The VisLab look drawn behind the words, or null (none chosen, or the background is off). */
+    @Nullable
+    public String visBackground() {
+        return background ? visLook : null;
+    }
+
     @NonNull
     public DocObject copy() {
         DocObject c = new DocObject(rel);
@@ -162,6 +178,7 @@ public final class DocObject {
         background = o.background;
         textSize = o.textSize;
         headingLook = o.headingLook == null ? null : o.headingLook.copy();
+        visLook = o.visLook;
         keys.copyFrom(o.keys);
         statics.clear();
         statics.putAll(o.statics);
@@ -183,7 +200,7 @@ public final class DocObject {
         return key.substring("doc_".length());
     }
 
-    /** {"rel":"Notes/Talk.md","look":"builtin:paper","bg":false,"text":1.5,"head":{TitleLook},"aspect":1.0,"keys":{prop:[{t,v,e}]}}; defaults left out. */
+    /** {"rel":"Notes/Talk.md","look":"builtin:paper","bg":false,"text":1.5,"head":{TitleLook},"vis":"<VisLab look id>","aspect":1.0,"keys":{prop:[{t,v,e}]}}; defaults left out. */
     @NonNull
     public JsonObject toJson() {
         JsonObject j = new JsonObject();
@@ -192,6 +209,7 @@ public final class DocObject {
         if (!background) j.addProperty("bg", false);
         if (textSize != 1f) j.addProperty("text", textSize);
         if (headingLook != null) j.add("head", headingLook.toJson());
+        if (visLook != null) j.addProperty("vis", visLook);
         for (String key : VALUES) {
             Float v = statics.get(key);
             if (v != null) j.addProperty(jsonName(key), v);
@@ -224,6 +242,7 @@ public final class DocObject {
         try { if (j.has("look") && j.get("look").isJsonPrimitive()) d.lookKey = j.get("look").getAsString(); } catch (RuntimeException ignored) { }
         try { if (j.has("bg") && j.get("bg").isJsonPrimitive()) d.background = j.get("bg").getAsBoolean(); } catch (RuntimeException ignored) { }
         try { if (j.has("text") && j.get("text").isJsonPrimitive()) d.setTextSize(j.get("text").getAsFloat()); } catch (RuntimeException ignored) { }
+        try { if (j.has("vis") && j.get("vis").isJsonPrimitive()) d.visLook = j.get("vis").getAsString(); } catch (RuntimeException ignored) { }
         try { if (j.has("head")) d.headingLook = cc.joycreator.textlab.TitleLook.fromJson(j.get("head")); } catch (RuntimeException ignored) { }
         for (String key : VALUES) {
             String n = jsonName(key);

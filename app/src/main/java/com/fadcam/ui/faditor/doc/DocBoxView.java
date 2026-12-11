@@ -23,7 +23,9 @@ public final class DocBoxView extends android.view.View {
     @Nullable private DocPage page;
     @Nullable private DocObject doc;
     @Nullable private DocDrawer.HeadingPictures headings;
-    private long localMs;
+    private long localMs, timelineMs;
+    @NonNull private String itemId = "";
+    @Nullable private com.fadcam.ui.faditor.model.Timeline timeline;
 
     public DocBoxView(@NonNull Context c) {
         super(c);
@@ -59,11 +61,19 @@ public final class DocBoxView extends android.view.View {
         return page;
     }
 
-    /** What to show: the object and the item-local time of the playhead. Redraws only on a change. */
-    public void bind(@NonNull DocObject d, long localMs) {
-        boolean same = doc != null && localMs == this.localMs && doc.equals(d);
+    /**
+     * What to show: the object, the item-local time of the playhead, and (DOC-1m) the item's id, the playhead's timeline
+     * time and the timeline its VisLab background hears. Redraws only on a change.
+     */
+    public void bind(@NonNull DocObject d, long localMs, @NonNull String itemId, long timelineMs,
+                     @Nullable com.fadcam.ui.faditor.model.Timeline tl) {
+        boolean same = doc != null && localMs == this.localMs && timelineMs == this.timelineMs
+                && itemId.equals(this.itemId) && doc.equals(d);
         doc = d.copy();
         this.localMs = localMs;
+        this.timelineMs = timelineMs;
+        this.itemId = itemId;
+        timeline = tl;
         if (!same) invalidate();
     }
 
@@ -78,7 +88,10 @@ public final class DocBoxView extends android.view.View {
             return;
         }
         // the view is the box: its height is the box height, the aspect gives the same width the layer gave it
-        DocItemDraw.draw(c, p, DocWindow.at(p.layout, d, h, localMs), drawer, null);
+        // DOC-1m: a VisLab look behind the words: its newest picture, and a request for this moment (redraws when it is in)
+        android.graphics.Bitmap back = d.visBackground() == null ? null
+                : DocVisBack.preview(getContext(), itemId, d, timeline, timelineMs, w, h, this::invalidate);
+        DocItemDraw.draw(c, p, DocWindow.at(p.layout, d, h, localMs), drawer, null, back);
     }
 
     @Override

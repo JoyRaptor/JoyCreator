@@ -18,6 +18,10 @@
     <string name="doc_studio_heading_look_tip">The TextLab look the title and part headings wear; Plain keeps them in the page\'s look</string>
     <string name="doc_studio_background">Page background</string>
     <string name="doc_studio_background_tip">Off: only the words show, over the video</string>
+    <string name="doc_studio_vis_back">Background look</string>
+    <string name="doc_studio_vis_page">Page colour</string>
+    <string name="doc_studio_vis_page_tip">The page\'s own colour behind the words</string>
+    <string name="doc_studio_vis_look_tip">%1$s from VisLab behind the words, moving with the sound</string>
     <string name="doc_studio_text">Text</string>
     <string name="doc_studio_window">Window</string>
     <string name="doc_studio_progress">Scroll</string>
@@ -33,6 +37,7 @@
     <string name="doc_studio_undo_look">Document look</string>
     <string name="doc_studio_undo_heading_look">Heading look</string>
     <string name="doc_studio_undo_background">Page background</string>
+    <string name="doc_studio_undo_vis_back">Background look</string>
     <string name="doc_studio_undo_jump">Scroll to heading</string>
     <string name="doc_studio_delete">Delete document</string>
 </resources>

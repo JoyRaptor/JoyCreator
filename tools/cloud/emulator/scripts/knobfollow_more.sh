@@ -23,7 +23,7 @@ probe() { adb shell am broadcast -n "$PKG/com.fadcam.ui.faditor.ai.joybot.Joybot
 pick() {
     adb logcat -c
     probe --es do select --es id "$1"
-    probe --es do press --es label "Motion Blur"
+    probe --es do press --es label "'Motion Blur'"
     adb logcat -d -s JoybotProbe:I | grep -E "PROBE (select|press)" | sed 's/.*PROBE /INFO probe /'
     settle 4
 }

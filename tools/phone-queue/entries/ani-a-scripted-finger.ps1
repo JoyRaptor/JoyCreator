@@ -555,7 +555,7 @@ if (-not $st.pinsUp -or $null -eq $hand -or $st.nkeys -lt 1) {
         } else {
             $sampleSends = @(Get-PF).Count
             & $phone tap ([int]$playMid[0]) ([int]$playMid[1]) | Out-Null
-            & $phone shell-write "am broadcast -n $probe -e do sample -e pin 2 -e n 60 -e every 150" *>> (Join-Path $Out "probe-sends.txt")
+            & $phone shell-write "am broadcast -n $probe -e do sample -e pin 2 -e n 90 -e every 150" *>> (Join-Path $Out "probe-sends.txt")
             $shots = @()
             for ($k = 1; $k -le 4; $k++) { Start-Sleep -Milliseconds 900; $shots += (Save-Shot ("08-replay-{0}.png" -f $k)) }
             for ($i = 0; $i -lt 30; $i++) { if (@(Get-PF | Select-Object -Skip $sampleSends | Where-Object { $_ -match '^PF sample done' }).Count -gt 0) { break }; Start-Sleep 1 }

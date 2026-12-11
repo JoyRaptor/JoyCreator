@@ -69,7 +69,42 @@ public final class DocDrawer {
     private final Paint blit = new Paint();
     private final android.graphics.Rect src = new android.graphics.Rect(), dst = new android.graphics.Rect();
     @Nullable private HeadingPictures pictures;
-    private int painted;
+    private final java.util.concurrent.atomic.AtomicInteger painted = new java.util.concurrent.atomic.AtomicInteger();
+    /** Strips painted inside {@link #draw} (on the drawing thread): with paint-ahead a steady scroll keeps this still. */
+    private int paintedInFrame;
+
+    /**
+     * DOC-1b: strips about to scroll into view are painted on a worker thread, so a scroll never paints on the drawing
+     * thread. On the Note 9 one strip painted inside a frame took 27 ms; that missed frame knocked the display pipeline
+     * out of step and every later frame waited a whole refresh (queue 1026: 2 ms -> 13-16 ms a frame, the rest of the
+     * scroll). Off unless a host asks ({@link #setPaintAhead}); a strip still missing when it shows is painted at once.
+     */
+    private boolean ahead;
+    /**
+     * The canvas draw() last drew on was hardware-drawn: strips painted ahead are then also handed to the GPU on the
+     * worker (a hardware bitmap), because the upload of a new strip inside a frame cost 24 ms on the Note 9 and tripped
+     * the same slow state as painting did (queue 1030). A software canvas (an export, a test) keeps ordinary strips.
+     */
+    private boolean onGpu;
+    /** One low-priority worker for every drawer (a few document views at most; strips are quick off the frame). */
+    private static java.util.concurrent.ExecutorService worker;
+
+    private static synchronized java.util.concurrent.ExecutorService worker() {
+        if (worker == null) {
+            worker = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "doc-strips-ahead");
+                t.setDaemon(true);
+                t.setPriority(Thread.MIN_PRIORITY + 1);
+                return t;
+            });
+        }
+        return worker;
+    }
+    /** Strips the worker finished, waiting for the drawing thread to take them. Keyed by strip, tagged with {@link #generation}. */
+    private final Map<Integer, Object[]> arrived = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Set<Integer> pending = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+    /** Bumped by every change that makes painted strips stale; a worker strip of an older generation is thrown away. */
+    private volatile int generation;
 
     public DocDrawer(int stripPx) {
         this.stripPx = Math.max(64, stripPx);
@@ -93,8 +128,16 @@ public final class DocDrawer {
         invalidate();
     }
 
+    /** Paint strips about to come into view on a worker thread (on-screen hosts: the prompter, Studio's preview). */
+    public void setPaintAhead(boolean on) {
+        if (ahead == on) return;
+        ahead = on;
+        if (!on) dropAhead();
+    }
+
     /** Paint every strip again as it comes into view (a heading picture arrived). The drawing thread only. */
     public void invalidate() {
+        dropAhead();
         for (Bitmap b : cache.values()) b.recycle();
         cache.clear();
     }
@@ -109,6 +152,9 @@ public final class DocDrawer {
             Map.Entry<Integer, Bitmap> e = it.next();
             if (e.getKey() < keep[0] || e.getKey() > keep[1]) { e.getValue().recycle(); it.remove(); }
         }
+        boolean hw = canvas.isHardwareAccelerated() && android.os.Build.VERSION.SDK_INT >= 26;
+        if (hw != onGpu) { onGpu = hw; invalidate(); }       // a software canvas cannot draw a hardware strip: start over
+        if (ahead) takeArrived(keep);
         canvas.save();
         canvas.clipRect(0, 0, page.layout.width, viewportPx);
         int s = Math.round(scroll);
@@ -120,32 +166,100 @@ public final class DocDrawer {
             canvas.drawBitmap(b, src, dst, blit);                                          // same size: a plain copy
         }
         canvas.restore();
+        if (ahead) {
+            for (int i = keep[0]; i <= keep[1]; i++) if (!cache.containsKey(i)) queue(i);
+        }
+    }
+
+    private void takeArrived(int[] keep) {
+        if (arrived.isEmpty()) return;
+        for (Iterator<Map.Entry<Integer, Object[]>> it = arrived.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Integer, Object[]> e = it.next();
+            it.remove();
+            Bitmap b = (Bitmap) e.getValue()[0];
+            int i = e.getKey();
+            if ((Integer) e.getValue()[1] != generation || cache.containsKey(i) || i < keep[0] || i > keep[1]) b.recycle();
+            else cache.put(i, b);
+        }
+    }
+
+    private void queue(int i) {
+        DocPage p = page;
+        DocStrips st = strips;
+        if (p == null || st == null || !pending.add(i)) return;
+        final int gen = generation;
+        final HeadingPictures pics = pictures;
+        final boolean upload = onGpu;
+        try {
+            worker().execute(() -> {
+                try {
+                    if (gen != generation) return;
+                    Bitmap b = paintStrip(p, st, pics, i);
+                    if (upload && android.os.Build.VERSION.SDK_INT >= 26) {
+                        Bitmap g = b.copy(Bitmap.Config.HARDWARE, false);                 // uploaded here, off the frame
+                        if (g != null) { b.recycle(); b = g; }
+                    }
+                    if (gen != generation) { b.recycle(); return; }
+                    Object[] old = arrived.put(i, new Object[]{b, gen});
+                    if (old != null) ((Bitmap) old[0]).recycle();
+                } catch (RuntimeException | OutOfMemoryError e) {
+                    android.util.Log.w("DocDrawer", "strip " + i + " not painted ahead; it is painted when it shows", e);
+                } finally {
+                    pending.remove(i);
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            pending.remove(i);
+        }
+    }
+
+    /** Throw away strips painted or being painted ahead (the page or its pictures changed). */
+    private void dropAhead() {
+        generation++;
+        for (Object[] v : arrived.values()) ((Bitmap) v[0]).recycle();
+        arrived.clear();
     }
 
     /** Strips painted since the document was set (a test reads it: scrolling inside the kept strips paints none). */
     public int stripsPainted() {
-        return painted;
+        return painted.get();
+    }
+
+    /** Strips painted inside a draw call, on the drawing thread (a test reads it: paint-ahead keeps a steady scroll at 0). */
+    public int stripsPaintedInFrame() {
+        return paintedInFrame;
     }
 
     public void release() {
         for (Bitmap b : cache.values()) b.recycle();
         cache.clear();
-        painted = 0;
+        dropAhead();
+        painted.set(0);
+        paintedInFrame = 0;
     }
 
     @NonNull
     private Bitmap strip(int i) {
         Bitmap b = cache.get(i);
         if (b != null) return b;
-        DocPage p = page;
-        int w = Math.max(1, (int) Math.ceil(p.layout.width));
-        b = Bitmap.createBitmap(w, stripPx + 2 * OVERLAP_PX, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(b);
-        float top = strips.top(i) - OVERLAP_PX;
-        c.translate(0, -top);
-        paintRange(c, p, pictures, top, top + stripPx + 2 * OVERLAP_PX);
+        b = paintStrip(page, strips, pictures, i);
+        paintedInFrame++;
         cache.put(i, b);
-        painted++;
+        return b;
+    }
+
+    /** One strip of {@code p}; either thread. The page's measurer holds Paints that are not thread-safe: one painter at a time. */
+    @NonNull
+    private Bitmap paintStrip(@NonNull DocPage p, @NonNull DocStrips st, @Nullable HeadingPictures pics, int i) {
+        int w = Math.max(1, (int) Math.ceil(p.layout.width));
+        Bitmap b = Bitmap.createBitmap(w, stripPx + 2 * OVERLAP_PX, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        float top = st.top(i) - OVERLAP_PX;
+        c.translate(0, -top);
+        synchronized (p.measurer) {
+            paintRange(c, p, pics, top, top + stripPx + 2 * OVERLAP_PX);
+        }
+        painted.incrementAndGet();
         return b;
     }
 

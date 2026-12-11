@@ -167,6 +167,10 @@
     <string name="vl_style_edit_tip">Open this look in VisLab to change its layers</string>
     <string name="vl_style_follow_head">Layers can follow an object</string>
     <string name="vl_style_knobs_head">This look\'s own</string>
+    <!-- W1-P007: a look's knob follows a Studio object (baked to keys) -->
+    <string name="vl_style_knob_follow_head">A knob follows</string>
+    <string name="vl_style_knob_follow_tip">Make one of this look\'s knobs follow an object: how far across or up it is, its size, or its turn</string>
+    <string name="vl_style_knob_follow_apart">%1$s is never on screen while this visualizer is, so there is nothing to follow</string>
     <string name="vl_style_knobs_tip">The sliders that matter most in this look. 100% is the look as made.</string>
     <string name="vl_style_layer_n">Layer %1$d</string>
     <string name="vl_style_follow_pick_tip">Choose an object for %1$s to follow</string>

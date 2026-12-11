@@ -113,7 +113,7 @@ public class AvatarBodyAngleClipTest {
         });
         Emu.sleep(3000);
         rename(BODY_NAME);                                                    // first, so anything saved is a TEST copy
-        Emu.sleep(800);
+        Emu.sleep(3500);                                                     // (its autosave rebuilds the card: wait it out)
         Emu.ins().runOnMainSync(() -> call("selectStage", 0));
         Emu.sleep(1500);
         View give = onMain(() -> byText(root(), "Give the body its own angles"));
@@ -125,7 +125,7 @@ public class AvatarBodyAngleClipTest {
         boolean shows = onMain(() -> middleShows(clickable(give)));
         check(shows, "Give the body its own angles is on the screen to tap");
         if (!shows) return false;
-        tapInRoom(clickable(give), out, "give");
+        tapInRoom(() -> byText(root(), "Give the body its own angles"), out, "give");
         Emu.sleep(2000);
         View label = onMain(() -> byText(root(), "Add another angle by picture"));
         check(label != null, "after it: Add another angle by picture shows");
@@ -145,7 +145,7 @@ public class AvatarBodyAngleClipTest {
         if (front == null) return false;
         Emu.ins().runOnMainSync(() -> scrollTo(front));
         Emu.sleep(500);
-        tapInRoom(front, out, "front");
+        tapInRoom(() -> chipView(byText(root(), LABEL), "Front"), out, "front");
         Emu.sleep(3500);
         shot(out, "2-picture-picker");
         Object[] asked = new Object[2];
@@ -405,7 +405,7 @@ public class AvatarBodyAngleClipTest {
 
     // ── helpers ──
     /** A real tap, once the room's window has focus again (a system dialog on a test phone or emulator can take it): says what had it. */
-    private void tapInRoom(View v, File out, String step) throws Exception {
+    private void tapInRoom(Get<View> find, File out, String step) throws Exception {
         for (int i = 0; i < 3; i++) {
             boolean focused = onMain(() -> room.hasWindowFocus());
             if (focused) break;
@@ -416,7 +416,29 @@ public class AvatarBodyAngleClipTest {
             Emu.shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS");
             Emu.sleep(1500);
         }
-        Emu.tap(v);
+        // found afresh and measured in one go on the main thread: the card rebuilds (an autosave, a scroll), and a view found
+        // before that is no longer on the screen, so a tap at its old place lands on nothing
+        float[] at = onMain(() -> {
+            View v = find.get();
+            if (v == null) return null;
+            View c = clickable(v);
+            if (!middleShows(c)) scrollTo(c);
+            int[] xy = new int[2];
+            c.getLocationOnScreen(xy);
+            return c.isAttachedToWindow() && c.isShown() ? new float[]{xy[0] + c.getWidth() / 2f, xy[1] + c.getHeight() / 2f} : null;
+        });
+        check(at != null, step + ": the button is on the screen to tap");
+        if (at == null) return;
+        long t = android.os.SystemClock.uptimeMillis();
+        android.view.MotionEvent down = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, at[0], at[1], 0);
+        android.view.MotionEvent up = android.view.MotionEvent.obtain(t, t + 60, android.view.MotionEvent.ACTION_UP, at[0], at[1], 0);
+        down.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        up.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+        Emu.ins().getUiAutomation().injectInputEvent(down, true);
+        Emu.ins().getUiAutomation().injectInputEvent(up, true);
+        down.recycle();
+        up.recycle();
+        log.append("(").append(step).append(": tapped at ").append((int) at[0]).append(',').append((int) at[1]).append(")\n");
     }
 
     private void closeFirstRunDoor() {

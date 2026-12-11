@@ -124,6 +124,9 @@ real in export), through the GL preview compositor.
 
 ## Log (newest first)
 
+- 2026-12-11 (VisLab + SpriteLab worker): a look's knobs follow a Studio object (W1-P007's VisLab half): the visualizer
+  Style tab's "A knob follows" row bakes a title, picture or sprite's movement or size into the knob's keys. Host-tested
+  and emulator-checked; Note 9 owed.
 - 2026-12-11 (VisLab + SpriteLab worker): SpriteLab onion pin (P058), pane swipe (P060) and undo after reopen (P061)
   proven on the Note 9 (queue 1012), each with a control that fails. P061 needed a fix: every open wiped the saved undo
   (a false 'Joybot changed it' reload). Puppet bone tap fixed and proven (1013). ANI-a keeps only tape drags.

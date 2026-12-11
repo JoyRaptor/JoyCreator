@@ -10,7 +10,7 @@
 #   .\tools\cloud-build.ps1 run   <ref> [variant]   start + wait + fetch in one go
 #   .\tools\cloud-build.ps1 test  <ref> [suites]    runs tests on GitHub and prints a short summary (run it in the background);
 #                                                   suites: all (default) or any of jb-core,jb-androidkit,jb-android,studio,joybot
-#   .\tools\cloud-build.ps1 emulator <ref> <script> [phone|tablet|both|phone33] [apkRunId]
+#   .\tools\cloud-build.ps1 emulator <ref> <script> [phone|tablet|both|phone33|tablet33] [apkRunId]
 #                                                   (apkRunId: reuse the APK of an earlier emulator run, skipping the 6 minute build)
 #                                                   builds the debug APK, boots cloud Android emulators (.github/workflows/emulator.yml),
 #                                                   runs tools/cloud/emulator/scripts/<script>.sh on them, waits (run it in the background)
@@ -510,7 +510,7 @@ function Sign-Bundle([string] $aab) {
 function Start-Emulator([string] $ref, [string] $script, [string] $profiles, [string] $apkRun = "") {
     if (-not $ref -or -not $script) { throw "usage: emulator <ref> <script> [phone|tablet|both|phone33]" }
     if (-not $profiles) { $profiles = "phone" }
-    if ($profiles -notin @("phone", "tablet", "both", "phone33")) { throw "profiles: phone, tablet, both or phone33 (Android 13)" }
+    if ($profiles -notin @("phone", "tablet", "both", "phone33", "tablet33")) { throw "profiles: phone, tablet, both or phone33 (Android 13)" }
     $rid = "em-" + [Guid]::NewGuid().ToString("N").Substring(0, 8)
     $wf = "emulator.yml"
     if (-not $apkRun -and -not $env:CLOUD_BUILD_FRESH) {

@@ -2356,7 +2356,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (wordmark != null) {
             View chrome = (View) wordmark.getParent();
             int reserve = Math.max(0, Math.round(iw * s * BANNER_INK_END) - chrome.getPaddingStart());
-            if (wordmark.getMinWidth() != reserve) wordmark.setMinWidth(reserve);
+            // POSTED, not set here (12-11, emulator dr2d_cover_width): this runs from the banner's layout listener, in
+            // the middle of a layout pass, and the chrome row is laid out right after the banner, which clears the
+            // wordmark's "needs layout" mark again, so a minimum width set here was dropped and never measured.
+            if (wordmark.getMinWidth() != reserve) {
+                final TextView w = wordmark;
+                w.post(() -> { if (w.getMinWidth() != reserve) w.setMinWidth(reserve); });
+            }
         }
     }
 

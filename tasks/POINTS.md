@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 683 points**
+**Total open: 673 points**
 
 | Wing | Points |
 |---|---|
@@ -29,12 +29,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 43 |
 | Joybot | 59 |
 | Lobby/first-run | 21 |
-| FadCam freedom | 67 |
-| Library/files/safety | 29 |
+| FadCam freedom | 58 |
+| Library/files/safety | 28 |
 | App-wide UI | 52 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 133 |
-| **Total** | **683** |
+| **Total** | **673** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 609.
@@ -254,7 +254,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (67)
+## FadCam freedom (58)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -269,9 +269,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
 | FLD-a | Note 9: motion-started take, Detect / loud marks, front and back as two files | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-c | On sound learns the room (built 12-09, 27/27 host checks): Note 9 check that it pauses in a quiet room and starts on talk | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| FLD-d | Story Board: build to the owner's picks (locked 12-10: L1 A3 B2 C2 D2 E2 F2 G2 H3-inverted I3 J2). Built: board data + store, Pin to Story Board from the Library, pin mark (emulator 10/10, Note 9 queue 242). Left: the board screen (board + numbered story strip, drag order, your own tags, note cards, Send the board, both doors, a board per story) | 6 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| FLD-d1 | Story Board look: the pinboard (tape, binder clip, torn paper) is the default, kept tidy and legible (numbers, tags, pins readable on the paper colour); house cards are the alternative in Joybot's settings (owner, H3 inverted) | 3 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| FLD-d2 | Story Board top bar: the ⋮ goes; Joybot rightmost opens his chat with the old ⋮ actions as buttons plus an offer to explain anything; Send to Studio (the Studio-with-arrow icon: send, or export from there) to his left; Search left of that (owner 12-10) | 3 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-d | Story Board: build to the owner's picks (locked 12-10: L1 A3 B2 C2 D2 E2 F2 G2 H3-inverted I3 J2). **Board screen built 12-10**: named boards switched from the title, numbered cards with hold-to-drag (one undo), own tags as chips, search, note cards, story strip, Send to Studio (story order, notes as marks), Library door (emulator storyboard_screen 19/19). Left: the Detect door, Detect's own board, snapshot cards and Detect moments as marks | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-d1 | Story Board look: **built 12-10** pinboard default (warm ground, paper cards, tape, clip, slight tilt; numbers and tags readable), house cards the alternative from Joybot's buttons. Left: a Note 9 look | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-d2 | Story Board top bar: **built 12-10** no ⋮; Search, Send to Studio, Joybot rightmost holding the old menu as buttons plus What is this? (emulator storyboard_screen) | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-e | Multi-camera (a remote phone as a second camera): design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | REM-fleet | Remote fleet view (owner 12-10, REB-REMOTE): several phones beside the one ring on the Remote screen (extra units pop up beside it, 2, 3, 4), each with its own battery/storage/memory arcs and camera row. NEW work, not built; shares the design with FLD-e (a remote phone as a second camera) | 5 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FLD-e](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | REM-overlay | Screen-recorder floating helper overlay (fadrec `AnnotationService` bar and its webcam bubble; `FloatingControlsService` is never started) in the new style: camera-icons row for its webcam bubble and the shared record button (owner 12-10, REB-REMOTE). Built 12-10; seen on a cloud emulator (idle record button, bubble camera icons); recording-state look and a real take owed on a phone | 3 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
@@ -285,7 +285,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1g | Countdown, rehearse, Screen-mode hide or warn (built, phone look owed) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (29)
+## Library/files/safety (28)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -300,7 +300,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG5-a | Whole-product STATE pass against the code. **12-10:** code pass done (84 old yellow/red rows: 62 hold, 6 corrected), sweep of features since 10-01 done (5 rows added). Left: the 16 rows code cannot settle (HYG-5 card) need a phone look | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: the 26 rows still marked "~" need a device look or a test each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land, and a Note 9 look | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## App-wide UI (52)
 
@@ -652,3 +652,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 DOC-1f/g Capture teleprompter on claude/doc1-prompter-fg (top ticker keeping the word, 3-2-1, Rehearse, H2 Screen card, strip anywhere; emulator capture_prompter 48685007469 44 PASS 0 FAIL; capture-tests 200/200): 3+2 -> 1+1 (phone look owed): -3
 - 2026-12-10 DLG-a 226 StudioDialog calls in 63 files name their dialog kind (Studio 353/353); before/after shots and the 4 helper callers left: -2
 - 2026-12-10 FR1-f: Capture rebuild (camera/screen/audio in one, voice record + playback + guarded overwrite; emulator 13/13, 24 PASS; landed 1f3ef5422..57b226e02) -3 and the Joy Creator player (REB-REC; emulator 17/17; 552485cc7) -2, phone looks owed: 11 -> 6; FR1-lens lens row + Lenses API (lens 51/51, landed 1f3ef5422), phone look owed: 2 -> 1: -6
+- 2026-12-10 FLD-d board screen + FLD-d1 pinboard look + FLD-d2 top bar (front door + files): emulator storyboard_screen 19/19 (run 48689602721), StoryBoardSendTests 21; FLD-d 6 -> 2 (Detect door/board/moments left), d1 3 -> 1 (Note 9 look), d2 3 -> 0: -9
+- 2026-12-10 DOC-1c Note 9 look passed (queue 277/278: card words clear of the mark, Open to the editor); left: rendered preview: -1

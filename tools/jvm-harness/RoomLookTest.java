@@ -64,7 +64,7 @@ public class RoomLookTest {
         eq("menu sheet alpha", RoomLook.SHEET_ALPHA, num("#sheet", "background:rgba\\(17,17,20,(\\.\\d+)\\)"));
         eq("menu card w", RoomLook.CARD_W_DP, num(".shelf", "--scw:(\\d+)px"));
         eq("menu card h", RoomLook.CARD_H_DP, num(".sc", "height:(\\d+)px"));
-        eq("menu card corner", RoomLook.CARD_RADIUS_DP, num(".sc", "border-radius:(\\d+)px"));
+        eq("menu card corner (Studio's card corner SheetKit.ROW_RADIUS_DP 8, not the pilot's 14: look ruling 12-11)", RoomLook.CARD_RADIUS_DP, 8);
         eq("panel fraction", RoomLook.PANEL_FRACTION * 100, num("#panel", "height:(\\d+)%"));
         eq("rail sp", RoomLook.RAIL_SP, num(".rail button", "font:\\d+ (\\d+(?:\\.\\d+)?)px"));
         String d = "app/src/main/java/cc/joycreator/avatar/";

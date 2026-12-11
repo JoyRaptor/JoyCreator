@@ -49,13 +49,21 @@ echo "app sheet copies from the folder before: $before"
 check "the app holds no copy of the picture before" "$([ "$before" -eq 0 ] && echo 1 || echo 0)"
 
 adb logcat -c
-adb shell am start -n "$PKG/com.fadcam.vislab.room.VisLabActivity" --es vislab_look test-hop >/dev/null; settle 15
+# opened still (one frame, then paused): a playing look at 2 fps on the software GPU starved the emulator (run 48705548861)
+adb shell am start -n "$PKG/com.fadcam.vislab.room.VisLabActivity" --es vislab_look test-hop --ez vislab_still true >/dev/null
+back=""
+for i in $(seq 1 40); do
+    sleep 3
+    back=$(adb shell "run-as $PKG ls files/vislab/sheets 2>/dev/null" | tr -d '\r' | grep 'folder-' | head -1)
+    [ -n "$back" ] && break
+done
+echo "waited $((i * 3)) s for the picture"
+settle 8
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
-settle 4
+dump look_room
+python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -30
+check "VisLab shows the TEST Hop look" "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "TEST Hop" | grep -qv '^0$' && echo 1 || echo 0)"
 adb exec-out screencap -p > "$OUT/look_pictures.png"
-shot look_pictures_room
-
-back=$(adb shell "run-as $PKG ls files/vislab/sheets 2>/dev/null" | tr -d '\r' | grep 'folder-' | head -1)
 echo "brought back: '$back'"
 check "the picture is copied back into the app" "$([ -n "$back" ] && echo 1 || echo 0)"
 if [ -n "$back" ]; then

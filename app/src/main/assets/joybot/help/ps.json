@@ -185,7 +185,7 @@
   "joybrush_peek": "په JoyBrush کې، د برش په تنظیماتو کې (یا Unibrush) هر سلایډر ونیسه او پینل له هغه قطار پرته ورکیږي، نو ته انځور ګورې کله چې یې تنظیموې. پریږده او پینل بیرته راځي.",
   "joybot_language": "Settings، Joybot's language: Automatic ستا د موبایل په ژبه ځواب ورکوي کله چې Joybot یې خبرې کوي، یا له شلو څخه یو وټاکه. تاسو کولی شئ Joybot ته په خپله ژبه هم ولیکئ او هغه پدې کې ځواب ورکوي. د تڼیو او مینو نومونه په انګلیسي پاتې کیږي، لکه څنګه چې په سکرین دي.",
   "joybrush_palettes": "په JoyBrush کې، د رنګ تڼۍ ټک کړه: ستا رنګ سیټونه د څرخ لاندې ښکاري، په هر رنګ یو ټک. خپل په Joy Creator فولډر کې د Supplies، Palettes لاندې د .palette.json فایل په توګه کېږده (یو نوم او د رنګونو لیست لکه #B5442A)؛ Joy packs چې پیلټونه لري هلته هم ښکاري، د بسته نوم لاندې.",
-  "joybrush_words": "په JoyBrush کې د وسیلو په پټۍ کې Text تڼۍ (T) ټک کړه، یا Joybot، Layers، Words: خپل ټکي ولیکه، یو look د هغه د خوځنده انځور له مخې وټاکه او Place ټک کړه. ټکي د رنګ په توګه په هغه پاڼه (layer) کېښودل کېږي چې پرې رسم کوې، او د Select په چوکاټ کې ټاکل شوي پاتې کېږي چې وې خوځوې، لوی یا کوچني یې کړې، وې ګرځوې یا یې واړوې؛ یو Undo یې بېرته لرې کوي.",
+  "joybrush_words": "په JoyBrush کې د وسیلو په پټۍ کې Text تڼۍ (T) ټک کړه، یا Joybot، Layers، Words: خپل ټکي ولیکه، یو look د هغه د خوځنده انځور له مخې وټاکه او Place ټک کړه. ټکي د رنګ په توګه په هغه پاڼه (layer) کېښودل کېږي چې پرې رسم کوې، او د Select په چوکاټ کې ټاکل شوي پاتې کېږي چې وې خوځوې، لوی یا کوچني یې کړې، وې ګرځوې یا یې واړوې؛ یو Undo یې بېرته لرې کوي. د دې لپاره چې ستاسو خپل لیک توري شي: هغه وټاکئ، بیا More، Text look…، یوه بڼه وټاکئ او Dress کېکاږئ؛ یو Undo ستاسو انځور بېرته راولي.",
   "joybrush_pen_button": "په JoyBrush کې، د Joybot مینو، Pen، بیا د Pen buttons قطارونه پرانیزه: یو قطار ټک کړه چې بدل کړې چې د S Pen اړخ تڼۍ (کله چې قلم الوزي) یا د هغې ریموټ تڼۍ څه کوي. انتخابونه شامل دي د palette knife د ایښودلو او شلولو ترمنځ بدلول، ستا پخوانی رنګ ته بدلون، undo، play یا pause او onion skin. کله چې ته کرښه رسموې هیڅ نه کیږي.",
   "joybrush_brush_drag": "په JoyBrush کې، د وسیلو په پټۍ کې د برش تڼۍ پورته یا ښکته راکش کړه چې کچه بدله کړې. په اړخ کې انځور ته سلایډ کړه او دا د رنګ اخیستونکی کیږي: پورته کړه چې هغه رنګ واخلې. (کله چې کرښې ټاکل شوې وي بند.) Unibrush برشونه د سمولو وړ کرښو په توګه پیلیږي؛ یو ونیسه چې Editable lines بند کړې.",
   "joybrush_zoom": "په JoyBrush کې، یوه کوچنۍ ګولۍ ښکته د زوم سلنه ښیي کله چې ته ګوتې ټینګوې. که دا 100% نه وي، مخکې له هغه چې ورکه شي یې ټک کړه چې 100% ته لاړ شې؛ پاڼه هماغسې ګرځول شوې پاتې کیږي.",
@@ -238,7 +238,12 @@
   "pack_manage": "په Library کې Sort، view and more (د سلایډرونو تڼۍ) ټک کړه، بیا Joy packs: ستا بستې، هره د خپلې نسخې، هغه څه چې لري (لکه 3 fonts) او د کچې او د پوښ انځور سره، که یو ولري. Remove یو Recently deleted ته وړي، هلته Put back سره. نوي کولو لپاره، Update from a file ټک کړه، نوې .joypack وټاکه او Update ټک کړه؛ همدا تڼۍ نوې بسته هم اضافه کوي. بې له بستې، پاڼه وايي چې څنګه یو ترلاسه کړې.",
   "app_icon": "Settings › Appearance › Theme, language and icon، بیا App Icon: یو وټاکه، د پټولو لکه Notes، Calculator یا Clock په ګډون. د کور سکرین د شارټ کټ انځورنونه په Settings › Tools › Shortcuts and widgets کې بدلیږي. زاړه تفریحي انځورنونه نور نه وړاندې کیږي.",
   "live_pill": "کله چې ثبت یا export روان وي، د لابي، Capture، Library او Settings په سر کې یوه کوچنۍ ګولۍ د هغې وخت یا پرمختګ ښیي. دا یوازې یو حالت دی؛ کله چې finished یا failed وايي، یې ټک کړه چې لرې شي.",
-  "sprite_bg_key": "په Sprite Lab کې Grid & slicing پرانیزه، Bg key ټک کړه، بیا په sheet کې د شالید رنګ ټک کړه. tol راکش کړه چې له هغې څخه ډېر یا لږ ونیسې. Clear bg key شالید بیرته راولي."
+  "sprite_bg_key": "په Sprite Lab کې Grid & slicing پرانیزه، Bg key ټک کړه، بیا په sheet کې د شالید رنګ ټک کړه. tol راکش کړه چې له هغې څخه ډېر یا لږ ونیسې. Clear bg key شالید بیرته راولي.",
+  "joybrush_oil": "په JoyBrush کې د غوړو برش ونیسئ چې د هغه تنظیمات خلاص شي. د وېښتو برشونه: Hairs (Varied bunches یا Even)، Wet paint (Pulled along یا Left lying) او Thick paint (Heaped up یا Picked up flat). چاقوګانې او Scraper: Passage (Soft هغه رنګ راکاږي چې تېرېږي، Hard یې هوار کوي). Covers (Ink)، Carries (Colour) او Leans (Pressure & tilt) په همدې تنظیماتو کې سلایډرونه دي.",
+  "library_document": "په Library کې د Documents چیپ ستاسو ‎.md او ‎.txt فایلونه (سکرېپټ، یادښتونه، کیسه) د لومړیو کرښو سره ښيي. یو یې کېکاږئ چې د Joy Creator خپل اېډېټر خلاص شي: د لیکلو لږ وروسته خوندي کوي. د Documents چیپ لاندې New document فایل Untitled.md جوړوي. که ‎.md یا ‎.txt فایل، یا ساده کلمې Joy Creator ته شریکې کړئ، هغه هم د سند په توګه خوندي کېږي.",
+  "capture_prompter": "په Capture کې، د کامرې حالت، د انځور پورته کیڼ لوري د کرښو تڼۍ کېکاږئ او سکرېپټ وټاکئ (د Joy Creator په فولډر کې ‎.md یا ‎.txt، یا New script). کلمې پورته، لېنز ته نږدې، د لوستلو له کرښې تېرېږي؛ یوازې کامره ثبتېږي، کلمې هېڅکله نه. د انځور لاندې: د بڼې پاڼه (بڼې، د کلمو اندازه، پلنوالی، Mirror)، پیل ته، ورو، پیل یا درول، چټک. په ښي څنډه پټه سرعت ټاکي: څومره چې له منځه لرې وي، هومره چټک. Rehearse پرته له ثبتولو کلمې تېروي؛ هر ثبت په 3، 2، 1 پیلېږي. ګوته کلمې تېروي، او بلوتوث ریموټ یا کیبورډ هم کار کوي.",
+  "studio_document": "په Studio کې: Add، بیا Document. ‎.md یا ‎.txt وټاکئ (یا New document)؛ د پلې هېډ پر ځای د خلاص دراز سره راځي. د Document ټب کې بڼه، Page background، Text size، بیا د Scroll، Zoom او Aspect قطارونه دي: دوه Scroll کلیدونه او پاڼه د دې دوو ځایونو ترمنځ ښوییږي. د Outline ټب سرلیکونه ښيي: یو کېکاږئ چې له پلې هېډ وروسته پورته ښکاره شي. کلمې بدلې کړئ او ویډیو د فایل پسې ځي.",
+  "joybrush_document_board": "په JoyBrush کې: Tools (مثلث خط کش)، Boards، Document board. شکل یې راکاږئ او ‎.md یا ‎.txt وټاکئ (یا New document). ګوته پاڼه د وېب پاڼې په څېر ښویوي، ستاسو رنګ پرې پورته ځي، او صادرول یې پاڼه او رنګ دواړه ساتي. د بورډ د کرښو تڼۍ کې Look، Another document، Read the file again، Shape او Collapse to an icon دي (د خلاصولو لپاره نښه کېکاږئ). قلف یې: تړلی ښوییږي، خلاص خوځېږي او اندازه یې بدلېږي. کله چې تڼۍ پټې وي (څلور ګوتې)، د یوې ګوتې ټک د انیمیشن بورډ چلوي یا دروي."
  },
  "keys": {
   "studio_motion_blur": "د حرکت تیاره والی|motion blur|shutter|د حرکت لیکه|اثر|تیاره کول|ګوسټ|ورکیدل",
@@ -425,7 +430,7 @@
   "joybrush_peek": "انځور وګوره|peek|سلایډر ونیسه|پینل ورکیږي|د سلایډر ټینګ نیول|انځور د تنظیم پر مهال",
   "joybot_language": "د joybot ژبه|ژبه|language|په پښتو|زما په ژبه ځواب کوي|joybot language|شل ژبې",
   "joybrush_palettes": "پیلټونه|palettes|رنګ سیټ|.palette.json|supplies palettes|د رنګ تڼۍ|خپل پیلټ",
-  "joybrush_words": "په joybrush کې ټکي|words|په joybrush کې textlab look|متن د رنګ په توګه|ټکو layer|joybrush متن|text",
+  "joybrush_words": "په joybrush کې ټکي|words|په joybrush کې textlab look|متن د رنګ په توګه|ټکو layer|joybrush متن|text|زما انځور د تورو په توګه|زما انځور ته بڼه ورکول",
   "joybrush_pen_button": "د قلم تڼۍ|s pen|pen buttons|remote button|side button|په قلم تڼۍ|hover",
   "joybrush_brush_drag": "د برش تڼۍ راکشول|brush button|د کچې بدلول|eyedropper|د رنګ اخیستونکی|editable lines off",
   "joybrush_zoom": "زوم|zoom|زوم سلنه|100%|ګوتې ټینګول|بیرته ۱۰۰|ښکته ګولۍ",
@@ -478,6 +483,11 @@
   "pack_manage": "د بسته مدیریت|joy packs|update from a file|put back|بستې|د بسته نوی کول|pack version|بسته لرې کړه",
   "app_icon": "د اپ انځورن|app icon|theme|انځورن بدلول|notes|calculator|clock|پټ انځورن",
   "live_pill": "د حالت ګولۍ|live pill|د ثبت وخت|د export پرمختګ|په لابي کې ګولۍ|progress pill",
-  "sprite_bg_key": "شالید کیلي|bg key|clear bg key|tol|له sprite څخه شالید لرې کول|sprite شالید|په sprite کې شالید رنګ"
+  "sprite_bg_key": "شالید کیلي|bg key|clear bg key|tol|له sprite څخه شالید لرې کول|sprite شالید|په sprite کې شالید رنګ",
+  "joybrush_oil": "د غوړو رنګ|د غوړو برش|د غوړو تنظیمات|ډبل رنګ|لوند رنګ راکښل|د وېښتو نښې|د رنګ چاقو|oil paint",
+  "library_document": "نوی سند|د سند فایل|مارکډاون فایل|متني فایل|یادښتونه|د سکرېپټ فایل|سکرېپټ لیکل|سند سمول|md فایل|txt فایل",
+  "capture_prompter": "ټیلي پرامپټر|پرامپټر|د فلم اخیستو پر مهال سکرېپټ لوستل|زما سکرېپټ لوستل|د لېنز لاندې متن|autocue",
+  "studio_document": "په studio کې سند|پر ویډیو سکرېپټ|پر ویډیو مارکډاون|سند ښویول|پر ویډیو یادښتونه|پر ویډیو درس|د سند شی",
+  "joybrush_document_board": "د سند بورډ|زما پر یادښتونو رنګ|پر سند انځور|په joybrush کې سکرېپټ|په joybrush کې یادښتونه|په joybrush کې مارکډاون|د پاڼې بورډ"
  }
 }

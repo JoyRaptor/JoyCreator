@@ -60,9 +60,17 @@ done
 echo "waited $((i * 3)) s for the picture"
 settle 8
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
-dump look_room
-python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -30
-check "VisLab shows the TEST Hop look" "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "TEST Hop" | grep -qv '^0$' && echo 1 || echo 0)"
+# the room picks the asked-for look only once every look is read; on a first run that is after it writes its built-in
+# looks into the folder (about 25 s on the emulator, run 48707317225)
+on=0
+for i in $(seq 1 20); do
+    dump look_room
+    if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "TEST Hop" | grep -qv '^0$'; then on=1; break; fi
+    sleep 5
+done
+python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -12
+check "VisLab shows the TEST Hop look" "$on"
+settle 3
 adb exec-out screencap -p > "$OUT/look_pictures.png"
 echo "brought back: '$back'"
 check "the picture is copied back into the app" "$([ -n "$back" ] && echo 1 || echo 0)"

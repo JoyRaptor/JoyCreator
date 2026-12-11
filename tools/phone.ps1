@@ -363,7 +363,7 @@ switch ($Cmd) {
     }
 
     # Exit 0 when the caller holds this device, else the REFUSED line and exit 3 (for scripts such as phone.sh deploy).
-    "holds" { Assert-Holder; Write-Output "$(Get-Caller) holds $deviceName" }
+    "holds" { Assert-Holder; Write-Output "$(Get-Caller) holds $deviceName"; exit 0 }   # explicit exit 0: callers test $LASTEXITCODE, and without it a script run with & leaves the LAST native command's code there (a failed adb call earlier = "lost the lock" while the lock was held, 315-r2, 12-11)
 
     "install" {
         Assert-Holder

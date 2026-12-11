@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 582 points**
+**Total open: 581 points**
 
 | Wing | Points |
 |---|---|
@@ -31,10 +31,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 19 |
 | FadCam freedom | 56 |
 | Library/files/safety | 24 |
-| App-wide UI | 36 |
+| App-wide UI | 35 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 127 |
-| **Total** | **582** |
+| **Total** | **581** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 504.
@@ -232,7 +232,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR2-b | Lobby redesign / room reels built and phone-verified | 8 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-c | Device rest: VisLab look card with a real folder | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-d | Device rest: wordmark reserve on the Fold cover (~411dp); Fold grey hero box gone | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
-| DR2-e | Nav spec rest: AI and transcribe live-strip pills seen running; palette and fan on a real phone (touch, hover labels, Frost); wide (tablet) lobby. **12-11 Frost half proven on the API 33 emulator (`phone33`, Frost turned ON; default is OFF):** the lobby behind the fan goes from sharp to blurred (Laplacian variance 298 -> 0.7) and behind the palette likewise (run 48757382090 vs 48755586675; shots in tasks/screens/dr2e-frost-20261211). **Wide lobby seen 12-11 on the tablet emulator (new `tablet33` profile, 2560x1800, API 33; runs 48758715084 Frost ON, 48758736547 OFF, 48758757976 API 29):** the fan opens and arcs correctly at width and Frost blurs the whole lobby behind it; the palette runs edge to edge across the full 2560 px (no max width), which is a layout call for the owner. Left: touch and hover labels on a real phone | 2 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
+| DR2-e | Nav spec rest: AI and transcribe live-strip pills seen running; palette and fan on a real phone (touch, hover labels, Frost); wide (tablet) lobby. **12-11 Frost half proven on the API 33 emulator (`phone33`, Frost turned ON; default is OFF):** the lobby behind the fan goes from sharp to blurred (Laplacian variance 298 -> 0.7) and behind the palette likewise (run 48757382090 vs 48755586675; shots in tasks/screens/dr2e-frost-20261211). **Wide lobby seen 12-11 on the tablet emulator (new `tablet33` profile, 2560x1800, API 33; runs 48758715084 Frost ON, 48758736547 OFF, 48758757976 API 29):** the fan opens and arcs correctly at width and Frost blurs the whole lobby behind it; the palette ran edge to edge across the full 2560 px; centred 640 dp column since 12-11 (TAB-e). Left: touch and hover labels on a real phone | 2 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR3-a | S5: the intro text | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DR3-c | Fresh-install pass on a real phone (second app id on the Note 9); STATE section 8 | 1 | [DOOR-3](jobs/DOOR-3_first_run.md) | worker |
 | DR3-d | Joybot first-run guide and tours (the owner's own job) | 2 | [BOT-5](jobs/BOT-5_joybot_character.md) | owner |
@@ -291,7 +291,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (36)
+## App-wide UI (35)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -300,7 +300,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TAB-a | VisLab moving look on a real tablet; two bottom panels on an upright tablet | 2 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
-| TAB-e | Lobby search palette on a wide window: the card ran edge to edge across the 2560 px tablet (DR2-e wide shots, tasks/screens/dr2e-wide-20261211); keep it to the centred reading column Settings uses, phone upright unchanged | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
+| TAB-e | Lobby search palette on a wide window: the card ran edge to edge across the 2560 px tablet (DR2-e wide shots, tasks/screens/dr2e-wide-20261211); keep it to the centred reading column Settings uses, phone upright unchanged. **Done 12-11:** `ContentColumn` on the palette; emulator palette_column tablet33 4/4 (48762629537), old build fails (48761211844), phone 3/3 (48760853555) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | ICON-a | Wire icons into the remaining screens: JoyBrush brush settings (JoyBrush lane's files) and a Note 9 look of the 12-10 rest (floor fan, Settings Studio/Recording rows, Library Open in Studio; emulator run 48687530974 passed) | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-b | Draw the missing icons (Setup, Remote, Detect, Space, Recently deleted) | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
@@ -697,3 +697,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 W1-P007: the VisLab half built and emulator-checked (the visualizer's knobs follow an object); the row keeps its 1 point for the Note 9 check: 0
 - 2026-12-11 TAB-e added: the lobby search palette spans the whole 2560 px tablet (found in the DR2-e wide shots): +1
 - 2026-12-11 AUD-1c built and landed: clean-up copies replace a video clip's / PiP's own sound in export and preview (CleanSoundSource media source for the export loader, gapless playlist, single-clip and PiP players; CleanUpTarget gives the drawer one card for sound and video clips; Studio Voice on video clips; ping-pong legs via a reversed copy). Proof: CleanSoundTest 22/0 (does not build on joy-creator), SoundDrawerTest 44/0, cloud Studio 355/0 (cc36ffb7c), emulator aud1c_clean_video 48752991935 (export On 1320 Hz -21 dB vs 440 Hz -109 dB, Off the reverse, 120 frames identical, preview probe 8/8). Ping-pong needs ffmpeg (arm only): Note 9 queue 1015: 5 -> 1
+- 2026-12-11 TAB-e done: the lobby search palette keeps to Settings' centred 640 dp column on a wide window (emulator palette_column tablet33 4/4 run 48762629537, build without it fails 48761211844, phone 3/3 48760853555): -1

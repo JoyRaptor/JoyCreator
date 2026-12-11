@@ -129,6 +129,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
 
     private static final String TAG = "FaditorEditor";
+    /** STU-5a: blend opens and clip hand-overs during playback, in editor ms (phone check of preview timing). */
+    private static final String TIMING_TAG = "PreviewTiming";
+    /** STU-5a: a playing tick's playhead logged under {@link #TIMING_TAG} (the debug seed door sets it; off otherwise). */
+    public static final String EXTRA_TIMING_TRACE = "stu5a_timing_trace";
+    private boolean timingTrace;
 
     /** Intent extra key for the video URI string. */
     public static final String EXTRA_VIDEO_URI = "faditor_video_uri";
@@ -916,6 +921,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 applyAudioKeyframeGains();
             } catch (Exception e) {
                 FLog.e(TAG, "Error in updatePlayheadPosition", e);
+            }
+            if (timingTrace && editorTimeline != null && playerManager != null
+                    && (playerManager.isPlaying() || transitionPlaybackActive)) {
+                FLog.i(TIMING_TAG, "tick head=" + editorTimeline.getPlayheadPositionMs()
+                        + " sel=" + selectedClipIndex + " blend=" + transitionPlaybackActive);
             }
             if ((phDiagTick++ % 10) == 0 && editorTimeline != null) {
                 long phAfter = editorTimeline.getPlayheadPositionMs();
@@ -2295,6 +2305,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             characterDropDone = savedInstanceState.getBoolean(STATE_CHARACTER_DROPPED, false);
             sceneDropDone = savedInstanceState.getBoolean(STATE_SCENE_DROPPED, false);
         }
+        timingTrace = getIntent().getBooleanExtra(EXTRA_TIMING_TRACE, false);
         // Check if opening a saved project by ID
         String projectId = getIntent().getStringExtra(EXTRA_PROJECT_ID);
         // Brought back by Android after it closed the app: the project this screen was holding
@@ -14177,6 +14188,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     prepareGlTransitionNextPlayer(selectedClipIndex);
                 }
                 if (blendOpensAt != Long.MAX_VALUE && currentPos >= blendOpensAt) {
+                    // STU-5a: one line per blend, read by the phone check of preview timing (editor clock vs the model's).
+                    FLog.i(TIMING_TAG, "blend-open seam=" + selectedClipIndex
+                            + " editorMs=" + getOutputPositionForCurrentPlayback(currentPos)
+                            + " modelMs=" + project.getTimeline().getClipStartMs(selectedClipIndex + 1));
                     transitionPlaybackActive = true;
                     transitionPlaybackSeam = selectedClipIndex;
                     transitionPlaybackStartPositionMs = blendOpensAt;

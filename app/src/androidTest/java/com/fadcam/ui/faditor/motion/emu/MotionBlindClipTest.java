@@ -22,16 +22,18 @@ import java.util.Locale;
 
 /**
  * STU-7c: the clip-timing half of the authored blind A/B corpus: a cut, a dissolve, a 2x retime,
- * a freeze, a loop and a ping-pong's backward leg (reverse play). The source is a 240 fps film
- * whose block bounces 32 px per 30 fps frame (a second film, blue and higher, is the shot cut or
- * dissolved to).
+ * a freeze, a loop and a ping-pong's backward leg (reverse play). The footage is a block that
+ * bounces 32 px per 30 fps frame (a second film, blue and higher, is the shot cut or dissolved
+ * to), filmed twice: at 30 fps (every 8th frame), which Studio edits, and at 240 fps, the
+ * high-speed master the reference is made from.
  *
- * <p>Studio's crop is its export frame with footage motion blur on (Natural: 180 degrees,
- * centred). The reference is the converged exposure of the same edit: 17 sharp export frames,
- * each with the clips' source windows moved by the source time a -8..+8 ms shutter offset covers
- * (twice that at 2x, backwards on the ping-pong's backward leg, none on a freeze; a cut's frame
- * comes wholly from the shot it belongs to). The 240 fps film gives those samples real frames
- * 4.2 ms apart, like a high-speed camera.</p>
+ * <p>Studio's crop is its export frame of the 30 fps edit with footage motion blur on (Natural:
+ * 180 degrees, centred). The reference is the converged exposure of the same edit made from the
+ * 240 fps master: 17 sharp export frames, each with the clips' source windows moved by the source
+ * time a -8..+8 ms shutter offset covers (twice that at 2x, backwards on the ping-pong's backward
+ * leg, none on a freeze; a cut's frame comes wholly from the shot it belongs to). Studio exports a
+ * video at its source's frame rate, so the edit itself must be 30 fps footage (12-11 Note 9 entry
+ * 330 edited the 240 fps film: a 240 fps export, whose 180 degree smear is 2 ms).</p>
  *
  * <p>Pictures: files/motion-emu/blind-clips/ ({@code <id>-studio.png}, {@code <id>-reference.png},
  * shots.csv, tags.txt).</p>
@@ -45,6 +47,7 @@ public final class MotionBlindClipTest {
     /** Builds the edit with every clip's source window moved {@code o} ms of source time. */
     private interface Edit { FaditorProject make(Films f, boolean blur, int o); }
 
+    /** The 30 fps films Studio edits, or the 240 fps masters the reference samples. */
     private record Films(File a, File b) {}
 
     private record Shot(String id, String tags, long at, Edit edit) {}
@@ -55,9 +58,13 @@ public final class MotionBlindClipTest {
         Context app = MotionEmu.ins().getTargetContext();
         File a = new File(app.getCacheDir(), "motion-emu-corpus-240-a.mp4");
         File b = new File(app.getCacheDir(), "motion-emu-corpus-240-b.mp4");
-        MotionFootageTransitionTest.filmBouncing(a, FPS, FRAMES, 0);
-        MotionFootageTransitionTest.filmBouncing(b, FPS, FRAMES, 1);
-        Films films = new Films(a, b);
+        File a30 = new File(app.getCacheDir(), "motion-emu-corpus-30-a.mp4");
+        File b30 = new File(app.getCacheDir(), "motion-emu-corpus-30-b.mp4");
+        MotionFootageTransitionTest.filmBouncing(a, FPS, FRAMES, 0, 1);
+        MotionFootageTransitionTest.filmBouncing(b, FPS, FRAMES, 1, 1);
+        MotionFootageTransitionTest.filmBouncing(a30, 30, FRAMES / 8, 0, 8);
+        MotionFootageTransitionTest.filmBouncing(b30, 30, FRAMES / 8, 1, 8);
+        Films edit = new Films(a30, b30), master = new Films(a, b);
         File dir = MotionEmu.dir("blind-clips");
 
         Shot[] shots = {
@@ -116,12 +123,13 @@ public final class MotionBlindClipTest {
         StringBuilder tags = new StringBuilder();
         StringBuilder measured = new StringBuilder();
         for (Shot s : shots) {
-            Bitmap studio = MotionFootageTransitionTest.render(app, s.edit().make(films, true, 0), s.at());
-            Bitmap sharp = MotionFootageTransitionTest.render(app, s.edit().make(films, false, 0), s.at());
+            Bitmap studio = MotionFootageTransitionTest.render(app, s.edit().make(edit, true, 0), s.at());
+            Bitmap sharp = MotionFootageTransitionTest.render(app, s.edit().make(edit, false, 0), s.at());
+            Bitmap masterSharp = MotionFootageTransitionTest.render(app, s.edit().make(master, false, 0), s.at());
             double[] sum = null;
             for (int k = -HALF; k <= HALF; k++) {
                 sum = MotionBlindCorpusTest.accumulate(sum,
-                        MotionFootageTransitionTest.render(app, s.edit().make(films, false, k), s.at()));
+                        MotionFootageTransitionTest.render(app, s.edit().make(master, false, k), s.at()));
             }
             Bitmap reference = MotionBlindCorpusTest.average(sum, 2 * HALF + 1, sharp.getWidth(), sharp.getHeight());
             MotionEmu.save(studio, new File(dir, s.id() + "-studio.png"));
@@ -132,7 +140,9 @@ public final class MotionBlindClipTest {
             String line = String.format(Locale.US,
                     "blind-clips %s at %d ms: studio vs sharp %.2f%%, reference vs sharp %.2f%%, studio vs reference %.2f%%",
                     s.id(), s.at(), studioMoved * 100, refMoved * 100,
-                    MotionFootageTransitionTest.differs(studio, reference) * 100);
+                    MotionFootageTransitionTest.differs(studio, reference) * 100)
+                    + String.format(Locale.US, " (30 fps sharp vs 240 fps sharp %.2f%%)",
+                    MotionFootageTransitionTest.differs(sharp, masterSharp) * 100);
             MotionEmu.log(line);
             measured.append(line).append('\n');
             csv.append(s.id()).append(',').append(s.id()).append("-studio.png,").append(s.id()).append("-reference.png\n");
@@ -154,7 +164,7 @@ public final class MotionBlindClipTest {
 
     /** A clip of {@code film} from source {@code in} for {@code len} source ms, footage blur Natural. */
     private static Clip clip(File film, long in, long len, float speed) {
-        Clip c = new Clip(Uri.fromFile(film), FRAMES * 1000L / FPS);
+        Clip c = new Clip(Uri.fromFile(film), FRAMES * 1000L / FPS);   // both films last three seconds
         c.setOutPointMs(in + len);
         c.setInPointMs(in);
         c.setAudioMuted(true);

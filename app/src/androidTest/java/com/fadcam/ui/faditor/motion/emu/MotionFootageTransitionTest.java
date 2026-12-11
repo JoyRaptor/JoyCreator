@@ -161,9 +161,11 @@ public final class MotionFootageTransitionTest {
      * STU-7c: a {@code fps} film (640x360) whose block bounces 4 px a frame between x 20 and 460
      * (no wrap jump), so a 240 fps film moves 32 px per 30 fps frame. {@code variant} 1 draws the
      * block higher, half a bounce later, in blue (a second shot to cut or dissolve to).
+     * {@code stride} draws every stride-th frame of that 240 fps motion (8 at 30 fps: the same
+     * film, as a 30 fps camera would have caught it).
      */
-    public static void filmBouncing(File out, int fps, int frames, int variant) throws Exception {
-        filmWith(out, W, H, frames, fps, i -> drawBouncing(i, variant));
+    public static void filmBouncing(File out, int fps, int frames, int variant, int stride) throws Exception {
+        filmWith(out, W, H, frames, fps, i -> drawBouncing(i * stride, variant));
     }
 
     private static void filmWith(File out, int w, int h, int frames, int fps,

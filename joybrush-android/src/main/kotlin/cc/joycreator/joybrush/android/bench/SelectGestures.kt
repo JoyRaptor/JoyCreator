@@ -104,6 +104,33 @@ class SelectGestures(private val canvas: View) {
         }
     }
 
+    /**
+     * G15: a finger rests at [rest] (pointer 0) while the pen walks [path] (pointer 1) over [ms]. [beforeLift] runs once the
+     * pen has lifted and the finger is still down (a finger lifting without moving may read as a tap); then the finger
+     * lifts and [done] runs [settleMs] later.
+     */
+    fun restAndStroke(rest: P, path: List<P>, ms: Long, beforeLift: () -> Unit, settleMs: Long = 400, done: () -> Unit) {
+        if (stopped) return
+        val pts = resample(path, ms)
+        val tools = listOf(false, true)
+        val base = SystemClock.uptimeMillis() + 30
+        val idx1 = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        ui.postAtTime({ send(base, base, MotionEvent.ACTION_DOWN, listOf(rest), listOf(false)) }, base)
+        pts.forEachIndexed { i, (p, t) ->
+            ui.postAtTime({
+                val action = when (i) { 0 -> MotionEvent.ACTION_POINTER_DOWN or idx1; pts.lastIndex -> MotionEvent.ACTION_POINTER_UP or idx1; else -> MotionEvent.ACTION_MOVE }
+                send(base, base + 120 + t, action, listOf(rest, p), tools)
+                if (i == pts.lastIndex) ui.postDelayed({
+                    if (stopped) return@postDelayed
+                    beforeLift()
+                    val now = SystemClock.uptimeMillis()
+                    send(base, now, MotionEvent.ACTION_UP, listOf(rest), listOf(false))
+                    ui.postDelayed(done, settleMs)
+                }, 400)
+            }, base + 120 + t)
+        }
+    }
+
     /** Every view under the window's root of type [T] that is on screen. */
     inline fun <reified T : View> find(): List<T> = all().filterIsInstance<T>().filter { it.isShown }
 
@@ -118,25 +145,30 @@ class SelectGestures(private val canvas: View) {
         return out
     }
 
-    private fun send(down: Long, t: Long, action: Int, ps: List<P>, pen: Boolean) {
+    private fun send(down: Long, t: Long, action: Int, ps: List<P>, pen: Boolean) = send(down, t, action, ps, List(ps.size) { pen })
+
+    private fun send(down: Long, t: Long, action: Int, ps: List<P>, pens: List<Boolean>) {
         if (stopped) return
-        val ev = obtain(down, t, action, ps, pen)
+        val ev = obtain(down, t, action, ps, pens)
         contact?.recycle()
         contact = if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) null
             else MotionEvent.obtain(ev)
         try { root.dispatchTouchEvent(ev) } finally { ev.recycle() }
     }
 
-    private fun obtain(down: Long, t: Long, action: Int, ps: List<P>, pen: Boolean): MotionEvent {
+    private fun obtain(down: Long, t: Long, action: Int, ps: List<P>, pen: Boolean): MotionEvent = obtain(down, t, action, ps, List(ps.size) { pen })
+
+    private fun obtain(down: Long, t: Long, action: Int, ps: List<P>, pens: List<Boolean>): MotionEvent {
         canvas.getLocationInWindow(at)
         val props = Array(ps.size) { i -> MotionEvent.PointerProperties().apply {
-            id = i; toolType = if (pen) MotionEvent.TOOL_TYPE_STYLUS else MotionEvent.TOOL_TYPE_FINGER } }
+            id = i; toolType = if (pens[i]) MotionEvent.TOOL_TYPE_STYLUS else MotionEvent.TOOL_TYPE_FINGER } }
         val coords = Array(ps.size) { i -> MotionEvent.PointerCoords().apply {
+            val pen = pens[i]
             x = ps[i].x + at[0]; y = ps[i].y + at[1]
             pressure = if (pen) 0.6f else 1f; size = if (pen) 0.01f else 0.08f
             if (pen) { orientation = 0.9f; setAxisValue(MotionEvent.AXIS_TILT, 0.5f) }
         } }
-        val source = if (pen) InputDevice.SOURCE_STYLUS or InputDevice.SOURCE_TOUCHSCREEN else InputDevice.SOURCE_TOUCHSCREEN
+        val source = if (pens.any { it }) InputDevice.SOURCE_STYLUS or InputDevice.SOURCE_TOUCHSCREEN else InputDevice.SOURCE_TOUCHSCREEN
         return MotionEvent.obtain(down, t, action, ps.size, props, coords, 0, 0, 1f, 1f, 0, 0, source, 0)
     }
 

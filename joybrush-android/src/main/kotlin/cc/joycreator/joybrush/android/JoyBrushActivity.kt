@@ -4488,7 +4488,7 @@ class JoyBrushActivity : Activity() {
     // The canvas's own tool slot belongs to the SelectController for good; whether Select is the tool IN THE HAND is
     // [selectInHand]. With a brush in the hand only the S Pen button selects and the pen paints. Lines lift live, paint lifts
     // through the canvas (G9, 12-05); a brush stroke landing inside a paint selection paints only inside it (H4, SEL-c,
-    // 12-11). Still owed: Dim the rest (G7).
+    // 12-11). While a selection is up the rest fades toward the paper (G7, SEL-d, 12-11); the ring's Bend bends lines (G12, SEL-e).
 
     /** The strip's Select is the tool in the hand (the brush buttons then show unchosen). */
     private var selectInHand = false

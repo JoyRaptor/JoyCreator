@@ -207,6 +207,23 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                 }
             }
         }
+        // G15 (K11): a thumb resting anywhere while the pen scrubs the count ADDS the next line instead of swapping to it.
+        step("restingThumbCount") { next ->
+            val count = g.find<SelectCountView>().firstOrNull()
+            val before = lines()
+            if (count == null || before.size != 1) {
+                report("restingThumbCount", false, JSONObject().put("why", "no count or not one line").put("selected", before.size)); next(); return@step
+            }
+            val (cx, cy) = fromView(count, count.width / 2f, count.height / 2f)
+            val step = 12f * canvas.resources.displayMetrics.density
+            val rest = SelectGestures.P(0.06f * w, 0.52f * h)
+            g.restAndStroke(rest, listOf(SelectGestures.P(cx, cy), SelectGestures.P(cx + 1.6f * step, cy)), 400, beforeLift = {
+                val after = lines()
+                report("restingThumbCount", after.size == 2 && after.containsAll(before),
+                    JSONObject().put("before", before.size).put("after", after.size).put("kept", after.containsAll(before)))
+                shot("03b_resting_thumb_count")
+            }) { hold(next) }
+        }
         step("tapEmptyEnds") { next ->
             val (x, y) = screen(0.50f * w, 0.88f * h)
             g.tap(x, y, pen = true) { report("tapEmptyEnds", tool?.selection == null, JSONObject()); next() }
@@ -284,6 +301,48 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                     undoDepth { d1 ->
                         report("pinchAnywhere", abs(k - 1.5f) < 0.15f && d1 == d0 + 1, JSONObject().put("scale", k).put("steps", d1 - d0))
                         next()
+                    }
+                }
+            }
+        }
+        // G12 (JB-5.20e D10.7 / K7): Bend on the ring. The net is opened as the ring's Bend slot does (setBendVisible), then
+        // the pen drags the net's middle dot across the line: the line's middle follows, its ends stay, ONE undo step.
+        step("bendRing") { next ->
+            val id = ids.getOrNull(3)
+            val (mx, my) = screenMid(3)
+            if (id == null) { report("bendRing", false, JSONObject().put("why", "no L4")); next(); return@step }
+            g.tap(mx, my, pen = true, settleMs = 600) {
+                val box = g.find<TransformOverlayView>().firstOrNull()
+                box?.setBendVisible(true)
+                val (cx, cy) = screenCentreOfSelection() ?: (mx to my)
+                val l0 = line(id)?.geometry
+                if (box == null || !box.isBendVisible || l0 == null || lines() != setOf(id)) {
+                    report("bendRing", false, JSONObject().put("why", "no box, no net or L4 not alone").put("net", box?.isBendVisible == true)); next(); return@tap
+                }
+                // across the line: perpendicular to its ends, 6% of the screen height
+                val ex = (l0.xs.last() - l0.xs.first()).toFloat(); val ey = (l0.ys.last() - l0.ys.first()).toFloat()
+                val len = hypot(ex, ey).coerceAtLeast(1f)
+                val off = 0.06f * h
+                val tx = cx - ey / len * off; val ty = cy + ex / len * off
+                val v = tool!!.viewTransform
+                val (dcx, dcy) = v.screenToDoc(cx, cy); val (dtx, dty) = v.screenToDoc(tx, ty)
+                val want = hypot(dtx - dcx, dty - dcy)
+                val first0 = l0.xs.first() to l0.ys.first(); val last0 = l0.xs.last() to l0.ys.last()
+                undoDepth { d0 ->
+                    g.stroke(listOf(SelectGestures.P(cx, cy), SelectGestures.P(tx, ty)), 500, pen = true, settleMs = 800) {
+                        val l1 = line(id)?.geometry
+                        undoDepth { d1 ->
+                            box.setBendVisible(false)
+                            if (l1 == null) { report("bendRing", false, JSONObject().put("why", "L4 gone")); next(); return@undoDepth }
+                            // how far the line now reaches toward the dragged point: the nearest sample to the target
+                            val reach = l1.xs.indices.minOf { hypot((l1.xs[it] - dtx).toFloat(), (l1.ys[it] - dty).toFloat()) }
+                            val endsStill = hypot((l1.xs.first() - first0.first).toFloat(), (l1.ys.first() - first0.second).toFloat()) < 3f &&
+                                hypot((l1.xs.last() - last0.first).toFloat(), (l1.ys.last() - last0.second).toFloat()) < 3f
+                            val ok = reach < 0.2f * want && endsStill && d1 == d0 + 1 && l1.xs.size > l0.xs.size
+                            report("bendRing", ok, JSONObject().put("dragDoc", want).put("missDoc", reach).put("endsStill", endsStill)
+                                .put("steps", d1 - d0).put("samples", l1.xs.size).put("samplesBefore", l0.xs.size))
+                            shot("06b_bent"); hold(next)
+                        }
                     }
                 }
             }

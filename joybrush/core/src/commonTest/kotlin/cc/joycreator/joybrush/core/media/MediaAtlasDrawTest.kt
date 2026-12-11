@@ -43,7 +43,7 @@ class MediaAtlasDrawTest {
         val each = bands.flatMap { b -> one.rects(b[0], b[1], b[2], b[3], 8, 4, table); rects(one) }
         val all = MediaAtlasDraw()
         var n = 0
-        for ((i, b) in bands.withIndex()) n = all.rects(b[0], b[1], b[2], b[3], 8, 4, table, append = i > 0)
+        for ((i, b) in bands.withIndex()) n = if (i == 0) all.rects(b[0], b[1], b[2], b[3], 8, 4, table) else all.appendRects(b[0], b[1], b[2], b[3], 8, 4, table)
         assertEquals(each.size, n)
         assertEquals(each, rects(all))
         // Control: without append only the last band is left.

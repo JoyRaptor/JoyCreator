@@ -236,7 +236,7 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
     fun drawRectList(rects: List<FloatArray>, shift: Int = MediaAtlasDraw.SHIFT) {
         val table = if (skip.isEmpty()) slotOf else { x: Int, y: Int -> if (Tiles.key(x, y) in skip) -1 else slotOf(x, y) }
         var n = 0
-        for ((i, r) in rects.withIndex()) n = draw.rects(r[0], r[1], r[2], r[3], shift, nx, table, append = i > 0)
+        for ((i, r) in rects.withIndex()) n = if (i == 0) draw.rects(r[0], r[1], r[2], r[3], shift, nx, table) else draw.appendRects(r[0], r[1], r[2], r[3], shift, nx, table)
         // Never row by row: a band alone never had enough pieces for it, and a flush a row would add render passes.
         drawMade(n, shift, rows = false)
     }

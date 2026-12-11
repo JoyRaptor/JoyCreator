@@ -36,6 +36,7 @@ public class PuppetKeysTest {
         System.out.println("-- keys: a live take, thinned --");
         thinningKeepsTheShapeOfAPerformance();
         thinningIsOptional();
+        aThinnedSwingStillReadsAsOneBar();
 
         System.out.println();
         System.out.println("-- keys: the blend out --");
@@ -216,6 +217,36 @@ public class PuppetKeysTest {
         int dropped = PuppetKeys.simplify(s, 0L, 19 * 33L, 0f);
         check("detail at zero keeps every sample", 0, dropped);
         check("and the count is untouched", before, PuppetKeys.keyCount(s, 0));
+    }
+
+    /**
+     * Note 9 queue 1016 (12-11): a smooth swing thinned at the default detail kept keys ~200 ms
+     * apart, past the tape's 134 ms run gap, so the take drew as a short bar and loose keys and
+     * could not be slid or stretched. Thinning now never opens a gap wider than the run gap.
+     */
+    private static void aThinnedSwingStillReadsAsOneBar() {
+        MeshWarpSpec s = rig3();
+        int[] comps = PuppetKeys.componentsOf(2);
+        int frames = 66;                                 // a 2.2 s out-and-back arm swing
+        for (int i = 0; i < frames; i++) {
+            double a = Math.sin(i / (double) (frames - 1) * Math.PI) * 1.2;
+            PuppetKeys.writeOffsets(s, comps, new float[]{
+                    (float) (0.3 * Math.cos(a) - 0.3), (float) (0.3 * Math.sin(a))}, i * 33L, true);
+        }
+        long last = (frames - 1) * 33L;
+        int dropped = PuppetKeys.simplify(s, 0L, last, 0.78f);
+        long[] t = s.track().times();
+        long widest = 0;
+        for (int i = 1; i < t.length; i++) widest = Math.max(widest, t[i] - t[i - 1]);
+        checkTrue("the swing was still thinned (" + dropped + " dropped, " + t.length + " left)",
+                dropped > frames / 3);
+        checkTrue("no gap wider than the tape's run gap (widest " + widest + " ms)",
+                widest <= com.fadcam.ui.faditor.puppet.PuppetTapeMarks.RUN_GAP_MS);
+        com.fadcam.ui.faditor.puppet.PuppetTapeMarks.Mark[] m =
+                com.fadcam.ui.faditor.puppet.PuppetTapeMarks.group(t);
+        check("the take is one mark on the tape", 1, m.length);
+        checkTrue("a bar from the first frame to the last", m.length == 1 && m[0].bar
+                && m[0].fromMs == 0L && m[0].toMs == last);
     }
 
     private static void blendEasesBackOntoWhatItInterrupted() {

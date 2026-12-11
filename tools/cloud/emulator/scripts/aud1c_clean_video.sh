@@ -122,7 +122,12 @@ if [ -f "$OUT/on.mp4" ] && [ -f "$OUT/off.mp4" ]; then
 fi
 
 # last: its export first makes a reversed video (slow on the emulator's software encoder)
-export_once pingpong TEST-stuaud1c-pp
+# ffmpeg-kit ships arm only: the emulator (x86) cannot reverse a video, so the ping-pong leg is proven on the Note 9
+# (phone queue entry aud1c-pingpong)
+case "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" in
+    arm*) export_once pingpong TEST-stuaud1c-pp ;;
+    *) add_result "LOOK ping-pong skipped: no ffmpeg on an x86 emulator (Note 9 queue aud1c_pingpong)" ;;
+esac
 if [ -f "$OUT/pingpong.mp4" ]; then
     judge pingpong 1320 440 0 4 "ping-pong, forward pass: the clean copy"
     judge pingpong 1320 440 4.2 7 "ping-pong, the loop's legs (backward first): the clean copy, reversed"

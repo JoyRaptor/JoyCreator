@@ -15,7 +15,9 @@ internal object UnibrushParityEvidence {
     private val tileBytes = Tiles.SIZE * Tiles.SIZE * 4
     private const val MAX_TILES = 64 // Per readback; bounded diagnostic, not the drawing's capacity.
 
-    fun evaluate(before: Frame, drawn: Frame, middle: Frame, replayed: Frame): Result {
+    /** [lines]: the editable lines the ONE stroke makes, 1 or one per symmetry lane ([ParityLanes]); always in one step. */
+    fun evaluate(before: Frame, drawn: Frame, middle: Frame, replayed: Frame, lines: Int = 1): Result {
+        if (lines < 1) return refuse("A stroke makes at least one line")
         val frames = listOf(before, drawn, middle, replayed)
         for (frame in frames) {
             val plane = frame.visible ?: return refuse("Missing visible-plane readback")
@@ -24,8 +26,9 @@ internal object UnibrushParityEvidence {
             if (frame.undoDepth < 0 || frame.lineCount < 0) return refuse("Invalid history or line count")
         }
         // Admission and exact history steps must be observed, not inferred from equal pictures.
-        if (listOf(drawn, middle, replayed).any { it.lineCount.toLong() != before.lineCount.toLong() + 1L })
-            return refuse("The stroke did not remain exactly one additional editable line")
+        if (listOf(drawn, middle, replayed).any { it.lineCount.toLong() != before.lineCount.toLong() + lines })
+            return refuse(if (lines == 1) "The stroke did not remain exactly one additional editable line"
+                else "The stroke did not remain exactly $lines additional editable lines (one per symmetry lane)")
         if (drawn.undoDepth.toLong() != before.undoDepth.toLong() + 1L ||
             middle.undoDepth.toLong() != drawn.undoDepth.toLong() + 1L ||
             replayed.undoDepth.toLong() != middle.undoDepth.toLong() + 1L)

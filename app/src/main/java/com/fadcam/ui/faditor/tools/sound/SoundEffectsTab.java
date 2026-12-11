@@ -23,7 +23,7 @@ import com.fadcam.ui.faditor.audio.BakedAudioCache;
 import com.fadcam.ui.faditor.audio.fx.AudioFxCard;
 import com.fadcam.ui.faditor.audio.fx.AudioFxStack;
 import com.fadcam.ui.faditor.audio.fx.AudioFxTypes;
-import com.fadcam.ui.faditor.model.AudioClip;
+
 import com.fadcam.ui.faditor.model.AudioParams;
 import com.fadcam.ui.faditor.tools.AudioDrawerTabs;
 import com.fadcam.ui.faditor.tools.ObjectDrawer;
@@ -66,6 +66,11 @@ public final class SoundEffectsTab {
         void hearDry(boolean dry);
         @NonNull File projectDir();
         @NonNull BakedAudioCache cache();
+        /**
+         * AUD-1c: the clip's clean-up copy was made, switched, reverted or undone: the players that read the clip's
+         * sound from its media source pick it up. Sound clips are rebuilt by {@link #onVoiceFxChanged()} already.
+         */
+        default void onCleanSoundChanged() { onVoiceFxChanged(); }
     }
 
     /** Clips with a clean-up being made, and how far along it is (-1 = no figure yet). */
@@ -80,9 +85,9 @@ public final class SoundEffectsTab {
 
     @NonNull
     public static View build(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull Host host) {
-        // A video clip or picture-in-picture has the same cards and voice clean-up; clean-up
-        // copies are made for sound clips only for now (the picker says so when tapped).
-        final AudioClip audio = clip instanceof AudioClip ? (AudioClip) clip : null;
+        // A video clip or picture-in-picture has the same cards, voice clean-up and clean-up copies (AUD-1c);
+        // only a picture clip has no sound to clean.
+        final CleanUpTarget cleanUp = CleanUpTarget.of(clip);
         LinearLayout root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(ctx, 8);
@@ -93,7 +98,7 @@ public final class SoundEffectsTab {
             root.removeAllViews();
             shown[0] = signature(clip);
             root.addView(header(ctx, host));
-            boolean hasCleanUp = audio != null && (audio.hasCleanUpCard() || BAKING.containsKey(clip.getId()));
+            boolean hasCleanUp = cleanUp != null && (cleanUp.hasCard() || BAKING.containsKey(clip.getId()));
             AudioFxStack fx = clip.getAudioFx();
             int cards = fx == null ? 0 : fx.size();
             if (SoundEffectCatalog.showPickerOnly(hasCleanUp, clip.isVoiceFxEnabled(), cards)) {
@@ -102,7 +107,7 @@ public final class SoundEffectsTab {
                 root.addView(AudioDrawerTabs.fxTab(ctx, host, null));   // beat link + compressor meter, kept
                 return;
             }
-            if (hasCleanUp) root.addView(cleanUpCard(ctx, audio, host, fill));
+            if (hasCleanUp) root.addView(cleanUpCard(ctx, clip, cleanUp, host, fill));
             if (clip.isVoiceFxEnabled()) root.addView(voiceCard(ctx, clip, host, fill));
             for (int i = 0; i < cards; i++) root.addView(liveCard(ctx, clip::getOrCreateAudioFx, host, fill, i, cards));
             LinearLayout pickerHolder = new LinearLayout(ctx);
@@ -139,9 +144,9 @@ public final class SoundEffectsTab {
     private static String signature(@NonNull AudioParams clip) {
         AudioFxStack fx = clip.getAudioFx();
         Float baking = BAKING.get(clip.getId());
+        CleanUpTarget cleanUp = CleanUpTarget.of(clip);
         return (fx == null ? "-" : fx.toJson().toString()) + "|" + clip.isVoiceFxEnabled() + "|"
-                + clip.isBakedSource() + "|" + (clip instanceof AudioClip ? ((AudioClip) clip).getParkedBakeFile()
-                + "|" + ((AudioClip) clip).getBakeKind() : "")
+                + (cleanUp == null ? "" : java.util.Arrays.toString((String[]) cleanUp.snapshot()))
                 + "|" + (baking == null ? "" : Math.round(baking * 20f));
     }
 
@@ -239,13 +244,14 @@ public final class SoundEffectsTab {
                 fill[0].run();
                 return;
             case BAKE:
-                if (!(clip instanceof AudioClip)) {
-                    JoyToast.makeText(ctx, ctx.getString(R.string.aud1_fx_cleanup_video_coming, name),
+                CleanUpTarget target = CleanUpTarget.of(clip);
+                if (target == null) {   // a picture clip: no sound to clean
+                    JoyToast.makeText(ctx, ctx.getString(R.string.aud1_fx_cleanup_no_sound, name),
                             android.widget.Toast.LENGTH_SHORT).show();
                     return;
                 }
                 boolean baking = BAKING.containsKey(clip.getId()) || AudioDrawerTabs.isBaking(clip.getId());
-                if (!SoundEffectCatalog.canStartCleanUp(((AudioClip) clip).hasCleanUpCard(), baking)) {
+                if (!SoundEffectCatalog.canStartCleanUp(target.hasCard(), baking)) {
                     JoyToast.makeText(ctx, ctx.getString(R.string.aud1_fx_one_cleanup),
                             android.widget.Toast.LENGTH_SHORT).show();
                     return;
@@ -253,7 +259,7 @@ public final class SoundEffectsTab {
                 if (SoundEffectCatalog.STUDIO_VOICE.equals(e.ref)) {
                     host.runStudioVoice();
                 } else {
-                    startBake(ctx, (AudioClip) clip, host, fill, e.ref, name);
+                    startBake(ctx, clip, target, host, fill, e.ref, name);
                 }
                 fill[0].run();
                 return;
@@ -264,11 +270,11 @@ public final class SoundEffectsTab {
     // ── the clean-up card (B1) ────────────────────────────────────────────────────────────
 
     @NonNull
-    private static View cleanUpCard(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host,
-                                    @NonNull Runnable[] fill) {
+    private static View cleanUpCard(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull CleanUpTarget t,
+                                    @NonNull Host host, @NonNull Runnable[] fill) {
         Float baking = BAKING.get(clip.getId());
         String name = baking != null ? BAKING_NAME.get(clip.getId())
-                : clip.getBakeKind() != null ? clip.getBakeKind() : ctx.getString(R.string.aud1_fx_cleanup_generic);
+                : t.kind() != null ? t.kind() : ctx.getString(R.string.aud1_fx_cleanup_generic);
         LinearLayout card = cardFrame(ctx);
         LinearLayout head = cardHead(ctx);
         TextView title = cardTitle(ctx, name == null ? ctx.getString(R.string.aud1_fx_cleanup_generic) : name);
@@ -285,13 +291,13 @@ public final class SoundEffectsTab {
             card.addView(head);
             return card;
         }
-        boolean on = clip.isBakedSource();
+        boolean on = t.isOn();
         head.addView(onBox(ctx, on, ctx.getString(R.string.aud1_fx_cleanup_on_hover), checked -> {
-            setCleanUpOn(ctx, clip, host, checked);
+            setCleanUpOn(ctx, t, host, checked);
             fill[0].run();
         }));
         head.addView(removeButton(ctx, ctx.getString(R.string.aud1_fx_cleanup_remove_hover), () -> {
-            revertCleanUp(ctx, clip, host);
+            revertCleanUp(ctx, t, host);
             fill[0].run();
         }));
         card.addView(head);
@@ -300,83 +306,47 @@ public final class SoundEffectsTab {
         return card;
     }
 
-    /** The clip's sound file state, captured for undo. */
-    private static final class BakeState {
-        final String source, bakedFromUri, bakedFromFile, parked, kind;
-
-        BakeState(AudioClip c) {
-            source = c.getSourceUri().toString();
-            bakedFromUri = c.getBakedFromUri();
-            bakedFromFile = c.getBakedFromFile();
-            parked = c.getParkedBakeFile();
-            kind = c.getBakeKind();
-        }
-
-        void apply(AudioClip c) {
-            c.setSourceUri(Uri.parse(source));
-            c.setBakedFrom(bakedFromUri, bakedFromFile);
-            c.setParkedBakeFile(parked);
-            c.setBakeKind(kind);
-        }
-    }
-
-    private static void recordBake(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host,
-                                   @NonNull String label, @NonNull BakeState before) {
-        BakeState after = new BakeState(clip);
+    /** One undo step from {@code before} to the clip's state now, then tell the players. */
+    private static void recordBake(@NonNull Context ctx, @NonNull CleanUpTarget t, @NonNull Host host,
+                                   @NonNull String label, @NonNull Object before) {
+        Object after = t.snapshot();
         host.recordUndo(label,
-                () -> { after.apply(clip); afterSourceSwap(ctx, clip, host); },
-                () -> { before.apply(clip); afterSourceSwap(ctx, clip, host); });
-        afterSourceSwap(ctx, clip, host);
+                () -> { t.restore(after); afterSourceSwap(ctx, t, host); },
+                () -> { t.restore(before); afterSourceSwap(ctx, t, host); });
+        afterSourceSwap(ctx, t, host);
     }
 
     /** Off plays the original and keeps the processed file; On brings it back. */
-    private static void setCleanUpOn(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host,
+    private static void setCleanUpOn(@NonNull Context ctx, @NonNull CleanUpTarget t, @NonNull Host host,
                                      boolean on) {
-        BakeState before = new BakeState(clip);
-        if (on) {
-            String parked = clip.getParkedBakeFile();
-            if (parked == null || clip.isBakedSource()) return;
-            String original = clip.getSourceUri().toString();
-            clip.setSourceUri(Uri.fromFile(new File(parked)));
-            clip.setBakedFrom(original, parked);
-            clip.setParkedBakeFile(null);
-        } else {
-            if (!clip.isBakedSource()) return;
-            String original = clip.getBakedFromUri();
-            String baked = clip.getBakedFromFile();
-            if (baked == null) {
-                // An old project's bake with no file on record: Off would lose it for good,
-                // so Off means Revert here (said by the card's note).
-                revertCleanUp(ctx, clip, host);
-                return;
-            }
-            clip.setSourceUri(Uri.parse(original));
-            clip.setBakedFrom(null, null);
-            clip.setParkedBakeFile(baked);
+        if (!on && t.offLosesCopy()) {
+            // An old project's bake with no file on record: Off would lose it for good,
+            // so Off means Revert here (said by the card's note).
+            revertCleanUp(ctx, t, host);
+            return;
         }
-        recordBake(ctx, clip, host, ctx.getString(on ? R.string.aud1_fx_undo_cleanup_on
+        Object before = t.snapshot();
+        if (!t.setOn(on)) return;
+        recordBake(ctx, t, host, ctx.getString(on ? R.string.aud1_fx_undo_cleanup_on
                 : R.string.aud1_fx_undo_cleanup_off), before);
     }
 
     /** x = Revert: the original sound, no clean-up card. The processed file is kept for Undo. */
-    private static void revertCleanUp(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host) {
-        if (!clip.hasCleanUpCard()) return;
-        BakeState before = new BakeState(clip);
-        if (clip.isBakedSource()) clip.setSourceUri(Uri.parse(clip.getBakedFromUri()));
-        clip.setBakedFrom(null, null);
-        clip.setParkedBakeFile(null);
-        clip.setBakeKind(null);
-        recordBake(ctx, clip, host, ctx.getString(R.string.lane_b_audio_revert), before);
+    private static void revertCleanUp(@NonNull Context ctx, @NonNull CleanUpTarget t, @NonNull Host host) {
+        if (!t.hasCard()) return;
+        Object before = t.snapshot();
+        t.revert();
+        recordBake(ctx, t, host, ctx.getString(R.string.lane_b_audio_revert), before);
     }
 
-    private static void startBake(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host,
-                                  @NonNull Runnable[] fill, @NonNull String chain, @NonNull String name) {
+    private static void startBake(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull CleanUpTarget t,
+                                  @NonNull Host host, @NonNull Runnable[] fill, @NonNull String chain,
+                                  @NonNull String name) {
         final String id = clip.getId();
         final Handler main = new Handler(Looper.getMainLooper());
         BAKING.put(id, -1f);
         BAKING_NAME.put(id, name);
-        BakedAudioCache.Request req = new BakedAudioCache.Request(
-                clip.getSourceUri(), clip.getInPointMs(), clip.getOutPointMs(), chain);
+        BakedAudioCache.Request req = new BakedAudioCache.Request(t.original(), t.bakeStartMs(), t.bakeEndMs(), chain);
         host.cache().bakeAsync(host.projectDir(), req,
                 frac -> main.post(() -> {
                     if (!BAKING.containsKey(id)) return;
@@ -392,25 +362,22 @@ public final class SoundEffectsTab {
                         if (fill[0] != null) fill[0].run();
                         return;
                     }
-                    if (clip.hasCleanUpCard()) return;   // something else cleaned it meanwhile
-                    BakeState before = new BakeState(clip);
-                    String original = clip.getSourceUri().toString();
-                    File baked = result.bakedFile;
-                    clip.setSourceUri(Uri.fromFile(baked));
-                    clip.setBakedFrom(original, baked.getAbsolutePath());
-                    clip.setParkedBakeFile(null);
-                    clip.setBakeKind(name);
-                    recordBake(ctx, clip, host, name, before);
+                    if (t.hasCard()) return;   // something else cleaned it meanwhile
+                    Object before = t.snapshot();
+                    t.apply(result.bakedFile, name);
+                    recordBake(ctx, t, host, name, before);
                     if (fill[0] != null) fill[0].run();
                 }));
     }
 
     /** Tell the players a source swap happened. Its callers (recordBake, setCleanUpOn, revertCleanUp) record the undo step. */
-    private static void afterSourceSwap(@NonNull Context ctx, @NonNull AudioClip clip, @NonNull Host host) {
+    private static void afterSourceSwap(@NonNull Context ctx, @NonNull CleanUpTarget t, @NonNull Host host) {
         // No undo here: recordBake, setCleanUpOn and revertCleanUp record the step around this call.
         host.onChanged();
-        host.onVoiceFxChanged();   // the preview players hold the old file until rebuilt
-        com.fadcam.ui.faditor.audio.SourceWaveform.refresh(ctx, clip, host::onChanged);
+        host.onCleanSoundChanged();   // the preview players hold the old sound until rebuilt
+        if (t instanceof CleanUpTarget.ForSound) {
+            com.fadcam.ui.faditor.audio.SourceWaveform.refresh(ctx, ((CleanUpTarget.ForSound) t).c, host::onChanged);
+        }
     }
 
     // ── the voice clean-up card ───────────────────────────────────────────────────────────

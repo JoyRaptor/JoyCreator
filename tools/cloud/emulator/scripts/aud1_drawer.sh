@@ -41,7 +41,7 @@ tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1
 settle 4
 tap_text "Blank audio project" >/dev/null 2>&1 || { shot no_blank; echo "VERDICT FAIL setup: no Blank audio project"; exit 1; }
 settle 10
-adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true
+adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1 || true
 tap_text "=Add" >/dev/null 2>&1; settle 3
 tap_text "Audio" >/dev/null 2>&1; settle 5
 dump picker

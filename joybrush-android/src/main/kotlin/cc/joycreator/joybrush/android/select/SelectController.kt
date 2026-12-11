@@ -473,6 +473,10 @@ class SelectController(
         }
         if (PaintClipboard.hasPaint && host is CanvasSelectionHost) item(JbIcon.PAPERCLIP, "Paste paint", "Paste the copied paint onto this layer") { pastePaint() }
         if (host.canAdjustColour) item(JbIcon.ADJUST, "Adjust colour", "Adjust colour: hue, saturation and brightness") { showAdjust(anchor) }
+        if (s is SelectionState.Pixels && tool.canTransform && host is CanvasSelectionHost && inkLook.available) {
+            item(JbIcon.TEXT, kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_menu),
+                kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_menu_label)) { dressPaint() }
+        }
         if (s is SelectionState.Pixels) item(JbIcon.BRUSH, "Make editable lines",
             "Trace the selected paint into editable lines on this layer (they replace the paint; one Undo brings it back)") { makeEditableLines(s) }
         if (s is SelectionState.Lines) {
@@ -500,6 +504,32 @@ class SelectController(
         }
         if (list.childCount == 0) return
         showScrollableMenu(list, anchor, Popovers.Side.BELOW, widthDp = 220f)
+    }
+
+    private val inkLook = cc.joycreator.joybrush.android.text.InkLook(kit.context) { host.toast(it) }
+
+    /**
+     * W1-P037 ink as letters: the selected paint, as it stands, dressed in a TextLab look; the dressed picture takes its
+     * place as ONE step and is then the selection (the box moves and sizes it). Nothing changes if the selection went.
+     */
+    private fun dressPaint() {
+        val h = host as? CanvasSelectionHost ?: return
+        val lift = h.activePaint ?: return
+        val selection = tool.selection
+        lift.copy { paint ->
+            if (paint == null) { host.toast(kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_no_marks)); return@copy }
+            inkLook.open(paint) { dressed ->
+                if (tool.selection !== selection || h.activePaint !== lift) { host.toast("The selection changed, so nothing was dressed."); return@open }
+                val b = dressed.cover.bounds() ?: return@open
+                val x0 = b.x.toDouble(); val y0 = b.y.toDouble(); val x1 = (b.x + b.w).toDouble(); val y1 = (b.y + b.h).toDouble()
+                val loop = listOf(cc.joycreator.joybrush.core.shape.Pt(x0, y0), cc.joycreator.joybrush.core.shape.Pt(x1, y0),
+                    cc.joycreator.joybrush.core.shape.Pt(x1, y1), cc.joycreator.joybrush.core.shape.Pt(x0, y1))
+                val next = h.replacePaint(dressed) ?: return@open
+                tool.updateView(canvas.view)
+                tool.adoptPastedPaint(loop, next)
+                refresh()
+            }
+        }
     }
 
     /** G9: the selected paint onto [PaintClipboard]; with [cut], then taken away (ONE step) if it is still the selection. */

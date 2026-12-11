@@ -44,7 +44,12 @@ import java.util.Map;
  * adb shell am start --activity-multiple-task -n com.fadcam.beta/com.fadcam.ui.faditor.sprite.SpriteLabBenchActivity
  *     --es mode clips  --es run T                      (W1-P057: the Clips shelf, clip 1 picked; logs each preview's place)
  *     --es mode reload --es edit pin|name [--es fault none|noreload|stalejob] --es run T     (W1-P063)
+ *     --es mode onion [--es fault nopin] --es run T     (P058, see LabFeatureSteps)
+ *     --es mode swipe --es run T                        (P060, then SpriteLabBenchProbe after each real swipe)
+ *     --es mode undo --es run T                         (P061 edits; the queue then kills the app)
+ *     --es mode reopen --es project P --es sheet S [--es fault noundofile] --es run T   (P061 Undo after the kill)
  * </pre>
+ * The P058 / P060 / P061 modes live in {@link LabFeatureSteps}; spritelab-p058-p060-p061.ps1 runs them.
  * <b>clips</b>: presses the Clips section and the first clip as a finger would, then logs one "region" line per moving
  * preview (each clip's chip on the shelf, the picked clip's big preview) and per still control, with screen pixels and
  * the screen size, so the script can compare two screenshots taken a moment apart.
@@ -62,12 +67,12 @@ public class SpriteLabBenchActivity extends Activity {
 
     private static final String TAG = "SpriteLabBench";
     private static final String CLIPS_NAV = "Clips — animations you have saved";
-    private static final String PLAY_NAV = "Play — preview, alignment and the sequence";
+    static final String PLAY_NAV = "Play — preview, alignment and the sequence";
     static final float PIVOT_X = 0.2f, PIVOT_Y = 0.3f;
     static final String TYPED_NAME = "TEST renamed by the bench (agent)";
 
     /** The one run in flight. */
-    private static final class Run {
+    static final class Run {
         String token, mode, edit, fault;
         String projectId, sheetId, jsonBeforeEdit;
         WeakReference<SpriteSheetEditorActivity> lab = new WeakReference<>(null);
@@ -78,7 +83,7 @@ public class SpriteLabBenchActivity extends Activity {
     private static volatile Run run;
     private static boolean watching;
     private static Context appCtx;
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle b) {
@@ -91,7 +96,9 @@ public class SpriteLabBenchActivity extends Activity {
         else start(getIntent());
     }
 
-    private static void log(Run r, String s) { Log.i(TAG, s + " run=" + (r == null ? "?" : r.token)); }
+    static Run current() { return run; }
+
+    static void log(Run r, String s) { Log.i(TAG, s + " run=" + (r == null ? "?" : r.token)); }
 
     // ── a new run ────────────────────────────────────────────────────────
 
@@ -101,6 +108,10 @@ public class SpriteLabBenchActivity extends Activity {
         r.mode = in.getStringExtra("mode") != null ? in.getStringExtra("mode") : "clips";
         r.edit = in.getStringExtra("edit") != null ? in.getStringExtra("edit") : "pin";
         r.fault = in.getStringExtra("fault") != null ? in.getStringExtra("fault") : "none";
+        if ("reopen".equals(r.mode)) {   // P061: an earlier undo run's project and sheet, in a new process
+            r.projectId = in.getStringExtra("project");
+            r.sheetId = in.getStringExtra("sheet");
+        }
         run = r;
         SpriteSheetEditorActivity.benchSkipReload = "noreload".equals(r.fault);
         appCtx = getApplicationContext();
@@ -109,7 +120,8 @@ public class SpriteLabBenchActivity extends Activity {
         final Context app = getApplicationContext();
         new Thread(() -> {
             try {
-                make(app, r);
+                if ("reopen".equals(r.mode)) reopenPrep(app, r);
+                else make(app, r);
             } catch (Throwable t) {
                 Log.e(TAG, "make failed run=" + r.token, t);
             }
@@ -127,7 +139,8 @@ public class SpriteLabBenchActivity extends Activity {
     /** A TEST project with one 4 x 2 sheet (each cell its own colour and number) and three clips that move differently. */
     private static void make(Context app, Run r) throws Exception {
         ProjectStorage storage = new ProjectStorage(app);
-        String what = "clips".equals(r.mode) ? "clip previews" : "reload " + r.edit + " " + r.fault;
+        String what = "clips".equals(r.mode) ? "clip previews"
+                : "reload".equals(r.mode) ? "reload " + r.edit + " " + r.fault : r.mode + " " + r.fault;
         FaditorProject p = new FaditorProject("TEST SpriteLab " + what + " (agent)");
         File assets = new File(storage.projectDir(p.getId()), "assets");
         if (!assets.exists() && !assets.mkdirs()) log(r, "could not make " + assets);
@@ -141,8 +154,17 @@ public class SpriteLabBenchActivity extends Activity {
         ink.setTextSize(cell * 0.6f);
         ink.setTextAlign(Paint.Align.CENTER);
         ink.setFakeBoldText(true);
+        boolean spots = "onion".equals(r.mode);
         for (int i = 0; i < cols * rows; i++) {
             float x = (i % cols) * cell, y = (i / cols) * cell;
+            if (spots) {
+                // P058: a light grey spot in a different corner per frame, the rest see-through, so the pinned
+                // frame's ghost shows beside the frame on show instead of hidden under it.
+                fill.setColor(0xFFE0E0E0);
+                float sx = x + cell * (0.28f + 0.44f * (i % 2)), sy = y + cell * (0.28f + 0.44f * ((i / 2) % 2));
+                c.drawCircle(sx, sy, cell * 0.2f, fill);
+                continue;
+            }
             fill.setColor(Color.HSVToColor(new float[]{i * 45f, .85f, .9f}));
             c.drawRect(x + 4, y + 4, x + cell - 4, y + cell - 4, fill);
             c.drawText(String.valueOf(i + 1), x + cell / 2f, y + cell * 0.72f, ink);
@@ -163,6 +185,22 @@ public class SpriteLabBenchActivity extends Activity {
         r.sheetId = sheet.getId();
         r.jsonBeforeEdit = storage.toJson(p);
         log(r, "made project=" + p.getId() + " sheet=" + sheet.getId() + " name=\"" + p.getName() + "\" saved=" + ok);
+    }
+
+    /** P061 reopen: the earlier run's sheet must be there; fault=noundofile deletes its undo file first. */
+    private static void reopenPrep(Context app, Run r) {
+        SpriteSheet s = r.projectId == null ? null : sheetOnDisk(app, r);
+        if (s == null) { log(r, "reopen no such project/sheet"); r.projectId = null; return; }
+        java.io.File f = undoFile(app, r);
+        if ("noundofile".equals(r.fault)) log(r, "fault noundofile deleted=" + (f.isFile() && f.delete()));
+        log(r, "made project=" + r.projectId + " sheet=" + r.sheetId + " reopen undoFile=" + f.isFile() + " anchor="
+                + s.getOnionAnchor() + " pid=" + android.os.Process.myPid());
+    }
+
+    /** Where SpriteLab keeps this run's sheet's undo history (P061: undo/<sheet>.sprite-undo in the project folder). */
+    static java.io.File undoFile(Context app, Run r) {
+        return new java.io.File(new java.io.File(new ProjectStorage(app).projectDir(r.projectId), "undo"),
+                r.sheetId + ".sprite-undo");
     }
 
     private static SpriteSheet.Preset clip(String id, String name, String type, float fps, int... frames) {
@@ -207,6 +245,10 @@ public class SpriteLabBenchActivity extends Activity {
         SpriteSheetEditorActivity lab = r.lab.get();
         if (lab == null || lab.isFinishing()) { log(r, "done FAILED SpriteLab gone"); return; }
         if ("clips".equals(r.mode)) clips(r, lab);
+        else if ("onion".equals(r.mode)) LabFeatureSteps.onion(r, lab);
+        else if ("swipe".equals(r.mode)) LabFeatureSteps.swipe(r, lab);
+        else if ("undo".equals(r.mode)) LabFeatureSteps.undo(r, lab);
+        else if ("reopen".equals(r.mode)) LabFeatureSteps.reopen(r, lab);
         else edit(r, lab);
     }
 
@@ -400,7 +442,7 @@ public class SpriteLabBenchActivity extends Activity {
     // ── views, found and pressed as a finger would ───────────────────────
 
     /** Press the shown view with this hover label or text (or its nearest pressable parent). */
-    private static boolean press(Activity a, String label) {
+    static boolean press(Activity a, String label) {
         View v = clickable(labelled(a.getWindow().getDecorView(), label));
         return v != null && v.performClick();
     }

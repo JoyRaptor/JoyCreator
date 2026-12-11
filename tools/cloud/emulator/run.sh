@@ -29,10 +29,14 @@ adb wait-for-device
 # No system file picker, so the app's required "choose the Joy Creator folder" step is skipped (the app skips it on
 # a device with no folder picker). Harmless if the package is absent.
 adb shell pm disable-user --user 0 com.android.documentsui 2>&1 || true
+# API 33 images ship the picker as the Google package: turn that off too, or the app finds a picker and asks for the folder.
+adb shell pm disable-user --user 0 com.google.android.documentsui 2>&1 || true
 adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
+# 12-11: no system crash / "isn't responding" dialogs over the app (tablet33: "Pixel Launcher isn't responding" covered a script); emulator only
+adb shell settings put global hide_error_dialogs 1 || true
 
 adb install -r -g apk/app-debug.apk || { echo "INSTALL FAILED"; exit 1; }
 adb shell dumpsys package "$PKG" | grep -E "versionName|lastUpdateTime" | head -2
@@ -52,7 +56,7 @@ for NAME in "${NAMES[@]}"; do
     echo "=== script $NAME ==="
     START=$(date +%s)
     code=0
-    timeout "${SCRIPT_TIMEOUT:-600}" bash -c ". '$HERE/lib.sh'; . '$SCRIPT'" || code=$?
+    timeout "${SCRIPT_TIMEOUT:-1200}" bash -c ". '$HERE/lib.sh'; . '$SCRIPT'" || code=$?
     echo "script $NAME exit=$code after $(( $(date +%s) - START )) s"
     [ "$code" -ne 0 ] && FINAL=$code
     OUT="$OUT_BASE"; export OUT

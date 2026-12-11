@@ -2052,6 +2052,10 @@ public class ProjectStorage {
             // omitted at centre / Both / flat so older projects stay byte-identical.
             if (clip.getPan() != 0f) clipJson.addProperty("pan", clip.getPan());
             writePanShape(clipJson, clip);
+            // AUD-1c: the clean-up copy of the clip's own sound (absent = none, so old projects stay identical).
+            if (clip.getCleanSoundFile() != null) clipJson.addProperty("cleanSound", clip.getCleanSoundFile());
+            if (clip.getParkedCleanSound() != null) clipJson.addProperty("parkedCleanSound", clip.getParkedCleanSound());
+            if (clip.getCleanSoundKind() != null) clipJson.addProperty("cleanSoundKind", clip.getCleanSoundKind());
             // Audio effect cards (echo, reverb, ...), spine and PiP alike. Omit-when-empty, so a
             // project without them stays byte-identical. Same {"cards":[...],"nextSlot":N} shape
             // as the visual "fx" stack.
@@ -2621,6 +2625,9 @@ public class ProjectStorage {
         // AUD-1b: sound pan, channel choice and pan keys (absent = centre, Both, flat).
         if (hasValue(clipObj, "pan")) clip.setPan(clipObj.get("pan").getAsFloat());
         readPanShape(clipObj, clip);
+        if (hasValue(clipObj, "cleanSound")) clip.setCleanSoundFile(clipObj.get("cleanSound").getAsString());
+        if (hasValue(clipObj, "parkedCleanSound")) clip.setParkedCleanSound(clipObj.get("parkedCleanSound").getAsString());
+        if (hasValue(clipObj, "cleanSoundKind")) clip.setCleanSoundKind(clipObj.get("cleanSoundKind").getAsString());
         if (hasValue(clipObj, "audioFx") && clipObj.get("audioFx").isJsonObject()) {
             com.fadcam.ui.faditor.audio.fx.AudioFxStack afx =
                     com.fadcam.ui.faditor.audio.fx.AudioFxStack.fromJson(

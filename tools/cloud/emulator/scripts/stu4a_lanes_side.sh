@@ -1,7 +1,7 @@
 # STU-4a: a sprite drawer's Lanes tab held sideways (tablet both ways round, phone on its side): both rows of pills
 # ("New lane  Above Below" and "Move  Up a lane / Down a lane") must sit fully inside the drawer and the window, and
 # not on top of each other (owner 10-15: "Lanes tab pills sit over the preview edge").
-# The sprite project from assets/sprite_fx is opened from the lobby; a double-tap on the sprite (middle of the
+# The sprite project from assets/sprite_fx is opened from the lobby; a hold on the sprite (middle of the
 # picture) opens its drawer; "Above" puts it on a new lane so the Move row shows too; then each turn is measured:
 # the drawer box from the app's view tree (dumpsys), the pills from the screen list.
 . "$HERE_LIB/lib_app.sh"
@@ -40,8 +40,10 @@ open_lanes() {
     if ! drawer_up; then
         local c=$(idxy player_container)
         [ -n "$c" ] || return 1
-        adb shell "input tap $c & sleep 0.12; input tap $c"; settle 5
-        tap_text "Got it" >/dev/null 2>&1 && { settle 1; adb shell "input tap $c & sleep 0.12; input tap $c"; settle 5; }
+        # a hold on the sprite opens its full drawer (a double-tap opens it collapsed, with the frames palette)
+        set -- $c
+        adb shell input swipe $1 $2 $1 $2 900; settle 5
+        tap_text "Got it" >/dev/null 2>&1 && { settle 1; adb shell input swipe $1 $2 $1 $2 900; settle 5; }
         drawer_up || return 1
     fi
     tap_text "=Lanes" >/dev/null 2>&1 || tap_text "Lanes" >/dev/null 2>&1

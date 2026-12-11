@@ -202,13 +202,16 @@ public class PuppetOverlayView extends View {
         void deletePin(int index);
 
         /**
-         * The bottom edge of the open drawer in this view's pixels, or 0.
+         * Whether the open drawer lies over this point (this view's pixels).
          *
-         * <p>The drawer comes down from the TOP over the preview, so its grip sits on top of the
-         * picture. Touches above this line are not ours: swallowing one would stop the drawer
-         * being resized, and a tool that jams another tool is worse than a tool that is missing.
+         * <p>On a phone the drawer comes down from the TOP over the preview, so its grip sits on top
+         * of the picture; on a wide window it stands beside the picture as a strip. Touches the
+         * drawer covers are not ours: swallowing one would stop the drawer being resized, and a tool
+         * that jams another tool is worse than a tool that is missing. Only the drawer's own
+         * rectangle counts (12-10, Tab S8 sideways: an edge-only test refused every touch on the
+         * picture because the strip beside it reached lower than the picture).
          */
-        float drawerBottomPx();
+        boolean drawerCovers(float x, float y);
     }
 
     /**
@@ -703,7 +706,7 @@ public class PuppetOverlayView extends View {
                 // NOT OURS. The drawer comes down from the top OVER the picture, so its resize
                 // grip sits on the same pixels the pins do. Claiming a touch up there is how you
                 // jam the drawer shut at whatever height it happened to be.
-                if (y < host.drawerBottomPx()) return false;
+                if (host.drawerCovers(x, y)) return false;
 
                 // The badge first, always: it has to stay reachable even when a pin sits under
                 // it, and it is the only control that still works on a locked rig.

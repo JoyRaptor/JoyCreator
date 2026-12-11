@@ -52,8 +52,52 @@ public class VisOverlayBenchActivity extends Activity {
         } else if ("control".equals(what)) {
             int seconds = getIntent().getIntExtra("seconds", 20);
             showControl(app, seconds);
+        } else if ("where".equals(what)) {
+            where();
+        } else if ("stoprec".equals(what)) {
+            // VL-f R1 (tools/phone-queue/entries/vl-f-r1-scripted-finger.ps1): stop the screen recording the entry
+            // started, the way the recorder's own Stop does.
+            new com.fadcam.fadrec.MediaProjectionHelper(app).stopScreenRecording();
+            Log.i(TAG, "screen recording stop sent");
         }
         finish();
+    }
+
+    /**
+     * VL-f R1: where the floating visualiser's box and its speaker button are on screen (a scripted finger taps them;
+     * uiautomator cannot read a window that draws all the time), and what the controls say it hears.
+     */
+    private static void where() {
+        try {
+            java.lang.reflect.Field inst = VisOverlayService.class.getDeclaredField("instance");
+            inst.setAccessible(true);
+            Object s = inst.get(null);
+            if (s == null) { Log.i(TAG, "where: not running"); return; }
+            View box = (View) field(VisOverlayService.class, s, "box");
+            Object controls = field(VisOverlayService.class, s, "controls");
+            View phone = controls == null ? null : (View) field(OverlayControls.class, controls, "phone");
+            android.widget.TextView hears = controls == null ? null
+                    : (android.widget.TextView) field(OverlayControls.class, controls, "hears");
+            Object full = field(VisOverlayService.class, s, "full");
+            Log.i(TAG, "where box=" + rect(box) + " controls=" + (controls != null && ((View) controls).isShown())
+                    + " speaker=" + rect(phone) + " speakerShown=" + (phone != null && phone.isShown())
+                    + " hears='" + (hears == null ? "" : hears.getText()) + "' full=" + full);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Log.w(TAG, "where failed: " + e);
+        }
+    }
+
+    private static Object field(Class<?> type, Object on, String name) throws ReflectiveOperationException {
+        java.lang.reflect.Field f = type.getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(on);
+    }
+
+    private static String rect(View v) {
+        if (v == null) return "none";
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        return "[" + at[0] + "," + at[1] + "," + (at[0] + v.getWidth()) + "," + (at[1] + v.getHeight()) + "]";
     }
 
     private static void showControl(Context app, int seconds) {

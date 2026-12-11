@@ -51,6 +51,9 @@ open_lanes() {
     has "=Above"
 }
 
+# the Move row shows once the sprite has a lane above or below (the toolbar has its own "Move" tool, so look for its pills)
+has_move() { dump >/dev/null; grep -q 'text="Up a lane\|text="Down a lane' /tmp/ui.xml; }
+
 # measure <label>
 measure() {
     local label="$1"
@@ -115,9 +118,9 @@ for r in $ROTS; do
     if ! open_lanes; then shot "rot${r}_no_lanes"; vt "rot${r}_no_lanes"; echo "VERDICT FAIL rot$r setup: no Lanes tab"; continue; fi
     if [ -z "$LANED" ]; then
         LANED=1
-        has "=Move" || { tap_text "=Above" >/dev/null 2>&1; settle 4; open_lanes; settle 2; }
+        has_move || { tap_text "=Above" >/dev/null 2>&1; settle 4; open_lanes; settle 2; }
     fi
-    has "=Move" || { key KEYCODE_BACK; settle 3; open_lanes; }
+    has_move || { key KEYCODE_BACK; settle 3; open_lanes; }
     shot "rot${r}_lanes"
     measure "rot$r"
 done

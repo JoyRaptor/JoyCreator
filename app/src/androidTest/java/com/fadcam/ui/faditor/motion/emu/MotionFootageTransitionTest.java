@@ -149,6 +149,11 @@ public final class MotionFootageTransitionTest {
      * 8 film pixels a frame.
      */
     public static void film(File out, int w, int h, int frames) throws Exception {
+        film(out, w, h, frames, false);
+    }
+
+    /** As above; {@code still} holds the block where it starts (STU-7c: a background that never moves). */
+    public static void film(File out, int w, int h, int frames, boolean still) throws Exception {
         MediaFormat format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
         format.setInteger(MediaFormat.KEY_BIT_RATE, w > W ? 12_000_000 : 6_000_000);
@@ -175,7 +180,7 @@ public final class MotionFootageTransitionTest {
         int[] track = {-1};
         try {
             for (int i = 0; i < frames; i++) {
-                draw(i, w, h);
+                draw(still ? 0 : i, w, h);
                 EGLExt.eglPresentationTimeANDROID(display, surface, i * 1_000_000_000L / FPS);
                 EGL14.eglSwapBuffers(display, surface);
                 drain(encoder, muxer, info, track, false);

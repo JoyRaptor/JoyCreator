@@ -33,10 +33,12 @@ import java.util.Locale;
  * <p>Each shot is one Studio project with moving pictures over the still-striped test film. The
  * Studio crop is the real export frame ({@code ExportManager.renderFrame}) with each picture's own
  * Motion Blur card (Natural: 180 degrees, centred). The reference is the converged exposure of the
- * same project with motion blur off: 17 sharp export frames at 1 ms steps across the shutter
- * (frame time -8..+8 ms, 16 ms of the 33.3 ms frame), averaged in linear light. The frame time
- * sits inside one film frame, so the film itself is the same decoded picture in every sample and
- * only the authored motion differs.</p>
+ * same project with motion blur off: 17 sharp export frames across the shutter, averaged in linear
+ * light. The export snaps a frame time to its frame grid, so the samples do not move the render
+ * time: each renders the same frame with the pictures' keyframes shifted by -8..+8 ms (16 ms of
+ * the 33.3 ms frame), which is the animation at those times. The film's block holds still, so the
+ * background is the same in every sample (12-11 Note 9 entry 230: shifting the render time gave
+ * two snapped frames, a doubled picture and a ghosted film block).</p>
  *
  * <p>Writes files/motion-emu/blind-corpus/&lt;shot&gt;-studio.png and -reference.png, plus
  * shots.csv and tags.txt for the corpus audit. No pass mark beyond "every shot rendered and
@@ -49,7 +51,8 @@ public final class MotionBlindCorpusTest {
     private static final long MS = 1017;
     private static final int HALF = 8;
 
-    private interface Build { void add(FaditorProject p, Pics pics); }
+    /** Adds the shot's pictures; every keyframe time is {@code base + o} ms (o shifts the animation). */
+    private interface Build { void add(FaditorProject p, Pics pics, int o); }
 
     private record Shot(String id, String tags, Build build) {}
 
@@ -57,64 +60,65 @@ public final class MotionBlindCorpusTest {
 
     @Test public void authoredShots() throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
-        File film = new File(app.getCacheDir(), "motion-emu-corpus-film.mp4");
-        MotionFootageTransitionTest.film(film);
+        File film = new File(app.getCacheDir(), "motion-emu-corpus-still-film.mp4");
+        MotionFootageTransitionTest.film(film, 640, 360, 60, true);
         File dir = MotionEmu.dir("blind-corpus");
         Pics pics = pictures(app);
 
         Shot[] shots = {
-                new Shot("still", "still", (p, x) -> {
+                new Shot("still", "still", (p, x, o) -> {
                     TextOverlayItem a = pic(x.checker(), 0.5f, 0.5f, 0.3f);
-                    a.addKeyframeAt(0);
-                    a.addKeyframeAt(1900);
+                    a.addKeyframeAt(100 + o);
+                    a.addKeyframeAt(1800 + o);
                     p.getTimeline().addTextOverlay(a);
                 }),
-                new Shot("slide-slow", "translation", (p, x) -> slide(p, x.checker(), 0.35f, 0.65f, 0.5f)),
-                new Shot("slide-fast", "translation", (p, x) -> slide(p, x.checker(), 0.1f, 0.9f, 0.5f)),
-                new Shot("zoom", "zoom", (p, x) -> {
+                new Shot("slide-slow", "translation", (p, x, o) -> slide(p, x.checker(), 0.35f, 0.65f, 0.5f, o)),
+                new Shot("slide-fast", "translation", (p, x, o) -> slide(p, x.checker(), 0.1f, 0.9f, 0.5f, o)),
+                new Shot("zoom", "zoom", (p, x, o) -> {
                     TextOverlayItem a = pic(x.checker(), 0.5f, 0.5f, 0.1f);
-                    a.addKeyframeAt(0);
+                    a.addKeyframeAt(100 + o);
                     a.setSizeFraction(0.7f);
-                    a.addKeyframeAt(1900);
+                    a.addKeyframeAt(1800 + o);
                     p.getTimeline().addTextOverlay(a);
                 }),
-                new Shot("spoked-wheel", "spoked-wheel", (p, x) -> {
+                new Shot("spoked-wheel", "spoked-wheel", (p, x, o) -> {
                     TextOverlayItem a = pic(x.spokes(), 0.5f, 0.5f, 0.45f);
-                    a.addKeyframeAt(0);
+                    a.addKeyframeAt(100 + o);
                     a.setRotationDeg(720f);
-                    a.addKeyframeAt(1900);
+                    a.addKeyframeAt(1800 + o);
                     p.getTimeline().addTextOverlay(a);
                 }),
-                new Shot("crossing", "crossing translation", (p, x) -> {
-                    slide(p, x.checker(), 0.15f, 0.85f, 0.45f);
-                    slide(p, x.spokes(), 0.85f, 0.15f, 0.55f);
+                new Shot("crossing", "crossing translation", (p, x, o) -> {
+                    slide(p, x.checker(), 0.15f, 0.85f, 0.45f, o);
+                    slide(p, x.spokes(), 0.85f, 0.15f, 0.55f, o);
                 }),
-                new Shot("curved-arm", "bezier-arm", (p, x) -> {
+                new Shot("curved-arm", "bezier-arm", (p, x, o) -> {
                     TextOverlayItem a = pic(x.checker(), 0.2f, 0.8f, 0.2f);
                     a.setRotationDeg(-40f);
-                    a.addKeyframeAt(0);
+                    a.addKeyframeAt(100 + o);
                     a.setCenter(0.5f, 0.2f);
                     a.setRotationDeg(0f);
-                    a.addKeyframeAt(950);
+                    a.addKeyframeAt(950 + o);
                     a.setCenter(0.8f, 0.8f);
                     a.setRotationDeg(40f);
-                    a.addKeyframeAt(1900);
+                    a.addKeyframeAt(1800 + o);
                     p.getTimeline().addTextOverlay(a);
                 }),
-                new Shot("highlight", "highlight-streak", (p, x) -> slide(p, x.dot(), 0.1f, 0.9f, 0.3f)),
-                new Shot("edge-black", "transparent-black", (p, x) -> slide(p, x.ringBlack(), 0.15f, 0.85f, 0.5f)),
-                new Shot("edge-white", "transparent-white", (p, x) -> slide(p, x.ringWhite(), 0.15f, 0.85f, 0.5f)),
+                new Shot("highlight", "highlight-streak", (p, x, o) -> slide(p, x.dot(), 0.1f, 0.9f, 0.3f, o)),
+                new Shot("edge-black", "transparent-black", (p, x, o) -> slide(p, x.ringBlack(), 0.15f, 0.85f, 0.5f, o)),
+                new Shot("edge-white", "transparent-white", (p, x, o) -> slide(p, x.ringWhite(), 0.15f, 0.85f, 0.5f, o)),
         };
 
         StringBuilder csv = new StringBuilder("shot_id,studio,reference\n");
         StringBuilder tags = new StringBuilder();
         List<String> flat = new ArrayList<>();
         for (Shot s : shots) {
-            Bitmap studio = MotionFootageTransitionTest.render(app, project(film, pics, s, true), MS);
+            Bitmap studio = MotionFootageTransitionTest.render(app, project(film, pics, s, true, 0), MS);
             Bitmap sharp = null;
             double[] sum = null;
             for (int k = -HALF; k <= HALF; k++) {
-                Bitmap b = MotionFootageTransitionTest.render(app, project(film, pics, s, false), MS + k);
+                // the animation at MS + k: its keyframes k ms earlier, rendered at MS
+                Bitmap b = MotionFootageTransitionTest.render(app, project(film, pics, s, false, -k), MS);
                 if (k == 0) sharp = b;
                 sum = accumulate(sum, b);
             }
@@ -139,13 +143,13 @@ public final class MotionBlindCorpusTest {
         write(new File(dir, "measured.txt"), String.join("\n", flat) + "\n");
     }
 
-    private static FaditorProject project(File film, Pics pics, Shot s, boolean blur) {
+    private static FaditorProject project(File film, Pics pics, Shot s, boolean blur, int o) {
         FaditorProject p = new FaditorProject("motion-emu-corpus-" + s.id() + (blur ? "" : "-sharp"));
         Clip c = new Clip(Uri.fromFile(film), 2000);
         c.setOutPointMs(1900);
         c.setAudioMuted(true);
         p.getTimeline().addClip(c);
-        s.build().add(p, pics);
+        s.build().add(p, pics, o);
         for (TextOverlayItem item : p.getTimeline().getTextOverlays()) {
             item.setLayerId("text");
             item.setTimeRange(0, 1900);
@@ -162,11 +166,11 @@ public final class MotionBlindCorpusTest {
         return a;
     }
 
-    private static void slide(FaditorProject p, String uri, float x0, float x1, float y) {
+    private static void slide(FaditorProject p, String uri, float x0, float x1, float y, int o) {
         TextOverlayItem a = pic(uri, x0, y, 0.22f);
-        a.addKeyframeAt(0);
+        a.addKeyframeAt(100 + o);
         a.setCenter(x1, y);
-        a.addKeyframeAt(1900);
+        a.addKeyframeAt(1800 + o);
         p.getTimeline().addTextOverlay(a);
     }
 

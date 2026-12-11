@@ -106,13 +106,15 @@ object InkReplay {
                    val strokeGrain: GrainMath.StrokeGrain)
 
     /**
-     * [dabs] with its whole-stroke numbers; see [Replayed]. Same refusals, same throw. A symmetry copy (JBX-22) passes its
-     * lane's [frame] and [flipAcross] (stamp brushes only) so the replay is the copy its live lane drew.
+     * [dabs] with its whole-stroke numbers; see [Replayed]. Same refusals, same throw. A symmetry copy (JBX-22) is replayed
+     * in its lane's [frame] with its lane's [flipAcross] (stamp brushes only) so the replay is the copy its live lane drew;
+     * both default to the ones the record keeps ([StrokeRecord.laneFrame], SET-b), so every caller that replays a line -
+     * a recolour, a move, a reopen - draws the copy and not the original's frame.
      */
     fun replay(record: StrokeRecord, brush: BrushPreset?, sampledTips: SampledTipSet? = null,
                dualMask: cc.joycreator.joybrush.core.brush.DualMask? = null,
-               frame: cc.joycreator.joybrush.core.brush.AngleFrame = cc.joycreator.joybrush.core.brush.AngleFrame.IDENTITY,
-               flipAcross: Boolean = false): Replayed {
+               frame: cc.joycreator.joybrush.core.brush.AngleFrame = frameOf(record),
+               flipAcross: Boolean = flipOf(record)): Replayed {
         refusal(record, brush, sampledTips, dualMask)?.let { throw InkReplayException(it) }
         val preset = brush!!
         if(preset.engine == cc.joycreator.joybrush.core.brush.ENGINE_WATERCOLOUR) {
@@ -183,19 +185,28 @@ object InkReplay {
             for (dab in replayed.dabs) retain(dab)
             return Replayed(out, replayed.strokeHardness, replayed.strokeOpacity, replayed.strokeGrain)
         }
-        val dabber = BrushDabber(preset, record.seed, StrokeColors(record.colorArgb, record.secondaryColorArgb ?: -1), sampledTips, dualMask)
+        val dabber = BrushDabber(preset, record.seed, StrokeColors(record.colorArgb, record.secondaryColorArgb ?: -1), sampledTips, dualMask,
+            frameOf(record))
+        val flipAcross = flipOf(record)
         val placer = dabber.placer()
         val smoother = cc.joycreator.joybrush.core.input.StrokeStabilizer(record.stabilizer, record.smoothing, record.screenPerDoc)
         val scatter = SplitMix(record.seed xor Scatter.SALT)
         val scale = widthScaleOf(record.widthScale)
         val placed: (Dab) -> Unit = { dab ->
-            Scatter.expandTo(dab, preset.scatter, scatter, ::dabInputsOf) { retain(rescaledDab(it, scale)) }
+            Scatter.expandTo(dab, preset.scatter, scatter, ::dabInputsOf, flipAcross) { retain(rescaledDab(it, scale)) }
         }
         val smoothed: (PenSample) -> Unit = { placer.addTo(it, placed) }
         for (sample in record.samples) smoother.addTo(preset.response.apply(sample), smoothed)
         smoother.finishTo(smoothed)
         return Replayed(out, dabber.strokeHardness, dabber.strokeOpacity, dabber.strokeGrain)
     }
+
+    /** The angle frame [record]'s lane drew in: a symmetry copy's own, else the identity (SET-b mirror). */
+    fun frameOf(record: StrokeRecord): cc.joycreator.joybrush.core.brush.AngleFrame =
+        record.laneFrame?.angleFrame ?: cc.joycreator.joybrush.core.brush.AngleFrame.IDENTITY
+
+    /** True when [record]'s lane negated its scatter's across offset (a mirrored copy, symmetric on). */
+    fun flipOf(record: StrokeRecord): Boolean = record.laneFrame?.flipAcross ?: false
 
     /** Whole-stroke ends need two-pass metrics; the renderer supplies explicit work allowances. */
     fun replayAdmitted(record: StrokeRecord, brush: BrushPreset?, sampledTips: SampledTipSet?,

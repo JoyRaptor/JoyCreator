@@ -542,6 +542,59 @@ public final class MeshPoseTrack {
     }
 
     /**
+     * As {@link #scaleRange(long, long, long, float)}, then fill every gap the stretch opened
+     * wider than {@code maxGapMs} with poses read off the motion itself.
+     *
+     * <p>The puppet tape reads keys closer than its run gap as one performance. A take's keys sit
+     * just under that gap (thinning keeps them there), so stretching it by even a fifth spread them
+     * past it and the bar fell apart into loose keys that could no longer be stretched back (Note 9
+     * queue 1017, 12-11). The filled poses sit ON the curve the stretched take already plays, each
+     * piece straight (or held, where the segment was a hold), so playback is unchanged to within a
+     * few frames' spacing and the take stays one bar.
+     */
+    public float scaleRange(long fromMs, long toMs, long anchorMs, float factor, long maxGapMs) {
+        float applied = scaleRange(fromMs, toMs, anchorMs, factor);
+        if (applied > 1f && maxGapMs > 0) {
+            long lo = Math.min(anchorMs + Math.round((fromMs - anchorMs) * (double) applied), fromMs);
+            long hi = Math.max(anchorMs + Math.round((toMs - anchorMs) * (double) applied), toMs);
+            fillGaps(lo, hi, maxGapMs);
+        }
+        return applied;
+    }
+
+    /**
+     * Split every gap between neighbouring poses inside {@code [fromMs, toMs]} that is wider than
+     * {@code maxGapMs} into equal pieces, the new poses taking the values the track plays there.
+     *
+     * @return how many poses were added
+     */
+    public int fillGaps(long fromMs, long toMs, long maxGapMs) {
+        if (maxGapMs <= 0 || poses.size() < 2) return 0;
+        int added = 0;
+        for (int i = 0; i + 1 < poses.size(); i++) {
+            Pose a = poses.get(i), b = poses.get(i + 1);
+            if (a.timeMs < fromMs || b.timeMs > toMs) continue;
+            long gap = b.timeMs - a.timeMs;
+            if (gap <= maxGapMs) continue;
+            int pieces = (int) ((gap + maxGapMs - 1) / maxGapMs);
+            String piece = "HOLD".equals(a.easing) ? "HOLD" : "LINEAR";
+            java.util.List<Pose> fill = new java.util.ArrayList<>();
+            for (int k = 1; k < pieces; k++) {
+                long t = a.timeMs + Math.round(gap * k / (double) pieces);
+                float[] v = new float[arity];
+                interpolate(a, b, (t - a.timeMs) / (float) gap, v);
+                fill.add(new Pose(t, v, piece));
+            }
+            // The left pose's curve was for the whole gap; each piece is now a straight sample of it.
+            if (a.autoEasing == null) a.easing = piece;
+            poses.addAll(i + 1, fill);
+            i += fill.size();
+            added += fill.size();
+        }
+        return added;
+    }
+
+    /**
      * Retime ONE key, clamped between the keys either side of it.
      *
      * @return the time it ended up at, which equals {@code fromMs} when it could not move

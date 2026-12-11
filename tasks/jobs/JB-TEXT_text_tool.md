@@ -75,4 +75,4 @@ Plan:
       round them (`TlInk.keep`, red on a stub first). Queue 109 PASS: the Text tool's placed words, More › Text look… › Dress:
       dressed in Titan over their marks, one Undo brings the placed words back, a second Undo leaves the sketch as before.
 - [ ] Owner's try with a real pen scribble (adb cannot draw with the pen; the same paint path as the placed words).
-- [ ] Help topic (`joybrush_words` could mention it)
+- [x] Help: `joybrush_words` names Text look… and Dress in all 13 languages (12-11, DOC-1n commit a875c8858)

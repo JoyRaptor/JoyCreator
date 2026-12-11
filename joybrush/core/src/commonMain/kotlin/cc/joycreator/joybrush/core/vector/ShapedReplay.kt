@@ -34,11 +34,13 @@ data class ShapedReplayLimits(
  * samples/seed, applies the existing taper/dash equations, scatters, scales, and admits before
  * retaining each final dab. No densification and no changes to sample/image/color RNG order.
  * A symmetry copy (JBX-22) is replayed in its own [AngleFrame] with its scatter's across offset negated when it is a
- * mirror ([flipAcross]), exactly as its live lane drew it; the defaults are the plain stroke, unchanged.
+ * mirror ([flipAcross]), exactly as its live lane drew it; the defaults are the ones the record keeps (SET-b), and
+ * a plain stroke's are the identity, unchanged.
  */
 object ShapedReplay {
     fun replayAdmitted(record: StrokeRecord, preset: BrushPreset, sampled: SampledTipSet?, dual: DualMask?,
-                       limits: ShapedReplayLimits, frame: AngleFrame = AngleFrame.IDENTITY, flipAcross: Boolean = false,
+                       limits: ShapedReplayLimits, frame: AngleFrame = InkReplay.frameOf(record),
+                       flipAcross: Boolean = InkReplay.flipOf(record),
                        admit: (Dab) -> Unit): InkReplay.Replayed {
         InkReplay.refusal(record, preset, sampled, dual)?.let { throw InkReplayException(it) }
         require(preset.engine == "stamp" && preset.line != null) { "Shaped admission requires a whole-stroke stamp recipe" }

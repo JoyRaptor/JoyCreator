@@ -33,6 +33,7 @@ import cc.joycreator.joybrush.core.io.ByteWriter
  * | 4 | v3 fields, then an optional captured-source block (flag bit 5), then `sampleCount`, samples. |
  * | 5 | v4 fields, then an optional wash-frame block (flag bit 6, nine f64 matrix coefficients), then `sampleCount`, samples. |
  * | 6 | v5 fields, then optional `secondaryColorArgb` (u32, flag bit 7), then optional actual stabilizer (flag bit 8), then `sampleCount`, samples. |
+ * | 7 | v6 fields, then an optional symmetry lane frame (flag bit 9: u8 bits, bit 0 = mirrored, bit 1 = flip across; f64 rotation; f64 mirror axis when mirrored), then `sampleCount`, samples. |
  *
  * v3 (JB-5.20 D1, 5.20a) puts a line in its cel's time order (`seq`) and carries the two owner/UI fields. `locked` and
  * `groupId` cost nothing when they are not used: the flag bits are 0 and no bytes are written. A v1/v2 recording read
@@ -46,18 +47,20 @@ import cc.joycreator.joybrush.core.io.ByteWriter
  * v4+ records reject trailers; lists containing any v4+ record also reject outer trailers. Legacy
  * v1-v3 records and legacy-only lists retain their historical trailer policy.
  *
- * [VERSION] is 6 and [OLDEST_VERSION] is 1: the writer always writes the newest, and the reader
+ * [VERSION] is 7 and [OLDEST_VERSION] is 1. The writer writes v6 for a record with no lane frame (byte for byte what a
+ * v6 build wrote, so such a drawing still opens there) and v7 only for a symmetry copy's record, which needs the frame
+ * to be redrawn as drawn (SET-b mirror). The reader
  * accepts every version in between, because a recording written by the build that drew it must
  * still open. The magic stays [MAGIC] — it names the FORMAT FAMILY ("a Joy Brush stroke"), and a
- * v6 recording is still one. A version outside the range is refused by number, as JB-0.04's
- * decision 4 says: this build does not know what a v7 recording means, and guessing is how a
+ * v7 recording is still one. A version outside the range is refused by number, as JB-0.04's
+ * decision 4 says: this build does not know what a v8 recording means, and guessing is how a
  * drawing is destroyed.
  */
 object StrokeCodec {
     const val MAGIC = "JBS1"
 
     /** The newest recording this build writes, and the newest it reads. */
-    const val VERSION: Int = 6
+    const val VERSION: Int = 7
 
     /** The oldest recording this build reads. See the table above. */
     const val OLDEST_VERSION: Int = 1
@@ -74,6 +77,7 @@ object StrokeCodec {
     private const val FLAG_WASH_FRAME = 1 shl 6 // v5
     private const val FLAG_SECONDARY_COLOR = 1 shl 7 // v6
     private const val FLAG_STABILIZER = 1 shl 8 // v6; header flags are u16
+    private const val FLAG_LANE_FRAME = 1 shl 9 // v7
     private const val SAMPLE_FLAGS = FLAG_TILT or FLAG_AZIMUTH or FLAG_BARREL
     private const val V3_FLAGS = FLAG_LOCKED or FLAG_GROUP
 
@@ -82,15 +86,16 @@ object StrokeCodec {
     /** The smallest a sample can be: timeMs, x, y, pressure, tool. Used to sanity-check counts. */
     private const val MIN_SAMPLE_BYTES = 8 + 4 + 4 + 4 + 1
 
-    /** Writes [VERSION]. Always the newest layout — an old recording is upgraded by being re-saved. */
+    /** Writes the newest layout the record needs: v6, or [VERSION] for a record with a lane frame (see the table). */
     fun encode(record: StrokeRecord): ByteArray {
         // Decode refuses a negative seq, so a recording that said one would be a drawing that cannot be reopened.
         if (record.seq < 0) throw StrokeCodecException("stroke \"${record.id}\" has seq ${record.seq}; a seq is never negative")
         requireCaptured(record)
         record.stabilizer?.let { requireStabilizer(it) }
+        record.laneFrame?.let { requireLaneFrame(it) }
         val w = ByteWriter()
         w.bytes(MAGIC_BYTES)
-        w.u16(VERSION)
+        w.u16(if (record.laneFrame != null) VERSION else 6)
 
         var flags = 0
         if (record.samples.any { it.hasTilt }) flags = flags or FLAG_TILT
@@ -102,6 +107,7 @@ object StrokeCodec {
         if (record.washFrame != null) flags = flags or FLAG_WASH_FRAME
         if (record.secondaryColorArgb != null) flags = flags or FLAG_SECONDARY_COLOR
         if (record.stabilizer != null) flags = flags or FLAG_STABILIZER
+        if (record.laneFrame != null) flags = flags or FLAG_LANE_FRAME
         w.u16(flags)
 
         w.utf8(record.id)
@@ -117,6 +123,7 @@ object StrokeCodec {
         record.washFrame?.let { writeWashFrame(w, it) }
         record.secondaryColorArgb?.let { writeInt(w, it) }
         record.stabilizer?.let { writeStabilizer(w,it) }
+        record.laneFrame?.let { writeLaneFrame(w, it) }
         w.u32(record.samples.size.toLong())
 
         val tilt = flags and FLAG_TILT != 0
@@ -151,7 +158,8 @@ object StrokeCodec {
         val known = SAMPLE_FLAGS or (if (version >= 3) V3_FLAGS else 0) or
             (if (version >= 4) FLAG_CAPTURED else 0) or
             (if (version >= 5) FLAG_WASH_FRAME else 0) or
-            (if (version >= 6) FLAG_SECONDARY_COLOR or FLAG_STABILIZER else 0)
+            (if (version >= 6) FLAG_SECONDARY_COLOR or FLAG_STABILIZER else 0) or
+            (if (version >= 7) FLAG_LANE_FRAME else 0)
         if (flags and known.inv() != 0) {
             throw StrokeCodecException("unsupported stroke flags 0x${flags.toString(16)}")
         }
@@ -195,6 +203,7 @@ object StrokeCodec {
         val washFrame = if (flags and FLAG_WASH_FRAME != 0) readWashFrame(r) else null
         val secondaryColorArgb = if (flags and FLAG_SECONDARY_COLOR != 0) r.u32().toInt() else null
         val stabilizer = if (flags and FLAG_STABILIZER != 0) readStabilizer(r) else null
+        val laneFrame = if (flags and FLAG_LANE_FRAME != 0) readLaneFrame(r) else null
 
         val count = r.u32()
         val sampleBytes = MIN_SAMPLE_BYTES + (if (flags and FLAG_TILT != 0) 4 else 0) +
@@ -218,8 +227,28 @@ object StrokeCodec {
             samples.add(PenSample(x, y, timeMs, pressure, t, a, b, tool))
         }
         if (version >= 4 && r.remaining != 0) throw StrokeCodecException("trailing bytes in v$version stroke")
-        return StrokeRecord(id, brushId, seed, smoothing, screenPerDoc, samples, colorArgb, widthScale, seq, locked, groupId, captured, washFrame, secondaryColorArgb, stabilizer)
+        return StrokeRecord(id, brushId, seed, smoothing, screenPerDoc, samples, colorArgb, widthScale, seq, locked, groupId, captured, washFrame, secondaryColorArgb, stabilizer, laneFrame)
             .also { requireCaptured(it) }
+    }
+
+    // v7 optional payload: u8 bits (0 = mirrored, 1 = flip across), f64 rotation, then f64 mirror axis when mirrored.
+    private fun writeLaneFrame(w: ByteWriter, frame: StrokeLaneFrame) {
+        val axis = frame.mirrorAxis
+        w.u8((if (axis != null) 1 else 0) or (if (frame.flipAcross) 2 else 0))
+        w.f64(frame.rotation)
+        axis?.let { w.f64(it) }
+    }
+
+    private fun requireLaneFrame(frame: StrokeLaneFrame) {
+        if (!frame.isValid) throw StrokeCodecException("a lane frame needs finite angles")
+    }
+
+    private fun readLaneFrame(r: ByteReader): StrokeLaneFrame {
+        val bits = r.u8()
+        if (bits and 3.inv() != 0) throw StrokeCodecException("unsupported lane frame bits 0x${bits.toString(16)}")
+        val rotation = r.f64()
+        val axis = if (bits and 1 != 0) r.f64() else null
+        return StrokeLaneFrame(rotation, axis, bits and 2 != 0).also { requireLaneFrame(it) }
     }
 
     // v6 optional payload: u8 mode code, f32 strength, f32 screen radius, u16 window.

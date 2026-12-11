@@ -83,6 +83,10 @@ public final class StageGroundGl {
 
     /** Darkens what is drawn so far by {@code alpha} (premultiplied black over it). Leaves the blend on, as the character sets it. */
     public void veil(int width, int height, float alpha) {
+        veilQuad(width, height, alpha, false);
+    }
+
+    private void veilQuad(int width, int height, float alpha, boolean multiply) {
         if (veil == 0) {
             veil = GLES20.glCreateProgram();
             GLES20.glAttachShader(veil, shader(GLES20.GL_VERTEX_SHADER, VS_VEIL));
@@ -95,7 +99,8 @@ public final class StageGroundGl {
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
         GLES20.glViewport(0, 0, width, height);
         GLES20.glEnable(GLES20.GL_BLEND);
-        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        if (multiply) GLES20.glBlendFunc(GLES20.GL_ZERO, GLES20.GL_DST_ALPHA);   // (the colours times the alpha channel: veilHole)
+        else GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
         GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0);
         GLES20.glUseProgram(veil);
@@ -107,6 +112,30 @@ public final class StageGroundGl {
         GLES20.glEnableVertexAttribArray(vP);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
         GLES20.glDisableVertexAttribArray(vP);
+    }
+
+    /**
+     * The pilot's Spotlight (al-app.js outline 'spot', AVA-q1): black at {@code alpha} over the whole stage with a hole the shape
+     * of what {@code coverage} draws, so everything under the lit parts (the skin round a picked eye too) keeps its full light.
+     * The window is opaque, so its alpha channel is free for a moment: it is set to 1 - alpha, the lit parts' coverage is laid
+     * over it (premultiplied: a = cov + (1 - alpha)(1 - cov)), the colours are multiplied by it, and it is put back to 1.
+     */
+    public void veilHole(int width, int height, float alpha, Runnable coverage) {
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        GLES20.glViewport(0, 0, width, height);
+        GLES20.glColorMask(false, false, false, true);
+        GLES20.glClearColor(0, 0, 0, 1 - alpha);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        coverage.run();                                                     // (its masks draw in their own framebuffers and read alpha only)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        GLES20.glViewport(0, 0, width, height);
+        GLES20.glColorMask(true, true, true, false);
+        veilQuad(width, height, 1f, true);
+        GLES20.glColorMask(false, false, false, true);
+        GLES20.glClearColor(0, 0, 0, 1);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glColorMask(true, true, true, true);
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
     }
 
     public void release() {

@@ -129,6 +129,17 @@ public final class DocDrawerTabs {
             });
         });
 
+        // DOC-1m: the TextLab look the title and part headings wear (each drawn once as a still picture)
+        v.addView(ObjectDrawer.Kit.sectionLabel(c, c.getString(R.string.doc_studio_heading_look)));
+        cc.joycreator.textlab.LookChipRow heads = new cc.joycreator.textlab.LookChipRow(c);
+        ObjectDrawer.Kit.describe(heads, c.getString(R.string.doc_studio_heading_look_tip));
+        v.addView(heads, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        refresh.add(cc.joycreator.textlab.DocHeadingLookRow.build(c, heads, () -> doc.headingLook, look -> {
+            DocObject before = doc.copy();
+            doc.headingLook = look;
+            commit(c.getString(R.string.doc_studio_undo_heading_look), before);
+        }));
+
         // page background (a tick box: on or off)
         CheckBox bg = new CheckBox(c);
         bg.setText(R.string.doc_studio_background);

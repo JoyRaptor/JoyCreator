@@ -57,6 +57,7 @@ shot drawer_document; listing drawer_document 70
 verdict look-chip "Clean dark"
 verdict look-five "Typewriter"
 verdict background "Page background"
+verdict heading-look "Heading look"
 verdict scroll-row "Scroll"
 verdict zoom-row "Zoom"
 verdict aspect-row "Aspect"

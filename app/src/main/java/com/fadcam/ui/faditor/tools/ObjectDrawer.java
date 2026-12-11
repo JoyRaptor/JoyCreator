@@ -254,6 +254,8 @@ public final class ObjectDrawer extends LinearLayout {
         boolean column();
         void toggleBeside();
         void toggleColumn();
+        /** Move the drawer to {@code to} (the header's one place button, {@link DrawerSpot}). */
+        void moveTo(@NonNull DrawerSpot to);
     }
 
     public void setPlaceSwitch(@Nullable PlaceSwitch s) { placeSwitch = s; }
@@ -287,15 +289,12 @@ public final class ObjectDrawer extends LinearLayout {
     private void addPlaceToggles() {
         if (placeSwitch == null || !placeSwitch.available()) return;
         final PlaceSwitch ps = placeSwitch;
-        Toggle beside = new Toggle(com.fadcam.R.drawable.ic_drawer_desk_24,
-                com.fadcam.R.drawable.ic_drawer_desk_24, ps::beside, ps::toggleBeside, false,
-                getContext().getString(com.fadcam.R.string.tab1_drawer_beside));
-        placeToggles.add(beside);
-        if (ps.beside()) {
-            placeToggles.add(new Toggle(com.fadcam.R.drawable.ic_drawer_column_24,
-                    com.fadcam.R.drawable.ic_drawer_column_24, ps::column, ps::toggleColumn, false,
-                    getContext().getString(com.fadcam.R.string.tab1_drawer_column)));
-        }
+        // ONE button (owner 12-11: "one icon that toggles"): the icon of where the drawer is now, its label saying
+        // where a tap puts it. It cycles drop, beside, tall column. Never filled: it is a place, not an on/off.
+        final DrawerSpot now = DrawerSpot.of(ps.beside(), ps.column());
+        int icon = DrawerSpotLook.icon(now, true);
+        placeToggles.add(new Toggle(icon, icon, () -> false, () -> ps.moveTo(now.next()), false,
+                DrawerSpotLook.label(now, getContext(), true)));
         // Before Frost and the close, so the close stays last.
         int at = Math.max(0, toggles.size() - (frostSource != null ? 1 : 0));
         toggles.addAll(at, placeToggles);

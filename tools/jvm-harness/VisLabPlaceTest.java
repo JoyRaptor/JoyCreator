@@ -140,6 +140,23 @@ public class VisLabPlaceTest {
         p = RoomPlace.plan(true, A, false, false, 1800, 2560, 2f, 120, 180, 0, 0, 2500, 0, 0);
         truth("a chat taller than the room leaves the drawer no height, never a negative one", p.panelHeight >= 0 && p.panelTop >= 0);
 
+        // ── the one place button (owner 12-11): a cycle drop -> desk -> column -> drop, each spot saved as one choice ──
+        com.fadcam.ui.faditor.tools.DrawerSpot S;
+        eq("dropped reads as DROP", com.fadcam.ui.faditor.tools.DrawerSpot.DROP, com.fadcam.ui.faditor.tools.DrawerSpot.of(false, true));
+        eq("beside reads as DESK", com.fadcam.ui.faditor.tools.DrawerSpot.DESK, com.fadcam.ui.faditor.tools.DrawerSpot.of(true, false));
+        eq("beside full height reads as COLUMN", com.fadcam.ui.faditor.tools.DrawerSpot.COLUMN, com.fadcam.ui.faditor.tools.DrawerSpot.of(true, true));
+        S = com.fadcam.ui.faditor.tools.DrawerSpot.DROP;
+        java.util.Set<com.fadcam.ui.faditor.tools.DrawerSpot> seen = new java.util.HashSet<>();
+        for (int k = 0; k < 3; k++) { seen.add(S); S = S.next(); }
+        eq("three taps visit every spot", 3, seen.size());
+        eq("three taps come back to where they started", com.fadcam.ui.faditor.tools.DrawerSpot.DROP, S);
+        for (com.fadcam.ui.faditor.tools.DrawerSpot sp : com.fadcam.ui.faditor.tools.DrawerSpot.values()) {
+            Place got = DrawerPlace.choose(sp.mode(), sp.column(), 1127, 1127 - 548, 548 - 1127);
+            eq("saved " + sp + " is the place the drawer then takes", sp == com.fadcam.ui.faditor.tools.DrawerSpot.DROP ? Place.DROP
+                    : sp == com.fadcam.ui.faditor.tools.DrawerSpot.DESK ? Place.DESK : Place.COLUMN, got);
+            eq("saved " + sp + " reads back as itself", sp, com.fadcam.ui.faditor.tools.DrawerSpot.of(got != Place.DROP, got == Place.COLUMN));
+        }
+
         System.out.println(passed + " pass, " + failed + " fail");
         if (failed > 0) System.exit(1);
     }

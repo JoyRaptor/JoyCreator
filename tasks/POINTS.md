@@ -283,8 +283,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1d | Teleprompter overlay near the lens: reading line, size, margins, mirror, remembered place; never in the recording | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1e | Prompter scrolling: thumb, auto, speed scrubber, buttons, Bluetooth remote keys | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1f | Top ticker under the punch-hole | 3 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1g | Countdown, rehearse, Screen-mode hide or warn | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1f | Top ticker under the punch-hole (built, phone look owed) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1g | Countdown, rehearse, Screen-mode hide or warn (built, phone look owed) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Library/files/safety (29)
@@ -647,3 +647,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 AVA-u Menu card pictures off the file queue, AVA-j2 look cards show colour sets, AVA-i3 unused walk-through pictures left out at save: landed, emulator-proven (look-card check fails first): -4
 - 2026-12-10 ATL-d water too far from the pen for one page table runs block by block from the park instead of refusing the stroke (MediaAtlasPlacement.waterFitsWhole, core test; cloud jb-core 3223, jb-android 817; Note 9 queue 122 every media brush, 48 strokes, 0 refused): -3
 - 2026-12-10 DOC-1d/e/q Capture teleprompter landed 3f7c8984c (column near the lens, five looks, size/width/mirror, remembered place; speed strip, auto, buttons, keys; momentum scrub, strip moves; emulator capture_prompter 28 PASS, no prompter pixels in the recording; capture-tests 166/166): 5+5+2 -> 1+1+1 (phone look owed): -9
+- 2026-12-10 DOC-1f/g Capture teleprompter on claude/doc1-prompter-fg (top ticker keeping the word, 3-2-1, Rehearse, H2 Screen card, strip anywhere; emulator capture_prompter 48685007469 44 PASS 0 FAIL; capture-tests 200/200): 3+2 -> 1+1 (phone look owed): -3

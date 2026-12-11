@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 562 points**
+**Total open: 561 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 35 |
+| Studio | 34 |
 | JoyBrush | 152 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,21 +34,21 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 33 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **562** |
+| **Total** | **561** |
 
 **Owner (needs the owner): 82 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 480.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 479.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (35)
+## Studio (34)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
-| STU-1d | Rest of the STU-C6 checks: **12-11 emulator 48790651369 8/8** (a text linked to Pin 3 of a bent sprite through "Follow what?", saved as `#pin2`, one Undo removes it; visualiser drawer sliders two to a row). Found on the way and fixed: "Follow what?" opened as an empty card since the 12-04 dialog kit (JoyDialog dropped a view set after create()). Paused-effect redraw was proven 12-08; the drag-rotation fold was replaced by SPEC A (12-10). Left: a Note 9 look of the fixed picker | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1d | Rest of the STU-C6 checks: **12-11 emulator 48790651369 8/8** (a text linked to Pin 3 of a bent sprite through "Follow what?", saved as `#pin2`, one Undo removes it; visualiser drawer sliders two to a row). Found on the way and fixed: "Follow what?" opened as an empty card since the 12-04 dialog kit (JoyDialog dropped a view set after create()). Paused-effect redraw was proven 12-08; the drag-rotation fold was replaced by SPEC A (12-10). **Note 9 queue 1021 (a5a0b68d2) PASS:** the picker opens titled "Follow what?" with the 1-9 pin map and list, Pin 3 saves `#pin2`, one Undo removes it, no crash. Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing) | 1 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
 | STU-3a | Phone re-check of marks after the 12-04 changes: loop, region export, rename, reopen, undo | 2 | [STU-3](jobs/STU-3_timeline_marks.md) | worker |
 | STU-3b | Owner tries timeline marks and regions | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
@@ -713,3 +713,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-4a Lanes pills held sideways proven on the emulator (stu4a_lanes_side: tablet33 sideways 48799062993 and upright 48797850200, phone33 sideways 48798347260, both rows inside the drawer, planted fault caught): -2
 - 2026-12-11 STU-4t found: a sideways phone's object drawer shows only its chosen tab, the others hidden off the tab strip: +1
 - 2026-12-11 Joybot lane: BOT2-d Capture orb restored on the rebuilt Capture + the Library chat's own ideas, both Note 9 PASS (bot2d-note9); lobby glow fix landed, its Note 9 re-check owed: 0 (BOT2-d stays 1 for the lobby re-check)
+- 2026-12-11 STU-1d 1 -> 0: Note 9 queue 1021 (a5a0b68d2) passes the pin-link walk (Follow what? map + list, Pin 3 saved as #pin2, Undo removes it).

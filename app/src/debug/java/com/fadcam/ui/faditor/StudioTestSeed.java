@@ -20,7 +20,7 @@ import java.util.Locale;
  * change anyone's work (STU-UNDO-a). Used by RoomDoorActivity:
  *
  * <pre>am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio --es seed_test "TEST ... (agent)"</pre>
- * makes a project of that name holding one 5 s colour clip and opens it;
+ * makes a project of that name holding one colour clip (5 s, or {@code --ei seed_ms N} milliseconds) and opens it;
  * <pre>am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio-cleanup-test --es project "TEST ... (agent)"</pre>
  * moves every project of exactly that name to Trash. Both refuse a name that does not start with TEST.
  */
@@ -35,19 +35,24 @@ public final class StudioTestSeed {
 
     /** @return the new project's id, or null (logged) when the name is not a TEST name or the save failed. */
     @Nullable
-    public static String seed(@NonNull Context app, @Nullable String name) {
+    public static String seed(@NonNull Context app, @Nullable String name) { return seed(app, name, 5_000L); }
+
+    /** As {@link #seed(Context, String)} with the clip {@code lengthMs} long (1 s to 10 min; else 5 s). */
+    @Nullable
+    public static String seed(@NonNull Context app, @Nullable String name, long lengthMs) {
+        if (lengthMs < 1_000L || lengthMs > 600_000L) lengthMs = 5_000L;
         if (!isTestName(name)) { Log.w(TAG, "seed refused, not a TEST name: " + name); return null; }
         Uri still = SolidColourFile.ensure(app, 0xFF2F6FDF, 0f);
         if (still == null) { Log.w(TAG, "seed: could not write the colour still"); return null; }
         FaditorProject p = new FaditorProject(name.trim());
-        Clip c = new Clip(still, 5_000L);
+        Clip c = new Clip(still, lengthMs);
         c.setSourceDurationMs(60 * 60 * 1000L);
         c.setImageClip(true);
         c.setAudioMuted(true);
         c.setDisplayName(SolidColour.displayName(0xFF2F6FDF));
         p.getTimeline().addClip(c);
         boolean ok = new ProjectStorage(app).save(p);
-        Log.i(TAG, "seeded project=" + p.getId() + " name=\"" + p.getName() + "\" clips=1 saved=" + ok);
+        Log.i(TAG, "seeded project=" + p.getId() + " name=\"" + p.getName() + "\" clips=1 lengthMs=" + lengthMs + " saved=" + ok);
         return ok ? p.getId() : null;
     }
 

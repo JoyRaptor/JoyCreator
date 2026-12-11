@@ -99,7 +99,7 @@ public final class RoomDoorActivity extends Activity {
         String seed = "studio".equals(room) && getIntent() != null ? getIntent().getStringExtra("seed_test") : null;
         if (seed != null) {
             // --es seed_test "TEST ...": a new TEST project with one clip, opened (StudioTestSeed); never anyone's work.
-            String id = com.fadcam.ui.faditor.StudioTestSeed.seed(getApplicationContext(), seed);
+            String id = com.fadcam.ui.faditor.StudioTestSeed.seed(getApplicationContext(), seed, getIntent().getIntExtra("seed_ms", 5000));
             if (id == null) { Log.w(TAG, "no TEST project seeded: Studio not opened"); return null; }
             return i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, id);
         }

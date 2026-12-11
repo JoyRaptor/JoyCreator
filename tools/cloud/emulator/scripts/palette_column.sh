@@ -20,10 +20,29 @@ DENS=$(adb shell wm density | tr -d '\r' | awk -F': ' '{print $NF}' | tail -1)
 fdump() { for _ in 1 2 3; do adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1; dump "$1" && [ -s /tmp/ui.xml ] && return 0; sleep 1; done; return 1; }
 
 # measure <stem>: open the palette with the magnifier, check the field's width and centre, close it
+# no_anr: the tablet33 emulator's launcher sometimes shows "isn't responding" over the app (run 48760723641): Wait
+no_anr() {
+    for _ in 1 2 3; do
+        fdump anr_check
+        python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "isn't responding" | grep -qx 0 && return 0
+        echo "a system 'isn't responding' dialog is up: Wait"
+        tap_text "=Wait" || key 4
+        settle 3
+    done
+}
+
 measure() {
+    no_anr
     fdump "$1_lobby"
-    tap_text "Search everything" || { bad "$1: no magnifier"; return; }
+    local t
+    for t in 1 2 3; do tap_text "Search everything" && break; no_anr; settle 2; done
+
     settle 3
+    fdump "$1_opened"
+    python3 -c '
+import xml.etree.ElementTree as ET,sys
+sys.exit(0 if any(n.get("class")=="android.widget.EditText" for n in ET.parse("/tmp/ui.xml").getroot().iter("node")) else 1)' \
+        || { bad "$1: the palette did not open"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -15; return; }
     shot "$1_palette"
     local B=""
     for _ in 1 2 3; do

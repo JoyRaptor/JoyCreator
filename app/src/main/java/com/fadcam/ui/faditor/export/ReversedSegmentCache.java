@@ -361,8 +361,11 @@ public class ReversedSegmentCache {
      * stream (the Note 9 baked a 640x360 clip as 640x376), so the reversed copy played taller than
      * its clip: the export squashed the padding into a strip, the preview fitted it with bars. When
      * the copy is larger than the source (rotation applied, as ffmpeg applies it), rewrite the
-     * stream's crop window with no re-encode, so every decoder shows the source's size. Left as
-     * it is (logged) if the sizes cannot be read or the rewrite fails.
+     * stream's crop window with no re-encode, so every decoder shows the source's size. The crop is
+     * counted from the coded picture, and an encoder may already crop part of its padding (the
+     * Note 9: coded taller still, shown as 376), so the size is read again after each rewrite and
+     * the crop grown by what is left (twice at most). Left as it is (logged) if the sizes cannot
+     * be read, a rewrite changes nothing or fails.
      */
     private void cropToSource(@NonNull File baked, @Nullable File inputFile, @NonNull Uri sourceUri) {
         int[] src = videoSize(inputFile, sourceUri);
@@ -371,29 +374,47 @@ public class ReversedSegmentCache {
             FLog.w(TAG, "Reverse bake: could not read the sizes to check for padding");
             return;
         }
-        int dw = got[0] - src[0], dh = got[1] - src[1];
-        if (dw == 0 && dh == 0) return;
-        if (dw < 0 || dh < 0 || dw > 64 || dh > 64 || dw % 2 != 0 || dh % 2 != 0) {
-            FLog.w(TAG, "Reverse bake: copy is " + got[0] + "x" + got[1] + ", source " + src[0] + "x"
-                    + src[1] + " — not a padding crop, left as it is");
-            return;
+        int[] first = got;
+        int cropRight = 0, cropBottom = 0;
+        for (int pass = 0; pass < 2; pass++) {
+            int dw = got[0] - src[0], dh = got[1] - src[1];
+            if (dw == 0 && dh == 0) {
+                if (pass > 0) {
+                    FLog.i(TAG, "Reverse bake: cropped the encoder's padding (" + first[0] + "x" + first[1]
+                            + " -> " + src[0] + "x" + src[1] + ", crop " + cropRight + "/" + cropBottom + ")");
+                }
+                return;
+            }
+            cropRight += dw;
+            cropBottom += dh;
+            if (dw < 0 || dh < 0 || cropRight > 64 || cropBottom > 64 || cropRight % 2 != 0 || cropBottom % 2 != 0) {
+                FLog.w(TAG, "Reverse bake: copy is " + got[0] + "x" + got[1] + ", source " + src[0] + "x"
+                        + src[1] + " — not a padding crop, left as it is");
+                return;
+            }
+            File cropped = new File(baked.getParentFile(), "crop-" + baked.getName());
+            if (cropped.exists()) cropped.delete();
+            String cmd = String.format(Locale.US,
+                    "-i \"%s\" -map 0 -c copy -bsf:v hevc_metadata=crop_right=%d:crop_bottom=%d "
+                            + "-tag:v hvc1 -movflags +faststart -y \"%s\"",
+                    baked.getAbsolutePath(), cropRight, cropBottom, cropped.getAbsolutePath());
+            FFmpegSession session = FFmpegKit.execute(cmd);
+            if (!(ReturnCode.isSuccess(session.getReturnCode()) && cropped.length() >= 1024
+                    && baked.delete() && cropped.renameTo(baked))) {
+                FLog.w(TAG, "Reverse bake: padding crop FAILED rc=" + session.getReturnCode()
+                        + "; ffmpeg tail: " + tail(session.getOutput()));
+                cropped.delete();
+                return;
+            }
+            int[] now = videoSize(baked, null);
+            if (now == null || (now[0] == got[0] && now[1] == got[1])) {
+                FLog.w(TAG, "Reverse bake: crop " + cropRight + "/" + cropBottom + " changed no size we can"
+                        + " read (" + (now == null ? "none" : now[0] + "x" + now[1]) + ")");
+                return;
+            }
+            got = now;
         }
-        File cropped = new File(baked.getParentFile(), "crop-" + baked.getName());
-        if (cropped.exists()) cropped.delete();
-        String cmd = String.format(Locale.US,
-                "-i \"%s\" -map 0 -c copy -bsf:v hevc_metadata=crop_right=%d:crop_bottom=%d "
-                        + "-tag:v hvc1 -movflags +faststart -y \"%s\"",
-                baked.getAbsolutePath(), dw, dh, cropped.getAbsolutePath());
-        FFmpegSession session = FFmpegKit.execute(cmd);
-        if (ReturnCode.isSuccess(session.getReturnCode()) && cropped.length() >= 1024
-                && baked.delete() && cropped.renameTo(baked)) {
-            FLog.i(TAG, "Reverse bake: cropped the encoder's padding (" + got[0] + "x" + got[1]
-                    + " -> " + src[0] + "x" + src[1] + ")");
-        } else {
-            FLog.w(TAG, "Reverse bake: padding crop FAILED rc=" + session.getReturnCode()
-                    + "; ffmpeg tail: " + tail(session.getOutput()));
-            cropped.delete();
-        }
+        FLog.w(TAG, "Reverse bake: still " + got[0] + "x" + got[1] + " after two crops, source " + src[0] + "x" + src[1]);
     }
 
     /** Width and height as shown (rotation applied), or null. */

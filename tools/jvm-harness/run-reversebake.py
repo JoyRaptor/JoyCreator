@@ -34,10 +34,19 @@ STUBS = {
         public static final int METADATA_KEY_VIDEO_WIDTH = 18, METADATA_KEY_VIDEO_HEIGHT = 19, METADATA_KEY_VIDEO_ROTATION = 24;
         /** Width, height, rotation by a piece of the file's path; none: the size cannot be read. */
         public static java.util.Map<String, int[]> sizes = new java.util.LinkedHashMap<>();
+        /** Sizes read one after another (each opening takes the next; the last one stays). */
+        public static java.util.Map<String, java.util.ArrayDeque<int[]>> reads = new java.util.LinkedHashMap<>();
         private String path = "";
-        public void setDataSource(String p){ path = p; }
-        public void setDataSource(android.content.Context c, android.net.Uri u){ path = u.toString(); }
+        private int[] now;
+        public void setDataSource(String p){ open(p); }
+        public void setDataSource(android.content.Context c, android.net.Uri u){ open(u.toString()); }
+        private void open(String p){
+            path = p; now = null;
+            for (java.util.Map.Entry<String, java.util.ArrayDeque<int[]>> e : reads.entrySet())
+                if (p.contains(e.getKey())) now = e.getValue().size() > 1 ? e.getValue().poll() : e.getValue().peek();
+        }
         public String extractMetadata(int key){
+            if (now != null) return String.valueOf(key == METADATA_KEY_VIDEO_WIDTH ? now[0] : key == METADATA_KEY_VIDEO_HEIGHT ? now[1] : now[2]);
             for (java.util.Map.Entry<String, int[]> e : sizes.entrySet()) {
                 if (!path.contains(e.getKey())) continue;
                 int[] s = e.getValue();
@@ -130,6 +139,19 @@ public class ReverseBakeTest {
         cache.bakeSync(new Uri("file://" + upright.getPath()), upright, 0L, 1_900L);
         check(FFmpegKit.commands.size() == 2 && FFmpegKit.commands.get(1).contains("crop_right=8:crop_bottom=0"),
                 "a turned clip is compared turned: " + FFmpegKit.commands);
+        // The encoder already crops part of its padding (the Note 9: shown 376, coded taller still): the first crop
+        // leaves 368, so the crop, counted from the coded picture, grows by what is left.
+        FFmpegKit.commands.clear();
+        File coded = new File(a[0], "coded.mp4"); java.nio.file.Files.write(coded.toPath(), new byte[10]);
+        android.media.MediaMetadataRetriever.sizes.clear();
+        android.media.MediaMetadataRetriever.sizes.put("coded.mp4", new int[] {640, 360, 0});
+        android.media.MediaMetadataRetriever.reads.put("rev-", new java.util.ArrayDeque<>(java.util.List.of(
+                new int[] {640, 376, 0}, new int[] {640, 368, 0}, new int[] {640, 360, 0})));
+        cache.bakeSync(new Uri("file://" + coded.getPath()), coded, 0L, 1_900L);
+        check(FFmpegKit.commands.size() == 3 && FFmpegKit.commands.get(1).contains("crop_bottom=16")
+                && FFmpegKit.commands.get(2).contains("crop_right=0:crop_bottom=24"),
+                "a crop that leaves padding is grown from the coded picture: " + FFmpegKit.commands);
+        android.media.MediaMetadataRetriever.reads.clear();
         // The copy already the clip's size: nothing more runs.
         FFmpegKit.commands.clear();
         File exact = new File(a[0], "exact.mp4"); java.nio.file.Files.write(exact.toPath(), new byte[10]);

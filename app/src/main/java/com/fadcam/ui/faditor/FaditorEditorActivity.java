@@ -6370,8 +6370,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         && !cur.isImageClip()) {
                     FLog.i(TAG, "Reverse bake ready for clip " + clipId
                             + " — rebuilding gapless playlist for TRUE ping-pong");
-                    rebuildGeneration++;
+                    // No generation bump: this rebuild is not a user edit. Bumping it discarded
+                    // the next clip's bake from the same queue (opening a project kicks one per
+                    // ping-pong clip), so a second ping-pong clip never promoted (STU-5o).
+                    boolean wasGapless = playerManager.isGapless();
+                    boolean playing = playerManager.isPlaying();
                     playerManager.rebuildGaplessTimeline();
+                    // From the old player the new playlist starts at 0; a paused editor shows the
+                    // playhead's own frame again (STU-5o).
+                    if (!wasGapless && playerManager.isGapless() && !playing && editorTimeline != null) {
+                        editorTimeline.seekToTimelineMs(editorTimeline.getPlayheadPositionMs());
+                    }
                 }
             });
         });
@@ -7279,6 +7288,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         }
                     },
                     this::onGaplessSeam);
+            // STU-5o: a project opened with ping-pong loops needs their reversed copies too, as the
+            // export bakes them before it runs. They were made only when a loop was edited, so an
+            // opened project stayed on the old player, which parks a paused seek into the repeat
+            // on the clip's last frame. Each bake rebuilds the playlist when it lands.
+            for (Clip c : project.getTimeline().getClips()) kickReverseBakeIfNeeded(c);
         }
 
         // ── RANK-1 resilience: when the gapless player errors on a baked REVERSED leg, poison that

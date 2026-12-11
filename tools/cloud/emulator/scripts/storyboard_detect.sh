@@ -14,6 +14,8 @@ board_files() { adb shell ls "$F/.joycreator/boards" | tr -d '\r' | grep 'board.
 resumed() { adb shell dumpsys activity activities | grep -m1 mResumedActivity; }
 open_overlay() { adb shell am start -n "$PKG/com.fadcam.MainActivity" --es open_overlay "$1" >/dev/null; settle 6; }
 
+# Detect makes its database the first time it is opened
+open_overlay detect; settle 4
 # Seed: one recording, three moments, three pictures
 which ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
 ffmpeg -v error -y -f lavfi -i "testsrc=size=640x360:rate=30:duration=6" -c:v libx264 -profile:v baseline \

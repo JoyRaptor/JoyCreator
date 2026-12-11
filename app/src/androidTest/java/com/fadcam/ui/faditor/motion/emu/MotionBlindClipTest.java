@@ -23,7 +23,7 @@ import java.util.Locale;
 /**
  * STU-7c: the clip-timing half of the authored blind A/B corpus: a cut, a dissolve, a 2x retime,
  * a freeze, a loop and a ping-pong's backward leg (reverse play). The footage is a block that
- * bounces 32 px per 30 fps frame (a second film, blue and higher, is the shot cut or dissolved
+ * bounces 16 px per 30 fps frame (random-coloured cells, no repeating pattern) (a second film, blue and higher, is the shot cut or dissolved
  * to), filmed twice: at 30 fps (every 8th frame), which Studio edits, and at 240 fps, the
  * high-speed master the reference is made from.
  *

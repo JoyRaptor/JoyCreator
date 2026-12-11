@@ -158,8 +158,8 @@ public final class MotionFootageTransitionTest {
     }
 
     /**
-     * STU-7c: a {@code fps} film (640x360) whose block bounces 4 px a frame between x 20 and 460
-     * (no wrap jump), so a 240 fps film moves 32 px per 30 fps frame. {@code variant} 1 draws the
+     * STU-7c: a {@code fps} film (640x360) whose block of random-coloured cells bounces 2 px a
+     * frame between x 20 and 460 (no wrap jump), so a 240 fps film moves 16 px per 30 fps frame. {@code variant} 1 draws the
      * block higher, half a bounce later, in blue (a second shot to cut or dissolve to).
      * {@code stride} draws every stride-th frame of that 240 fps motion (8 at 30 fps: the same
      * film, as a 30 fps camera would have caught it).
@@ -217,7 +217,10 @@ public final class MotionFootageTransitionTest {
     }
 
     private static void drawBouncing(int frame, int variant) {
-        int travel = 440, step = 4;
+        // 2 px a 240 fps frame = 16 px a 30 fps frame. The block's cells are random colours, not a
+        // checker: a repeating pattern moving a period or more a frame aliases any motion estimate
+        // (12-11 entry 350: a checker 32 px a frame read as barely moving to the footage blur).
+        int travel = 440, step = 2;
         int d = (frame * step + (variant == 1 ? travel : 0)) % (2 * travel);
         int left = 20 + (d <= travel ? d : 2 * travel - d);
         int bottom = variant == 1 ? 220 : 120, cell = 20;
@@ -231,11 +234,12 @@ public final class MotionFootageTransitionTest {
             GLES20.glScissor(x, 0, 10, H);
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
         }
+        java.util.Random rnd = new java.util.Random(variant == 1 ? 77 : 7);
         for (int cy = 0; cy < 6; cy++) {
             for (int cx = 0; cx < 6; cx++) {
-                float v = ((cx + cy) & 1) == 0 ? 0.95f : 0.05f;
-                if (variant == 1) GLES20.glClearColor(v * 0.4f, v * 0.7f, v, 1f);
-                else GLES20.glClearColor(v, v * 0.9f, v * 0.6f, 1f);
+                float v = 0.15f + 0.8f * rnd.nextFloat(), u = 0.15f + 0.8f * rnd.nextFloat();
+                if (variant == 1) GLES20.glClearColor(v * 0.3f, u * 0.8f, 0.4f + 0.6f * v, 1f);
+                else GLES20.glClearColor(0.5f + 0.5f * v, 0.2f + 0.7f * u, 0.15f * v, 1f);
                 GLES20.glScissor(left + cx * cell, bottom + cy * cell, cell, cell);
                 GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
             }

@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 551 points**
+**Total open: 550 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 29 |
-| JoyBrush | 152 |
+| JoyBrush | 151 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 45 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 30 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 124 |
-| **Total** | **551** |
+| **Total** | **550** |
 
-**Owner (needs the owner): 82 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 469.
+**Owner (needs the owner): 83 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 467.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -80,7 +80,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ATL-e | Water speed steps 1-3 (cheap tilt path, 4x4 running water, step only moving water) | 5 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-f | Measure the wet sheet's 218 MB graphics memory on a smaller phone | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-g | Wet-sheet small fixes, ledger section C (C2 done 12-09) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
-| ATL-h | Long mixed session reading the incidents log for other lost-square causes; tile seam at re-lit thick paint | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-h | Owner look: a tile seam where set paint meets re-lit thick paint (never seen in the runs; the long session found no new lost-square cause, 12-11) | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | OIL-a | Owner looks: heaped paint, crossings, varied hairs | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | OIL-c | Hover outline seen with a real S Pen (window check done 12-09) | 1 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
@@ -723,3 +723,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 W1-P007 any knob follows any object: Studio half proven on the Note 9 (queue 1034: an adjustment layer's Exposure baked by KnobFollow to follow a moving picture, through the real export: 0% changed at 0 ms, 97% at 950 ms, two unbaked exports identical, planted fault caught; VisLab half 1019, emulator vislab_knobfollow 9/9): -1. Its unbuilt remainder (clip FX and PiP knobs) gets its own row W1-P007b: +2
 - 2026-12-11 DOC-1b real-view frame time: strips painted and uploaded ahead on a worker (Note 9 1031; DocDrawerTest fail-first): -2
 - 2026-12-11 STU-4u done: one drawer-place button in Studio + VisLab, emulator phone33 + tablet33 PASS (old two-icon header FAILs): -2
+- 2026-12-11 JB paint engine: ATL-h long mixed session on the Note 9 (queues 345 + 348: every media brush on one uncleared page, 96 strokes at 110 px, 72 at 256 and 440 px, 0 refused, no new line in files/joybrush-incidents.log): the worker half done, the re-lit seam left to the owner's look: 2 -> 1 (owner). Totals re-added by script.

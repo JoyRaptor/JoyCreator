@@ -29,8 +29,7 @@ adb logcat -d -s DetectTestSeed | grep -q "seeded 3 TEST moments" && ok "the doo
 [ "$(q "select count(*) from ai_event_snapshot where snapshot_uid like 'jctest-%'")" = "3" ] && ok "Detect's database holds 3 TEST snapshots" \
     || bad "Detect's database: $(q "select count(*) from ai_event_snapshot")"
 
-adb shell am start -W -n "$DOOR" -e room lobby >/dev/null; settle 6
-tap_text "Detect" >/dev/null 2>&1 || adb shell am start -n "$PKG/com.fadcam.MainActivity" --es open_overlay detect >/dev/null; settle 6
+adb shell am start -W -n "$DOOR" -e room detect >/dev/null; settle 6
 shot detect_seeded
 N=$(dump_count "image_gallery_snapshot")
 [ "${N:-0}" -ge 3 ] && ok "Detect shows the 3 TEST snapshots ($N cards)" || bad "Detect shows $N snapshot cards"
@@ -62,5 +61,14 @@ adb logcat -d -s DetectTestSeed | grep -q "cleaned: 3 cards" && ok "cleanup took
     && [ "$(q "select count(*) from media_asset where media_uid like 'jctest-%'")" = "0" ] && ok "no TEST rows left in Detect's database" || bad "TEST rows left"
 board_json | grep -q 'jctest-' && bad "a TEST card is still on Detect's board" || ok "no TEST card left on Detect's board"
 [ -z "$(adb shell ls "/data/data/$PKG/files/detect-test" 2>/dev/null | tr -d '\r')" ] && ok "the TEST pictures are gone" || bad "TEST pictures left"
+
+# the phone's way when its screen cannot be read: the door pins them with the batch sheet's own call
+adb logcat -c
+adb shell am start -W -n "$DOOR" -e room detect-seed-test >/dev/null; settle 3
+adb shell am start -W -n "$DOOR" -e room detect-pin-test >/dev/null; settle 4
+adb logcat -d -s DetectTestSeed | grep -q "pinned 3 of 3" && ok "the door pinned 3 of 3" || bad "door pin: $(adb logcat -d -s DetectTestSeed | tail -1)"
+board_json | grep -q '"tags":\["person"\]' && ok "door-pinned cards carry Detect's labels as tags" || bad "door pin tags: $(board_json)"
+adb shell am start -W -n "$DOOR" -e room detect-cleanup-test >/dev/null; settle 4
+board_json | grep -q 'jctest-' && bad "door-pinned TEST cards left" || ok "door-pinned TEST cards cleaned"
 echo "detect_seed_door: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

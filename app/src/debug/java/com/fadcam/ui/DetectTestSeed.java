@@ -27,6 +27,7 @@ import java.util.List;
  * and {@link #cleanup} takes all of them away again, with their cards on Detect's board; nothing else is touched.
  *
  * <pre>adb shell am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room detect-seed-test
+ * adb shell am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room detect-pin-test
  * adb shell am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room detect-cleanup-test</pre>
  *
  * Logs under tag DetectTestSeed.
@@ -73,6 +74,25 @@ final class DetectTestSeed {
         } catch (Exception e) {
             Log.e(TAG, "not seeded: " + e);
         }
+    }
+
+    /**
+     * Pins the three TEST moments to Detect's board with the same call Detect's batch sheet makes
+     * ({@code StoryBoardDetect.pin}), for a phone whose screen cannot be read to walk the sheet.
+     */
+    static void pin(@NonNull Context c) {
+        List<com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia> rows = new ArrayList<>();
+        int n = 0;
+        for (String[] m : MOMENTS) {
+            n++;
+            com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia r =
+                    new com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia();
+            r.snapshotUid = P + "s" + n; r.eventUid = P + "e" + n; r.mediaUid = P + "m";
+            r.eventType = m[0]; r.className = m[1]; r.timelineMs = Long.parseLong(m[3]);
+            rows.add(r);
+        }
+        int added = com.fadcam.ui.library.StoryBoardDetect.pin(c, rows);
+        Log.i(TAG, "pinned " + added + " of " + rows.size());
     }
 
     static void cleanup(@NonNull Context c) {

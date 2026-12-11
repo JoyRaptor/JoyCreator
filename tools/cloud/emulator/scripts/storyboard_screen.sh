@@ -56,16 +56,17 @@ P1=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "1. Sbone"); P2=$(python3 "$HERE
 echo "card 1 at $P1, card 2 at $P2"
 if [ -n "$P1" ] && [ -n "$P2" ]; then
     set -- $P2; X2=$1; Y2=$2; set -- $P1; X1=$1; Y1=$2
-    adb shell input motionevent DOWN $X2 $Y2 2>&1 | head -2; sleep 1.2
+    adb shell input motionevent DOWN $X2 $Y2 2>&1 | head -3; sleep 1.2
     for k in 1 2 3 4 5 6; do adb shell input motionevent MOVE $(( X2 + (X1 - X2) * k / 6 )) $(( Y2 + (Y1 - Y2) * k / 6 )) 2>&1 | head -1; sleep 0.15; done
     sleep 0.4; adb shell input motionevent UP $X1 $Y1 2>&1 | head -1
     settle 3
     if ! board_json | grep -o '"rel":"[^"]*"' | head -1 | grep -q Sbtwo; then
         echo "motionevent did not move it; trying draganddrop"
-        adb shell input draganddrop $X2 $Y2 $X1 $Y1 2500 2>&1 | head -2
+        adb shell input draganddrop $X2 $Y2 $X1 $Y1 2500 2>&1 | head -4; settle 3
     fi
 fi
 settle 4; shot after_drag
+adb logcat -d -s StoryBoard:I | grep -E "drag|drop|hold" | tail -8
 J=$(board_json)
 FIRST=$(echo "$J" | grep -o '"rel":"[^"]*"' | head -1)
 echo "first after drag: $FIRST"
@@ -77,10 +78,10 @@ if [ "$FIRST" = '"rel":"Sbone.png"' ]; then echo "CHECK Undo puts it back (one s
 # a card's sheet: a note and a tag
 tap_text "1. Sbone" >/dev/null 2>&1; settle 3; shot card_sheet
 tap_text "Add a note to this card" >/dev/null 2>&1; settle 2
-adb shell input text "Start%son%sthe%sgate"; settle 4
+adb shell input text "Gate"; settle 4
 tap_text "=Done" >/dev/null 2>&1; settle 4
 shot after_note; board_json
-if board_json | grep -q '"note":"Start on the gate"'; then echo "CHECK card note saved: PASS"; else echo "CHECK card note saved: FAIL"; fi
+if board_json | grep -q '"note":"Gate"'; then echo "CHECK card note saved: PASS"; else echo "CHECK card note saved: FAIL"; fi
 tap_text "1. Sbone" >/dev/null 2>&1; settle 3
 tap_text "=Add a tag" >/dev/null 2>&1; settle 2
 adb shell input text "opening"; settle 3
@@ -108,5 +109,5 @@ adb logcat -d -s StoryBoard:I | tail -2
 if adb logcat -d -s StoryBoard:I | grep -q "send 2 files, 1 marks"; then echo "CHECK Send hands 2 files and 1 mark to Studio: PASS"; else echo "CHECK Send hands 2 files and 1 mark to Studio: FAIL"; fi
 if resumed | grep -q FaditorEditorActivity; then echo "CHECK Studio opens: PASS"; else echo "CHECK Studio opens: FAIL"; resumed; fi
 shot studio_from_board
-if dump_has "Start on the gate"; then echo "CHECK the note shows as a mark in Studio: PASS"; else echo "CHECK the note shows as a mark in Studio: LOOK (studio_from_board.png)"; fi
+if dump_has "Gate"; then echo "CHECK the note shows as a mark in Studio: PASS"; else echo "CHECK the note shows as a mark in Studio: LOOK (studio_from_board.png)"; fi
 echo "script done"

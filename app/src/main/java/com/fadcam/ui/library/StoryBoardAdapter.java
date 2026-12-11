@@ -63,6 +63,7 @@ final class StoryBoardAdapter extends RecyclerView.Adapter<StoryBoardAdapter.Hol
                 int a = from.getBindingAdapterPosition(), b = to.getBindingAdapterPosition();
                 if (a < 0 || b < 0) return false;
                 if (dragging == null) dragging = shown.get(a);
+                android.util.Log.i("StoryBoard", "drag over " + a + " -> " + b);
                 shown.add(b, shown.remove(a));
                 notifyItemMoved(a, b);
                 return true;
@@ -75,6 +76,7 @@ final class StoryBoardAdapter extends RecyclerView.Adapter<StoryBoardAdapter.Hol
             public void onSelectedChanged(RecyclerView.ViewHolder h, int state) {
                 super.onSelectedChanged(h, state);
                 if (state == ItemTouchHelper.ACTION_STATE_DRAG && h != null) {
+                    android.util.Log.i("StoryBoard", "drag start at " + h.getBindingAdapterPosition());
                     h.itemView.setScaleX(1.05f);
                     h.itemView.setScaleY(1.05f);
                     h.itemView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
@@ -90,6 +92,7 @@ final class StoryBoardAdapter extends RecyclerView.Adapter<StoryBoardAdapter.Hol
                 dragging = null;
                 if (moved == null) return;
                 int place = shown.indexOf(moved) + 1;
+                android.util.Log.i("StoryBoard", "drop at place " + place);
                 if (place > 0 && place != board.placeOf(moved.id)) listener.onMoved(moved, place);
                 else notifyDataSetChanged();   // back where it was: numbers as they were
             }
@@ -145,7 +148,10 @@ final class StoryBoardAdapter extends RecyclerView.Adapter<StoryBoardAdapter.Hol
         h.card.setOnClickListener(v -> listener.onTap(card));
         h.card.setOnLongClickListener(v -> {
             if (filtered) listener.onHold(card);
-            else dragger.startDrag(h);
+            else {
+                android.util.Log.i("StoryBoard", "hold to drag " + h.getBindingAdapterPosition());
+                dragger.startDrag(h);
+            }
             return true;
         });
     }

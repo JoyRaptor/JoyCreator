@@ -58,16 +58,26 @@ class PuppetPinsOverlay private constructor(
         /** Where [drawing]'s pins are kept: `puppets/<file name>.json` in the drawing's own folder. */
         fun sidecar(drawing: File): File = File(File(drawing.parentFile, "puppets"), drawing.name + ".json")
 
+        /** [drawing]'s name when it is a drawing in JoyBrush's own list (what the lobby and Avatar's way back open), else null. */
+        private fun listed(context: android.content.Context, drawing: File?): String? {
+            val dir = cc.joycreator.joybrush.android.library.DrawingLibrary.dir(context) ?: return null
+            val f = drawing?.absoluteFile?.normalize() ?: return null
+            return f.name.takeIf { f.parentFile == dir.absoluteFile.normalize() && it.endsWith(".joybrush") }
+        }
+
         /**
          * Open the mode over [root] (the screen's top layout) for the drawing saved in [drawing] (null: pins are not
          * kept after the screen closes). [name] is what the character will be called.
          */
         fun open(activity: Activity, kit: ChromeKit, root: ViewGroup, canvas: JbCanvasView, drawing: File?, name: String): PuppetPinsOverlay =
             PuppetPinsOverlay(activity, kit, canvas, drawing?.let(::sidecar), name).also {
+                it.drawingFile = listed(activity, drawing)
                 root.addView(it, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             }
     }
 
+    /** The drawing's file name in JoyBrush's list, or null (a bench or a drawing outside the list): the character's way back. */
+    private var drawingFile: String? = null
     private var pins: PuppetPins = PuppetPins()
     private var boards: PuppetBoards = PuppetBoards()
     private var chosen: String = PuppetRoles.ALL.first()
@@ -189,7 +199,7 @@ class PuppetPinsOverlay private constructor(
         if (busy) return
         busy = true
         cc.joycreator.joybrush.android.chrome.JbPopups.note(activity, activity.getString(R.string.jb_puppet_preparing), cc.joycreator.joybrush.android.chrome.JbNoteKind.INFO, long = false)
-        AvatarExport.open(activity, canvas, name, pins, PuppetBoardMath.keep(boards, AvatarExport.otherBoards(canvas).map { it.id })) { problem ->
+        AvatarExport.open(activity, canvas, name, pins, PuppetBoardMath.keep(boards, AvatarExport.otherBoards(canvas).map { it.id }), drawingFile) { problem ->
             busy = false
             if (problem != null) cc.joycreator.joybrush.android.chrome.JbPopups.note(activity, problem, cc.joycreator.joybrush.android.chrome.JbNoteKind.ERROR) else close()
         }

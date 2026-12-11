@@ -153,6 +153,15 @@ public final class DocDrawerTabs {
         v.addView(bg);
         refresh.add(() -> bg.setChecked(doc.background));
 
+        // DOC-1m: what stands behind the words: the page's own colour, or a VisLab look moving with the sound
+        v.addView(ObjectDrawer.Kit.sectionLabel(c, c.getString(R.string.doc_studio_vis_back)));
+        refresh.add(DocVisLookRow.build(c, v, () -> doc.visLook, id -> {
+            if (id == null ? doc.visLook == null : id.equals(doc.visLook)) return;
+            DocObject before = doc.copy();
+            doc.visLook = id;
+            commit(c.getString(R.string.doc_studio_undo_vis_back), before);
+        }));
+
         // text size (lays the page out again, so it does not key)
         refresh.add(PipDrawerTabs.addPropRow(c, v, ObjectMenuSheet.Prop.staticProp("doc_text",
                 c.getString(R.string.doc_studio_text), DocObject.MIN_TEXT, DocObject.MAX_TEXT,

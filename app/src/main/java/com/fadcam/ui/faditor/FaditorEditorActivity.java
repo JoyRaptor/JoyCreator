@@ -23911,6 +23911,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 .putExtra(com.fadcam.vislab.room.VisLabActivity.EXTRA_LOOK, lookId));
                     }
                     // R8: what a look layer can follow, dummies first (marked as their tapes are).
+                    @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() {
+                        return fxFollowSources(null);   // W1-P007: a look's knob follows an object
+                    }
                     @NonNull @Override public java.util.List<String[]> followables() {
                         java.util.List<String[]> out = new java.util.ArrayList<>();
                         if (project == null) return out;
@@ -28655,6 +28658,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // in both. 0 when no project is loaded — TimerText degrades to a zero span
                 // rather than overflowing.
                 return project == null ? 0L : project.getTimeline().getTotalDurationMs();
+            }
+
+            @Override
+            public com.fadcam.ui.faditor.model.Timeline docTimeline() {
+                // DOC-1m: what a document's VisLab background hears (DocVisSound), as the export does
+                return project == null ? null : project.getTimeline();
             }
 
             @Override

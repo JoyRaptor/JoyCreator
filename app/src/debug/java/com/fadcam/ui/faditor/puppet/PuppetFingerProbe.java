@@ -38,7 +38,9 @@ import java.util.concurrent.TimeUnit;
  * DEBUG BUILDS ONLY. The scripted-finger queue entry for ANI-1 (tools/phone-queue/entries/ani-a-scripted-finger.ps1):
  * a TEST puppet project of its own, and readouts of where things are on the screen, because uiautomator cannot read
  * Studio (Joybot always animates). The gestures themselves are adb input (DOWN/MOVE/UP), never this receiver; it only
- * sets up, reports, and flips the one switch a finger would reach through the drawer (record on touch).
+ * sets up, reports, and flips the one switch a finger would reach through the drawer (record on touch). One exception,
+ * {@code stream}: a take made through the app's own touch path at a steady pace, because adb's input runs one command
+ * per point (about half a second each on the Note 9), which spreads a take's keys too far apart to form a tape bar.
  *
  * <pre>
  * adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.puppet.PuppetFingerProbe -e do seed
@@ -54,6 +56,8 @@ import java.util.concurrent.TimeUnit;
  *                     (topmost visible view there that can take a touch); overlay=true only when that is the pin
  *                     surface AND the point is below the drawer (the surface refuses a DOWN above drawerBottom)
  * ... -e do fold      fold an open drawer to its header (as a tap on its open tab does), for when no tab is reachable
+ * ... -e do stream -e pts X,Y_X,Y_... -e every MS   one touch through Studio's window: DOWN at the first screen point,
+ *                     MOVE at each next one every MS ms, UP at the last (to build a take with a tape bar)
  * </pre>
  * Results: {@code adb logcat -s PuppetFinger}, every line starts "PF ".
  */
@@ -88,6 +92,7 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
                     final String pts = intent.getStringExtra("pts");
                     onMain(() -> hit(pts));
                 } else if ("fold".equals(what)) onMain(PuppetFingerProbe::fold);
+                else if ("stream".equals(what)) stream(intent.getStringExtra("pts"), parse(intent.getStringExtra("every"), 60L));
                 else FLog.w(TAG, "PF unknown do=" + what);
             } catch (Throwable t) {
                 FLog.e(TAG, "PF failed: " + what, t);
@@ -579,6 +584,40 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
         TextOverlayItem item = (TextOverlayItem) pv.getTag();
         item.getPuppet().recordOnTouch = on;
         FLog.i(TAG, "PF record=" + on);
+    }
+
+    /** One touch through Studio's own window, point by point at a steady pace (see the class note on {@code stream}). */
+    private static void stream(@Nullable String pts, long every) throws InterruptedException {
+        if (pts == null || pts.isEmpty()) { FLog.i(TAG, "PF stream: no points"); return; }
+        String[] parts = pts.split("_");
+        final float[][] at = new float[parts.length][];
+        for (int i = 0; i < parts.length; i++) {
+            String[] xy = parts[i].split(",");
+            at[i] = new float[]{Float.parseFloat(xy[0]), Float.parseFloat(xy[1])};
+        }
+        if (at.length < 2) { FLog.i(TAG, "PF stream: needs two points or more"); return; }
+        final long down = android.os.SystemClock.uptimeMillis();
+        final long t0 = down;
+        final int[] sent = {0};
+        for (int i = 0; i < at.length; i++) {
+            final int k = i;
+            final int action = k == 0 ? android.view.MotionEvent.ACTION_DOWN
+                    : (k == at.length - 1 ? android.view.MotionEvent.ACTION_UP : android.view.MotionEvent.ACTION_MOVE);
+            onMain(() -> {
+                Activity a = editor();
+                if (a == null) return;
+                int[] win = new int[2];
+                a.getWindow().getDecorView().getLocationOnScreen(win);
+                android.view.MotionEvent ev = android.view.MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(),
+                        action, at[k][0] - win[0], at[k][1] - win[1], 0);
+                ev.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+                a.dispatchTouchEvent(ev);
+                ev.recycle();
+                sent[0]++;
+            });
+            if (k < at.length - 1) Thread.sleep(Math.max(10L, every));
+        }
+        FLog.i(TAG, "PF stream sent=" + sent[0] + " of " + at.length + " ms=" + (android.os.SystemClock.uptimeMillis() - t0));
     }
 
     private static void seek(long ms) {

@@ -123,7 +123,7 @@ class BoardExportTest {
         val asked = mutableListOf<RectPx>()
         val page: (RectPx) -> ByteArray = { block -> asked += block
             ByteArray(block.w*block.h*4).also { for (i in 0 until block.w*block.h) { it[i*4+2]=255.toByte(); it[i*4+3]=255.toByte() } } }
-        val staged = BoardExport.stage(art,request(doc,board,Export.Scope.BOARD,Export.Format.PNG),cache,pageUnderlay = page)
+        val staged = BoardExport.stage(art,request(doc,board,Export.Scope.BOARD,Export.Format.PNG),cache,tweenRenderer = null,pageUnderlay = page)
         val png = ImageIO.read(staged.files.single().file)
         assertEquals(3, png.width)
         assertEquals(0xFFFF0000.toInt(), png.getRGB(0,0), "paint goes over the page")

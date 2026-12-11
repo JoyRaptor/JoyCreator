@@ -310,6 +310,31 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
             } }
             }
         }
+        // SEL-d (G7) "Dim the rest while selecting": with the paint selection from clipPaint still up, the screen outside it
+        // fades toward the paper and the paint inside does not; ending the selection takes the fade away. Judged from two
+        // screenshots by the queue script (the screen, not the layer: the dim is display only), at the points logged here.
+        step("dimRest") { next ->
+            val inside = paintAt
+            val t = tool
+            if (inside == null || t == null || t.selection !is SelectionState.Pixels) {
+                report("dimRest", false, JSONObject().put("why", "no paint selection left from clipPaint")); next(); return@step
+            }
+            val outside = 0.52f * w to 0.79f * h    // the free stroke's part outside the box: never moved
+            alphaPx(outside.first, outside.second) { aOut -> alphaPx(inside.first, inside.second) { aIn ->
+                val pts = JSONObject().put("selectPaintBench", "dimPoints").put("pass", aOut > 0 && aIn > 0)
+                    .put("outside", org.json.JSONArray(listOf(outside.first / w, outside.second / h)))
+                    .put("inside", org.json.JSONArray(listOf(inside.first / w, inside.second / h)))
+                    .put("alphaOutside", aOut).put("alphaInside", aIn)
+                emit(pts.put("phase", "dimOn"))
+                waitFor(3000, 3000, { false }) {
+                    t.end()
+                    waitFor(800, 800, { false }) {
+                        emit(JSONObject().put("selectPaintBench", "dimPoints").put("pass", true).put("phase", "dimOff"))
+                        waitFor(3000, 3000, { false }) { next() }
+                    }
+                }
+            } }
+        }
         step("end") { next ->
             emit(JSONObject().put("selectPaintBench", "summary").put("passed", passed).put("failed", failed))
             next()

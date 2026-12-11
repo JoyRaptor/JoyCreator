@@ -75,6 +75,7 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
     // kept on this side would go stale the day it changes how it works them out.
     override fun activeLinePlanes(): List<LinePlane> = canvas.activeLinePlanes()
     override fun setPaintClip(mask: SelectionMask?) { canvas.paintClip = mask }
+    override fun setDimRest(alpha: Float) = canvas.setDimRest(alpha)
     override fun linePlaneAt(docX: Float, docY: Float): LinePlane? {
         if (!docX.isFinite() || !docY.isFinite()) return null
         val allowed = activeLinePlanes()
@@ -146,7 +147,7 @@ interface HostUi {
  *
  * PAINT (G9, 12-05): [liftPixels] lifts the active layer's paint through the canvas ([HostCanvas.liftPaint]); the box
  * moves it, Duplicate copies it, Delete and Fill change it, each ONE undo step. Copy and Paste go through [PaintClipboard].
- * Dimming is not backed here; [paintClip] goes to the canvas, which keeps a brush stroke landing inside it inside it
+ * Dimming goes to the canvas (SEL-d: the rest fades toward the paper on screen); [paintClip] goes to the canvas, which keeps a brush stroke landing inside it inside it
  * (SEL-c). Line colour adjustment previews
  * through the active lift and commits one replacement edit on release.
  */
@@ -579,7 +580,9 @@ class CanvasSelectionHost(
     override var paintClip: SelectionMask? = null
         set(value) { field = value; canvas.setPaintClip(value) }
 
-    override fun dimRest(alpha: Float) {}
+    /** SEL-d (G7): the canvas fades the rest toward the paper; a paint selection keeps [paintClip], lines draw on top. */
+    override fun dimRest(alpha: Float) { if (alpha != dimmed) { dimmed = alpha; canvas.setDimRest(alpha) } }
+    private var dimmed = 0f
 
     override val canAdjustColour: Boolean get() = activeLift != null
 

@@ -135,6 +135,13 @@ function Test-FocusOk {
         $line = if ($f.Count -ge 1) { $f[0].Line } else { "" }
         if ($line -match '([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+') { $last = $Matches[1] }
         elseif ($line -match 'mCurrentFocus=null') { $last = "none" }
+        elseif ($line -match '\bu\d+ PopupWindow:') {
+            # A focusable PopupWindow (Studio's Marks & regions) is named "PopupWindow:<hash>" with no package. It belongs to the
+            # app that is resumed, so read the package from the resumed activity.
+            $ra = @(& $adb -s $Serial shell dumpsys activity activities 2>$null | Select-String 'mResumedActivity|topResumedActivity')
+            $global:LASTEXITCODE = 0
+            if ($ra.Count -ge 1 -and $ra[0].Line -match '([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+') { $last = $Matches[1] }
+        }
         if ($allow -contains $last) { return $true }
         if ($last -ne "none") { break }      # a real other app: no point waiting. "none" is a window switch: look again.
         Start-Sleep -Milliseconds 500

@@ -78,6 +78,26 @@ def main():
             bad.append(f"box {b} only {seen:.0%} above the keyboard (top {top})")
     if not focused:
         out.append(f"no focused box ({len(boxes)} boxes on screen)")
+    # the card around the focused box (its biggest ancestor under 70 % of the screen): every clickable row in it must
+    # be above the keyboard too (run 48862589886: the box fitted, the "Rename Video" row under it sat under the keys)
+    parent = {c: p for p in root.iter("node") for c in p}
+    for n in focused:
+        card, a = n, n
+        while a in parent and parent[a].tag == "node":
+            a = parent[a]
+            ab = bounds(a)
+            if not ab or (ab[3] - ab[1]) >= 0.7 * bottom:
+                break
+            card = a
+        for d in card.iter("node"):
+            if d is n or d.get("clickable") != "true":
+                continue
+            db = bounds(d)
+            if not db or db[3] <= db[1] or db[3] <= 0:
+                continue
+            if (db[1] + db[3]) // 2 > top:
+                t = (d.get("text") or d.get("content-desc") or d.get("resource-id") or "row")[:30]
+                bad.append(f"row '{t}' {db} in the box's card is under the keyboard (top {top})")
     for n in root.iter("node"):
         if n.get("clickable") != "true":
             continue

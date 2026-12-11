@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 589 points**
+**Total open: 588 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 158 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 40 |
+| Avatar/puppets/SpriteLab | 39 |
 | Joybot | 52 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 56 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 36 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 131 |
-| **Total** | **589** |
+| **Total** | **588** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 509.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 508.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -163,7 +163,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (40)
+## Avatar/puppets/SpriteLab (39)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -182,7 +182,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FACE2-c | Note 9 with a real face: Test with your face turns the head, Make the face captures, Start from your face, See it at bends the head (poses screens built and emulator-proven 12-10) | 1 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | worker |
 | SHR-a | A real shrug in the phone room on the Note 9, with the body model's cost | 2 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
-| ANI-a | Live swing take, tape drags, bone tap, replay of a moved keyed pin | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) [ANI-1](jobs/ANI-1_puppets_and_sprites.md) (12-10: on the Tab S8 sideways every touch over the picture was refused, since the drawer at the right owned every y above its bottom edge; fixed (DrawerCover). Queue 1008 after the fix: live swing take and the replay of a moved keyed pin PASS on the tablet. Left: tape drags and bone tap, which the scripted finger cannot reach on the small seeded figure (a 69 px bone lies wholly inside the pins' 44 px hit circles; a 2.4 s take's bar is 20 px wide), so they need a bigger TEST figure; owner feel-check still owed) | worker |
+| ANI-a | Tape drags (a keyed take's bar moved and stretched by finger) | 2 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) (12-10: wide-window drawer fixed (DrawerCover); live swing take and moved keyed pin replay PASS on the Tab S8 (1008) and the Note 9 (1010, 1013). 12-11: bone tap fixed (the drawer's rebuild picked pin 0 and deselected the bone) and PASS on the Note 9 (1013). Left: tape drags: scripted touches run slow (a 2 s arc takes 15 s), so the take's keys spread and no bar wide enough to grab forms; the entry needs a close cluster of keys; owner feel-check still owed) | worker |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | AVA-p | Stage side buttons vs the pilot (12-09): look, pick and onion now only where a selection shows, Flip added on Perform (built, JVM-proved, phone look owed). Still differs: the pilot's bend-mesh grid button has no phone equivalent (needs a mesh overlay in the stage GL); decide build or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-v | Sending a drawing to Avatar a second time (JoyBrush, Open in Avatar) makes a new character instead of updating the one made from that drawing (found by lobby-library-build 12-11). Wanted: the same character takes the new drawing, its bones, pins and motion kept, one Undo goes back, and "Make a new one instead" is offered | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish, claimed 12-11) |
@@ -688,3 +688,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 AVA-v added (orchestrator, from lobby-library-build): a second send of the same drawing to Avatar must update its character, not make a new one: +3
 - 2026-12-11 FILE-a cover picker built + doc-name decision (frames done 12-09), a Note 9 look left: -4
 - 2026-12-11 DOC-1m VisLab look as a document page background landed (emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4), a Note 9 look left: -1
+- 2026-12-11 ANI-a: bone tap fixed and passed on the Note 9 (queue 1013); tape drags left: 3 -> 2
+- 2026-12-11 SpriteLab P058 onion pin, P060 pane swipe and P061 undo after reopen proven on the Note 9 (queue 1012, each with a failing control); P061 needed a fix (every open wiped the saved undo): no rows, 0

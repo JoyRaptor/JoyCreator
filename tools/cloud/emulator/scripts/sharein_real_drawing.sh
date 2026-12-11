@@ -71,5 +71,6 @@ if resumed | grep -q JoyBrushActivity; then echo "CHECK it opens in Joy Brush: P
 adb logcat -d | grep -E "FATAL|AndroidRuntime|ShareIn|DrawingLibrary|JbArchive|could not" | head -12
 if adb logcat -d | grep -q "FATAL EXCEPTION"; then echo "CHECK no crash: FAIL"; else echo "CHECK no crash: PASS"; fi
 dump; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -25
-if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Shared dino" | grep -qv '^0$'; then echo "CHECK the shared drawing is the one open: PASS"; else echo "CHECK the shared drawing is the one open: LOOK (sharein_real_opened.png)"; fi
+# Joy Brush logs the name of the drawing it opened (JoyBrushName "library name for <file>: <name>")
+if adb logcat -d -s JoyBrushName:I | grep -q ": Shared dino$"; then echo "CHECK the shared drawing is the one open: PASS"; else echo "CHECK the shared drawing is the one open: FAIL"; adb logcat -d -s JoyBrushName:I | tail -3; fi
 echo "script done"

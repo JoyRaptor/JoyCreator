@@ -144,13 +144,16 @@ jobs:
             echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
             echo "org.gradle.parallel=true"
             echo "org.gradle.workers.max=4"
+            # Gradle's own download retry (default 3 tries, 125 ms apart): 8 tries, 2 s doubling, for Maven 429s
+            echo "systemProp.org.gradle.internal.repository.max.tentatives=8"
+            echo "systemProp.org.gradle.internal.repository.initial.backoff=2000"
             echo "kotlin.daemon.jvmargs=-Xmx3g"
           } >> ~/.gradle/gradle.properties
 
       - name: Build the debug app and its instrumented tests
         run: |
           START=$(date +%s)
-          ./gradlew :app:assembleDefaultDebug :app:assembleDefaultDebugAndroidTest --stacktrace
+          bash tools/cloud/gradlew-retry.sh :app:assembleDefaultDebug :app:assembleDefaultDebugAndroidTest --stacktrace
           echo "gradle: $(( ($(date +%s) - START + 59) / 60 )) min"
           ./gradlew --stop > /dev/null 2>&1 || true   # its memory goes to the emulator
 

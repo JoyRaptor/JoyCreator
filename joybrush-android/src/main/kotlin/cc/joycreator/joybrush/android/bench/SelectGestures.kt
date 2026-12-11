@@ -124,7 +124,8 @@ class SelectGestures(private val canvas: View) {
                     if (stopped) return@postDelayed
                     beforeLift()
                     val now = SystemClock.uptimeMillis()
-                    send(base, now, MotionEvent.ACTION_UP, listOf(rest), listOf(false))
+                    // The thumb is taken away (CANCEL), never lifted as a tap: a finger tap would pick or end the selection.
+                    send(base, now, MotionEvent.ACTION_CANCEL, listOf(rest), listOf(false))
                     ui.postDelayed(done, settleMs)
                 }, 400)
             }, base + 120 + t)

@@ -39,9 +39,10 @@ public class AvatarFitMenuTest {
 
     /** The slider under the label {@code word}, found on screen. */
     private static SeekBar sliderOf(View v, String word) {
-        if (v instanceof TextView && word.contentEquals(((TextView) v).getText()) && v.getParent() instanceof ViewGroup && ((ViewGroup) v.getParent()).getParent() instanceof ViewGroup) {
-            ViewGroup box = (ViewGroup) ((ViewGroup) v.getParent()).getParent();
-            for (int i = 0; i < box.getChildCount(); i++) if (box.getChildAt(i) instanceof SeekBar) return (SeekBar) box.getChildAt(i);
+        // (12-03, f41868252: a slider is one row, label + bar + value, so the bar is the label's sibling; it was a head row over the bar)
+        if (v instanceof TextView && word.contentEquals(((TextView) v).getText()) && v.getParent() instanceof ViewGroup) {
+            ViewGroup row = (ViewGroup) v.getParent();
+            for (int i = 0; i < row.getChildCount(); i++) if (row.getChildAt(i) instanceof SeekBar) return (SeekBar) row.getChildAt(i);
         }
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;

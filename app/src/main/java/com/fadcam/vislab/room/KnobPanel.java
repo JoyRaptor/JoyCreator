@@ -116,6 +116,9 @@ final class KnobPanel extends LinearLayout {
         /** Beside only: the editing desk or the tall column. */
         void toggleColumn();
 
+        /** The drawer's one place button (owner 12-11): move it to {@code to}. */
+        void moveDrawerTo(@NonNull com.fadcam.ui.faditor.tools.DrawerSpot to);
+
         /** Parts that came in Joy packs, each with its pack's name (PACK-1). */
         @NonNull
         default java.util.List<PackLooks.Part> packParts() {
@@ -194,10 +197,7 @@ final class KnobPanel extends LinearLayout {
         actions = new LinearLayout(c);
         actions.setOrientation(HORIZONTAL);
         actions.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        places = new PlaceButtons(c, new PlaceButtons.Press() {
-            @Override public void toggleBeside() { host.toggleBeside(); }
-            @Override public void toggleColumn() { host.toggleColumn(); }
-        });
+        places = new PlaceButtons(c, host::moveDrawerTo);
         actions.addView(places);
         actions.addView(iconButton(c, "undo", Studio.INK_DIM, c.getString(R.string.vl_knob_undo), v -> {
             if (host.undo()) rebuild();

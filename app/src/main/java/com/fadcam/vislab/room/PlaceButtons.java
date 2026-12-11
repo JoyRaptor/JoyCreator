@@ -6,65 +6,54 @@ import android.view.Gravity;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
-import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
-import androidx.annotation.StringRes;
 
-import com.fadcam.R;
 import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.faditor.tools.DrawerSpot;
+import com.fadcam.ui.faditor.tools.DrawerSpotLook;
 import com.fadcam.ui.motion.Motion;
 
 /**
- * The editor drawer's two layout switches on a wide window (TAB-1, the same pair as Studio's drawer header, with the
- * same icons and the same saved choice): beside the look or along the bottom, and, beside, the editing desk or the
- * tall column. A layout choice, not an edit, so never an undo step. On = solid cyan with the icon punched out.
+ * The editor drawer's place button on a wide window (TAB-1; the same one button as Studio's drawer header, the same
+ * icons and the same saved choice): ONE button showing where the drawer is now, along the bottom, beside the look, or
+ * beside it full height, and a tap moves it on ({@link DrawerSpot}; owner 12-11: "one icon that toggles"). A layout
+ * choice, not an edit, so never an undo step; a place, not an on/off, so never filled.
  */
 final class PlaceButtons extends LinearLayout {
 
     interface Press {
-        void toggleBeside();
-        void toggleColumn();
+        /** Move the drawer to {@code to}. */
+        void moveTo(@NonNull DrawerSpot to);
     }
 
-    private final ImageView beside, column;
+    private final ImageView button;
+    private final Press press;
+    @NonNull private DrawerSpot now = DrawerSpot.DROP;
 
     PlaceButtons(@NonNull Context c, @NonNull Press press) {
         super(c);
+        this.press = press;
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        beside = button(c, R.drawable.ic_drawer_desk_24, R.string.vl_room_place_beside, press::toggleBeside);
-        column = button(c, R.drawable.ic_drawer_column_24, R.string.vl_room_place_column, press::toggleColumn);
-        setVisibility(GONE);
-    }
-
-    /** What to show now: nothing on a phone, the column switch only beside. */
-    void show(boolean offered, boolean isBeside, boolean isColumn) {
-        setVisibility(offered ? VISIBLE : GONE);
-        column.setVisibility(isBeside ? VISIBLE : GONE);
-        paint(beside, isBeside);
-        paint(column, isColumn);
-    }
-
-    @NonNull
-    private ImageView button(@NonNull Context c, @DrawableRes int icon, @StringRes int label, @NonNull Runnable run) {
-        ImageView v = new ImageView(c);
-        v.setImageResource(icon);
+        button = new ImageView(c);
         int pad = Ui.dp(c, 7);
-        v.setPadding(pad, pad, pad, pad);
-        Ui.label(v, label);
-        v.setOnClickListener(x -> {
+        button.setPadding(pad, pad, pad, pad);
+        button.setImageTintList(ColorStateList.valueOf(Studio.INK_DIM));
+        button.setOnClickListener(x -> {
             Motion.press(x);
-            run.run();
+            this.press.moveTo(now.next());
         });
         LayoutParams lp = new LayoutParams(Ui.dp(c, 32), Ui.dp(c, 32));
         lp.setMarginEnd(Ui.dp(c, 4));
-        addView(v, lp);
-        return v;
+        addView(button, lp);
+        setVisibility(GONE);
     }
 
-    private void paint(@NonNull ImageView v, boolean on) {
-        v.setBackground(on ? Ui.round(Studio.ARMED, Ui.dp(getContext(), 8)) : null);
-        v.setImageTintList(ColorStateList.valueOf(on ? Studio.GROUND : Studio.INK_DIM));
-        v.setSelected(on);
+    /** What to show now: nothing on a phone, else the one button for where the drawer is. */
+    void show(boolean offered, boolean isBeside, boolean isColumn) {
+        setVisibility(offered ? VISIBLE : GONE);
+        now = DrawerSpot.of(isBeside, isColumn);
+        button.setImageResource(DrawerSpotLook.icon(now, false));
+        Ui.label(button, DrawerSpotLook.label(now, getContext(), false));
     }
 }

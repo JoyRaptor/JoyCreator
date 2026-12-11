@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 707 points**
+**Total open: 698 points**
 
 | Wing | Points |
 |---|---|
@@ -29,12 +29,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 43 |
 | Joybot | 59 |
 | Lobby/first-run | 21 |
-| FadCam freedom | 88 |
+| FadCam freedom | 79 |
 | Library/files/safety | 29 |
 | App-wide UI | 54 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 133 |
-| **Total** | **707** |
+| **Total** | **698** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 605.
@@ -255,7 +255,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (88)
+## FadCam freedom (79)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -281,11 +281,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| DOC-1d | Teleprompter overlay near the lens: reading line, size, margins, mirror, remembered place; never in the recording | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1e | Prompter scrolling: thumb, auto, speed scrubber, buttons, Bluetooth remote keys | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1d | Teleprompter overlay near the lens: reading line, size, margins, mirror, remembered place; never in the recording | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1e | Prompter scrolling: thumb, auto, speed scrubber, buttons, Bluetooth remote keys | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1f | Top ticker under the punch-hole | 3 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1g | Countdown, rehearse, Screen-mode hide or warn | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Library/files/safety (29)
 
@@ -646,3 +646,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-15 STU-UNDO-a: no clip was lost (project was empty before the text); real bug Redo not saved across reopen, fixed 0797d110928; Note 9 check queued (36): 2 -> 1
 - 2026-12-10 AVA-u Menu card pictures off the file queue, AVA-j2 look cards show colour sets, AVA-i3 unused walk-through pictures left out at save: landed, emulator-proven (look-card check fails first): -4
 - 2026-12-10 ATL-d water too far from the pen for one page table runs block by block from the park instead of refusing the stroke (MediaAtlasPlacement.waterFitsWhole, core test; cloud jb-core 3223, jb-android 817; Note 9 queue 122 every media brush, 48 strokes, 0 refused): -3
+- 2026-12-10 DOC-1d/e/q Capture teleprompter landed 3f7c8984c (column near the lens, five looks, size/width/mirror, remembered place; speed strip, auto, buttons, keys; momentum scrub, strip moves; emulator capture_prompter 28 PASS, no prompter pixels in the recording; capture-tests 166/166): 5+5+2 -> 1+1+1 (phone look owed): -9

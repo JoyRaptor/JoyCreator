@@ -140,6 +140,7 @@ public class LensRow extends LinearLayout {
         if (reachable) {
             item.setClickable(true);
             item.setOnClickListener(v -> {
+                com.fadcam.FLog.i("LensRow", "tap " + l + " (row enabled " + isEnabled() + ", lit " + activeId + ")");
                 if (!isEnabled() || listener == null || l.id.equals(activeId)) return;
                 listener.onPick(l.id);
             });

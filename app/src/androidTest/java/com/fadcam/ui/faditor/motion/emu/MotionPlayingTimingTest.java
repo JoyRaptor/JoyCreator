@@ -72,7 +72,8 @@ public final class MotionPlayingTimingTest {
     private static String play(Context app, FaditorProject p, String label) throws Exception {
         assertTrue("the project saves", new ProjectStorage(app).save(p));
         Intent it = new Intent(app, FaditorEditorActivity.class)
-                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId())
+                .putExtra("studio_debug_motion_preview_timing", true);   // the debug frame-time log
         String mark;
         try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(it)) {
             AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();

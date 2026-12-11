@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 684 points**
+**Total open: 685 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 56 |
+| Studio | 57 |
 | JoyBrush | 178 |
 | VisLab | 12 |
 | TextLab | 22 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 54 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 133 |
-| **Total** | **684** |
+| **Total** | **685** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 610.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 611.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (56)
+## Studio (57)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -71,6 +71,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-7k | Owed after the rush: Note 9 playing timing of the 720p working size for a playing blurred 1080p clip (STU-7j) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7l | Owed after the rush: Note 9 look at two PiPs and a looped clip in true order (STU-7f); ping-pong and still loops still use the old order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7m | Owed after the rush: Note 9 look at styled and letter-animated titles, preset-playing sprites and visualizers in true order (STU-7g), and a classic visualizer on a silent clip drawing nothing in editor and export alike (STU-5n) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7n | True layer order: ping-pong and still loops still fall back to the old order (normal loops draw in true order since STU-7f) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -545,6 +546,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 STU-5n classic visualizer on a silent clip shows in the editor but not the export (found by STU-7g): +1
 - 2026-12-10 STU-7g last part: visualizers draw in true order, at the bottom of the stack (emulator failed first run 48623779117, passes run 48679796131: 35.98% vs old order, preview within 6% at quarter size; PC lane negative control; Studio CI 340/0): -1
 - 2026-12-10 STU-5n classic visualizer on a silent clip: editor and export both draw its silent frame (failed first run 48673819631, passes run 48679796131): -1
+- 2026-12-10 STU-7n ping-pong and still loops fall back to the old order (left over from STU-7f; claimed by stu7-trails): +1
 12-10 jb-tools: new JB-POPBACK, Back with a JoyBrush menu open on Android 13+ ended JoyBrush (+3); fixed and cloud-tested (PopoversBackTest failed first on 9ad27e10d, jb-android 817/0 on e9760ad24), tablet check left (-2): +1 net
 12-10 jb-tools: JBR-d closed: Joybot's chat inside JoyBrush seen on the Note 9 (90: upright keeps his screen, Back to the drawing) and the tablet (93: panel inside JoyBrush, Back closes it, after the Android 13 back fix) -1
 12-10 jb-tools: W1-P037 8 -> 4 (look pictures in the chooser: the JB-TEXT Text tool has them; Joybot's Words row now opens it, the duplicate list removed) -4

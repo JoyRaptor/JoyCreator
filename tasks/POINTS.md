@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 523 points**
+**Total open: 519 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 146 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 27 |
+| Avatar/puppets/SpriteLab | 23 |
 | Joybot | 50 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 55 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 122 |
-| **Total** | **523** |
+| **Total** | **519** |
 
 **Owner (needs the owner): 84 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 439.
@@ -147,7 +147,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (27)
+## Avatar/puppets/SpriteLab (23)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -166,9 +166,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | AVA-x | Avatar emulator: X6Popup is the one class still red (12-11, every-class run b2962068c: 71 of 74 green, then Cards and Walk green at 7690d538e). On the x86 emulator Studio never rolls a blank video, so each Record a pass ends at once (M14 take back, M1 pass kept); the portable phone entry ava-x6-portable (pending-any) decides emulator or app. Cards, TakeVoice, LaneH, KeyVideo green (tween-finish) | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
-| AVA-q1 | Spotlight as the pilot's: a hole cut in the 58% veil in the picked part's shape (the skin under a picked eye shows bright), not the part drawn again over the veil (the same for an arm; a picked eye stays dim). AVA-q side-by-side 12-11 | 2 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
-| AVA-q2 | A stage tab dims when the part in hand has nothing on it (the pilot's rail .none: Arrange for an eye), with the pilot's "Nothing ... on <part>" note and chips to the stages it has. AVA-q side-by-side 12-11 | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
-| AVA-q3 | Section titles fold, as the pilot's (a chevron before EYELIDS, ITS DRAWINGS...); the phone's titles are plain. AVA-q side-by-side 12-11 | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
 ## Joybot (50)
 
@@ -755,3 +752,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 BOT2-g new (orchestrator's call, the owner can override) and done: every room's Joybot chat offers how-tos that work with no AI (VisLab, TextLab, JoyBrush, Library, SpriteLab: two each, answered by the help book on the phone; AI ideas only with a model); IdeaEngineTest failed first (6), 2158/0; emulator with no key how_tos_offline: Library + TextLab offered and answered (6/7; VisLab's tap stalled 3 s on the emulator's software GL, its chat opens on the tablet): +1 -1
 - 2026-12-11 BOT2-h new: the lobby's Joybot opens no chat on the Fold's inner screen and the tablet (the in-room chat path; the emulator shows it): +2
 - 2026-12-11 DR2-c bug found and fixed: a VisLab look card opened the first built-in look (Sound City) until the whole folder was read, 2 min 21 s on a fresh emulator folder; VisLab now reads the tapped file ahead on its own thread (dr2c_vislab_look_card 6/0, old build FAIL). Row stays 1 for the phone proof: 0
+- 2026-12-11 AVA-q1 Spotlight closed (a hole in the veil in the part's shape, the pilot's method; the eye premise came from a Glow shot: invisible lids are mask-only, so an eye lights only its pupil in the pilot too), AVA-q2 closed (no build: the phone's Arrange card is never empty for a part, nothing to dim), AVA-q3 section folds landed (CardFolds; seldom-used sections start folded and always fold, long ones fold and stay as left; tests open folds first via Emu.openFoldAround). 14 emulator classes PASS at 25b826415 (CardFolds, SpotHole, FitMenu, BodyMap, LaneH/K/M, FaceMask, X6, MeshTool, PerformParity, ScenePickers, Cards, Layers): -4

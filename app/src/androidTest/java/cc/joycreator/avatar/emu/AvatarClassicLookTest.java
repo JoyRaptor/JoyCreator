@@ -42,8 +42,8 @@ import cc.joycreator.avatar.file.LooseCharacter;
  * W1-P056 and W1-P056b, the phone look owed: a classic character (built by {@link ClassicCharacter}, as the classic room's
  * characters and SpriteLab's Build a rig are copied) comes into the new room with its poses as stance buttons and a mouth with one
  * drawing per sound. A TEST character ("TEST classic look", never saved by the test; if an autosave wrote it, it is removed at the
- * end) with two poses, Wave and Lean; on Perform each stance button is tapped and the stage photographed (it must change), then
- * Hold to talk babbles and a take is recorded while it talks and played back. Each mouth drawing is painted one pure colour, so a
+ * end) with two poses, Wave and Lean; on Perform Hold to talk babbles, a take is recorded while it talks and played back, then each
+ * stance button drops its pose on the take and the stage is photographed (it must change: Perform's poses go on a take). Each mouth drawing is painted one pure colour, so a
  * photograph says which drawing shows: several different ones must show while it talks. No microphone, no person.
  * Pictures: files/avatar-emu/classic-look/NN-name.png; PASS/FAIL lines under the AvatarEmu tag.
  */
@@ -52,7 +52,7 @@ public class AvatarClassicLookTest {
     private static final String NAME = "TEST classic look";
     /** The mouth drawings' colours: resting, then one per sound. */
     private static final String[] SHAPES = {"REST", "Aa", "Ee", "Oh", "M", "S"};
-    private static final int[] COLOURS = {0xFFFFFFFF, 0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFF00, 0xFFFF00FF};
+    private static final int[] COLOURS = {0xFFFF8000, 0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFF00, 0xFFFF00FF};
 
     private AvatarRoomActivity room;
     private File out;
@@ -81,22 +81,7 @@ public class AvatarClassicLookTest {
             Emu.sleep(2000);
             Bitmap rest = shot("01-perform-rest");
             line(mouthShown(rest) == 0, "at rest the resting mouth shows", "mouth " + name(mouthShown(rest)));
-
-            Bitmap before = rest;
             int n = 2;
-            for (String stance : new String[]{"Wave", "Lean"}) {
-                TextView b = text(stance);
-                line(b != null, "Perform has a button for the classic pose “" + stance + "”", null);
-                if (b == null) continue;
-                Emu.tap(b);
-                Emu.sleep(1800);
-                Bitmap after = shot(String.format(Locale.US, "%02d-stance-%s", n++, stance.toLowerCase(Locale.US)));
-                int moved = changed(before, after);
-                line(moved > 1500, "the stance “" + stance + "” moves the character (" + moved + " stage pixels changed)", null);
-                before = after;
-                Emu.tap(b);                                                      // (a second tap lets go, if the button holds)
-                Emu.sleep(1200);
-            }
 
             Object inputs = get("inputs");
             Set<String> live = new LinkedHashSet<>();
@@ -130,6 +115,23 @@ public class AvatarClassicLookTest {
             ui(() -> room.togglePlay());
             line(played.size() >= 3, "the recorded take plays the mouth back through several drawings", played.toString());
             Emu.sleep(800);
+            Bitmap rest2 = shot(String.format(Locale.US, "%02d-take-stopped", n++));
+            Bitmap before = rest2;
+            for (String stance : new String[]{"Wave", "Lean"}) {
+                TextView b = text(stance);
+                line(b != null, "Perform has a button for the classic pose “" + stance + "”", null);
+                if (b == null) continue;
+                Emu.tap(b);
+                Emu.sleep(1800);
+                Bitmap after = shot(String.format(Locale.US, "%02d-stance-%s", n++, stance.toLowerCase(Locale.US)));
+                int moved = changed(before, after);
+                line(moved > 1500, "the stance “" + stance + "” moves the character (" + moved + " stage pixels changed)", null);
+                before = after;
+                Emu.tap(b);                                                      // (Perform drops a pose on the take; a second tap, if it holds)
+                Emu.sleep(1200);
+            }
+
+
             shot(String.format(Locale.US, "%02d-after", n));
             Log.i(Emu.TAG, "CLASSIC done");
             assertTrue(problems.toString(), problems.length() == 0);
@@ -149,10 +151,10 @@ public class AvatarClassicLookTest {
 
     private static JSONObject classic() throws Exception {
         List<ClassicCharacter.Part> parts = new ArrayList<>();
-        parts.add(new ClassicCharacter.Part("body", 0, pic("body", 160, 220, 0xFF2F6F73, false)));
-        parts.add(new ClassicCharacter.Part("armL", 1, pic("armL", 50, 150, 0xFF4F9A8F, false),
+        parts.add(new ClassicCharacter.Part("body", 0, pic("body", 80, 110, 0xFF2F6F73, false)));
+        parts.add(new ClassicCharacter.Part("armL", 1, pic("armL", 26, 80, 0xFF4F9A8F, false),
                 Arrays.asList(new float[]{0.5f, 0.08f}, new float[]{0.5f, 0.5f}, new float[]{0.5f, 0.92f})));
-        parts.add(new ClassicCharacter.Part("head", 2, pic("head", 150, 140, 0xFF7FB8A4, true)));
+        parts.add(new ClassicCharacter.Part("head", 2, pic("head", 80, 70, 0xFF7FB8A4, true)));
         ClassicCharacter.Part mouth = new ClassicCharacter.Part("mouth", 3, mouthPic(0),
                 Arrays.asList(new float[]{0f, 0.5f}, new float[]{1f, 0.5f}));
         for (int i = 1; i < SHAPES.length; i++) mouth.shapes.put(SHAPES[i], mouthPic(i));

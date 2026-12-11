@@ -89,7 +89,8 @@ choose_folder() {
     for i in 1 2 3 4; do
         tap_text "=Documents" 2>&1 || tap_text "Documents" 2>&1 || { shot folder_no_documents; return 1; }
         settle 3
-        has_text "JoyCreatorTest" && break
+        shot "folder_documents_try$i"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -8
+        has_text "=JoyCreatorTest" && break
     done
     # the app refuses the top of a storage folder ("Make a folder there called Joy Creator"): go one level in
     tap_text "JoyCreatorTest" 2>&1; settle 3

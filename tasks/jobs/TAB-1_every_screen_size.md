@@ -286,7 +286,7 @@ Shots in `tasks/screens/tablet/`.
     Tablet VisLab needs the Note 9.
   - TextLab (same run, tablet upright): the chat opens inside the room as a panel below (0,1296..1800,2448); Back closes
     it (logged). The live pick was not sent (the look name had an apostrophe that adb's shell broke; the script now skips
-    such names). Phone: TextLab stays upright, so it keeps the chat's own screen, as designed; that run ran out of time
+    such names). Phone: TextLab stayed upright then (TAB-d since 12-11: it turns; the chat on a sideways phone not yet seen), so it kept the chat's own screen; that run ran out of time
     first.
   - Not seen: a real model request, a real device, VisLab on a tablet.
   - The emulator proofs read the screen through the debug build's `JoybotWriteProbe` (`do=watch/joybot/state`):

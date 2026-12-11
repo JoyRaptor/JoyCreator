@@ -171,13 +171,14 @@ class MediaAtlasWater(val quietMs: Long = 2000) {
      * Which pools run this frame (2026-10-21; the owner's crowded drawing ran every pool on the page in every frame, 0.4-0.6 s
      * frames): while [painting], the pools within a tile of [frame] (this frame's own tiles), every other pool paused whole;
      * with the pen up, every pool, nearest the pen first, as far as [capacity] allows (with [held] and [frame]); short of
-     * room, the farthest running pools pause, never one the frame touches. Updates [paused]; returns the tiles paused now
+     * room, the farthest running pools pause, never one the frame touches (not with blocks, [aside] false: then all run). Updates [paused]; returns the tiles paused now
      * that ran before (the host keeps their state as it is) and those running now that were paused.
      */
     fun schedule(domain: Collection<Long>, reads: Collection<Long>, frame: Set<Long>, held: Set<Long>, painting: Boolean,
                  capacity: Int, penX: Double, penY: Double, lookReach: Int = 0, nowMs: Long = 0L,
                  /**
-                  * D3 may set tiles aside. False when the host can run water too big for it block by block instead (the atlas's
+                  * D3 may set tiles aside, and pools may pause for room with the pen up. False when the host can run water too
+                  * big for it block by block instead (the atlas's
                   * water park): a tile set aside freezes beside moving water and leaves a tile-shaped square in the paint
                   * (the owner's Note 9, 2026-11-10), while blocks keep every tile's water exact.
                   */
@@ -197,7 +198,10 @@ class MediaAtlasWater(val quietMs: Long = 2000) {
         // With the pen up the nearest pool always runs, whatever its size (2026-11-10: a pool bigger than the room was paused
         // whole, so with the pen up nothing ran at all: water that "didn't run, then all of a sudden did").
         val least = if (painting) touching.size else maxOf(touching.size, minOf(1, running.size))
-        while (!fits() && running.size > least) running.removeAt(running.size - 1)
+        // A host that runs what does not fit block by block (aside = false: the atlas's park) never pauses for room: what runs
+        // is then the same in an atlas of any size, so the same strokes give the same pixels (L2, 12-11: the squeezed atlas
+        // paused its far pools with the pen up while a roomy one ran them, and they skipped the steps the roomy one took).
+        if (aside) while (!fits() && running.size > least) running.removeAt(running.size - 1)
         val nowPaused = comps.filter { it !in running }.flatten().toSet()
         paused.addAll(nowPaused)
         // D3: still too much (the pools the pen paints are bigger than the room): their stillest, farthest tiles wait.

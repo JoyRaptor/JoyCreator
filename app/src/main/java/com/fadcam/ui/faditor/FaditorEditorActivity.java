@@ -129,6 +129,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
 
     private static final String TAG = "FaditorEditor";
+    /** STU-5a: blend opens and clip hand-overs during playback, in editor ms (phone check of preview timing). */
+    private static final String TIMING_TAG = "PreviewTiming";
+    /** STU-5a: a playing tick's playhead logged under {@link #TIMING_TAG} (the debug seed door sets it; off otherwise). */
+    public static final String EXTRA_TIMING_TRACE = "stu5a_timing_trace";
+    private boolean timingTrace;
 
     /** Intent extra key for the video URI string. */
     public static final String EXTRA_VIDEO_URI = "faditor_video_uri";
@@ -730,6 +735,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     // ── Relink catalog ───────────────────────────────────────────────
     private RelinkCatalogBottomSheet relinkCatalogSheet;
+    /** Missing-files reports shown, and held back because the Media Catalog was already open (read by StudioMissingReportTest). */
+    @androidx.annotation.VisibleForTesting int integrityWarningsShown, integrityWarningsHeld;
     private int relinkPendingIndex = -1;
 
     // Pre-edit state capture for undo recording
@@ -916,6 +923,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 applyAudioKeyframeGains();
             } catch (Exception e) {
                 FLog.e(TAG, "Error in updatePlayheadPosition", e);
+            }
+            if (timingTrace && editorTimeline != null && playerManager != null
+                    && (playerManager.isPlaying() || transitionPlaybackActive)) {
+                FLog.i(TIMING_TAG, "tick head=" + editorTimeline.getPlayheadPositionMs()
+                        + " sel=" + selectedClipIndex + " blend=" + transitionPlaybackActive);
             }
             if ((phDiagTick++ % 10) == 0 && editorTimeline != null) {
                 long phAfter = editorTimeline.getPlayheadPositionMs();
@@ -2295,6 +2307,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             characterDropDone = savedInstanceState.getBoolean(STATE_CHARACTER_DROPPED, false);
             sceneDropDone = savedInstanceState.getBoolean(STATE_SCENE_DROPPED, false);
         }
+        timingTrace = getIntent().getBooleanExtra(EXTRA_TIMING_TRACE, false);
         // Check if opening a saved project by ID
         String projectId = getIntent().getStringExtra(EXTRA_PROJECT_ID);
         // Brought back by Android after it closed the app: the project this screen was holding
@@ -7653,6 +7666,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** The missing-media warning (see ProjectIntegrity). Reports; never repairs. */
     private void showIntegrityWarning(int n, @NonNull String body) {
         if (isFinishing() || isDestroyed()) return;
+        // 12-11 (Fold, queue 355): the Media Catalog opens itself when media is missing; this report then opened ON TOP of
+        // it and covered its Relink row, and told the user to reconnect and reopen while the tool that fixes it sat behind.
+        // Both cover the same references (clips, sounds, picture layers). An open catalog already says what is missing
+        // ("0 of N repaired") and holds Relink, so the report is held back. With no catalog up (a file that exists but
+        // cannot be read) the report still shows.
+        if (relinkCatalogSheet != null && relinkCatalogSheet.isAdded() && !relinkCatalogSheet.isRemoving()) {
+            integrityWarningsHeld++;
+            FLog.i(TAG, "INTEGRITY report held: the Media Catalog is open and lists the " + n + " missing file(s)");
+            return;
+        }
+        integrityWarningsShown++;
         StudioDialog.builder(this).kind(DialogKind.WARN_MISSING)
                 .setTitle(n == 1 ? getString(R.string.studio_integrity_one_file_missing)
                         : getString(R.string.studio_integrity_n_files_missing, n))
@@ -12873,7 +12897,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long playerDurationMs = playerManager.getSourceDuration();
         if (playerDurationMs <= 0) return;
 
-        Clip clip = clipUnderPlayhead();
+        // The duration is the LOADED clip's. Picking the clip by the playhead wrote the incoming clip's length onto the
+        // outgoing one after a blend (the playhead is still in A's tail when B loads), cutting A's footage (STU-5a).
+        Clip clip = clipLoadedInPlayer();
         if (clip == null) return;
         // Image clips have a fixed duration; no correction needed
         if (clip.isImageClip()) return;
@@ -12913,7 +12939,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
             // Refresh UI with corrected duration — but DO NOT reset playhead or player position.
             refreshTotalTimeDisplay();
-            editorTimeline.setTrimFromClip(clip);
+            // setTrimFromClip writes the SELECTED block (in, out and speed): only from the selected clip itself, else
+            // every block is re-read from the timeline (writing another clip into it gave B A's speed, STU-5a).
+            if (clip == getSelectedClip()) editorTimeline.setTrimFromClip(clip);
+            else editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
             // Update BOTH trim bounds silently so seeks use the corrected values.
             playerManager.updateTrimBoundsSilently(newIn, newOut);
         } else {
@@ -14177,6 +14206,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     prepareGlTransitionNextPlayer(selectedClipIndex);
                 }
                 if (blendOpensAt != Long.MAX_VALUE && currentPos >= blendOpensAt) {
+                    // STU-5a: one line per blend, read by the phone check of preview timing (editor clock vs the model's).
+                    FLog.i(TIMING_TAG, "blend-open seam=" + selectedClipIndex
+                            + " editorMs=" + getOutputPositionForCurrentPlayback(currentPos)
+                            + " modelMs=" + project.getTimeline().getClipStartMs(selectedClipIndex + 1));
                     transitionPlaybackActive = true;
                     transitionPlaybackSeam = selectedClipIndex;
                     transitionPlaybackStartPositionMs = blendOpensAt;
@@ -33886,9 +33919,41 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private Clip clipUnderPlayhead() {
         if (project == null) return null;
         Timeline tl = project.getTimeline();
+        // Where clips overlap at a transition both hold the playhead; the one the player has LOADED is the one playing
+        // (after a blend B plays its head while the playhead is still in A's tail). Taking A there gave B's player
+        // position A's source length: B's playhead ran slow, then jumped when it left A's tail (STU-5a).
+        String loadedId = playerManager != null && editorTimeline != null ? playerManager.getLoadedClipId() : null;
+        if (loadedId != null) {
+            long head = editorTimeline.getPlayheadPositionMs();
+            for (int i = 0; i < tl.getClipCount(); i++) {
+                Clip c = tl.getClip(i);
+                if (c == null || !loadedId.equals(c.getId())) continue;
+                long start = tl.getClipStartMs(i);
+                long span = c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
+                if (head >= start && head < start + span) return c;
+                break;
+            }
+        }
         int seg = editorTimeline != null ? editorTimeline.getSegmentAtPlayhead() : -1;
         if (seg >= 0 && seg < tl.getClipCount()) return tl.getClip(seg);
         return getSelectedClip();   // pre-layout, before the timeline can answer
+    }
+
+    /**
+     * The timeline clip the player has loaded (what its duration and position belong to), found by id; null when the
+     * player's clip is no longer on the timeline. Before the player names one, the clip under the playhead.
+     */
+    @Nullable
+    private Clip clipLoadedInPlayer() {
+        if (project == null) return null;
+        String id = playerManager != null ? playerManager.getLoadedClipId() : null;
+        if (id == null) return clipUnderPlayhead();
+        Timeline tl = project.getTimeline();
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            Clip c = tl.getClip(i);
+            if (c != null && id.equals(c.getId())) return c;
+        }
+        return null;
     }
 
     /** Lazily build the GL preview controller and hand it this tick. */
@@ -34285,6 +34350,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return withMotionBlurCard(ctx, c.getId(), com.fadcam.ui.faditor.tools.FxPanel.build(
                         ctx, clipFx,
                         new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+                            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(null); }
                             @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, c.getId(), close); }
             @Override public boolean hasObjectEffect() { return motionBlurOn(c.getId()); }
                             @Override public void editGradientInPreview(
@@ -35926,6 +35992,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return withMotionBlurCard(ctx, c.getId(), com.fadcam.ui.faditor.tools.FxPanel.build(
                         ctx, pipFx,
                         new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(null); }
             @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, c.getId(), close); }
             @Override public boolean hasObjectEffect() { return motionBlurOn(c.getId()); }
             // Curve gradients are placed in the PREVIEW, not on sliders — see
@@ -38026,6 +38093,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final com.fadcam.ui.faditor.fx.FxStack textFx = item.getOrCreateFx();
         com.fadcam.ui.faditor.tools.FxPanel.Host host =
                 new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(item.getId()); }
             // Curve gradients are placed in the PREVIEW, not on sliders — see
             // setGradientPreviewEdit.
             @Override public void editGradientInPreview(
@@ -38070,6 +38138,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final com.fadcam.ui.faditor.fx.FxStack spriteFx = s.getOrCreateFx();
         com.fadcam.ui.faditor.tools.FxPanel.Host host =
                 new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(s.getId()); }
             @Override public void editGradientInPreview(
                     @Nullable com.fadcam.ui.faditor.fx.FxStack curveStack,
                     @Nullable com.fadcam.ui.faditor.fx.FxInstance curveCard,

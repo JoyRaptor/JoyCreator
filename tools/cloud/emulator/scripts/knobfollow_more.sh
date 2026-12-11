@@ -3,7 +3,7 @@
 # Project knob_follow_more: a picture clip and two sprites (Star, centre; Moon, top left), the clip and the Star each
 # carrying a Brightness card. Checks: the clip's Effects (the toolbar's Adjust tool, nothing selected) shows the
 # "An object…" chip and it offers both sprites (VERDICT clip); the Star's Effects (selected, toolbar Motion Blur opens
-# its drawer on Effects) offers the Moon and not itself (VERDICT sprite). Each profile as it starts (phone upright, tablet wide).
+# its drawer on Effects) offers the Moon and not itself (VERDICT sprite). A title HELLO and an image picture-in-picture, each with a Brightness card, are selected by id through the debug probe (JoybotWriteProbe select) and opened by Motion Blur (VERDICT title, VERDICT pip). Each profile as it starts (phone upright, tablet wide).
 . "$HERE_LIB/lib_app.sh"
 has() { dump >/dev/null; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'; }
 vt() { adb shell dumpsys activity top > /tmp/top.txt 2>/dev/null; [ -n "${1:-}" ] && cp /tmp/top.txt "$OUT/top_$1.txt"; true; }
@@ -17,6 +17,17 @@ adb shell am force-stop "$PKG"; settle 2
 adb push "$A/project.json" /data/local/tmp/kfm_project.json >/dev/null
 adb push "$A/sheet.png" /data/local/tmp/kfm_sheet.png >/dev/null
 adb shell "run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/kfm_project.json $P/project.json && run-as $PKG cp /data/local/tmp/kfm_sheet.png $P/sheet.png"
+probe() { adb shell am broadcast -n "$PKG/com.fadcam.ui.faditor.ai.joybot.JoybotWriteProbe" "$@" >/dev/null; settle 3; }
+# pick <id>: select a timeline item by id through the debug probe, then press Motion Blur as a finger would (taps on the
+# preview picked the wrong object in 48852427089); the probe's answers are printed
+pick() {
+    adb logcat -c
+    probe --es do select --es id "$1"
+    probe --es do press --es label "Motion Blur"
+    adb logcat -d -s JoybotProbe:I | grep -E "PROBE (select|press)" | sed 's/.*PROBE /INFO probe /'
+    settle 4
+}
+probe --es do watch
 launch_app; settle 8
 through_intro; settle 4
 tap_text "Got it" >/dev/null 2>&1; settle 2
@@ -34,19 +45,23 @@ shot editor
 # then waiting for the glide to stop) when it is off screen. Run 48844028085: a tap from an earlier read landed on a
 # neighbour while the row still glided.
 tool() {
-    local row=$(idxy faditor_tools_scroll)
-    for i in 1 2 3 4 5 6; do
-        udump "tool_$i"
-        if [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=$1")" != 0 ]; then
-            python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=$1" 0 | while read -r x y; do adb shell input tap "$x" "$y"; echo "tap tool '$1' at $x,$y"; done
+    local name="$1" row=$(idxy faditor_tools_scroll) k r
+    # back to the row's start first (run 48845205745: Motion Blur sits left of Adjust, and only forward swipes ran)
+    r=($row)
+    [ -n "$row" ] && { for k in 1 2 3 4 5 6; do adb shell input swipe $(( ${r[0]} * 3 / 10 )) ${r[1]} $(( ${r[0]} * 17 / 10 )) ${r[1]} 150; done; settle 4; }
+    for k in $(seq 1 14); do
+        udump "tool_${name// /_}_$k"
+        if [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=$name")" != 0 ]; then
+            python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=$name" 0 | while read -r x y; do adb shell input tap "$x" "$y"; echo "tap tool '$name' at $x,$y"; done
             return 0
         fi
-        [ -n "$row" ] && { set -- $row; adb shell input swipe $(( $1 * 17 / 10 )) $2 $(( $1 * 3 / 10 )) $2 800; settle 4; }
+        [ -n "$row" ] && { adb shell input swipe $(( ${r[0]} * 17 / 10 )) ${r[1]} $(( ${r[0]} * 3 / 10 )) ${r[1]} 800; settle 4; }
     done
     return 1
 }
 # udump <label>: the screen list, retried until it is not empty; kept as ui_<label>.xml
 udump() {
+    local i
     for i in 1 2 3 4; do
         dump "$1"
         [ -s /tmp/ui.xml ] && grep -q '<node' /tmp/ui.xml && return 0
@@ -57,11 +72,12 @@ udump() {
 # chip <name>: find the follows chip inside the open drawer, scrolling the drawer's body down, then tap it; the
 # pop-up's words go to /tmp/menu.txt
 chip() {
+    local i n="$1"
     for i in 1 2 3 4; do
-        udump "$1_look$i"
+        udump "${n}_look$i"
         if [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "An object")" != 0 ]; then
             python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "An object" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done
-            settle 3; udump "$1_menu"; shot "$1_menu"
+            settle 3; udump "${n}_menu"; shot "${n}_menu"
             python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > /tmp/menu.txt
             return 0
         fi
@@ -101,5 +117,56 @@ elif chip star; then
     if [ "$m" -ge 1 ] && [ "$s" = 0 ]; then echo "VERDICT PASS sprite: the Star's knob can follow the Moon, not itself"
     else echo "VERDICT FAIL sprite: the list is wrong (Stars $s, Moons $m)"; fi
 else shot star_nochip; echo "VERDICT FAIL sprite: no follows chip in the Star's Effects"; fi
+shut
+
+# at <fx> <fy>: the screen point of a spot on the square picture (fractions), fitted inside the preview's box
+at() {
+    vt
+    vbox player_container | awk -v fx="$1" -v fy="$2" '{w=$3-$1; h=$4-$2; s=(w<h)?w:h; x0=$1+(w-s)/2; y0=$2+(h-s)/2; print int(x0+fx*s), int(y0+fy*s)}'
+}
+# header: the open drawer's name (the item the drawer belongs to) and its tab names, from the first look
+header() { python3 "$HERE_LIB/uia.py" list "$OUT/ui_$1_look1.xml" 2>/dev/null | grep -E "Tap to name this item|^ \| (Mask|Blend|Key|Video overlay|Text|Style) \|" | cut -c1-60 | tr '\n' ';'; }
+
+# shut: close any open drawer by its ✕ (run 48850488035: Back left the title's drawer up, so the PiP step read it)
+shut() {
+    local k
+    for k in 1 2 3; do
+        drawer_up || return 0
+        udump shut; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Close" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done
+        settle 2
+    done
+}
+# fxtab: choose the open drawer's Effects tab (48850488035: a tap on the title opened its drawer on Text)
+fxtab() { udump fxtab; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Effects" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done; settle 3; }
+
+# 3. the title HELLO: select it (probe), then Motion Blur opens its drawer on Effects
+pick emu-title
+fxtab
+shot title_drawer
+if ! drawer_up; then echo "VERDICT FAIL title setup: no drawer for the title"
+elif chip title; then
+    h=$(header title); echo "INFO title drawer: $h"
+    s=$(words Stars); m=$(words Moons); t=$(words HELLO)
+    echo "INFO title menu: Stars $s, Moons $m, HELLO $t"
+    if ! echo "$h" | grep -q HELLO; then echo "VERDICT FAIL title setup: the drawer is not the title's ($h)"
+    elif [ "$s" -ge 1 ] && [ "$m" -ge 1 ] && [ "$t" = 0 ]; then echo "VERDICT PASS title: the title's knob can follow either sprite, not itself"
+    else echo "VERDICT FAIL title: the list is wrong (Stars $s, Moons $m, HELLO $t)"; fi
+else shot title_nochip; echo "VERDICT FAIL title: no follows chip in the title's Effects"; fi
+key KEYCODE_BACK; settle 2
+shut
+
+# 4. the picture-in-picture: select it (probe), then Motion Blur opens its drawer on Effects
+pick emu-pip-0000-4000-8000-000000000002
+fxtab
+shot pip_drawer
+if ! drawer_up; then echo "VERDICT FAIL pip setup: no drawer for the picture-in-picture"
+elif chip pip; then
+    h=$(header pip); echo "INFO pip drawer: $h"
+    s=$(words Stars); m=$(words Moons); t=$(words HELLO)
+    echo "INFO pip menu: Stars $s, Moons $m, HELLO $t"
+    if ! echo "$h" | grep -qE "Mask|Blend"; then echo "VERDICT FAIL pip setup: the drawer is not the picture-in-picture's ($h)"
+    elif [ "$s" -ge 1 ] && [ "$m" -ge 1 ] && [ "$t" -ge 1 ]; then echo "VERDICT PASS pip: the picture-in-picture's knob can follow the sprites and the title"
+    else echo "VERDICT FAIL pip: the list is wrong (Stars $s, Moons $m, HELLO $t)"; fi
+else shot pip_nochip; echo "VERDICT FAIL pip: no follows chip in the picture-in-picture's Effects"; fi
 key KEYCODE_BACK; settle 2
 echo "script done"

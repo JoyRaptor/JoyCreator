@@ -35,6 +35,8 @@ public final class ChatPlace {
 
     /** Under this a window is a phone held upright. */
     public static final int PHONE_UNDER_DP = 600;
+    /** Debug door only (Fold lobby tap bisect, 12-11): true = a panel ignores the navigation bar's strip. */
+    public static volatile boolean debugNoNavInset;
     /** Where the floating card started before the panel, kept for the "Floating card" choice. */
     private static final int CARD_FROM_DP = 840;
     /** The panel is a Studio drawer's width. */
@@ -131,6 +133,7 @@ public final class ChatPlace {
      */
     public static int[] inside(int[] r, int width, int height, int left, int top, int right, int bottom) {
         if (r == null) return null;
+        if (debugNoNavInset) return r;
         int[] x = edges(r[0], r[2], width, left, right);
         int[] y = edges(r[1], r[3], height, top, bottom);
         return new int[]{x[0], y[0], x[1], y[1]};

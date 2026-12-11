@@ -408,6 +408,14 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
   paper is transparent exports the board without its page; the words are a copy (Read the file again picks up edits); the
   board icon is a stand-in until the icon specialist draws it; Multiply layers blend with the page as with paper (to look at).
 
+## 12-11 Note 9 run 111 (build c942ad96f, jb-tools): DOC-1r done, DOC-1h long page
+- A 120-line TEST document in the Joy folder, on a new document board: a finger drag scrolled it to lines 10-21 and the
+  board's tab did not move (05_scrolled.png). The lock button's hover label read Locked; a tap made it Unlocked (amber
+  ring, handles), a second tap Locked again. Lines button: Look, Another document, Read the file again, Shape, Collapse
+  to an icon; Collapse left the corner icon (09_collapsed.png), a tap on it opened the page at its saved scroll
+  (10_reopened_board.png). Home, stop, start: the drawing opened. No crash. DOC-1r 2 -> 0, DOC-1h 3 -> 2.
+- Still owed: a pen stroke over the page, the exported picture (DOC-1h); hidden-UI taps (DOC-1i: four fingers, a hand).
+
 ## DOC-1n help (12-11, jb-tools)
 - Joybot help topics `library_document`, `capture_prompter`, `studio_document`, `joybrush_document_board` in `HelpBook`
   (English) and all 12 translations in `assets/joybot/help/` (a875c8858). `run-language.sh` was red first (5 topics

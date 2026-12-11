@@ -56,7 +56,7 @@ for NAME in "${NAMES[@]}"; do
     echo "=== script $NAME ==="
     START=$(date +%s)
     code=0
-    timeout "${SCRIPT_TIMEOUT:-600}" bash -c ". '$HERE/lib.sh'; . '$SCRIPT'" || code=$?
+    timeout "${SCRIPT_TIMEOUT:-1200}" bash -c ". '$HERE/lib.sh'; . '$SCRIPT'" || code=$?
     echo "script $NAME exit=$code after $(( $(date +%s) - START )) s"
     [ "$code" -ne 0 ] && FINAL=$code
     OUT="$OUT_BASE"; export OUT

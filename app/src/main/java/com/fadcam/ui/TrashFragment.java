@@ -1043,7 +1043,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
             }
         };
 
-        AlertDialog dialog = themedDialogBuilder(requireContext())
+        AlertDialog dialog = themedDialogBuilder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.SETTING_LIST)
                 .setTitle(getString(R.string.auto_delete_dialog_title))
                 .setSingleChoiceItems(adapter, checkedItem, (dialogInterface, which) -> {
                     // Action on item selection (optional, could update a temporary variable)
@@ -1472,7 +1472,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
         // Show confirmation dialog
         String message = getString(R.string.restore_confirm_message, selectedItems.size(), destinationName);
         
-        AlertDialog dialog = themedDialogBuilder(requireContext())
+        AlertDialog dialog = themedDialogBuilder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.YES_NO)
                 .setTitle(getString(R.string.restore_confirm_title))
                 .setMessage(message)
                 .setNegativeButton(getString(android.R.string.cancel), (dialogInterface, which) -> {

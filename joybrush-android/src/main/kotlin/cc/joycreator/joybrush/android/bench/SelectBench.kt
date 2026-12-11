@@ -220,8 +220,10 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
             }
             val (cx, cy) = fromView(count, count.width / 2f, count.height / 2f)
             val step = 12f * canvas.resources.displayMetrics.density
-            val rest = SelectGestures.P(0.06f * w, 0.52f * h)
-            g.restAndStroke(rest, listOf(SelectGestures.P(cx, cy), SelectGestures.P(cx + 1.6f * step, cy)), 400, beforeLift = {
+            // The thumb rests on bare paper (Note 9 queue 123 rested it on the strip, and its lift picked a tool). Two lines
+            // lie under the count, so ONE step right is the other line; two steps would wrap back to the first.
+            val rest = SelectGestures.P(0.50f * w, 0.12f * h)
+            g.restAndStroke(rest, listOf(SelectGestures.P(cx, cy), SelectGestures.P(cx + 1.2f * step, cy)), 400, beforeLift = {
                 val after = lines()
                 report("restingThumbCount", after.size == 2 && after.containsAll(before),
                     JSONObject().put("before", before.size).put("after", after.size).put("kept", after.containsAll(before)))
@@ -301,7 +303,7 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
             undoDepth { d0 ->
                 // P8 B: two fingers ANYWHERE scale the selection, here well away from the box.
                 g.pinch(0.5f * w, 0.20f * h, 0.20f * w, 0.30f * w, 600) {
-                    val k = length(ids[3]) / len0
+                    val k = (length(ids[3]) / len0).let { if (it.isFinite()) it else -1f }   // a missing line must fail, not crash
                     undoDepth { d1 ->
                         report("pinchAnywhere", abs(k - 1.5f) < 0.15f && d1 == d0 + 1, JSONObject().put("scale", k).put("steps", d1 - d0))
                         next()

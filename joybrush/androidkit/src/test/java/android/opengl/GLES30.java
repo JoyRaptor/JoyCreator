@@ -59,8 +59,31 @@ public class GLES30 {
     /** Every blit that copied, in order: {source texture, target texture} (what was attached to the read and draw framebuffers). */
     public static final java.util.List<int[]> blits = new java.util.ArrayList<>();
 
+    /**
+     * DRG-e GPU fault (Note 9 queue 344, 12-11): every GL use of a texture NAME that is no texture any more, or of a texture
+     * that is both the draw target and bound for sampling, in the order met. On a phone such a draw renders to or samples
+     * memory the driver has let go (or a feedback loop), which an Adreno can fault on. Read by tests; [reset] clears it.
+     * "bind dead T", "attach dead T", "draw into dead T", "feedback T on unit U".
+     */
+    public static final java.util.List<String> deadUses = new java.util.ArrayList<>();
+    /** The texture on each unit (GL_TEXTURE0 = 0), the active unit, the framebuffers bound for drawing and reading. */
+    private static final Map<Integer, Integer> unitTextures = new HashMap<>();
+    private static int activeUnit = 0, drawFramebuffer = 0, readFramebuffer = 0;
+    /** What each framebuffer object has on its colour attachment 0 (GL keeps it per object, not per binding point). */
+    private static final Map<Integer, Integer> framebufferTextures = new HashMap<>();
+    private static int nextFramebuffer = 100000;
+
     /** Forget every name (call at the start of a test). */
-    public static synchronized void reset() { nextName = 1; freed.clear(); freedOrder.clear(); reuseOldestFreedFirst = false; reuseNewestFreedFirst = false; alive.clear(); attached.clear(); failOneIn = 0; failures = new java.util.Random(1); refuseStorageAt = 0; storageless.clear(); boundTexture = 0; outOfMemoryAt = 0; failBlitAt = 0; pendingError = 0; blits.clear(); }
+    public static synchronized void reset() { nextName = 1; freed.clear(); freedOrder.clear(); reuseOldestFreedFirst = false; reuseNewestFreedFirst = false; alive.clear(); attached.clear(); failOneIn = 0; failures = new java.util.Random(1); refuseStorageAt = 0; storageless.clear(); boundTexture = 0; outOfMemoryAt = 0; failBlitAt = 0; pendingError = 0; blits.clear(); deadUses.clear(); feedbacks.clear(); unitTextures.clear(); activeUnit = 0; drawFramebuffer = 0; readFramebuffer = 0; framebufferTextures.clear(); nextFramebuffer = 100000; }
+
+    /** A draw: its target must be a texture still, and no unit may sample that same texture. */
+    private static synchronized void checkDraw() {
+        Integer target = framebufferTextures.get(drawFramebuffer);
+        if (target == null || target == 0) return;
+        if (!alive.contains(target)) deadUses.add("draw into dead " + target);
+        for (Map.Entry<Integer, Integer> u : unitTextures.entrySet())
+            if (u.getValue().intValue() == target) feedbacks.add("feedback " + target + " on unit " + u.getKey());
+    }
     public static synchronized Set<Integer> liveTextures() { return new HashSet<>(alive); }
     /** Whether [t] is a texture with memory behind it (see {@link #refuseStorageAt}). */
     public static synchronized boolean hasStorage(int t) { return alive.contains(t) && !storageless.contains(t); }
@@ -88,24 +111,36 @@ public class GLES30 {
         for (int i = 0; i < n; i++) { int x = t[o + i]; if (x != 0 && alive.remove(x)) { freed.add(x); freedOrder.add(x); storageless.remove(x); } }
     }
     public static synchronized boolean glIsTexture(int t) { return alive.contains(t); }
-    public static synchronized void glFramebufferTexture2D(int target, int attachment, int texTarget, int tex, int level) { attached.put(target == 0x8D40 ? 0x8CA9 : target, tex); }
+    public static synchronized void glFramebufferTexture2D(int target, int attachment, int texTarget, int tex, int level) {
+        attached.put(target == 0x8D40 ? 0x8CA9 : target, tex);
+        if (attachment == 0x8CE0) framebufferTextures.put(target == 0x8CA8 ? readFramebuffer : drawFramebuffer, tex);
+        if (tex != 0 && !alive.contains(tex)) deadUses.add("attach dead " + tex);
+    }
     public static synchronized int glCheckFramebufferStatus(int target) {
         Integer t = attached.get(target == 0x8D40 ? 0x8CA9 : target);
         if (failOneIn > 0 && target != 0x8CA8 && failures.nextInt(failOneIn) == 0) return 0x8CD6;
         return t != null && alive.contains(t) && !storageless.contains(t) ? 0x8CD5 : 0x8CD6;
     }
     public static synchronized int glGetError() { int e = pendingError; pendingError = 0; return e; }
-    public static void glGenFramebuffers(int n, int[] t, int o) { for (int i = 0; i < n; i++) t[o + i] = 100000 + i; }
+    public static synchronized void glGenFramebuffers(int n, int[] t, int o) { for (int i = 0; i < n; i++) t[o + i] = nextFramebuffer++; }
     public static void glGenBuffers(int n, int[] t, int o) { for (int i = 0; i < n; i++) t[o + i] = 200000 + i; }
     public static void glGenVertexArrays(int n, int[] t, int o) { for (int i = 0; i < n; i++) t[o + i] = 300000 + i; }
     public static void glGetIntegerv(int p, int[] v, int o) { v[o] = 0; }
     public static String glGetString(int name) { return "host"; }
     public static boolean glIsEnabled(int cap) { return false; }
 
-    public static void glActiveTexture(int a) {}
+    public static synchronized void glActiveTexture(int a) { activeUnit = a - 0x84C0; }
     public static void glBindBuffer(int a, int b) {}
-    public static void glBindFramebuffer(int a, int b) {}
-    public static synchronized void glBindTexture(int a, int b) { if (a == 0x0DE1) boundTexture = b; }
+    public static synchronized void glBindFramebuffer(int a, int b) {
+        if (a == 0x8D40 || a == 0x8CA9) drawFramebuffer = b;
+        if (a == 0x8D40 || a == 0x8CA8) readFramebuffer = b;
+    }
+    public static synchronized void glBindTexture(int a, int b) {
+        if (a != 0x0DE1) return;
+        boundTexture = b;
+        unitTextures.put(activeUnit, b);
+        if (b != 0 && !alive.contains(b)) deadUses.add("bind dead " + b);
+    }
     public static void glBindVertexArray(int a) {}
     public static void glBlendFunc(int a, int b) {}
     public static void glBlendFuncSeparate(int a, int b, int c, int d) {}

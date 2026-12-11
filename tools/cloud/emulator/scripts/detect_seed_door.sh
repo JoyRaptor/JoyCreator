@@ -20,8 +20,6 @@ dump_count() { dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | tr -d '
 board_json() { for b in $(adb shell ls "$F/.joycreator/boards" 2>/dev/null | tr -d '\r' | grep 'board.json'); do
     t=$(adb shell cat "$F/.joycreator/boards/$b" | tr -d '\r'); echo "$t" | grep -q '"detect":true' && echo "$t"; done; }
 
-# Detect makes its database the first time it is opened
-adb shell am start -n "$PKG/com.fadcam.MainActivity" --es open_overlay detect >/dev/null; settle 8
 adb logcat -c
 adb shell am start -W -n "$DOOR" -e room detect-seed-test >/dev/null; settle 4
 adb logcat -d -s DetectTestSeed | tail -2
@@ -29,7 +27,9 @@ adb logcat -d -s DetectTestSeed | grep -q "seeded 3 TEST moments" && ok "the doo
 [ "$(q "select count(*) from ai_event_snapshot where snapshot_uid like 'jctest-%'")" = "3" ] && ok "Detect's database holds 3 TEST snapshots" \
     || bad "Detect's database: $(q "select count(*) from ai_event_snapshot")"
 
-adb shell am start -W -n "$DOOR" -e room detect >/dev/null; settle 6
+# Detect's gallery reads its moments once and keeps them: start the app afresh so it reads the TEST ones
+adb shell am force-stop "$PKG"; settle 2
+adb shell am start -W -n "$DOOR" -e room detect >/dev/null; settle 8
 shot detect_seeded
 N=$(dump_count "image_gallery_snapshot")
 [ "${N:-0}" -ge 3 ] && ok "Detect shows the 3 TEST snapshots ($N cards)" || bad "Detect shows $N snapshot cards"

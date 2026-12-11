@@ -4688,7 +4688,7 @@ class JoyBrushActivity : Activity() {
      * selection too (11-27). When it is wired, end only [SelectionState.Lines] here again.
      */
     private fun endLineSelection() {
-        selection?.tool?.let { if (it.selection is SelectionState.Lines || !PAINT_CLIP_WIRED) it.end() }
+        selection?.tool?.let { if (it.selection is SelectionState.Lines || !PAINT_CLIP_WIRED) it.end() else it.putDownPaint() }
     }
 
     private fun recolourSelection(argb: Int) {

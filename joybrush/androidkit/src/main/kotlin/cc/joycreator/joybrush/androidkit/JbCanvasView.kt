@@ -2504,6 +2504,18 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             onRefused?.invoke(lockedSentence(activeLayer))
             return
         }
+        // SEL-c (H4, JB-5.20e D12): a stroke landing inside the paint selection paints only inside it; one landing outside
+        // paints as usual. Realistic paint writes its tiles as it goes, so inside a selection it is refused in words. Decided
+        // before anything changes (onBeforeStroke puts the selection's lifted paint down for the stroke).
+        val down = clipDownDoc
+        val clipChoice = if (watercolourPreviewSeed != null || down == null) cc.joycreator.joybrush.androidkit.select.PaintClipRule.Choice.Free
+            else cc.joycreator.joybrush.androidkit.select.PaintClipRule.forStroke(paintClip, down.first, down.second, realisticPaint = preset?.engine == ENGINE_MEDIA)
+        if (clipChoice is cc.joycreator.joybrush.androidkit.select.PaintClipRule.Choice.Refused) {
+            drawing = false
+            onRefused?.invoke(clipChoice.words)
+            return
+        }
+        val clipMask = (clipChoice as? cc.joycreator.joybrush.androidkit.select.PaintClipRule.Choice.Inside)?.mask
         // Painting where the paint cannot be seen is how work gets lost (JB-2.04), but a refusal turned the toddler away
         // (JBX-05, ledger A3): the hidden layer is shown and the stroke paints. The way back is the layer's Hide, as
         // before; showing is still not an undo step (JB-2.04 Decision 7), so Undo takes the stroke and leaves it shown.
@@ -2565,17 +2577,6 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val offMask = editingMask && stackUi.active.hasMask && p?.engine != ENGINE_MEDIA &&
             (p?.engine == ENGINE_FILL || ((p?.blend == BLEND_MULTIPLY || p?.blend == BLEND_SCREEN) && !erase))
         val maskStroke = editingMask && !offMask
-        // SEL-c (H4, JB-5.20e D12): a stroke landing inside the paint selection paints only inside it; one landing outside
-        // paints as usual. Realistic paint writes its tiles as it goes, so inside a selection it is refused in words.
-        val down = clipDownDoc
-        val clipChoice = if (watercolourPreviewSeed != null || down == null) cc.joycreator.joybrush.androidkit.select.PaintClipRule.Choice.Free
-            else cc.joycreator.joybrush.androidkit.select.PaintClipRule.forStroke(paintClip, down.first, down.second, realisticPaint = p?.engine == ENGINE_MEDIA)
-        if (clipChoice is cc.joycreator.joybrush.androidkit.select.PaintClipRule.Choice.Refused) {
-            drawing = false
-            onRefused?.invoke(clipChoice.words)
-            return
-        }
-        val clipMask = (clipChoice as? cc.joycreator.joybrush.androidkit.select.PaintClipRule.Choice.Inside)?.mask
         onGl { engine.paintClip = clipMask }
         val diagnosticObserver = onDiagnosticStrokeCapture
         val amount = if (p != null && !smoothingFromUser) p.smoothing else smoothing

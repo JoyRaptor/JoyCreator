@@ -97,6 +97,25 @@ class PaintClipTest {
         assertNotNull("and keeps clipping the brush", host.paintClip)
     }
 
+    @Test fun aStrokePaintsTheLayerNotTheLiftsStandIns() {
+        val host = Host()
+        val tool = SelectTool(host, 1f) { true }
+        tool.state.loop(listOf(Pt(0.0, 0.0), Pt(40.0, 0.0), Pt(40.0, 40.0), Pt(0.0, 40.0)),
+            emptyList(), emptyList(), SelectionState.Reading(), adding = false)
+        tool.reread(SelectionState.Reading(take = SelectionState.Take.PIXELS))
+        val selection = tool.selection
+
+        tool.putDownPaint()   // a brush stroke is starting (Note 9 run 114: a stroke on the stand-ins was thrown away)
+
+        assertEquals("the lifted paint is put down before the stroke", 1, host.lifts[0].releases)
+        assertSame(selection, tool.selection)
+        assertNotNull("the stroke is still kept inside", host.paintClip)
+        tool.reliftPaint()
+        assertEquals("picked up again after it", 2, host.lifts.size)
+        assertEquals("the old lift is let go once only", 1, host.lifts[0].releases)
+        assertTrue(tool.canTransform)
+    }
+
     @Test fun withNoPaintSelectionAStrokeLiftsNothing() {
         val host = Host()
         val tool = SelectTool(host, 1f) { true }

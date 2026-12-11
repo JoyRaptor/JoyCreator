@@ -291,5 +291,5 @@ driver compiles afresh; a binary the driver refuses is deleted and compiled agai
 jb-core 3246 PASS). Note 9 queue 342, Wash 256 px 1.5 s after a cold start: after the install **1452 ms** (fills the folder,
 29 programs compiled), after a reinstall **88 ms** (40 loaded, 3 compiled), reinstall with `jb_gl_binaries` off **1335 ms**,
 reinstall then Oil and Wash **48 ms** (53 loaded, 0 compiled). Queue 343: probes and every media brush on loaded programs
-(RESULT_343). Left: the very first start after a fresh install still compiles once.
+PASS: atlas probe 0 px against the window (50 banded steps), undo and failure probes with Palette knife 2, all 24 media brushes 48 strokes, 0 refused. Left: the very first start after a fresh install still compiles once.
 

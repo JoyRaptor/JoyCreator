@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 553 points**
+**Total open: 551 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 31 |
+| Studio | 29 |
 | JoyBrush | 152 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 30 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 124 |
-| **Total** | **553** |
+| **Total** | **551** |
 
 **Owner (needs the owner): 82 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 471.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 469.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (31)
+## Studio (29)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -52,7 +52,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing)  **Note 9 queue 1031 (7cb151881) PASS:** slide off on Undo (picture change 59.8), identical on Redo (0.0), playhead kept; Undo while playing stops the transport and Play goes on (the freeze 1028 found, fixed e1ebc79c2). Done | 0 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
 | STU-3a | Phone re-check of marks after the 12-04 changes: loop, region export, rename, reopen, undo | 2 | [STU-3](jobs/STU-3_timeline_marks.md) | worker |
 | STU-3b | Owner tries timeline marks and regions | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
-| STU-4u | One drawer-place button (owner 12-11: "These two icons don't need to be there at the same time. It should be one icon that toggles between the two."): Studio's drawer header and VisLab's editor head showed the beside and tall-column pair; one button shows where the drawer is and a tap moves it on (drop, beside, tall column). Building (room-sweep, branch `claude/drawer-place-one`) | 2 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8): built 12-10, Note 9 look left | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
@@ -723,3 +722,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-2a 1 -> 0: Note 9 1031 passes Undo/Redo of Joybot's slide and Undo while playing (fix e1ebc79c2). STU-1p: 1o (1027) and 1n editor (1032) proven, Library pill left. STU-5e: Fold A/B 1030 shows no harm (encoder ignores the hint); decoder rate left.
 - 2026-12-11 W1-P007 any knob follows any object: Studio half proven on the Note 9 (queue 1034: an adjustment layer's Exposure baked by KnobFollow to follow a moving picture, through the real export: 0% changed at 0 ms, 97% at 950 ms, two unbaked exports identical, planted fault caught; VisLab half 1019, emulator vislab_knobfollow 9/9): -1. Its unbuilt remainder (clip FX and PiP knobs) gets its own row W1-P007b: +2
 - 2026-12-11 DOC-1b real-view frame time: strips painted and uploaded ahead on a worker (Note 9 1031; DocDrawerTest fail-first): -2
+- 2026-12-11 STU-4u done: one drawer-place button in Studio + VisLab, emulator phone33 + tablet33 PASS (old two-icon header FAILs): -2

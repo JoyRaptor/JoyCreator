@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import cc.joycreator.joybrush.androidkit.tools.CanvasTool
 import cc.joycreator.joybrush.core.select.Homography
+import cc.joycreator.joybrush.core.select.LineBend
 import cc.joycreator.joybrush.core.select.LineDensify
 import cc.joycreator.joybrush.core.select.LineLasso
 import cc.joycreator.joybrush.core.select.LineTransform
@@ -337,6 +338,79 @@ class SelectTool(
         refitBox()
         listener?.selectionChanged()
         return ok
+    }
+
+    // ── Bend on the ring (G12, JB-5.20e D10.7 / K7): the Studio's 3x3 bend net, for lines ──
+
+    private var bendQuad: FloatArray? = null
+    private var bendSource: List<AddressedStroke> = emptyList()
+    private val bendNet = DoubleArray(LineBend.HANDLES * 2)
+
+    /** Bend is for lines; paint bends once JB-2.05c warps pixels (the ring's slot says so in words). */
+    val canBend: Boolean get() = canTransform && state.current is SelectionState.Lines
+
+    /** A bend dot is being dragged (between [beginBend] and [commitBend] / [cancelBend]). */
+    val bending: Boolean get() = bendQuad != null
+
+    /** Dot [i] in the box's unit square: where it rests plus how far it has been dragged. */
+    fun bendDot(i: Int): Pt = Pt(LineBend.restU(i) + bendNet[i * 2], LineBend.restV(i) + bendNet[i * 2 + 1])
+
+    /** A dot drag starts: one snapshot. The lines are densified once, so a long straight stretch curves. */
+    fun beginBend(): Boolean {
+        cancelBend()
+        if (!canBend) return false
+        val q = boxDoc ?: return false
+        cancelWeight()
+        countSession = null
+        startRecords = selectedRecords()
+        val gap = 2f * density / view.zoom
+        bendSource = startRecords.map { it.copy(record = LineDensify.densify(it.record, gap)) }
+        bendNet.fill(0.0)
+        bendQuad = q.copyOf()
+        return true
+    }
+
+    /** Dot [i] dragged to the box's unit point (u, v). Live: the lifted lines follow; nothing is written yet. */
+    fun bendTo(i: Int, u: Double, v: Double): Boolean {
+        if (bendQuad == null || i !in 0 until LineBend.HANDLES) return false
+        bendNet[i * 2] = LineBend.clampNudge(u - LineBend.restU(i))
+        bendNet[i * 2 + 1] = LineBend.clampNudge(v - LineBend.restV(i))
+        val bent = bentRecords() ?: return false
+        liftedLines?.preview(bent)
+        host.invalidate()
+        listener?.overlayChanged()
+        return true
+    }
+
+    /** The dot drag ended: ONE undo step. The bend is written into the lines and the net lies flat again. */
+    fun commitBend(): Boolean {
+        val q = bendQuad ?: return false
+        val bent = if (LineBend.isFlat(bendNet)) null else bentRecords()
+        val ok = if (bent == null) {
+            if (!LineBend.isFlat(bendNet)) host.toast("This bend is too large to make.")
+            liftedLines?.preview(startRecords)
+            false
+        } else commitLines(bent)
+        bendQuad = null; bendSource = emptyList(); startRecords = emptyList(); bendNet.fill(0.0)
+        if (ok) { clearCount(); refitBox() } else boxDoc = q
+        host.invalidate()
+        listener?.selectionChanged()
+        return ok
+    }
+
+    /** A dot drag taken away (a cancelled touch): the lines as they were, nothing written. */
+    fun cancelBend() {
+        if (bendQuad == null) return
+        liftedLines?.preview(startRecords)
+        bendQuad = null; bendSource = emptyList(); startRecords = emptyList(); bendNet.fill(0.0)
+        host.invalidate()
+        listener?.overlayChanged()
+    }
+
+    private fun bentRecords(): List<AddressedStroke>? {
+        val q = bendQuad ?: return null
+        val quad = (0 until 4).map { Pt(q[it * 2].toDouble(), q[it * 2 + 1].toDouble()) }
+        return bendSource.map { entry -> AddressedStroke(entry.address, LineBend.apply(entry.record, quad, bendNet) ?: return null) }
     }
 
     private fun revertBox(q0: FloatArray) {

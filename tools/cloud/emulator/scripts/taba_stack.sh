@@ -44,8 +44,8 @@ press "Open the editor" 5
 look tall_editor
 press "Joybot" 8
 state tall_chat
+adb logcat -d -s JoybotProbe:I | grep "PROBE state" | tail -1 > /tmp/state.txt   # before look: it clears the log
 look tall_editor_chat
-adb logcat -d -s JoybotProbe:I | grep "PROBE state" | tail -1 > /tmp/state.txt
 adb logcat -d -s JoybotProbe:I | grep "PROBE view" > /tmp/views.txt
 python3 - /tmp/state.txt /tmp/views.txt <<'PY'
 import re, sys

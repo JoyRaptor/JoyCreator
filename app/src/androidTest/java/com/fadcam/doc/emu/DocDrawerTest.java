@@ -177,6 +177,52 @@ public class DocDrawerTest {
     }
 
     /**
+     * DOC-1b: with paint-ahead (the prompter's and Studio's setting) the strip below the window is painted on the worker,
+     * so a steady scroll into it paints nothing inside a frame; and the strips the worker painted equal a direct paint.
+     * The Note 9 (queue 1026) showed one strip painted inside a frame (27 ms) knocking every later frame to a full refresh.
+     */
+    @Test
+    public void paintAheadKeepsStripPaintingOutOfTheFrame() throws Exception {
+        DocPage p = page(DocLooks.cleanDark(), 3);
+        DocDrawer d = new DocDrawer(DocDrawer.DEFAULT_STRIP_PX);
+        d.setPaintAhead(true);
+        d.setDocument(p);
+        Bitmap view = Bitmap.createBitmap(W, VIEW, Bitmap.Config.ARGB_8888);
+        Canvas vc = new Canvas(view);
+        d.draw(vc, 0, VIEW);
+        int firstInFrame = d.stripsPaintedInFrame();
+        assertEquals("the very first window is painted at once", (int) Math.ceil(VIEW / 512.0), firstInFrame);
+        int want = firstInFrame + 1;                                                       // the strip just below, painted ahead
+        long until = SystemClock.elapsedRealtime() + 5000;
+        while (d.stripsPainted() < want && SystemClock.elapsedRealtime() < until) Thread.sleep(10);
+        assertTrue("the strip below the window is painted on the worker (" + d.stripsPainted() + ")", d.stripsPainted() >= want);
+        float y = 0;
+        float end = Math.min(p.layout.height - VIEW, 3 * 512f);
+        while (y < end) {                                                                  // a steady scroll, 12 px a frame
+            y = Math.min(end, y + 12f);
+            d.draw(vc, y, VIEW);
+            Thread.sleep(16);                                                               // the worker has a frame's time, as on a phone
+        }
+        assertEquals("a steady scroll paints no strip inside a frame", firstInFrame, d.stripsPaintedInFrame());
+
+        // the worker's strips are the same pixels as a direct paint of that window
+        final int margin = 64;
+        Bitmap direct = Bitmap.createBitmap(W, VIEW + 2 * margin, Bitmap.Config.ARGB_8888);
+        Canvas dc = new Canvas(direct);
+        dc.translate(0, margin - Math.round(y));
+        DocDrawer.paintRange(dc, p, Math.round(y) - margin, Math.round(y) + VIEW + margin);
+        int[] a = new int[W], b = new int[W];
+        int diff = 0;
+        for (int r = 0; r < VIEW; r++) {
+            view.getPixels(a, 0, W, 0, r, W, 1);
+            direct.getPixels(b, 0, W, 0, r + margin, W, 1);
+            for (int x = 0; x < W; x++) if (a[x] != b[x]) diff++;
+        }
+        assertEquals("strips painted ahead equal a direct paint", 0, diff);
+        d.release();
+    }
+
+    /**
      * DOC-1m: a TextLab look on # and ## (TextLab's own engine draws each heading once): strips equal the export's direct
      * painting with the same pictures, and the looked page differs from the plain one (the pictures really are drawn).
      */

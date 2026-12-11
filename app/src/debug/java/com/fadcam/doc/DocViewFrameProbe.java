@@ -41,8 +41,8 @@ public final class DocViewFrameProbe extends Activity {
     private boolean looks;
     /** No drawer: one ready full-screen picture moved each frame, the phone's own floor for this scroll. */
     private boolean baseline;
-    /** DocDrawer.setGpuStrips(true): strips handed to the GPU once as they are painted. */
-    private boolean gpu;
+    /** DocDrawer.setPaintAhead: strips about to show painted on a worker thread (the hosts' setting). Default on. */
+    private boolean ahead;
     private volatile boolean measuring;
 
     @Override
@@ -51,7 +51,7 @@ public final class DocViewFrameProbe extends Activity {
         looks = getIntent().getBooleanExtra("looks", false);
         baseline = getIntent().getBooleanExtra("baseline", false);
         if (baseline) looks = false;
-        gpu = getIntent().getBooleanExtra("gpu", false);
+        ahead = getIntent().getBooleanExtra("ahead", true);
         Scroller view = new Scroller(this);
         setContentView(view);
         metricsThread = new HandlerThread("doc-frame-metrics");
@@ -86,8 +86,8 @@ public final class DocViewFrameProbe extends Activity {
                 draw[i] = r[0]; sync[i] = r[1]; cmd[i] = r[2]; work[i] = r[0] + r[1] + r[2]; total[i] = r[3];
                 if (r[3] > 16.7) janky++;
             }
-            say(String.format(java.util.Locale.ROOT, "PROBE docview view=%dx%d scrolled=%.0fpx (%.1f screens) frames=%d looks=%s baseline=%s gpu=%s",
-                    v.getWidth(), v.getHeight(), end, end / Math.max(1, v.getHeight()), n, looks, baseline, gpu));
+            say(String.format(java.util.Locale.ROOT, "PROBE docview view=%dx%d scrolled=%.0fpx (%.1f screens) frames=%d looks=%s baseline=%s ahead=%s",
+                    v.getWidth(), v.getHeight(), end, end / Math.max(1, v.getHeight()), n, looks, baseline, ahead));
             StringBuilder csv = new StringBuilder("frame,draw,sync,command,total\n");
             for (int i = 0; i < f.length; i++) csv.append(i).append(',').append(f[i][0]).append(',').append(f[i][1]).append(',')
                     .append(f[i][2]).append(',').append(f[i][3]).append('\n');
@@ -108,9 +108,9 @@ public final class DocViewFrameProbe extends Activity {
         writeFile("view-probe-" + mode() + ".txt", out.toString());
     }
 
-    /** baseline, plain or looks, with -gpu when the strips go to the GPU as they are painted. */
+    /** baseline, plain or looks, with -inframe when strips are painted inside the frame that shows them (the old way). */
     private String mode() {
-        return (baseline ? "baseline" : looks ? "looks" : "plain") + (gpu && !baseline ? "-gpu" : "");
+        return (baseline ? "baseline" : looks ? "looks" : "plain") + (!ahead && !baseline ? "-inframe" : "");
     }
 
     private void writeFile(String name, String text) {
@@ -163,7 +163,7 @@ public final class DocViewFrameProbe extends Activity {
             }
             drawer.setDocument(page);
             drawer.setHeadingPictures(headings);
-            drawer.setGpuStrips(gpu);
+            drawer.setPaintAhead(ahead);
             if (baseline) {                       // the first window painted once, then only moved: no strips, no text
                 still = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
                 drawer.draw(new Canvas(still), 0, h);

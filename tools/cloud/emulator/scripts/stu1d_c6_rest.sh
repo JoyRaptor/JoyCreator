@@ -65,9 +65,9 @@ if tap_text "Link. Tap"; then
     tap "$SX" "$SY"; settle 4; shot follow_what; dump follow_what
     python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40
     has "Follow what?" && result "LINK: tapping the bent sprite asks 'Follow what?'" 1 || result "LINK: tapping the bent sprite asks 'Follow what?' (follow_what.png)" 0
-    n=$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Follow pin")
-    [ "${n:-0}" -ge 9 ] && result "LINK: the pin diagram has a numbered dot per pin ($n dots for 9 pins)" 1 || result "LINK: pin diagram dots: ${n:-0} (want 9)" 0
-    has "=Pin 9" && result "LINK: the list names Pin 1..Pin 9" 1 || result "LINK: no 'Pin 9' in the list" 0
+    # the map is one drawn view (its description names it; the numbered dots are in follow_what.png); the list scrolls
+    has "Where each pin sits" && result "LINK: the pin map is shown (follow_what.png: dots 1-9)" 1 || result "LINK: no pin map in the picker" 0
+    has "=The picture itself" && has "=Pin 1" && result "LINK: the list offers the picture itself and Pin 1.." 1 || result "LINK: no 'The picture itself' / 'Pin 1' rows" 0
     tap_text "=Pin 3"; settle 3; shot link_details; dump link_details
     has "follows" && result "LINK: the details sheet opens ('follow me follows ...')" 1 || result "LINK: no details sheet (link_details.png)" 0
     tap_text "=Link"; settle 4; shot linked
@@ -95,9 +95,9 @@ fi
 echo "######## VIS: the visualiser drawer in two columns"
 key KEYCODE_BACK; settle 2
 dump vis_row
-read -r RX RY <<<"$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=VIZ" 2>/dev/null)"
-echo "VIZ row at $RX,$RY"
-if [ -n "$RX" ]; then hold "$((RX + 200))" "$RY" 900; else tap "$VX" "$VY"; sleep 0.15; tap "$VX" "$VY"; fi
+# the timeline rows are drawn in one view (no nodes): the VIZ row is the third lane, at about y 1893 on this
+# 1080x2220 screen (shots 01/08 of run 48788504674); hold it to open its drawer
+hold 800 1893 900
 settle 5
 shot vis_drawer; dump vis_drawer
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60

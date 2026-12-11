@@ -22,6 +22,9 @@ import android.util.Log;
  *
  * <p>The Studio door also takes {@code --es seed_test "TEST ..."} (a new TEST project with one clip, opened), and the
  * room {@code studio-cleanup-test --es project "TEST ..."} moves that project to Trash; see {@code StudioTestSeed}.</p>
+ *
+ * <p>{@code detect-seed-test} puts three TEST moments in Detect and {@code detect-cleanup-test} takes them, and their
+ * cards on Detect's board, away again; see {@code DetectTestSeed}.</p>
  */
 public final class RoomDoorActivity extends Activity {
 
@@ -31,6 +34,13 @@ public final class RoomDoorActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         String room = getIntent() != null ? getIntent().getStringExtra("room") : null;
+        if ("detect-seed-test".equals(room) || "detect-cleanup-test".equals(room)) {
+            // three TEST moments in Detect for a phone look at Detect's Story Board, and away again (DetectTestSeed)
+            if ("detect-seed-test".equals(room)) DetectTestSeed.seed(getApplicationContext());
+            else DetectTestSeed.cleanup(getApplicationContext());
+            finish();
+            return;
+        }
         if ("studio-cleanup-test".equals(room)) {
             // --es project "TEST ...": every project of exactly that TEST name goes to Trash (StudioTestSeed).
             com.fadcam.ui.faditor.StudioTestSeed.cleanup(getApplicationContext(), getIntent().getStringExtra("project"));

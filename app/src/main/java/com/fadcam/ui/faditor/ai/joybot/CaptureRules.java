@@ -87,6 +87,30 @@ public final class CaptureRules {
         }
     }
 
+    /** What Joybot says, straight from the recorders' real state, when asked if Capture is recording. */
+    public enum StatusReply { NOT_RECORDING, RECORDING, PAUSED, SCREEN_RECORDING, SCREEN_PAUSED }
+
+    private static final Pattern ASKS_STATUS = Pattern.compile(
+            "(so )?(is|are|am) (it|capture|the camera|the app|joy creator|anything|something|we|i|the recorder|the screen)"
+            + "( still| currently)? (running|recording|filming)( now| right now| yet)?"
+            + "|(capture|recording|recorder|camera) status|is (a |the )?recording (running|going|on)( now| right now)?");
+
+    /** "Is Capture running", "is it recording", "am I recording": a question about the state, never a request to start. */
+    public static boolean asksRecordingStatus(@Nullable String text) {
+        if (text == null) return false;
+        String t = text.toLowerCase(Locale.US).replaceAll("[^a-z ]", " ").replaceAll("\\s+", " ").trim();
+        return ASKS_STATUS.matcher(t).matches();
+    }
+
+    /** The answer from the camera recorder's state and the screen recorder's state string (NONE, IN_PROGRESS, PAUSED). */
+    @NonNull
+    public static StatusReply statusReply(boolean cameraRecording, boolean cameraPaused, @Nullable String screenState) {
+        if (cameraRecording) return cameraPaused ? StatusReply.PAUSED : StatusReply.RECORDING;
+        if ("PAUSED".equals(screenState)) return StatusReply.SCREEN_PAUSED;
+        if ("IN_PROGRESS".equals(screenState)) return StatusReply.SCREEN_RECORDING;
+        return StatusReply.NOT_RECORDING;
+    }
+
     @NonNull
     public static Verdict decide(@Nullable String step, boolean recording, boolean paused, boolean dual,
                                  boolean permissionsOk, @Nullable String personSaid) {

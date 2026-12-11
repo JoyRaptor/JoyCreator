@@ -17,7 +17,7 @@ timeout 120 adb wait-for-device || { echo "emulator did not come up"; exit 1; }
 adb shell getprop ro.build.version.sdk | tr -d '\r'
 
 # Make the phone profile the Note 9 as the owner uses it: 1080x2220 at density 315 (about 548 dp wide upright).
-if [ "${EMU_PROFILE}" = phone ]; then
+if [ "${EMU_PROFILE}" = phone ] || [ "${EMU_PROFILE}" = phone33 ]; then
     adb shell wm size 1080x2220
     adb shell wm density 315
 fi

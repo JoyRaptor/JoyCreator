@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 527 points**
+**Total open: 522 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 30 |
-| JoyBrush | 151 |
+| JoyBrush | 146 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 28 |
@@ -71,7 +71,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (151)
+## JoyBrush (146)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -85,7 +85,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | OIL-c | Hover outline seen with a real S Pen (window check done 12-09) | 1 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
 | SEL-b | Paint crossing editable lines on the same tiles (P7, refused today) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
-| SEL-d | Dim the rest outside a selection (G7 / SEL-C3, needs the compositor hook) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | SEL-e | Bend on the ring (G12) and resting thumb count (G15) | 3 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | SEL-i | Realistic paint (pencil, watercolour, oil) kept inside a paint selection: they write the layer tile by tile as they paint (no stroke buffer to clip at the end), so the clip must go into the media window's own writes; refused in words until then. Owner: the JB paint engine lane | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
@@ -743,3 +742,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 LIB-trash fixed and proven (claude/lib-trash): the trash job ran 150-173 s on the Note 9 (queue 349d) because the in-use check stat'ed every file of every project copy; the check now reads the fresh index only, and Moving to Trash / refusal toasts replace the silent close. Note 9 queue 349f: the take left 12 s after the tap (in-use check 2.4 s, move 3.6 s), Restore, Delete forever, Classic trash all PASS; Tab S8 349c PASS: -2.
 - 2026-12-11 LIB-sheet fixed and proven: the Library item sheet opens fully expanded and scrolls (4077a1d6e). Fail-first: Fold 349 on the old code (Move to Trash below the sheet's edge, never on screen); Fold queue 349e on the fix: Move to Trash on screen as the sheet opens, no drag. The emulator sideways check (library_sheet_short.sh) fits the old sheet too, so it guards the scroll, not the fault: -2.
 - 2026-12-11 UI1-g proven on the Tab S8 (queue 316 r10/r11): Security title, rows and Tab Lock sheet German; the PIN dialog was English again after 30de79424 dropped the app-side copies, so the lock library's 41 strings now live in its own res folder in 12 languages; r11 shows 'PIN festlegen': -2.
+- 2026-12-11 SEL-d done -5 (Dim the rest, G7 / SEL-C3): while a selection is up the screen outside it fades toward the drawing's paper (display only, after the finished picture: no layer, export or thumbnail touched); a paint selection keeps its own region and it moves with a drag; lifted lines draw on top. Red first (DimMathTest 4 + DimRestTest, cloud c9d66cc48), then jb-android 848/0, jb-androidkit 1571/0; Fold portable run 120 selectPaint 14/14: paint outside 78 -> 195 with the dim, inside 78 = 78, paper 255 = 255 (landed 3b39a7f7e). Run 119 failed first: faded toward black (fallback paper), fixed.

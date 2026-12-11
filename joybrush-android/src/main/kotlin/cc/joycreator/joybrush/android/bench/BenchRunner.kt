@@ -191,6 +191,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val paper: String? = null,
                /** `jb_wc_finish_check`: each partial finish is compared with a whole one; the step `wccheck` in `jb_bench_then` reports. */
                val wcFinishCheck: Boolean = false,
+               /** `jb_wc_break_reopen` (debug builds only, like every bench extra): `wcReopenProbe` drops the line records from the reopened file on purpose; the probe must then FAIL (break-test rule). */
+               val wcBreakReopen: Boolean = false,
                /** Debug-only resolved nominal stamp size; null retains the actual recipe. */
                val sizeOverridePx: Float? = null,
                /** `jb_bench_under`: the brush that draws the test stroke's colour stripes (cases `tstripe*`), e.g. a soft airbrush. */
@@ -794,6 +796,13 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             LineWidthRedoBench(canvas, spec, preset, run) { next() }.start()
             return
         }
+        if (case == "lifeOpen") {
+            // WC-b: draws nothing. With `jb_bench_life_keep` the real screen opens the drawing an earlier run left (after a kill);
+            // the `then` steps (`digest reopened`) say what it holds.
+            Log.i(TAG, "lifeOpen: nothing drawn; the drawing is as the working file opened it")
+            ui.postDelayed({ next() }, spec.settleMs)
+            return
+        }
         if (case == "wcReopenProbe") {
             // WC-COMPLETE: Watercolour lines through a real save and reopen, the first edit after it, the fade interrupted.
             WatercolourReopenBench(canvas, spec, preset, run) { next() }.start()
@@ -1358,6 +1367,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 paper = intent.getStringExtra("jb_bench_paper"),
                 wetFibreAngle = intent.getStringExtra("jb_wet_fibre_angle"),
                 wcFinishCheck = intent.getBooleanExtra("jb_wc_finish_check", false),
+                wcBreakReopen = intent.getBooleanExtra("jb_wc_break_reopen", false),
                 mediaBudgetMb = intent.getIntExtra("jb_media_budget_mb", -1).takeIf { it > 0 },
                 dropDry = if (intent.hasExtra("jb_drop_dry")) intent.getBooleanExtra("jb_drop_dry", true) else null,
                 parkUnits = intent.getIntExtra("jb_water_park_units", -1).takeIf { it >= 0 },

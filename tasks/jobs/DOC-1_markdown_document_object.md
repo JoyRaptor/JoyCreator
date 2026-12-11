@@ -379,6 +379,11 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
   (jb-android 822/0, run 48730830035; the jb-androidkit run hung on GitHub, and no androidkit test touches this line).
   Builds 2fb129b22..a9ce4d816 cannot reopen such a drawing; none went to the owner's Note 20 (e24ec6719 predates it).
   Lesson: a new board kind needs a save, reopen test, not only create and render tests.
-- **Not yet / limits:** not seen working end to end on a phone; a drawing whose screen
+- **12-11 Note 9, build fd5f4e6a1:** run 105: the working sketch with a document board opened, a new board was added,
+  and after Home, stop and start it opened again (07_reopened.png). Run 107: picking "TEST doc 1210.md" drew its words
+  on the page (04_board.png); the one-line page is shorter than the board, so a finger drag panned the drawing (D1).
+  Run 106 (read only): Script.md is 0 bytes, so its blank page in 101/105 was right. DOC-1h 8 -> 3.
+- **Not yet / limits:** a long page scrolling under a finger, a pen stroke over the page and the exported picture not seen
+  on a phone; hidden-UI taps (DOC-1i) and Collapse (DOC-1r) need a hand; a drawing whose screen
   paper is transparent exports the board without its page; the words are a copy (Read the file again picks up edits); the
   board icon is a stand-in until the icon specialist draws it; Multiply layers blend with the page as with paper (to look at).

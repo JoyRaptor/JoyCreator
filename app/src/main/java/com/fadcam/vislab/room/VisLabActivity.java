@@ -164,6 +164,8 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
             session.whenLoaded(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 int i = wantedLook(want, wantFile);
+                com.fadcam.FLog.i("VisLabRoom", "opened for look " + (want != null ? want : wantFile)
+                        + (i < 0 ? ": not among the " + session.looks().size() + " looks" : ": found at " + i));
                 if (i < 0) {
                     JoyToast.warn(this, getString(R.string.vl_room_look_gone), Toast.LENGTH_LONG).show();
                 } else if (i != session.current()) {

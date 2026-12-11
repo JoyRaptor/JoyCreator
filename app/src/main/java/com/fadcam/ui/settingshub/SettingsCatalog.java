@@ -54,12 +54,19 @@ final class SettingsCatalog {
     static final class Section {
         @StringRes final int title, chip;
         final String glyph;
+        /** ICON-1: the room's art for a section that is a room (Studio, Capture), or 0 for the glyph. */
+        @DrawableRes final int art;
         final List<Row> rows;
 
         Section(int title, int chip, String glyph, Row... rows) {
+            this(title, chip, glyph, 0, rows);
+        }
+
+        Section(int title, int chip, String glyph, @DrawableRes int art, Row... rows) {
             this.title = title;
             this.chip = chip;
             this.glyph = glyph;
+            this.art = art;
             this.rows = Collections.unmodifiableList(Arrays.asList(rows));
         }
     }
@@ -77,8 +84,10 @@ final class SettingsCatalog {
                     row(SettingsKey.RECENTLY_DELETED, "restore_from_trash", R.string.settingshub_recently_deleted,
                             R.string.settingshub_recently_deleted_desc, R.string.settingshub_recently_deleted_names)),
             new Section(R.string.settingshub_section_studio, R.string.settingshub_chip_studio, "movie_edit",
-                    row(SettingsKey.EDITOR, "tune", R.string.settingshub_editor,
-                            R.string.settingshub_editor_desc, R.string.settingshub_editor_names),
+                    com.fadcam.studiokit.R.drawable.ic_room_studio,
+                    // ICON-a: rows that are a room's own settings wear its art.
+                    new Row(SettingsKey.EDITOR, "tune", com.fadcam.studiokit.R.drawable.ic_room_studio, R.string.settingshub_editor,
+                            R.string.settingshub_editor_desc, R.string.settingshub_editor_names, Trail.OPEN),
                     row(SettingsKey.VIDEO_PLAYER, "smart_display", R.string.settingshub_video_player,
                             R.string.settingshub_video_player_desc, R.string.settingshub_video_player_names),
                     // Joybot himself, the flat line-art face, not a generic robot glyph (owner, 11-15).
@@ -91,10 +100,11 @@ final class SettingsCatalog {
                     row(SettingsKey.HANDOFF, "animation", R.string.settingshub_handoff,
                             R.string.settingshub_handoff_desc, R.string.settingshub_handoff_names)),
             new Section(R.string.settingshub_section_recording, R.string.settingshub_chip_recording, "videocam",
-                    row(SettingsKey.CAMERA_VIDEO, "videocam", R.string.settingshub_camera_video,
-                            R.string.settingshub_camera_video_desc, R.string.settingshub_camera_video_names),
-                    row(SettingsKey.AUDIO, "mic", R.string.settingshub_audio,
-                            R.string.settingshub_audio_desc, R.string.settingshub_audio_names),
+                    com.fadcam.studiokit.R.drawable.ic_room_capture,
+                    new Row(SettingsKey.CAMERA_VIDEO, "videocam", com.fadcam.studiokit.R.drawable.ic_room_capture, R.string.settingshub_camera_video,
+                            R.string.settingshub_camera_video_desc, R.string.settingshub_camera_video_names, Trail.OPEN),
+                    new Row(SettingsKey.AUDIO, "mic", com.fadcam.studiokit.R.drawable.ic_room_capture_audio, R.string.settingshub_audio,
+                            R.string.settingshub_audio_desc, R.string.settingshub_audio_names, Trail.OPEN),
                     row(SettingsKey.SCREEN_RECORDING, "screen_share", R.string.settingshub_screen_recording,
                             R.string.settingshub_screen_recording_desc, R.string.settingshub_screen_recording_names),
                     row(SettingsKey.WATERMARK, "branding_watermark", R.string.settingshub_watermark,

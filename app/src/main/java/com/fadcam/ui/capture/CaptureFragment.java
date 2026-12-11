@@ -30,6 +30,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import com.fadcam.FLog;
 import com.fadcam.CameraType;
 import com.fadcam.MainActivity;
 import com.fadcam.R;
@@ -38,6 +39,7 @@ import com.fadcam.SharedPreferencesManager;
 import com.fadcam.motion.domain.trigger.CaptureTrigger;
 import com.fadcam.ui.FullscreenPreviewActivity;
 import com.fadcam.ui.capture.CaptureRule.Mode;
+import com.fadcam.ui.capture.prompter.Prompter;
 import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
@@ -63,6 +65,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private static final long HINT_MS = 5000L;
     private static final long START_CHECK_MS = 8000L;
     private static final long PREVIEW_AFTER_TAKE_MS = 700L;
+    private static final String TAG = "CaptureFragment";
     private static final long PREVIEW_RETRY_MS = 6000L;
     private static final long PREVIEW_MIN_GAP_MS = 1500L;
 
@@ -87,6 +90,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private CaptureWhen when;
     @Nullable private CameraJoybot joybot;
     @Nullable private VoicePane voice;
+    /** DOC-1d/e/q: the teleprompter over the picture (Camera mode). */
+    @Nullable private Prompter prompter;
 
     @Nullable private Surface surface;
     private int surfaceW, surfaceH;
@@ -131,6 +136,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             new ActivityResultContracts.StartActivityForResult(), r -> {
                 Context c = getContext();
                 if (c != null) screen.onConsent(c, r.getResultCode(), r.getData());
+                if (prompter != null && r.getResultCode() != android.app.Activity.RESULT_OK) prompter.onTakeAbandoned();
             });
 
     private final Runnable ticker = new Runnable() {
@@ -219,6 +225,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         v.findViewById(R.id.capture_touch).setOnTouchListener(new CapturePicture(c, this));
 
         texture.setSurfaceTextureListener(surfaces);
+        prompter = new Prompter(this, v);
         joybot = CameraJoybot.replace(v.findViewById(R.id.capture_sleep_spot));
         if (joybot != null) joybot.show(false, false);
 
@@ -380,6 +387,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         }
         when.paint();
         applyMode(false);
+        if (prompter != null) prompter.onEnter();
         main.removeCallbacks(ticker);
         main.post(ticker);
     }
@@ -390,6 +398,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         main.removeCallbacks(previewAgain);
         main.removeCallbacks(hideHints);
         if (voice != null && mode == Mode.AUDIO) voice.onHidden();
+        if (prompter != null) prompter.onLeave();
         if (c == null) return;
         // Leaving for full screen hands the picture over; leaving anywhere else lets the idle preview go.
         if (!launchingFull && !camera.live() && (camera.previewOnly || previewAsked)) {
@@ -403,6 +412,10 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     @Override
     public void onDestroyView() {
         main.removeCallbacksAndMessages(null);
+        if (prompter != null) {
+            prompter.release();
+            prompter = null;
+        }
         if (voice != null) {
             voice.release();
             voice = null;
@@ -464,6 +477,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             }
             if (shown()) voice.onShown();
         }
+        if (prompter != null) prompter.onMode(mode, shown());
         paintEye(animate);
         syncPreview();
         tick();
@@ -502,12 +516,27 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             if (!camera.previewOnly && !previewAsked && now - previewAskedAt > PREVIEW_MIN_GAP_MS
                     && surface != null && surface.isValid()) {
                 camera.startPreview(c, surface, surfaceW, surfaceH);
+                FLog.i(TAG, "idle preview asked (" + surfaceW + "x" + surfaceH + ")");
                 previewAsked = true;
                 previewAskedAt = now;
             }
-        } else if (camera.previewOnly || previewAsked) {
-            camera.stopPreview(c);
-            previewAsked = false;
+            // Nothing else may ever call back (a start held by the gap, a surface not ready yet, a start the
+            // recorder dropped): look again until the picture runs. On the Note 9 the camera opened and closed
+            // once and the picture stayed an empty box (phone queue 275).
+            if (!camera.previewOnly) {
+                long wait = previewAsked ? PREVIEW_RETRY_MS - (now - previewAskedAt)
+                        : PREVIEW_MIN_GAP_MS - (now - previewAskedAt);
+                main.removeCallbacks(previewAgain);
+                main.postDelayed(previewAgain, Math.max(250L, wait + 50L));
+            }
+        } else {
+            main.removeCallbacks(previewAgain);
+            if (camera.previewOnly || previewAsked) {
+                camera.stopPreview(c);
+                FLog.i(TAG, "idle preview stopped (shown " + shown() + ", camera mode " + (mode == Mode.CAMERA)
+                        + ", eye " + previewOn() + ")");
+                previewAsked = false;
+            }
         }
     }
 
@@ -588,7 +617,9 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         Context c = requireContext();
         if (mode == Mode.SCREEN) {
             if (screen.live()) screen.stop(c);
-            else screen.start(c, consent);
+            else if (prompter == null || !prompter.guardScreenRecord(() -> screen.start(requireContext(), consent))) {
+                screen.start(c, consent);                              // DOC-1g H2: with the words showing, the card asks first
+            }
             return;
         }
         if (mode != Mode.CAMERA) return;
@@ -638,6 +669,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     @Override
     public void onFocusAt(float x, float y, int width, int height) {
         if (mode != Mode.CAMERA || !previewOn() || width <= 0 || height <= 0) return;
+        com.fadcam.FLog.i("CapturePicture", "focus at " + Math.round(x) + "," + Math.round(y));   // the prompter check reads it
         camera.focus(requireContext(), x / width, y / height);
         focusRing.setX(picture.getPaddingLeft() + x - focusRing.getWidth() / 2f);
         focusRing.setY(picture.getPaddingTop() + y - focusRing.getHeight() / 2f);
@@ -784,6 +816,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         String left = avail < 0 ? "—" : getString(R.string.capture_ui_left,
                 CaptureRule.leftLabel(CaptureRule.secondsLeft(CaptureRule.bytesLeft(avail, elapsed, bps, live), bps)));
         info.show(what, left, CaptureRule.elapsedLabel(elapsed), live);
+        if (prompter != null) prompter.onTake(live);                 // DOC-1g: a take that begins rolls the words
 
         // The record row.
         record.setRecording(live);

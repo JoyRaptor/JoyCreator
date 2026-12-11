@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DOC-1d/e/q: Capture's teleprompter (ui/capture/prompter). -->
+<resources>
+    <string name="capture_prompter_show">Show the teleprompter</string>
+    <string name="capture_prompter_hide">Hide the teleprompter</string>
+    <string name="capture_prompter_words">Teleprompter: %1$s</string>
+    <string name="capture_prompter_strip">Speed: drag up or down from the middle (below reads on, above goes back, the middle stops). Hold, then drag, to move it.</string>
+
+    <string name="capture_prompter_pick">Choose a script</string>
+    <string name="capture_prompter_pick_tip">Choose the script the teleprompter shows</string>
+    <string name="capture_prompter_new">New script</string>
+    <string name="capture_prompter_new_name">Script.md</string>
+    <string name="capture_prompter_looking">Looking through your Joy Creator folder…</string>
+    <string name="capture_prompter_no_folder">Choose your Joy Creator folder first (Setup, then Joy Creator folder).</string>
+    <string name="capture_prompter_none">No documents in your Joy Creator folder yet. Make one with New script.</string>
+    <string name="capture_prompter_no_script">No script: tap to choose one</string>
+
+    <string name="capture_prompter_play">Start scrolling</string>
+    <string name="capture_prompter_pause">Stop scrolling</string>
+    <string name="capture_prompter_faster">Faster</string>
+    <string name="capture_prompter_slower">Slower</string>
+    <string name="capture_prompter_ahead">Ahead</string>
+    <string name="capture_prompter_back">Back</string>
+    <string name="capture_prompter_top">Back to the top</string>
+    <string name="capture_prompter_speed">%1$s lines/s</string>
+    <string name="capture_prompter_speed_tip">Scroll speed: %1$s lines a second</string>
+    <string name="capture_prompter_key_did">%1$s: %2$s</string>
+
+    <string name="capture_prompter_tune">Look, size and mirror</string>
+    <string name="capture_prompter_look_title">Look</string>
+    <string name="capture_prompter_look_pick">Show the words in the %1$s look</string>
+    <string name="capture_prompter_size_title">Word size</string>
+    <string name="capture_prompter_smaller">Smaller words</string>
+    <string name="capture_prompter_bigger">Bigger words</string>
+    <string name="capture_prompter_width_title">Column width</string>
+    <string name="capture_prompter_narrower">Narrower column</string>
+    <string name="capture_prompter_wider">Wider column</string>
+    <string name="capture_prompter_mirror">Mirror the words</string>
+    <string name="capture_prompter_mirror_tip">Mirror the words left to right, for prompter glass</string>
+
+    <!-- DOC-1f: the column / top ticker switch -->
+    <string name="capture_prompter_shape_column">Show the words as a column</string>
+    <string name="capture_prompter_shape_ticker">Show the words as a ticker under the camera</string>
+    <!-- DOC-1g: rehearse, the countdown, Screen mode (owner pick H2) -->
+    <string name="capture_prompter_rehearse">Rehearse: roll the words without recording</string>
+    <string name="capture_prompter_rehearse_stop">Stop rehearsing and go back to where it started</string>
+    <string name="capture_prompter_rehearsing">Rehearsing</string>
+    <string name="capture_prompter_countdown">Count down 3-2-1 before the words roll</string>
+    <string name="capture_prompter_countdown_tip">When a take begins with the teleprompter open, count down 3-2-1 before the words start scrolling</string>
+    <string name="capture_prompter_screen_title">The teleprompter would be recorded</string>
+    <string name="capture_prompter_screen_body">A screen recording captures everything on the screen, the teleprompter\'s words too. Hide them for this take, or record them as they are?</string>
+    <string name="capture_prompter_screen_hide">Hide the words</string>
+    <string name="capture_prompter_screen_record">Record them</string>
+</resources>

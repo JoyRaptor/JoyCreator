@@ -20,6 +20,7 @@ import com.fadcam.ui.faditor.Studio;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The frame's sheet (hold the frame button) and a shot's sheet (hold or tap again on a shot): the pilot's {@code frame.sheet} and
@@ -108,7 +109,7 @@ final class SceneSheets {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(px(c, 16), px(c, 8), px(c, 16), px(c, 8));
         sv.addView(body);
-        androidx.appcompat.app.AlertDialog d = com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(R.string.avatar_sc_frame_title).setView(sv)
+        androidx.appcompat.app.AlertDialog d = com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.PICKER_GRID).setTitle(R.string.avatar_sc_frame_title).setView(sv)
                 .setPositiveButton(R.string.avatar_sc_done, null).create();
         fillFrame(c, body, prefs, changed);
         d.show();
@@ -190,7 +191,7 @@ final class SceneSheets {
             body.addView(name);
         }
         final EditText nm = name;
-        com.fadcam.ui.dialogkit.JoyDialogBuilder b = com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(title).setView(body);
+        com.fadcam.ui.dialogkit.JoyDialogBuilder b = com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.PICKER_GRID).setTitle(title).setView(body);
         if (own) {
             b.setNegativeButton(R.string.avatar_sc_shot_remove, (d, w) -> {
                 try {

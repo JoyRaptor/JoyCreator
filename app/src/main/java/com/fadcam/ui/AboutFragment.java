@@ -51,6 +51,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 public class AboutFragment extends BaseFragment implements com.fadcam.ui.size.ContentColumn.Page {
 
@@ -253,7 +254,7 @@ public class AboutFragment extends BaseFragment implements com.fadcam.ui.size.Co
         }
 
         // Initialize the alert dialog builder just once
-        alertDialogBuilder = com.fadcam.ui.faditor.StudioDialog.builder(requireContext())
+        alertDialogBuilder = com.fadcam.ui.faditor.StudioDialog.builder(requireContext()).kind(DialogKind.WORKING)
                 .setView(R.layout.loading_dialog)
                 .setCancelable(false);
     }

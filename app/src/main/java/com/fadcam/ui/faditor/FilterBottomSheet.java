@@ -29,6 +29,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.slider.Slider;
 
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Color &amp; filter editor for the selected clip's {@link EffectStack}. Edits the stack in place and
@@ -329,7 +330,7 @@ public class FilterBottomSheet extends BottomSheetDialogFragment {
         String[] shown = new String[labels.length];   // PREVIEW-1: a tick before the grade in use, its picture before each name
         for (int i = 0; i < labels.length; i++) shown[i] = (i == checked ? "✓  " : "") + labels[i];
         final android.content.Context appCtx = requireContext().getApplicationContext();
-        StudioDialog.builder(requireContext())
+        StudioDialog.builder(requireContext()).kind(DialogKind.PICK)
                 .setTitle(R.string.faditor_filter_lut)
                 .setAdapter(PartThumbs.listAdapter(requireContext(), shown, new PartThumbs.Source() {
                     @Override public String key(int i) { return i == 0 ? null : "lut:" + presets.get(i - 1).id; }
@@ -362,7 +363,7 @@ public class FilterBottomSheet extends BottomSheetDialogFragment {
         int pad = (int) (20 * dp);
         input.setPadding(pad, (int) (8 * dp), pad, 0);
 
-        StudioDialog.builder(requireContext())
+        StudioDialog.builder(requireContext()).kind(DialogKind.NAME)
                 .setTitle(R.string.faditor_filter_preset_save)
                 .setView(input)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -475,7 +476,7 @@ public class FilterBottomSheet extends BottomSheetDialogFragment {
     }
 
     private void confirmDeletePreset(@NonNull String name, float dp) {
-        StudioDialog.builder(requireContext())
+        StudioDialog.builder(requireContext()).kind(DialogKind.DELETE)
                 .setTitle(String.format(
                         getString(R.string.faditor_filter_preset_delete), name))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {

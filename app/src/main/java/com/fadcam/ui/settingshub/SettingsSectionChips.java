@@ -106,7 +106,7 @@ final class SettingsSectionChips extends HorizontalScrollView {
             this.first = section == 0;
 
             glyph = SettingsViews.glyph(c, 14f, Studio.INK_FAINT);
-            glyph.setText(s.glyph);
+            com.fadcam.ui.faditor.util.GlyphArt.show(glyph, s.art, s.glyph);
             LinearLayout.LayoutParams gLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT);
             gLp.setMarginEnd(SettingsViews.dp(c, 6));
@@ -133,6 +133,7 @@ final class SettingsSectionChips extends HorizontalScrollView {
             int give = Math.max(1, Math.round(3.5f * 0.15f * (2f / 3f) * c.getResources().getDisplayMetrics().density));
             view.setPadding(slant / 2 + SettingsViews.dp(c, 8), 0, slant + SettingsViews.dp(c, 6) + give, 0);
             glyph.setTextColor(on ? Studio.GROUND : Studio.INK_FAINT);
+            com.fadcam.ui.faditor.util.GlyphArt.retint(glyph);
             label.setTextColor(on ? Studio.GROUND : Studio.INK_DIM);
             // Weight stays put: a bolder label would be wider than the width the chip was measured at.
             view.setSelected(on);

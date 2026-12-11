@@ -25,6 +25,7 @@ import com.fadcam.R;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Settings → "Waveform visualizer": edits the global {@link TapeWaveformStyle} live. Built
@@ -489,7 +490,7 @@ public class WaveformVisualizerSettingsSheet extends BottomSheetDialogFragment {
             grid.addView(cell);
         }
 
-        holder[0] = StudioDialog.builder(requireContext())
+        holder[0] = StudioDialog.builder(requireContext()).kind(DialogKind.PICKER_GRID)
                 .setTitle(BAND_LABELS[band] + " color")
                 .setView(grid)
                 .setNegativeButton(android.R.string.cancel, null)

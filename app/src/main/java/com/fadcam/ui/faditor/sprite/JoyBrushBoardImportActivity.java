@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Internal receiver: make the existing SpriteLab/Studio model durable before opening either editor.
@@ -82,7 +83,7 @@ public final class JoyBrushBoardImportActivity extends Activity {
             labels[0]="New project";
             for(int i=0;i<list.size();i++) labels[i+1]=list.get(i).name.isEmpty() ? "Untitled" : list.get(i).name;
             // With the show, Joybot is out beside this question and it is his to ask (owner, 16 Nov).
-            AlertDialog dialog=StudioDialog.builder(this).setTitle(handoff != null ? "Where should I take it?" : "Send to Studio")
+            AlertDialog dialog=StudioDialog.builder(this).kind(DialogKind.PICK).setTitle(handoff != null ? "Where should I take it?" : "Send to Studio")
                 .setItems(labels,(d,which) -> {
                     final String target=which == 0 ? null : list.get(which-1).id;
                     if(handoff != null) handoff.go();

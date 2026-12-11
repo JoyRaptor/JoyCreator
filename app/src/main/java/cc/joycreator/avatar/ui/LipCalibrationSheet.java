@@ -21,6 +21,7 @@ import com.fadcam.R;
 import com.fadcam.ui.faditor.StudioDialog;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.faditor.avatar.MicVisemeSource;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Lip calibration (P048): the person says Ah, Ee, Oo and Ss, one after another, and the mouth shapes follow their voice from then
@@ -104,7 +105,7 @@ public final class LipCalibrationSheet {
         box.addView(bar, bl);
         box.addView(note);
 
-        com.fadcam.ui.dialogkit.JoyDialogBuilder b = StudioDialog.builder(a).setTitle(R.string.avatar_lipcal_title).setView(box).setCancelable(true)
+        com.fadcam.ui.dialogkit.JoyDialogBuilder b = StudioDialog.builder(a).kind(DialogKind.PICKER_GRID).setTitle(R.string.avatar_lipcal_title).setView(box).setCancelable(true)
                 .setNegativeButton(android.R.string.cancel, null);
         if (hasProfile) b.setNeutralButton(R.string.avatar_lipcal_standard, (d, w) -> result.cleared());
         final AlertDialog dlg = b.create();

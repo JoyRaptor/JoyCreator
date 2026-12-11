@@ -70,6 +70,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 
 /**
@@ -722,7 +723,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         for (int i = 0; i < extra; i++) items[kept + i] = getString(R.string.ai_apps_more_row, more.get(i).name);
         items[kept + extra] = getString(R.string.ai_apps_add_row);
         if (canRemove) items[kept + extra + 1] = getString(R.string.ai_apps_remove_row);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.MENU)
                 .setTitle(R.string.ai_apps_title)
                 .setMessage(list.isEmpty()
                         ? getString(R.string.ai_apps_none)
@@ -775,7 +776,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         addr.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         box.addView(name);
         box.addView(addr);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.WORDS)
                 .setTitle(R.string.ai_apps_add_title)
                 .setView(box)
                 .setPositiveButton(R.string.ai_apps_add, (d, w) -> {
@@ -796,7 +797,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (list.isEmpty()) return;
         String[] names = new String[list.size()];
         for (int i = 0; i < names.length; i++) names[i] = list.get(i).name;
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.ai_apps_remove_title)
                 .setItems(names, (d, which) -> {
                     com.fadcam.ui.faditor.ai.joybot.AiAppStore.setKept(this, com.fadcam.ui.faditor.ai.joybot.AiApps.unkeep(
@@ -815,7 +816,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         rows.add("🖼  Pick an image…");
         rows.add("🎬  A video…");
         rows.add("🔊  A sound or a file…");
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.MENU)
                 .setTitle(com.fadcam.R.string.chat_show_assistant_title)
                 .setItems(rows.toArray(new String[0]), (d, which) -> {
                     int w = frame ? which : which + 1;
@@ -2263,7 +2264,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         LinearLayout box = new LinearLayout(this);
         box.setPadding(dp(20), dp(8), dp(20), 0);
         box.addView(field);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.NAME)
                 .setTitle(com.fadcam.R.string.chat_recipe_name_title)
                 .setView(box)
                 .setPositiveButton(R.string.btn_save, (d, w) -> saveRecipe(f, field.getText().toString(), card))
@@ -2376,7 +2377,7 @@ public final class ChatPane extends android.content.ContextWrapper {
     }
 
     private void confirmDeleteRecipe(@NonNull RecipeStore.Saved s, @NonNull View row) {
-        StudioDialog.danger(this)
+        StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(getString(com.fadcam.R.string.chat_recipe_delete_title, s.recipe.name))
                 .setMessage(com.fadcam.R.string.chat_recipe_delete_message)
                 .setPositiveButton(R.string.btn_delete, (d, w) -> aiExecutor.execute(() -> {
@@ -2657,7 +2658,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         int after = changes.size() - index - 1;
         String rest = after == 0 ? "This change will go."
                 : "This change and " + (after == 1 ? "the one after it" : "the " + after + " after it") + " will go.";
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.RESET)
                 .setTitle(com.fadcam.R.string.chat_undo_here_title)
                 .setMessage(getString(com.fadcam.R.string.chat_undo_here_message, rest))
                 .setNegativeButton(R.string.btn_cancel, null)
@@ -4630,7 +4631,7 @@ public final class ChatPane extends android.content.ContextWrapper {
 
         // Custom title: mascot icon (flipped inward, facing right toward the label) + text.
         com.google.android.material.dialog.MaterialAlertDialogBuilder builder =
-                StudioDialog.dangerNeutral(this)
+                StudioDialog.dangerNeutral(this).kind(DialogKind.PICKER_GRID)
                 // A plain title keeps it a kit pop-up: those rise above the keyboard (12-08), a custom title does not.
                 .setTitle(com.fadcam.R.string.chat_settings_title)
                 .setView(scrolling(root))
@@ -4638,7 +4639,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                 .setNegativeButton(R.string.btn_cancel, null);
         if (accountCount > 1) {
             builder.setNeutralButton(R.string.btn_remove_account, (d, w) ->
-                    StudioDialog.danger(this)
+                    StudioDialog.danger(this).kind(DialogKind.DELETE)
                             .setMessage(getString(com.fadcam.R.string.chat_forget_account, account.name))
                             .setPositiveButton(R.string.btn_forget_it, (d2, w2) -> {
                                 AiAccounts.remove(this, account.id);
@@ -4823,7 +4824,7 @@ public final class ChatPane extends android.content.ContextWrapper {
      * unless the person sends that email themself.
      */
     private void confirmReport(@NonNull String reply) {
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.YES_NO)
                 .setTitle(com.fadcam.R.string.chat_report_title)
                 .setMessage(com.fadcam.R.string.chat_report_message)
                 .setPositiveButton(R.string.btn_report, (d, w) -> sendReport(reply))
@@ -5495,7 +5496,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             reloadAccount();
             showSettingsDialog();
         });
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.MENU)
                 .setTitle(com.fadcam.R.string.chat_talk_to)
                 .setItems(labels.toArray(new String[0]), (d, w) -> actions.get(w).run())
                 .show();

@@ -15,6 +15,7 @@ import com.fadcam.ui.faditor.audio.bus.AudioGroup;
 import com.fadcam.ui.faditor.audio.bus.AudioGroups;
 import com.fadcam.ui.faditor.audio.fx.AudioFxStack;
 import com.fadcam.ui.faditor.tools.ObjectDrawer;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * W1-P020 / AUD-1: the GROUP section at the foot of the Sound tab. A sound group gives whole
@@ -231,7 +232,7 @@ public final class SoundGroupSection {
         input.setSingleLine(true);
         input.setText(g.getName());
         input.setSelectAllOnFocus(true);
-        StudioDialog.builder(ctx)
+        StudioDialog.builder(ctx).kind(DialogKind.NAME)
                 .setTitle(R.string.p020_group_rename)
                 .setView(input)
                 .setPositiveButton(R.string.p020_group_rename_ok, (dlg, w) -> {

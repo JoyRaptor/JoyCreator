@@ -352,6 +352,7 @@ public final class VisLabStyleTab {
             State before = snap();
             int n = VisKnobFollow.apply(wf.getVisKeys(), knob[0], VisLabKeys.minOf(knob[0]), VisLabKeys.maxOf(knob[0]),
                     src, prop, wf.getStartMs(), wf.getEndMs());
+            com.fadcam.FLog.i("VisKnobFollow", knob[0] + " follows " + src.label + " " + com.fadcam.ui.faditor.tools.KnobFollow.PROPS[prop] + ": " + n);
             if (n == VisKnobFollow.APART) {
                 JoyToast.warn(c, c.getString(R.string.vl_style_knob_follow_apart, src.label),
                         JoyToast.LENGTH_SHORT).show();

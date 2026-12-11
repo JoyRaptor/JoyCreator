@@ -35,7 +35,7 @@ run_tap() {   # run_tap <tag>
     shot "after_tap_$1"
     dump "after_tap_$1"
     adb logcat -d -v time > "$OUT/logcat_$1.txt"
-    grep -E "AndroidRuntime|FATAL|ChatPane|RoomChat|JoybotOpen|ChatArrival|W/System.err" "$OUT/logcat_$1.txt" | head -40
+    grep -E "AndroidRuntime|FATAL|ChatPane|RoomChat|JoybotOpen|ChatArrival|System.err|at com.fadcam" "$OUT/logcat_$1.txt" | head -40
     n=$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "chat_input")
     adb shell "dumpsys activity top" | grep -E "chat|Chat" | head -10
     if grep -q "FATAL EXCEPTION" "$OUT/logcat_$1.txt"; then bad "$1: the app crashed"; fi

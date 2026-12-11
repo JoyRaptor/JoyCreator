@@ -33906,6 +33906,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private Clip clipUnderPlayhead() {
         if (project == null) return null;
         Timeline tl = project.getTimeline();
+        // Where clips overlap at a transition both hold the playhead; the one the player has LOADED is the one playing
+        // (after a blend B plays its head while the playhead is still in A's tail). Taking A there gave B's player
+        // position A's source length: B's playhead ran slow, then jumped when it left A's tail (STU-5a).
+        String loadedId = playerManager != null && editorTimeline != null ? playerManager.getLoadedClipId() : null;
+        if (loadedId != null) {
+            long head = editorTimeline.getPlayheadPositionMs();
+            for (int i = 0; i < tl.getClipCount(); i++) {
+                Clip c = tl.getClip(i);
+                if (c == null || !loadedId.equals(c.getId())) continue;
+                long start = tl.getClipStartMs(i);
+                long span = c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
+                if (head >= start && head < start + span) return c;
+                break;
+            }
+        }
         int seg = editorTimeline != null ? editorTimeline.getSegmentAtPlayhead() : -1;
         if (seg >= 0 && seg < tl.getClipCount()) return tl.getClip(seg);
         return getSelectedClip();   // pre-layout, before the timeline can answer

@@ -66,6 +66,19 @@ public class DurationCorrectionTargetTest {
         check(guard.contains("getSelectedClip()"),
                 "the selected block is refreshed from the corrected clip only when it IS the selected clip (setTrimFromClip writes the selected block)");
 
+        // The same mix-up in the playing playhead (emulator run 48845690186, after the fix above): in the overlap after a
+        // blend the playhead tick took clip A's source length with B's player position, so B's playhead ran at half
+        // speed (1950 -> 2570 ms) and then jumped 830 ms forward when it left A's tail. Inside an overlap both clips hold
+        // the playhead; the one the player has loaded is the one playing.
+        String under = body(act, "private Clip clipUnderPlayhead()");
+        check(!under.isEmpty(), "clipUnderPlayhead found");
+        int askLoaded = under.indexOf("getLoadedClipId()");
+        int askSeg = under.indexOf("getSegmentAtPlayhead()");
+        check(askLoaded >= 0, "clipUnderPlayhead asks which clip the player has loaded");
+        check(askLoaded >= 0 && askSeg > askLoaded, "the loaded clip is preferred before the segment the timeline names");
+        check(under.contains("getClipStartMs(") && under.contains("getPlayheadPositionMs()"),
+                "the loaded clip counts only while the playhead is inside its span");
+
         System.out.println("DurationCorrectionTargetTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

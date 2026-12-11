@@ -35,7 +35,7 @@ class MediaLayerDocTest {
         assertEquals(doc, back)
         assertEquals(listOf("0_0", "1_0"), back.layers.last().cels.single().floatTiles)
         assertEquals("lines.bin", back.layers.last().cels.single().strokesFile)
-        assertEquals(15, DOC_VERSION, "Saved clip end behaviour (12), linked component drawings (13), frame tweening (14) and document boards (15) extend the document format")
+        assertEquals(16, DOC_VERSION, "Saved clip end behaviour (12), linked component drawings (13), frame tweening (14), document boards (15) and play-while-held (16) extend the document format")
     }
 
     @Test fun aVersion8MediaLayerOpensAsPaintWithItsPayload() {

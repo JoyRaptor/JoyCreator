@@ -76,6 +76,10 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val pasteHeapEvery: Int? = null,
                /** `jb_paste_bands`: most bands a paste step is cut into in the atlas (MediaLayerEngine.pasteBands; shipped 8, 1 = whole box). */
                val pasteBands: Int? = null,
+               /** `jb_copy_two`: copies into the paint-pair targets fetch only the paint pair (MediaLayerEngine.copyTwo; shipped true). */
+               val copyTwo: Boolean? = null,
+               /** `jb_band_batch`: a banded paste step's bands as one atlas pass (MediaLayerEngine.bandBatch; shipped true). */
+               val bandBatch: Boolean? = null,
                /** Coarse water on or off for this run (`jb_coarse_water`); none = as shipped. */
                val coarseWater: Boolean? = null,
                /** A paste step's passes timed one by one (`jb_paste_detail`). */
@@ -247,6 +251,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         spec.pasteSpacing?.let { cc.joycreator.joybrush.core.media.PasteSpacing.fixed = it; Log.i(TAG, "paste spacing: $it") }
         spec.pasteHeapEvery?.let { cc.joycreator.joybrush.core.media.PasteHeap.every = it; Log.i(TAG, "paste heap every: $it") }
         spec.pasteBands?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteBands = it; Log.i(TAG, "paste bands: $it") }
+        spec.copyTwo?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.copyTwo = it; Log.i(TAG, "copy two: $it") }
+        spec.bandBatch?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.bandBatch = it; Log.i(TAG, "band batch: $it") }
         spec.pasteEnds?.let { Log.i(TAG, "paste ends: ${it.id}") }
         if (spec.pasteCover != null || spec.pasteCarry != null) Log.i(TAG, "paste cover: ${spec.pasteCover} carry: ${spec.pasteCarry}")
         spec.coarseWater?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseWaterDefault = it; Log.i(TAG, "coarse water: $it") }
@@ -1317,6 +1323,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 pasteSpacing = intent.getStringExtra("jb_paste_spacing")?.toDoubleOrNull(),
                 pasteHeapEvery = intent.getIntExtra("jb_paste_heap_every", 0).takeIf { it > 0 },
                 pasteBands = intent.getIntExtra("jb_paste_bands", 0).takeIf { it > 0 },
+                copyTwo = if (intent.hasExtra("jb_copy_two")) intent.getBooleanExtra("jb_copy_two", true) else null,
+                bandBatch = if (intent.hasExtra("jb_band_batch")) intent.getBooleanExtra("jb_band_batch", true) else null,
                 coarseWater = if (intent.hasExtra("jb_coarse_water")) intent.getBooleanExtra("jb_coarse_water", true) else null,
                 pasteDetail = intent.getBooleanExtra("jb_paste_detail", false),
                 atlasRows = if (intent.hasExtra("jb_atlas_rows")) intent.getIntExtra("jb_atlas_rows", 0) else null,

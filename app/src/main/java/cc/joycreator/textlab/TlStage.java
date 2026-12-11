@@ -202,10 +202,16 @@ public final class TlStage extends GLSurfaceView {
         if (t != null) post(() -> t.failed(why));
     }
 
-    /** Hand a still of the picture as it is now to {@code done} (main thread). */
+    /** Hand a still of the picture as it is now to {@code done} (main thread); never called when memory ran out. */
     public void still(@NonNull Consumer<Bitmap> done) {
         run(r -> {
-            Bitmap b = r.readBitmap();
+            Bitmap b;
+            try {
+                b = r.readBitmap();
+            } catch (OutOfMemoryError e) {          // a still is never worth the room: skip it (16 MB emulator heap, run 48724736460)
+                Log.w(TAG, "no memory for a still of the picture; skipped", e);
+                return;
+            }
             post(() -> done.accept(b));
         });
     }

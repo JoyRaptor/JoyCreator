@@ -60,7 +60,7 @@ public final class CardFolds {
             if (body.isEmpty()) continue;
             String k = key(card, title);
             boolean open = prefs.contains(k) ? prefs.getBoolean(k, true) : !startsShut(title);
-            if (!open) foldable(c, lab, body, k, false, prefs, dp);          // shut now, measured or not
+            if (!open || startsShut(title)) foldable(c, lab, body, k, open, prefs, dp);   // shut now, measured or not; a seldom-used one always folds (the pilot's More)
             else measure.add(lab);
         }
         if (measure.isEmpty()) return;

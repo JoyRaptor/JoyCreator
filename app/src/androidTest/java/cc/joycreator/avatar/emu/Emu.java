@@ -533,4 +533,23 @@ final class Emu {
         }
         return was[0];
     }
+
+    /**
+     * Opens the folded card section that holds {@code v} (AVA-q3: the seldom-used sections start folded), as a finger on its
+     * title would. Main thread. True when a fold was opened.
+     */
+    public static boolean openFoldAround(android.view.View v) {
+        for (android.view.View a = v; a != null && a.getParent() instanceof android.view.ViewGroup; a = (android.view.View) a.getParent()) {
+            android.view.ViewGroup g = (android.view.ViewGroup) a.getParent();
+            for (int i = g.indexOfChild(a) - 1; i >= 0; i--) {
+                Object body = g.getChildAt(i).getTag(com.fadcam.R.id.avatar_fold_body);
+                if (body instanceof java.util.List && ((java.util.List<?>) body).contains(a)) {
+                    boolean shut = !cc.joycreator.avatar.ui.CardFolds.isOpen((android.widget.TextView) g.getChildAt(i));
+                    cc.joycreator.avatar.ui.CardFolds.open(g.getChildAt(i));
+                    return shut;
+                }
+            }
+        }
+        return false;
+    }
 }

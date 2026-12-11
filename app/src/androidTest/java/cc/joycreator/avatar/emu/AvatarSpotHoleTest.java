@@ -24,10 +24,10 @@ import cc.joycreator.avatar.file.CharacterDoc;
 
 /**
  * AVA-q1: the Spotlight is the pilot's (al-app.js outline 'spot'): black at 58% over the stage with a HOLE the shape of the part
- * in hand, so what is under it keeps its light. Topps's left eye in hand on Set up, photographed in the Spotlight and in Corners
+ * in hand, so what is under it keeps its light. Topps's left arm in hand on Set up (an eye would light only its dark pupil: invisible lids are mask-only, not drawn, in the pilot too), photographed in the Spotlight and in Corners
  * (no veil, the same framing); per pixel, of the pixels lit in Corners, how many keep their light in the Spotlight (the hole) and
  * how many are dimmed (the veil). A guard, not a fail-first proof: for opaque art the old drawing (the part drawn again over the
- * veil) gave the same pixels (12-11: 3379 kept, 67229 dimmed both ways); the hole differs only at soft edges and where something
+ * veil) gave the same pixels (12-11, the eye: none of the 67229 lit pixels kept, both ways); the hole differs only at soft edges and where something
  * sits in front of the part.
  */
 @RunWith(AndroidJUnit4.class)
@@ -46,20 +46,20 @@ public class AvatarSpotHoleTest {
             Emu.closeFirstRunDoor(room);
             ui(() -> call("selectStage", 0));
             Emu.sleep(800);
-            String eye = idOfRole("eyeL");
-            assertTrue("Topps has a left eye", eye != null);
-            ui(() -> { if (!eye.equals(get("inHand"))) room.inHand(eye); });
+            String part = idOfRole("armL");
+            assertTrue("Topps has a left arm", part != null);
+            ui(() -> { if (!part.equals(get("inHand"))) room.inHand(part); });
             Emu.sleep(2500);
             Object stage = get("stage");
             int look = (Integer) stage.getClass().getMethod("look").invoke(stage);
             assertTrue("the room opens in the Spotlight (look 0), not " + look, look == 0);
             Bitmap spot = Emu.screen();
-            Emu.save(spot, new File(out, "eye-spotlight.png"));
+            Emu.save(spot, new File(out, "arm-spotlight.png"));
             for (int i = 0; i < 3; i++) ui(() -> invoke(stage, "cycleLook"));       // Spotlight -> dashes -> glow -> corners
             ui(() -> call("followPick"));
             Emu.sleep(2500);                                                         // (the corners' flash fades in half a second)
             Bitmap plain = Emu.screen();
-            Emu.save(plain, new File(out, "eye-corners.png"));
+            Emu.save(plain, new File(out, "arm-corners.png"));
             ui(() -> { for (int i = 0; i < 2; i++) invoke(stage, "cycleLook"); });   // back to the Spotlight
             int[] r = stageRect();
             int[] pill = screenRect((View) get("hintPill")), tools = screenRect((View) ((View) get("lookTool")).getParent());
@@ -78,7 +78,7 @@ public class AvatarSpotHoleTest {
             Log.i(Emu.TAG, "SPOTHOLE " + line);
             assertTrue("the stage is lit: " + line, lit > 5000);
             assertTrue("the Spotlight veils the rest of the stage: " + line, dimmed > lit / 2);
-            assertTrue("a hole in the veil the eye's shape keeps the skin under it lit, as the pilot's: " + line, kept > 300);
+            assertTrue("a hole in the veil the arm's shape keeps it lit, as the pilot's: " + line, kept > 300);
         } finally {
             if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
         }

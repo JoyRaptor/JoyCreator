@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 521 points**
+**Total open: 523 points**
 
 | Wing | Points |
 |---|---|
@@ -27,17 +27,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 27 |
-| Joybot | 48 |
+| Joybot | 50 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 55 |
 | Library/files/safety | 21 |
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 122 |
-| **Total** | **521** |
+| **Total** | **523** |
 
 **Owner (needs the owner): 84 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 437.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 439.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -170,7 +170,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q2 | A stage tab dims when the part in hand has nothing on it (the pilot's rail .none: Arrange for an eye), with the pilot's "Nothing ... on <part>" note and chips to the stages it has. AVA-q side-by-side 12-11 | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q3 | Section titles fold, as the pilot's (a chevron before EYELIDS, ITS DRAWINGS...); the phone's titles are plain. AVA-q side-by-side 12-11 | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (48)
+## Joybot (50)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -181,6 +181,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT2-c | Each room's idea buttons on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-d | Joybot buttons in the Avatar room, Capture and the Library: built and emulator-passed 12-10 (Library dock, Capture header; Avatar had one); phone look owed | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-f | Mouse / S Pen hover look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
+| BOT2-h | Lobby Joybot opens no chat on a wide window (Fold inner half-open 353d/353e, tablet three taps): the chat inside the room never shows on the real devices (emulator at the Fold's size shows it); bisect queued (fold/tablet-joybot-bisect, a7fdeedd switches) | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-b | Phone checks with a live model | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-c | Revision guard for VisLab and JoyBrush (built 12-09 `RoomShape`; a live-model check owed) | 3 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker (Joybot lane) |
@@ -751,3 +752,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 FR2-d new (finding from FR2-b proof): the app's own recordings folder is still files/FadCam/; read-both first, then an in-place move with links kept (plan in the row): +5
 - 2026-12-11 FR2-b no-folder recording names proven on the emulator (fail-first by a planted fault): -2
 - 2026-12-11 TAB-a closed: VisLab's look moves on the real Tab S8 (queue taba-vislab-moving-look2-tablet): 5-6% of the look's area changes in 1.5 s alone, with the editor drawer open and with Joybot's chat open inside the room; a shot against itself reads 0 (the rule can fail); held sideways, rotation never changed: -1
+- 2026-12-11 BOT2-g new (orchestrator's call, the owner can override) and done: every room's Joybot chat offers how-tos that work with no AI (VisLab, TextLab, JoyBrush, Library, SpriteLab: two each, answered by the help book on the phone; AI ideas only with a model); IdeaEngineTest failed first (6), 2158/0; emulator with no key how_tos_offline: Library + TextLab offered and answered (6/7; VisLab's tap stalled 3 s on the emulator's software GL, its chat opens on the tablet): +1 -1
+- 2026-12-11 BOT2-h new: the lobby's Joybot opens no chat on the Fold's inner screen and the tablet (the in-room chat path; the emulator shows it): +2

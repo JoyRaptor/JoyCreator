@@ -56,14 +56,15 @@ words | head -40 > "$OUT/library_words.txt"
 if [ -n "$found" ]; then shot library_old_take; say "VERDICT PASS listed: the Library lists the old take from files/FadCam ($(words | grep -m1 -oE 'Camera 2026-11-01[^|]*'))"
 else say "VERDICT FAIL listed: the old take from files/FadCam is not in the Library (library_words.txt)"; fi
 
-# 3. it opens
+# 3. it opens: a tap on the card's title, read fresh (the list may have moved since); then the Library must have gone
 if [ -n "$found" ]; then
-    was=$(front)
-    at "lib_$found" "Camera 2026-11-01" || at "lib_$found" "2026-11-01 10.00"
+    dump lib_now >/dev/null 2>&1
+    tap_text "=Camera 2026-11-01 10.00" >/dev/null 2>&1 || tap_text "Camera 2026-11-01 10.00" >/dev/null 2>&1
     settle 6
-    now=$(front); shot old_take_open
-    echo "INFO front before: $was"; echo "INFO front after: $now"
-    if adb logcat -d 2>/dev/null | grep -F "$OLDNAME" | grep -qiE "open|play|prepare|load"; then op=1; else op=0; fi
-    if [ "$now" != "$was" ] || [ "$op" = 1 ]; then say "VERDICT PASS opens: a tap on the old take opens it (front: ${now%% *})"
-    else say "VERDICT FAIL opens: a tap on the old take did not open anything (old_take_open.png)"; fi
+    shot old_take_open
+    dump opened >/dev/null 2>&1; cp /tmp/ui.xml "$OUT/ui_opened.xml"
+    words | head -30 > "$OUT/opened_words.txt"
+    echo "INFO front after: $(front)"
+    if words | grep -q "Search by name"; then say "VERDICT FAIL opens: still on the Library after a tap on the old take (old_take_open.png)"
+    else say "VERDICT PASS opens: a tap on the old take opens it (opened_words.txt: $(head -3 "$OUT/opened_words.txt" | tr '\n' ' ' | cut -c1-120))"; fi
 fi

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 546 points**
+**Total open: 580 points**
 
 | Wing | Points |
 |---|---|
@@ -26,18 +26,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 157 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 31 |
-| Joybot | 48 |
+| Avatar/puppets/SpriteLab | 46 |
+| Joybot | 51 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 51 |
+| FadCam freedom | 54 |
 | Library/files/safety | 24 |
 | App-wide UI | 34 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 111 |
-| **Total** | **546** |
+| Wave 1 (owner picks, after the current list) | 124 |
+| **Total** | **580** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 465.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 499.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -161,7 +161,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (31)
+## Avatar/puppets/SpriteLab (46)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -180,7 +180,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FACE2-c | Note 9 with a real face: Test with your face turns the head, Make the face captures, Start from your face, See it at bends the head (poses screens built and emulator-proven 12-10) | 1 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | worker |
 | SHR-a | A real shrug in the phone room on the Note 9, with the body model's cost | 2 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
-| ANI-a | Tape drags (a keyed take's bar moved and stretched by finger) | 2 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) (12-10: wide-window drawer fixed (DrawerCover); live swing take and moved keyed pin replay PASS on the Tab S8 (1008) and the Note 9 (1010, 1013). 12-11: bone tap fixed (the drawer's rebuild picked pin 0 and deselected the bone) and PASS on the Note 9 (1013). Left: tape drags: scripted touches run slow (a 2 s arc takes 15 s), so the take's keys spread and no bar wide enough to grab forms; the entry needs a close cluster of keys; owner feel-check still owed) | worker |
+| ANI-a | Tape stretch (a keyed take's bar lengthened by finger; the slide is proven) | 1 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) (12-11: a take now stays one bar (thinning never leaves a gap wider than the tape's 134 ms) and a bar's middle slides it (crowded keys leave the touch to the body); Note 9 queue 1017: tape slide PASS (+459/+460 ms). Left: stretching a bar spreads its keys past 134 ms and it falls apart into loose keys (1017); owner feel-check still owed) | worker |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | AVA-p | Stage side buttons vs the pilot (12-09): look, pick and onion now only where a selection shows, Flip added on Perform (built, JVM-proved, phone look owed). Still differs: the pilot's bend-mesh grid button has no phone equivalent (needs a mesh overlay in the stage GL); decide build or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-v | Sending a drawing to Avatar a second time made a new character instead of updating the one made from that drawing (found by lobby-library-build 12-11). BUILT 12-11 (e0f249400): the receiver finds the character made from the drawing; the room puts the new pictures in as ONE undo step (bones, pins, motion, settings, name kept) and offers Make a new one instead. DrawingUpdateTest 21 checks, 3 planted faults caught; emulator `AvatarJoyBrushResendTest` failed first on the old room (2 made, pin and breathing lost), 17/17 on the fix. Device run queued as pending-any `ava-dhv-device` | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish, claimed 12-11) |
@@ -188,7 +188,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-x | Avatar emulator, other 9 classes failing in the every-class run (12-11, a264ae854): Cards (path tabs, Left arm), FirstRunDoor, FitMenu (Arrange Size slider), TakeVoice (clock), BlinkShots (Eyes card), BodyMap, PoseKeysLooks, X6Popup, KeyVideo (SIGILL crash again). A rerun with a clean start per class is going | 4 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | build-speed |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (48)
+## Joybot (51)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -242,7 +242,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (51)
+## FadCam freedom (54)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -329,7 +329,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (111)
+## Wave 1 (124)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -703,3 +703,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 Note 9 looks read: PRV-b done (Studio transition picker shows a picture per transition, entry 339): -1 (row removed); BOT4-a routes proven (entry 338): -1; REM-overlay idle helper bar seen on the Note 9 (entry 340): -1
 - 2026-12-11 FLD-d1 Story Board pinboard look (Note 9 queue 328, picture looked at: warm ground, paper cards, tape, tilt, numbers and names readable; drag then one Undo put the order back): -1
 - 2026-12-11 STU-6a round 3 landed e2d6a5862 (effect chain at the shown size during playback; export and paused frames unchanged); Note 9 A/B queue 40: Steamed and Stained Glass janky halved, plain unchanged; Caustics still ~40%: 3 -> 1
+- 2026-12-11 ANI-a tape slide proven on the Note 9 (1017) after two fixes: a default swing thinned to loose keys (no bar), and a bar's middle could not be grabbed at ordinary zoom; the stretch is left (a stretched bar falls apart): -1

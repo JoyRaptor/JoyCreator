@@ -106,3 +106,10 @@ Phone-free pass over every open line above; nothing new was built because the re
 - **Fullscreen preview:** FadCam's mascot there is replaced by Joybot (FREE-1, `CameraJoybot`); the green Start and orange Zoom tints are on/off state and stay. Not seen on a phone (needs the real camera).
 - **Retired:** the avatar eye-colour preference's row and the "Header logo" row (they only dressed FadCam's mascot).
 - 12-10 (61dd34047, UI1-g): the Tab Lock PIN/password/fingerprint dialogs are drawn by the bundled lock library (`app/libs/AppLockLibrary`), whose strings existed only in English: the app now overrides all 42 in 12 languages (`values-*/strings_applock.xml`; Sonnet-translated, Pashto and Estonian least certain). The Security screen's own strings all had German already, so whatever stayed English there on the tablet was these dialogs. Settings' Appearance line now uses the picker's translated theme name (`AppearanceSettingsFragment.themeLabel`). Not yet seen on a device.
+
+## 12-11 UI1-g closed
+- Tab S8 queue 316 r10/r11 in German: Security title, all three rows, Tab Lock sheet German. The PIN dialog was English
+  again because 30de79424 deleted the app-side `strings_applock.xml` copies (check_strings saw keys English lacked in
+  app/src/main/res). The lock library reads them, so they now live beside its own English file in
+  `app/libs/AppLockLibrary/src/main/res/values-*/strings.xml` (passes the UI gate); r11 shows "PIN festlegen".
+  Do not move them back to app/src/main/res.

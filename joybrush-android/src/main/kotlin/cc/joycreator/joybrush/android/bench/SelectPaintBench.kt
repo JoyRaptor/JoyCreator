@@ -222,6 +222,7 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                 g.stroke(listOf(SelectGestures.P(0.20f * w, 0.70f * h), SelectGestures.P(0.40f * w, 0.80f * h)), 600, pen = true, settleMs = 900) {
                     t.shape = before
                     waitFor(300, 4000, { tool?.canTransform == true }) {
+                        diag("afterBox")
                         if (tool?.selection !is SelectionState.Pixels) {
                             report("clipPaint", false, JSONObject().put("why", "no paint selection").put("alphaBlob", a0)); next(); return@waitFor
                         }
@@ -234,10 +235,12 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                                 SelectGestures.P(0.60f * w, 0.76f * h)), 500, pen = true, settleMs = 900) {
                                 waitFor(500, 3000, { false }) {
                                     alpha(0.38f, 0.76f) { inside -> alpha(0.52f, 0.76f) { outside ->
+                                    diag("afterInsideStroke")
                                     // Outside to inside along y = 0.79 (inside the box's bottom edge): a free stroke paints both.
                                     g.stroke(listOf(SelectGestures.P(0.60f * w, 0.79f * h), SelectGestures.P(0.32f * w, 0.79f * h)), 500, pen = true, settleMs = 900) {
                                         waitFor(500, 3000, { false }) {
                                             alpha(0.52f, 0.79f) { freeOut -> alpha(0.33f, 0.79f) { freeIn ->
+                                            diag("afterFreeStroke")
                                             val stays = tool?.selection is SelectionState.Pixels && tool?.canTransform == true
                                             val pencil = BrushLibrary.builtIn().firstOrNull { it.engine == "media" && it.blend != "erase" }
                                             val finish = { refusedOk: Boolean, pencilAlpha: Int ->
@@ -254,6 +257,7 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                                                     // Diagnostics (runs 114/115 moved nothing): what is there just before the drag, and
                                                     // whether the blob drawn BEFORE the selection travels with it.
                                                     waitFor(600, 600, { false }) {
+                                                        diag("afterSelectTap")
                                                         alpha(0.38f, 0.76f) { strokeNow -> alpha(0.30f, 0.75f) { blobNow ->
                                                             emit(JSONObject().put("selectPaintBench", "clipPaintBeforeDrag").put("pass", true)
                                                                 .put("strokeAlpha", strokeNow).put("blobAlpha", blobNow)
@@ -395,6 +399,22 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
             val tile = s?.planes?.get("visible")?.get(Tiles.key(Math.floorDiv(ix, size), Math.floorDiv(iy, size)))
             then(tile?.let { it[(Math.floorMod(iy, size) * size + Math.floorMod(ix, size)) * 4 + 3].toInt() and 0xFF } ?: 0)
         }
+    }
+
+    /** clipPaint diagnostics: the box, the selection's loop, the canvas clip (doc px) and the canvas on screen. */
+    private fun diag(phase: String) {
+        val t = tool
+        val loc = IntArray(2).also { canvas.getLocationOnScreen(it) }
+        val box = t?.boxDoc?.let { q -> org.json.JSONArray(q.map { Math.round(it) }) }
+        val loop = (t?.selection as? SelectionState.Pixels)?.loop
+        val loopB = loop?.let { l -> org.json.JSONArray(listOf(l.minOf { it.x }, l.minOf { it.y }, l.maxOf { it.x }, l.maxOf { it.y }).map { Math.round(it) }) }
+        val clip = canvas.paintClip?.bounds()?.let { b -> org.json.JSONArray(listOf(b.x, b.y, b.w, b.h)) }
+        val (dx0, dy0) = canvas.view.screenToDoc(0.38f * w, 0.76f * h)
+        emit(JSONObject().put("selectPaintBench", "clipDiag").put("pass", true).put("phase", phase)
+            .put("canvasPx", org.json.JSONArray(listOf(loc[0], loc[1], canvas.width, canvas.height)))
+            .put("boxDoc", box).put("loopDoc", loopB).put("clipDoc", clip)
+            .put("probeDoc", org.json.JSONArray(listOf(Math.round(dx0), Math.round(dy0))))
+            .put("inHand", if (t?.selectToolInHand == true) "select" else "brush"))
     }
 
     private fun screenCentreOfSelection(): Pair<Float, Float>? {

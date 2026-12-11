@@ -1427,3 +1427,7 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
   were joined with `;`, so `git add && git commit` still ran and committed the conflict markers in tasks/lessons.md
   (caught before any push). Rule: a resolver step and the commit after it are one `&&` chain, and grep for `^<<<<<<<`
   must return 0 before `git add`.
+- 2026-12-11 (TEXT-1): a queue entry's cleanup `phone.ps1 adb shell rm "'/sdcard/Joy Creator/TEST_x.md'"` was refused by
+  the delete guard (it split the path at the space and read 'Joy'), so the run's own TEST file stayed on two test devices.
+  Rule: delete with `phone.ps1 shell-write rm -f $path`, the path passed bare (phone.ps1 quotes it), and test the exact
+  argument list against `Get-DeleteRefusal` (tools/phone-delete-guard.ps1) before queueing.

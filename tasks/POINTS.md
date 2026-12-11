@@ -18,30 +18,30 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 532 points**
+**Total open: 510 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 31 |
+| Studio | 30 |
 | JoyBrush | 151 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 26 |
-| Joybot | 48 |
+| Avatar/puppets/SpriteLab | 25 |
+| Joybot | 45 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 53 |
+| FadCam freedom | 51 |
 | Library/files/safety | 25 |
-| App-wide UI | 31 |
+| App-wide UI | 29 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 122 |
-| **Total** | **532** |
+| Wave 1 (owner picks, after the current list) | 109 |
+| **Total** | **510** |
 
 **Owner (needs the owner): 83 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 449.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 427.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (31)
+## Studio (30)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -63,7 +63,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5l | Shader transitions (Defocus and kin) paused vs export: fixed 1d926e424 (a one-frame export started its transition at 0 while frames carried full-export times, so the shader read the blend as finished: FrameExportDirective.startCursorMs; the paused GL view's letterbox read a hidden view's 0 width). Emulator MotionOrderParityTest 9/9: export vs plain 0.21% -> 29.66% (now blurs), paused vs export 52.02% -> 0.35% bare, 31.93% -> 0.0% under a layer; frameclamp 27/0 (6 failed before); cloud 341/0. Left: Note 9 look at Defocus and wipe paused vs exported (owed after the rush) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5m | Paused editor wipe vs export: fixed (the editor's painter drew Wipe Left's new clip unsqueezed on the left half; the export's owner-checked shader squeezes it into the right half; both windows were 1500-1900 ms). Shared player/WipeReveal now drives the editor overlay (paused, scrubbing, playing, under a layer), the drawer cards and the Wipe Left icon. Emulator 11/11: wipe 13.87% -> 0.0% bare, 14.84% -> 0.07% under a layer; wipereveal 31/0 (14 failed before); cloud 348/0. Left: Note 9 look (owed after the rush). Push transitions still slide in the editor but squeeze in the export (see STU-1m) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-6a | Effect playback jank on the Note 9. Round 1 2ed2ff14c (no double draws). Round 3 landed e2d6a5862 (PreviewWorkSize: while playing, the effect chain works at the size shown on screen, never above the source; paused frames and exports stay at source size: exportsize test, emulator exports frame-equal to joy-creator; playback vs downscaled full size mean diff Caustics 0.87, Stained 3.67, Steamed 0.87, Blur 0.09, Glow 0.14; motion-blur trails kept at source size). Same-day Note 9 A/B (queue 40, base 1b311cde0 vs branch): janky Steamed 53.4% -> 22.9%, Stained 50.9% -> 20.1%, plain 13.2/13.6% vs 14.6/9.6% (unchanged). Left: Caustics did not improve (38.9% -> 39.9%) | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7c | Motion blur 20-shot blind A/B (help topic, Joybot tip and STATE row are live: checked 12-09) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
@@ -148,7 +147,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (26)
+## Avatar/puppets/SpriteLab (25)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -167,9 +166,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | AVA-x | Avatar emulator: X6Popup is the one class still red (12-11, every-class run b2962068c: 71 of 74 green, then Cards and Walk green at 7690d538e). On the x86 emulator Studio never rolls a blank video, so each Record a pass ends at once (M14 take back, M1 pass kept); the portable phone entry ava-x6-portable (pending-any) decides emulator or app. Cards, TakeVoice, LaneH, KeyVideo green (tween-finish) | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
-| AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
+| AVA-q1 | Spotlight as the pilot's: a hole cut in the 58% veil in the picked part's shape (the skin under a picked eye shows bright), not the part drawn again over the veil (the same for an arm; a picked eye stays dim). AVA-q side-by-side 12-11 | 2 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
+| AVA-q2 | A stage tab dims when the part in hand has nothing on it (the pilot's rail .none: Arrange for an eye), with the pilot's "Nothing ... on <part>" note and chips to the stages it has. AVA-q side-by-side 12-11 | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
+| AVA-q3 | Section titles fold, as the pilot's (a chevron before EYELIDS, ITS DRAWINGS...); the phone's titles are plain. AVA-q side-by-side 12-11 | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
+| AVA-w2 | AvatarSceneRoomTest red on joy-creator (12-11: "left the scene" at 94b57531b and at d418f7e3d, once "Put Night behind" not found after Set up); passed at f51d8cd54 | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
 
-## Joybot (48)
+## Joybot (45)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -222,7 +224,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (53)
+## FadCam freedom (51)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -271,7 +273,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | LIB-trash | Library item sheet Move to Trash (armed, tapped again) closes the sheet and leaves a camera take where it was, on the new Trash code (Note 9 queue 344; no exception logged). Fix the cause, and any refusal tells the person why (toast or Joybot), never a sheet that just closes | 2 | [REB-TRASH](jobs/REB-TRASH_classic_trash_rewrite.md) | worker |
 | LIB-sheet | Library item sheet on a short or sideways screen: a plain column in a half-open sheet, so Move to Trash sat below the edge on the Fold's inner panel (349) and the last rows could not be reached at all on a phone turned sideways. Built 4077a1d6e on claude/lib-trash (opens expanded, rows scroll); emulator check library_sheet_short (must fail first on joy-creator) and the portable phone run owed | 2 | [REB-TRASH](jobs/REB-TRASH_classic_trash_rewrite.md) | worker |
 
-## App-wide UI (31)
+## App-wide UI (29)
 
 | ID | Item | Points | Source | Who |
 | KBD-r | Land the keyboard-route emulator scripts parked on `claude/kbd-routes-shell-20261208` (19 `kbd_shell_*` scripts: Library, Settings, recorder screens, player, new project, annotation tools): run each on the emulator, fix or drop the ones that fail, land the rest (HYG-3 verdict 12-11) | 2 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -291,7 +293,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
 | HOV-a | Note 9 long-press label sample in each room; real mouse / S Pen hover | 2 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
 | HOV-b | Hover labels: custom-drawn canvas controls (JoyBrush engine views) and Avatar canvas handles; S Pen hover seen on a phone (12-10: pop-ups, overlays and 49 icon-glyph buttons done) | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
-| PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) 12-11: Studio's VisLab Style tab chips now show look stills too (69bf80fa6, emulator 48834967641 10/10; one earlier run drew none, cause unknown, now checked); the Note 9 look covers them too | worker |
+| PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) 12-11: Studio's VisLab Style tab chips now show look stills too (69bf80fa6, emulator 48834967641 10/10; one earlier run drew none, cause unknown, now checked); the Note 9 look covers them too. **12-11 seen on the Note 9 (queue 1036) and the Tab S8 (prv-a-previews-look2-any):** VisLab strip stills, text-lane letters in each title's font (serif yellow, mono dark on a light square), Style-tab chips with look stills (48 / 46 drawn, 0 failed). Left: the Unibrush tips (JoyBrush lane) and the owner's call on the strip's extra height | worker |
 | PERF-a | AUD-RAIN fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | DOC-1b | Shared Android document drawer with strip cache (all hosts): DONE 12-11. Pixel gates (Note 9 79/80) and the real-view frame time (DocViewFrameProbe, frame metrics on a hardware view, queues 1022-1031): strips are painted and handed to the GPU on a worker, so a scroll never paints or uploads inside a frame (one 24-27 ms in-frame strip knocked every later frame to a full refresh). Note 9 1031: painted ahead 2.66-4.03 ms median, 3-8 slow frames of 452 in 4 of 6 runs (in-frame painting: 56-123 every run); the phone itself sometimes slips into that slow state (the no-drawer baseline did once) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
@@ -309,7 +311,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (122)
+## Wave 1 (109)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -681,6 +683,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 AVA-z added (room garbage while walking in a scene, orchestrator: profile and cut): +2
 - 2026-12-11 AVA-h closed (Note 9 run avah-keyvideo-note9: every check PASS, the video and its key corners checked): -2. AVA-w closed (all 13 Scene classes green on the emulator, every assertion kept; tween-finish 7690d538e): -6. AVA-y closed (KeyVideo runs for real on the x86 emulator: build-speed's loudness-readout switch + Emu.exportedFile): -1. AVA-z closed (solver 67 -> 22 KB a frame, output bit-identical; a waiting edge tab no longer redraws the window every frame): -2. AVA-x 4 -> 1 (X6Popup only, phone run queued): -3
 - 2026-12-11 AVA-p closed (the pilot's bend-mesh button built on the phone stage, every stage: the part in hand's mesh while building, every bending drawing's while moving; JVM MeshLinesTest 6 + StageToolsTest 20, emulator AvatarMeshToolTest PASS a8ecb8626; Flip and the rest landed 12-09): -1
+- 2026-12-11 AVA-q closed (side-by-side on fresh emulator shots: queue entry 141's phone shots were another app. Fixed: Layers says its own pill and head line, the new-scene sheet's next card peeks, the limb line says per drawing; Layers, ScenePickers, MeshTool, Cards PASS d418f7e3d): -3. AVA-q1 Spotlight hole +2, AVA-q2 empty stage dims +1, AVA-q3 section folds +1 (the gaps not fixed). AVA-w2 SceneRoom red on joy-creator +1
 - 2026-12-11 FILE-a cover picker built + doc-name decision (frames done 12-09), a Note 9 look left: -4
 - 2026-12-11 DOC-1m VisLab look as a document page background landed (emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4), a Note 9 look left: -1
 - 2026-12-11 ANI-a: bone tap fixed and passed on the Note 9 (queue 1013); tape drags left: 3 -> 2
@@ -737,3 +740,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 REC-uw early failover proven on the Tab S8 (queue 315 r5): camera 2 (Ultra-wide) broke with error 4 1017 ms into the take and recording went on on camera 0; 29 s take, no empty file, lens row back on Wide: -1. Totals re-added by script; the workers line read 428 against owner 83 of 537 (stale), now 453 of 536.
 - 2026-12-11 W1-P007b Note 9 export proof (queue 1037, fixture knob-follow-clip / -pip): the clip's own FX and a PiP's Exposure follow a moving picture through the real export (97% / 7% of pixels at 850 ms, 0% at 0 ms, unbaked identical, fault caught): 0
 - 2026-12-11 AVA-k: real JoyBrush round trip proven on the emulator (fail-first); phone round trip owed: -4
+- 2026-12-11 PRV-a VisLab/Studio half seen on the Note 9 (1036) and the tablet; fixture prv_look_fixture + fixture_only landed; row keeps 1 for the Unibrush tips and the owner's strip-height call: 0
+- 2026-12-11 STU-6a closed: queue 44 same-run repeats on the Note 9, Caustics janky 15.6/25.5/12.0% vs plain playback 19.0/11.5/13.1/17.9% (in line; earlier 39.9% was run-to-run variance); Steamed 13.0/11.8/20.9%: -1

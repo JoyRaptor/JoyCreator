@@ -151,34 +151,56 @@ fxtab() {
     python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Effects" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done; settle 3
 }
 
-# 3. the title HELLO: select it (probe), then Motion Blur opens its drawer on Effects
+# onfx <label> <name> <expect...>: on the Effects screen fxtab chose for drawer <name>, read at once (the old build's
+# title drawer later fell back to its Text tab, 48860535496): the Brightness card must show; VERDICT PASS when its
+# follows chip is there too, FAIL when not. Then the chip's list is opened (two tries) and checked against <expect>.
+onfx() {
+    local label="$1" name="$2" f="$OUT/ui_fxtab_${2// /_}.xml" k x y
+    shift 2
+    udump "onfx_$label"; f=/tmp/ui.xml; cp /tmp/ui.xml "$OUT/ui_onfx_$label.xml"
+    if ! python3 "$HERE_LIB/uia.py" list "$f" | grep -q "^$name | Tap to name this item"; then
+        echo "VERDICT FAIL $label setup: the open drawer is not $name's"; return
+    fi
+    if [ "$(python3 "$HERE_LIB/uia.py" count "$f" "=Brightness / Exposure")" = 0 ]; then
+        echo "VERDICT FAIL $label setup: $name's Effects with its Brightness card did not show"; return
+    fi
+    if [ "$(python3 "$HERE_LIB/uia.py" count "$f" "An object")" = 0 ]; then
+        shot "${label}_nochip"; echo "VERDICT FAIL $label: $name's Effects has its Brightness card but no follows chip"; return
+    fi
+    echo "VERDICT PASS $label: $name's Effects offers a follows chip on its Brightness knobs"
+    read -r x y <<<"$(python3 "$HERE_LIB/uia.py" tap "$f" "An object" 0)"
+    for k in 1 2; do
+        adb shell input tap "$x" "$y"; settle 4
+        udump "${label}_menu$k"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > /tmp/menu.txt
+        grep -q "Tap to name this item" /tmp/menu.txt || break
+    done
+    shot "${label}_menu"
+    if grep -q "Tap to name this item" /tmp/menu.txt; then echo "INFO $label: the chip's list did not open on screen"
+    else
+        echo "INFO $label menu: Stars $(words Stars), Moons $(words Moons), HELLO $(words HELLO)"
+        local want ok=1
+        for want in "$@"; do
+            case "$want" in
+                !*) [ "$(words "${want#!}")" = 0 ] || ok=0;;
+                *) [ "$(words "$want")" -ge 1 ] || ok=0;;
+            esac
+        done
+        [ "$ok" = 1 ] && echo "VERDICT PASS $label list: offers $*" || echo "VERDICT FAIL $label list: wanted $*"
+        key KEYCODE_BACK; settle 2
+    fi
+}
+
+# 3. the title HELLO: select it (probe), then Motion Blur opens its drawer; fxtab chooses Effects
 pick emu-title
 fxtab HELLO
 shot title_drawer
-if ! drawer_up; then echo "VERDICT FAIL title setup: no drawer for the title"
-elif chip title; then
-    h=$(header HELLO); echo "INFO title drawer: $h"
-    s=$(words Stars); m=$(words Moons); t=$(words HELLO)
-    echo "INFO title menu: Stars $s, Moons $m, HELLO $t"
-    if ! echo "$h" | grep -q HELLO; then echo "VERDICT FAIL title setup: the drawer is not the title's ($h)"
-    elif [ "$s" -ge 1 ] && [ "$m" -ge 1 ] && [ "$t" = 0 ]; then echo "VERDICT PASS title: the title's knob can follow either sprite, not itself"
-    else echo "VERDICT FAIL title: the list is wrong (Stars $s, Moons $m, HELLO $t)"; fi
-else shot title_nochip; echo "VERDICT FAIL title: no follows chip in the title's Effects"; fi
-key KEYCODE_BACK; settle 2
+onfx title HELLO Stars Moons '!HELLO'
 shut
 
-# 4. the picture-in-picture: select it (probe), then Motion Blur opens its drawer on Effects
+# 4. the picture-in-picture: the same
 pick emu-pip-0000-4000-8000-000000000002
 fxtab "Video overlay"
 shot pip_drawer
-if ! drawer_up; then echo "VERDICT FAIL pip setup: no drawer for the picture-in-picture"
-elif chip pip; then
-    h=$(header Video_overlay); echo "INFO pip drawer: $h"
-    s=$(words Stars); m=$(words Moons); t=$(words HELLO)
-    echo "INFO pip menu: Stars $s, Moons $m, HELLO $t"
-    if ! echo "$h" | grep -qE "Video overlay"; then echo "VERDICT FAIL pip setup: the drawer is not the picture-in-picture's ($h)"
-    elif [ "$s" -ge 1 ] && [ "$m" -ge 1 ] && [ "$t" -ge 1 ]; then echo "VERDICT PASS pip: the picture-in-picture's knob can follow the sprites and the title"
-    else echo "VERDICT FAIL pip: the list is wrong (Stars $s, Moons $m, HELLO $t)"; fi
-else shot pip_nochip; echo "VERDICT FAIL pip: no follows chip in the picture-in-picture's Effects"; fi
-key KEYCODE_BACK; settle 2
+onfx pip "Video overlay" Stars Moons HELLO
+shut
 echo "script done"

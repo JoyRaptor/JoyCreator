@@ -616,6 +616,9 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hover_rename_character">Tap to rename this character</string>
     <string name="avatar_step_rename_character">Rename the character</string>
     <!-- the stage's hint pill (audit item 7), the pilot's coach lines; <b> words are lit (cyan building, pink alive) -->
+    <string name="avatar_hint_layers"><![CDATA[<b>Layers.</b> Tap a layer to find it on the stage.]]></string>
+    <string name="avatar_hint_layers_lit"><![CDATA[<b>%1$s.</b> Lit on the stage.]]></string>
+    <string name="avatar_layers_line">Every layer of the file. Tap one to work on just that layer; the eye hides it.</string>
     <string name="avatar_hint_setup_none"><![CDATA[<b>Set up.</b> Tap a part on the picture or the map to work on it.]]></string>
     <string name="avatar_hint_head_set"><![CDATA[<b>Head.</b> Drag in the pad to turn it. Tap a dot to work on that drawing.]]></string>
     <string name="avatar_hint_head_one"><![CDATA[<b>Head.</b> One drawing. Drag the <b>Neck</b> pin to where it tilts from.]]></string>
@@ -624,6 +627,8 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hint_jaw"><![CDATA[<b>Jaw.</b> Set how far it drops with the mouth.]]></string>
     <string name="avatar_hint_mouth"><![CDATA[<b>Mouth.</b> Tap a shape to see it. A voice in Perform chooses between them.]]></string>
     <string name="avatar_hint_limb_arm"><![CDATA[<b>%1$s.</b> Three pins: <b>shoulder, elbow, hand</b>. They were guessed from the art; drag any that are off. The small round arrow turns the elbow over.]]></string>
+    <string name="avatar_hint_limb_arm_many"><![CDATA[<b>%1$s.</b> Three pins per drawing: <b>shoulder, elbow, hand</b>. They were guessed from the art; drag any that are off. The small round arrow turns the elbow over.]]></string>
+    <string name="avatar_hint_limb_leg_many"><![CDATA[<b>%1$s.</b> Three pins per drawing: <b>hip, knee, foot</b>. They were guessed from the art; drag any that are off. The small round arrow turns the knee over.]]></string>
     <string name="avatar_hint_limb_leg"><![CDATA[<b>%1$s.</b> Three pins: <b>hip, knee, foot</b>. They were guessed from the art; drag any that are off. The small round arrow turns the knee over.]]></string>
     <string name="avatar_hint_body"><![CDATA[<b>Body.</b> The ring is where the chest swells. The <b>Hips</b> pin is what it leans from.]]></string>
     <string name="avatar_hint_tail"><![CDATA[<b>Tail.</b> <b>Root</b> is where it joins the body, <b>Tip</b> is the loose end.]]></string>

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 486 points**
+**Total open: 500 points**
 
 | Wing | Points |
 |---|---|
@@ -26,18 +26,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 141 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 21 |
-| Joybot | 45 |
+| Avatar/puppets/SpriteLab | 23 |
+| Joybot | 48 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 52 |
+| FadCam freedom | 51 |
 | Library/files/safety | 21 |
-| App-wide UI | 25 |
+| App-wide UI | 26 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 105 |
-| **Total** | **486** |
+| Wave 1 (owner picks, after the current list) | 114 |
+| **Total** | **500** |
 
 **Owner (needs the owner): 85 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 401.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 415.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -148,7 +148,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (21)
+## Avatar/puppets/SpriteLab (23)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -168,7 +168,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | AVA-x | Avatar emulator: X6Popup is the one class still red (12-11, every-class run b2962068c: 71 of 74 green, then Cards and Walk green at 7690d538e). On the x86 emulator Studio never rolls a blank video, so each Record a pass ends at once (M14 take back, M1 pass kept); the portable phone entry ava-x6-portable (pending-any) decides emulator or app. Cards, TakeVoice, LaneH, KeyVideo green (tween-finish) | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
 
-## Joybot (45)
+## Joybot (48)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -221,7 +221,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (52)
+## FadCam freedom (51)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -233,7 +233,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Old-folder move to the Play app (section 4: side-load build saves into the folder, the Play app picks the same folder; Note 9 against a copy). No-folder names proven 12-11 (emulator 48875413561 PASS, planted FadCam_ 48876087736 FAIL) | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
-| FR2-d | The app's own recordings folder is still `Android/data/<package>/files/FadCam/` (found 12-11 by capture_fallback_names, emulator 48875413561: `files/FadCam/Camera/Back/Camera 2026-12-11 21.13.mp4`); the card's table wants `files/Joy Creator/`. The owner's Note 20 has real takes there: **no constant flip.** Plan, before any build: (1) read both: one helper `RecordingStoragePaths.appRecordingDirs(ctx)` returns [Joy Creator, FadCam] and every reader of `Constants.RECORDING_DIRECTORY` (24 uses in 13 files: Library/Records/Watch, FastFileScanner, Trash + Classic, Forensics, QR, B-roll, VideoSourceBottomSheet, HomeFragment, Utils) lists both, so nothing disappears whether or not a move happens; (2) new takes write to `Joy Creator`; (3) the move, a later step: both folders sit on one volume, so each take is renamed in place (atomic: the file is at the old path or the new, never neither), then `StudioMirror.rememberMoved` + `repointOthers` so projects keep their links; LegacyFolderMove's log and its plan-first start; a clash gets " 2"; a take a project still names that can't be repointed stays put and stays listed by (1); trash sidecars and thumbnail keys follow the file; (4) proof: JVM tests for the helper and the move rules; emulator with an old-path take and a project linking it (Library lists it, the project opens, a new take lands in Joy Creator, the move killed partway loses nothing), then the Note 9; the Note 20 last, after his backup is checked | 5 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
+| FR2-d | **Step 1 landed 12-11 (5af041acc): read both, new takes in files/Joy Creator; emulator 3/3 (48880896117), fail-first 48879265978; phone check `fr2d-two-folders-any` queued. Left: the phone pass, then step 3 below (the move), then Forensics snapshots.** The app's own recordings folder is still `Android/data/<package>/files/FadCam/` (found 12-11 by capture_fallback_names, emulator 48875413561: `files/FadCam/Camera/Back/Camera 2026-12-11 21.13.mp4`); the card's table wants `files/Joy Creator/`. The owner's Note 20 has real takes there: **no constant flip.** Plan, before any build: (1) read both: one helper `RecordingStoragePaths.appRecordingDirs(ctx)` returns [Joy Creator, FadCam] and every reader of `Constants.RECORDING_DIRECTORY` (24 uses in 13 files: Library/Records/Watch, FastFileScanner, Trash + Classic, Forensics, QR, B-roll, VideoSourceBottomSheet, HomeFragment, Utils) lists both, so nothing disappears whether or not a move happens; (2) new takes write to `Joy Creator`; (3) the move, a later step: both folders sit on one volume, so each take is renamed in place (atomic: the file is at the old path or the new, never neither), then `StudioMirror.rememberMoved` + `repointOthers` so projects keep their links; LegacyFolderMove's log and its plan-first start; a clash gets " 2"; a take a project still names that can't be repointed stays put and stays listed by (1); trash sidecars and thumbnail keys follow the file; (4) proof: JVM tests for the helper and the move rules; emulator with an old-path take and a project linking it (Library lists it, the project opens, a new take lands in Joy Creator, the move killed partway loses nothing), then the Note 9; the Note 20 last, after his backup is checked | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FLD-a | Note 9: motion-started take, Detect / loud marks, front and back as two files | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-c | On sound learns the room (built 12-09, 27/27 host checks): Note 9 check that it pauses in a quiet room and starts on talk | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d | Story Board: build to the owner's picks (locked 12-10: L1 A3 B2 C2 D2 E2 F2 G2 H3-inverted I3 J2). **Built 12-10**: board screen (named boards, numbered cards, hold-to-drag, tags, search, note cards, story strip, Send to Studio with notes as marks, Library door; emulator storyboard_screen 19/19) and the Detect pass (Detect's Story Board button opens its own board; Pin to Story Board in Detect's batch sheet, Detect's labels as tags; snapshot cards with picture and name; Send sends each moment's recording with a mark at the moment; emulator storyboard_detect 13/13). **Phone run done 12-11** (tablet, queue 352b-p, portable): the debug door put 3 TEST moments in Detect, pinned them to its board through the batch sheet's own call, Detect's door opened the board with the 3 cards, cleanup PASS; pictures 80_detect_gallery.png / 83_detect_board.png in the result | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
@@ -267,7 +267,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (25)
+## App-wide UI (26)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -302,7 +302,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (105)
+## Wave 1 (114)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -762,3 +762,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 FR1-lens2 seen on a phone with hidden lenses (Z Fold 4, queue 364d): Telephoto = physical sub-camera 6 under camera 0, 'FR1-lens2: open 0 routed to physical 6', session configured, 14.6 s TEST take; Ultra-wide (camera 2) 15.5 s, Wide 15.2 s. 364-364c had failed only because plain input tap never reached the Fold (fixed in phone.ps1 9c24cbb22). Lens taps now log their path (LensRow / CaptureFragment / Lenses): -1.
 - 2026-12-11 STU-1p 1 -> 0 (tablet 1036: the Library pill after a dead export) and STU-5c 1 -> 0 (queue 1038: D11 editor/export agree, E5 echo kept under the blend). Studio STU worker.
 - 2026-12-11 STU-5q +2 (new): playing through a picture-to-picture blend shows no transition. Studio STU worker.
+- 2026-12-11 FR2-d step 1 landed (read both folders, new takes in files/Joy Creator; emulator proof, fail-first): -2

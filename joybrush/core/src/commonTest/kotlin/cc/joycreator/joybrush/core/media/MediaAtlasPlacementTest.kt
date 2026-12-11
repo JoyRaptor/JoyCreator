@@ -80,6 +80,23 @@ class MediaAtlasPlacementTest {
         assertTrue(MediaAtlasPlacement.fits(15, keys(), keys()))
     }
 
+    /**
+     * ATL-d: water at one end of a very large drawing and a stroke at the other fit the slots (3 of 36) but not one page
+     * table (80 tiles apart each way), so the water must run from the park, not stay whole. The slots alone said "fits" and
+     * the frame was then refused in words. Fail-first: with waterFitsWhole = fits, the first assertion fails.
+     */
+    @Test fun waterFarFromThePenDoesNotStayWholeEvenWithSlotsToSpare() {
+        val frame = keys(80 to 80)
+        val farWater = keys(0 to 0, 1 to 0)
+        assertTrue(MediaAtlasPlacement.fits(36, frame + farWater, keys()))
+        assertFalse(MediaAtlasPlacement.waterFitsWhole(36, frame, farWater, keys()))
+        // What is held for the frame counts too.
+        assertFalse(MediaAtlasPlacement.waterFitsWhole(36, frame, keys(79 to 80), keys(0 to 0)))
+        // Near water stays whole, as before; too many tiles still does not.
+        assertTrue(MediaAtlasPlacement.waterFitsWhole(36, frame, keys(78 to 80, 79 to 80), keys()))
+        assertFalse(MediaAtlasPlacement.waterFitsWhole(2, frame, keys(78 to 80, 79 to 80), keys()))
+    }
+
     @Test fun aLongStrokeIsNeverRefusedOnlyOneFrameAtATimeCounts() {
         // B3 (owner: a stroke never stops partway because the atlas filled up). A stroke 40 tiles long, each frame admitted
         // whole (its rect plus the wet reach), the least recently used unpinned tile written back to make room.

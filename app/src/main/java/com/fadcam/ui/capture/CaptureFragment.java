@@ -30,6 +30,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import com.fadcam.FLog;
 import com.fadcam.CameraType;
 import com.fadcam.MainActivity;
 import com.fadcam.R;
@@ -64,6 +65,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private static final long HINT_MS = 5000L;
     private static final long START_CHECK_MS = 8000L;
     private static final long PREVIEW_AFTER_TAKE_MS = 700L;
+    private static final String TAG = "CaptureFragment";
     private static final long PREVIEW_RETRY_MS = 6000L;
     private static final long PREVIEW_MIN_GAP_MS = 1500L;
 
@@ -513,12 +515,27 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             if (!camera.previewOnly && !previewAsked && now - previewAskedAt > PREVIEW_MIN_GAP_MS
                     && surface != null && surface.isValid()) {
                 camera.startPreview(c, surface, surfaceW, surfaceH);
+                FLog.i(TAG, "idle preview asked (" + surfaceW + "x" + surfaceH + ")");
                 previewAsked = true;
                 previewAskedAt = now;
             }
-        } else if (camera.previewOnly || previewAsked) {
-            camera.stopPreview(c);
-            previewAsked = false;
+            // Nothing else may ever call back (a start held by the gap, a surface not ready yet, a start the
+            // recorder dropped): look again until the picture runs. On the Note 9 the camera opened and closed
+            // once and the picture stayed an empty box (phone queue 275).
+            if (!camera.previewOnly) {
+                long wait = previewAsked ? PREVIEW_RETRY_MS - (now - previewAskedAt)
+                        : PREVIEW_MIN_GAP_MS - (now - previewAskedAt);
+                main.removeCallbacks(previewAgain);
+                main.postDelayed(previewAgain, Math.max(250L, wait + 50L));
+            }
+        } else {
+            main.removeCallbacks(previewAgain);
+            if (camera.previewOnly || previewAsked) {
+                camera.stopPreview(c);
+                FLog.i(TAG, "idle preview stopped (shown " + shown() + ", camera mode " + (mode == Mode.CAMERA)
+                        + ", eye " + previewOn() + ")");
+                previewAsked = false;
+            }
         }
     }
 

@@ -280,11 +280,13 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
                 "of the ${domain.count(water::holdsWater)} wet, ${water.stillCount(domain, now, 500)} still for 0.5 s, ${water.stillCount(domain, now, 2000)} for 2 s; ${water.paused.size} paused, ${water.setAside.size} set aside")
         }
         waterDomainKeys = water.mustStay(domain, reads, 0)
-        if (MediaAtlasPlacement.fits(slots.capacity, frame + must, held)) return must
-        // ATLAS_ROOM P2: with the park on, water too wide for the atlas runs block by block (each block and its ring here in
-        // turn, the rest parked exactly) instead of drying old water or refusing: slower when there is a lot of it, never refused.
+        if (MediaAtlasPlacement.waterFitsWhole(slots.capacity, frame, must, held)) return must
+        // ATLAS_ROOM P2: with the park on, water too wide for the atlas (too many slots, or too far from the pen for one page
+        // table: ATL-d) runs block by block (each block and its ring here in turn, the rest parked exactly) instead of drying
+        // old water or refusing: slower when there is a lot of it, never refused.
         if (parkUnits > 0) {
-            if (!outOfCore) android.util.Log.i(TAG, "water out of core: must stay ${must.size} + frame ${frame.size} > ${slots.capacity} slots; in blocks")
+            if (!outOfCore) android.util.Log.i(TAG, "water out of core: must stay ${must.size} + frame ${frame.size} of ${slots.capacity} slots" +
+                (if (MediaAtlasPlacement.fits(slots.capacity, frame + must, held)) ", too far apart for one table" else "") + "; in blocks")
             outOfCore = true
             return emptySet()
         }

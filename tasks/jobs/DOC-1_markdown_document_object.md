@@ -130,9 +130,20 @@ into strips: no per-frame cost. In Studio (DOC-1m, 12-10): the document's Docume
 title's chips with moving pictures, Plain first); the look is saved on the document (`DocObject.headingLook`, JSON
 `"head"`) and goes on # and ## (`DocPages.HEADING_LEVELS`). `DocPages.headings(d)` gives one `DocHeadingLooks` per look;
 the preview's `DocBoxView.setHeadings` bakes them into its strips (`TextOverlayLayer` repaints on arrival); an export's
-`new DocPages(ctx, true)` draws every heading before the page is handed back and `release()`s at the end. Note 9 check 78
-(first try) showed the first built-in TextLab look as dark letters on Clean dark: readable looks are the person's pick.
-VisLab backgrounds: not built yet (next slice).
+`new DocPages(ctx, true)` draws every heading before the page is handed back and `release()`s at the end. Low memory
+(12-11, 762b6feec): a heading picture that cannot be drawn full size is drawn at half, then quarter size, down to 16 px,
+and scaled up; each step is logged (`DocHeadingLooks`, warn); only if no size works does that heading keep the page's
+own look, and that is logged too. Proof: emulator DocDrawerTest on the Pixel 4 profile (576 MB heap) 3/3, every # and ##
+drawn, strips = direct 0 px, looked vs plain 97,764 px differ; Note 9 check 80 (12-10): **7 of 7 headings drawn**, app
+heap 512 MB, strips = direct 0 px, looks prepared in 5.0 s. The stock emulator profile gives an app 16 MB, too little
+for TextLab's letters (build-speed asked to raise it). Seen on the Note 9: the probe's look (Dark Steel) draws dark
+letters that almost vanish on Clean dark; readable looks are the person's pick, but the chips do not yet preview on the
+page's own colour. VisLab backgrounds: not built yet (next slice).
+
+Frame-time gate (A1): Note 9 checks 79/80 measure 8.3-9.2 ms median per frame, over the 4 ms target, with or without
+heading looks. The probe times copying strips onto a software canvas the size of the screen, not a hardware-drawn view,
+so this number is not yet the real screen cost; a real-view measurement (frame metrics while a DocBoxView scrolls) is
+owed before A1's frame-time gate can pass or fail.
 
 Device proof: `adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe [--ez looks true]` (debug): strips
 vs direct painting pixel for pixel, scroll timing, and `files/doc/look-<id>.png` for each of the five looks.

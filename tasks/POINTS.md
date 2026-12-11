@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 690 points**
+**Total open: 684 points**
 
 | Wing | Points |
 |---|---|
@@ -29,12 +29,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 43 |
 | Joybot | 59 |
 | Lobby/first-run | 21 |
-| FadCam freedom | 73 |
+| FadCam freedom | 67 |
 | Library/files/safety | 29 |
 | App-wide UI | 54 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 133 |
-| **Total** | **690** |
+| **Total** | **684** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 610.
@@ -253,15 +253,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (73)
+## FadCam freedom (67)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE; REB-TRASH store rewritten 12-10, Note 9 owed) | 11 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE; REB-TRASH store rewritten 12-10; Capture and the player landed 12-10; Note 9 looks owed; left: REB-REMOTE, engine split) | 6 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR1-l | Icon pickers still offered two FadCam icons: Minimal (FadCam's red-eyed mascot, home-screen name "FadCam") and Alternative (FadCam's detective-camera logo); four launcher entries were named "FadCam" / "FadCam ++". Retired and renamed 12-09 (AppIconChoicesTest 23/23, fails on the old code); picker seen on a phone | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 2 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
+| FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR1-lens2 | Open lenses that phones expose only under the main back camera (Camera2 physical ids, API 28+) in the recorder engine, so every lens in the row can switch; needs the Note 9 recording-safety test before and after. Until then those lenses show dimmed with the reason | 3 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
@@ -648,3 +648,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 DOC-1d/e/q Capture teleprompter landed 3f7c8984c (column near the lens, five looks, size/width/mirror, remembered place; speed strip, auto, buttons, keys; momentum scrub, strip moves; emulator capture_prompter 28 PASS, no prompter pixels in the recording; capture-tests 166/166): 5+5+2 -> 1+1+1 (phone look owed): -9
 - 2026-12-10 REM-pass (Use password instead link, password set from Joybot panel, password sign-in, lock-out shared) seen working against the real server on a cloud emulator with a real Chrome (run 48674407616, 19 PASS, shots tasks/screens/remote/real_server_page_*): -3
 - 2026-12-10 DOC-1f/g Capture teleprompter on claude/doc1-prompter-fg (top ticker keeping the word, 3-2-1, Rehearse, H2 Screen card, strip anywhere; emulator capture_prompter 48685007469 44 PASS 0 FAIL; capture-tests 200/200): 3+2 -> 1+1 (phone look owed): -3
+- 2026-12-10 FR1-f: Capture rebuild (camera/screen/audio in one, voice record + playback + guarded overwrite; emulator 13/13, 24 PASS; landed 1f3ef5422..57b226e02) -3 and the Joy Creator player (REB-REC; emulator 17/17; 552485cc7) -2, phone looks owed: 11 -> 6; FR1-lens lens row + Lenses API (lens 51/51, landed 1f3ef5422), phone look owed: 2 -> 1: -6

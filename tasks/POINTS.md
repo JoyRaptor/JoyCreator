@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 506 points**
+**Total open: 505 points**
 
 | Wing | Points |
 |---|---|
@@ -29,15 +29,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 23 |
 | Joybot | 48 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 54 |
+| FadCam freedom | 53 |
 | Library/files/safety | 21 |
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 118 |
-| **Total** | **506** |
+| **Total** | **505** |
 
 **Owner (needs the owner): 84 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 422.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 421.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -219,7 +219,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (54)
+## FadCam freedom (53)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -227,7 +227,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
-| FR1-lens2 | Open lenses that phones expose only under the main back camera (Camera2 physical ids, API 28+) in the recorder engine, so every lens in the row can switch; needs the Note 9 recording-safety test before and after. Until then those lenses show dimmed with the reason | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | REC-dbl | Recorder double start (owner Note 20 can hit it): while a take is STARTING, the camera-opened callback and a preview surface change each posted startRecording; two sessions, the second closed the first, every take on the Z Fold 4 came out 0.0 s (queue 287). Fix: TakeStartGate, once per take (claude/rec-double-start; JVM fail-first 1/6 -> 6/6); owed: emulator, Fold re-walk, Note 9 safety | 0 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Old-folder move to the Play app (section 4: side-load build saves into the folder, the Play app picks the same folder; Note 9 against a copy). No-folder names proven 12-11 (emulator 48875413561 PASS, planted FadCam_ 48876087736 FAIL) | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
@@ -755,3 +754,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 BOT6-c done: phone-queue bot6c-door (a7fdeedd, sha256-guarded install): the bridge door opens with a six-digit code, a wrong code gets 401, initialize 200 with serverInfo over USB, tools/list about 213 tools, where_am_i answers, Stop closes the door: -2
 - 2026-12-11 FLD-d Story Board phone run (tablet, 352b-p): Detect moments pinned to the board and opened through Detect's door, cleanup clean: -1
 - 2026-12-11 DR2-c phone proof (Note 9, dr2c-vislab-look-card-fix on 2783de724): the VisLab look card opens VisLab on that look: -1
+- 2026-12-11 FR1-lens2 seen on a phone with hidden lenses (Z Fold 4, queue 364d): Telephoto = physical sub-camera 6 under camera 0, 'FR1-lens2: open 0 routed to physical 6', session configured, 14.6 s TEST take; Ultra-wide (camera 2) 15.5 s, Wide 15.2 s. 364-364c had failed only because plain input tap never reached the Fold (fixed in phone.ps1 9c24cbb22). Lens taps now log their path (LensRow / CaptureFragment / Lenses): -1.

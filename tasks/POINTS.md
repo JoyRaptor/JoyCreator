@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 522 points**
+**Total open: 521 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 146 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 28 |
+| Avatar/puppets/SpriteLab | 27 |
 | Joybot | 48 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 53 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 29 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 122 |
-| **Total** | **527** |
+| **Total** | **521** |
 
 **Owner (needs the owner): 83 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 444.
@@ -146,7 +146,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (28)
+## Avatar/puppets/SpriteLab (27)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -168,7 +168,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q1 | Spotlight as the pilot's: a hole cut in the 58% veil in the picked part's shape (the skin under a picked eye shows bright), not the part drawn again over the veil (the same for an arm; a picked eye stays dim). AVA-q side-by-side 12-11 | 2 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q2 | A stage tab dims when the part in hand has nothing on it (the pilot's rail .none: Arrange for an eye), with the pilot's "Nothing ... on <part>" note and chips to the stages it has. AVA-q side-by-side 12-11 | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q3 | Section titles fold, as the pilot's (a chevron before EYELIDS, ITS DRAWINGS...); the phone's titles are plain. AVA-q side-by-side 12-11 | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
-| AVA-w2 | AvatarSceneRoomTest red on joy-creator (12-11: "left the scene" at 94b57531b and at d418f7e3d, once "Put Night behind" not found after Set up); passed at f51d8cd54 | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
 
 ## Joybot (48)
 
@@ -680,6 +679,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 AVA-h closed (Note 9 run avah-keyvideo-note9: every check PASS, the video and its key corners checked): -2. AVA-w closed (all 13 Scene classes green on the emulator, every assertion kept; tween-finish 7690d538e): -6. AVA-y closed (KeyVideo runs for real on the x86 emulator: build-speed's loudness-readout switch + Emu.exportedFile): -1. AVA-z closed (solver 67 -> 22 KB a frame, output bit-identical; a waiting edge tab no longer redraws the window every frame): -2. AVA-x 4 -> 1 (X6Popup only, phone run queued): -3
 - 2026-12-11 AVA-p closed (the pilot's bend-mesh button built on the phone stage, every stage: the part in hand's mesh while building, every bending drawing's while moving; JVM MeshLinesTest 6 + StageToolsTest 20, emulator AvatarMeshToolTest PASS a8ecb8626; Flip and the rest landed 12-09): -1
 - 2026-12-11 AVA-q closed (side-by-side on fresh emulator shots: queue entry 141's phone shots were another app. Fixed: Layers says its own pill and head line, the new-scene sheet's next card peeks, the limb line says per drawing; Layers, ScenePickers, MeshTool, Cards PASS d418f7e3d): -3. AVA-q1 Spotlight hole +2, AVA-q2 empty stage dims +1, AVA-q3 section folds +1 (the gaps not fixed). AVA-w2 SceneRoom red on joy-creator +1
+- 2026-12-11 AVA-w2 closed (SceneRoom: the scene card is built again after Set up and the test tapped the old hidden Leave, 0,0 not shown; it now taps the Leave on screen, PASS 488ebc0be; same day avatar-look/avatar-frost compile again, f8eccab2c): -1
 - 2026-12-11 FILE-a cover picker built + doc-name decision (frames done 12-09), a Note 9 look left: -4
 - 2026-12-11 DOC-1m VisLab look as a document page background landed (emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4), a Note 9 look left: -1
 - 2026-12-11 ANI-a: bone tap fixed and passed on the Note 9 (queue 1013); tape drags left: 3 -> 2

@@ -157,6 +157,20 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         int first = wantedLook(want, wantFile);
         if (first >= 0) session.roomPicked(first);
         session.bind(this);
+        // DR2-c: a look file not read yet (the folder is still being read): read that one file now, so the tapped
+        // look is on screen at once instead of the first built-in look until the whole folder is read.
+        if (state == null && first < 0 && wantFile != null) {
+            session.readAheadFile(wantFile, () -> {
+                if (isFinishing() || isDestroyed()) return;
+                int i = wantedLook(want, wantFile);
+                com.fadcam.FLog.i("VisLabRoom", "opened for look " + wantFile
+                        + (i < 0 ? ": not read ahead" : ": read ahead, showing it"));
+                if (i >= 0 && i != session.current()) {
+                    session.roomPicked(i);
+                    session.bind(this);
+                }
+            });
+        }
         // On a cold start the person's own looks are still being read: pick again once they are,
         // or the room keeps the previous look (KNOWN-LAB-02). Only for the first creation: a
         // rotation keeps whatever was picked since.
@@ -164,6 +178,8 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
             session.whenLoaded(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 int i = wantedLook(want, wantFile);
+                com.fadcam.FLog.i("VisLabRoom", "opened for look " + (want != null ? want : wantFile)
+                        + (i < 0 ? ": not among the " + session.looks().size() + " looks" : ": found at " + i));
                 if (i < 0) {
                     JoyToast.warn(this, getString(R.string.vl_room_look_gone), Toast.LENGTH_LONG).show();
                 } else if (i != session.current()) {

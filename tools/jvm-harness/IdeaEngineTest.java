@@ -1675,7 +1675,9 @@ public class IdeaEngineTest {
 
             f.online = false;
             lab = IdeaEngine.offer(f, IdeaEngine.Room.SPRITELAB, FLOWS, NONE);
-            check("spritelab offline: sheet ideas hidden", !lab.hasIdea(), labels(lab));
+            // BOT2-g: the AI sheet ideas hide offline; only the help book's how-tos stay.
+            for (Idea i : lab.ideas) check("spritelab offline: no AI sheet idea (" + i.label + ")", !i.needsKey, labels(lab));
+            check("spritelab offline: a how-to stays", labels(lab).contains("How do I slice a sheet?"), labels(lab));
 
             // Library: the newest recording this project does not use, taken to the Library tab.
             ProjectFacts lib = new ProjectFacts();
@@ -1686,22 +1688,57 @@ public class IdeaEngineTest {
             eq("library: route goes to the library tab", IdeaEngine.ROUTE_LIBRARY, lo.ideas.get(0).flow);
             eq("library opener", "“Sunset 3” is your newest recording, and this project doesn't use it yet.",
                     lo.opener);
-            eq("library: two entries with Something else", 2, lo.ideas.size());
+            eq("library: the route, then the how-tos (BOT2-g), with Something else", 4, lo.ideas.size());
             lib.online = false;
             lo = IdeaEngine.offer(lib, IdeaEngine.Room.LIBRARY, FLOWS, NONE);
             check("library offline: route still offered (no model needed)", lo.hasIdea(), labels(lo));
 
             lib.newestRecordingNotInProject = "";
             lo = IdeaEngine.offer(lib, IdeaEngine.Room.LIBRARY, FLOWS, NONE);
-            check("library: nothing unused, nothing offered", !lo.hasIdea(), labels(lo));
+            check("library: nothing unused, only the how-tos (BOT2-g)", !labels(lo).contains("Show my newest recording")
+                    && labels(lo).contains("How do I search my library?"), labels(lo));
 
             // The Library room shows only its own idea, even for a project with clips.
             lib.newestRecordingNotInProject = "Sunset 3";
             lib.spine.add(transcribed("c10", "Talk", 60_000, 50));
             lo = IdeaEngine.offer(lib, IdeaEngine.Room.LIBRARY, FLOWS, NONE);
-            eq("library: only the library idea beside Something else", 2, lo.ideas.size());
+            eq("library: only the library's own ideas beside Something else", 4, lo.ideas.size());
             IdeaEngine.Offer so = IdeaEngine.offer(lib, IdeaEngine.Room.STUDIO, FLOWS, NONE);
             check("studio: no library route", !labels(so).contains("Show my newest recording"), labels(so));
+        }
+
+        // BOT2-g (12-11, orchestrator's call): with NO AI connected every room's chat still offers at least one idea
+        // that works on the phone (a how-to the help book answers, a route, a direct action); AI ideas only with a model.
+        {
+            for (IdeaEngine.Room r : new IdeaEngine.Room[]{IdeaEngine.Room.VISLAB, IdeaEngine.Room.TEXTLAB,
+                    IdeaEngine.Room.JOYBRUSH, IdeaEngine.Room.LIBRARY, IdeaEngine.Room.SPRITELAB, IdeaEngine.Room.AVATAR,
+                    IdeaEngine.Room.STUDIO, IdeaEngine.Room.LOBBY}) {
+                ProjectFacts off = new ProjectFacts();
+                off.online = false;
+                IdeaEngine.Offer o = IdeaEngine.offer(off, r, FLOWS, NONE);
+                int working = 0;
+                for (Idea i : o.ideas) {
+                    if (i.kind == Idea.Kind.TYPE) continue;
+                    check(r + " offline: no AI-only idea (" + i.label + ")", !i.needsKey, labels(o));
+                    if (i.kind == Idea.Kind.ASK) {
+                        com.fadcam.ui.faditor.ai.joybot.HelpBook.Topic tp = com.fadcam.ui.faditor.ai.joybot.HelpBook.find(i.say);
+                        check(r + " offline: the help book answers '" + i.say + "'", tp != null, labels(o));
+                        if (tp != null && i.key.startsWith("howto_")) {
+                            eq(r + " offline: '" + i.say + "' finds its own topic", i.key.substring(6), tp.id);
+                        }
+                    }
+                    working++;
+                }
+                check(r + " offline: at least one idea that works with no AI", working >= 1, labels(o));
+                ProjectFacts on = new ProjectFacts();
+                on.online = true;
+                IdeaEngine.Offer oo = IdeaEngine.offer(on, r, FLOWS, NONE);
+                check(r + " online: still offers ideas", oo.hasIdea(), labels(oo));
+            }
+            ProjectFacts on = new ProjectFacts();
+            on.online = true;
+            IdeaEngine.Offer vo = IdeaEngine.offer(on, IdeaEngine.Room.VISLAB, FLOWS, NONE);
+            check("vislab online: the AI ideas lead", vo.ideas.get(0).needsKey, labels(vo));
         }
 
         // BOT2-d (12-11): the Library's own buttons with a model and no project (its orb says "find, tidy and open things

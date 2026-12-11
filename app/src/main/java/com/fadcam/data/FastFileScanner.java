@@ -108,13 +108,18 @@ public class FastFileScanner {
 
     @NonNull
     private List<VideoIndexEntity> scanInternal() {
-        File recordsDir = context.getExternalFilesDir(null);
-        if (recordsDir == null) {
+        List<VideoIndexEntity> all = new ArrayList<>();
+        java.util.List<File> bases = com.fadcam.utils.RecordingStoragePaths.getInternalBaseDirs(context);
+        if (bases.isEmpty()) {
             FLog.e(TAG, "ExternalFilesDir is null");
-            return new ArrayList<>();
+            return all;
         }
+        for (File base : bases) all.addAll(scanInternalBase(base));   // files/Joy Creator, then the old files/FadCam (FR2-d)
+        return all;
+    }
 
-        File baseDir = new File(recordsDir, Constants.RECORDING_DIRECTORY);
+    @NonNull
+    private List<VideoIndexEntity> scanInternalBase(@NonNull File baseDir) {
         if (!baseDir.exists() || !baseDir.isDirectory()) {
             FLog.i(TAG, "Base directory does not exist: " + baseDir.getAbsolutePath());
             return new ArrayList<>();

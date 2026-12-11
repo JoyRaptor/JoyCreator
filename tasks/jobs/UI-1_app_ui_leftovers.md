@@ -113,3 +113,8 @@ Phone-free pass over every open line above; nothing new was built because the re
   app/src/main/res). The lock library reads them, so they now live beside its own English file in
   `app/libs/AppLockLibrary/src/main/res/values-*/strings.xml` (passes the UI gate); r11 shows "PIN festlegen".
   Do not move them back to app/src/main/res.
+
+## 12-11 UI1-a closed
+- Tab S8 queue 363 (build 3576c1b2f): What's New and both update prompts seen and closed on a real phone. What's New is not
+  exported, so phone checks reach it through the debug room door: `am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity
+  -e room whatsnew [--es preview_update stable|beta]`. Appearance opens with `--es open_overlay appearance` on MainActivity.

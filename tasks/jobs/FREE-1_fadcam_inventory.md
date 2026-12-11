@@ -124,3 +124,8 @@ Addendum at the end of [fadcam_inventory_20261028.md](../audits/fadcam_inventory
 
 ## 12-10 S10 removal (FR1-e) done
 Removed `VideoPlayerSettingsBottomSheetFragment`, `ViewPagerAdapter`, `AdvancedSettingsFragment`, `BehaviorSettingsFragment`, `MiniAppInfoBottomSheetFragment`, `RecordsOptionsBottomSheet`, `AppIconGridBottomSheet`, `StreamOrientationBottomSheet` and the drawables `forensics_board_doodles`, `forensics_doodle_pattern`, `forensics_empty_icon_bg` (`WidgetsBottomSheetFragment` was already gone). `AppIconChoicesTest` now checks only the shortcut picker. Proof: debug build and Studio suite 333/0 on GitHub, `tools/check_dead_fadcam.py` (in `check_ui_gate.py`; failed first on the old tree, and on a planted reference). Still open from S10: the mascot art (`toggle_*`, `ic_sleep_ambiance`, `ic_wake_sun`) and the dead mascot code in `HomeFragment` / `FullscreenPreviewActivity`, once the owner has seen Joybot there. Layouts only those classes used are left in place (unused resources, harmless).
+
+## 12-11 FR1-l closed
+- The App icon picker seen on the Tab S8 (queue 363): Legacy (Joy Creator art), Notes, Calculator, Clock, Weather, black;
+  no FadCam icon or name. Still worth a look later: the black icon has no name under it (empty label in
+  `AppearanceSettingsFragment`).

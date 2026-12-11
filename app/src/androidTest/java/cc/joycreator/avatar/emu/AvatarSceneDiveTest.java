@@ -145,6 +145,14 @@ public class AvatarSceneDiveTest {
             View back = onMain(() -> find(head, "Back to the whole scene"));
             check(back != null, "the scene's tab is there to tap");
             if (back == null) return;
+            Emu.ins().runOnMainSync(() -> {                                     // (the path row ends where you are: a finger scrolls it back to the scene's tab)
+                for (android.view.ViewParent p = back.getParent(); p != null; p = p.getParent())
+                    if (p instanceof android.widget.HorizontalScrollView) {
+                        ((android.widget.HorizontalScrollView) p).scrollTo(0, 0);
+                        break;
+                    }
+            });
+            Emu.sleep(600);
             Emu.tap(back);
             Emu.sleep(2500);
             shot(out, "3-back-in-the-scene");
@@ -160,7 +168,8 @@ public class AvatarSceneDiveTest {
                 s3[6] = intField(room, "stageIndex");
                 uid[0] = (String) s3[4];
             });
-            check(s3[0] == null && Boolean.TRUE.equals(s3[1]) && Boolean.TRUE.equals(s3[2]), "the tap on the scene's tab: the whole scene is in hand again, its stage shown");
+            check(s3[0] == null, "the tap on the scene's tab ends the dive (" + s3[0] + ")");
+            check(Boolean.TRUE.equals(s3[1]) && Boolean.TRUE.equals(s3[2]), "...the whole scene is in hand again, its stage shown (" + s3[1] + ", " + s3[2] + ")");
             check(RENAMED.equals(s3[3]), "the change came back into the scene (its Topps is now '" + s3[3] + "')");
             check(s3[4] != null && !((String) s3[4]).isEmpty() && Boolean.FALSE.equals(s3[5]), "a changed built-in is yours: the scene follows his uid (" + s3[4] + ", stock " + s3[5] + ")");
             check(Integer.valueOf(1).equals(s3[6]), "back on the stage you were on (Arrange: " + s3[6] + ")");
@@ -203,8 +212,8 @@ public class AvatarSceneDiveTest {
             try (java.io.FileWriter w = new java.io.FileWriter(new File(out, "dive.txt"))) {
                 w.write(log.toString());
             }
+            org.junit.Assert.assertEquals("scene dive (see the AvatarEmu log):\n" + log, 0, fails);
         }
-        org.junit.Assert.assertEquals("scene dive (see the AvatarEmu log):\n" + log, 0, fails);
     }
 
     /** The TEST scene and the TEST character (a changed built-in saved as yours) into the folder's Trash. */

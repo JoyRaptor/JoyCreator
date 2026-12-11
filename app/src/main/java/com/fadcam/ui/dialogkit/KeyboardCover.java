@@ -29,6 +29,7 @@ final class KeyboardCover {
      * alone keeps frames coming while someone types).
      */
     static void watch(@NonNull View view, @NonNull Sink sink) {
+        if (true) return; // KBD-r PLANTED FAULT (fail-first branch only): the sheets no longer lift above the keyboard
         final Rect seen = new Rect();
         final int[] at = new int[2];
         final int[] window = new int[2];

@@ -139,4 +139,5 @@ Build: front door + files lane, after DOC-1c (POINTS FLD-d 6, FLD-d1 3, FLD-d2 3
 - [x] Send to Studio: a new Studio project (`EXTRA_START_SHARED` in story order, named after the board); notes become named timeline marks at the start of the piece after them (new `EXTRA_START_MARKS`). The board stays.
 - [x] Doors (Library + debug; Detect in the second pass): a Story Board button in the Library's top bar; the debug RoomDoor `-e room storyboard`. Detect door, snapshot cards and Detect moments as marks follow in a second pass.
 - [x] Pure parts in studiokit with host tests (send plan: files + marks; search filter); emulator script `storyboard_screen`.
- The player's pin-by-link (`StoryBoardPins`) stays as free1-screens uses it.
+ - [x] Second pass (12-10): Detect's door to its own board (`StoryBoardActivity.detectIntent`), Pin to Story Board in Detect's batch sheet (labels become tags), snapshot cards with picture and name, Send sends each moment's recording with a mark at the moment (`StoryBoardSend.Moments`). Emulator `storyboard_detect` 13/13 (run 48697707909); `storyboard_screen` 19/19 again (48697708023). Studio no longer closes when FFmpegKit cannot load (falls back to MediaMetadataRetriever).
+The player's pin-by-link (`StoryBoardPins`) stays as free1-screens uses it.

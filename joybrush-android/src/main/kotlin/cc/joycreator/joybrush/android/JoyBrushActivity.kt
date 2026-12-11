@@ -851,7 +851,11 @@ class JoyBrushActivity : Activity() {
         // The top icons re-read the picture behind them whenever it can have changed under them.
         canvas.onViewMoved = { if (::zoomReadout.isInitialized) zoomReadout.zoomMoved(canvas.view.zoom); checkIcons(); guideOverlay.invalidate(); fillPreview.invalidate(); boardController?.refreshTransform(); paperTilt.viewMoved(); selection?.viewMoved(); placeSymmetryWidget() }
         canvas.onGuideLock = { on -> guideOverlay.locked = on }
-        guides = GuideSettings.decode(prefs.getString(PREF_GUIDES, null))
+        // Debug benches (`jb_bench` + `jb_no_guides`): start with no guides and never write them back, so guides left on by
+        // an earlier session (Note 9 queue 124: a x5 symmetry line in its adjusting mode took every pen stroke) cannot touch
+        // the run, and the phone keeps its own.
+        guidesNotSaved = intent.getStringExtra("jb_bench") != null && intent.getBooleanExtra("jb_no_guides", false)
+        guides = GuideSettings.decode(if (guidesNotSaved) null else prefs.getString(PREF_GUIDES, null))
         guidesChanged()
         // JBX-04: moving a guide is an Undo step, in order with the strokes around it.
         guideHistory.clear(); committedGuides = guides
@@ -2908,13 +2912,16 @@ class JoyBrushActivity : Activity() {
         guidesBtn.on = !guides.isEmpty
         // The symmetry crosses into the prefs HERE and nowhere else: GuideSettings.encode() writes the "sym" line (the
         // persistence lane), so every symmetry change only has to reach guidesChanged() to be remembered.
-        prefs.edit().putString(PREF_GUIDES, guides.encode()).apply()
+        if (!guidesNotSaved) prefs.edit().putString(PREF_GUIDES, guides.encode()).apply()
         if (guides.isEmpty) setAdjustingGuides(false)
         symmetryWidget.settings = guides
         placeSymmetryWidget()
     }
 
     /** The handles out (drag the perspective points and the ruler's ends) and a Done pill; or put away. */
+    /** A bench run with `jb_no_guides`: the guides are the run's own and are never remembered. */
+    private var guidesNotSaved = false
+
     private fun setAdjustingGuides(on: Boolean) {
         val can = on && (guides.perspective != null || guides.tracers.isNotEmpty() || guides.symmetry != null)
         guideOverlay.adjusting = can

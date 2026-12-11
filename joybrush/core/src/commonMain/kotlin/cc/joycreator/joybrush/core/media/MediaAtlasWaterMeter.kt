@@ -7,8 +7,12 @@ import cc.joycreator.joybrush.core.paint.Tiles
  * a tile's reading tells the ledger ([MediaAtlasWater.observe]). Pure bookkeeping; the host ([MediaAtlas]) starts the GPU's
  * reading of each [Source] and hands back the readings.
  *
- * The rule as [MediaAtlas.applyActivity] applied it until 12-11: the tiles resident when the measurement started, each only
- * if it is still in the same slot when the measurement arrives.
+ * The rule: a measurement covers exactly the tiles the water's rules need ([MediaAtlasWater.mustStay] of what runs), each
+ * read where it is when the measurement starts (its slot, its park unit, or its stores), and speaks for each of them when
+ * it arrives, wherever the tile has gone since; only fresh brush water makes a tile's reading stale. Until 12-11 it covered
+ * the tiles that happened to be resident, and only those still in the same slot when it arrived: a squeezed atlas, whose
+ * tiles move every frame, almost never measured its water, which then never dried or split, so its pools paused and its
+ * water jobs ended on other frames than in a roomy atlas (L2, queue 101: 44 wet tiles against 21, 0 pools paused against 13).
  */
 class MediaAtlasWaterMeter {
     /** Where a tile's water is read: an atlas slot, a park unit, or the tile's stores. */
@@ -30,7 +34,7 @@ class MediaAtlasWaterMeter {
      */
     fun request(measured: Collection<Long>, resident: Map<Long, Int>, parked: Map<Long, Int>): Map<Long, Source> {
         val out = LinkedHashMap<Long, Source>()
-        for ((k, s) in resident) out[k] = Source.Slot(s)
+        for (k in measured) out[k] = resident[k]?.let { Source.Slot(it) } ?: parked[k]?.let { Source.Park(it) } ?: Source.Stores
         pending = out
         brushed.clear()
         return out
@@ -39,11 +43,14 @@ class MediaAtlasWaterMeter {
     /** The brush put water on [keys] while a measurement is on its way: it says nothing of the water there now. */
     fun brushed(keys: Collection<Long>) { if (pending != null) brushed += keys }
 
-    /** The measurement arrived: the tiles it speaks for and where each was read. [resident]: tile -> atlas slot now. */
-    fun take(resident: Map<Long, Int>): Map<Long, Source> {
+    /**
+     * The measurement arrived: the tiles it speaks for and where each was read. Where they are now does not matter: a
+     * reading describes the tile as it was when read.
+     */
+    fun take(): Map<Long, Source> {
         val p = pending ?: return emptyMap()
         pending = null
-        return p.filter { (k, src) -> k !in brushed && (src !is Source.Slot || resident[k] == src.slot) }
+        return p.filterKeys { it !in brushed }
     }
 
     fun reset() { pending = null; brushed.clear() }

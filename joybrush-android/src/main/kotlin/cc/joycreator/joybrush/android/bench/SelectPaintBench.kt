@@ -40,7 +40,10 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
         if (!active) return
         active = false
         ui.removeCallbacksAndMessages(null)
-        try { g.cancel() } finally { canvas.editableLines = editableBefore; presetBefore?.let { canvas.preset = it } }
+        try { g.cancel() } finally {
+            canvas.editableLines = editableBefore; presetBefore?.let { canvas.preset = it }
+            refusedBefore?.let { canvas.onRefused = it }
+        }
     }
 
     // Where the blob is drawn and where the drag takes it (fractions of the canvas).
@@ -203,6 +206,9 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
             val ink = BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }
             if (t == null || ink == null) { report("clipPaint", false, JSONObject().put("why", "no Select tool or no Ink")); next(); return@step }
             t.end()
+            refusedBefore = canvas.onRefused
+            val heard = refusedBefore
+            canvas.onRefused = { why -> clipRefusals += why; heard?.invoke(why) }
             // A brush in the hand first (Select is still there after the box step: its strokes would select, not paint).
             val strip0 = g.find<cc.joycreator.joybrush.android.chrome.ToolStripView>().singleOrNull()
             val brush0 = strip0?.let { g.labelled("Brush —", it) }
@@ -244,7 +250,31 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                                                 if (!ok || sel == null) { report("clipPaint", false, d.put("selectButton", sel != null)); next() }
                                                 // Select back in the hand (with a brush, a pen in the box paints, D12); the selection still
                                                 // moves the paint inside it as one step (no "The drawing changed").
-                                                else g.tapView(sel) { dragAndCheck("clipPaint", 0.38f, 0.76f, next, d) }
+                                                else g.tapView(sel) {
+                                                    // Diagnostics (runs 114/115 moved nothing): what is there just before the drag, and
+                                                    // whether the blob drawn BEFORE the selection travels with it.
+                                                    waitFor(600, 600, { false }) {
+                                                        alpha(0.38f, 0.76f) { strokeNow -> alpha(0.30f, 0.75f) { blobNow ->
+                                                            emit(JSONObject().put("selectPaintBench", "clipPaintBeforeDrag").put("pass", true)
+                                                                .put("strokeAlpha", strokeNow).put("blobAlpha", blobNow)
+                                                                .put("canMove", tool?.canTransform == true).put("selection", tool?.selection?.javaClass?.simpleName)
+                                                                .put("refusals", org.json.JSONArray(clipRefusals)))
+                                                            waitFor(2500, 2500, { false }) {
+                                                                dragAndCheck("clipPaint", 0.38f, 0.76f, {
+                                                                    val at = paintAt
+                                                                    if (at == null) next() else alphaPx(at.first - 0.08f * w, at.second - 0.01f * h) { blobThere ->
+                                                                        alpha(0.30f, 0.75f) { blobLeft ->
+                                                                            emit(JSONObject().put("selectPaintBench", "clipPaintBlob").put("pass", blobThere > 0 && blobLeft == 0)
+                                                                                .put("blobWhereItWent", blobThere).put("blobWhereItWas", blobLeft)
+                                                                                .put("refusals", org.json.JSONArray(clipRefusals)))
+                                                                            waitFor(2500, 2500, { false }) { next() }
+                                                                        }
+                                                                    }
+                                                                }, d)
+                                                            }
+                                                        } }
+                                                    }
+                                                }
                                             }
                                             if (pencil == null) finish(true, -1) else {
                                                 canvas.preset = pencil
@@ -275,6 +305,9 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
     }
 
     private var deleted: Pair<Float, Float>? = null
+    /** Words the canvas refused with during the clipPaint step. */
+    private val clipRefusals = ArrayList<String>()
+    private var refusedBefore: ((String) -> Unit)? = null
     /** Screen px of the blob's middle after the last drag (the box can move a little less than the pen: touch slop). */
     private var paintAt: Pair<Float, Float>? = null
 

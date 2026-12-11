@@ -41,7 +41,12 @@ adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 15
 launch_app; settle 10
 for label in "Start creating" "Continue" "Skip" "Not now" "Got it"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
 choose_folder || echo "choose_folder stopped early"
+shot after_folder
+# the picker off again (as run.sh left it), or the app asks for its folder again on the next start
+adb shell pm disable-user --user 0 com.android.documentsui >/dev/null 2>&1 || true
+adb shell pm disable-user --user 0 com.google.android.documentsui >/dev/null 2>&1 || true
 no_anr
+for label in "Start creating" "Got it"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
 tap_text "Blank audio project" >/dev/null 2>&1; settle 14; shot project_exists
 adb shell am force-stop "$PKG"; settle 3; launch_app; settle 9

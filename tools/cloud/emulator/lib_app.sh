@@ -86,7 +86,9 @@ choose_folder() {
     # the app refuses the top of a storage folder ("Make a folder there called Joy Creator"): go one level in
     tap_text "JoyCreatorTest" >/dev/null 2>&1; settle 3
     shot folder_in_documents
-    tap_text "ALLOW ACCESS TO" >/dev/null 2>&1 || tap_text "Allow access to" >/dev/null 2>&1; settle 3
+    # API 29 says "ALLOW ACCESS TO ...", API 33 (tablet33/phone33) "USE THIS FOLDER" (run 48764869350 stopped there)
+    tap_text "ALLOW ACCESS TO" >/dev/null 2>&1 || tap_text "Allow access to" >/dev/null 2>&1 \
+        || tap_text "USE THIS FOLDER" >/dev/null 2>&1 || tap_text "Use this folder" >/dev/null 2>&1; settle 3
     tap_text "=ALLOW" >/dev/null 2>&1 || tap_text "ALLOW" >/dev/null 2>&1; settle 5
     shot folder_chosen
     tap_text "Start creating" >/dev/null 2>&1; settle 4      # the folder step ends with this button

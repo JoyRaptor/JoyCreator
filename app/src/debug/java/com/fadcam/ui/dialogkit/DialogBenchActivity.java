@@ -332,6 +332,11 @@ public final class DialogBenchActivity extends AppCompatActivity {
 
     /** DLG-a: the toast (JoyToast banner) in each of its four kinds, and one with an action. */
     private void openToast(Activity a, String t) {
+        showToast(a, t);
+        getWindow().getDecorView().postDelayed(() -> showToast(a, t), 3000L);   // as the "banner" case: seen again for the shot
+    }
+
+    private void showToast(Activity a, String t) {
         switch (t) {
             case "error": JoyToast.error(a, "That clip won't open", JoyToast.LENGTH_LONG).show(); break;
             case "warn": JoyToast.warn(a, "Low space: about 1.2 GB left", JoyToast.LENGTH_LONG).show(); break;

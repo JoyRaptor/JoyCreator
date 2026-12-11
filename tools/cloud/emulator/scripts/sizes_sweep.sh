@@ -5,8 +5,9 @@
 #   tab_up      1848x2960 @320 upright (Tab S8 Ultra-like, ~924 dp wide)
 #   tab_side    the same, turned sideways (~1480 dp wide)
 # Emulator only: wm size / density and the rotation settings are put back on exit.
-# One run of all four sizes is over the 600 s script limit, so this script does the phone sizes and
-# sizes_sweep_tab.sh the tablet ones (it sets SIZES and sources this file): run them as sizes_sweep,sizes_sweep_tab.
+# One run of all four sizes is over the 600 s script limit, so each size is its own script: this one does phone_up,
+# sizes_sweep_phone_side / sizes_sweep_tab / sizes_sweep_tab_side set SIZES and source this file. Run them as
+# sizes_sweep,sizes_sweep_phone_side,sizes_sweep_tab,sizes_sweep_tab_side.
 # Shots: <room>_<size>.png. reached.txt says, per room and size, which activity was in front (NOT REACHED when the
 # room's activity was not, never silently skipped). Judge the pictures by eye.
 . "$HERE_LIB/lib_app.sh"
@@ -59,6 +60,9 @@ room() {
     local name="$1" want="$2"; shift 2
     stop
     "$@"
+    # Closing the app hands the screen to the launcher, which turns it upright again (run 48715688167: the display went
+    # back to portrait at each force-stop and the app reopened upright). Turn it again with the room in front.
+    case "$SIZE" in *_side) turn 1; settle 6 ;; esac
     popups
     local f; f=$(front)
     if echo "$f" | grep -q "$want"; then
@@ -90,7 +94,7 @@ through_intro
 settle 4
 popups
 
-for SIZE in ${SIZES:-phone_up phone_side}; do
+for SIZE in ${SIZES:-phone_up}; do
     size "$SIZE"
     room lobby    com.fadcam.MainActivity                 open_lobby
     room library  com.fadcam.MainActivity                 open_library

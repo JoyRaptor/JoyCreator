@@ -308,3 +308,21 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
 - **Drawer:** `doc/DocDrawerTabs`: Document (Change, Edit words, five look chips + theme files, Page background tick box, Text, Scroll/Zoom/Aspect with ‹◆›) and Outline (headings, current one lit; a tap = a Scroll key at the playhead that puts the heading at the top; one undo step). Add > Document reuses the prompter's picker (`PrompterPicker` made public with a title).
 - **Proof:** DocObjectTest 28/0; cloud Studio 354/0; emulator doc_studio 48691722086 (13 UI checks, 13 probe checks). The first run (48689395751) found the preview 98% identical mid-scroll: the strip drawer rounds the scroll and the export did not. Fixed in DocWindow (whole px), now 0.00 mean diff.
 - **Left:** Note 9 look (each row 1); ~~DOC-1t keys on the tape~~ (done 12-10, front door + files lane: `layers/RowKeys` feeds the row's diamonds, hit test and drag; the pose undo snapshot carries the document's keys, restored in place; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630); a whole exported file frame-compared (the probe drives the drawing routine); side-to-side pan when zoomed; DOC-1m looks on headings in Studio.
+
+## 12-10 C1 plan (DOC-1h + DOC-1r, jb-tools lane; DOC-1i after)
+- **Core (fail-first, commonTest):** `BoardKind.DOCUMENT` appended, `DOC_VERSION` 15. `Board.doc: BoardDoc?` (absent on every
+  other board, never written when null): `path` (the .md/.txt in the Joy folder: the file is the truth, as Studio's DocObject),
+  `text` (a copy kept for when the file is gone or the drawing travels), `look` (DocLooks id, default clean-dark), `scroll`
+  (page px at the board's own width), `collapsed`. **Lock is the board's existing `locked`** (it already refuses move/resize):
+  a document board starts locked (a finger scrolls it); unlocked it moves and resizes and does not scroll. Ops in
+  `BoardDocumentOps`: `createDocument`, `setDocScroll` (clamped, not an undo step: a view change like F2), `setCollapsed`
+  (not an undo step), `setDocLook`, `setDocFile`. Pure `DocBoardScroll`: web-page scroll chaining (owner D1): a vertical
+  finger drag goes to the document until its end, the rest to the page; horizontal always to the page.
+- **Android:** `board/DocBoardPages` lays the page out with studiokit `DocPage`/`DocDrawer` at the board's width (same engine
+  as the prompter and Studio) and draws the visible window into a bitmap; the engine draws it under the layers inside the
+  board (a small `GlPaintEngine.drawPaper` underlay hook, asked of the paint lane 12-10), on screen and in board export, so
+  paint goes over it and the export holds page + paint. Tools > Boards gains **Document board** (drag the shape out, then pick
+  a .md/.txt from the Joy folder or start a new one); its side options: **Lock** tick box, **Collapse**, **Look** (the five),
+  **Change document**, **Aspect** (3:4, 9:16, 1:1, A4). Collapsed it is a small document icon at its corner; a tap opens it.
+- **Proof:** commonTest (round trip, a v14 file unchanged, kind refused by name in an older reader, chaining math, ops), cloud
+  jb suites; emulator or phone: finger scrolls the page, pen stroke lands on the layer above, export PNG holds page + paint.

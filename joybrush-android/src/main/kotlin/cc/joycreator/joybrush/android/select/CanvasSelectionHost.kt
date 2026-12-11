@@ -61,6 +61,8 @@ interface HostCanvas {
     /** G9: [clip] pasted onto the active layer through [h], ONE step, floating there. */
     fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography,
                    refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? = null
+    /** SEL-c (H4): the paint selection a brush stroke landing inside it paints inside; null = none. */
+    fun setPaintClip(mask: SelectionMask?) {}
 }
 
 class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {

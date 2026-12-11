@@ -706,7 +706,9 @@ public final class MotionOrderParityTest {
         MotionEmu.log(line);
         assertTrue("a visualizer: the export draws true order (it differs from the old order): " + line,
                 orders > 0.03);
-        assertTrue("a visualizer: the paused preview draws the true-order export: " + line, off < 0.03);
+        // 6%: run 48679796131 measured 2.81% on the device (its scaling is not PIL's), too near 3%;
+        // the faint-alpha bug was ~26% and the old order ~39% at this size.
+        assertTrue("a visualizer: the paused preview draws the true-order export: " + line, off < 0.06);
     }
 
     private static Bitmap quarter(Bitmap b) {

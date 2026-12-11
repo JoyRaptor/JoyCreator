@@ -124,6 +124,9 @@ real in export), through the GL preview compositor.
 
 ## Log (newest first)
 
+- 2026-12-11 (VisLab + SpriteLab worker): SpriteLab onion pin (P058), pane swipe (P060) and undo after reopen (P061)
+  proven on the Note 9 (queue 1012), each with a control that fails. P061 needed a fix: every open wiped the saved undo
+  (a false 'Joybot changed it' reload). Puppet bone tap fixed and proven (1013). ANI-a keeps only tape drags.
 - 2026-12-10 (VisLab + SpriteLab worker, evening): VL-d done on the Note 9 (queue 80): Sound City's own key knobs each change
   the picture at 188% on the real GPU (controls: drawn twice and an ignored knob change 0), and a performing avatar shows
   inside Trap Halo's picture layer, moving where a still take does not. VL-g done: R16's backdrop has no seam on a real

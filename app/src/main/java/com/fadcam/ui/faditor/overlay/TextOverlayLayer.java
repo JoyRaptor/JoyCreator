@@ -69,6 +69,10 @@ public class TextOverlayLayer extends FrameLayout {
          * 2026-09-23). Default no-op so existing callers need not implement it.
          */
         default void onOverlayTransformSync() { }
+
+        /** DOC-1m: the timeline a document's VisLab background hears (its songs and clips); null = none. */
+        @Nullable
+        default com.fadcam.ui.faditor.model.Timeline docTimeline() { return null; }
         /**
          * True where the text box being typed in owns the touch ({@code x, y} in this layer's
          * coordinates). A box drawn above it — a picture on a higher lane — used to take the
@@ -1239,6 +1243,7 @@ public class TextOverlayLayer extends FrameLayout {
         com.fadcam.doc.DocPage p = docPages.cached(d);
         if (p != null) {
             dv.setPage(p);
+            dv.setUnderColour(docPages.underColour(d));   // DOC-1m: the page colour under a VisLab look
             return;
         }
         String key = com.fadcam.ui.faditor.doc.DocPages.pageKey(d);
@@ -1248,6 +1253,7 @@ public class TextOverlayLayer extends FrameLayout {
             if (page == null) docMissing.add(key);
             if (page != null && dv.isAttachedToWindow()) {
                 dv.setPage(page);
+                dv.setUnderColour(docPages.underColour(d));
                 position(dv, o);
             }
         });
@@ -1421,7 +1427,7 @@ public class TextOverlayLayer extends FrameLayout {
             float hPx = Math.max(1f, sizeFraction * r.height());
             h = Math.round(hPx);
             w = Math.max(1, Math.round(hPx * d.at(com.fadcam.ui.faditor.model.DocObject.ASPECT, local)));
-            dv.bind(d, local);
+            dv.bind(d, local, o.getId(), currentTimeMs, callback != null ? callback.docTimeline() : null);
             docPageFor(dv, o, d);
         } else if (o.isImage() && view instanceof ImageView) {
             // THE ZOOM ARRIVED AFTER THE DECODE. Pinch-zoom multiplies sizeFraction, and the

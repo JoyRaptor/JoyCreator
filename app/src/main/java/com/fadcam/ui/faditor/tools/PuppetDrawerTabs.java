@@ -260,7 +260,10 @@ public final class PuppetDrawerTabs {
         // that meant a fully rigged character opened with no identity row, no key controls and no
         // record button until the user happened to tap a pin. Selecting the first one costs
         // nothing and makes the rule the spec states true.
-        if (rig.pinCount() > 0 && (host.selectedPin() < 0 || host.selectedPin() >= rig.pinCount())) {
+        // Not while a BONE is the selection: picking pin 0 here deselects it, so a tapped bone came back as its
+        // root pin and the bone's own rows never showed (ANI-a, Note 9 queue 1010, 12-10).
+        if (rig.pinCount() > 0 && host.selectedBone() < 0
+                && (host.selectedPin() < 0 || host.selectedPin() >= rig.pinCount())) {
             host.setSelectedPin(0);
         }
 

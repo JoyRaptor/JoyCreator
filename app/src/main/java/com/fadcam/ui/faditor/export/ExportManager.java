@@ -7753,6 +7753,7 @@ public class ExportManager {
                                 - (isLoopBeforeItem
                                         ? headTransitionMsFor(project.getTimeline(), clip) : 0L),
                         pieceClipStartMs, motionBlurEnabled);
+                belowOverlay.setDocTimeline(project.getTimeline());   // DOC-1m: what a document's VisLab background hears
                 videoEffects.add(new OverlayEffect(Collections.singletonList(belowOverlay)));
             }
             // Shared with the preview and with the overlay-audio sequence, so a matte peer
@@ -7883,6 +7884,7 @@ public class ExportManager {
                             editorTimeOffsetForChunk(project.getTimeline(), clip, timelineCursorMs)
                                     - (isLoopBeforeItem ? headTransitionMsFor(project.getTimeline(), clip) : 0L),
                             pieceClipStartMs, motionBlurEnabled);
+                    belowBlendOverlay.setDocTimeline(project.getTimeline());   // DOC-1m: what a document's VisLab background hears
                     videoEffects.add(new OverlayEffect(Collections.singletonList(belowBlendOverlay)));
                 }
             }
@@ -8084,6 +8086,7 @@ public class ExportManager {
                                 project.getSpriteSheets(), project.getAvatarRigs(),
                                 project.getTimeline().getTotalDurationMs(), overlayOffsetMs,
                                 pieceClipStartMs, motionBlurEnabled);
+                        glTextDrawer.setDocTimeline(project.getTimeline());   // DOC-1m: what a document's VisLab background hears
                         glTextDrawer.setCaptionsViaGl(true);
                         break;
                     }
@@ -8139,6 +8142,7 @@ public class ExportManager {
                                 project.getSpriteSheets(), project.getAvatarRigs(),
                                 project.getTimeline().getTotalDurationMs(), overlayOffsetMs,
                                 pieceClipStartMs, motionBlurEnabled);
+                        bottom.setDocTimeline(project.getTimeline());   // DOC-1m: what a document's VisLab background hears
                         bottom.setCaptionsViaGl(true);   // captions belong to the final pass
                         videoEffects.add(new OverlayEffect(Collections.singletonList(bottom)));
                     }
@@ -8163,6 +8167,7 @@ public class ExportManager {
                                     project.getSpriteSheets(), project.getAvatarRigs(),
                                     project.getTimeline().getTotalDurationMs(), overlayOffsetMs,
                                     pieceClipStartMs, motionBlurEnabled);
+                            run.setDocTimeline(project.getTimeline());   // DOC-1m: what a document's VisLab background hears
                             run.setCaptionsViaGl(true);   // captions belong to the final pass only
                             videoEffects.add(new OverlayEffect(Collections.singletonList(run)));
                             txtRun = new ArrayList<>();

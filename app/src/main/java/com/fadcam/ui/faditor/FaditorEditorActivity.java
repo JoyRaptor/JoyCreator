@@ -28658,6 +28658,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
+            public com.fadcam.ui.faditor.model.Timeline docTimeline() {
+                // DOC-1m: what a document's VisLab background hears (DocVisSound), as the export does
+                return project == null ? null : project.getTimeline();
+            }
+
+            @Override
             public void onEditRequested(
                     @NonNull com.fadcam.ui.faditor.model.TextOverlayItem item) {
                 // Double-tap = type editor (grammar 2026-07-17). For images the

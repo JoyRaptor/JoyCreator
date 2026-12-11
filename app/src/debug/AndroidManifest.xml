@@ -98,7 +98,7 @@
         <!-- W1-P057 / W1-P063 device checks (tools/phone-queue/entries/spritelab-*.ps1): a TEST sprite project, SpriteLab
              opened on it in this bench's own task; clip previews' places, or reload after a Joybot job with the edit kept;
              adb shell am start -\-activity-multiple-task -n com.fadcam.beta/com.fadcam.ui.faditor.sprite.SpriteLabBenchActivity
-                 -\-es mode clips|reload [-\-es edit pin|name] [-\-es fault none|noreload|stalejob] -\-es run T
+                 -\-es mode clips|reload|onion|swipe|undo|reopen [-\-es edit pin|name] [-\-es fault none|noreload|stalejob] -\-es run T
              results: adb logcat -s SpriteLabBench SpriteLab. Not noHistory: SpriteLab sits on top of it in its task. -->
         <activity
             android:name="com.fadcam.ui.faditor.sprite.SpriteLabBenchActivity"
@@ -106,6 +106,12 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <!-- P060 device check (spritelab-p058-p060-p061.ps1): which pane the bench's SpriteLab shows after a real swipe,
+             with nothing put over it; adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.sprite.SpriteLabBenchProbe
+             -\-es step pane -\-es before slice -\-es expect play -\-es label left -\-es run T -->
+        <receiver
+            android:name="com.fadcam.ui.faditor.sprite.SpriteLabBenchProbe"
+            android:exported="true" />
         <!-- Joybot benchmark, live runs with the app's own saved key (tools/jvm-harness/joybot-bench, -\-phone) -->
         <activity
             android:name="com.fadcam.ui.faditor.ai.joybot.JoybotBenchActivity"

@@ -17,7 +17,7 @@ timeout 120 adb wait-for-device || { echo "emulator did not come up"; exit 1; }
 adb shell getprop ro.build.version.sdk | tr -d '\r'
 
 # Make the phone profile the Note 9 as the owner uses it: 1080x2220 at density 315 (about 548 dp wide upright).
-if [ "${EMU_PROFILE}" = phone ]; then
+if [ "${EMU_PROFILE}" = phone ] || [ "${EMU_PROFILE}" = phone33 ]; then
     adb shell wm size 1080x2220
     adb shell wm density 315
 fi
@@ -29,6 +29,8 @@ adb wait-for-device
 # No system file picker, so the app's required "choose the Joy Creator folder" step is skipped (the app skips it on
 # a device with no folder picker). Harmless if the package is absent.
 adb shell pm disable-user --user 0 com.android.documentsui 2>&1 || true
+# API 33 images ship the picker as the Google package: turn that off too, or the app finds a picker and asks for the folder.
+adb shell pm disable-user --user 0 com.google.android.documentsui 2>&1 || true
 adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true

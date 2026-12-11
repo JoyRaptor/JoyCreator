@@ -82,14 +82,16 @@ public final class JoyBanner {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setClipChildren(false);
         row.setClipToPadding(false);    // Joybot rises above the row; a row clips at its padding even without clipChildren
-        row.setPadding(Math.round(14 * d), Math.round(8 * d), Math.round(8 * d), Math.round(8 * d));
+        row.setPadding(Math.round(DialogGeometry.BANNER_PAD_L * d), Math.round(8 * d), Math.round(DialogGeometry.BANNER_PAD_R * d), Math.round(8 * d));
 
         if (kind.act != null) {
             DialogJoybot bot = new DialogJoybot(a);
             bot.play(kind.act);
             int s = Math.round(DialogGeometry.JOYBOT_BANNER * d);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(s, s);
-            lp.setMargins(Math.round(-10 * d), Math.round(-22 * d), Math.round(-4 * d), Math.round(-12 * d));
+            // Joybot's end margin comes from the kit: the words start a breath past his body, never under it.
+            lp.setMargins(Math.round(DialogGeometry.BANNER_BOT_START * d), Math.round(DialogGeometry.BANNER_BOT_TOP * d),
+                    Math.round(DialogGeometry.bannerBotEnd() * d), Math.round(DialogGeometry.BANNER_BOT_BOTTOM * d));
             row.addView(bot, lp);
             bot.arrive(DialogKind.Arrival.POP, null, new android.graphics.Rect(), null);
         }

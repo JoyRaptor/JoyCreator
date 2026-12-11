@@ -65,6 +65,10 @@ import java.util.concurrent.TimeUnit;
  * ... -e do bar        every visualiser's bar on the timeline, in screen px: "PF bar waveform id=... rect=L,T,R,B" (so a
  *                     script can long-press it with 'stream', the app's own touch path; adb gestures there were not
  *                     reliable on the cloud emulator, 12-11). Send any broadcast BEFORE Studio opens, so 'front' is set.
+ * ... -e do find -e text WORDS   ANY front activity (not only Studio): every shown view whose label (content
+ *                     description, or a TextView's text) holds WORDS, case ignored, in screen px: "PF find rect=L,T,R,B
+ *                     label=...", then "PF find done n=N". For screens uiautomator cannot read because they never go idle
+ *                     (the lobby: Joybot always animates). Wake the probe before the activity opens, as above.
  * </pre>
  * Results: {@code adb logcat -s PuppetFinger}, every line starts "PF ".
  */
@@ -105,6 +109,10 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
                     final String pts = intent.getStringExtra("pts");
                     onMain(() -> hit(pts));
                 } else if ("fold".equals(what)) onMain(PuppetFingerProbe::fold);
+                else if ("find".equals(what)) {
+                    final String text = intent.getStringExtra("text");
+                    onMain(() -> findLabel(text));
+                }
                 else if ("stream".equals(what)) stream(intent.getStringExtra("pts"), parse(intent.getStringExtra("every"), 60L));
                 else FLog.w(TAG, "PF unknown do=" + what);
             } catch (Throwable t) {
@@ -703,6 +711,38 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
             if (k < at.length - 1) Thread.sleep(Math.max(10L, every));
         }
         FLog.i(TAG, "PF stream sent=" + sent[0] + " of " + at.length + " ms=" + (android.os.SystemClock.uptimeMillis() - t0));
+    }
+
+    /** Every shown view in the front activity whose label holds {@code text}: its rectangle on screen. */
+    private static void findLabel(@Nullable String text) {
+        Activity a = front.get();
+        if (a == null || text == null || text.trim().isEmpty()) {
+            FLog.i(TAG, "PF find: " + (a == null ? "nothing in front (wake the probe first)" : "no text"));
+            FLog.i(TAG, "PF find done n=0");
+            return;
+        }
+        final String want = text.trim().toLowerCase(java.util.Locale.ROOT);
+        final int[] n = {0};
+        java.util.ArrayDeque<View> todo = new java.util.ArrayDeque<>();
+        todo.add(a.getWindow().getDecorView());
+        while (!todo.isEmpty() && n[0] < 20) {
+            View v = todo.poll();
+            if (!v.isShown() || v.getWidth() == 0 || v.getHeight() == 0) continue;
+            CharSequence label = v.getContentDescription();
+            if ((label == null || label.length() == 0) && v instanceof android.widget.TextView) label = ((android.widget.TextView) v).getText();
+            if (label != null && label.toString().toLowerCase(java.util.Locale.ROOT).contains(want)) {
+                int[] at = new int[2];
+                v.getLocationOnScreen(at);
+                FLog.i(TAG, String.format(java.util.Locale.US, "PF find rect=%d,%d,%d,%d label=%s", at[0], at[1],
+                        at[0] + v.getWidth(), at[1] + v.getHeight(), label.toString().replace('\n', ' ')));
+                n[0]++;
+            }
+            if (v instanceof android.view.ViewGroup) {
+                android.view.ViewGroup g = (android.view.ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) todo.add(g.getChildAt(i));
+            }
+        }
+        FLog.i(TAG, "PF find done n=" + n[0] + " front=" + a.getClass().getSimpleName());
     }
 
     private static void bars() {

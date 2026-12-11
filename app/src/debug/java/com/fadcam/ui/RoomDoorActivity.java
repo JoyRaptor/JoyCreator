@@ -13,7 +13,7 @@ import android.util.Log;
  *
  * <pre>adb shell am start -W -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio</pre>
  *
- * Rooms: lobby, library, joybrush, studio, vislab, textlab, avatar, joybot-chat; and the overlays packs (the Library with
+ * Rooms: lobby, library, joybrush, studio, vislab, textlab, avatar, joybot-chat, whatsnew (--es preview_update stable|beta); and the overlays packs (the Library with
  * the Joy packs sheet open), trash, settings, projects, supplies. An unknown room logs and does nothing
  * (logcat tag RoomDoor).
  *
@@ -115,6 +115,8 @@ public final class RoomDoorActivity extends Activity {
             // BOT2-d: the Library people see (LibraryFragment over the lobby) and Capture (the record tab), as Joybot opens them.
             case "library-new": cls = "com.fadcam.MainActivity"; break;
             case "capture": cls = "com.fadcam.MainActivity"; break;
+            // "whatsnew": What's New (not exported); with --es preview_update stable|beta it shows that update prompt over it (UI1-a).
+            case "whatsnew": cls = "cc.joycreator.updates.WhatsNewScreen"; break;
             default: return null;
         }
         Intent i = new Intent().setClassName(this, cls);
@@ -122,6 +124,7 @@ public final class RoomDoorActivity extends Activity {
         if (action != null) i.setAction(action);
         if ("library-new".equals(room)) i.putExtra("open_overlay", "library");
         if ("capture".equals(room)) i.putExtra("navigate_to_tab", 0);
+        if ("whatsnew".equals(room) && getIntent() != null && getIntent().hasExtra("preview_update")) i.putExtra("preview_update", getIntent().getStringExtra("preview_update"));
         if ("bridge".equals(room)) { String br = getIntent() != null ? getIntent().getStringExtra("bridge_room") : null; i.putExtra("room", br == null ? "STUDIO" : br); }
         String seed5a = "studio".equals(room) && getIntent() != null ? getIntent().getStringExtra("seed_stu5a") : null;
         if (seed5a != null) {

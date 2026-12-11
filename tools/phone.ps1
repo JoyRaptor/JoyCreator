@@ -182,7 +182,11 @@ function Adb {
         # that array joined every option into one quoted word ("Unknown option: --es jb_bench ...", queue 120/121, 12-10).
         foreach ($a in @($args | Select-Object -Skip 1 | ForEach-Object { $_ })) {
             $t = "$a"
-            if ($t -match '\s') { $t = "'" + $t.Replace("'", "'\''") + "'" }
+            # Whitespace AND anything else the device shell reads specially: a colour "#2E4A7A,#E8B830" arrived as a comment, so am
+            # saw "jb_bench_colors" with no value and started nothing (queue 296, 12-11). A bare operator word (|, ;, &&, >) stays an
+            # operator, so "shell dumpsys window | grep x" still pipes; globs (* ? [ ] ~) stay globs.
+            $ops = @("|", "||", "&&", ";", ">", ">>", "<", "2>&1", "&")
+            if ($t -eq "" -or ($ops -notcontains $t -and $t -match "[^A-Za-z0-9_@%+=:,./*?~\[\]-]")) { $t = "'" + $t.Replace("'", "'\''") + "'" }
             $q += $t
         }
         & $adb -s $s @q

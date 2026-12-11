@@ -44,12 +44,13 @@ public class AvatarTakeVoiceTest {
             Emu.tap(tabs[3]);
             Emu.sleep(1500);
             Emu.ins().runOnMainSync(() -> a[0].toggleRecord());
-            Emu.sleep(2000);
+            Emu.sleep(5000);       // (was 2 s: the room clamps a frame to 0.1 s, so on the slow cloud emulator 2 s of wall time made a 1.2 s take, and the 1.3 s of sampling below wrapped past its loop)
             Emu.ins().runOnMainSync(() -> a[0].toggleRecord());
             Emu.sleep(800);
             Take t = ((cc.joycreator.avatar.perform.Inputs) field(a[0], "inputs")).recorder.take();
             assertTrue("a take was recorded", t != null && t.n > 0);
             final double secs = t.seconds();
+            assertTrue("the take is long enough to sample inside its loop (" + secs + " s)", secs > 1.8);
             if (!"rest".equals(Emu.fault())) {                                   // the planted fault: the take has no voice
                 Emu.ins().runOnMainSync(() -> {
                     try {

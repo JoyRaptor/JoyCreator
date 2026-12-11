@@ -47,3 +47,8 @@ What the rescue branch holds:
 - `rescue/main-folder-20261027` sits on the OLD base `fb8042841`. Never merge it whole; cherry-pick or
   re-apply pieces.
 - The VisLab lead also edits in the main folder; check it is not mid-edit before resetting.
+
+## Closed 2026-12-11 (build-speed session)
+- Every piece accounted for: STU-3 timeline marks landed earlier; `ItemLocks.java` and the Joybot faces in `TopButton.kt` are already on `joy-creator`; the 4 staged TWEEN review files (`tasks/joybrush/reviews/TWEEN_*`) landed today (`TWEEN_COORDINATION_20261026.md` was already there); the 2026-10-18 audit is on `joy-creator`.
+- The tuft-tuning files (`TuftTuningView.kt`, `TuftKnobs.kt`, `TuftTuningTest.kt`) are an unbuilt feature ask, not clutter: they stay safe on `origin/rescue/main-folder-20261027` and are tracked as JBX-46 (`tasks/audits/UNBUILT_ASKS_20261202.md` row 29), the JoyBrush lead's call.
+- The main folder: no tracked or staged change; its 89 untracked files are owner art and logs and stay. It is fast-forwarded to `origin/joy-creator` after each landing.

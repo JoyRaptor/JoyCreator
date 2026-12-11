@@ -108,6 +108,7 @@ public class AvatarSceneWalkTest {
                 now[2] = w.lim == null ? Double.NaN : w.lim[1];
             });
             log.append("tx ").append(now[0]).append(" x ").append(now[1]).append(" limit ").append(now[2]).append('\n');
+            Emu.ins().runOnMainSync(w::release);                 // (the finger lifts, as it does at the end of every push)
             shot(out, "2-walked-right");
             // (-e fault halfstage plants a limit worked out on half the stage: the held push then is not where the test expects)
             double expect = "halfstage".equals(Emu.fault()) ? reach[1] / 2 : reach[1];

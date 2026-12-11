@@ -38,6 +38,7 @@ public class AvatarAllocRateTest {
             AvatarRoomActivity[] a = new AvatarRoomActivity[1];
             sc.onActivity(x -> a[0] = x);
             View root = a[0].getWindow().getDecorView();
+            decor = root;
             View chair = null;
             for (int i = 0; i < 60 && chair == null; i++) {
                 chair = byDesc(root, "The director");
@@ -114,15 +115,42 @@ public class AvatarAllocRateTest {
         Emu.sleep(1000);
     }
 
-    /** MB a second allocated and collections a second, over five seconds. */
+    private View decor;
+
+    /**
+     * MB a second allocated and collections a second, over five seconds; and how often the room's own window (not the GL stages,
+     * which draw on their own threads) is drawn again, with the views that asked for it most (a window drawn every frame keeps the
+     * main thread busy: the Walk test's hang, 12-11).
+     */
     private void rate(String what) {
+        final java.util.Map<String, Integer> dirty = new java.util.HashMap<>();
+        final int[] frames = new int[1];
+        final android.view.ViewTreeObserver.OnPreDrawListener pre = () -> {
+            frames[0]++;
+            for (View v : all(decor)) {
+                if (!v.isDirty() || v instanceof android.view.ViewGroup && ((android.view.ViewGroup) v).getChildCount() > 0) continue;
+                CharSequence d = v.getContentDescription();
+                String k = v.getClass().getSimpleName() + (d != null ? " \"" + d.toString().substring(0, Math.min(24, d.length())) + "\""
+                        : v instanceof android.widget.TextView ? " '" + ((android.widget.TextView) v).getText().toString().substring(0,
+                        Math.min(24, ((android.widget.TextView) v).getText().length())) + "'" : "");
+                dirty.merge(k, 1, Integer::sum);
+            }
+            return true;
+        };
+        if (decor != null) Emu.ins().runOnMainSync(() -> decor.getViewTreeObserver().addOnPreDrawListener(pre));
         long b0 = stat("art.gc.bytes-allocated"), g0 = stat("art.gc.gc-count"), t0 = System.nanoTime();
         Emu.sleep(5000);
         long b1 = stat("art.gc.bytes-allocated"), g1 = stat("art.gc.gc-count");
         double s = (System.nanoTime() - t0) / 1e9;
-        String line = String.format(Locale.ROOT, "ALLOC %-48s %7.1f MB/s, %4.1f collections/s", what, (b1 - b0) / s / 1e6, (g1 - g0) / s);
+        if (decor != null) Emu.ins().runOnMainSync(() -> decor.getViewTreeObserver().removeOnPreDrawListener(pre));
+        StringBuilder top = new StringBuilder();
+        dirty.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(5)
+                .forEach(e -> top.append(e.getKey()).append(" x").append(e.getValue()).append("; "));
+        String line = String.format(Locale.ROOT, "ALLOC %-48s %7.1f MB/s, %4.1f collections/s, window %4.1f draws/s", what,
+                (b1 - b0) / s / 1e6, (g1 - g0) / s, frames[0] / s);
         Log.i(Emu.TAG, line);
-        log.append(line).append('\n');
+        Log.i(Emu.TAG, "DIRTY " + what + ": " + top);
+        log.append(line).append('\n').append("  dirty: ").append(top).append('\n');
     }
 
     private static long stat(String k) {

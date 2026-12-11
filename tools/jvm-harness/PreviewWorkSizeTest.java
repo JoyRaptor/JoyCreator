@@ -35,8 +35,8 @@ public class PreviewWorkSizeTest {
                 "a readback / degraded frame stays at the source size while playing");
         size(PreviewWorkSizeProbe.choose(1920, 1080, 1080, 1300, true, true, false), 1280, 720,
                 "a playing motion blur frame keeps the STU-7j 1280 gate");
-        size(PreviewWorkSizeProbe.choose(1920, 1080, 1080, 1300, false, true, false), 1920, 1080,
-                "a paused motion blur frame stays at the source size");
+        size(PreviewWorkSizeProbe.choose(1920, 1080, 1080, 1300, true, true, true), 1920, 1080,
+                "a readback of a playing motion blur frame stays at the source size");
         size(PreviewWorkSizeProbe.choose(1080, 1920, 1080, 1300, true, false, false), 731, 1300,
                 "playing upright 1080x1920 fits the view's height");
         size(PreviewWorkSizeProbe.choose(1280, 720, 1440, 2000, true, false, false), 1280, 720,

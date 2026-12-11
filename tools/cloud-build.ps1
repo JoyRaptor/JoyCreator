@@ -510,7 +510,7 @@ function Sign-Bundle([string] $aab) {
 function Start-Emulator([string] $ref, [string] $script, [string] $profiles, [string] $apkRun = "") {
     if (-not $ref -or -not $script) { throw "usage: emulator <ref> <script> [phone|tablet|both]" }
     if (-not $profiles) { $profiles = "phone" }
-    if ($profiles -notin @("phone", "tablet", "both", "pixel4")) { throw "profiles: phone, tablet, both or pixel4" }
+    if ($profiles -notin @("phone", "tablet", "both")) { throw "profiles: phone, tablet or both" }
     $rid = "em-" + [Guid]::NewGuid().ToString("N").Substring(0, 8)
     $wf = "emulator.yml"
     if (-not $apkRun -and -not $env:CLOUD_BUILD_FRESH) {

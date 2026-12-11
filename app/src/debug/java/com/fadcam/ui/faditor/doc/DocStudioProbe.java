@@ -105,8 +105,18 @@ public final class DocStudioProbe extends BroadcastReceiver {
 
         // DOC-1m: the first built-in TextLab look on the headings. The export's pages draw every heading first; the
         // preview bakes the same pictures into its strips. Same window, same pixels; and the look must show.
-        java.util.List<cc.joycreator.textlab.TextLookShelf.Item> shelf = cc.joycreator.textlab.TextLookShelf.builtIn(app);
-        if (shelf.isEmpty()) {
+        // A phone-sized heap is needed for TextLab's letters and VisLab's pictures: the stock cloud emulator gives an app
+        // 16 MB, where both run out of memory. There they are skipped (said so), and proven by the instrumented tests on
+        // the avatar emulator's Pixel 4 (576 MB): DocDrawerTest.headingLooksMatchBetweenStripsAndDirect, DocVisBackTest.
+        long heapMb = Runtime.getRuntime().maxMemory() >> 20;
+        boolean roomy = heapMb >= 64;
+        if (!roomy) FLog.i(TAG, "PROBE docstudio SKIP heading looks and VisLab background: app heap " + heapMb
+                + " MB (see DocDrawerTest and DocVisBackTest on the avatar emulator)");
+        java.util.List<cc.joycreator.textlab.TextLookShelf.Item> shelf = roomy ? cc.joycreator.textlab.TextLookShelf.builtIn(app)
+                : java.util.Collections.emptyList();
+        if (!roomy) {
+            // skipped: said above
+        } else if (shelf.isEmpty()) {
             check(false, "heading look: the TextLab shelf has a look");
         } else {
             cc.joycreator.textlab.TextLookShelf.Item first = shelf.get(0);
@@ -135,7 +145,7 @@ public final class DocStudioProbe extends BroadcastReceiver {
         // DOC-1m: a VisLab look behind the words. The export waits for the look's picture of the moment at box size; the
         // preview asks, then draws its newest picture once it is in. The look must show, cover the box, and the preview
         // must be the same picture (VisLab draws it smaller for the preview, so close, not identical).
-        visBackground(app, pages, d, boxH1);
+        if (roomy) visBackground(app, pages, d, boxH1);
 
         // time per preview frame while it scrolls (strips placed only)
         DocBoxView v = onMain(() -> new DocBoxView(app));

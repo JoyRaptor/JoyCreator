@@ -9,8 +9,7 @@ SHOTN=0
 adb() { command timeout "${ADB_TIMEOUT:-40}" adb "$@"; }
 
 # device_alive: true while the emulator answers
-device_alive() { [ "$(command timeout 15 adb get-state 2>/dev/null | tr -d '
-')" = device ]; }
+device_alive() { [ "$(command timeout 15 adb get-state 2>/dev/null | tr -d '')" = device ]; }
 
 # dead_device <where>: say so plainly, keep what we have, and end THIS script (exit 3)
 dead_device() {
@@ -32,9 +31,8 @@ shot() {
 
 # dump [name]: the uiautomator tree as XML in $OUT (and /tmp/ui.xml)
 dump() {
-    # not on /sdcard: a file picker showing that folder reloads on every dump and loses taps (API 30, pixel4)
-    adb shell uiautomator dump /data/local/tmp/ui.xml >/dev/null 2>&1
-    adb exec-out cat /data/local/tmp/ui.xml > /tmp/ui.xml 2>/dev/null
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
     [ -n "${1:-}" ] && cp /tmp/ui.xml "$OUT/ui_$1.xml"
 }
 

@@ -75,38 +75,19 @@ seed_picture_project() {
 # choose_folder: give the app a Joy Creator folder on the emulator (Settings > Joy Creator folder > Make my Joy Creator folder).
 # The system picker opens at the storage root, which Android will not hand out, so the Documents folder is entered first.
 # Needs the system file picker enabled and the first-run intro already passed. Returns 1 (after a shot) if a step is missing.
-# has_text <needle>: true when the screen shows it now
-has_text() { dump >/dev/null; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'; }
-
 choose_folder() {
     adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true
     tap_text "Setup" >/dev/null 2>&1; settle 4
     tap_text "Joy Creator folder" >/dev/null 2>&1; settle 5
     tap_text "Make my Joy Creator folder" >/dev/null 2>&1 || { shot folder_no_button; return 1; }
     settle 8; shot folder_picker_open; dump folder_picker; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -14
-    # API 30's picker (pixel4 profile) can miss a tap while it is still loading: tap Documents until its folders show
-    local i
-    for i in 1 2 3 4; do
-        # first an instant tap; later tries press for 150 ms (still a tap) or move focus with keys, as the
-        # API 30 picker on the cloud emulator ignored four instant taps in a row (run 48743596246)
-        case $i in
-            1) tap_text "=Documents" 2>&1 || { shot folder_no_documents; return 1; } ;;
-            2) hold_text "=Documents" 150 ;;
-            3) hold_text "=Documents" 300 ;;
-            *) adb shell input keyevent KEYCODE_TAB; adb shell input keyevent KEYCODE_DPAD_DOWN; adb shell input keyevent KEYCODE_DPAD_DOWN
-               adb shell input keyevent KEYCODE_DPAD_RIGHT; adb shell input keyevent KEYCODE_ENTER ;;
-        esac
-        settle 3
-        shot "folder_documents_try$i"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -8
-        has_text "=JoyCreatorTest" && break
-    done
+    tap_text "=Documents" >/dev/null 2>&1 || tap_text "Documents" >/dev/null 2>&1 || { shot folder_no_documents; return 1; }
+    settle 3
     # the app refuses the top of a storage folder ("Make a folder there called Joy Creator"): go one level in
-    tap_text "JoyCreatorTest" 2>&1; settle 3
+    tap_text "JoyCreatorTest" >/dev/null 2>&1; settle 3
     shot folder_in_documents
-    # API 29: "ALLOW ACCESS TO ..."; API 30: "USE THIS FOLDER"; then the system's "ALLOW"
-    tap_text "ALLOW ACCESS TO" 2>&1 || tap_text "Allow access to" 2>&1 || tap_text "=USE THIS FOLDER" 2>&1 \
-        || tap_text "=Use this folder" 2>&1; settle 3
-    tap_text "=ALLOW" 2>&1 || tap_text "ALLOW" 2>&1 || tap_text "=Allow" 2>&1; settle 5
+    tap_text "ALLOW ACCESS TO" >/dev/null 2>&1 || tap_text "Allow access to" >/dev/null 2>&1; settle 3
+    tap_text "=ALLOW" >/dev/null 2>&1 || tap_text "ALLOW" >/dev/null 2>&1; settle 5
     shot folder_chosen
     tap_text "Start creating" >/dev/null 2>&1; settle 4      # the folder step ends with this button
     return 0

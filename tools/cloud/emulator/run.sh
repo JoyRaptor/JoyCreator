@@ -35,6 +35,8 @@ adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
+# 12-11: no system crash / "isn't responding" dialogs over the app (tablet33: "Pixel Launcher isn't responding" covered a script); emulator only
+adb shell settings put global hide_error_dialogs 1 || true
 
 adb install -r -g apk/app-debug.apk || { echo "INSTALL FAILED"; exit 1; }
 adb shell dumpsys package "$PKG" | grep -E "versionName|lastUpdateTime" | head -2

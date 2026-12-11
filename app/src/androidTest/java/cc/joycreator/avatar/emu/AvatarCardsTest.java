@@ -265,9 +265,13 @@ public class AvatarCardsTest {
     private void heldPinsSitOnThePicture() throws Exception {
         ui(() -> {
             try {
-                Object s = get("heldPose");
-                java.lang.reflect.Field fx = s.getClass().getField("rootX");
-                fx.setDouble(s, fx.getDouble(s) + 90);
+                // a new held pose 90 px aside, not the same one changed in place: a still stage handed the same pose object again
+                // draws nothing new (SolverStage.frame, item 43), so an in-place change never reached the picture (12-11)
+                cc.joycreator.avatar.solve.Signals s = cc.joycreator.avatar.ui.StageAids.hold((cc.joycreator.avatar.solve.Signals) get("heldPose"));
+                s.rootX += 90;
+                java.lang.reflect.Field f = room.getClass().getDeclaredField("heldPose");
+                f.setAccessible(true);
+                f.set(room, s);
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
@@ -1508,6 +1512,12 @@ public class AvatarCardsTest {
      * picture showed every visible layer's eye as a solid cyan square. Photographed as "layers-list" (phone: after the Layers tab).
      */
     private void layersEyesAreStudios() throws Exception {
+        // (Perform has no Layers list: applyPanels turns it straight back off there, 12-09. Read on Set up, then back to Perform)
+        int was = (Integer) get("stageIndex");
+        if (was == 3) {
+            ui(() -> call("selectStage", 0));
+            Emu.sleep(900);
+        }
         ui(() -> call("setLayersShown", true));
         Emu.sleep(900);
         shot("layers-list");
@@ -1519,6 +1529,10 @@ public class AvatarCardsTest {
         if (boxed.length() > 0) problems.append("a layer's eye has a box behind it (Studio's is a plain icon):").append(boxed).append('\n');
         ui(() -> call("setLayersShown", false));
         Emu.sleep(400);
+        if (was == 3) {
+            ui(() -> call("selectStage", 3));
+            Emu.sleep(900);
+        }
     }
 
     private static void eyes(View v, int[] n, StringBuilder boxed) {

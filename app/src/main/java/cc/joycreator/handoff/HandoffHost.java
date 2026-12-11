@@ -210,7 +210,12 @@ public final class HandoffHost {
         at[1] -= mine[1];
         float left = at[0] / density, bottom = (at[1] + boxH) / density;
         float short_ = UNDER_DP - (winH - bottom);     // how much more room he needs under the card
-        if (tries > 0 && short_ > 2f && boxH / density - short_ > 160f) {
+        // An old dialog is shortened (its list scrolls) while it stays 160 dp tall; the kit's card is lifted instead
+        // (the window loses its bottom and the card rides on it), while the card still fits in the window.
+        boolean canMove = kit != null
+                ? card.getHeight() / density - short_ - boxH / density > 24f
+                : boxH / density - short_ > 160f;
+        if (tries > 0 && short_ > 2f && canMove) {
             // Measured, not worked out: where a dialog sits depends on the phone's bars and cut-outs.
             // Hang it from the top and take off what is missing (the kit's card sits on the window's bottom, so it
             // rises by as much); look again once it has been laid out.
@@ -224,7 +229,10 @@ public final class HandoffHost {
             card.post(() -> card.post(() -> seat(dialog, dw, card, tries - 1)));
             return;
         }
-        engine.ask(left + 34f, Math.min(winH - 60f, bottom + 58f));
+        float seatY = Math.min(winH - 60f, bottom + 58f);
+        android.util.Log.i("HandoffHost", String.format(java.util.Locale.ROOT,
+                "seat: card %.0f-%.0f dp, Joybot at %.0f dp, window %.0f dp, tries left %d", at[1] / density, bottom, seatY, winH, tries));
+        engine.ask(left + 34f, seatY);
         // the question is his: its tail points at him, as his answers do in the chat (owner, 14 Nov)
         tail.point((left + 22f) * density, (at[1] + boxH) - 2f * density, (left + 34f) * density, (bottom + 15f) * density);
     }

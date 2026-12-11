@@ -111,6 +111,7 @@ for R in $ROTS; do
     [ -z "$SW" ] && { fdump size; SW=$(python3 -c "import re,xml.etree.ElementTree as E; b=[list(map(int,re.findall(r\"\\d+\",n.get(\"bounds\")))) for n in E.parse(\"/tmp/ui.xml\").getroot().iter(\"node\") if n.get(\"bounds\")]; print(str(max(x[2] for x in b))+\"x\"+str(max(x[3] for x in b)))"); }
     echo "screen now $SW"
     shot "r${R}_board"
+    adb logcat -c
     if ! send_it; then bad "r$R: could not send the board"; key 4; settle 2; continue; fi
     # "Preparing board..." first; the question comes once the board is saved (the tree is unreadable while he moves)
     wait_for "Where should I take it" 40 >/dev/null || echo "no question seen within 40 s"
@@ -141,6 +142,17 @@ if rows:
     inside = all(b(n)[0] >= 0 and b(n)[2] <= w and b(n)[3] <= h for n in rows + q)
     print("PASS" if inside else "FAIL", f"r{r}: the question's words are inside the screen")
     open("/tmp/carry_row.txt", "w").write(other[-1] if other else "")
+P
+    # Joybot's seat from the app's own log (his centre; his body reaches about 40 dp up): clear of the card
+    SEAT=$(adb logcat -d -s HandoffHost | grep "seat:" | tail -1)
+    echo "seat log: ${SEAT:-none}"
+    python3 - "$R" "$SEAT" >> /tmp/carry_q.txt <<'P'
+import re, sys
+m = re.search(r"card (-?\d+)-(-?\d+) dp, Joybot at (-?\d+) dp", sys.argv[2])
+if not m: print(f"FAIL r{sys.argv[1]}: no seat line in the log (HandoffHost)")
+else:
+    top, bottom, y = map(int, m.groups())
+    print("PASS" if y - 40 >= bottom else "FAIL", f"r{sys.argv[1]}: Joybot sits clear of the question (his top {y - 40} dp, card bottom {bottom} dp)")
 P
     cat /tmp/carry_q.txt
     PASS=$((PASS + $(grep -c '^PASS' /tmp/carry_q.txt))); FAIL=$((FAIL + $(grep -c '^FAIL' /tmp/carry_q.txt)))

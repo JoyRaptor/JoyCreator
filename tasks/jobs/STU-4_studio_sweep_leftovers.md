@@ -424,3 +424,14 @@ Branch `claude/studio-fixes-20261206` (pushed, NOT landed; thread "Fix the open 
   shows ("Transf…"), FX and Lanes sit off its edge with no sign they are there; a user has to know to swipe the header.
 - Shots: `tasks/screens/stu4a-lanes-sideways-20261211/`.
 
+## 12-11 STU-4t: a sideways phone's drawer hid all but the chosen tab (room-sweep) - fixed d547864e1
+- **Cause:** on a phone held sideways the header's tab strip is 145 px (72dp); the chosen pill with its word
+  ("Transform") is about 92dp, so it filled the strip and FX and Lanes sat past the edge. The strip already had an edge
+  fade (record 06 MAJOR 05), but with nothing of the next tab inside the strip there was nothing for it to fade.
+- **Fix (`ObjectDrawer.paintTabs` + `crowdsNextTab`):** when the chosen pill with its word would leave less than a 20dp
+  peek of the next tab, the chosen pill keeps its filled icon alone; its name stays its description and hover label.
+  Repainted when the strip's width changes. Wide strips (tablet upright, phone upright) are unchanged.
+- **Proof (emulator `stu4t_tab_peek`, phone33 sideways):** before (old APK, run 48801834379) FAIL: tabs visible
+  129/0/0 px; after (run 48802866902) PASS: 72/51/0 px, FX shows beside the chosen Transform icon. No crashes.
+- Shots: `tasks/screens/stu4t-tab-peek-20261211/` (before/after, whole screen and header crop). Not seen on a real phone.
+

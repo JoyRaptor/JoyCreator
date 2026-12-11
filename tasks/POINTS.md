@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 559 points**
+**Total open: 558 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 34 |
+| Studio | 33 |
 | JoyBrush | 152 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 33 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **559** |
+| **Total** | **558** |
 
 **Owner (needs the owner): 82 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 477.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 476.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (34)
+## Studio (33)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -52,7 +52,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing) | 1 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
 | STU-3a | Phone re-check of marks after the 12-04 changes: loop, region export, rename, reopen, undo | 2 | [STU-3](jobs/STU-3_timeline_marks.md) | worker |
 | STU-3b | Owner tries timeline marks and regions | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
-| STU-4t | Sideways phone: an object drawer's tab strip is 145 px wide, so only the chosen tab shows; the other tabs (sprite FX, Lanes) sit off its edge with no sign they are there (found 12-11 by STU-4a's emulator check, shot `tasks/screens/stu4a-lanes-sideways-20261211/phone_sideways_tabs_hidden.jpg`) | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8): built 12-10, Note 9 look left | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
@@ -715,3 +714,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 HYG5-b tests (front door + files): 5 ~ rows proven by host tests and an emulator script (fonts 13/0, zip 18/0, relink 9/0, loudness on real ffmpeg 9/0, apply over adb 9/0); 3 bugs found and fixed in the same landing (relink pointed every missing clip at the pick, Clean exports missed the loudness target by ~12 LU, silence measured -70); 21 rows left for device/owner looks: 0
 - 2026-12-11 HYG1 main-folder rescue closed: the 4 staged TWEEN review files landed under tasks/joybrush/reviews/ (from the pinned rescue branch); the tuft-tuning files stay preserved on origin/rescue/main-folder-20261027 (94a5f7e69) as the open ask JBX-46 (audit row 29), not a hygiene item; ItemLocks and TopButton pieces were already on joy-creator; the main folder has no tracked or staged change (89 untracked owner files left): -2
 - 2026-12-11 STU-1d 1 -> 0: Note 9 queue 1021 (a5a0b68d2) passes the pin-link walk (Follow what? map + list, Pin 3 saved as #pin2, Undo removes it).
+- 2026-12-11 STU-4t fixed (d547864e1): a narrow drawer tab strip keeps the chosen pill to its filled icon so the next tab shows; phone33 sideways before FAIL 48801834379, after PASS 48802866902: -1

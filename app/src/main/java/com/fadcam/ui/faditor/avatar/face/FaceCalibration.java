@@ -346,6 +346,13 @@ public final class FaceCalibration {
         private final String what;
         private final FaceCalibration cal;
         private int answer = 0;
+        /**
+         * Where the face was on this move when the prompt showed (12-11). A move is read only when it is big from rest AND has
+         * gone at least half that far the same way since the prompt: a move still held from the prompt before (the head still
+         * turned when "look down" shows) has not changed, and coming back to the middle goes the other way, so neither is
+         * read; their sign would set this axis the wrong way round for good. A real move from wherever the face was is read.
+         */
+        private float start = Float.NaN;
 
         public DirectionCheck(@NonNull String what, @NonNull FaceCalibration cal) {
             this.what = what;
@@ -360,15 +367,21 @@ public final class FaceCalibration {
             if (EYE.equals(what)) {
                 float l = cal.amount("eyeBlinkLeft", val(raw, "eyeBlinkLeft"));
                 float r = cal.amount("eyeBlinkRight", val(raw, "eyeBlinkRight"));
+                float d = l - r;
+                if (Float.isNaN(start)) start = d;
                 // The person closed their RIGHT eye. The default (the web pilot's and the old phone
                 // code's) is that the tracker names sides as the picture shows them, so the person's
                 // right eye is its "Left": +1 keeps that, -1 swaps.
-                if (l - r > EYE_DIFF) answer = 1;
-                else if (r - l > EYE_DIFF) answer = -1;
+                if (d > EYE_DIFF && d - start >= EYE_DIFF / 2) answer = 1;
+                else if (-d > EYE_DIFF && start - d >= EYE_DIFF / 2) answer = -1;
             } else {
                 if (!raw.containsKey(what)) return false;
                 float moved = val(raw, what) - cal.rest(what);
-                if (Math.abs(moved) >= (LEAN.equals(what) ? LEAN_MOVE : HEAD_DEG)) answer = moved > 0 ? 1 : -1;
+                float big = LEAN.equals(what) ? LEAN_MOVE : HEAD_DEG;
+                if (Float.isNaN(start)) start = moved;
+                float since = moved - start;
+                if (Math.abs(moved) >= big && Math.signum(since) == Math.signum(moved) && Math.abs(since) >= big / 2)
+                    answer = moved > 0 ? 1 : -1;
             }
             return answer != 0;
         }

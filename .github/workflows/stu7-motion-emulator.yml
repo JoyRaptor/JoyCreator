@@ -73,7 +73,8 @@ env:
 jobs:
   emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # 12-11: 150 (was 120) and the test step 6900 s (was 3300 s): the 'all' run grew past 29-30 tests at ~2-3 min each on swiftshader and was cut at 55 min on every push since 12-10 (tests 19-25 of 29-30 done)
+    timeout-minutes: 150
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -213,7 +214,7 @@ jobs:
           [ "$FAULT" != none ] && ARGS+=(-e fault "$FAULT")
           mkdir -p emu-out
           adb -e logcat -c
-          timeout 3300 adb -e shell am instrument -w -r "${ARGS[@]}" "$PKG.test/$RUNNER_CLASS" | tee emu-out/instrument.txt
+          timeout 6900 adb -e shell am instrument -w -r "${ARGS[@]}" "$PKG.test/$RUNNER_CLASS" | tee emu-out/instrument.txt
           adb -e logcat -d > emu-out/logcat.txt || true
           adb -e logcat -d -s MotionEmu:V TestRunner:V AndroidRuntime:E > emu-out/motion-log.txt || true
           # the pictures the tests saved in the app's own files

@@ -124,6 +124,8 @@ real in export), through the GL preview compositor.
 
 ## Log (newest first)
 
+- 2026-12-11 (VisLab + SpriteLab worker): ANI-a puppet tape slide works on the Note 9 (1017): a default take now stays one
+  bar and a bar's middle slides it. The stretch is left: a stretched bar falls apart into loose keys.
 - 2026-12-11 (VisLab + SpriteLab worker): a look's knobs follow a Studio object (W1-P007's VisLab half): the visualizer
   Style tab's "A knob follows" row bakes a title, picture or sprite's movement or size into the knob's keys. Host-tested
   and emulator-checked; Note 9 owed.

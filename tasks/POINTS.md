@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 500 points**
+**Total open: 499 points**
 
 | Wing | Points |
 |---|---|
@@ -27,17 +27,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
-| Joybot | 48 |
+| Joybot | 47 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 51 |
 | Library/files/safety | 21 |
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **500** |
+| **Total** | **499** |
 
 **Owner (needs the owner): 85 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 415.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 414.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -168,7 +168,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | AVA-x | Avatar emulator: X6Popup is the one class still red (12-11, every-class run b2962068c: 71 of 74 green, then Cards and Walk green at 7690d538e). On the x86 emulator Studio never rolls a blank video, so each Record a pass ends at once (M14 take back, M1 pass kept); the portable phone entry ava-x6-portable (pending-any) decides emulator or app. Cards, TakeVoice, LaneH, KeyVideo green (tween-finish) | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
 
-## Joybot (48)
+## Joybot (47)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -201,7 +201,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT7-a | Owner's OK on Joybot's lobby colours | 1 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | owner |
 | BOT7-b | "Sprite (edit one)" landing, model-picked trick, connected-AI checks | 2 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | worker |
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
-| FX1-b | Carry show on tablet, landscape, unfolded Fold. **Emulator half done 12-11** (tablet33 both ways round, phone33 sideways; carry_show_wide): the question had two Joybots (the kit's PICK seats one on the card's last row beside the show's; with the show it is the kit's list without him) and the show's own Joybot was dimmed and frosted behind the kit's window (cleared after show); the card is measured inside the kit's full-screen window and lifted when he has no room. Left: the Fold unfolded on the device | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
 | CJ-8 | Phone check: Joybot re-reads when the project changed under it (cloud run 47243940307) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 
 ## Lobby/first-run (18)

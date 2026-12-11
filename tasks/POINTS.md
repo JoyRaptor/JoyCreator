@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 553 points**
+**Total open: 552 points**
 
 | Wing | Points |
 |---|---|
@@ -31,7 +31,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 19 |
 | FadCam freedom | 54 |
 | Library/files/safety | 24 |
-| App-wide UI | 30 |
+| App-wide UI | 29 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 124 |
 | **Total** | **553** |
@@ -276,11 +276,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | LIB-trash | Library item sheet Move to Trash (armed, tapped again) closes the sheet and leaves a camera take where it was, on the new Trash code (Note 9 queue 344; no exception logged). Fix the cause, and any refusal tells the person why (toast or Joybot), never a sheet that just closes | 2 | [REB-TRASH](jobs/REB-TRASH_classic_trash_rewrite.md) | worker |
 
-## App-wide UI (30)
+## App-wide UI (29)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| DLG-a | Dialog kit: before/after shots per screen (12-10: every StudioDialog call names its kind, 228 calls incl. the Trash helper callers; tasks/audits/DLG_A_KINDS_20261210.md) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-a | VisLab moving look on a real tablet (two bottom panels on an upright tablet fixed 12-11: the editor drawer stacks above Joybot's chat, emulator taba_stack) | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -723,3 +722,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-2a 1 -> 0: Note 9 1031 passes Undo/Redo of Joybot's slide and Undo while playing (fix e1ebc79c2). STU-1p: 1o (1027) and 1n editor (1032) proven, Library pill left. STU-5e: Fold A/B 1030 shows no harm (encoder ignores the hint); decoder rate left.
 - 2026-12-11 W1-P007 any knob follows any object: Studio half proven on the Note 9 (queue 1034: an adjustment layer's Exposure baked by KnobFollow to follow a moving picture, through the real export: 0% changed at 0 ms, 97% at 950 ms, two unbaked exports identical, planted fault caught; VisLab half 1019, emulator vislab_knobfollow 9/9): -1. Its unbuilt remainder (clip FX and PiP knobs) gets its own row W1-P007b: +2
 - 2026-12-11 DOC-1b real-view frame time: strips painted and uploaded ahead on a worker (Note 9 1031; DocDrawerTest fail-first): -2
+- 2026-12-11 DLG-a closed: one emulator shot per DialogKind (33) and per toast kind (5) looked at, contact sheet + README in tasks/screens/dialogkit/ (runs 48838251098, 48838819466, 48838883786, 48838945343, 48840232501; no pre-kit shots exist, after only): -1

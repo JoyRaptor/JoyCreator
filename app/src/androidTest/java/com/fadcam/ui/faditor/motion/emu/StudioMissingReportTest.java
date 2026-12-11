@@ -77,7 +77,9 @@ public final class StudioMissingReportTest {
                 Thread.sleep(250);
                 MotionEmu.ins().runOnMainSync(() -> {
                     Fragment f = ed.getSupportFragmentManager().findFragmentByTag("relink_catalog");
-                    catalogUp[0] = f != null && f.isAdded();
+                    catalogUp[0] = f instanceof androidx.fragment.app.DialogFragment && f.isAdded()
+                            && ((androidx.fragment.app.DialogFragment) f).getDialog() != null
+                            && ((androidx.fragment.app.DialogFragment) f).getDialog().isShowing();
                     shown[0] = (Integer) field(ed, "integrityWarningsShown");
                     held[0] = (Integer) field(ed, "integrityWarningsHeld");
                 });
@@ -85,7 +87,7 @@ public final class StudioMissingReportTest {
             }
             Thread.sleep(800);
             MotionEmu.save(MotionEmu.ins().getUiAutomation().takeScreenshot(), new File(dir, "1-opened.png"));
-            assertTrue("the Media Catalog opened by itself for the missing clips", catalogUp[0]);
+            assertTrue("the Media Catalog is open AND on screen (its window showing) for the missing clips", catalogUp[0]);
             assertEquals("the missing-files report was shown over the catalog: shown", 0, shown[0]);
             assertEquals("the report was held back once", 1, held[0]);
         } finally {

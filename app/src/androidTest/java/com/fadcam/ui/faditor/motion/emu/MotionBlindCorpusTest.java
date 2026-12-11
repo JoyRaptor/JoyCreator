@@ -56,7 +56,8 @@ public final class MotionBlindCorpusTest {
 
     private record Shot(String id, String tags, Build build) {}
 
-    private record Pics(String checker, String spokes, String dot, String ringBlack, String ringWhite) {}
+    private record Pics(String checker, String spokes, String dot, String ringBlack, String ringWhite,
+                        String pairSheet, String flipSheet) {}
 
     @Test public void authoredShots() throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
@@ -133,6 +134,27 @@ public final class MotionBlindCorpusTest {
                 // renders on its 30 fps grid and MS (1017) comes out as the frame at 1033.3 ms: a jump
                 // at 1012..1028 never showed (Note 9 entry 280) and one at 995..1003 always had
                 // (entry 290), both 0.00% on both sides.
+                // Two drawings swap every 33 ms while the sprite slides; one swap lands 3 ms after the
+                // rendered frame (1033.3 ms), inside the shutter. The exposure holds both drawings;
+                // a blur must not morph one into the other.
+                new Shot("alternate-drawing", "alternate-drawing translation", (p, x, o) -> {
+                    com.fadcam.ui.faditor.sprite.SpriteOverlayItem a = sprite(p, x.pairSheet(), 2, 0.2f, 0.5f);
+                    for (int j = -28; j <= 23; j++) {
+                        a.getFrameTrack().put(com.fadcam.ui.faditor.sprite.FrameTrack.Key.ofCell(1036 + 33L * j + o,
+                                (j & 1) == 0 ? 1 : 0));
+                    }
+                    a.addKeyframeAt(100 + o);
+                    a.setCenter(0.8f, 0.5f);
+                    a.addKeyframeAt(1800 + o);
+                }),
+                // An 8 fps flipbook that does not move: drawings change every 125 ms (at 1000 and
+                // 1125), so the frame at 1033.3 ms sits inside a hold. Holds stay sharp.
+                new Shot("flipbook-hold", "flipbook-hold", (p, x, o) -> {
+                    com.fadcam.ui.faditor.sprite.SpriteOverlayItem a = sprite(p, x.flipSheet(), 4, 0.5f, 0.5f);
+                    for (int j = 0; j < 15; j++) {
+                        a.getFrameTrack().put(com.fadcam.ui.faditor.sprite.FrameTrack.Key.ofCell(125L * j + o, j % 4));
+                    }
+                }),
                 new Shot("step-key", "step-key", (p, x, o) -> {
                     TextOverlayItem a = pic(x.checker(), 0.3f, 0.5f, 0.22f);
                     a.addKeyframeAt(100 + o);
@@ -169,7 +191,7 @@ public final class MotionBlindCorpusTest {
                     + "%.2f%%, studio vs reference %.2f%%", s.id(), MS, blurred * 100, refMoved * 100, off * 100);
             MotionEmu.log(line);
             flat.add(line);
-            if (!"still".equals(s.id())) {
+            if (!"still".equals(s.id()) && !"flipbook-hold".equals(s.id())) {
                 // a share of the whole frame: the highlight is a small dot (0.10% on the Note 9, entry 250)
                 assertTrue("the reference shows the motion: " + line, refMoved > 0.0005);
             }
@@ -191,6 +213,14 @@ public final class MotionBlindCorpusTest {
             item.setTimeRange(0, 1900);
             if (blur) MotionBlurModes.LIVE.applyTo(item);
         }
+        for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem item : p.getTimeline().getSpriteOverlays()) {
+            item.setLayerId("text");
+            item.setTimeRange(0, 1900);
+            if (blur) {
+                item.setRigidMotionBlurEnabled(true);
+                item.setRigidMotionShutter(com.fadcam.ui.faditor.motion.MotionShutter.Controls.NATURAL);
+            }
+        }
         p.getTimeline().getOrCreateTrackFlags("text").zIndex = 1;
         p.setMotionBlurEnabled(blur);
         return p;
@@ -199,6 +229,21 @@ public final class MotionBlindCorpusTest {
     private static TextOverlayItem pic(String uri, float x, float y, float size) {
         TextOverlayItem a = TextOverlayItem.createImage(uri, x, y, size);
         a.setCenter(x, y);
+        return a;
+    }
+
+    /** A sprite of a {@code cells}-wide sheet at (x, y), its sheet added to the project. */
+    private static com.fadcam.ui.faditor.sprite.SpriteOverlayItem sprite(FaditorProject p, String sheetUri, int cells,
+                                                                        float x, float y) {
+        com.fadcam.ui.faditor.sprite.SpriteSheet sheet = new com.fadcam.ui.faditor.sprite.SpriteSheet(
+                "motion-emu-sheet-" + cells, "motion-emu-sheet-" + cells, sheetUri);
+        sheet.setGrid(cells, 1);
+        p.getSpriteSheets().add(sheet);
+        com.fadcam.ui.faditor.sprite.SpriteOverlayItem a =
+                com.fadcam.ui.faditor.sprite.SpriteOverlayItem.create(sheet.getId());
+        a.setSizeFraction(0.25f);
+        a.setCenter(x, y);
+        p.getTimeline().addSpriteOverlay(a);
         return a;
     }
 
@@ -250,7 +295,8 @@ public final class MotionBlindCorpusTest {
     private static Pics pictures(Context app) throws Exception {
         return new Pics(save(app, "corpus-checker", checker()), save(app, "corpus-spokes", spokes()),
                 save(app, "corpus-dot", dot()), save(app, "corpus-ring-black", ring(Color.BLACK)),
-                save(app, "corpus-ring-white", ring(Color.WHITE)));
+                save(app, "corpus-ring-white", ring(Color.WHITE)), save(app, "corpus-pair-sheet", pairSheet()),
+                save(app, "corpus-flip-sheet", flipSheet()));
     }
 
     private static String save(Context app, String name, Bitmap b) throws Exception {
@@ -259,6 +305,45 @@ public final class MotionBlindCorpusTest {
             b.compress(Bitmap.CompressFormat.PNG, 100, out);
         }
         return Uri.fromFile(f).toString();
+    }
+
+    /** Two 128 px drawings side by side: a raised arm and a lowered one (thick strokes, clear). */
+    private static Bitmap pairSheet() {
+        Bitmap b = Bitmap.createBitmap(256, 128, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint body = new Paint(Paint.ANTI_ALIAS_FLAG);
+        body.setColor(Color.rgb(250, 200, 60));
+        body.setStrokeWidth(14);
+        body.setStrokeCap(Paint.Cap.ROUND);
+        for (int cell = 0; cell < 2; cell++) {
+            float ox = cell * 128;
+            c.drawCircle(ox + 64, 30, 18, body);
+            c.drawLine(ox + 64, 48, ox + 64, 96, body);
+            c.drawLine(ox + 64, 96, ox + 44, 124, body);
+            c.drawLine(ox + 64, 96, ox + 84, 124, body);
+            if (cell == 0) c.drawLine(ox + 64, 60, ox + 112, 14, body);   // arm up
+            else c.drawLine(ox + 64, 60, ox + 112, 100, body);          // arm down
+            c.drawLine(ox + 64, 60, ox + 20, 80, body);
+        }
+        return b;
+    }
+
+    /** Four 128 px drawings of a ball at four heights (a hand-drawn bounce on fours). */
+    private static Bitmap flipSheet() {
+        Bitmap b = Bitmap.createBitmap(512, 128, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint ball = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ball.setColor(Color.rgb(240, 80, 120));
+        Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+        edge.setColor(Color.WHITE);
+        edge.setStyle(Paint.Style.STROKE);
+        edge.setStrokeWidth(6);
+        int[] heights = {100, 64, 24, 64};
+        for (int cell = 0; cell < 4; cell++) {
+            c.drawCircle(cell * 128 + 64, heights[cell], 20, ball);
+            c.drawCircle(cell * 128 + 64, heights[cell], 20, edge);
+        }
+        return b;
     }
 
     /** An 8x8 checkerboard, red and cyan: plenty of edges to smear. */

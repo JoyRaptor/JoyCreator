@@ -41,6 +41,7 @@ public final class LaneRouteTest {
         letterTitleIsOrderedInBoth();
         presetSpriteIsOrderedInBoth();
         visualizerIsOrderedInBoth();
+        loopsAreOrderedInBoth();
         agree("a fading title", fadingTitle(), 1);
         agree("a sequence atlas", sequenceAtlas(), 1);
         transitionElsewhereIsOrderedInBoth();
@@ -283,6 +284,32 @@ public final class LaneRouteTest {
         check(export(f, 1) == null, "a visualizer: export ordered, got " + export(f, 1));
     }
 
+    /** Clip 1 looped once after itself in {@code mode}. */
+    static Fixture looped(int mode) {
+        Fixture f = base();
+        Clip c = f.timeline.getClips().get(1);
+        c.setLoopMode(mode);
+        c.setLoopAfterMs(1000);
+        return f;
+    }
+
+    /**
+     * STU-7f (normal, 12-09) and STU-7n (still, 12-10): a looped clip draws in true order in both
+     * hosts (emulator: MotionOrderParityTest's loop cases). Negative control
+     * {@code --refuse-other-loops}. A ping-pong loop keeps the old order in both (STU-5o).
+     */
+    static void loopsAreOrderedInBoth() {
+        for (int mode : new int[] {Clip.LOOP_MODE_NORMAL, Clip.LOOP_MODE_STILL}) {
+            Fixture f = looped(mode);
+            check(f.timeline.getClips().get(1).hasLoopExtension(), "loop mode " + mode + ": the fixture loops");
+            check(preview(f, 1) == null, "loop mode " + mode + ": preview ordered, got " + preview(f, 1));
+            check(export(f, 1) == null, "loop mode " + mode + ": export ordered, got " + export(f, 1));
+        }
+        Fixture pp = looped(Clip.LOOP_MODE_PING_PONG);
+        check(LaneRoute.TIME_MAPPED.equals(preview(pp, 1)), "ping-pong: preview keeps the old order, got " + preview(pp, 1));
+        check(LaneRoute.TIME_MAPPED.equals(export(pp, 1)), "ping-pong: export keeps the old order, got " + export(pp, 1));
+    }
+
     /** A title with a fade-in still keeps the old order. */
     static Fixture fadingTitle() {
         Fixture f = base();
@@ -346,6 +373,10 @@ public final class LaneRouteTest {
                 .anyMatch(e -> e.kind == LanePlan.Kind.TEXT && com.fadcam.ui.faditor.transcript.CaptionAnimator.parsePreset(e.item.getTextOverlay().getTextAnimPreset())
                         != com.fadcam.ui.faditor.transcript.CaptionAnimator.Preset.NONE)) {
             return "title letters";   // the rule before 12-10
+        }
+        if (mutant.equals("--refuse-other-loops") && reason == null && f.timeline.getClips().stream()
+                .anyMatch(c -> c.hasLoopExtension() && c.getLoopMode() != Clip.LOOP_MODE_NORMAL)) {
+            return LaneRoute.TIME_MAPPED;   // the rule before 12-10
         }
         if (mutant.equals("--refuse-waveforms") && reason == null && f.timeline.hasWaveformOverlays()) {
             return "waveforms";   // the rule before 12-10

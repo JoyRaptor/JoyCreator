@@ -26,6 +26,7 @@ import cc.joycreator.avatar.ui.SceneRoom;
  * AVA-e: the path tabs with the chair in a scene. With the scene in hand the head holds one tab, the scene's, with the chair and
  * "where you are"; taking a character on the stage adds its tab after it and the scene's tab becomes a parent that says it will
  * put the thing down; a real tap on that tab puts it down and the path is the scene alone again. Pictures: pictures/scene-pathtabs/*.png.
+ * Safe on a phone with real work: the scene is named "TEST AVA-e path ..." and goes to the folder's Trash at the end.
  */
 @RunWith(AndroidJUnit4.class)
 public class AvatarScenePathTabsTest {
@@ -49,7 +50,9 @@ public class AvatarScenePathTabsTest {
             Emu.sleep(6000);
             SceneRoom scenes = (SceneRoom) field(room, "sceneRoom");
             MapHeader head = (MapHeader) field(room, "headMap");
-            String name = "Path " + System.currentTimeMillis() % 100000;
+            String name = SCENE + " " + System.currentTimeMillis() % 100000;
+            Emu.ins().runOnMainSync(() -> room.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.TOPPS));   // built-in Topps walks in: nothing of yours is touched
+            Emu.sleep(2500);
             Emu.ins().runOnMainSync(() -> {
                 scenes.create("meadow", name);
                 call("selectStage", 0);                                          // Set up: the head shows the path
@@ -111,8 +114,28 @@ public class AvatarScenePathTabsTest {
                 w.write(log + "problems:\n" + problems);
             }
             if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
+            trashTestScenes(app);
         }
         assertEquals("scene path tabs:\n" + log, "", problems.toString());
+    }
+
+    static final String SCENE = "TEST AVA-e path";
+
+    /** Every scene this test made into the folder's Trash, once the room's last save on leaving has written it (none: no folder). */
+    private void trashTestScenes(Context app) {
+        try {
+            java.util.concurrent.ExecutorService io = com.fadcam.joyfolder.android.JoyFolderHome.io();
+            java.util.List<String> paths = new java.util.ArrayList<>();
+            for (int i = 0; i < 15 && paths.isEmpty(); i++) {
+                Emu.sleep(1000);
+                for (cc.joycreator.avatar.ui.SceneStore.Entry e : io.submit(() -> cc.joycreator.avatar.ui.SceneStore.list(app)).get())
+                    if (e.name.startsWith(SCENE)) paths.add(e.path);
+            }
+            for (String p : paths) io.submit(() -> cc.joycreator.avatar.ui.SceneStore.delete(app, p)).get();
+            log.append("TEST scenes put in the Trash: ").append(paths).append('\n');
+        } catch (Exception e) {
+            log.append("(TEST scenes not trashed: ").append(e).append(")\n");
+        }
     }
 
     /** The scene room's (package-private) select: what a tap on a thing on the stage or its card does. */

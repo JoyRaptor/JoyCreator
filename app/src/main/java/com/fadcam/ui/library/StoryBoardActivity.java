@@ -65,6 +65,8 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     private static final String TAG = "StoryBoard";
     /** Debug and doors: open on this board id. */
     public static final String EXTRA_BOARD = "storyboard_board";
+    /** Opened from Detect: show Detect's own board (made the first time; owner's picks I3, J2). */
+    public static final String EXTRA_DETECT = "storyboard_detect";
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ArrayDeque<StoryBoard> undos = new ArrayDeque<>();   // copies from before each change, newest last
@@ -81,6 +83,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
 
     private List<StoryBoard> boards = new ArrayList<>();
     private Map<String, LibraryItem> items = new HashMap<>();
+    private Map<String, StoryBoardSend.Moment> moments = new HashMap<>();
     @Nullable private StoryBoard board;
     @Nullable private String tagShown;
     private String query = "";
@@ -91,13 +94,18 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         return new Intent(c, StoryBoardActivity.class);
     }
 
+    /** Detect's door: its own board. */
+    public static Intent detectIntent(@NonNull Context c) {
+        return intent(c).putExtra(EXTRA_DETECT, true);
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle saved) {
         super.onCreate(saved);
         look = StoryBoardLook.of(this);
         build();
         chat = new RoomChat(this, this);
-        load(getIntent().getStringExtra(EXTRA_BOARD));
+        load(getIntent().getStringExtra(EXTRA_BOARD), getIntent().getBooleanExtra(EXTRA_DETECT, false));
     }
 
     // ── the screen ──────────────────────────────────────────────────────
@@ -236,21 +244,27 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     // ── loading and drawing ────────────────────────────────────────────
 
     private void load(@Nullable String wantId) {
+        load(wantId, false);
+    }
+
+    private void load(@Nullable String wantId, boolean detect) {
         final Context app = getApplicationContext();
         JoyFolderHome.io().execute(() -> {
-            StoryBoardData.Loaded l = StoryBoardData.load(app);
+            StoryBoardData.Loaded l = StoryBoardData.load(app, detect);
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 loaded = true;
                 boards = l.boards;
                 items = l.items;
+                moments = l.moments;
                 if (l.error != null) {
                     board = null;
                     showEmpty(getString("folder".equals(l.error) ? R.string.storyboard_no_folder : R.string.storyboard_not_read));
                     renderBar();
                     return;
                 }
-                String id = wantId != null ? wantId : board != null ? board.id : StoryBoardLook.lastBoard(this);
+                String id = l.detect != null ? l.detect.id
+                        : wantId != null ? wantId : board != null ? board.id : StoryBoardLook.lastBoard(this);
                 board = find(id);
                 if (board == null && !boards.isEmpty()) board = boards.get(boards.size() - 1);
                 if (board != null) StoryBoardLook.setLastBoard(this, board.id);
@@ -542,7 +556,8 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     @NonNull
     private String sendToStudio() {
         if (board == null) return say(getString(R.string.storyboard_none_yet));
-        final StoryBoardSend.Plan plan = StoryBoardSend.plan(board);
+        final Map<String, StoryBoardSend.Moment> found = moments;
+        final StoryBoardSend.Plan plan = StoryBoardSend.plan(board, found::get);
         if (plan.isEmpty()) return say(getString(R.string.storyboard_send_nothing));
         final String name = board.name;
         final Context app = getApplicationContext();
@@ -551,18 +566,18 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
             JoyFolder jf = JoyFolderHome.open(app);
             SafJoyFs saf = jf == null ? null : JoyFolderHome.fsOf(jf);
             if (saf != null) {
-                for (String rel : plan.files) {
+                for (StoryBoardSend.Piece p : plan.pieces) {
                     try {
-                        Uri u = saf.documentUri(rel);
+                        Uri u = p.rel != null ? saf.documentUri(p.rel) : recordingUri(p.uri);
                         if (u != null) uris.add(u);
                     } catch (Exception e) {
-                        Log.w(TAG, "not sent: " + rel, e);
+                        Log.w(TAG, "not sent: " + p, e);
                     }
                 }
             }
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                if (uris.size() != plan.files.size()) {
+                if (uris.size() != plan.pieces.size()) {
                     say(getString(R.string.storyboard_send_failed));
                     return;
                 }
@@ -572,14 +587,23 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
                         .putParcelableArrayListExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_SHARED, uris)
                         .putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_NAME, name)
                         .putStringArrayListExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_MARKS, marks);
-                Log.i(TAG, "send " + uris.size() + " files, " + marks.size() + " marks, left out " + plan.leftOut);
+                Log.i(TAG, "send " + uris.size() + " files, " + marks.size() + " marks, left out " + plan.leftOut
+                        + " (" + (plan.pieces.size() - plan.files.size()) + " recordings from Detect)");
                 if (plan.leftOut > 0) {
                     say(getResources().getQuantityString(R.plurals.storyboard_send_left_out, plan.leftOut, plan.leftOut));
                 }
                 startActivity(i);
             });
         });
-        return getResources().getQuantityString(R.plurals.storyboard_sending, plan.files.size(), plan.files.size());
+        return getResources().getQuantityString(R.plurals.storyboard_sending, plan.pieces.size(), plan.pieces.size());
+    }
+
+    /** Detect keeps a recording as a content or file link, or (older rows) a bare path. */
+    @Nullable
+    private static Uri recordingUri(@Nullable String s) {
+        if (s == null || s.isEmpty()) return null;
+        if (s.startsWith("/")) return Uri.fromFile(new java.io.File(s));
+        return Uri.parse(s);
     }
 
     // ── Joybot (FLD-d2) ───────────────────────────────────────────────────

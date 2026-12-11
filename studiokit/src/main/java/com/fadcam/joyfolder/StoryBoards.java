@@ -54,6 +54,24 @@ public final class StoryBoards {
         return null;
     }
 
+    /** Detect's own board, or null when there is none yet (the oldest, if a copy made two). */
+    public static StoryBoard detectBoard(List<StoryBoard> boards) {
+        StoryBoard best = null;
+        for (StoryBoard b : boards) if (b.detect && (best == null || b.created < best.created)) best = b;
+        return best;
+    }
+
+    /** Detect's board, made and saved under {@code name} when there is none yet. */
+    public static StoryBoard detectBoard(JoyFolder jf, List<StoryBoard> boards, String name, long now) throws IOException {
+        StoryBoard b = detectBoard(boards);
+        if (b != null) return b;
+        b = create(jf, name, now);
+        b.detect = true;
+        save(jf, b);
+        boards.add(b);
+        return b;
+    }
+
     /** A new, empty, saved board. A blank name becomes "Story Board". */
     public static StoryBoard create(JoyFolder jf, String name, long now) throws IOException {
         String base = Long.toString(now, 36);

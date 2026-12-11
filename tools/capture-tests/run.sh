@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The new Capture screen's pure rules (REB-CAM step 2): mode memory and its order, elapsed time, time left,
-# the three facts' words, the first-times hint, the pinch and the brightness slide; the lens row; the teleprompter's
-# key map, speed strip curve, motion and placement (DOC-1d/e/q, on the markdoc engine). Plain javac, no Gradle.
+# the three facts' words, the first-times hint, the pinch and the brightness slide; the lens row and how a lens
+# opens (FR1-lens2, LensOpen); the teleprompter's
+# key map, speed strip curve, motion and placement (DOC-1d/e/q, on the markdoc engine); the recorder's once-per-take start gate. Plain javac, no Gradle.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 OUT=$(mktemp -d)
@@ -10,9 +11,15 @@ P=app/src/main/java/com/fadcam/ui/capture/prompter
 javac -encoding UTF-8 --release 11 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/capture/CaptureRule.java tools/capture-tests/CaptureRuleTest.java \
   app/src/main/java/com/fadcam/ui/capture/LensRule.java tools/capture-tests/LensRuleTest.java \
+  app/src/main/java/com/fadcam/ui/capture/LensOpen.java tools/capture-tests/LensOpenTest.java \
   $P/PrompterKeys.java $P/PrompterSpeed.java $P/PrompterMotion.java $P/PrompterPlace.java \
   $P/PrompterWords.java $P/PrompterTake.java \
-  studiokit/src/main/java/com/fadcam/markdoc/*.java tools/capture-tests/PrompterTest.java
+  studiokit/src/main/java/com/fadcam/markdoc/*.java tools/capture-tests/PrompterTest.java \
+  app/src/main/java/com/fadcam/services/TakeStartGate.java tools/capture-tests/TakeStartGateTest.java \
+  app/src/main/java/com/fadcam/services/ZoomClamp.java tools/capture-tests/ZoomClampTest.java
 java -cp "$OUT" CaptureRuleTest
 java -cp "$OUT" LensRuleTest
+java -cp "$OUT" LensOpenTest
 java -cp "$OUT" PrompterTest
+java -cp "$OUT" TakeStartGateTest
+java -cp "$OUT" ZoomClampTest

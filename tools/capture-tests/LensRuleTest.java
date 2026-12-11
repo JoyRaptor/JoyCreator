@@ -89,9 +89,9 @@ public final class LensRuleTest {
         List<Lens> logical = LensRule.arrange(Arrays.asList(
                 new Lens("0", B, 5.4f, 9.0f),
                 new Lens("1", F, 2.9f, 5.4f),
-                new Lens("3", B, 5.4f, 9.0f, P),
-                new Lens("4", B, 1.8f, 5.6f, P),
-                new Lens("5", B, 7.0f, 4.0f, P)), "0");
+                new Lens("3", B, 5.4f, 9.0f, "0", false),
+                new Lens("4", B, 1.8f, 5.6f, "0", false),
+                new Lens("5", B, 7.0f, 4.0f, "0", false)), "0");
         check(ids(logical).equals("4,0,5,1"), "physical ultra and tele are listed, the main glass once: " + ids(logical));
         check(kinds(logical).equals("ULTRA,WIDE,TELE,FRONT"), "physical lenses get their kinds: " + kinds(logical));
         check(logical.get(1).reach == D, "the main lens kept is the direct one, not its physical twin");
@@ -108,10 +108,30 @@ public final class LensRuleTest {
         check(ids(sameId).equals("2,0") && sameId.get(0).reach == D, "one id seen twice is shown once, as direct");
         check("0".equals(LensRule.activeId(logical, false, "9")), "a lost saved lens falls back to the direct main lens");
 
-        // dimmed and tappable
+        // dimmed and tappable (FR1-lens2: a physical lens under a known logical camera opens through it)
         Lens ultraP = logical.get(0), mainD = logical.get(1), teleP = logical.get(2), frontD = logical.get(3);
-        check(!LensRule.canSwitch(ultraP) && LensRule.canSwitch(mainD), "only direct lenses can be switched to");
-        check(LensRule.dimmed(ultraP, true), "a physical-only lens is dimmed even when the row is on");
+        check("0".equals(ultraP.parentId) && "0".equals(teleP.parentId) && mainD.parentId == null,
+                "arrange keeps each physical lens's logical parent: " + ultraP.parentId + "," + teleP.parentId);
+        check(LensRule.canSwitch(ultraP) && LensRule.canSwitch(teleP) && LensRule.canSwitch(mainD),
+                "physical ultra and tele switch through their logical camera, like the direct lenses");
+        check(!LensRule.dimmed(ultraP, true), "a physical lens is bright when the row is on");
+        check(LensRule.dimmed(ultraP, false), "a physical lens is dimmed while a take locks the row");
+        Lens noParent = new Lens("8", B, 1.8f, 5.6f, P);
+        check(!LensRule.canSwitch(noParent) && LensRule.dimmed(noParent, true),
+                "a physical lens with no known parent cannot be opened: dimmed with the hint");
+        List<Lens> refused = LensRule.arrange(Arrays.asList(
+                new Lens("0", B, 5.4f, 9.0f), new Lens("4", B, 1.8f, 5.6f, "0", true)), "0");
+        check(refused.get(0).failed && !LensRule.canSwitch(refused.get(0)) && LensRule.dimmed(refused.get(0), true),
+                "a physical lens this phone refused once is dimmed again, never tapped into a failure");
+        check(new Lens("1", F, 2f, 0f, "0", false).facing == F && !LensRule.canSwitch(new Lens("9", F, 2f, 0f, "0", false)),
+                "only back sub-cameras are routed (the recorder opens the first front camera)");
+        check(new Lens("0", B, 5f, 0f).parentId == null && !new Lens("0", B, 5f, 0f).failed,
+                "a direct lens has no parent and is never marked refused");
+        List<Lens> bubble = LensRule.directOnly(logical);
+        check(ids(bubble).equals(ids(logical)) && kinds(bubble).equals(kinds(logical)),
+                "the webcam bubble shows the same lenses and kinds: " + ids(bubble));
+        check(!LensRule.canSwitch(bubble.get(0)) && LensRule.canSwitch(bubble.get(1)),
+                "in the webcam bubble (camera ids only) physical lenses stay dimmed, direct ones switch");
         check(!LensRule.dimmed(mainD, true), "a direct lens is bright when the row is on");
         check(LensRule.dimmed(mainD, false), "a direct lens is dimmed while a take locks the row");
         check(!LensRule.canSwitch(null) && LensRule.dimmed(null, true), "no lens, nothing to switch to");
@@ -119,7 +139,9 @@ public final class LensRuleTest {
         // during a take
         check(!LensRule.switchableDuringTake(mainD, new Lens("2", B, 1.8f, 5.6f)), "back to back during a take: refused");
         check(LensRule.switchableDuringTake(mainD, frontD), "back to front during a take goes through the live flip");
-        check(!LensRule.switchableDuringTake(frontD, teleP), "never to a physical-only lens, even with a flip");
+        check(LensRule.switchableDuringTake(frontD, teleP), "front to a physical back lens goes through the live flip");
+        check(!LensRule.switchableDuringTake(mainD, teleP), "back to a physical back lens during a take: refused");
+        check(!LensRule.switchableDuringTake(frontD, refused.get(0)), "never to a refused physical lens");
 
         // the step a pick takes (pick, nowFront, dual, take, preview)
         Lens ultraD = physFirst.get(0);
@@ -133,8 +155,10 @@ public final class LensRuleTest {
         check(LensRule.step(frontD, true, false, false, true) == LensRule.Step.NONE, "front when front: nothing");
         check(LensRule.step(ultraD, false, false, true, false) == LensRule.Step.NONE, "back to back mid-take: nothing");
         check(LensRule.step(ultraD, false, true, false, true) == LensRule.Step.NONE, "dual camera chosen: nothing");
-        check(LensRule.step(ultraP, false, false, false, true) == LensRule.Step.NONE,
-                "a physical-only lens is never saved (the recorder would fail to open it)");
+        check(LensRule.step(ultraP, false, false, false, true) == LensRule.Step.SAVE_RESTART,
+                "a physical lens is saved and the preview restarts on it, like any back lens");
+        check(LensRule.step(refused.get(0), false, false, false, true) == LensRule.Step.NONE,
+                "a refused physical lens is never saved");
 
         System.out.println((run - failed) + "/" + run + " lens rule checks passed");
         if (failed > 0) System.exit(1);

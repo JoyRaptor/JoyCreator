@@ -23,7 +23,8 @@ public final class LensRule {
     /**
      * How a lens can be reached. DIRECT: its own id is in getCameraIdList, so the recorder can open it.
      * PHYSICAL_ONLY: it exists only as a physical sub-camera of a logical multi-camera (API 28+); the recorder
-     * cannot open it until the engine routes its outputs there (OutputConfiguration.setPhysicalCameraId).
+     * opens its logical parent and routes every output there (OutputConfiguration.setPhysicalCameraId, see
+     * {@link LensOpen}).
      */
     public enum Reach { DIRECT, PHYSICAL_ONLY }
 
@@ -51,6 +52,10 @@ public final class LensRule {
         public final float times;
         /** How the recorder can reach it; never null. */
         public final Reach reach;
+        /** The logical camera a PHYSICAL_ONLY lens sits under (the id the recorder opens); null for DIRECT. */
+        public final String parentId;
+        /** A PHYSICAL_ONLY lens this phone refused once (remembered); dimmed again. */
+        public final boolean failed;
 
         /** A lens with its own camera id (DIRECT). */
         public Lens(String id, int facing, float focalMm, float sensorDiagMm) {
@@ -58,10 +63,16 @@ public final class LensRule {
         }
 
         public Lens(String id, int facing, float focalMm, float sensorDiagMm, Reach reach) {
-            this(id, facing, focalMm, sensorDiagMm, Kind.PLAIN, 0f, reach);
+            this(id, facing, focalMm, sensorDiagMm, Kind.PLAIN, 0f, reach, null, false);
         }
 
-        Lens(String id, int facing, float focalMm, float sensorDiagMm, Kind kind, float times, Reach reach) {
+        /** A PHYSICAL_ONLY lens under the logical camera {@code parentId}; {@code failed}: remembered as refused. */
+        public Lens(String id, int facing, float focalMm, float sensorDiagMm, String parentId, boolean failed) {
+            this(id, facing, focalMm, sensorDiagMm, Kind.PLAIN, 0f, Reach.PHYSICAL_ONLY, parentId, failed);
+        }
+
+        Lens(String id, int facing, float focalMm, float sensorDiagMm, Kind kind, float times, Reach reach,
+             String parentId, boolean failed) {
             this.id = id;
             this.facing = facing;
             this.focalMm = focalMm;
@@ -69,6 +80,8 @@ public final class LensRule {
             this.kind = kind;
             this.times = times;
             this.reach = reach != null ? reach : Reach.DIRECT;
+            this.parentId = this.reach == Reach.PHYSICAL_ONLY ? parentId : null;
+            this.failed = this.reach == Reach.PHYSICAL_ONLY && failed;
         }
 
         /** 35 mm equivalent focal length when the sensor is known, else the raw focal length; 0 when unknown. */
@@ -127,13 +140,15 @@ public final class LensRule {
         for (Lens l : kept) {
             float eq = l.equivalent();
             float times = mainEq > 0f && eq > 0f ? eq / mainEq : 0f;
-            out.add(new Lens(l.id, l.facing, l.focalMm, l.sensorDiagMm, kindOf(l, l == main, several, times), times, l.reach));
+            out.add(new Lens(l.id, l.facing, l.focalMm, l.sensorDiagMm, kindOf(l, l == main, several, times), times, l.reach,
+                    l.parentId, l.failed));
         }
         // Widest first; a lens we cannot place keeps its place after the ones we can.
         Collections.sort(out, (a, b) -> Integer.compare(rank(a), rank(b)) != 0
                 ? Integer.compare(rank(a), rank(b))
                 : Float.compare(a.equivalent(), b.equivalent()));
-        if (front != null) out.add(new Lens(front.id, FACING_FRONT, front.focalMm, front.sensorDiagMm, Kind.FRONT, 0f, front.reach));
+        if (front != null) out.add(new Lens(front.id, FACING_FRONT, front.focalMm, front.sensorDiagMm, Kind.FRONT, 0f, front.reach,
+                front.parentId, front.failed));
         return out;
     }
 
@@ -181,9 +196,28 @@ public final class LensRule {
         return wide != null ? wide : anyBack;    // the saved lens is gone: the recorder falls back to main
     }
 
-    /** True when the recorder can open this lens today (its own id is in getCameraIdList). */
+    /**
+     * True when the recorder can open this lens: its own id is in getCameraIdList, or it is a back sub-camera under a
+     * known logical camera (listed only on API 28+, {@link LensList}) that this phone has not refused before.
+     */
     public static boolean canSwitch(Lens l) {
-        return l != null && l.reach == Reach.DIRECT;
+        if (l == null) return false;
+        if (l.reach == Reach.DIRECT) return true;
+        return l.facing == FACING_BACK && l.parentId != null && !l.failed;
+    }
+
+    /**
+     * The row for a camera engine that opens camera ids only (the floating webcam bubble): the same lenses, but every
+     * physical sub-camera loses its parent, so it is shown dimmed with the hint instead of tapping to nothing.
+     */
+    public static List<Lens> directOnly(List<Lens> row) {
+        List<Lens> out = new ArrayList<>();
+        if (row == null) return out;
+        for (Lens l : row) {
+            out.add(l.reach == Reach.DIRECT ? l
+                    : new Lens(l.id, l.facing, l.focalMm, l.sensorDiagMm, l.kind, l.times, l.reach, null, l.failed));
+        }
+        return out;
     }
 
     /** DIRECT when {@code id} is in the phone's getCameraIdList, else PHYSICAL_ONLY (seen only under a logical camera). */
@@ -192,7 +226,8 @@ public final class LensRule {
     }
 
     /**
-     * Drawn dimmed: the whole row is locked (a take forbids switching), or this lens cannot be opened at all.
+     * Drawn dimmed: the whole row is locked (a take forbids switching), or this lens cannot be opened at all
+     * (a physical sub-camera with no known parent, or one this phone refused).
      * Only a lens the recorder cannot reach refuses taps on its own; it is never hidden.
      */
     public static boolean dimmed(Lens l, boolean rowEnabled) {

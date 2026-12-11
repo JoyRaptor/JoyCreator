@@ -324,4 +324,46 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
 - **One window authority:** `ui/faditor/doc/DocWindow` says which part of the page shows and how big: the page is laid out at 960 px / text size whatever the video size (same wrap on the phone and in 4K), zoom magnifies about the top centre (never re-wraps, so a keyed zoom is cheap), scroll is whole page px. The preview's `DocBoxView` (strips through `DocDrawer`) and the export's `DocItemDraw.drawOnFrame` (direct paint, sharp) both read it. `DocPages` reads and lays out per thread, once per file/look/background/size.
 - **Drawer:** `doc/DocDrawerTabs`: Document (Change, Edit words, five look chips + theme files, Page background tick box, Text, Scroll/Zoom/Aspect with ‹◆›) and Outline (headings, current one lit; a tap = a Scroll key at the playhead that puts the heading at the top; one undo step). Add > Document reuses the prompter's picker (`PrompterPicker` made public with a title).
 - **Proof:** DocObjectTest 28/0; cloud Studio 354/0; emulator doc_studio 48691722086 (13 UI checks, 13 probe checks). The first run (48689395751) found the preview 98% identical mid-scroll: the strip drawer rounds the scroll and the export did not. Fixed in DocWindow (whole px), now 0.00 mean diff.
-- **Left:** Note 9 look (each row 1); DOC-1t keys on the tape (+1); a whole exported file frame-compared (the probe drives the drawing routine); side-to-side pan when zoomed; DOC-1m looks on headings in Studio.
+- **Left:** Note 9 look (each row 1); ~~DOC-1t keys on the tape~~ (done 12-10, front door + files lane: `layers/RowKeys` feeds the row's diamonds, hit test and drag; the pose undo snapshot carries the document's keys, restored in place; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630); a whole exported file frame-compared (the probe drives the drawing routine); side-to-side pan when zoomed; DOC-1m looks on headings in Studio.
+
+## 12-10 C1 plan (DOC-1h + DOC-1r, jb-tools lane; DOC-1i after)
+- **Core (fail-first, commonTest):** `BoardKind.DOCUMENT` appended, `DOC_VERSION` 15. `Board.doc: BoardDoc?` (absent on every
+  other board, never written when null): `path` (the .md/.txt in the Joy folder: the file is the truth, as Studio's DocObject),
+  `text` (a copy kept for when the file is gone or the drawing travels), `look` (DocLooks id, default clean-dark), `scroll`
+  (page px at the board's own width), `collapsed`. **Lock is the board's existing `locked`** (it already refuses move/resize):
+  a document board starts locked (a finger scrolls it); unlocked it moves and resizes and does not scroll. Ops in
+  `BoardDocumentOps`: `createDocument`, `setDocScroll` (clamped, not an undo step: a view change like F2), `setCollapsed`
+  (not an undo step), `setDocLook`, `setDocFile`. Pure `DocBoardScroll`: web-page scroll chaining (owner D1): a vertical
+  finger drag goes to the document until its end, the rest to the page; horizontal always to the page.
+- **Android:** `board/DocBoardPages` lays the page out with studiokit `DocPage`/`DocDrawer` at the board's width (same engine
+  as the prompter and Studio) and draws the visible window into a bitmap; the engine draws it under the layers inside the
+  board (a small `GlPaintEngine.drawPaper` underlay hook, asked of the paint lane 12-10), on screen and in board export, so
+  paint goes over it and the export holds page + paint. Tools > Boards gains **Document board** (drag the shape out, then pick
+  a .md/.txt from the Joy folder or start a new one); its side options: **Lock** tick box, **Collapse**, **Look** (the five),
+  **Change document**, **Aspect** (3:4, 9:16, 1:1, A4). Collapsed it is a small document icon at its corner; a tap opens it.
+- **Proof:** commonTest (round trip, a v14 file unchanged, kind refused by name in an older reader, chaining math, ops), cloud
+  jb suites; emulator or phone: finger scrolls the page, pen stroke lands on the layer above, export PNG holds page + paint.
+
+## 12-11 DOC-1h, DOC-1r, DOC-1i built and LANDED (jb-tools lane, joy-creator 2fb129b22)
+- **Document board:** Tools > Boards > **Document board** (also the Boards menu): drag the shape out, then pick a .md/.txt from
+  the Joy folder (New document makes "Notes.md"). The page is laid out by the shared engine (studiokit DocPage/DocDrawer) at
+  the board's width and drawn on the paper under every layer (`androidkit/gl/BoardUnderlays`, one call at the end of
+  `GlPaintEngine.drawPaper`, OK'd by the paint lane), so paint goes over it. Options (the board's lines button): Look (the
+  five), Another document, Read the file again, Shape (9:16, 3:4, 1:1, A4, 16:9; unlocked only), Collapse to an icon.
+- **D1 finger:** a finger on a LOCKED open document board scrolls its words until the end, then the drawing pans; sideways
+  always pans (`CanvasGestures.FingerScroll`, `board/DocBoardRuntime`, pure `DocBoardScroll.chain`). Works with the UI hidden.
+  The scroll saves at the end of the drag as a view change, not an undo step (`JbCanvasView.viewBoards`, like frame choice).
+- **DOC-1r:** Lock = the board lock (a document board starts locked; unlocked it moves/resizes and does not scroll).
+  Collapse = a 34 px icon at the board's corner (no page drawn); a tap on it opens it again; not an undo step.
+- **Export:** a document board exports its page as shown (saved scroll) under the paint (`BoardExport` pageUnderlay,
+  `board/DocBoardPageExport`).
+- **DOC-1i:** with the UI hidden (four fingers), a one-finger tap on an animation board plays or stops it (E1) and on a tiling
+  image board turns its tile on or off (F2: not an undo step, as before); before a pen has been seen a finger draws and its tap
+  reaches no board (G1, `CanvasGestures.onFingerTap` only while fingers navigate).
+- **Proof:** fail-first DocumentBoardTest at 017c3b531 (6 red); green at 1d425c8fa: jb-core 3240/0, jb-androidkit 1526/0
+  (BoardExportTest: paint over the page, page where unpainted, refused without a page), jb-android 820/0 (DocBoardGesturesTest:
+  G1 tap, tap position, drag chained to the document then the page). Note 9 check queued (board, picker, page, finger
+  scroll, pen over the page).
+- **Not yet / limits:** not seen on a phone; **play-while-held per board (E1's second half) not built**; a drawing whose screen
+  paper is transparent exports the board without its page; the words are a copy (Read the file again picks up edits); the
+  board icon is a stand-in until the icon specialist draws it; Multiply layers blend with the page as with paper (to look at).

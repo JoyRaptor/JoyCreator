@@ -30,7 +30,10 @@ public final class Lenses {
 
     private Lenses() {}
 
-    /** True when the recorder can open this lens today (it is not hidden behind a logical camera). */
+    /**
+     * True when the recorder can open this lens: its own camera id, or (API 28+) a sub-camera under the logical back
+     * camera that this phone has not refused before ({@link LensOpen}).
+     */
     public static boolean canSwitch(@Nullable Lens lens) {
         return LensRule.canSwitch(lens);
     }
@@ -46,15 +49,23 @@ public final class Lenses {
         SharedPreferencesManager p = SharedPreferencesManager.getInstance(c);
         CameraType t = p.getCameraSelection();
         if (t == null || t.isDual()) return null;
-        String id = LensRule.activeId(row, t == CameraType.FRONT, p.getSelectedBackCameraId());
-        int i = LensRule.indexOf(row, id);
+        int i = LensRule.indexOf(row, activeId(c, row));
         return i >= 0 ? row.get(i) : null;
+    }
+
+    /** The lit lens's id from the saved choice: the front lens, the saved physical lens, or the saved back lens. */
+    @Nullable
+    public static String activeId(@NonNull Context c, @Nullable List<Lens> row) {
+        SharedPreferencesManager p = SharedPreferencesManager.getInstance(c);
+        String back = LensOpen.litBackId(row, p.getSelectedBackCameraId(), p.getSelectedPhysicalCameraId());
+        return LensRule.activeId(row, p.getCameraSelection() == CameraType.FRONT, back);
     }
 
     /**
      * Switch to {@code lens}, as Capture's lens row always has: the front lens (or a back lens from the front) flips
      * through the recorder when it has the camera, else saves the choice; a back lens from the back saves
-     * SharedPreferencesManager.setSelectedBackCameraId and, while the idle preview runs, stops it.
+     * SharedPreferencesManager.setSelectedBackCameraId (a physical sub-camera saves its logical parent there and its
+     * own id beside it, setSelectedPhysicalCameraId) and, while the idle preview runs, stops it.
      *
      * @param previewRunning the caller's idle preview is running (the recorder has the camera, no take)
      * @param takeRunning    a take is running; only a front/back flip goes ahead then
@@ -71,20 +82,26 @@ public final class Lenses {
                 flip(c, CameraType.FRONT, recorderHasCamera);
                 return false;
             case SAVE_FLIP_BACK:
-                p.setSelectedBackCameraId(lens.id);
+                saveBack(p, lens);
                 flip(c, CameraType.BACK, recorderHasCamera);      // the recorder opens the saved back lens
                 return false;
             case SAVE:
-                p.setSelectedBackCameraId(lens.id);
+                saveBack(p, lens);
                 return false;
             case SAVE_RESTART:
-                p.setSelectedBackCameraId(lens.id);
+                saveBack(p, lens);
                 stopPreview(c);
                 return true;
             case NONE:
             default:
                 return false;
         }
+    }
+
+    /** The back lens the recorder opens next: its camera id, and the physical id beside it (cleared for DIRECT). */
+    private static void saveBack(@NonNull SharedPreferencesManager p, @NonNull Lens lens) {
+        p.setSelectedPhysicalCameraId(LensOpen.physicalIdFor(lens));
+        p.setSelectedBackCameraId(LensOpen.backIdFor(lens));
     }
 
     /** Front or back: live through the recorder when it has the camera, else the saved choice. */

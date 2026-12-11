@@ -143,11 +143,33 @@ function Test-FocusOk {
     return $false
 }
 
+. (Join-Path $PSScriptRoot "phone-delete-guard.ps1")
+
 function Adb {
     $s = Get-Serial
     if ($null -eq $s) { Write-Output "no device attached"; exit 1 }
     $argList = @($args)
     for ($i = 0; $i -lt $argList.Count - 1; $i++) { if ($argList[$i] -eq "-s" -and (Test-Forbidden $argList[$i + 1])) { Write-Output "REFUSED: that device is the owner's own phone and is never touched."; exit 5 } }
+    # Delete guard (12-10, tools/phone-delete-guard.ps1): nothing that deletes is sent unless it passes. The tablet and the Fold only
+    # ever delete names containing TEST.
+    $strictDev = ($env:PHONE_SLOT -eq "tablet" -or $env:PHONE_SLOT -eq "fold" -or (@(Find-ByModel $modelTablet) + @(Find-ByModel $modelFold)) -contains $s)
+    $runSecs = $null
+    if ($env:JB_RUN_START) { $runSecs = [double]([DateTimeOffset]::Now.ToUnixTimeSeconds() - [double]$env:JB_RUN_START) }
+    $adbExe = $adb; $devSerial = $s   # a closure cannot see script-scope variables, so capture what it needs
+    $ageOf = {
+        param($path)
+        $now = ((& $adbExe -s $devSerial shell date +%s 2>$null) -join "").Trim()
+        $mt = ((& $adbExe -s $devSerial shell stat -c %Y ("'" + $path.Replace("'", "'\''") + "'") 2>$null) -join "").Trim()
+        $global:LASTEXITCODE = 0
+        if ($now -match '^\d+$' -and $mt -match '^\d+$') { return [double]([int64]$now - [int64]$mt) }
+        return $null
+    }.GetNewClosure()
+    $refusal = Get-DeleteRefusal -ArgList $argList -Strict $strictDev -AgeOf $ageOf -RunSeconds $runSecs
+    if ($refusal) {
+        Write-Output "FAIL delete refused: $refusal. Nothing was deleted."
+        if ($env:JB_FOCUS_LOG) { try { "FAIL delete refused: $refusal" | Out-File -FilePath (Join-Path (Split-Path $env:JB_FOCUS_LOG) "guard-refused.txt") -Append -Encoding utf8 } catch {} }
+        exit 6
+    }
     if ($env:JB_FOCUS_GUARD -and ((@($args) -join " ") -match '\binput\s+(tap|swipe|text|draganddrop|motionevent|touchscreen|roll|press)\b')) {
         if (-not (Test-FocusOk $s)) { exit 4 }
     }

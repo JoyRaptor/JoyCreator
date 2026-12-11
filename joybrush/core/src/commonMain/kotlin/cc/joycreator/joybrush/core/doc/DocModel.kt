@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 
 const val DOC_FORMAT = "joybrush.document"
 /**
+ * 15: a DOCUMENT board shows a Markdown or text page under its layers ([BoardKind.DOCUMENT], [Board.doc]; DOC-1h).
  * 14: an animation frame may tween toward the next frame.
  * 13: linked component drawings: a cel may name acyclic, disjoint pieces of other cels ([Cel.parts]); written only when used.
  * 12: a board's saved "when it ends" behaviour (loop, ping-pong, hold, blank: [Board.end]); written only when not the default.
@@ -27,7 +28,8 @@ const val DOC_FORMAT = "joybrush.document"
  * 3: a layer may carry a [Layer.mask] and be [Layer.clip]ped (JB-2.23, Lead ruling R48).
  */
 const val FRAME_TWEEN_DOC_VERSION = 14 // v12/v13 are the animation clips work (below).
-const val DOC_VERSION = 14 // v14: frame tween setting. v13: component cel links. v12: Board.end (ANIMATION_CLIPS C3).
+const val DOCUMENT_BOARD_DOC_VERSION = 15 // v15: the DOCUMENT board kind and Board.doc (DOC-1h).
+const val DOC_VERSION = 15 // v15: document boards. v14: frame tween setting. v13: component cel links. v12: Board.end (ANIMATION_CLIPS C3).
 
 /**
  * The engine's tile size, NOT a second copy of it. `Cel.tiles` holds keys the engine wrote with
@@ -106,7 +108,9 @@ const val TILE_SIZE = Tiles.SIZE
  *
  * So: append at the END, and never rename or delete a name some saved file already holds.
  */
-@Serializable enum class BoardKind { CANVAS, ANIMATION, SPRITE, PUPPET, CHARACTER }
+@Serializable enum class BoardKind { CANVAS, ANIMATION, SPRITE, PUPPET, CHARACTER,
+    /** v15 (DOC-1h): a Markdown or text page shown under the layers inside the board; paint goes over it ([Board.doc]). */
+    DOCUMENT }
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable data class Frame(
@@ -136,7 +140,27 @@ const val TILE_SIZE = Tiles.SIZE
      * "blank" (BoardEnd). An unknown word reads as loop (R3). Not written while it is loop, so older drawings are unchanged.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val end: String = BoardEnd.LOOP,
+    /** v15 (DOC-1h): the page a DOCUMENT board shows; null on every other kind, and then never written. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val doc: BoardDoc? = null,
 )
+
+/**
+ * What a DOCUMENT board shows (DOC-1h). The file in the Joy folder is the truth ([path], as Studio's document object); [text]
+ * is the copy read last, shown when the file is gone or the drawing has travelled to another phone. [look] is a document look
+ * id (studiokit DocLooks; an unknown id draws Clean dark). [scroll] is how far down the page is, in page px at the board's
+ * own width (so it survives zoom). [collapsed]: shrunk to a small document icon at the board's corner, a tap opens it.
+ * The board's [Board.locked] is the owner's Lock: locked, it stays put and a finger scrolls it; unlocked, it moves and resizes.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable data class BoardDoc(
+    val path: String = "",
+    val text: String = "",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val look: String = DEFAULT_LOOK,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val scroll: Float = 0f,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val collapsed: Boolean = false,
+) {
+    companion object { const val DEFAULT_LOOK = "clean-dark" }
+}
 
 /** The words [Board.end] takes. */
 object BoardEnd {

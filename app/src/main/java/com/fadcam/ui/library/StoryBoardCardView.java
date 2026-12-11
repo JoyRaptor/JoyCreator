@@ -173,9 +173,10 @@ final class StoryBoardCardView extends FrameLayout {
         kind.setBackground(LibraryViews.fill(0x99111114, dp(99)));
         String what;
         if (card.kind == StoryBoard.Kind.SNAPSHOT) {
-            what = c.getString(R.string.storyboard_kind_snapshot);
+            what = c.getString(it == null ? R.string.storyboard_kind_snapshot_gone : R.string.storyboard_kind_snapshot);
             kind.setText("visibility");
-            showNoPicture("visibility");
+            if (it == null) showNoPicture("visibility");
+            else LibraryThumbs.bind(it, picture, glyph, thumbPx > 0 ? thumbPx : dp(200));
         } else if (card.missing || it == null) {
             what = c.getString(R.string.storyboard_kind_missing);
             kind.setText("link_off");

@@ -59,6 +59,8 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         fun selectionChanged(bounds: RectPx?)
         fun thumbnails(boardId: String, frames: List<String>, width: Int, height: Int, ready: (Map<String, IntArray>) -> Unit)
         fun spriteThumbnails(boardId: String, cells: List<Int>, width: Int, height: Int, ready: (Map<Int, IntArray>) -> Unit) { ready(emptyMap()) }
+        /** DOC-1h: a saved view change (a document board's scroll, collapse): no undo step. Without one, an ordinary edit. */
+        fun boardView(change: (JbDocument) -> JbDocument) { edit { RegionChange(change(it)) } }
     }
     private val panels = BoardPanels(context)
     private var inkSignature = ""
@@ -286,7 +288,34 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         cancelInteractions()
     }
 
+    /**
+     * DOC-1i: the four-finger hide. Everything [stop] does, and then a finger tap on the drawing (once a pen has been seen,
+     * G1) plays or stops an animation clip (E1) and turns a tiling image board's tile on or off (F2: not an undo step).
+     */
+    fun hide() { stop(); uiHidden = true }
+    private var uiHidden = false
+
+    /** DOC-1i: a finger tap at screen ([x], [y]) while the UI is hidden; true when a board took it. */
+    fun hiddenTap(x: Float, y: Float): Boolean {
+        if (!uiHidden) return false
+        val (dx, dy) = host.transform().screenToDoc(x, y)
+        val b = doc?.boards.orEmpty().lastOrNull { b -> val r = b.rect
+            b.doc?.collapsed != true && dx >= r.x && dy >= r.y && dx < r.x.toLong() + r.w && dy < r.y.toLong() + r.h } ?: return false
+        return when {
+            b.kind == BoardKind.ANIMATION && b.frames.isNotEmpty() -> {
+                if (playingBoard == b.id) stopPreview() else startPlay(b.id); true
+            }
+            b.kind == BoardKind.CANVAS && b.tiled -> {
+                val on = session.armedBoardId == b.id
+                host.tile(if (on) null else b.id) {}   // the canvas reports the change back through tileChanged
+                true
+            }
+            else -> false
+        }
+    }
+
     fun resume() {
+        uiHidden = false
         active = true
         refreshOnion()
         refreshTransform()
@@ -406,7 +435,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 playingCell = if(spritePlaying == b.id) spritePlayingCell else spriteRolls[b.id]?.let { it.entries.getOrNull(it.cursor)?.cell },
                 liftedCell = spriteDrag?.takeIf { it.board.id == b.id }?.cell, targetCell = spriteTarget?.takeIf { spriteDrag?.board?.id == b.id },
                 liftedCellOffset = spriteLiftOffset, reducedMotion = reducedMotion, wiggleElapsedMs = now,
-                end=b.end,playingAll=allClips!=null,overlaps=overlaps)
+                end=b.end,playingAll=allClips!=null,overlaps=overlaps,collapsed=b.doc?.collapsed == true)
             v.show(penFades.getOrPut(b.id) { BoardChromePenFade() }.apply(input, now))
             if (b.kind == BoardKind.ANIMATION && session.selectedBoardId == b.id)
                 requestArt(b, rect, input.screen, t.panX + margin, t.panY + margin, t.rotation, density)
@@ -596,7 +625,8 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         override fun action(control: String, held: Boolean) {
             val b = board(id) ?: return
             when (control) {
-                "kind" -> if (held) boardMenu(id) else select(if (session.selectedBoardId == id) null else id)
+                "kind" -> if (b.kind == BoardKind.DOCUMENT && b.doc?.collapsed == true && !held) setCollapsed(id, false)
+                    else if (held) boardMenu(id) else select(if (session.selectedBoardId == id) null else id)
                 "title" -> textForm("Board name", listOf("Name" to b.name)) { metadata { d -> BoardDocumentOps.rename(d, id, it[0]) } }
                 "size" -> boardSizeForm(b)
                 "cell-size" -> if(b.kind == BoardKind.SPRITE) {
@@ -615,7 +645,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 "loop" -> endMenu(b)
                 "end-loop", "end-pingpong", "end-hold", "end-blank" -> metadata { BoardDocumentOps.setEnd(it,id,control.removePrefix("end-")) }
                 "fps-minus", "fps-plus" -> metadata { d -> d.copy(boards = d.boards.map { if (it.id == id) it.copy(fps = (it.fps + if (control == "fps-plus") 1 else -1).coerceIn(1f, 60f)) else it }) }
-                "feature" -> if(b.kind == BoardKind.SPRITE) {
+                "feature" -> if(b.kind == BoardKind.DOCUMENT) documentMenu(b) else if(b.kind == BoardKind.SPRITE) {
                     if(!b.locked) host.refusal("Lock the board to rearrange cells") else {
                         stopPreview(); session=session.arm(doc!!,if(session.armedBoardId == id)null else id); refreshTransform()
                     }
@@ -834,6 +864,84 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             metadata { BoardDocumentOps.setEnd(it,b.id,BoardEnd.ALL[n]) }
         }
     }
+    // ── DOC-1h / DOC-1r: document boards ─────────────────────────────────────────────────────────────
+
+    /** The document board's options (its chrome's lines button): look, another file, read again, shape, collapse. */
+    private fun documentMenu(b: Board) {
+        val page = b.doc ?: return
+        val looks = com.fadcam.markdoc.DocLooks.all()
+        val lookName = looks.firstOrNull { it.id == page.look }?.name ?: page.look
+        val labels = listOf("Look: $lookName…", "Another document…", "Read the file again", "Shape…", "Collapse to an icon")
+        panels.menu(DocBoardFiles.title(page.path), labels) { n -> when (n) {
+            0 -> panels.menu("Look", looks.map { it.name }, looks.map { it.id == page.look }) { k ->
+                metadata { d -> BoardDocumentOps.setDocLook(d, b.id, looks[k].id) } }
+            1 -> chooseDocument("Show another document", current = page.path) { rel, text ->
+                metadata { d -> BoardDocumentOps.setDocFile(d, b.id, rel, text) } }
+            2 -> readAgain(b.id, page.path)
+            3 -> shapeMenu(b)
+            4 -> setCollapsed(b.id, true)
+        } }
+    }
+
+    /** DOC-1r: collapse to the small icon or open it again; a view change, not an undo step (as showing a layer, F2). */
+    private fun setCollapsed(id: String, collapsed: Boolean) {
+        stopPreview()
+        if (collapsed && session.selectedBoardId == id) select(null)
+        host.boardView { d -> BoardDocumentOps.setCollapsed(d, id, collapsed) }
+    }
+
+    /** The board's shape: the page keeps its width and the board's height follows the chosen aspect (one undo step). */
+    private fun shapeMenu(b: Board) {
+        val shapes = listOf("Phone, upright (9:16)" to (9 to 16), "Page (3:4)" to (3 to 4), "Square (1:1)" to (1 to 1),
+            "A4 paper (1:1.41)" to (1000 to 1414), "Wide (16:9)" to (16 to 9))
+        panels.menu("Shape", shapes.map { it.first }) { n ->
+            if (b.locked) { host.refusal("Unlock the board to change its shape"); return@menu }
+            val (aw, ah) = shapes[n].second
+            val h = (b.rect.w.toLong() * ah / aw).toInt().coerceAtLeast(1)
+            edit { d -> RegionChange(BoardDocumentOps.resize(d, b.id, RectPx(b.rect.x, b.rect.y, b.rect.w, h))) }
+        }
+    }
+
+    private fun readAgain(id: String, rel: String) {
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute {
+            val text = DocBoardFiles.read(context, rel)
+            parent.post {
+                if (!active) return@post
+                if (text == null) host.refusal("That document is not in the Joy folder any more; the board keeps the words it had")
+                else host.boardView { d -> BoardDocumentOps.setDocFile(d, id, rel, text) }
+            }
+        }
+    }
+
+    /** The Joy folder's documents, with "New document" first; [picked] gets the path and the words read from it. */
+    private fun chooseDocument(title: String, current: String? = null, picked: (String, String) -> Unit) {
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute {
+            val docs = try { DocBoardFiles.list(context, scan = true) } catch (e: Exception) { null }
+            parent.post {
+                if (!active) return@post
+                if (docs == null) { host.refusal("Choose your Joy Creator folder first; documents live there"); return@post }
+                val labels = listOf("New document") + docs.map { it.substringAfterLast('/') + if (it.contains('/')) "  ·  " + it.substringBeforeLast('/') else "" }
+                panels.menu(title, labels, listOf<Boolean?>(null) + docs.map { it == current }) { n ->
+                    com.fadcam.joyfolder.android.JoyFolderHome.io().execute {
+                        val rel = if (n == 0) DocBoardFiles.create(context) else docs[n - 1]
+                        val text = rel?.let { DocBoardFiles.read(context, it) }
+                        parent.post {
+                            if (!active) return@post
+                            if (rel == null || text == null) host.refusal("That document could not be read") else picked(rel, text)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun createDocumentBoard(rect: RectPx, rel: String, text: String) {
+        val id = UUID.randomUUID().toString(); pendingSelection = id
+        edit { d -> var first = true; val ids = { if (first) { first = false; id } else UUID.randomUUID().toString() }
+            BoardDocumentOps.createDocument(d, DocBoardFiles.title(rel), rect, rel, text, ids)
+        }
+    }
+
     private fun boardMenu(id: String) {
         val b=board(id) ?: return
         val candidates=doc?.boards.orEmpty().filter { b.kind == BoardKind.ANIMATION && it.kind == BoardKind.ANIMATION && it.id != id && AnimationBoardOps.touches(b.rect,it.rect) }
@@ -880,11 +988,12 @@ class BoardRuntimeController(private val context: Context, private val parent: F
     fun showMenu() {
         host.ensureDocument { d ->
             if (doc == null || doc?.id != d.id) documentChanged(d)
-            val labels = arrayOf("New Image board…", "New Animation board…", "New Sprite board…", "New Tile board…", "Page (clear selection)") + listOf(if(allClips != null) "Stop all clips" else "Play all clips", "Export Play all…") + d.boards.map { it.name }
+            val labels = arrayOf("New Image board…", "New Animation board…", "New Sprite board…", "New Tile board…", "New Document board…", "Page (clear selection)") + listOf(if(allClips != null) "Stop all clips" else "Play all clips", "Export Play all…") + d.boards.map { it.name }
             panels.menu("Boards",labels.toList()) { n -> when {
                 n < 3 -> beginPlacement(listOf(BoardKind.CANVAS, BoardKind.ANIMATION, BoardKind.SPRITE)[n])
                 n == 3 -> beginPlacement(BoardKind.CANVAS,true)
-                n == 4 -> { armTile(null); select(null) }; n == 5 -> if(allClips != null) { stopPreview(); refreshTransform() } else playAll(); n == 6 -> { stopPreview(); host.exportScene() }; else -> select(d.boards[n - 7].id)
+                n == 4 -> beginPlacement(BoardKind.DOCUMENT)
+                n == 5 -> { armTile(null); select(null) }; n == 6 -> if(allClips != null) { stopPreview(); refreshTransform() } else playAll(); n == 7 -> { stopPreview(); host.exportScene() }; else -> select(d.boards[n - 8].id)
             } }
         }
     }
@@ -971,6 +1080,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         host.refusal("Drag a rectangle for the new board")
     }
     private fun creationForm(kind: BoardKind, rect: RectPx, tile: Boolean=false) {
+        if (kind == BoardKind.DOCUMENT) { chooseDocument("New document board") { rel, text -> createDocumentBoard(rect, rel, text) }; return }
         val fields = mutableListOf("Name" to when(kind) { BoardKind.CANVAS -> "Image"; BoardKind.ANIMATION -> "Animation"; BoardKind.SPRITE -> "Sprite"; else -> "Board" })
         if (kind == BoardKind.SPRITE) { fields += "Columns" to "1"; fields += "Rows" to "1" }
         textForm("New board", fields) { values ->
@@ -994,7 +1104,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
     }
     private fun togglePlay(id: String) { if (playingBoard == id) { stopPreview(); refreshTransform() } else startPlay(id) }
     private fun startPlay(id: String, mode: PlayMode = PlayMode.of(doc?.boards?.firstOrNull { it.id == id }?.end ?: "loop"), hover: Boolean = false) {
-        if (!active) return
+        if (!active && !uiHidden) return
         val b = board(id) ?: return; if (b.frames.isEmpty()) return
         stopPreview(cancelHover = !hover); playingBoard = id; clock = PlaybackClock(b, mode); started = SystemClock.uptimeMillis(); refreshOnion(); tick.run()
     }
@@ -1024,7 +1134,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
     }
     private val tick = object : Runnable {
         override fun run() {
-            if (!active) return
+            if (!active && !uiHidden) return
             val elapsed = (SystemClock.uptimeMillis() - started).toDouble()
             val all=allClips
             // TWEEN-LIVE: one step gives the frames, the in-betweens (tweening holds wake on every tick) and the wake-up;

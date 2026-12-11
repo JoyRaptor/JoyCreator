@@ -40,8 +40,8 @@ public final class StoryBoard {
         public String rel;
         /** FILE: {@link Fingerprint} of the file when pinned, or null if it could not be read. */
         public String fingerprint;
-        /** SNAPSHOT: Detect's snapshot row id. */
-        public long snapshotId;
+        /** SNAPSHOT: Detect's snapshot id (its {@code snapshot_uid}). */
+        public String snapshot;
         /** NOTE: the text. Any card may carry a note; for a NOTE card it is the card. */
         public String note;
         public final List<String> tags = new ArrayList<>();
@@ -57,7 +57,7 @@ public final class StoryBoard {
             Card c = new Card(id, kind);
             c.rel = rel;
             c.fingerprint = fingerprint;
-            c.snapshotId = snapshotId;
+            c.snapshot = snapshot;
             c.note = note;
             c.tags.addAll(tags);
             c.missing = missing;
@@ -68,6 +68,8 @@ public final class StoryBoard {
     public final String id;
     public String name;
     public final long created;
+    /** Detect's own board (owner's pick J2): Detect's door opens it and its pins land on it. One per folder. */
+    public boolean detect;
     private final List<Card> cards = new ArrayList<>();
     private int nextCard = 1;
 
@@ -118,11 +120,12 @@ public final class StoryBoard {
     }
 
     /** Pin one of Detect's snapshots; once per snapshot. */
-    public Card pinSnapshot(long snapshotId) {
-        for (Card c : cards) if (c.kind == Kind.SNAPSHOT && c.snapshotId == snapshotId) return c;
-        if (snapshotId <= 0 || cards.size() >= MAX_CARDS) return null;
+    public Card pinSnapshot(String snapshotUid) {
+        if (snapshotUid == null || snapshotUid.trim().isEmpty()) return null;
+        for (Card c : cards) if (c.kind == Kind.SNAPSHOT && snapshotUid.equals(c.snapshot)) return c;
+        if (cards.size() >= MAX_CARDS) return null;
         Card c = new Card(newId(), Kind.SNAPSHOT);
-        c.snapshotId = snapshotId;
+        c.snapshot = snapshotUid;
         cards.add(c);
         return c;
     }
@@ -212,6 +215,7 @@ public final class StoryBoard {
     /** A deep copy, for Undo. */
     public StoryBoard copy() {
         StoryBoard b = new StoryBoard(id, name, created);
+        b.detect = detect;
         for (Card c : cards) b.cards.add(c.copy());
         b.nextCard = nextCard;
         return b;
@@ -227,6 +231,7 @@ public final class StoryBoard {
         o.addProperty("name", name);
         o.addProperty("created", created);
         o.addProperty("next", nextCard);
+        if (detect) o.addProperty("detect", true);
         JsonArray arr = new JsonArray();
         for (Card c : cards) {
             JsonObject j = new JsonObject();
@@ -234,7 +239,7 @@ public final class StoryBoard {
             j.addProperty("kind", c.kind.name().toLowerCase(Locale.ROOT));
             if (c.rel != null) j.addProperty("rel", c.rel);
             if (c.fingerprint != null) j.addProperty("fingerprint", c.fingerprint);
-            if (c.kind == Kind.SNAPSHOT) j.addProperty("snapshot", c.snapshotId);
+            if (c.kind == Kind.SNAPSHOT) j.addProperty("snapshot", c.snapshot);
             if (c.note != null) j.addProperty("note", c.note);
             if (c.missing) j.addProperty("missing", true);
             if (!c.tags.isEmpty()) {
@@ -266,6 +271,7 @@ public final class StoryBoard {
                     if (c != null && b.card(c.id) == null) b.cards.add(c);
                 }
             }
+            b.detect = o.has("detect") && o.get("detect").getAsBoolean();
             int next = o.has("next") ? o.get("next").getAsInt() : 1;
             for (Card c : b.cards) {
                 if (c.id.startsWith("c")) {
@@ -295,8 +301,8 @@ public final class StoryBoard {
         c.missing = j.has("missing") && j.get("missing").getAsBoolean();
         if (kind == Kind.FILE && (c.rel == null || c.rel.isEmpty() || c.rel.startsWith(JoyFolder.HIDDEN))) return null;
         if (kind == Kind.SNAPSHOT) {
-            c.snapshotId = j.has("snapshot") ? j.get("snapshot").getAsLong() : 0;
-            if (c.snapshotId <= 0) return null;
+            c.snapshot = str(j, "snapshot");
+            if (c.snapshot == null || c.snapshot.trim().isEmpty()) return null;
         }
         if (kind == Kind.NOTE && c.note == null) c.note = "";
         JsonElement t = j.get("tags");

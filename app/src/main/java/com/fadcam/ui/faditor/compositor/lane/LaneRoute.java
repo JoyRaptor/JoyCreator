@@ -78,11 +78,14 @@ public final class LaneRoute {
         // Only the blend itself (12-08): the preview tells the export's transition piece by the
         // same editor window (TimeMap.inTransitionPiece); MotionOrderParityTest's dissolve case
         // proves both sides of it. A whole project with any transition used to fall back.
-        // A NORMAL loop draws in true order too (STU-7f, 12-09): each repeat replays the source
-        // while the lanes stay on editor time, in both hosts; MotionOrderParityTest's loop case
-        // proves it. Ping-pong and still loops keep the legacy route until they have their own proof.
-        boolean otherLoop = clip.hasLoopExtension() && clip.getLoopMode() != Clip.LOOP_MODE_NORMAL;
-        if (piece.transition() || piece.cut() || otherLoop || clip.hasRemovedSpans()) {
+        // Loops draw in true order too: each repeat replays the source (forwards, or its last
+        // frame for a still loop) while the lanes stay on editor time, in both hosts. Normal loops
+        // since STU-7f (12-09), still loops since STU-7n (12-10); MotionOrderParityTest's loop
+        // cases prove them. A PING-PONG loop keeps the old order: the paused preview shows the
+        // wrong frame of its backward repeat in either order (it needs the reversed bake), so
+        // there is no matching preview to order yet (POINTS STU-5o).
+        boolean pingPong = clip.hasLoopExtension() && clip.getLoopMode() == Clip.LOOP_MODE_PING_PONG;
+        if (piece.transition() || piece.cut() || pingPong || clip.hasRemovedSpans()) {
             return TIME_MAPPED;
         }
         // Visualizers draw in their lane in both hosts since STU-7g (12-10): the export gives each

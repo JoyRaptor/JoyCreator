@@ -1459,6 +1459,32 @@ public class SharedPreferencesManager {
         FLog.d("SharedPrefs", "Saved selected back camera ID: " + cameraId);
     }
 
+    /**
+     * FR1-lens2: the physical sub-camera chosen under the saved back camera (its logical parent), or null for the
+     * back camera itself. Written by Lenses.switchTo beside setSelectedBackCameraId; read by RecordingService.
+     */
+    public String getSelectedPhysicalCameraId() {
+        return sharedPreferences.getString(Constants.PREF_SELECTED_PHYSICAL_CAMERA_ID, null);
+    }
+
+    public void setSelectedPhysicalCameraId(String physicalId) {
+        android.content.SharedPreferences.Editor e = sharedPreferences.edit();
+        if (physicalId == null || physicalId.isEmpty()) e.remove(Constants.PREF_SELECTED_PHYSICAL_CAMERA_ID);
+        else e.putString(Constants.PREF_SELECTED_PHYSICAL_CAMERA_ID, physicalId);
+        e.apply();
+    }
+
+    /** FR1-lens2: physical lens ids this phone refused once (a copy; never null). */
+    public java.util.Set<String> getFailedPhysicalCameraIds() {
+        java.util.Set<String> s = sharedPreferences.getStringSet(Constants.PREF_FAILED_PHYSICAL_CAMERA_IDS, null);
+        return s != null ? new java.util.HashSet<>(s) : new java.util.HashSet<>();
+    }
+
+    public void setFailedPhysicalCameraIds(java.util.Set<String> ids) {
+        sharedPreferences.edit().putStringSet(Constants.PREF_FAILED_PHYSICAL_CAMERA_IDS,
+            new java.util.HashSet<>(ids)).apply();
+    }
+
     // --- Audio Settings ---
     public int getAudioBitrate() {
         return sharedPreferences.getInt(

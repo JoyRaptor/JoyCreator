@@ -2649,9 +2649,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
         for (String w : wanted) {
             com.fadcam.joyfolder.StoryBoardSend.Mark m = com.fadcam.joyfolder.StoryBoardSend.Mark.decode(w);
             if (m == null) continue;
-            long at = tl.getTotalDurationMs();
+            long total = tl.getTotalDurationMs(), at = total;
             for (int i = 0; i < plan.strip.size(); i++) {
-                if (plan.strip.get(i).index >= m.beforeFile) { at = tl.getClipStartMs(i); break; }
+                if (plan.strip.get(i).index >= m.beforeFile) {
+                    long start = tl.getClipStartMs(i);
+                    long end = i + 1 < plan.strip.size() ? tl.getClipStartMs(i + 1) : total;
+                    // a Detect moment sits at its time in the recording; a note at the piece's start
+                    at = plan.strip.get(i).index == m.beforeFile ? Math.min(start + m.atMs, Math.max(start, end - 1)) : start;
+                    break;
+                }
             }
             next.points.add(new com.fadcam.ui.faditor.markers.MarkerWorkspace.Point(m.text, at, 0));
         }
@@ -39881,15 +39887,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return previewPip != null && previewPip.isPromoted();
                 }
 
-                @Override public float drawerBottomPx() {
+                @Override public boolean drawerCovers(float x, float y) {
                     if (objectDrawer == null || !objectDrawer.isShowing()
                             || puppetOverlay == null) {
-                        return 0f;
+                        return false;
                     }
                     int[] dloc = new int[2], oloc = new int[2];
                     objectDrawer.getLocationInWindow(dloc);
                     puppetOverlay.getLocationInWindow(oloc);
-                    return (dloc[1] + objectDrawer.getHeight()) - oloc[1];
+                    float l = dloc[0] - oloc[0], t = dloc[1] - oloc[1];
+                    return com.fadcam.ui.faditor.puppet.DrawerCover.covers(
+                            l, t, objectDrawer.getWidth(), objectDrawer.getHeight(), x, y);
                 }
 
                 @Override public boolean readOffset(int pin, @NonNull float[] outXY) {
@@ -52135,7 +52143,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return durationMs;
                 }
             }
-        } catch (Exception e) {
+        } catch (Exception | Error e) {
+            // FFmpegKit throws java.lang.Error when its native library will not load (an x86 emulator, a phone
+            // without its ABI): fall back to MediaMetadataRetriever below instead of closing Studio.
             FLog.e(TAG, "FFprobe duration failed", e);
         }
 

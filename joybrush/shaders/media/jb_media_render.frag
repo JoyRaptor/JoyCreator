@@ -8,6 +8,7 @@ precision highp int;
 #include "media/jb_media_common.glsl"
 #include "jb_paper.glsl"
 #include "media/jb_media_atlas.glsl"
+#include "media/jb_media_clip.glsl"
 
 uniform sampler2D u_p0;          // K·X rgb, volume
 uniform sampler2D u_p1;          // S·X rgb, openness
@@ -52,7 +53,11 @@ float crushAt(vec2 lp) { return jb_bilinearL(u_paperState, lp).r; }
 // of a smoothed one: about a tenth of the texture reads. On the Note 9 the general path cost a big wash 17 ms a frame, as
 // much as a whole water step (2026-11-10). What it leaves out is zero on the sheet; the gloss of wet oil is the one thing
 // dropped (watercolour's film is far too thin to show it).
+#ifdef JB_CLIP
+void jb_unclipped() {
+#else
 void main() {
+#endif
     ivec2 c = ivec2(gl_FragCoord.xy);
     vec4 p0 = texelFetch(u_p0, c, 0);
     vec4 p1 = texelFetch(u_p1, c, 0);
@@ -90,7 +95,11 @@ void main() {
     o_color = vec4(col * a, a);
 }
 #else
+#ifdef JB_CLIP
+void jb_unclipped() {
+#else
 void main() {
+#endif
     vec2 docPx = (gl_FragCoord.xy - u_pan) / u_zoom;
     vec2 lp = (docPx - u_layerOrigin) * u_layerScale;
     jb_atlasBeginAt(ivec2(floor(lp)));
@@ -248,5 +257,14 @@ void main() {
         return;
     }
     o_color = vec4(final_, 1.0);
+}
+#endif
+
+#ifdef JB_CLIP
+// SEL-i: the look is not redrawn where the paint selection covers nothing, so it stays the look the layer had there; under
+// the selection it is drawn from the clipped state (jb_media_clip.glsl).
+void main() {
+    if (jb_sel() <= 0.0) discard;
+    jb_unclipped();
 }
 #endif

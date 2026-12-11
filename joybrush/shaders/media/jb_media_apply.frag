@@ -13,6 +13,7 @@ precision highp int;
 
 #include "media/jb_media_common.glsl"
 #include "media/jb_media_atlas.glsl"
+#include "media/jb_media_clip.glsl"
 
 uniform sampler2D u_p0;          // K·X rgb, deposit volume V (mm)
 uniform sampler2D u_p1;          // S·X rgb, openness
@@ -40,7 +41,11 @@ layout(location = 0) out vec4 o_p0;
 layout(location = 1) out vec4 o_p1;
 layout(location = 2) out vec4 o_paper;
 
+#ifdef JB_CLIP
+void jb_unclipped() {
+#else
 void main() {
+#endif
     jb_atlasBegin();
     ivec2 c = jb_cell();
     vec2 lp = jb_fragPx();          // this cell's centre, exact (not the interpolated v_layerPx)
@@ -96,3 +101,14 @@ void main() {
 #endif
     o_paper = ps;
 }
+
+#ifdef JB_CLIP
+// SEL-i: kept inside the paint selection (jb_media_clip.glsl).
+void main() {
+    jb_unclipped();
+    highp float s = jb_sel();
+    o_p0 = jb_clip(jb_same(u_p0), o_p0, s);
+    o_p1 = jb_clip(jb_same(u_p1), o_p1, s);
+    o_paper = jb_clip(jb_same(u_paperState), o_paper, s);
+}
+#endif

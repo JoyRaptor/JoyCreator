@@ -26,6 +26,22 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 STUBS=$(cygpath -m "$(mktemp -d)")
 cp -r tools/jvm-harness/stubs/. "$STUBS"/
 rm -f "$STUBS/android/content/Context.java" "$STUBS/android/os/Build.java" "$STUBS/android/content/SharedPreferences.java" "$STUBS/android/content/res/AssetManager.java"
+# The applier also reaches RecordingStoragePaths.checkPrefix, which reads com.fadcam.BuildConfig (Gradle generates it,
+# so it is absent here): a debug build's flags.
+mkdir -p "$STUBS/com/fadcam"
+cat > "$STUBS/com/fadcam/BuildConfig.java" <<'JAVA'
+package com.fadcam;
+
+/** Harness stub (run-cutspan.sh): a debug build's generated flags. */
+public final class BuildConfig {
+    public static final boolean DEBUG = true;
+    public static final boolean PLAY_BUILD = false;
+    public static final String VERSION_NAME = "0.0.0-harness";
+    public static final int VERSION_CODE = 1;
+
+    private BuildConfig() {}
+}
+JAVA
 ARGS=$(mktemp); RUNARGS=$(mktemp)
 trap 'rm -rf "$ARGS" "$RUNARGS" "$STUBS"' EXIT
 { echo "-nowarn"; echo "-encoding UTF-8"; echo "-d $OUT";

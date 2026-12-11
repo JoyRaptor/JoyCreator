@@ -77,7 +77,9 @@ public final class Lenses {
         CameraType now = p.getCameraSelection();
         if (now == null) return false;
         boolean recorderHasCamera = previewRunning || takeRunning;
-        switch (LensRule.step(lens, now == CameraType.FRONT, now.isDual(), takeRunning, previewRunning)) {
+        LensRule.Step step = LensRule.step(lens, now == CameraType.FRONT, now.isDual(), takeRunning, previewRunning);
+        FLog.i(TAG, "switch to " + lens + " from " + now + ": " + step);
+        switch (step) {
             case FLIP_FRONT:
                 flip(c, CameraType.FRONT, recorderHasCamera);
                 return false;

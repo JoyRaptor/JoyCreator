@@ -848,6 +848,15 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             }
             return
         }
+        if (case == "mediaClipProbe") {
+            // SEL-i: pencil, watercolour, oil across a soft selection edge: nothing outside changes, one undo (MediaClipProbe).
+            canvas.runMediaClipProbe(preset) { result ->
+                val report = try { org.json.JSONObject(result) } catch (e: Exception) { org.json.JSONObject().put("pass", false).put("raw", result) }
+                logRecordedReport(report.put("brush", preset.id).put("case", case).put("run", run), preset.id, case, run)
+                ui.postDelayed({ next() }, spec.settleMs)
+            }
+            return
+        }
         if (case == "mediaUndoProbe") {
             // The owner's oil seams 10-27: A, B, undo, redo, undo, C in the atlas (phone-sized and 6 x 4), looks exact (MediaUndoProbe).
             canvas.runMediaUndoProbe(preset) { result ->

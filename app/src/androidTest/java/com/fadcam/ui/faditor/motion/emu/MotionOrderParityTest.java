@@ -71,6 +71,47 @@ public final class MotionOrderParityTest {
      * transition: the true-order export at 3000 ms equalled the old one; and, for the whole frame,
      * on the code before STU-5i.</p>
      */
+    /**
+     * A paused playhead between two film frames (1017 ms: the 30 fps frames sit at 1000 and
+     * 1033.3) shows the same frame as the still the export makes there (Export frame, paint on a
+     * frame and Joybot's view all render through {@code ExportManager.renderFrame}). The film's
+     * block moves 8 px a frame, so a frame apart shows as a block-wide mismatch. Logs which export
+     * frame the preview matches.
+     */
+    @Test public void aPausedPlayheadBetweenFramesShowsTheExportsStill() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        MotionFootageTransitionTest.film(film);
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        solid(green, Color.rgb(40, 220, 60));
+        solid(magenta, Color.rgb(230, 40, 200));
+        File dir = MotionEmu.dir("offgrid-still");
+        FaditorProject p = project(film, green, magenta, true, 1f, false);
+        long at = 1017;
+        Bitmap still = small(MotionFootageTransitionTest.render(app, p, at));
+        Bitmap before = small(MotionFootageTransitionTest.render(app, p, 1000));
+        Bitmap after = small(MotionFootageTransitionTest.render(app, p, 1034));
+        Bitmap preview = pausedPreview(app, p, at);
+        MotionEmu.save(still, new File(dir, "export-1017.png"));
+        MotionEmu.save(before, new File(dir, "export-1000.png"));
+        MotionEmu.save(after, new File(dir, "export-1034.png"));
+        MotionEmu.save(preview, new File(dir, "preview-1017.png"));
+        double vsStill = MotionFootageTransitionTest.differs(preview, still);
+        double vsBefore = MotionFootageTransitionTest.differs(preview, before);
+        double vsAfter = MotionFootageTransitionTest.differs(preview, after);
+        double frameApart = MotionFootageTransitionTest.differs(before, after);
+        String line = "offgrid paused at " + at + " ms: preview vs the export's still " + pct(vsStill)
+                + "%, vs the 1000 ms frame " + pct(vsBefore) + "%, vs the 1033 ms frame " + pct(vsAfter)
+                + "% (the two frames differ on " + pct(frameApart) + "%; still vs 1000 "
+                + pct(MotionFootageTransitionTest.differs(still, before)) + "%, still vs 1033 "
+                + pct(MotionFootageTransitionTest.differs(still, after)) + "%)";
+        MotionEmu.log(line);
+        assertTrue("the film moves a frame apart: " + line, frameApart > 0.005);
+        assertTrue("the paused preview and the still show the same frame: " + line,
+                vsStill <= Math.min(vsBefore, vsAfter) + 0.002);
+    }
+
     @Test public void aProjectWithATransitionDrawsTrueOrderOutsideTheBlend() throws Exception {
         parity("order-parity-transition", 1f, 3000, true);
         Context app = MotionEmu.ins().getTargetContext();

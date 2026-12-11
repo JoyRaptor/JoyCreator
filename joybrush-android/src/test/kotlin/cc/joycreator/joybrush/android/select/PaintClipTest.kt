@@ -35,10 +35,11 @@ class PaintClipTest {
         assertSame(PaintClipRule.Choice.Free, PaintClipRule.forStroke(SelectionMask.EMPTY, 10f, 10f, realisticPaint = false))
     }
 
-    @Test fun realisticPaintInsideIsSaidInWordsNotSpilled() {
+    // SEL-i: realistic paint keeps to the selection too (its passes clip their own tile writes: MediaClipProbe on the phone).
+    @Test fun realisticPaintInsideStaysInside() {
         val choice = PaintClipRule.forStroke(square, 10f, 10f, realisticPaint = true)
-        assertTrue(choice is PaintClipRule.Choice.Refused)
-        assertEquals(PaintClipRule.MEDIA_REFUSAL, (choice as PaintClipRule.Choice.Refused).words)
+        assertTrue(choice is PaintClipRule.Choice.Inside)
+        assertSame(square, (choice as PaintClipRule.Choice.Inside).mask)
         assertSame("outside, realistic paint is free as ever", PaintClipRule.Choice.Free,
             PaintClipRule.forStroke(square, 100f, 100f, realisticPaint = true))
     }

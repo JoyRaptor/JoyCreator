@@ -169,3 +169,15 @@ all open Recently deleted already. The card's "hidden doors" line is out of date
 `tools/trash-tests/run-format.ps1` (`TrashFormatTest`): a Trash list written by today's app (three entries, one from before sizes existed) reads back with every value; a list written now uses exactly the six saved names (`originalUriString, originalDisplayName, trashFileName, dateTrashed, isFromSaf, sizeBytes`); the list file and the Trash folder names are unchanged. 20/20 pass. Fails first: renaming `dateTrashed` in TrashItem gives 4 failures. Gson saves fields under their Java names, so a rename would silently hide every recording already in the Trash. Run it before and after any TrashManager rewrite.
 - Home stats after a restore: the new screen already sends `ACTION_FILES_RESTORED` like the classic one (TrashActions:74); only a phone sighting is owed.
 - Evidence chip: left out on purpose (TrashKind keeps five buckets; snapshots sit under Photos and the card tag says what they are). Not a gap.
+
+## 12-11 Library Move to Trash and the item sheet (LIB-trash, LIB-sheet: closed)
+- Move to Trash from the Library item sheet left the take in place for 2-3 minutes on the Note 9 (queue 349d: the trash
+  job itself ran 150-173 s). Cause: `StudioMirror.usedByAnyProject` rescanned the index and stat'ed every file of every
+  project copy through SAF. Now it reuses an index scanned in the last 60 s and skips the per-file stat (2b9db3d65);
+  the Lobby's start-up folder jobs run chained, not as one long job (4255bf130). A "Moving to Trash…" toast shows at
+  once and a refusal says why instead of the sheet just closing (005335366). Note 9 queue 349f: the take moved 12 s
+  after the tap; LibraryActions logs `trash timing:` per step. Tab S8 349c PASS.
+- The sheet opens fully expanded and scrolls (4077a1d6e), so Move to Trash is reachable on the Fold's short inner panel
+  (fail-first: Fold 349 on the old code; proof: Fold 349e).
+- Branch `claude/lib-trash`; emulator script `tools/cloud/emulator/scripts/library_sheet_short.sh` (sideways + large
+  font; the old sheet also fits there, so it guards the scroll only).

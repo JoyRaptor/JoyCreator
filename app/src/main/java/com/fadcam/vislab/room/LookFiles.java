@@ -334,6 +334,13 @@ final class LookFiles {
         return ReadableNames.unique(taken, desired);
     }
 
+    /** One look file's text, by its folder-relative path (DR2-c: the look a Library card opened). */
+    @WorkerThread
+    @NonNull
+    static String readText(@NonNull Home h, @NonNull String rel) throws IOException {
+        return new String(readAll(h.fs, rel), StandardCharsets.UTF_8);
+    }
+
     @NonNull
     private static byte[] readAll(@NonNull JoyFs fs, @NonNull String rel) throws IOException {
         try (InputStream in = fs.open(rel)) {

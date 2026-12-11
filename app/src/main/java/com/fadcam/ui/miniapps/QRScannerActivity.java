@@ -550,9 +550,9 @@ public class QRScannerActivity extends AppCompatActivity {
     }
 
     private File getScanDir(String ts) {
-        File ext = getExternalFilesDir(null);
-        if (ext == null) return null;
-        return new File(new File(new File(ext, Constants.RECORDING_DIRECTORY),
+        File base = com.fadcam.utils.RecordingStoragePaths.getInternalBaseDir(this);   // files/Joy Creator (FR2-d)
+        if (base == null) return null;
+        return new File(new File(base,
                 Constants.RECORDING_SUBDIR_MINIAPPS), Constants.RECORDING_SUBDIR_MINIAPPS_QR + File.separator + ts);
     }
 

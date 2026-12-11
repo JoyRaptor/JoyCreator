@@ -15,9 +15,13 @@ in §8. `kind` is `authored` or `footage`. Tags are checked literally. A shot ma
 honest tags. The accepted tags are `still`, `translation`, `zoom`, `spoked-wheel`, `crossing`,
 `bezier-arm`, `tracked-hand-arc`,
 `alternate-drawing`, `flipbook-hold`, `fence-pan`, `person-crossing`, `flash`, `low-light`,
-`dolly-zoom`, `whip-pan`, `hard-cut`, `dissolve`, `retime-2x`, `reverse`, `freeze`, `speed-ramp`,
+`dolly-zoom`, `whip-pan`, `hard-cut`, `dissolve`, `retime-2x`, `reverse`, `freeze`,
 `loop`, `ping-pong`, `step-key`, `highlight-streak`, `transparent-black`, and
-`transparent-white`.
+`transparent-white`. Every one of these is required.
+
+`speed-ramp` is accepted but not required. Studio has no clip speed-ramp control yet, so there is no
+honest shot for it, and eased keyframes on a picture do not count as a clip ramp (decided 12-11).
+The tag becomes required again when a ramp control exists.
 
 ```json
 {

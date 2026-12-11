@@ -238,8 +238,7 @@ public class TrashManager {
         if (d == RestoreDestination.DOWNLOADS_FOLDER)
             return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), Constants.PUBLIC_FOLDER_NAME);
         if (d == RestoreDestination.INTERNAL_STORAGE) {
-            File ext = context.getExternalFilesDir(null);
-            return ext == null ? null : new File(ext, Constants.RECORDING_DIRECTORY);
+            return com.fadcam.utils.RecordingStoragePaths.getInternalBaseDir(context);   // files/Joy Creator (FR2-d)
         }
         return null;
     }

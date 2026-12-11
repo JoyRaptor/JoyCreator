@@ -48,7 +48,7 @@ public final class RoomLook {
      * (emulator pair, 12-05). Still see-through, never solid.
      */
     public static final float SHEET_ALPHA_NO_BLUR = 0.9f;
-    public static final int CARD_W_DP = 96, CARD_H_DP = 124, CARD_RADIUS_DP = com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP;   // Studio's card corner (look ruling 12-11: was a hand-set 14)
+    public static final int CARD_W_DP = 96, CARD_H_DP = 124, CARD_RADIUS_DP = 8;   // = SheetKit.ROW_RADIUS_DP, Studio's card corner (look ruling 12-11: was a hand-set 14); a number here so the PC tests compile RoomLook alone; AvatarLayersTest checks it still equals Studio's
     public static final float PANEL_FRACTION = 0.47f;
     /** .rail button text (the stage row). */
     public static final float RAIL_SP = 12.5f;

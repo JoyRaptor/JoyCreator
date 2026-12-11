@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI1-g (12-11): the lock screens in the app's languages; the library shipped English only (queue 316 r10: "Create a PIN" on the German Security screen) -->
+<resources>
+    <string name="applock__description_chooser">Pilih cara membuka kunci</string>
+    <string name="applock__description_create_pin">Buat PIN</string>
+    <string name="applock__description_create_pin_reattempt">PIN tidak cocok. Coba lagi:</string>
+    <string name="applock__description_create_password">Buat kata sandi</string>
+    <string name="applock__description_create_password_reattempt">Kata sandi tidak cocok. Coba lagi:</string>
+    <string name="applock__description_create_fingerprint">Pindai sidik jari untuk melindungi aplikasi ini.</string>
+    <string name="applock__description_create_fingerprint_paused">Pengenalan sidik jari dijeda.</string>
+    <string name="applock__description_confirm">Konfirmasi entri</string>
+    <string name="applock__description_unlock_pin">Masukkan PIN</string>
+    <string name="applock__description_unlock_fingerprint">Sentuh sensor sidik jari</string>
+    <string name="applock__description_unlock_password">Masukkan kata sandi</string>
+    <string name="applock__create_chooser_option_pin">PIN</string>
+    <string name="applock__create_chooser_option_fingerprint">Sidik jari</string>
+    <string name="applock__create_chooser_option_password">Kata sandi</string>
+    <string name="applock__unlock_error_no_matching_pin_found">Belum ada PIN</string>
+    <string name="applock__unlock_error_match_failed">Entri salah</string>
+    <string name="applock__unlock_error_insufficient_selection">Entri terlalu sedikit</string>
+    <string name="applock__unlock_error_retry_limit_exceeded">Terlalu banyak percobaan. Coba lagi dalam %s detik.</string>
+    <string name="applock__unlock_error_no_matching_password_found">Belum ada kata sandi</string>
+    <string name="applock__toast_unlock_required">Perlu membuka kunci</string>
+    <string name="applock__action_settings">Setelan</string>
+    <string name="applock__fingerprint_error_not_enrolled">Kamu belum menyiapkan buka kunci dengan sidik jari.</string>
+    <string name="applock__fingerprint_error_unrecognized">Sidik jarimu tidak dikenali.</string>
+    <string name="applock__fingerprint_error_unknown">Terjadi masalah.</string>
+    <string name="applock__fingerprint_error_none">Tidak ada sidik jari. Tambahkan di setelan sistem.</string>
+    <string name="applock__fingerprint_error_hardware">Sensor sidik jari tidak ditemukan.</string>
+    <string name="applock__fingerprint_error_permission">Perlu izin sidik jari</string>
+    <string name="applock__fingerprint_error_permission_multiple">Pengenalan sidik jari memerlukan izin sidik jari</string>
+    <string name="applock__fingerprint_error_enrolled">Tidak ada sidik jari di perangkat ini</string>
+    <string name="applock__fingerprint_error_fingerprints_empty">Tidak ada sidik jari terdaftar</string>
+    <string name="applock__fingerprint_error_api_version">Versi Android ini tidak didukung</string>
+    <string name="applock__password_hint">Masukkan kata sandi</string>
+    <string name="applock__password_show">Tampilkan</string>
+    <string name="applock__password_hide">Sembunyikan</string>
+    <string name="applock__password_validation_min_length">Kata sandi minimal %d karakter</string>
+    <string name="applock__password_complexity_requirement">Kata sandi harus berisi minimal satu angka dan satu huruf</string>
+    <string name="applock__settings_title">Setelan</string>
+    <string name="applock__settings_setup_fingerprint">Siapkan sidik jari</string>
+    <string name="applock__settings_security_settings">Setelan keamanan</string>
+    <string name="applock__settings_setup_new_fingerprint">Siapkan sidik jari baru</string>
+    <string name="applock__settings_cancel">Batal</string>
+</resources>

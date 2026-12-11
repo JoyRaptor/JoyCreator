@@ -44,7 +44,18 @@ public final class JoyFolderTests {
     // 2026-10-13 14:32:00 UTC
     private static final long T = 1791901920000L;
 
+    static void indexScanFresh() throws Exception {
+        FileJoyFs fs = tempFs();
+        JoyFolder jf = JoyFolder.open(fs);
+        com.fadcam.joyfolder.FolderIndex fresh = new com.fadcam.joyfolder.FolderIndex();
+        check(!fresh.scannedWithin(60_000L), "a new index has not been scanned");
+        jf.index.scan(fs);
+        check(jf.index.scannedWithin(60_000L), "fresh within a minute of a scan");
+        check(!jf.index.scannedWithin(0L), "not fresh for a zero window");
+    }
+
     public static void main(String[] args) throws Exception {
+        run("index: a whole-folder scan is fresh right after it, and not before the first (LIB-trash one walk)", JoyFolderTests::indexScanFresh);
         run("names: illegal characters, dots, length", JoyFolderTests::namesSanitize);
         run("names: code-like detection", JoyFolderTests::namesCodeLike);
         run("names: share-in and recordings", JoyFolderTests::namesShareIn);

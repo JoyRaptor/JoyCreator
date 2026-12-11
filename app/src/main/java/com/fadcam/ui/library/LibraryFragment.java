@@ -2,6 +2,7 @@ package com.fadcam.ui.library;
 
 
 import com.fadcam.ui.dialogkit.JoyToast;
+import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -432,15 +433,20 @@ public class LibraryFragment extends BaseFragment {
     }
 
     private void trashChosen() {
+        final Context app = requireContext().getApplicationContext();
         LibraryActions.trashAll(requireContext(), chosenItems(), (message, changed, added) -> {
-            trashedDone(message, changed, added);
+            trashedDone(app, message, changed, added);
             if (changed && isAdded()) setChoosing(false);
         });
     }
 
     /** Said after Move to Trash: one Undo puts back everything that move sent (one step per action). */
-    private void trashedDone(@NonNull String message, boolean changed, @NonNull List<TrashItem> added) {
-        if (!isAdded()) return;
+    private void trashedDone(@NonNull Context app, @NonNull String message, boolean changed, @NonNull List<TrashItem> added) {
+        if (!isAdded()) {
+            // The Library page went away while the move ran (the folder thread can be slow): still say what happened.
+            (changed ? JoyToast.makeText(app, message, Toast.LENGTH_LONG) : JoyToast.error(app, message, Toast.LENGTH_LONG)).show();
+            return;
+        }
         if (changed) reload();
         View root = getView();
         if (!changed || added.isEmpty() || root == null) {
@@ -610,6 +616,7 @@ public class LibraryFragment extends BaseFragment {
 
     private void menu(@NonNull LibraryItem it) {
         dock.hideKeyboard();
+        final Context app = requireContext().getApplicationContext();
         LibraryItemSheet.show(requireContext(), it, allTags(), new LibraryItemSheet.Listener() {
             @Override public void onTagsChanged(@NonNull ProjectTags tags) {
                 if (!isAdded()) return;
@@ -627,7 +634,7 @@ public class LibraryFragment extends BaseFragment {
                 if (changed) reload();
             }
             @Override public void onTrashed(@NonNull String message, boolean changed, @NonNull List<TrashItem> added) {
-                trashedDone(message, changed, added);
+                trashedDone(app, message, changed, added);
             }
         });
     }

@@ -743,11 +743,12 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     /** A lens picked on the row: save it and reopen the idle preview on it (between takes only), through {@link Lenses}. */
     private void pickLens(@NonNull String id) {
         Context c = getContext();
-        if (c == null || camera.live()) return;
+        if (c == null || camera.live()) { FLog.i(TAG, "lens pick " + id + " ignored: " + (c == null ? "no context" : "a take is live")); return; }
         java.util.List<LensRule.Lens> row = lensRow.lenses();
         int at = LensRule.indexOf(row, id);
-        if (at < 0) return;
+        if (at < 0) { FLog.i(TAG, "lens pick " + id + " ignored: not in the row " + row); return; }
         boolean restart = Lenses.switchTo(c, row.get(at), camera.previewOnly, false);
+        FLog.i(TAG, "lens pick " + row.get(at) + ": preview " + camera.previewOnly + ", restart " + restart);
         onCameraChanged();
         if (restart) {
             // The preview was stopped to let go of the old lens: start it again, as after a take. syncPreview

@@ -14,12 +14,15 @@ while :; do
     ./gradlew "$@" 2>&1 | tee "$LOG"
     code=${PIPESTATUS[0]}
     [ "$code" = 0 ] && { rm -f "$LOG"; exit 0; }
-    if [ "$tries" -ge 4 ] || ! grep -q -E "$NET" "$LOG"; then
+    # A 429 (Central rate-limiting our runners) waits twice as long and gets 6 more tries instead of 4.
+    max=4; mult=30
+    grep -q -E 'status code 429|Too Many Requests' "$LOG" && { max=6; mult=60; }
+    if [ "$tries" -ge "$max" ] || ! grep -q -E "$NET" "$LOG"; then
         rm -f "$LOG"; exit "$code"
     fi
     tries=$((tries + 1))
-    wait=$((30 * tries))
-    echo "gradlew-retry: a download failed (try $tries of 4 more); waiting $wait s, then running it again."
+    wait=$((mult * tries))
+    echo "gradlew-retry: a download failed (try $tries of $max more); waiting $wait s, then running it again."
     grep -m3 -E "$NET" "$LOG" | cut -c1-200
     sleep "$wait"
 done

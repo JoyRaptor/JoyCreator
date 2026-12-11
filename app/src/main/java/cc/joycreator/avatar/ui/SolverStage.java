@@ -473,8 +473,11 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
                 only.toneStops = out.toneStops;
                 only.toneBox = out.toneBox;
                 only.toneDir = out.toneDir;
-                ground.veil(width, height, 0.58f);
-                if (!only.items.isEmpty()) gl.draw(only, pics, view, null, 0, width, height);
+                if (!only.items.isEmpty()) ground.veilHole(width, height, 0.58f, () -> {   // AVA-q1: a hole in the veil, as the pilot's (the skin round a picked eye stays lit)
+                    gl.keep = true;
+                    gl.draw(only, pics, view, null, 0, width, height);
+                });
+                else ground.veil(width, height, 0.58f);
             }
             if (meshOn) {                                         // AVA-p: over the character and its spotlight, under the rings (the pilot's overlay order)
                 java.util.Set<String> only = live ? null : meshOnly;

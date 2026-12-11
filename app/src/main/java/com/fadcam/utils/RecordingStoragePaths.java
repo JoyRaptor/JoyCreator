@@ -127,11 +127,34 @@ public final class RecordingStoragePaths {
         }
     }
 
+    /**
+     * Where new recordings go inside the app when no Joy Creator folder is set: {@code files/Joy Creator/} (FR2-d, 12-11; it was
+     * {@code files/FadCam/}). Takes made before stay in {@link #getLegacyInternalBaseDir} and are still read from there: every
+     * reader lists {@link #getInternalBaseDirs}, so nothing goes missing whether or not they are ever moved.
+     */
     @Nullable
     public static File getInternalBaseDir(@NonNull Context context) {
         File external = context.getExternalFilesDir(null);
         if (external == null) return null;
+        return new File(external, Constants.PUBLIC_FOLDER_NAME);
+    }
+
+    /** The app's old recordings folder, {@code files/FadCam/}: read, never written (FR2-d). */
+    @Nullable
+    public static File getLegacyInternalBaseDir(@NonNull Context context) {
+        File external = context.getExternalFilesDir(null);
+        if (external == null) return null;
         return new File(external, Constants.RECORDING_DIRECTORY);
+    }
+
+    /** Every folder inside the app that holds recordings, the new one first; empty when storage is missing. */
+    @NonNull
+    public static java.util.List<File> getInternalBaseDirs(@NonNull Context context) {
+        java.util.List<File> out = new java.util.ArrayList<>(2);
+        File now = getInternalBaseDir(context), old = getLegacyInternalBaseDir(context);
+        if (now != null) out.add(now);
+        if (old != null) out.add(old);
+        return out;
     }
 
     @Nullable

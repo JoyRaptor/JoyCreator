@@ -127,6 +127,27 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     private fun page(key: Long) = MediaAtlasPage(layerId!!, plane, key)
     private fun resident(): Map<Long, Int> = slots.residents().associate { it.page.tileKey to it.slot }
     override fun heldKeys(): List<Long> = slots.residents().map { it.page.tileKey }
+
+    // ---- SEL-i: realistic paint kept inside a paint selection ----
+    /** The paint selection the passes keep to (layer px = document px on a media layer), or null: they paint freely. */
+    var clip: cc.joycreator.joybrush.core.select.SelectionMask? = null; private set
+    /** The selection's tiles, read once each (a tile is a 64 KB copy); absent = not read yet. */
+    private val clipTiles = HashMap<Long, ByteArray?>()
+    private fun cover(key: Long): ByteArray? = if (clipTiles.containsKey(key)) clipTiles[key] else clip?.tile(key).also { clipTiles[key] = it }
+    /** True for a tile the selection covers none of while one is held: nothing the passes do may reach it. */
+    private fun outsideClip(key: Long): Boolean = clip != null && cover(key) == null
+
+    /**
+     * Keeps the passes inside [mask] from now on (null: free again). The caller has settled water that ran under the last
+     * one first (MediaCanvas.begin). Every resident slot learns its coverage now; a tile loaded later learns it in [loadSlot].
+     */
+    fun setClip(mask: cc.joycreator.joybrush.core.select.SelectionMask?) {
+        if (mask === clip) return
+        clip = mask
+        clipTiles.clear()
+        media.setClip(mask != null)
+        if (mask != null) for (r in slots.residents()) media.fillSelect(r.slot, cover(r.page.tileKey))
+    }
     /** Besides the tiles in slots: the one loading into the staging slot (not resident until committed), and the park's. */
     override fun keptForRoom(): Collection<Long> =
         heldKeys() + listOfNotNull(parkAdmission?.incoming?.key) + parked.keys + parkedNext.keys
@@ -548,6 +569,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         paint.dropStalePayload(id, listOf(key), plane)
         val (ax, ay) = media.slotTexel(slot)
         media.clearSlot(ax, ay)
+        if (clip != null) media.fillSelect(slot, cover(key))
         var wetHere = false
         for (store in MediaStores.PAYLOAD) {
             val src = paint.mediaTile(id, store, key, plane) ?: continue
@@ -877,6 +899,8 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     /** An evicted or released tile's pending stores (and its first ground) into the layer: copy-on-write, as [flush] does. */
     private fun writeBackSlot(slot: Int, key: Long) {
         if (key in borrowedBlockTiles) return
+        // SEL-i: a tile the selection does not reach holds exactly what its stores hold: nothing to write, no step to join.
+        if (outsideClip(key)) return
         val id = layerId ?: return
         val stores = pendingStores.filter { it !in MediaStores.WATER || media.wetActive }
         if (stores.isEmpty()) return
@@ -1027,7 +1051,9 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     }
 
     /** The look texture's [parts] (layer px, one per resident tile) into the layer's look tiles. */
-    private fun copyLookOut(id: String, parts: Map<Long, FloatArray>) {
+    private fun copyLookOut(id: String, parts0: Map<Long, FloatArray>) {
+        val parts = if (clip == null) parts0 else parts0.filterKeys { !outsideClip(it) }
+        if (parts.isEmpty()) return
         val targets = paint.writableMediaTiles(id, parts.keys, listOf(MEDIA_LOOK), plane).getValue(MEDIA_LOOK)
         for ((key, r) in parts) {
             val (ax, ay) = media.slotTexel(slots.resident(page(key))!!.slot)
@@ -1073,7 +1099,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
             // The look of what was painted still shows; only its shading reach is cut short (logged, never silent).
             android.util.Log.w("JoyBrushMediaAtlas", "look reach not resident: ${e.message}")
         }
-        val keys = keysIn(r).filter { slots.resident(page(it)) != null }
+        val keys = keysIn(r).filter { slots.resident(page(it)) != null && !outsideClip(it) }
         if (keys.isEmpty()) return
         renderLook(r)
         val targets = paint.writableMediaTiles(id, keys, listOf(MEDIA_LOOK), plane).getValue(MEDIA_LOOK)
@@ -1098,6 +1124,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
             val tx0 = (Tiles.tx(key) * tile).toFloat(); val ty0 = (Tiles.ty(key) * tile).toFloat()
             val part = floatArrayOf(maxOf(r[0], tx0), maxOf(r[1], ty0), minOf(r[2], tx0 + tile), minOf(r[3], ty0 + tile))
             if (part[2] <= part[0] || part[3] <= part[1]) continue
+            if (outsideClip(key)) continue
             val held = holdBriefly(tilesOf(part, MediaAtlasPlacement.LOOK_REACH), emptyList())
             if (held.isEmpty()) { android.util.Log.w(TAG, "a part of the look could not be held: left as it was"); continue }
             val slot = slots.resident(page(key))?.slot
@@ -1120,7 +1147,9 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         val stores = pendingStores.toMutableList()
         pendingStores.clear()
         if (rect == null || stores.isEmpty()) return
-        val keys = keysIn(rect).filter { slots.resident(page(it)) != null && it !in borrowedBlockTiles }
+        val keys0 = keysIn(rect).filter { slots.resident(page(it)) != null && it !in borrowedBlockTiles }
+        // SEL-i: tiles the selection does not reach are as their stores already hold them: clean, not written.
+        val keys = if (clip == null) keys0 else keys0.filter { k -> !outsideClip(k).also { out -> if (out) slots.resident(page(k))?.let { slots.clean(it.page) } } }
         if (keys.isEmpty()) return
         val written = HashSet<Long>()
         try { writeTiles(id, keys, stores, written) } finally {
@@ -1180,7 +1209,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     private fun reserveStores() {
         val id = layerId ?: return
         val rect = pendingRect ?: return
-        val keys = keysIn(rect).filter { slots.resident(page(it)) != null && it !in borrowedBlockTiles }
+        val keys = keysIn(rect).filter { slots.resident(page(it)) != null && it !in borrowedBlockTiles && !outsideClip(it) }
         val stores = pendingStores.filter { it !in MediaStores.WATER || media.wetActive }
         if (keys.isEmpty() || stores.isEmpty()) return
         val (waterStores, restStores) = stores.partition { it in MediaStores.WATER }

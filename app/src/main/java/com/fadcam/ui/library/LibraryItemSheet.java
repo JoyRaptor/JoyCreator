@@ -49,7 +49,14 @@ final class LibraryItemSheet {
     static void show(@NonNull Context c, @NonNull LibraryItem it, @NonNull java.util.List<String> allTags,
                      @NonNull Listener l) {
         BottomSheetDialog d = new BottomSheetDialog(c, R.style.CustomBottomSheetDialogTheme);
-        SheetKit.install(d, null);
+        // LIB-sheet (12-11): open all the way, so on a short screen (the Fold's inner panel, a phone turned sideways)
+        // nothing waits below the edge behind a half-open sheet; what still does not fit scrolls (below).
+        SheetKit.install(d, sheet -> {
+            com.google.android.material.bottomsheet.BottomSheetBehavior<View> b =
+                    com.google.android.material.bottomsheet.BottomSheetBehavior.from(sheet);
+            b.setSkipCollapsed(true);
+            b.setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+        });
         LinearLayout root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(0, 0, 0, SheetKit.dp(c, 16));
@@ -147,7 +154,13 @@ final class LibraryItemSheet {
             SheetKit.tintRow(holder[0], Studio.CAREFUL, false);
             actions.addView(holder[0].view);
         }
-        d.setContentView(SheetKit.fitNavBar(root));
+        // LIB-sheet: the rows scroll when the sheet is taller than the screen; before, the last ones (Move to Trash)
+        // could not be reached sideways (349 on the Fold found it below the edge)
+        androidx.core.widget.NestedScrollView scroll = new androidx.core.widget.NestedScrollView(c);
+        scroll.setFillViewport(false);
+        scroll.addView(root, new android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        d.setContentView(SheetKit.fitNavBar(scroll));
         d.show();
     }
 

@@ -1,0 +1,30 @@
+W1-P007b title / picture-in-picture Effects, as the screen read them (knobfollow_more onfx step, phone33).
+Screenshots lag the drawer's unfold, so the screen lists are the record.
+
+== fixed app, run 48867517351, title
+HELLO | Tap to name this item. Blank goes back t |  True (46, 20, 117, 54)
+Brightness / Exposure |  |  False (273, 168, 876, 203)
+⇢ follows |  |  False (40, 338, 209, 368)
+An object… | Make Exposure follow an object: how far  |  True (209, 314, 372, 393)
+⇢ follows |  |  False (40, 510, 209, 540)
+An object… | Make Lift follow an object: how far acro |  True (209, 486, 372, 565)
+⇢ follows |  |  False (40, 682, 209, 712)
+An object… | Make Amount follow an object: how far ac |  True (209, 658, 372, 737)
+
+== fixed app, run 48867517351, pip
+Video overlay | Tap to name this item. Blank goes back t |  True (46, 20, 192, 54)
+Brightness / Exposure |  |  False (273, 168, 876, 203)
+⇢ follows |  |  False (40, 338, 209, 368)
+An object… | Make Exposure follow an object: how far  |  True (209, 314, 372, 393)
+⇢ follows |  |  False (40, 510, 209, 540)
+An object… | Make Lift follow an object: how far acro |  True (209, 486, 372, 565)
+⇢ follows |  |  False (40, 682, 209, 712)
+An object… | Make Amount follow an object: how far ac |  True (209, 658, 372, 737)
+
+== old app (fix reverted, branch claude/knobfollow-before), run 48867575846, title
+HELLO | Tap to name this item. Blank goes back t |  True (46, 20, 117, 54)
+Brightness / Exposure |  |  False (273, 168, 876, 203)
+
+== old app (fix reverted, branch claude/knobfollow-before), run 48867575846, pip
+Video overlay | Tap to name this item. Blank goes back t |  True (46, 20, 192, 54)
+Brightness / Exposure |  |  False (273, 168, 876, 203)

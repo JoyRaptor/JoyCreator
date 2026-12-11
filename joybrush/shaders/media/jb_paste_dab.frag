@@ -14,6 +14,7 @@ precision highp int;
 #include "media/jb_media_common.glsl"
 #include "media/jb_paste.glsl"
 #include "media/jb_media_atlas.glsl"
+#include "media/jb_media_clip.glsl"
 
 uniform sampler2D u_p0;          // K rgb, thickness (mm)
 uniform sampler2D u_p1;          // S rgb, openness (wet = movable)
@@ -119,7 +120,11 @@ void jb_heapApply(inout vec4 p0, inout vec4 p1, float give, vec4 k0, vec3 k1, fl
 }
 #endif
 
+#ifdef JB_CLIP
+void jb_unclipped() {
+#else
 void main() {
+#endif
     jb_atlasBegin();
     // The cell and its centre, exact (not interpolated): layer px, and the doc px the quad's v_docPx interpolates.
     ivec2 cell = jb_cell();
@@ -295,3 +300,13 @@ void main() {
     o_p0 = max(p0, vec4(0.0));
     o_p1 = vec4(max(p1.rgb, vec3(0.0)), clamp(p1.a, 0.0, 1.0));
 }
+
+#ifdef JB_CLIP
+// SEL-i: the knife's and the brush's paint is laid, pushed and taken up only inside the paint selection (jb_media_clip.glsl).
+void main() {
+    jb_unclipped();
+    highp float s = jb_sel();
+    o_p0 = jb_clip(jb_same(u_p0), o_p0, s);
+    o_p1 = jb_clip(jb_same(u_p1), o_p1, s);
+}
+#endif

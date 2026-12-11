@@ -437,6 +437,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * undo, redo or clear is a history event and is NOT it (JB-0.08b review finding 2).
      */
     var onStrokeEnded: (() -> Unit)? = null
+    /**
+     * SEL-i: realistic paint let go of the paint selection (its stroke ended and its water stopped, or dried where it lay).
+     * Main thread. Until then [mediaClipHeld]: the selection's paint must not be lifted while the water still writes it.
+     */
+    var onMediaClipReleased: (() -> Unit)? = null
+    val mediaClipHeld: Boolean get() = engine.mediaClipped
 
     /**
      * Opt-in UI-thread diagnostic source, never a document/history/save transaction. The observer
@@ -1701,6 +1707,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 engine.onMediaRestored = { layer, plane, keys -> mediaCanvas.restored(layer, plane, keys) }
                 engine.onLookWritten = { layer, plane, keys -> mediaCanvas.lookWritten(layer, plane, keys) }
                 engine.onMediaWarning = { android.util.Log.w("JoyBrushMedia", it) }
+                engine.onMediaClipReleased = { post { onMediaClipReleased?.invoke() } }
                 engine.setDocumentPaper(documentPaperState)
                 // Never let a context-loss placeholder overwrite the person's last good file.
                 contentLost = contentLost || engine.lostContent || retainedContents != null
@@ -2015,7 +2022,17 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * Read at pen-down: a brush stroke that lands inside it paints only inside it. Main thread.
      */
     var paintClip: cc.joycreator.joybrush.core.select.SelectionMask? = null
+        set(value) { field = value; onGl { engine.dimKeep = value }; requestRender() }
     private var clipDownDoc: Pair<Float, Float>? = null
+
+    /**
+     * SEL-d "Dim the rest" (JB-5.20e D17 / G7): how far the screen outside the selection fades toward the paper (0 = off).
+     * Display only: never in a layer, an export or a thumbnail. The paint selection it leaves alone is [paintClip].
+     */
+    fun setDimRest(alpha: Float) {
+        onGl { engine.dimAlpha = alpha }
+        requestRender()
+    }
 
     /** True once a pen has touched or hovered this canvas: from then on fingers navigate or use the tool finger (H1). */
     val penHasBeenSeen: Boolean get() = penSeen
@@ -4563,6 +4580,27 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         onGl {
             val report = try { cc.joycreator.joybrush.androidkit.gl.LostTileProbe.probe() }
                 catch (e: Throwable) { "{\"pass\":false,\"error\":" + org.json.JSONObject.quote(e.toString()) + "}" }
+            post { ready(report) }
+        }
+    }
+
+    /** SEL-i (debug bench only): realistic paint across a soft selection's edge changes nothing outside it, one undo (MediaClipProbe). */
+    fun runMediaClipProbe(preset: BrushPreset, ready: (String) -> Unit) {
+        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {
+            ready("{\"pass\":false,\"error\":\"Media clip probe is debug only\"}")
+            return
+        }
+        val paper = documentPaperState
+        val memory = {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            val info = android.app.ActivityManager.MemoryInfo()
+            am.getMemoryInfo(info)
+            info.availMem to info.threshold
+        }
+        onGl {
+            val report = try {
+                cc.joycreator.joybrush.androidkit.gl.media.MediaClipProbe.probe(paper, preset, memory, 6 to 4)
+            } catch (e: Throwable) { "{\"pass\":false,\"error\":" + org.json.JSONObject.quote(e.toString()) + "}" }
             post { ready(report) }
         }
     }

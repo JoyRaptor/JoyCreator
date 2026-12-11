@@ -9,6 +9,7 @@ precision highp int;
 
 #include "media/jb_media_common.glsl"
 #include "media/jb_media_atlas.glsl"
+#include "media/jb_media_clip.glsl"
 #include "media/jb_wet_coarse.glsl"
 
 uniform sampler2D u_mid0;       // the cell's suspended pigment mid-step (half resolution)
@@ -29,7 +30,11 @@ uniform float u_noBody;
 layout(location = 0) out vec4 o_p0;
 layout(location = 1) out vec4 o_p1;
 
+#ifdef JB_CLIP
+void jb_unclipped() {
+#else
 void main() {
+#endif
     jb_atlasBegin();
     ivec2 c = jb_cell();
     vec4 p0 = jb_fetch(u_p0, c);
@@ -53,3 +58,13 @@ void main() {
     o_p0 = p0;
     o_p1 = p1;
 }
+
+#ifdef JB_CLIP
+// SEL-i: coarse water lays its pigment only inside the paint selection (jb_media_clip.glsl).
+void main() {
+    jb_unclipped();
+    highp float s = jb_sel();
+    o_p0 = jb_clip(jb_same(u_p0), o_p0, s);
+    o_p1 = jb_clip(jb_same(u_p1), o_p1, s);
+}
+#endif

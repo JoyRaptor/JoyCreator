@@ -248,7 +248,7 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                                                 val ok = inside > 0 && outside == 0 && freeOut > 0 && freeIn > 0 && stays && refusedOk
                                                 val d = JSONObject().put("alphaInside", inside).put("alphaPastTheEdge", outside)
                                                     .put("freeStrokeOutside", freeOut).put("freeStrokeInside", freeIn)
-                                                    .put("selectionStays", stays).put("pencil", pencil?.id).put("pencilRefusedInWords", pencilAlpha == 1)
+                                                    .put("selectionStays", stays).put("pencil", pencil?.id).put("pencilPaintedInside", pencilAlpha == 1)
                                                 val sel = g.labelled("Select —")
                                                 if (!ok || sel == null) { report("clipPaint", false, d.put("selectButton", sel != null)); next() }
                                                 // Select back in the hand (with a brush, a pen in the box paints, D12); the selection still
@@ -284,7 +284,7 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                                                 canvas.preset = pencil
                                                 // In the box's body, well away from its edges (run 117: a pen 22 px inside the left edge
                                                 // took the edge handle and resized the selection, so the pencil never reached the canvas).
-                                                // Refused = said in words, no step, and the box as it was.
+                                                // SEL-i: the pencil paints inside the box now: one step, no words, and the box as it was.
                                                 val box0 = tool?.boxDoc?.copyOf()
                                                 val heardBefore = clipRefusals.size
                                                 undoDepth { d0 ->
@@ -292,7 +292,7 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                                                         waitFor(500, 3000, { false }) { undoDepth { d1 ->
                                                             val said = clipRefusals.drop(heardBefore).any { it == cc.joycreator.joybrush.androidkit.select.PaintClipRule.MEDIA_REFUSAL }
                                                             val sameBox = box0 != null && tool?.boxDoc?.contentEquals(box0) == true
-                                                            finish(said && d1 == d0 && sameBox, if (said) 1 else 0)
+                                                            finish(!said && d1 == d0 + 1 && sameBox, if (!said && d1 == d0 + 1) 1 else 0)
                                                         } }
                                                     }
                                                 }
@@ -309,6 +309,45 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                 }
             } }
             }
+        }
+        // SEL-d (G7) "Dim the rest while selecting": with the paint selection from clipPaint still up, the screen outside it
+        // fades toward the paper and the paint inside does not; ending the selection takes the fade away. Judged from two
+        // screenshots by the queue script (the screen, not the layer: the dim is display only), at the points logged here.
+        step("dimRest") { next ->
+            val inside = paintAt
+            val t = tool
+            if (inside == null || t == null || t.selection !is SelectionState.Pixels) {
+                report("dimRest", false, JSONObject().put("why", "no paint selection left from clipPaint")); next(); return@step
+            }
+            val outside = 0.52f * w to 0.79f * h    // the free stroke's part outside the box: never moved
+            val paper = 0.85f * w to 0.30f * h      // bare paper, outside the selection
+            // The canvas's own pixels on screen (no buttons over them): the darkest near each painted point, and the paper.
+            fun look(then: (Double, Double, Double) -> Unit) {
+                val pts = ArrayList<Float>()
+                for (p in listOf(outside, inside)) for (dy in -4..4 step 2) for (dx in -4..4 step 2) { pts += p.first + dx; pts += p.second + dy }
+                pts += paper.first; pts += paper.second
+                canvas.sampleScreen(pts.toFloatArray()) { c ->
+                    if (!active) return@sampleScreen
+                    fun lum(argb: Int) = 0.299 * ((argb shr 16) and 0xFF) + 0.587 * ((argb shr 8) and 0xFF) + 0.114 * (argb and 0xFF)
+                    then(c.take(25).minOf(::lum), c.drop(25).take(25).minOf(::lum), lum(c.last()))
+                }
+            }
+            waitFor(1500, 1500, { false }) { look { outOn, inOn, paperOn ->
+                emit(JSONObject().put("selectPaintBench", "dimPoints").put("pass", true).put("phase", "dimOn"))
+                waitFor(1500, 1500, { false }) {
+                    t.end()
+                    waitFor(1500, 1500, { false }) { look { outOff, inOff, paperOff ->
+                        emit(JSONObject().put("selectPaintBench", "dimPoints").put("pass", true).put("phase", "dimOff"))
+                        val r = { v: Double -> Math.round(v * 10) / 10.0 }
+                        // dimmed: the paint outside is much lighter; the paint inside and the paper are as they are
+                        val ok = outOn - outOff >= 40 && kotlin.math.abs(inOn - inOff) <= 20 && kotlin.math.abs(paperOn - paperOff) <= 15
+                        report("dimRest", ok, JSONObject().put("outsidePaintOn", r(outOn)).put("outsidePaintOff", r(outOff))
+                            .put("insidePaintOn", r(inOn)).put("insidePaintOff", r(inOff))
+                            .put("paperOn", r(paperOn)).put("paperOff", r(paperOff)).put("luminance", "0 black, 255 white"))
+                        waitFor(1500, 1500, { false }) { next() }
+                    } }
+                }
+            } }
         }
         step("end") { next ->
             emit(JSONObject().put("selectPaintBench", "summary").put("passed", passed).put("failed", failed))

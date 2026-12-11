@@ -26,8 +26,8 @@ final class RestingHazeView extends View {
      */
     static boolean ON = true;
 
-    /** The haze box inside his view: across the middle, from his seat up to about his middle. */
-    private static final float TOP = 0.42f, SEAT = 0.94f;
+    /** The haze box inside his view: from his seat up around his rings and cone (above that his body hides it; run 48724136995). */
+    private static final float TOP = 0.62f, SEAT = 0.99f;
 
     private final Paint core = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint soft = new Paint(Paint.ANTI_ALIAS_FLAG);

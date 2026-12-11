@@ -15,8 +15,9 @@ public class StageToolsTest {
             ok(StageTools.pick(st) == sel, "pick only where a selection is shown (stage " + st + ")");
             ok(StageTools.onion(st) == sel, "onion on Set up and Arrange (stage " + st + ")");
             ok(StageTools.flip(st) == (st == 3), "flip on Perform only (stage " + st + ")");
+            ok(StageTools.mesh(st), "bend mesh on every stage, as the pilot's (stage " + st + ")");
         }
-        System.out.println(fail == 0 ? "PASSED 16 checks" : "FAILED " + fail);
+        System.out.println(fail == 0 ? "PASSED 20 checks" : "FAILED " + fail);
         System.exit(fail == 0 ? 0 : 1);
     }
 }

@@ -850,6 +850,12 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         GLES30.glBindVertexArray(quadVao)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
     }
+    /** Several rectangles of one pass: in the atlas ONE draw of all their pieces ([MediaAtlasGl.drawRectList], MED-c). */
+    private fun quads(rects: List<FloatArray>) {
+        val a = atlas
+        if (a != null && bandBatch) { a.drawRectList(rects); return }
+        for (r in rects) quad(r)
+    }
     /** Layer px [r] in the water's cells (floor, ceil): the same rectangle with coarse water off. */
     private fun waterRect(r: FloatArray): FloatArray = if (wf == 1) r else
         floatArrayOf(floor(r[0] / wf), floor(r[1] / wf), ceil(r[2] / wf), ceil(r[3] / wf))
@@ -1053,14 +1059,25 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         return lutTex
     }
 
-    private fun copyRect(src: State, dstFbo: Int, rect: FloatArray) {
+    private fun copyRect(src: State, dstFbo: Int, rect: FloatArray) { copySetUp(src, dstFbo, rect); quad(rect) }
+
+    /**
+     * [copyRect] of several rectangles as one atlas pass (a knife step's bands: one set-up, one draw). Atlas only: there each
+     * instance carries its own piece and u_rect is not read (jb_media_quad.vert), so one set-up serves every rectangle.
+     */
+    private fun copyRects(src: State, dstFbo: Int, rects: List<FloatArray>) {
+        if (rects.isEmpty()) return
+        if (atlas == null) { for (r in rects) copyRect(src, dstFbo, r); return }
+        copySetUp(src, dstFbo, rects[0]); quads(rects)
+    }
+
+    private fun copySetUp(src: State, dstFbo: Int, rect: FloatArray) {
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, dstFbo)
         GLES30.glViewport(0, 0, w, h)
         GLES30.glDisable(GLES30.GL_BLEND)
         // MED-c: pFbo0 / pFbo1 hold the paint pair only; the full copy fetched the paper plane there too and dropped it.
         val u = (if (copyTwo && (dstFbo == pFbo0 || dstFbo == pFbo1)) progCopy2 else progCopy).use()
         common(u); MediaUniforms.copy(u, src.p0, src.p1, src.paper, w, h, rect)
-        quad(rect)
     }
 
     /** The bench's `jb_paste_detail`: a paste step's passes timed one by one (glFinish brackets, so only their shares count). */
@@ -1264,11 +1281,11 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             du.tex("u_pasteNoise", pasteNoise)
             // Window: the square, trimmed by the scissor to the footprint box. Free placement: the box itself, slot by slot
             // (the same pixels: no varying is interpolated across the quad any more).
-            stepPart("JB.media.paste.dab") { if (bands != null) for (r in bands) quad(r) else quad(if (free) rect else square) }
+            stepPart("JB.media.paste.dab") { if (bands != null) quads(bands) else quad(if (free) rect else square) }
             if (tight) GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
             when {
                 // Bands: each goes back to state[0] (nothing is held for a pair).
-                bands != null -> stepPart("JB.media.paste.copy") { for (r in bands) copyRect(state[1], pFbo0, r) }
+                bands != null -> stepPart("JB.media.paste.copy") { if (bandBatch) copyRects(state[1], pFbo0, bands) else for (r in bands) copyRect(state[1], pFbo0, r) }
                 // B: its box is in state[0] now; what is left of A's box in state[1] comes back, and state[0] is all of it.
                 pairB -> { stepPart("JB.media.paste.copy") { for (r in rectMinus(held!!, rect)) copyRect(state[1], pFbo0, r) }; pasteHeld = null }
                 // A: its box stays in state[1] for the next step to read.
@@ -2511,6 +2528,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var pasteBands = 8
         /** MED-c (bench `jb_copy_two` A/B): copies into the paint-pair targets fetch only the paint pair. Same pixels; false = as before. */
         @Volatile @JvmStatic var copyTwo = true
+        /** MED-c (bench `jb_band_batch` A/B): a banded paste step shades and copies all its bands as one atlas pass each. false = band by band. */
+        @Volatile @JvmStatic var bandBatch = true
         /** The bench's `jb_atlas_rows` A/B: MediaAtlasGl.rowPasses (2 shipped, 0 = one pass). */
         @JvmStatic var atlasRowPasses: Int
             get() = MediaAtlasGl.rowPasses

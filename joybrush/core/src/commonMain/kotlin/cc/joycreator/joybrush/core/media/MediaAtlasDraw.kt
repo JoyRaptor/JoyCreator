@@ -26,11 +26,13 @@ class MediaAtlasDraw {
      * Instances of a pass over [x0, y0, x1, y1) (layer px at the pass's resolution: a tile is `1 shl shift` of them), for every
      * tile it touches. [slotOf] maps a tile to its slot (column + row × [slotsX]), or −1 when it is not resident; a tile that
      * is not resident is not drawn (the residency rule makes that only ever a tile the pass does not write). Returns the count.
+     * [append] (MED-c, 12-10): keep the instances already made and add these after them, so several rectangles (a knife
+     * step's bands) draw as one pass; returns the total.
      */
-    fun rects(x0: Float, y0: Float, x1: Float, y1: Float, shift: Int, slotsX: Int, slotOf: (Int, Int) -> Int): Int {
+    fun rects(x0: Float, y0: Float, x1: Float, y1: Float, shift: Int, slotsX: Int, slotOf: (Int, Int) -> Int, append: Boolean = false): Int {
         require(shift in 1..15 && slotsX > 0) { "bad atlas geometry" }
-        rectCount = 0
-        if (!(x1 > x0 && y1 > y0)) return 0
+        if (!append) rectCount = 0
+        if (!(x1 > x0 && y1 > y0)) return rectCount
         val side = 1 shl shift
         val tx0 = floorDiv(x0, side); val ty0 = floorDiv(y0, side)
         val tx1 = floorDiv(ceilBelow(x1), side); val ty1 = floorDiv(ceilBelow(y1), side)

@@ -34,6 +34,25 @@ class MediaAtlasDrawTest {
         assertEquals(centres(100.25f, 200.75f, 400.5f, 300.0f), all, "the slots together cover the rect's pixels, no more, no less")
     }
 
+    /** MED-c: a knife step's bands drawn as one pass are exactly each band's own instances, one after the other. */
+    @Test fun appendedRectsAreEachRectsOwnInstancesInOrder() {
+        val table = MediaAtlasDraw.identity(4)
+        val bands = listOf(floatArrayOf(10f, 250f, 600f, 262f), floatArrayOf(300f, 500f, 310f, 900f), floatArrayOf(5f, 5f, 5f, 40f),
+            floatArrayOf(700f, 700f, 1000f, 780f))
+        val one = MediaAtlasDraw()
+        val each = bands.flatMap { b -> one.rects(b[0], b[1], b[2], b[3], 8, 4, table); rects(one) }
+        val all = MediaAtlasDraw()
+        var n = 0
+        for ((i, b) in bands.withIndex()) n = all.rects(b[0], b[1], b[2], b[3], 8, 4, table, append = i > 0)
+        assertEquals(each.size, n)
+        assertEquals(each, rects(all))
+        // Control: without append only the last band is left.
+        all.rects(bands[3][0], bands[3][1], bands[3][2], bands[3][3], 8, 4, table)
+        assertTrue(rects(all).size < each.size)
+        // A fresh call after an append starts over.
+        assertEquals(one.rects(10f, 250f, 600f, 262f, 8, 4, table), all.rects(10f, 250f, 600f, 262f, 8, 4, table))
+    }
+
     @Test fun anEdgeOnATileBorderDoesNotDrawTheNextTile() {
         val d = MediaAtlasDraw()
         assertEquals(1, d.rects(0f, 0f, 256f, 256f, 8, 4, MediaAtlasDraw.identity(4)))

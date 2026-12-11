@@ -93,15 +93,22 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
         step("setup") { next ->
             canvas.benchFreshDrawing {
                 if (!active) return@benchFreshDrawing
-                canvas.editableLines = true
-                canvas.symmetryGuide = null
-                val ink = BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }
-                    ?: BrushLibrary.builtIn().firstOrNull { it.id == "ink" }
-                if (ink != null) canvas.preset = ink
-                canvas.colorArgb = 0xFF141414.toInt()
-                report("setup", ink != null && !(tool?.selectToolInHand ?: true),
-                    JSONObject().put("brushInHand", !(tool?.selectToolInHand ?: true)).put("brushId", ink?.id))
-                next()
+                // The strip's Brush first, as a person picks it: the tool in the hand is remembered between runs, and Note 9
+                // queue 125 started with the Eraser chosen (an earlier run's tap), so every bench line erased nothing.
+                val brushButton = g.find<ToolStripView>().singleOrNull()?.let { g.labelled("Brush —", it) }
+                fun ready() {
+                    if (!active) return
+                    canvas.editableLines = true
+                    canvas.symmetryGuide = null
+                    val ink = BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }
+                        ?: BrushLibrary.builtIn().firstOrNull { it.id == "ink" }
+                    if (ink != null) canvas.preset = ink
+                    canvas.colorArgb = 0xFF141414.toInt()
+                    report("setup", ink != null && !(tool?.selectToolInHand ?: true) && brushButton != null,
+                        JSONObject().put("brushInHand", !(tool?.selectToolInHand ?: true)).put("brushId", ink?.id).put("stripBrush", brushButton != null))
+                    next()
+                }
+                if (brushButton != null) g.tapView(brushButton, settleMs = 600) { ready() } else ready()
             }
         }
         step("draw") { next ->

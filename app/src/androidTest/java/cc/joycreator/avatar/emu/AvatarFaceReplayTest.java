@@ -168,8 +168,11 @@ public class AvatarFaceReplayTest {
                 if (!dp.running()) break;
                 int before = dp.answered();
                 play(a, replay, moves[i][0], moves[i][1], new String[0][], out);
+                // wait until the room has moved past this prompt (answered, or its own 8 s up) before the next move plays. On the
+                // slow emulator the frames reach the face engine late: with a short wait the next move's frames answered this
+                // prompt (any sign counts, so an axis could even be set the wrong way) and that move's own prompt then timed out
                 long w1 = SystemClock.uptimeMillis();
-                while (dp.running() && dp.prompt() == i && dp.answered() == before && SystemClock.uptimeMillis() - w1 < 2500) Emu.sleep(50);
+                while (dp.running() && dp.prompt() == i && SystemClock.uptimeMillis() - w1 < (DirectionPrompts.WAIT_NANOS / 1_000_000L) + 2000) Emu.sleep(50);
                 dirs.append(moveNames[i]).append(dp.answered() > before ? " read" : " NOT read").append(i < moves.length - 1 ? ", " : "");
             }
             long took = SystemClock.uptimeMillis() - t0;

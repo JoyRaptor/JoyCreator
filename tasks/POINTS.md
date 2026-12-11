@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 537 points**
+**Total open: 532 points**
 
 | Wing | Points |
 |---|---|
@@ -26,18 +26,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 151 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 30 |
+| Avatar/puppets/SpriteLab | 26 |
 | Joybot | 48 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 54 |
+| FadCam freedom | 53 |
 | Library/files/safety | 25 |
 | App-wide UI | 31 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 122 |
-| **Total** | **537** |
+| **Total** | **532** |
 
 **Owner (needs the owner): 83 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 428.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 449.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -88,7 +88,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SEL-b | Paint crossing editable lines on the same tiles (P7, refused today) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | SEL-d | Dim the rest outside a selection (G7 / SEL-C3, needs the compositor hook) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | SEL-e | Bend on the ring (G12) and resting thumb count (G15) | 3 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
-| SEL-i | Realistic paint (pencil, watercolour, oil) kept inside a paint selection: they write the layer tile by tile as they paint (no stroke buffer to clip at the end), so the clip must go into the media window's own writes; refused in words until then | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
+| SEL-i | Realistic paint (pencil, watercolour, oil) kept inside a paint selection: they write the layer tile by tile as they paint (no stroke buffer to clip at the end), so the clip must go into the media window's own writes; refused in words until then. Owner: the JB paint engine lane | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
 | MED-a | Large water brush 10-20x faster without changing the look (no coarser grid) | 13 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-b | 512 px oil (500-900 ms a stroke) | 5 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
@@ -148,14 +148,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (30)
+## Avatar/puppets/SpriteLab (26)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
 | AVA-b | Phone check of the 14 built-not-phone-tried parity rows (lids, mouth, angles, shapes, round, map, stances, pins, hold, onion, body angles, show-off, menu) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-i2 | A small starter set of bodies and faces for the guided path (art, Fable specialist or the owner's drawings; plus the picker Joybot shows) | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
-| AVA-k | Send one part to JoyBrush and back (owner's idea). **12-10:** JoyBrush half landed (PartReturn, "Back to Avatar" row); the Avatar receiver is left | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker; Avatar half built 12-10, cloud-proven, branch claude/ava-k-avatar-half-20261210; points stay until the JoyBrush half and a Note 9 round trip |
+| AVA-k | Send one part to JoyBrush and back (owner's idea). Both halves on joy-creator (JoyBrush PartReturn + Back to Avatar row; Avatar receiver c5ac372c6). **12-11 round trip with the REAL JoyBrush proven on the emulator** (AvatarPartRoundTripTest: Edit in JoyBrush, a stroke, JoyBrush's own Back to Avatar, swapped in as ONE undo step 'Part painted in JoyBrush', one Undo brings the old drawing back; fail-first 48853744577 return dropped FAIL, real 48855450369 OK). Left: the phone round trip (portable queue) | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (TEXT-1 12-11) |
 | AVA-m | One versioned rig through Studio import, save/reopen, preview, export on a device | 2 | [AVA-1A](jobs/AVA-1A_avatar_round10_review.md) | worker |
 | FACE1-a | Live face in the phone room on the Note 9 | 2 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
 | FACE1-b | One-sided smile from the mouth points: built 12-09, a real half smile on the Note 9 owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
@@ -222,7 +222,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (54)
+## FadCam freedom (53)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -233,7 +233,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR1-lens2 | Open lenses that phones expose only under the main back camera (Camera2 physical ids, API 28+) in the recorder engine, so every lens in the row can switch; needs the Note 9 recording-safety test before and after. Until then those lenses show dimmed with the reason | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | REC-dbl | Recorder double start (owner Note 20 can hit it): while a take is STARTING, the camera-opened callback and a preview surface change each posted startRecording; two sessions, the second closed the first, every take on the Z Fold 4 came out 0.0 s (queue 287). Fix: TakeStartGate, once per take (claude/rec-double-start; JVM fail-first 1/6 -> 6/6); owed: emulator, Fold re-walk, Note 9 safety | 0 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
-| REC-uw | Tab S8 Ultra-wide (direct camera id 2) takes fail: "Camera device error: 4" 1.2 s into a 1080p take, 0.0 s file left (queue 289). Find the cause (size/AF/stream combination), and on any camera error during a take's first seconds fail over instead of leaving an empty file | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
@@ -735,3 +734,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-5a preview-timing check found 2 bugs (wrong clip's length after a blend; overlap playhead jump): +2, fixed ce9f93791: -2
 - 2026-12-11 STU-5p blend into a 0.5x clip starts from the clip head, playhead steps back (found by the STU-5a check): +2
 - 2026-12-11 KBD-r new row: 19 keyboard-route emulator scripts found unlanded on claude/kbd-routes-shell-20261208 while ruling on the 16 unmerged worktrees (HYG-3): +2
+- 2026-12-11 REC-uw early failover proven on the Tab S8 (queue 315 r5): camera 2 (Ultra-wide) broke with error 4 1017 ms into the take and recording went on on camera 0; 29 s take, no empty file, lens row back on Wide: -1. Totals re-added by script; the workers line read 428 against owner 83 of 537 (stale), now 453 of 536.
+- 2026-12-11 W1-P007b Note 9 export proof (queue 1037, fixture knob-follow-clip / -pip): the clip's own FX and a PiP's Exposure follow a moving picture through the real export (97% / 7% of pixels at 850 ms, 0% at 0 ms, unbaked identical, fault caught): 0
+- 2026-12-11 AVA-k: real JoyBrush round trip proven on the emulator (fail-first); phone round trip owed: -4

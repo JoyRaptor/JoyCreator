@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 499 points**
+**Total open: 496 points**
 
 | Wing | Points |
 |---|---|
@@ -26,15 +26,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 141 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 23 |
+| Avatar/puppets/SpriteLab | 24 |
 | Joybot | 47 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 51 |
 | Library/files/safety | 21 |
 | App-wide UI | 26 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **499** |
+| Wave 1 (owner picks, after the current list) | 110 |
+| **Total** | **496** |
 
 **Owner (needs the owner): 85 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 414.
@@ -148,7 +148,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (23)
+## Avatar/puppets/SpriteLab (24)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -166,7 +166,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-a | A real shrug in the phone room on the Note 9, with the body model's cost | 2 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| AVA-x | Avatar emulator: X6Popup is the one class still red (12-11, every-class run b2962068c: 71 of 74 green, then Cards and Walk green at 7690d538e). On the x86 emulator Studio never rolls a blank video, so each Record a pass ends at once (M14 take back, M1 pass kept); the portable phone entry ava-x6-portable (pending-any) decides emulator or app. Cards, TakeVoice, LaneH, KeyVideo green (tween-finish) | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
+| AVA-x | Avatar: Studio's performing pop-up (AvatarX6PopupTest) fails on real devices too, so it is the app, not the emulator (12-11, build 848b7f66b on the Tab S8 Ultra, after the Fold two-display fix; same on the Fold at e1ad4c6cb): M13 Studio's Play does not roll, M14 Take back leaves the pass, M1 one pass adds 3 undo steps (3 -> 6) where one is owed (undo-one-press-one-step). Code read: TakeRecorder caps from the pass start; PerformPopup.endPass -> FaditorEditorActivity.recordCharacterPass records one step; takeBackPass refuses when undoManager.getHistoryVersion() moved. Next: log steps and history version per tap in the test | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
+| AVA-d2 | Avatar: on the Tab S8 Ultra the body card does not offer Give the body its own angles (AvatarBodyAngleClipTest, 12-11, 848b7f66b; the Fold's earlier fail was void: taps before the two-display fix). Read logcat/instrument in phone-queue results\ava-rerun-bodyangle-x6; likely the wide card's two columns or the section folds hiding it | 1 | [POINTS](POINTS.md) | worker |
 
 ## Joybot (47)
 
@@ -301,7 +302,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (114)
+## Wave 1 (110)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -357,14 +358,10 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P049 | Avatar & puppets: Behaviour buttons while recording. A row of quick buttons (wave, jump, laugh) to trigger while performing. Built 12-09 (Wave / Jump / Laugh under Buttons in Perform; 3766cf567), JVM-tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P049 | worker |
 | W1-P050 | Avatar & puppets: Mesh detail options. Choose how fine the bending mesh is per character. Built 12-09 (Coarse / Standard / Fine, settings.meshDetail; 3766cf567), solver parity tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P050 | worker |
 | W1-P051 | Avatar & puppets: Automatic cut-out of parts. The app cuts characters and parts out of a picture for you. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P051 | worker (12-09: Cut out parts door built on `claude/w1-p051-cutout-20261209`, host-tested + cloud-green; plain-background only, no MobileSAM; 12-11 AvatarCutoutTest landed, emulator PASS + planted-fault FAIL, 5 -> 1: the portable phone look remains) |
-| W1-P053 | Avatar & puppets: Per-key easing override, built 12-09 (STATE; run-puppet.sh 16/16): the Note 9 look owed (ease picker stuck open after a pick fixed 12-10; AvatarWave1LookTest 14 shots) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P053 | worker |
-| W1-P054 | Avatar & puppets: Shareable character file. A character's sheet, data and rig in one file you can share or reuse. Built 12-09 (Share in the Menu and on a card, one file with pictures inside; e76d6cf28), cloud-tested; Note 9 check queued. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P054 | worker |
 | W1-P055 | Avatar & puppets: Live motion blur on puppets. Motion blur on puppets live in the Avatar room, only if it can be made cheap. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 (12-11: on by default and landed; Note 9 judged: 60 frames/s on and off, no extra memory churn, old code failed both checks; 5 -> 1, the owner's look remains) | worker |
 | W1-P062 | SpriteLab: Web SpriteLab on the website. Build sprite sheets on a big screen at joycreator.cc and pick them up on the phone. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P062 (12-09: published as `docs/spritelab-app.html` + how-to `spritelab-web.html`, files proven to open through the phone's SpriteSheet parser; points left: the owner uses the downloaded pair on the Note 9 via Import .sprite.json, and the site goes live on joycreator.cc) | worker |
 | W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. Left: attach a video and a sound in the chat on a phone (save/read/share files proven on the emulator). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. Left: a check with a live model. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
-| W1-P056 | Avatar: old avatars come with their poses and pins (built 12-10: classic pose cells become stances with buttons, resting pins become bend pins, project characters in the room's Menu; RoomDoorTest), cloud-built; phone look owed: open a classic character with poses, press each stance | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P056 | worker |
-| W1-P056b | Avatar: a classic character's talking mouth talks in the new room (built 12-10: one drawing per sound from the classic viseme map, voice-picked; SpriteLab's Build a rig now opens the new room; ClassicMouthTest), cloud-built; phone look owed: Build a rig from a sheet with mouths, record a voice take, the mouth moves | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P056 | worker |
 | W1-P070 | Joybot: chat history kept with each project (built 12-10: the chat is saved in the project's folder when it is left and comes back when that project's chat opens, after an app restart too; ChatKeepTest), cloud-built; phone look owed: chat in a project, close the app fully, reopen that project's chat | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P070 | worker |
 
 ## Deferred (not counted)
@@ -761,6 +758,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 FR1-lens2 seen on a phone with hidden lenses (Z Fold 4, queue 364d): Telephoto = physical sub-camera 6 under camera 0, 'FR1-lens2: open 0 routed to physical 6', session configured, 14.6 s TEST take; Ultra-wide (camera 2) 15.5 s, Wide 15.2 s. 364-364c had failed only because plain input tap never reached the Fold (fixed in phone.ps1 9c24cbb22). Lens taps now log their path (LensRow / CaptureFragment / Lenses): -1.
 - 2026-12-11 STU-1p 1 -> 0 (tablet 1036: the Library pill after a dead export) and STU-5c 1 -> 0 (queue 1038: D11 editor/export agree, E5 echo kept under the blend). Studio STU worker.
 - 2026-12-11 STU-5q +2 (new): playing through a picture-to-picture blend shows no transition. Studio STU worker.
+- 2026-12-11 Avatar phone walk (Note 9, portable entries ava-walk-a/b): W1-P053 ease picker, W1-P054 share file, W1-P056 classic poses, W1-P056b classic talking mouth closed (AvatarWave1LookTest, AvatarShareLipTest, new AvatarClassicLookTest all PASS at 848b7f66b, pictures judged; AVA-p/q1/q3 pictures PASS at 4f8e33b9c): -4. AVA-x stays (X6 red on the Tab S8 Ultra too: the app). Body angle (AvatarBodyAngleClipTest) red on the Tab S8 Ultra at a new step (the body card offered no Give the body its own angles): AVA-d2 +1
 - 2026-12-11 FR2-d step 1 landed (read both folders, new takes in files/Joy Creator; emulator proof, fail-first): -2
 - 2026-12-11 JB paint rows side session (wind-down): DRG-e bounded GPU submits landed bace1cef7, Note 9 350 clean of errno 35, 351 owed (stays 1); L2 B2 branch tried on queue 102, no change, not landed (stays 1). No point change.
 - 2026-12-11 FX1-b closed (front door + files): Fold unfolded on the device (353f, through phone.ps1 input -d 0): question rows clear (0 coloured px), one bright Joybot by it (1024 px), Studio opened on the carried project, no crash: -1

@@ -18,23 +18,23 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 638 points**
+**Total open: 628 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 48 |
 | JoyBrush | 177 |
 | VisLab | 6 |
-| TextLab | 14 |
+| TextLab | 11 |
 | Avatar/puppets/SpriteLab | 39 |
 | Joybot | 59 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 56 |
 | Library/files/safety | 28 |
-| App-wide UI | 51 |
+| App-wide UI | 44 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 131 |
-| **Total** | **638** |
+| **Total** | **628** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 539.
@@ -156,7 +156,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall): **done 12-10**, the same work as W1-P086 (built 12-09, emulator-proven 12-10) | 0 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 
-## TextLab (14)
+## TextLab (11)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -164,7 +164,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-d | S24: the wing's real name | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| DOC-1m | TextLab looks on headings, VisLab look backgrounds | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1m | VisLab look as a document page background (TextLab heading looks landed 12-11: Note 9 check 80, 7 of 7 headings drawn) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Avatar/puppets/SpriteLab (39)
 
@@ -300,7 +300,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (51)
+## App-wide UI (44)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -325,8 +325,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PRV-b | Part previews on the Note 9: Studio room look still owed (VisLab look strip, TextLab look chips, Avatar part chips and layer rows, JoyBrush layer column, Library tiles seen 12-10, entry 301) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) | worker |
 | PERF-a | AUD-RAIN fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
-| DOC-1b | Shared Android document drawer with strip cache (all hosts) | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1l | Default document looks + Obsidian CSS subset (no remote loads) | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1b | Shared Android document drawer with strip cache (all hosts): Note 9 checks 79/80 pixel gates passed (strips = direct 0 px, same window twice, 16 strips for 3 screens); left: frame time measured on a real hardware-drawn view | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): five looks seen on the Note 9 (check 79); left: a real Obsidian theme file as a test | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 
 ## Play build (10)
@@ -675,3 +675,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 FACE2-b closed: Note 9 queue 108 AvatarFaceMaskTest PASS 13/13 by real taps, mask drawn on Topps on the real GPU, pictures looked at: -1
 - 2026-12-11 W1-P028 JoyBrush Export as JPEG / WebP proven on the emulator (jb_jpeg_webp 11/11); the board sheet's chips and a phone look left (front door + files): -1
 - 2026-12-11 AVA-e the dive into a character in a scene built (two taps or Open; the chair tab or Perform brings the scene back with the changes), emulator 21/21, fails first on the old room; the Note 9 look stays: -2
+- 2026-12-11 DOC-1m TextLab heading looks in Studio's document landed (Note 9 check 80: 7 of 7 headings drawn, strips = direct 0 px; Pixel 4 emulator DocDrawerTest 3/3; low memory draws smaller, logged): 5 -> 2 (VisLab backgrounds left): -3; DOC-1b Note 9 pixel gates passed (checks 79/80), real-view frame time owed: 5 -> 2: -3; DOC-1l five looks seen on the Note 9, real Obsidian theme test owed: 5 -> 1: -4

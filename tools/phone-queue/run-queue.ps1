@@ -255,7 +255,33 @@ function Update-Idle {
 }
 $retryDir = Join-Path $root 'retry'
 New-Item -ItemType Directory -Force $retryDir | Out-Null
+# Running markers (12-11: three phones ran one entry because a runner's running entry stays in its own pending folder and other
+# runners' cross-device steal took it mid-run). running\<entry>.txt is created atomically (CreateNew) when an entry starts and
+# removed when its runner's loop comes round again; a marker whose runner is gone, or older than 3 h, is stale and ignored.
+$runDir = Join-Path $root 'running'
+New-Item -ItemType Directory -Force $runDir | Out-Null
+function Test-Running([string]$entryName) {
+  $f = Join-Path $runDir ($entryName + '.txt')
+  if (-not (Test-Path -LiteralPath $f)) { return $false }
+  $age = ((Get-Date) - (Get-Item -LiteralPath $f).LastWriteTime).TotalHours
+  $pidTxt = ((Get-Content -LiteralPath $f -ErrorAction SilentlyContinue) | Where-Object { $_ -like 'pid=*' } | Select-Object -First 1)
+  $alive = $pidTxt -and (Get-Process -Id ([int]($pidTxt -replace 'pid=','')) -ErrorAction SilentlyContinue)
+  return ($alive -and $age -lt 3)
+}
+function Set-Running([string]$entryName) {
+  $f = Join-Path $runDir ($entryName + '.txt')
+  if ((Test-Path -LiteralPath $f) -and -not (Test-Running $entryName)) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }   # stale
+  try {
+    $fs = [IO.File]::Open($f, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::Read)
+    $b = [Text.Encoding]::UTF8.GetBytes("slot=$Slot`r`npid=$PID`r`nwhen=$(Get-Date -Format s)`r`n"); $fs.Write($b, 0, $b.Length); $fs.Close()
+    return $true
+  } catch { return $false }
+}
+function Clear-MyRunning {
+  Get-ChildItem $runDir -Filter *.txt -ErrorAction SilentlyContinue | Where-Object { (Get-Content -LiteralPath $_.FullName -ErrorAction SilentlyContinue) -contains "pid=$PID" } | Remove-Item -Force -ErrorAction SilentlyContinue
+}
 while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path $root "STOP-$Slot"))) {   # STOP = every runner, STOP-<slot> = this one (restart-runners.ps1)
+  Clear-MyRunning
   Update-Idle
   Invoke-DiskCare
   $fromAny = $false
@@ -265,7 +291,7 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
     # Shared bucket: any free device takes the oldest entry. The move is the claim;
     # if another runner moved it first, Move-Item fails and we just look again.
     # An entry that failed at setup on THIS device is left for another device for 60 minutes (retry\<name>.txt, see below).
-    $any = Get-ChildItem $pendingAny -Filter *.ps1 -ErrorAction SilentlyContinue | Where-Object {
+    $any = Get-ChildItem $pendingAny -Filter *.ps1 -ErrorAction SilentlyContinue | Where-Object { -not (Test-Running $_.Name) } | Where-Object {
       $mk = Join-Path $retryDir ($_.BaseName + '.txt')
       -not ((Test-Path $mk) -and ((Get-Content $mk -Raw) -match "slot=$Slot\b") -and ((Get-Item $mk).LastWriteTime -gt (Get-Date).AddMinutes(-60)))
     } | Where-Object { $t = Get-EntryTags $_.FullName; (-not $t.Device) -or ($t.Device -eq $Slot) } | Sort-Object LastWriteTime | Select-Object -First 1
@@ -276,7 +302,7 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
       $any = foreach ($k in $dirs.Keys) {
         if ($k -eq $Slot) { continue }
         Get-ChildItem (Join-Path $root $dirs[$k]) -Filter *.ps1 -ErrorAction SilentlyContinue | Where-Object {
-          $_.Name -notlike '999-filler-*' -and $_.LastWriteTime -lt (Get-Date).AddMinutes(-2) -and
+          $_.Name -notlike '999-filler-*' -and -not (Test-Running $_.Name) -and $_.LastWriteTime -lt (Get-Date).AddMinutes(-2) -and
           $(Test-Path ($mk = Join-Path $retryDir ($_.BaseName + '.txt'))) -eq $false -and
           $(($t = Get-EntryTags $_.FullName).Portable -and ((-not $t.Device) -or $t.Device -eq $Slot))
         }
@@ -337,6 +363,10 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
   }
   # wake the screen: devices doze while the queue is empty
   $s = Serial; if ($s) { & $adb -s $s shell input keyevent KEYCODE_WAKEUP 2>$null | Out-Null; & $adb -s $s shell wm dismiss-keyguard 2>$null | Out-Null; Start-Sleep -Seconds 2 }
+  if (-not (Set-Running $next.Name) -or -not (Test-Path -LiteralPath $next.FullName)) {
+    Log "$($next.Name) is already running on another device (or was taken); not starting it again"
+    Clear-MyRunning; Start-Sleep -Seconds 20; continue
+  }
   $entryStart = Get-Date
   Log "running $($next.Name) (phone $temp C)"
   $pinned = Get-PinnedPkg; if ($pinned -and $pinned -ne 'com.fadcam.beta') { Log "$base WARN stray pinned window: $pinned" } else { $pinned = $null }

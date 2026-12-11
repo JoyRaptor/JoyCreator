@@ -15773,8 +15773,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             frameExtras.addView(frameTimeLabel);
 
             final android.widget.EditText frameTimeInput = new android.widget.EditText(this);
+            // Inside the project: a playhead parked at the very end (5000 of 5000 ms) pre-filled "00:05.0", which the
+            // check below then refused as past the end (Note 9 queue 1029, 12-11). The last moment inside reads 00:04.9.
+            long frameLastMs = project == null ? Long.MAX_VALUE : project.getTimeline().getTotalDurationMs() - 1L;
             frameTimeInput.setText(TimeFormatter.formatMmSsTenths(
-                    Math.max(0L, lastPlayheadAbsoluteMs)));
+                    Math.max(0L, Math.min(lastPlayheadAbsoluteMs, frameLastMs))));
             frameTimeInput.setHint(R.string.export_time_hint);
             frameTimeInput.setSelectAllOnFocus(true);
             frameTimeInput.setSingleLine(true);

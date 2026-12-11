@@ -27,8 +27,9 @@ final class OverlayRecord {
         tile.setContentDescription(hover);
         TooltipCompat.setTooltipText(tile, hover);
         RecordButton rb = new RecordButton(tile.getContext());
-        rb.setClickable(false);
-        rb.setFocusable(false);
+        rb.setClickable(true);
+        rb.setFocusable(true);
+        rb.setOnClickListener(v -> tile.performClick());
         rb.setTag("overlay-record-button");
         int size = Math.round(52 * tile.getResources().getDisplayMetrics().density);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);

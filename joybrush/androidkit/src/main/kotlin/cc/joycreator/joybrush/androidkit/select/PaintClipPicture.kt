@@ -20,6 +20,23 @@ object PaintClipPicture {
         return PngWriter.encode(b.w, b.h, straight(clip.tiles, b.x, b.y, b.w, b.h))
     }
 
+    /**
+     * W1-P037 (Text look…): the clip's box and its pixels as straight ARGB ints, rows top to bottom (an Android
+     * Bitmap's order); null when there is nothing or the box is past [MAX_PIXELS].
+     */
+    fun argb(clip: PaintClip): Pair<cc.joycreator.joybrush.core.doc.RectPx, IntArray>? {
+        val b = clip.cover.bounds() ?: return null
+        if (b.w <= 0 || b.h <= 0 || b.w.toLong() * b.h > MAX_PIXELS) return null
+        val rgba = straight(clip.tiles, b.x, b.y, b.w, b.h)
+        val out = IntArray(b.w * b.h)
+        for (i in out.indices) {
+            val o = i * 4
+            out[i] = (rgba[o + 3].toInt() and 255 shl 24) or (rgba[o].toInt() and 255 shl 16) or
+                (rgba[o + 1].toInt() and 255 shl 8) or (rgba[o + 2].toInt() and 255)
+        }
+        return b to out
+    }
+
     /** The region (x, y, w, h) of [tiles], un-premultiplied; a pixel with no tile is clear. */
     internal fun straight(tiles: Map<Long, ByteArray>, x: Int, y: Int, w: Int, h: Int): ByteArray {
         val s = Tiles.SIZE

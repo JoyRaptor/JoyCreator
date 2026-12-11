@@ -155,10 +155,11 @@ function Adb {
     $strictDev = ($env:PHONE_SLOT -eq "tablet" -or $env:PHONE_SLOT -eq "fold" -or (@(Find-ByModel $modelTablet) + @(Find-ByModel $modelFold)) -contains $s)
     $runSecs = $null
     if ($env:JB_RUN_START) { $runSecs = [double]([DateTimeOffset]::Now.ToUnixTimeSeconds() - [double]$env:JB_RUN_START) }
+    $adbExe = $adb; $devSerial = $s   # a closure cannot see script-scope variables, so capture what it needs
     $ageOf = {
         param($path)
-        $now = ((& $adb -s $s shell date +%s 2>$null) -join "").Trim()
-        $mt = ((& $adb -s $s shell stat -c %Y ("'" + $path.Replace("'", "'\''") + "'") 2>$null) -join "").Trim()
+        $now = ((& $adbExe -s $devSerial shell date +%s 2>$null) -join "").Trim()
+        $mt = ((& $adbExe -s $devSerial shell stat -c %Y ("'" + $path.Replace("'", "'\''") + "'") 2>$null) -join "").Trim()
         $global:LASTEXITCODE = 0
         if ($now -match '^\d+$' -and $mt -match '^\d+$') { return [double]([int64]$now - [int64]$mt) }
         return $null
@@ -166,7 +167,7 @@ function Adb {
     $refusal = Get-DeleteRefusal -ArgList $argList -Strict $strictDev -AgeOf $ageOf -RunSeconds $runSecs
     if ($refusal) {
         Write-Output "FAIL delete refused: $refusal. Nothing was deleted."
-        if ($env:JB_FOCUS_LOG) { try { "FAIL delete refused: $refusal" | Out-File -FilePath $env:JB_FOCUS_LOG -Append -Encoding utf8 } catch {} }
+        if ($env:JB_FOCUS_LOG) { try { "FAIL delete refused: $refusal" | Out-File -FilePath (Join-Path (Split-Path $env:JB_FOCUS_LOG) "guard-refused.txt") -Append -Encoding utf8 } catch {} }
         exit 6
     }
     if ($env:JB_FOCUS_GUARD -and ((@($args) -join " ") -match '\binput\s+(tap|swipe|text|draganddrop|motionevent|touchscreen|roll|press)\b')) {
@@ -181,7 +182,11 @@ function Adb {
         # that array joined every option into one quoted word ("Unknown option: --es jb_bench ...", queue 120/121, 12-10).
         foreach ($a in @($args | Select-Object -Skip 1 | ForEach-Object { $_ })) {
             $t = "$a"
-            if ($t -match '\s') { $t = "'" + $t.Replace("'", "'\''") + "'" }
+            # Whitespace AND anything else the device shell reads specially: a colour "#2E4A7A,#E8B830" arrived as a comment, so am
+            # saw "jb_bench_colors" with no value and started nothing (queue 296, 12-11). A bare operator word (|, ;, &&, >) stays an
+            # operator, so "shell dumpsys window | grep x" still pipes; globs (* ? [ ] ~) stay globs.
+            $ops = @("|", "||", "&&", ";", ">", ">>", "<", "2>&1", "&")
+            if ($t -eq "" -or ($ops -notcontains $t -and $t -match "[^A-Za-z0-9_@%+=:,./*?~\[\]-]")) { $t = "'" + $t.Replace("'", "'\''") + "'" }
             $q += $t
         }
         & $adb -s $s @q
@@ -291,6 +296,21 @@ function Assert-Holder {
     }
     if ($why) { Write-Output "REFUSED, nothing sent: $why"; exit 3 }
     (Get-Item $phoneLock).LastWriteTime = Get-Date   # every action refreshes the holder's claim
+}
+
+# Confirm-Front <package/activity>: the app's own activity must be resumed within 10 s, else FAIL loudly (exit 7).
+# 12-11: on the Fold the launcher stayed on screen (the door activity is not in a release APK) and the run "passed" proving nothing.
+function Confirm-Front([string]$comp) {
+    $startPkg = $comp.Split('/')[0]
+    $front = ""
+    for ($w = 0; $w -lt 5; $w++) {
+        Start-Sleep -Seconds 2
+        $dump = (Adb shell dumpsys activity activities | Out-String) -split "`r?`n" | Where-Object { $_ -match 'mResumedActivity|topResumedActivity|ResumedActivity:' } | Select-Object -First 1
+        $front = [string]$dump
+        if ($front -match [regex]::Escape($startPkg) + '/') { return }
+    }
+    Write-Output "FAIL start: $comp is not in front after 10 s (resumed: $($front.Trim())). The app did not open (wrong APK? the activity may not exist in it); do not count this run as a pass."
+    exit 7
 }
 
 switch ($Cmd) {
@@ -410,12 +430,22 @@ switch ($Cmd) {
     "start" {
         $c = if ($Rest.Count -ge 1) { $Rest[0] } else { "" }
         if (-not $c) { Write-Output "usage: phone.ps1 start <package/activity | package> [am start options]"; exit 1 }
+        # phone.ps1 quotes whitespace values itself: a value a script already wrapped in its own quotes would be sent WITH them
+        # (an Oil round painted 0 strokes and still logged done), so refuse it loudly.
+        foreach ($o in @($Rest | Select-Object -Skip 1)) {
+            $ov = [string]$o
+            if ($ov.Length -ge 2 -and (($ov.StartsWith("'") -and $ov.EndsWith("'")) -or ($ov.StartsWith('"') -and $ov.EndsWith('"')))) {
+                Write-Output "FAIL start: the value $ov carries its own quotes; phone.ps1 adds them when needed, pass it bare. Nothing was started."
+                exit 6
+            }
+        }
         Assert-Holder
         if ($c -notlike "*/*") {
             $c = ([string](Adb shell cmd package resolve-activity --brief $c | Select-Object -Last 1)).Trim()
             if ($c -notlike "*/*") { Write-Output "no launchable activity for $($Rest[0])"; exit 1 }
         }
         Adb shell am start -n $c @($Rest | Select-Object -Skip 1)
+        Confirm-Front $c
     }
 
     # adb <anything>: any adb call on THIS slot's device. Looking runs for everyone; everything else needs
@@ -431,7 +461,13 @@ switch ($Cmd) {
     "shell-write" {
         if ($Rest.Count -lt 1) { Write-Output "usage: phone.ps1 shell-write <command>"; exit 1 }
         Assert-Holder
-        Adb shell @Rest
+        $swOut = @(Adb shell @Rest)
+        $swOut
+        if ($Rest.Count -ge 2 -and $Rest[0] -eq 'am' -and $Rest[1] -eq 'start') {
+            $ni = [array]::IndexOf(@($Rest), '-n')
+            if (($swOut -join "`n") -match 'Error type|does not exist|Error:|Exception') { Write-Output "FAIL start: am start reported an error (see above). The app did not open; do not count this run as a pass."; exit 7 }
+            if ($ni -ge 0 -and $ni + 1 -lt $Rest.Count -and ([string]$Rest[$ni + 1]) -like '*/*') { Confirm-Front ([string]$Rest[$ni + 1]) }
+        }
     }
 
     "log" { Adb logcat -d -s $Rest[0] }

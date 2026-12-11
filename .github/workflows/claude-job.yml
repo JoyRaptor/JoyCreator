@@ -89,7 +89,7 @@ jobs:
       - name: Gradle settings for this runner
         run: |
           mkdir -p ~/.gradle
-          { echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"; echo "org.gradle.workers.max=4"; echo "kotlin.daemon.jvmargs=-Xmx3g"; } >> ~/.gradle/gradle.properties
+          { echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"; echo "org.gradle.workers.max=4"; echo "systemProp.org.gradle.internal.repository.max.tentatives=8"; echo "systemProp.org.gradle.internal.repository.initial.backoff=2000"; echo "kotlin.daemon.jvmargs=-Xmx3g"; } >> ~/.gradle/gradle.properties
           chmod +x tools/cloud/linux-shims/* tools/cloud/run-tests.sh || true
           echo "$GITHUB_WORKSPACE/tools/cloud/linux-shims" >> "$GITHUB_PATH"
           echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"

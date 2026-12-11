@@ -1,0 +1,115 @@
+package cc.joycreator.joybrush.android.board
+
+import android.graphics.Bitmap
+import cc.joycreator.joybrush.androidkit.CanvasGestures
+import cc.joycreator.joybrush.core.doc.Board
+import cc.joycreator.joybrush.core.doc.BoardDocumentOps
+import cc.joycreator.joybrush.core.doc.BoardKind
+import cc.joycreator.joybrush.core.doc.DocBoardScroll
+import cc.joycreator.joybrush.core.doc.JbDocument
+import cc.joycreator.joybrush.core.doc.RectPx
+import cc.joycreator.joybrush.core.view.ViewTransform
+
+/**
+ * DOC-1h: the document boards of the open drawing, on the canvas. Keeps each board's page picture on the paper (under
+ * every layer, so paint goes over it) and scrolls it under a finger: web-page chaining (owner D1): a drag on a LOCKED,
+ * open document board scrolls its words up and down until the end, then the page takes the rest; sideways always pans.
+ * An unlocked board does not scroll (it moves and resizes instead, as every board). A collapsed board shows no page.
+ *
+ * Fingers reach this only once a pen has been seen (G1: before that a finger draws); CanvasGestures decides that.
+ * The scroll is saved with the drawing at the end of the drag, as a view change: never an undo step.
+ * UI thread only.
+ */
+class DocBoardRuntime(private val host: Host) {
+    interface Host {
+        val view: ViewTransform
+        fun setUnderlay(id: String, rect: RectPx?, picture: Bitmap?, uploaded: () -> Unit)
+        fun retainUnderlays(keep: Set<String>)
+        fun saveView(change: (JbDocument) -> JbDocument)
+    }
+
+    private class Shown(var board: Board, var scroll: Float, var bitmap: Bitmap? = null, var busy: Boolean = false, var dirty: Boolean = false)
+
+    private val pages = DocBoardPages()
+    private val shown = LinkedHashMap<String, Shown>()
+    private var dragging: Shown? = null
+
+    /** The drawing's boards changed (or a drawing opened): pages are made, moved or taken away to match. */
+    fun documentChanged(doc: JbDocument?) {
+        val boards = doc?.boards.orEmpty().filter { it.kind == BoardKind.DOCUMENT && it.doc != null && it.doc?.collapsed != true }
+        val keep = boards.map { it.id }.toSet()
+        shown.keys.filter { it !in keep }.forEach { id -> shown.remove(id); host.setUnderlay(id, null, null) {} }
+        pages.retain(keep)
+        host.retainUnderlays(keep)
+        for (b in boards) {
+            val s = shown[b.id]
+            if (s == null) { shown[b.id] = Shown(b, b.doc!!.scroll).also { push(it) }; continue }
+            val changed = s.board != b
+            if (s !== dragging) s.scroll = b.doc!!.scroll
+            s.board = b
+            if (changed) push(s)
+        }
+    }
+
+    /** The finger handler for CanvasGestures; set it on the canvas once. */
+    val fingerScroll = object : CanvasGestures.FingerScroll {
+        override fun move(startX: Float, startY: Float, dx: Float, dy: Float): FloatArray {
+            val s = dragging ?: under(startX, startY)?.also { dragging = it } ?: return floatArrayOf(dx, dy)
+            val v = host.view
+            // The finger's move in document px, so a turned or zoomed page scrolls along its own lines.
+            val (ax, ay) = v.screenToDoc(startX, startY)
+            val (bx, by) = v.screenToDoc(startX + dx, startY + dy)
+            val max = pages.maxScroll(s.board)
+            val r = DocBoardScroll.chain(s.scroll, max, bx - ax, by - ay, 1f)
+            if (r.scroll != s.scroll) { s.scroll = r.scroll; push(s) }
+            // What the page still takes, back in screen px.
+            val (cx, cy) = v.docToScreen(ax, ay)
+            val (ex, ey) = v.docToScreen(ax + r.pageDx, ay + r.pageDy)
+            return floatArrayOf(ex - cx, ey - cy)
+        }
+
+        override fun end() {
+            val s = dragging ?: return
+            dragging = null
+            val id = s.board.id
+            val scroll = s.scroll
+            val max = pages.maxScroll(s.board)
+            if (scroll != s.board.doc?.scroll) host.saveView { d -> BoardDocumentOps.setDocScroll(d, id, scroll, max) }
+        }
+    }
+
+    /** The document board a finger landed on that scrolls: open, locked, and taller than it shows. */
+    private fun under(x: Float, y: Float): Shown? {
+        val (dx, dy) = host.view.screenToDoc(x, y)
+        return shown.values.lastOrNull { s ->
+            val r = s.board.rect
+            s.board.locked && dx >= r.x && dy >= r.y && dx < r.x.toLong() + r.w && dy < r.y.toLong() + r.h &&
+                pages.maxScroll(s.board) > 0f
+        }
+    }
+
+    /** Draws the board's window again and hands it to the canvas; one upload in flight per board, the newest wins. */
+    private fun push(s: Shown) {
+        if (s.busy) { s.dirty = true; return }
+        val bmp = pages.picture(s.board, s.scroll, s.bitmap) ?: return
+        s.bitmap = bmp
+        s.busy = true
+        host.setUnderlay(s.board.id, s.board.rect, bmp) {
+            s.busy = false
+            if (s.dirty && shown[s.board.id] === s) { s.dirty = false; push(s) }
+        }
+    }
+
+    /**
+     * The graphics were lost: the canvas forgot every page texture, and an upload queued before the loss never reports
+     * back. Every page is sent again (call it once the canvas has its drawing back).
+     */
+    fun graphicsRestored() {
+        for (s in shown.values) { s.busy = false; s.dirty = false; push(s) }
+    }
+
+    fun release() {
+        shown.keys.toList().forEach { host.setUnderlay(it, null, null) {} }
+        shown.clear(); pages.retain(emptySet(), all = true); dragging = null
+    }
+}

@@ -120,6 +120,7 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
         // the player's waveform bar with the flags on top; drag anywhere on it to scrub
         FrameLayout bar = new FrameLayout(c);
         wave = new AudioWaveformView(c);
+        wave.useJoyColours();
         wave.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         bar.addView(wave, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         flags = new VoicePlayFlags(c);

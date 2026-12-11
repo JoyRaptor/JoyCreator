@@ -162,6 +162,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         startOver = findViewById(R.id.player_start_over);
         readout = findViewById(R.id.player_readout);
         wave = findViewById(R.id.player_wave_view);
+        wave.useJoyColours();
         joybot = findViewById(R.id.player_joybot);
         ((TextView) findViewById(R.id.player_title)).setText(item.name);
 

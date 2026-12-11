@@ -331,6 +331,8 @@ class GlPaintEngine(
             dualMasks.heldTextureHandles().size.toLong() * DualMaskTextures.SIDE * DualMaskTextures.SIDE)
 
     private val paperBackground = PaperBackground(shaders)
+    /** DOC-1h: document boards' pages, drawn on the paper under every layer (BoardUnderlays). */
+    internal val boardUnderlays = BoardUnderlays()
     private var resolvedPaper: ResolvedPaper? = null
     private var loadedPaper: PaperResources.Loaded? = null
     private var lookTexture: Int? = null
@@ -472,6 +474,7 @@ class GlPaintEngine(
         val p = loadedPaper?.paper ?: ResolvedPaper(null,null,fallback,1f,1f,1f,false)
         val lookSize = p.look?.file?.let { grains.sizeFor(it,"paper") } ?: 1
         paperBackground.draw(w,h,m,p,lookTexture,surfaceTexture,lookSize,grains.placeholder,tileVao,target)
+        boardUnderlays.draw(m,tileVao,target)
     }
 
     /** The offscreen stack the composite path builds (JB-2.20b); made on first use, dropped on a context loss. */
@@ -978,6 +981,7 @@ class GlPaintEngine(
         compositor.forget()
         boardCompositor.forget()
         paperBackground.forget()
+        boardUnderlays.forget()
         boardPreview.forget()
         loadedPaper = null; lookTexture = null; surfaceTexture = null; fluidTexture = null
         mediaPaperFor = null; mediaPaperGl = null
@@ -1038,6 +1042,7 @@ class GlPaintEngine(
         compositor.release()
         boardCompositor.release()
         paperBackground.release()
+        boardUnderlays.release()
         dabProg.release(); commitProg.release(); tileProg.release(); smudgeProg.release(); tuftProg.release()
         boardPreview.release()
         compositeProg?.release(); compositeProg = null
@@ -5712,38 +5717,68 @@ class GlPaintEngine(
                 if (t in floatNames) add("float")
                 if ((counts[t] ?: 0) > 1) add("twice among outputs")
             }
-            val owners = buildList {
-                for (layer in layers.values) {
-                    if (t in layer.ownedTextures()) add("layer ${layer.id}")
-                    if (layer.visibleProjection?.values?.contains(t) == true) add("projection ${layer.id}")
-                    layer.mask?.let { m -> if (t in m.ownedTextures() || m.visibleProjection?.values?.contains(t) == true) add("mask ${layer.id}") }
-                }
-                if (t in strokeTiles.values) add("strokeTiles")
-                if (t in stampColors.heldTextureHandles()) add("stampColors")
-                if (t in sampledMasks.heldTextureHandles() || t in dualMasks.heldTextureHandles()) add("tip masks")
-                if (mediaStroke?.any { it.before == t || it.after == t } == true) add("mediaStroke")
-                if (t in undo.heldTextures()) add("undo")
-                if (t in recordedScene?.heldCacheTextures().orEmpty()) add("recordedScene cache")
-                if (t in freeLayerTex) add("freeLayerTex"); if (t in freeStrokeTex) add("freeStrokeTex")
-                if (t in freeSmudgeTex) add("freeSmudgeTex"); if (t in freeFloatTex) add("freeFloatTex")
-                if (t in floatNames) add("floatNames")
-                if (t == clearTex || t == whiteTex || t == thumbTex) add("fixed")
-                if (t == lookTexture || t == surfaceTexture || t == fluidTexture || t in agreedLook.values) add("paper look")
-                if (t == compositor.target || t == compositor.backdrop || t == boardCompositor.target || t == boardCompositor.backdrop) add("compositor")
-                if (t in grains.heldTextureHandles()) add("grains")
-                if (t in boardPreview.heldTextureHandles()) add("boardPreview")
-                if (t in paperBackground.heldTextureHandles()) add("paperBackground")
-                if (t in wcPass?.heldTextureHandles().orEmpty() || t in wcLineRenderer?.heldTextureHandles().orEmpty()) add("watercolour")
-                if (t == look.tipGrainTex || t == look.paperGrainTex || t == look.fluidTexture) add("stroke look")
-                if (t in recordedWorkingTiles.snapshot(physicalContextEpoch)) add("recordedWorkingTiles")
-                if (t in deadTextures) add("deadTextures")
-            }
             "tile $key -> texture $t (${if (t in pooled) "pool" else "glGen"}): broke ${broke.joinToString()}; held now by " +
-                (owners.joinToString().ifEmpty { "nobody" }) + "; glIsTexture=${GLES30.glIsTexture(t)}"
+                (recordedHoldersOf(t).joinToString().ifEmpty { "nobody" }) + "; glIsTexture=${GLES30.glIsTexture(t)}"
         }
         "Recorded replay aliased ${bad.size} of ${targets.size} outputs (${pooled.size} from the pool): " + lines.joinToString(" | ")
     } catch (failure: Throwable) {
         "Recorded replay aliased its outputs; the report failed: ${failure.javaClass.simpleName}: ${failure.message}"
+    }
+
+    /** DRG-e: every owner list that holds [t] now, by name (empty = nobody). Reads only. */
+    private fun recordedHoldersOf(t: Int): List<String> = buildList {
+        for (layer in layers.values) {
+            if (t in layer.ownedTextures()) add("layer ${layer.id}")
+            if (layer.visibleProjection?.values?.contains(t) == true) add("projection ${layer.id}")
+            layer.mask?.let { m -> if (t in m.ownedTextures() || m.visibleProjection?.values?.contains(t) == true) add("mask ${layer.id}") }
+        }
+        if (t in strokeTiles.values) add("strokeTiles")
+        if (t in stampColors.heldTextureHandles()) add("stampColors")
+        if (t in sampledMasks.heldTextureHandles() || t in dualMasks.heldTextureHandles()) add("tip masks")
+        if (mediaStroke?.any { it.before == t || it.after == t } == true) add("mediaStroke")
+        if (t in undo.heldTextures()) add("undo")
+        if (t in recordedScene?.heldCacheTextures().orEmpty()) add("recordedScene cache")
+        if (t in freeLayerTex) add("freeLayerTex"); if (t in freeStrokeTex) add("freeStrokeTex")
+        if (t in freeSmudgeTex) add("freeSmudgeTex"); if (t in freeFloatTex) add("freeFloatTex")
+        if (t in floatNames) add("floatNames")
+        if (t == clearTex || t == whiteTex || t == thumbTex) add("fixed")
+        if (t == lookTexture || t == surfaceTexture || t == fluidTexture || t in agreedLook.values) add("paper look")
+        if (t == compositor.target || t == compositor.backdrop || t == boardCompositor.target || t == boardCompositor.backdrop) add("compositor")
+        if (t in grains.heldTextureHandles()) add("grains")
+        if (t in boardPreview.heldTextureHandles()) add("boardPreview")
+        if (t in paperBackground.heldTextureHandles()) add("paperBackground")
+        if (t in wcPass?.heldTextureHandles().orEmpty() || t in wcLineRenderer?.heldTextureHandles().orEmpty()) add("watercolour")
+        if (t == look.tipGrainTex || t == look.paperGrainTex || t == look.fluidTexture) add("stroke look")
+        if (t in recordedWorkingTiles.snapshot(physicalContextEpoch)) add("recordedWorkingTiles")
+        if (t in recordedPendingTileBytes) add("recordedPendingTileBytes")
+        if (t in nativeLines.textures()) add("line bases/slabs")
+        if ((publishedPaint?.recorded?.planes ?: recordedScene?.planes).orEmpty().values.any { cel ->
+                cel.slabs.values.any { stack -> stack.any { it.value.texture == t } } }) add("published slabs")
+        if (t in deadTextures) add("deadTextures")
+    }
+
+    /**
+     * DRG-e (Note 9 queue 89, 12-10): what broke [composeRecordedTile]'s scratch or output check, said before the refusal:
+     * each [names] entry (role, texture, where it came from) with the condition it broke ([borrowed] was taken before glGen), whether it is
+     * one of the composed [items], and every owner list holding it NOW (a list naming a texture that was deleted is the
+     * stale owner the driver reissued it past). Reads only; never throws.
+     */
+    private fun recordedCompositionAliasReport(names: List<Triple<String, Int, String>>, borrowed: Set<Int>,
+                                               items: List<OrderedRecordedUnit>): String = try {
+        val lines = names.map { (role, t, origin) ->
+            val broke = buildList {
+                if (t == 0) add("zero")
+                if (t in borrowed) add("borrowed at start")
+                if (t in floatNames) add("float")
+                if (names.count { it.second == t } > 1) add("twice")
+            }.ifEmpty { listOf("nothing") }
+            val item = items.filter { it.texture == t }.joinToString { "item seq ${it.seq} ${it.op}" }
+            "$role texture $t ($origin): broke ${broke.joinToString()}; " + (if (item.isEmpty()) "" else "$item; ") +
+                "held now by " + (recordedHoldersOf(t).joinToString().ifEmpty { "nobody" }) + "; glIsTexture=${GLES30.glIsTexture(t)}"
+        }
+        "Recorded composition of ${items.size} items aliased: " + lines.joinToString(" | ")
+    } catch (failure: Throwable) {
+        "Recorded composition aliased; the report failed: ${failure.javaClass.simpleName}: ${failure.message}"
     }
 
     /** Borrowed identities plus detached contents; inspection never transfers or releases names. */
@@ -6437,9 +6472,11 @@ class GlPaintEngine(
             GLES30.glDisable(GLES30.GL_BLEND)
             GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
             GLES30.glGenTextures(scratch.size, scratch, 0)
-            check(scratch.all { it != 0 && it !in borrowed } && scratch[0] != scratch[1]) {
-                "Recorded composition scratch aliases a borrowed owner"
-            }
+            val scratchClean = scratch.all { it != 0 && it !in borrowed } && scratch[0] != scratch[1]
+            // DRG-e alias (Note 9 queue 89): which name, which condition, and who holds it now, said before the refusal.
+            if (!scratchClean) cc.joycreator.joybrush.androidkit.diag.TileIncidents.e(recordedCompositionAliasReport(
+                scratch.map { Triple("scratch", it, "glGen") }, borrowed, items))
+            check(scratchClean) { "Recorded composition scratch aliases a borrowed owner" }
             for (texture in scratch) {
                 // Float filtering is optional on ES; every lookup here addresses one exact texel.
                 allocate(texture, GLES30.GL_RGBA32F, GLES30.GL_FLOAT, GLES30.GL_NEAREST)
@@ -6463,9 +6500,11 @@ class GlPaintEngine(
             val pooled = freeLayerTex.removeLastOrNull()
             if (pooled != null) outputName[0] = pooled else GLES30.glGenTextures(1, outputName, 0)
             val output = outputName[0]
-            check(output != 0 && output !in borrowed && output !in scratch && output !in floatNames) {
-                "Recorded composition output aliases a borrowed owner or scratch"
-            }
+            val outputClean = output != 0 && output !in borrowed && output !in scratch && output !in floatNames
+            if (!outputClean) cc.joycreator.joybrush.androidkit.diag.TileIncidents.e(recordedCompositionAliasReport(
+                listOf(Triple("output", output, if (pooled != null) "pool" else "glGen")) +
+                    scratch.filter { it == output }.map { Triple("scratch", it, "glGen") }, borrowed, items))
+            check(outputClean) { "Recorded composition output aliases a borrowed owner or scratch" }
             if (pooled == null) allocate(output, GLES30.GL_RGBA8, GLES30.GL_UNSIGNED_BYTE, GLES30.GL_LINEAR)
             draw(clearTex, front, output, 0, null)
             check(current()) { "Recorded composition context changed before handoff" }

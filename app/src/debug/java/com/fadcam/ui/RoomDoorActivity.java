@@ -52,6 +52,12 @@ public final class RoomDoorActivity extends Activity {
             try {
                 // The door lives in a task of its own (manifest taskAffinity ""), so the room goes to the app's own task;
                 // a door at the base of the app's task made every later door call only bring that task forward.
+                // A room opened through MainActivity (lobby, library, capture, overlays) clears what is above it: else, after
+                // a force-stop, Android brings back the app's task with its last screen on top (the Story Board stayed
+                // in front of "lobby", Note 9 queue run 328, so Detect was never on screen).
+                if ("com.fadcam.MainActivity".equals(open.getComponent() != null ? open.getComponent().getClassName() : null)) {
+                    open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                }
                 startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 Log.i(TAG, "opened " + room);
             } catch (RuntimeException e) {
@@ -79,6 +85,8 @@ public final class RoomDoorActivity extends Activity {
             case "avatar": cls = "cc.joycreator.avatar.AvatarRoomActivity"; break;
             case "joybot-chat": cls = "com.fadcam.ui.faditor.ai.ChatAssistantActivity"; break;
             case "storyboard": cls = "com.fadcam.ui.library.StoryBoardActivity"; break;
+            // "bridge": Joybot's pairing screen (BOT6-e; not exported, so a shell cannot start it). --es bridge_room JOYBRUSH|STUDIO|... picks the room it pairs for.
+            case "bridge": cls = "com.fadcam.ui.faditor.ai.bridge.BridgeActivity"; break;
             // Screens that live inside the main screen as overlays: MainActivity's open_overlay hook opens them.
             // "packs" is the Library with the Joy packs sheet already open (P092's Update button).
             case "packs": case "trash": case "settings": case "projects": case "supplies":
@@ -93,6 +101,7 @@ public final class RoomDoorActivity extends Activity {
         if (action != null) i.setAction(action);
         if ("library-new".equals(room)) i.putExtra("open_overlay", "library");
         if ("capture".equals(room)) i.putExtra("navigate_to_tab", 0);
+        if ("bridge".equals(room)) { String br = getIntent() != null ? getIntent().getStringExtra("bridge_room") : null; i.putExtra("room", br == null ? "STUDIO" : br); }
         String seed = "studio".equals(room) && getIntent() != null ? getIntent().getStringExtra("seed_test") : null;
         if (seed != null) {
             // --es seed_test "TEST ...": a new TEST project with one clip, opened (StudioTestSeed); never anyone's work.

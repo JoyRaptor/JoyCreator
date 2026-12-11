@@ -50,6 +50,17 @@ public final class DocObject {
     public boolean background = true;
     /** Text size: 1 = the look as made; 2 = letters twice as big, so half as many words fit on a line. */
     public float textSize = 1f;
+    /**
+     * DOC-1m: the TextLab look its big headings (# and ##) wear, each drawn once as a still picture; null = plain
+     * headings in the page's own look.
+     */
+    @Nullable public cc.joycreator.textlab.TitleLook headingLook;
+    /**
+     * DOC-1m: a VisLab look's id drawn behind the words, moving with the sound under the moment ({@code DocVisSound});
+     * null = none. VisLab looks are partly see-through: with {@link #background} on they sit on the page's own colour,
+     * with it off on the video.
+     */
+    @Nullable public String visLook;
 
     @NonNull private final KeyframeSet keys = new KeyframeSet();
     /** Static values that differ from their default (used where the value has no keys). */
@@ -144,6 +155,19 @@ public final class DocObject {
         textSize = Float.isNaN(v) ? 1f : Math.max(MIN_TEXT, Math.min(MAX_TEXT, v));
     }
 
+    /**
+     * True when the page is laid out with its own colour in it. With a VisLab look the page is laid out clear and the host
+     * paints the colour ({@link #underColour}) under the look's picture instead, so the look sits between colour and words.
+     */
+    public boolean pageColour() {
+        return background && visLook == null;
+    }
+
+    /** True when the host paints the page's colour under a VisLab look's picture. */
+    public boolean underColour() {
+        return background && visLook != null;
+    }
+
     @NonNull
     public DocObject copy() {
         DocObject c = new DocObject(rel);
@@ -156,6 +180,8 @@ public final class DocObject {
         lookKey = o.lookKey;
         background = o.background;
         textSize = o.textSize;
+        headingLook = o.headingLook == null ? null : o.headingLook.copy();
+        visLook = o.visLook;
         keys.copyFrom(o.keys);
         statics.clear();
         statics.putAll(o.statics);
@@ -177,7 +203,7 @@ public final class DocObject {
         return key.substring("doc_".length());
     }
 
-    /** {"rel":"Notes/Talk.md","look":"builtin:paper","bg":false,"text":1.5,"aspect":1.0,"keys":{prop:[{t,v,e}]}}; defaults left out. */
+    /** {"rel":"Notes/Talk.md","look":"builtin:paper","bg":false,"text":1.5,"head":{TitleLook},"vis":"<VisLab look id>","aspect":1.0,"keys":{prop:[{t,v,e}]}}; defaults left out. */
     @NonNull
     public JsonObject toJson() {
         JsonObject j = new JsonObject();
@@ -185,6 +211,8 @@ public final class DocObject {
         if (!DEFAULT_LOOK.equals(lookKey)) j.addProperty("look", lookKey);
         if (!background) j.addProperty("bg", false);
         if (textSize != 1f) j.addProperty("text", textSize);
+        if (headingLook != null) j.add("head", headingLook.toJson());
+        if (visLook != null) j.addProperty("vis", visLook);
         for (String key : VALUES) {
             Float v = statics.get(key);
             if (v != null) j.addProperty(jsonName(key), v);
@@ -217,6 +245,8 @@ public final class DocObject {
         try { if (j.has("look") && j.get("look").isJsonPrimitive()) d.lookKey = j.get("look").getAsString(); } catch (RuntimeException ignored) { }
         try { if (j.has("bg") && j.get("bg").isJsonPrimitive()) d.background = j.get("bg").getAsBoolean(); } catch (RuntimeException ignored) { }
         try { if (j.has("text") && j.get("text").isJsonPrimitive()) d.setTextSize(j.get("text").getAsFloat()); } catch (RuntimeException ignored) { }
+        try { if (j.has("vis") && j.get("vis").isJsonPrimitive()) d.visLook = j.get("vis").getAsString(); } catch (RuntimeException ignored) { }
+        try { if (j.has("head")) d.headingLook = cc.joycreator.textlab.TitleLook.fromJson(j.get("head")); } catch (RuntimeException ignored) { }
         for (String key : VALUES) {
             String n = jsonName(key);
             try { if (j.has(n) && j.get(n).isJsonPrimitive()) d.set(key, j.get(n).getAsFloat()); } catch (RuntimeException ignored) { }

@@ -64,6 +64,22 @@ class UnibrushParityEvidenceTest {
         assertFalse(evaluate(m = frame(2, 90).copy(lineCount = 2)).matchingRecolourReplay)
     }
 
+    // SET-b (Note 9 queue 86): the bench did not pass jb_symmetry, so the screen's own saved symmetry guide was on and one
+    // Sponge stroke became one line per copy, in ONE step. The verdict read that as "not exactly one line". A stroke under
+    // a guide is judged against the lines its lanes make; without one it is still exactly one.
+    @Test fun aStrokeUnderASymmetryGuideIsOneLinePerLaneInOneStep() {
+        fun lanes(n: Int, step: Int, colour: Int = 30) = frame(step, colour).copy(lineCount = n)
+        val five = UnibrushParityEvidence.evaluate(before, lanes(5, 1), lanes(5, 2, 90), lanes(5, 3), lines = 5)
+        assertTrue(five.reason, five.matchingRecolourReplay)
+        val asOne = UnibrushParityEvidence.evaluate(before, lanes(5, 1), lanes(5, 2, 90), lanes(5, 3))
+        assertFalse(asOne.matchingRecolourReplay)
+        assertEquals("The stroke did not remain exactly one additional editable line", asOne.reason)
+        // A lane lost (or one more) is still refused, and the default stays exactly one.
+        assertFalse(UnibrushParityEvidence.evaluate(before, lanes(4, 1), lanes(4, 2, 90), lanes(4, 3), lines = 5).matchingRecolourReplay)
+        assertFalse(UnibrushParityEvidence.evaluate(before, lanes(5, 1), lanes(6, 2, 90), lanes(5, 3), lines = 5).matchingRecolourReplay)
+        assertFalse(UnibrushParityEvidence.evaluate(before, lanes(1, 1), lanes(1, 2, 90), lanes(1, 3), lines = 0).matchingRecolourReplay)
+    }
+
     @Test fun excessTileMetadataIsRefusedBeforePixelComparison() {
         val shared = tile()
         val tooMany = (0..64).associate { Tiles.key(it, 0) to shared }

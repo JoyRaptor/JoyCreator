@@ -12,12 +12,16 @@ two-thirds empty, one button across the whole width.
 ## Done when
 - [ ] Every screen is checked at four sizes and listed with a screenshot each: phone portrait (the Note 9),
       phone landscape, tablet landscape, tablet portrait. Split-screen and a folded phone are noted where cheap.
+      **12-11 (TAB-c):** every room as it opens (lobby, Library, Settings, Capture, Studio, JoyBrush, VisLab,
+      TextLab, Avatar) at all four sizes, cloud emulator, 36 of 36 reached: list and shots in
+      [screens/sizes-20261210](../screens/sizes-20261210/README.md) (script `sizes_sweep*.sh`). Left for this
+      item: drawers, sheets and dialogs inside the rooms, and the same on the real tablet.
 - [ ] No screen is a stretched phone layout: content has a sensible maximum width, and wide screens use the
       extra room for something (a second column, a side panel, a larger canvas).
 - [ ] Studio: on a wide enough screen a drawer opens as a side panel beside the preview, not over it.
       The phone behaviour is unchanged.
 - [ ] The owner has picked the wide-screen designs from a mix-and-match page, and has seen them on the tablet.
-- [ ] STATE rows say which sizes each wing is proven on.
+- [x] STATE rows say which sizes each wing is proven on (12-11: STATE §10.6, from the TAB-c sweep and the device checks below).
 
 ## Rules that apply (owner rulings; check memory and FUTURE_PLANS before designing)
 - Phone-first: nothing here may make the phone worse; the phone layout stays exactly as drawn.
@@ -114,7 +118,8 @@ Tablet-checked 11-15 on the Tab S8 Ultra sideways (shots `tasks/screens/tab1-202
   Unibrush and classic settings beside the brush panel, following a new pick, their Done closing them; Paper
   beside panels sliding the drawing (guide and symmetry pill with it) and back exactly. Settings left as found.
 - [x] Joybot's chat as a panel (K7, 12-04): see "12-04: K7 built" below.
-- [ ] Not built yet: the layer column floating anywhere (it moves along its edge only).
+- [~] The layer column floating anywhere (TAB-b, 12-11): hold the grip, then drag; let go within 48 dp of the right
+      edge to dock. Built + jb-android 827/0 (`ColumnFloat`, `ColumnFloatTest`, fail-first shown); tablet look owed.
 
 ## What is left
 - [ ] Survey: each lane lists its screens' problems on the tablet in its own card (the UI leftovers and lobby
@@ -282,7 +287,7 @@ Shots in `tasks/screens/tablet/`.
     Tablet VisLab needs the Note 9.
   - TextLab (same run, tablet upright): the chat opens inside the room as a panel below (0,1296..1800,2448); Back closes
     it (logged). The live pick was not sent (the look name had an apostrophe that adb's shell broke; the script now skips
-    such names). Phone: TextLab stays upright, so it keeps the chat's own screen, as designed; that run ran out of time
+    such names). Phone: TextLab stayed upright then (TAB-d since 12-11: it turns; the chat on a sideways phone not yet seen), so it kept the chat's own screen; that run ran out of time
     first.
   - Not seen: a real model request, a real device, VisLab on a tablet.
   - The emulator proofs read the screen through the debug build's `JoybotWriteProbe` (`do=watch/joybot/state`):

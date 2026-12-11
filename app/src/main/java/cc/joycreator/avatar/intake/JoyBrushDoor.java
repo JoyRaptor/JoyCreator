@@ -68,6 +68,32 @@ public final class JoyBrushDoor {
     private JoyBrushDoor() {
     }
 
+    /** W1-P026 way back: the character's top-level note of the JoyBrush drawing it was pinned from (a file in JoyBrush's list). */
+    public static final String DRAWING_KEY = "joybrushDrawing";
+
+    /** Notes {@code file} on the character when it is a plain JoyBrush list name ("Drawing 3.joybrush"); anything else is ignored. */
+    public static void markDrawing(JSONObject character, String file) {
+        String f = plainDrawing(file);
+        if (character == null || f == null) return;
+        try {
+            character.put(DRAWING_KEY, f);
+        } catch (Exception ignored) {
+            // (a JSONObject put of a string cannot fail; the way back is a convenience either way)
+        }
+    }
+
+    /** The drawing a character was pinned from, or null (made another way, or a damaged note). */
+    public static String drawingOf(JSONObject character) {
+        return character == null ? null : plainDrawing(character.optString(DRAWING_KEY, null));
+    }
+
+    private static String plainDrawing(String f) {
+        if (f == null) return null;
+        f = f.trim();
+        return f.endsWith(".joybrush") && f.length() > ".joybrush".length() && f.indexOf('/') < 0 && f.indexOf('\\') < 0
+                && !f.startsWith(".") ? f : null;
+    }
+
     /** Reads a stage folder into a character, or says why not. Never throws. */
     public static Result read(File stage, Base64Text base64) {
         if (stage == null || !stage.isDirectory()) return fail(Problem.NO_STAGE);

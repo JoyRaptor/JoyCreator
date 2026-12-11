@@ -51,7 +51,7 @@ seed_picture_project() {
     tap_text "Blank audio project" >/dev/null 2>&1 || { shot seed_no_blank; return 1; }
     settle 10
     # the picker is needed from here on (it was switched off only to skip the first-run folder step)
-    adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true
+    adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1 || true
     tap_text "=Add" >/dev/null 2>&1; settle 3
     tap_text "Add image" >/dev/null 2>&1; settle 3
     shot seed_add_image
@@ -76,7 +76,7 @@ seed_picture_project() {
 # The system picker opens at the storage root, which Android will not hand out, so the Documents folder is entered first.
 # Needs the system file picker enabled and the first-run intro already passed. Returns 1 (after a shot) if a step is missing.
 choose_folder() {
-    adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true
+    adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1 || true
     tap_text "Setup" >/dev/null 2>&1; settle 4
     tap_text "Joy Creator folder" >/dev/null 2>&1; settle 5
     tap_text "Make my Joy Creator folder" >/dev/null 2>&1 || { shot folder_no_button; return 1; }

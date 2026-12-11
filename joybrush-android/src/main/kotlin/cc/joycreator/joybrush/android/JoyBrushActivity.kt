@@ -383,6 +383,7 @@ class JoyBrushActivity : Activity() {
     private lateinit var overlaysView: FrameLayout
     private lateinit var boardOverlay: FrameLayout
     private var boardController: BoardRuntimeController? = null
+    private var docBoardsRef: cc.joycreator.joybrush.android.board.DocBoardRuntime? = null
     private var boardThumbnailRevision = 0L
     private lateinit var prefs: SharedPreferences
     private var placement = StripPlacement.DEFAULT
@@ -776,6 +777,7 @@ class JoyBrushActivity : Activity() {
             override fun ensureDocument(ready: (cc.joycreator.joybrush.core.doc.JbDocument) -> Unit) = canvas.ensureBoardDocument(ready)
             override fun edit(change: (cc.joycreator.joybrush.core.doc.JbDocument) -> cc.joycreator.joybrush.core.doc.RegionChange) = canvas.editBoards(change)
             override fun selectFrame(boardId: String, frameId: String) = canvas.selectBoardFrame(boardId, frameId)
+            override fun boardView(change: (cc.joycreator.joybrush.core.doc.JbDocument) -> cc.joycreator.joybrush.core.doc.JbDocument) = canvas.viewBoards(change)
             override fun previewClipMove(boardId: String?, rect: cc.joycreator.joybrush.core.doc.RectPx?) = canvas.previewClipMove(boardId,rect)
             override fun preview(frames: Map<String, String>) = canvas.previewBoardFrames(frames)
             override fun previewTweens(frames: Map<String, String>, tweens: Map<String, cc.joycreator.joybrush.core.anim.TweenFrameSample>) =
@@ -799,7 +801,20 @@ class JoyBrushActivity : Activity() {
             override fun spriteThumbnails(boardId: String, cells: List<Int>, width: Int, height: Int, ready: (Map<Int, IntArray>) -> Unit) =
                 canvas.boardSpriteThumbnails(boardId, cells, width, height, ready)
         })
-        canvas.onBoardsChanged = { boardController?.documentChanged(it); updateAnimationLayerMarkers() }
+        // DOC-1h: document boards' pages on the paper, and a finger scrolling them (web-page chaining, owner D1).
+        val docBoards = cc.joycreator.joybrush.android.board.DocBoardRuntime(object : cc.joycreator.joybrush.android.board.DocBoardRuntime.Host {
+            override val view get() = canvas.view
+            override fun setUnderlay(id: String, rect: cc.joycreator.joybrush.core.doc.RectPx?, picture: android.graphics.Bitmap?, uploaded: () -> Unit) =
+                canvas.setBoardUnderlay(id, rect, picture, uploaded)
+            override fun retainUnderlays(keep: Set<String>) = canvas.retainBoardUnderlays(keep)
+            override fun saveView(change: (cc.joycreator.joybrush.core.doc.JbDocument) -> cc.joycreator.joybrush.core.doc.JbDocument) = canvas.viewBoards(change)
+        })
+        canvas.fingerScroll = docBoards.fingerScroll
+        // DOC-1i: with the UI hidden, a finger tap plays a clip or toggles a tile (only once a pen has been seen, G1).
+        canvas.onFingerTap = { x, y -> if (!chromeShown) boardController?.hiddenTap(x, y) }
+        canvas.onFingerHold({ x, y -> if (!chromeShown) boardController?.hiddenPress(x, y) }, { boardController?.hiddenRelease() })
+        canvas.onBoardsChanged = { boardController?.documentChanged(it); docBoards.documentChanged(it); updateAnimationLayerMarkers() }
+        docBoardsRef = docBoards
         canvas.onTileBoardChanged = { boardController?.tileChanged(it) }
         // A pen stroke over a line selection ends it, as in Concepts (D12).
         canvas.onBeforeStroke = { boardController?.stopPreview(); endLineSelection(); drewThisVisit = true }
@@ -1051,7 +1066,7 @@ class JoyBrushActivity : Activity() {
         val overlays = FrameLayout(this)
         popovers = Popovers(kit, overlays).apply {
             topInsetPx = kit.dpi(TOP_RESERVE_DP) - kit.dpi(6f)
-            endInsetPx = { if (columnOpen && this@JoyBrushActivity::column.isInitialized && column.isShown) column.widthPx else 0 }
+            endInsetPx = { if (this@JoyBrushActivity::column.isInitialized) column.edgeInsetPx(columnOpen) else 0 }   // TAB-b: not while it floats
             onSheetMoved = { overlays.post { placeStrip() } }
             onOpenChanged = { backWatch.sync() }
         }
@@ -1133,6 +1148,7 @@ class JoyBrushActivity : Activity() {
         // ── the layer column (JB-2.04), on the right edge under the top bar ──
         column = LayerColumnView(kit, columnHost)
         column.visibility = View.GONE
+        column.onPlaced = { placeStrip() }   // TAB-b: floated off the edge or docked again
         overlays.addView(column, FrameLayout.LayoutParams(column.widthPx, WRAP, Gravity.TOP or Gravity.END).apply {
             topMargin = kit.dpi(TOP_RESERVE_DP)
             bottomMargin = kit.dpi(8f)
@@ -1296,7 +1312,7 @@ class JoyBrushActivity : Activity() {
             if (top > room) top = maxOf(highest, room)
         }
         // A strip on the right steps aside for the open layer column rather than sit on it.
-        val end = if (placement.edge == StripPlacement.Edge.RIGHT && columnOpen) column.widthPx else 0
+        val end = if (placement.edge == StripPlacement.Edge.RIGHT) column.edgeInsetPx(columnOpen) else 0
         if (lp.gravity != g || lp.topMargin != top || lp.marginEnd != end) {
             lp.gravity = g
             lp.topMargin = top
@@ -1304,7 +1320,7 @@ class JoyBrushActivity : Activity() {
             strip.layoutParams = lp
         }
         // The tilt pad takes the bottom corner on the side the strip is not on, and steps aside of the open layer column.
-        if (::tiltPad.isInitialized) tiltPad.dock(left = placement.edge == StripPlacement.Edge.RIGHT, endInsetPx = if (columnOpen) column.widthPx else 0)
+        if (::tiltPad.isInitialized) tiltPad.dock(left = placement.edge == StripPlacement.Edge.RIGHT, endInsetPx = column.edgeInsetPx(columnOpen))
         // On the Invisible backing the strip's marks read the picture where the strip now sits.
         if (kit.stripInvisible) checkIcons()
     }
@@ -1874,6 +1890,9 @@ class JoyBrushActivity : Activity() {
             box.addView(menuRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
             box.addView(menuRow("Recent drawings…", "Recover one of the last drawings kept before Open") { recentDrawings(anchor) })
             box.addView(menuRow("Export…", "Export this board or the whole drawing, as a flat picture or a layered file") { exportMenu(anchor) })
+            // FILE-a (brief §0 3b): the Library picture is the last view unless the person pins one; one row, its words say
+            // which way it goes now.
+            workingFile()?.name?.let { file -> coverRow(box, file) }
             // W1-P026: pin the parts and open the drawing in Avatar Studio (board/PuppetPinsOverlay, handoff/AvatarExport).
             box.addView(menuRow(getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_row), getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_label)) {
                 cc.joycreator.joybrush.android.board.PuppetPinsOverlay.open(this, kit, boardOverlay.parent as android.view.ViewGroup, canvas, workingFile(), joybotEnv.drawingName() ?: canvas.boardDocument?.name ?: "New character")
@@ -2385,7 +2404,7 @@ class JoyBrushActivity : Activity() {
     private fun toggleChrome() {
         chromeShown = !chromeShown
         popovers.close()
-        if (chromeShown) boardController?.resume() else boardController?.stop()
+        if (chromeShown) boardController?.resume() else boardController?.hide()
         val views = if (columnOpen) listOf<View>(topBar, strip, hairline, column, boardOverlay) else listOf<View>(topBar, strip, hairline, boardOverlay)
         tiltPad.setChromeShown(chromeShown)
         for (v in views) {
@@ -2933,8 +2952,12 @@ class JoyBrushActivity : Activity() {
             Triple("Animation board", cc.joycreator.joybrush.core.doc.BoardKind.ANIMATION, false),
             Triple("Sprite board", cc.joycreator.joybrush.core.doc.BoardKind.SPRITE, false),
             Triple("Tile board", cc.joycreator.joybrush.core.doc.BoardKind.CANVAS, true),
-        )) box.addView(menuRow(name, "New ${name.lowercase()}: drag out where it goes", icon = when {
+            Triple("Document board", cc.joycreator.joybrush.core.doc.BoardKind.DOCUMENT, false),
+        )) box.addView(menuRow(name, if (kind == cc.joycreator.joybrush.core.doc.BoardKind.DOCUMENT)
+                "New document board: drag out where it goes, then choose a Markdown or text file; a finger scrolls it, your paint goes over it"
+                else "New ${name.lowercase()}: drag out where it goes", icon = when {
             tile -> com.fadcam.studiokit.R.drawable.ic_board_tile
+            kind == cc.joycreator.joybrush.core.doc.BoardKind.DOCUMENT -> R.drawable.ic_jb_board_document
             kind == cc.joycreator.joybrush.core.doc.BoardKind.ANIMATION -> com.fadcam.studiokit.R.drawable.ic_board_animation
             kind == cc.joycreator.joybrush.core.doc.BoardKind.SPRITE -> com.fadcam.studiokit.R.drawable.ic_board_sprite
             else -> com.fadcam.studiokit.R.drawable.ic_board_image
@@ -4077,8 +4100,33 @@ class JoyBrushActivity : Activity() {
         recoveryTimeout = null
         recoveringDrawing = false
         overlaysView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        // DOC-1h: the page textures went with the graphics; send them again to the new context.
+        docBoardsRef?.graphicsRestored()
         saves.drain()
         pauseViewIfDrained()
+    }
+
+    /**
+     * FILE-a: "Use this view as the Library picture" pins what the screen shows now as the drawing's Library picture;
+     * with one pinned the row offers to go back to the last view. The picture itself is redrawn when the person leaves
+     * the drawing (that save always makes it), so nothing is saved here.
+     */
+    private fun coverRow(box: LinearLayout, file: String) {
+        val lib = cc.joycreator.joybrush.android.library.DrawingLibrary
+        val pinned = lib.hasCover(this, file)
+        box.addView(menuRow(if (pinned) "Library picture: back to the last view" else "Use this view as the Library picture",
+            if (pinned) "The Library shows the part of the drawing you last looked at again"
+            else "The Library shows this view of the drawing from now on, wherever you look later") {
+            popovers.close()
+            val view = if (pinned) null else cc.joycreator.joybrush.android.library.ThumbFrame.shownRect(canvas.view, canvas.width, canvas.height)
+            Thread {
+                val ok = lib.setCover(this, file, view)
+                runOnUiThread {
+                    if (!ok) { toast("The Library picture could not be changed."); return@runOnUiThread }
+                    toast(if (pinned) "The Library picture will follow your last view again." else "The Library will show this view once you leave the drawing.")
+                }
+            }.start()
+        })
     }
 
     private fun recentDrawings(anchor: View) {

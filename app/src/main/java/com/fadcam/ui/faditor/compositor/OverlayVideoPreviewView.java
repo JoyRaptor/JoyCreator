@@ -150,6 +150,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
     /** {@link #player}'s sound chain (voice clean-up + cards), pointed at the active clip on bind. */
     @Nullable private AudioCardRenderersFactory activeAudio;
     @Nullable private Clip active;          // clip currently owning the live decoder
+    @Nullable private String activeCleanSound;   // AUD-1c: the clean copy the live decoder was bound with
     private long currentTimeMs;
     private boolean masterPlaying;
     private int videoW, videoH;             // active overlay's decoded size
@@ -229,6 +230,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
     /** Pause the overlay decoder (activity onPause). */
     public void pausePlayback() {
         if (player != null) player.pause();
+        if (soundTier != null) soundTier.pause();   // W1-P015
         ExtraLive[] pool = extraLive;
         if (pool == null) return;
         for (ExtraLive el : pool) {
@@ -294,6 +296,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         final int slot;
         @Nullable ExoPlayer player;
         @Nullable Clip clip;
+        @Nullable String cleanSound;    // AUD-1c: the clean copy it was bound with
         @Nullable Surface surface;      // the composite input this player is attached to
         int videoW, videoH;             // its decoded size, once the decoder reports one
         float volume = -1f;             // last pushed, so a tick is not an audio-renderer message
@@ -834,6 +837,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         // The tier below goes with it: every caller here (export start, onDestroy, a decoder
         // error) is a reason to be holding no overlay codecs at all.
         releaseExtraLive();
+        if (soundTier != null) { soundTier.release(); soundTier = null; }   // W1-P015
         if (player != null) {
             try { player.release(); } catch (RuntimeException ignored) { }
             player = null;
@@ -860,6 +864,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         if (callback == null) return;
         Clip top = topVisibleAt(currentTimeMs);
         syncExtraLive(top);
+        syncSoundTier(top);   // W1-P015: the stills' sound
         refreshStills(top);
         if (top == null) {
             applyHostVisibility(false);
@@ -1027,12 +1032,15 @@ public class OverlayVideoPreviewView extends FrameLayout {
             p.setVideoSurface(surface);
             el.surface = surface;
         }
-        if (el.clip != clip) {
+        if (el.clip != clip || !java.util.Objects.equals(el.cleanSound, clip.getCleanSoundFile())) {
             el.clip = clip;
+            el.cleanSound = clip.getCleanSoundFile();
             if (el.audio != null) el.audio.bind(clip);
             el.videoW = 0;
             el.videoH = 0;
-            p.setMediaItem(MediaItem.fromUri(callback.resolveSeekable(clip)));
+            // AUD-1c: the picture from the file, the sound from the clip's clean copy when it has one
+            p.setMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.create(getContext()).createMediaSource(
+                    com.fadcam.ui.faditor.audio.CleanSoundSource.mark(MediaItem.fromUri(callback.resolveSeekable(clip)), clip)));
             p.prepare();
             FLog.i(TAG, "extra overlay decoder " + el.slot + " bound to layer="
                     + clip.getLayerId() + " start=" + clip.getOverlayStartMs() + "ms");
@@ -1425,7 +1433,8 @@ public class OverlayVideoPreviewView extends FrameLayout {
     }
 
     private void ensureActive(@NonNull Clip clip) {
-        if (clip == active && player != null) return;
+        if (clip == active && player != null
+                && java.util.Objects.equals(activeCleanSound, clip.getCleanSoundFile())) return;
         if (player == null) {
             AudioCardRenderersFactory rf = new AudioCardRenderersFactory(getContext());
             player = new ExoPlayer.Builder(getContext(), rf).build();
@@ -1454,9 +1463,12 @@ public class OverlayVideoPreviewView extends FrameLayout {
             });
         }
         Uri uri = callback.resolveSeekable(clip);
-        player.setMediaItem(MediaItem.fromUri(uri));
+        // AUD-1c: the picture from the file, the sound from the clip's clean copy when it has one
+        player.setMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.create(getContext()).createMediaSource(
+                com.fadcam.ui.faditor.audio.CleanSoundSource.mark(MediaItem.fromUri(uri), clip)));
         player.prepare();
         active = clip;
+        activeCleanSound = clip.getCleanSoundFile();
         if (activeAudio != null) activeAudio.bind(clip);
         activeVolume = Float.NaN;
         applyActiveVolume();
@@ -1487,10 +1499,49 @@ public class OverlayVideoPreviewView extends FrameLayout {
     /** Last volume pushed to {@link #player}; NaN forces the next push (a fresh bind). */
     private float activeVolume = Float.NaN;
 
+    // ── W1-P015: sound for the PiPs shown as stills ──────────────────────────────────────────
+
+    /** Sound-only players for PiPs past the live decoders (built on first need). */
+    @Nullable private PipSoundTier soundTier;
+
+    /**
+     * Give every PiP the export mixes a voice in the preview: the ones without a live decoder (past
+     * {@link FxPreviewTextureView#MAX_LIVE_PIPS}, or every PiP but the top when the composite is off) get a
+     * sound-only player from {@link PipSoundTier}, picked by {@link PipSoundPick}. Nothing is allocated for a
+     * project that never has such a PiP with its sound on.
+     */
+    private void syncSoundTier(@Nullable Clip top) {
+        if (callback == null) return;
+        int n = clips.size();
+        long[] starts = new long[n], lengths = new long[n];
+        boolean[] picture = new boolean[n], hidden = new boolean[n], live = new boolean[n];
+        float[] volume = new float[n];
+        for (int i = 0; i < n; i++) {
+            Clip c = clips.get(i);
+            starts[i] = c.getOverlayStartMs();
+            lengths[i] = c.getTrimmedDurationMs();
+            picture[i] = !c.isImageClip();
+            hidden[i] = c.isHiddenObject();
+            live[i] = c == top || extraFor(c) != null;
+            volume[i] = picture[i] && !hidden[i] && !live[i] ? callback.overlayVolumeFor(c, currentTimeMs) : 0f;
+        }
+        int[] pick = PipSoundPick.pick(starts, lengths, picture, hidden, live, volume, currentTimeMs);
+        if (pick.length == 0 && soundTier == null) return;
+        List<Clip> wanted = new ArrayList<>(pick.length);
+        for (int i : pick) wanted.add(clips.get(i));
+        if (soundTier == null) soundTier = new PipSoundTier(getContext(), DRIFT_RESYNC_MS);
+        final Callback cb = callback;
+        soundTier.sync(wanted, currentTimeMs, masterPlaying, new PipSoundTier.Host() {
+            @Override public float volumeFor(@NonNull Clip clip, long timelineMs) { return cb.overlayVolumeFor(clip, timelineMs); }
+            @NonNull @Override public Uri uriFor(@NonNull Clip clip) { return cb.resolveSeekable(clip); }
+        });
+    }
+
     /** Host hook: re-read the bound PiPs' audio effect cards after a card edit. */
     public void refreshAudioFx() {
         // bind() re-reads the clip's cards and its voice clean-up switch together.
         if (activeAudio != null && active != null) activeAudio.bind(active);
+        if (soundTier != null) soundTier.refreshAudioFx();   // W1-P015
         ExtraLive[] pool = extraLive;
         if (pool == null) return;
         for (ExtraLive el : pool) {

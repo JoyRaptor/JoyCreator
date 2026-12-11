@@ -1741,8 +1741,10 @@ object KritaImport {
      * stroke thinned an ordinary quick stroke to nothing here. The curve is re-drawn on Joy Brush's axis: Joy
      * Brush's x reads Krita's curve at x × [KRITA_SPEED_PER_JOY_SPEED]. Krita's curve past that point (faster
      * than Joy Brush can tell apart) has no place on this axis and is dropped, which is what a pen ever reaches.
-     * The 30 px/ms is from memory of Krita's source (12-09: the source could not be fetched to confirm it); the
-     * phone retest of a real Krita ink preset is what settles it.
+     * The 30 px/ms is confirmed against Krita's source (12-11): `kis_painting_information_builder.cpp` passes
+     * `qMin(1.0, speed / maxAllowedSpeedValue)` with `maxAllowedSpeedValue` read from the config, default 30, and
+     * `KisSpeedSmoother` measures that speed in VIEW pixels per millisecond. Joy Brush measures canvas pixels, so
+     * the two agree at 100 % zoom; a replayed fast stroke is in `KritaImportTest`.
      */
     internal fun kritaSpeedOnJoyAxis(points: List<List<Float>>): List<List<Float>> {
         if (points.isEmpty()) return points

@@ -123,10 +123,40 @@ Looks shelf (`:app`): `com.fadcam.doc.DocLookShelf.all(ctx, dark)` (folder threa
 theme (`.css` in `Supplies/Looks/`, the only style sheets, owner 12-10; files over 1 MB skipped; refusals listed per look);
 `DocLookShelf.look(ctx, key, dark)` for a saved key `builtin:<id>` / `folder:<path>`.
 
+VisLab look as the page background (DOC-1m, landed 12-11): Document tab > **Background look** row (still of each look,
+None first; hover label per chip). Saved as `DocObject.visLook` (JSON `"vis"`). Draw order: page colour (`underColour()`,
+only with Page background on), then the look's picture, then the words (the page is laid out clear: `pageColour()` is
+false). Page background off puts the look straight on the video. Sound: `DocVisSound.at(timeline, t)` = the song under
+the moment, else the clip's own sound (speed and loops counted), else none (the look runs on its own clock). Preview:
+`DocVisBack.preview` via `StudioVis.previewFrame` (max 540 px, repaints on arrival); export: `DocVisBack.export` via
+`StudioVis.renderBlocking` at the box size. Proof: DocObjectTest 57/0 (fail-first: save/copy/song-end faults caught);
+emulator doc_studio 48751490841 every VERDICT and probe check PASS (look covers 100% on the page colour, 40% on the
+video, preview vs export 5.05, vs words alone 82); avatar emulator DocVisBackTest PASS (Pixel 4, 576 MB). Owed: a Note 9
+look. The Pixel 4 profile for doc_studio was tried and dropped: Android 11's folder picker ignored taps on the cloud
+emulator (runs 48743596246, 48745167752); DocStudioProbe instead skips heading looks and the VisLab background on a heap
+under 64 MB and says so.
+
 Heading looks (E2): `new cc.joycreator.textlab.DocHeadingLooks(ctx, Map<level, TitleLook>, onReady)` implements
 `DocDrawer.HeadingPictures`; `d.setHeadingPictures(looks)`; in `onReady` (main thread) call `d.invalidate()` on the drawing
 thread. For export call `looks.prepare(page)` (worker thread) first, then pass `looks` to `paintRange`. Pictures are baked
-into strips: no per-frame cost. VisLab backgrounds: not built yet (host-side).
+into strips: no per-frame cost. In Studio (DOC-1m, 12-10): the document's Document tab has a **Heading look** row (the
+title's chips with moving pictures, Plain first); the look is saved on the document (`DocObject.headingLook`, JSON
+`"head"`) and goes on # and ## (`DocPages.HEADING_LEVELS`). `DocPages.headings(d)` gives one `DocHeadingLooks` per look;
+the preview's `DocBoxView.setHeadings` bakes them into its strips (`TextOverlayLayer` repaints on arrival); an export's
+`new DocPages(ctx, true)` draws every heading before the page is handed back and `release()`s at the end. Low memory
+(12-11, 762b6feec): a heading picture that cannot be drawn full size is drawn at half, then quarter size, down to 16 px,
+and scaled up; each step is logged (`DocHeadingLooks`, warn); only if no size works does that heading keep the page's
+own look, and that is logged too. Proof: emulator DocDrawerTest on the Pixel 4 profile (576 MB heap) 3/3, every # and ##
+drawn, strips = direct 0 px, looked vs plain 97,764 px differ; Note 9 check 80 (12-10): **7 of 7 headings drawn**, app
+heap 512 MB, strips = direct 0 px, looks prepared in 5.0 s. The stock emulator profile gives an app 16 MB, too little
+for TextLab's letters (build-speed asked to raise it). Seen on the Note 9: the probe's look (Dark Steel) draws dark
+letters that almost vanish on Clean dark; readable looks are the person's pick, but the chips do not yet preview on the
+page's own colour. VisLab backgrounds: not built yet (next slice).
+
+Frame-time gate (A1): Note 9 checks 79/80 measure 8.3-9.2 ms median per frame, over the 4 ms target, with or without
+heading looks. The probe times copying strips onto a software canvas the size of the screen, not a hardware-drawn view,
+so this number is not yet the real screen cost; a real-view measurement (frame metrics while a DocBoxView scrolls) is
+owed before A1's frame-time gate can pass or fail.
 
 Device proof: `adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe [--ez looks true]` (debug): strips
 vs direct painting pixel for pixel, scroll timing, and `files/doc/look-<id>.png` for each of the five looks.
@@ -308,3 +338,65 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
 - **Drawer:** `doc/DocDrawerTabs`: Document (Change, Edit words, five look chips + theme files, Page background tick box, Text, Scroll/Zoom/Aspect with ‹◆›) and Outline (headings, current one lit; a tap = a Scroll key at the playhead that puts the heading at the top; one undo step). Add > Document reuses the prompter's picker (`PrompterPicker` made public with a title).
 - **Proof:** DocObjectTest 28/0; cloud Studio 354/0; emulator doc_studio 48691722086 (13 UI checks, 13 probe checks). The first run (48689395751) found the preview 98% identical mid-scroll: the strip drawer rounds the scroll and the export did not. Fixed in DocWindow (whole px), now 0.00 mean diff.
 - **Left:** Note 9 look (each row 1); ~~DOC-1t keys on the tape~~ (done 12-10, front door + files lane: `layers/RowKeys` feeds the row's diamonds, hit test and drag; the pose undo snapshot carries the document's keys, restored in place; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630); a whole exported file frame-compared (the probe drives the drawing routine); side-to-side pan when zoomed; DOC-1m looks on headings in Studio.
+
+## 12-10 C1 plan (DOC-1h + DOC-1r, jb-tools lane; DOC-1i after)
+- **Core (fail-first, commonTest):** `BoardKind.DOCUMENT` appended, `DOC_VERSION` 15. `Board.doc: BoardDoc?` (absent on every
+  other board, never written when null): `path` (the .md/.txt in the Joy folder: the file is the truth, as Studio's DocObject),
+  `text` (a copy kept for when the file is gone or the drawing travels), `look` (DocLooks id, default clean-dark), `scroll`
+  (page px at the board's own width), `collapsed`. **Lock is the board's existing `locked`** (it already refuses move/resize):
+  a document board starts locked (a finger scrolls it); unlocked it moves and resizes and does not scroll. Ops in
+  `BoardDocumentOps`: `createDocument`, `setDocScroll` (clamped, not an undo step: a view change like F2), `setCollapsed`
+  (not an undo step), `setDocLook`, `setDocFile`. Pure `DocBoardScroll`: web-page scroll chaining (owner D1): a vertical
+  finger drag goes to the document until its end, the rest to the page; horizontal always to the page.
+- **Android:** `board/DocBoardPages` lays the page out with studiokit `DocPage`/`DocDrawer` at the board's width (same engine
+  as the prompter and Studio) and draws the visible window into a bitmap; the engine draws it under the layers inside the
+  board (a small `GlPaintEngine.drawPaper` underlay hook, asked of the paint lane 12-10), on screen and in board export, so
+  paint goes over it and the export holds page + paint. Tools > Boards gains **Document board** (drag the shape out, then pick
+  a .md/.txt from the Joy folder or start a new one); its side options: **Lock** tick box, **Collapse**, **Look** (the five),
+  **Change document**, **Aspect** (3:4, 9:16, 1:1, A4). Collapsed it is a small document icon at its corner; a tap opens it.
+- **Proof:** commonTest (round trip, a v14 file unchanged, kind refused by name in an older reader, chaining math, ops), cloud
+  jb suites; emulator or phone: finger scrolls the page, pen stroke lands on the layer above, export PNG holds page + paint.
+
+## 12-11 DOC-1h, DOC-1r, DOC-1i built and LANDED (jb-tools lane, joy-creator 2fb129b22)
+- **Document board:** Tools > Boards > **Document board** (also the Boards menu): drag the shape out, then pick a .md/.txt from
+  the Joy folder (New document makes "Notes.md"). The page is laid out by the shared engine (studiokit DocPage/DocDrawer) at
+  the board's width and drawn on the paper under every layer (`androidkit/gl/BoardUnderlays`, one call at the end of
+  `GlPaintEngine.drawPaper`, OK'd by the paint lane), so paint goes over it. Options (the board's lines button): Look (the
+  five), Another document, Read the file again, Shape (9:16, 3:4, 1:1, A4, 16:9; unlocked only), Collapse to an icon.
+- **D1 finger:** a finger on a LOCKED open document board scrolls its words until the end, then the drawing pans; sideways
+  always pans (`CanvasGestures.FingerScroll`, `board/DocBoardRuntime`, pure `DocBoardScroll.chain`). Works with the UI hidden.
+  The scroll saves at the end of the drag as a view change, not an undo step (`JbCanvasView.viewBoards`, like frame choice).
+- **DOC-1r:** Lock = the board lock (a document board starts locked; unlocked it moves/resizes and does not scroll).
+  Collapse = a 34 px icon at the board's corner (no page drawn); a tap on it opens it again; not an undo step.
+- **Export:** a document board exports its page as shown (saved scroll) under the paint (`BoardExport` pageUnderlay,
+  `board/DocBoardPageExport`).
+- **DOC-1i:** with the UI hidden (four fingers), a one-finger tap on an animation board plays or stops it (E1) and on a tiling
+  image board turns its tile on or off (F2: not an undo step, as before); before a pen has been seen a finger draws and its tap
+  reaches no board (G1, `CanvasGestures.onFingerTap` only while fingers navigate).
+- **Proof:** fail-first DocumentBoardTest at 017c3b531 (6 red); green at 1d425c8fa: jb-core 3240/0, jb-androidkit 1526/0
+  (BoardExportTest: paint over the page, page where unpainted, refused without a page), jb-android 820/0 (DocBoardGesturesTest:
+  G1 tap, tap position, drag chained to the document then the page). Note 9 check queued (board, picker, page, finger
+  scroll, pen over the page).
+- **12-11 E1 second half built:** an animation board's menu (hold its tab) has **Play only while held (UI hidden)** (tick
+  box, one undo step); with the UI hidden such a board plays while a finger holds it and stops on the lift (or a second
+  finger). Saved as `Board.holdToPlay`, document version 16 (HOLD_PLAY_DOC_VERSION; HoldToPlayTest failed first at
+  0dd65f8e6, 3 red; green at 416a2a092: jb-core 3244/0, jb-androidkit 1526/0, jb-android 821/0).
+- **12-11 Note 9 run 100:** Tools lists Document board, the picker opened with the Joy folder's documents (03_picker.png);
+  the script stopped there (no screen dump while Joybot moved; run 101 finds the picker on the screenshot). The picture showed
+  an empty tick box on every row, read as multi-select: removed (a new board's list has none; 8b56a1408, jb-android 821/0).
+- **12-11 reopen bug, found on the Note 9 and fixed:** run 101 made a document board in the working sketch and it
+  showed (empty dark page: Script.md held no words). Run 102 then met "This drawing didn't open": JbCanvasView's open
+  check allowed only canvas, animation and sprite boards (log, run 104: "This renderer does not show puppet or character
+  boards yet"). The file was intact. CanvasLoadAdmissionTest.aDrawingWithADocumentBoardOpensAgainAndPuppetBoardsStayRefused
+  (encode, decode, open check) failed first at 3abbebd6f (run 48729555770, that exact message); fix landed fd5f4e6a1
+  (jb-android 822/0, run 48730830035; the jb-androidkit run hung on GitHub, and no androidkit test touches this line).
+  Builds 2fb129b22..a9ce4d816 cannot reopen such a drawing; none went to the owner's Note 20 (e24ec6719 predates it).
+  Lesson: a new board kind needs a save, reopen test, not only create and render tests.
+- **12-11 Note 9, build fd5f4e6a1:** run 105: the working sketch with a document board opened, a new board was added,
+  and after Home, stop and start it opened again (07_reopened.png). Run 107: picking "TEST doc 1210.md" drew its words
+  on the page (04_board.png); the one-line page is shorter than the board, so a finger drag panned the drawing (D1).
+  Run 106 (read only): Script.md is 0 bytes, so its blank page in 101/105 was right. DOC-1h 8 -> 3.
+- **Not yet / limits:** a long page scrolling under a finger, a pen stroke over the page and the exported picture not seen
+  on a phone; hidden-UI taps (DOC-1i) and Collapse (DOC-1r) need a hand; a drawing whose screen
+  paper is transparent exports the board without its page; the words are a copy (Read the file again picks up edits); the
+  board icon is a stand-in until the icon specialist draws it; Multiply layers blend with the page as with paper (to look at).

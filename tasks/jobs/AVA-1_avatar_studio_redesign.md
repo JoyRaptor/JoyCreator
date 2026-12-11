@@ -218,7 +218,7 @@ they want, a centipede; arms that can become feet with one toggle").
 
 ## What is left
 - [ ] Owner tries the pilot (PC page with Topps; the artifact on the phone with Pip) and rules.
-- [ ] Not built in the pilot: blend modes from the PSD (Topps uses neither); eye whites. Clipping layers: built by cloud job 20 run 47242968347 (cut to the layer under them at import), phone check owed.
+- [ ] Not built in the pilot: blend modes from the PSD (Topps uses neither); eye whites. Clipping layers: built by cloud job 20 run 47242968347 (cut to the layer under them at import); 12-11 emulator `AvatarBodyAngleClipTest` imports a made-up layered file through the room's door, PASS; device-checked 12-11 on the Fold (queue 1021, picture looked at).
       (built since: see the masks note above); legs that bend and walk cycles; hands tracked by camera; a motion library; saving a
       video; per-drawing art nudge for a mouth that sits wrong at one angle is manual (Move art).
 - [ ] Not checked: face camera with a real face; microphone with a real voice; any phone.

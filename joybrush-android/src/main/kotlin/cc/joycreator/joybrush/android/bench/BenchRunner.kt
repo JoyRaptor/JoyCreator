@@ -76,6 +76,12 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val pasteHeapEvery: Int? = null,
                /** `jb_paste_bands`: most bands a paste step is cut into in the atlas (MediaLayerEngine.pasteBands; shipped 8, 1 = whole box). */
                val pasteBands: Int? = null,
+               /** `jb_copy_two`: copies into the paint-pair targets fetch only the paint pair (MediaLayerEngine.copyTwo; shipped true). */
+               val copyTwo: Boolean? = null,
+               /** `jb_band_batch`: a banded paste step's bands as one atlas pass (MediaLayerEngine.bandBatch; shipped true). */
+               val bandBatch: Boolean? = null,
+               /** `jb_gl_binaries`: load shader programs from the app's saved driver binaries (GlProgramBinaries.enabled; shipped true). */
+               val glBinaries: Boolean? = null,
                /** Coarse water on or off for this run (`jb_coarse_water`); none = as shipped. */
                val coarseWater: Boolean? = null,
                /** A paste step's passes timed one by one (`jb_paste_detail`). */
@@ -187,6 +193,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val paper: String? = null,
                /** `jb_wc_finish_check`: each partial finish is compared with a whole one; the step `wccheck` in `jb_bench_then` reports. */
                val wcFinishCheck: Boolean = false,
+               /** `jb_wc_break_reopen` (debug builds only, like every bench extra): `wcReopenProbe` drops the line records from the reopened file on purpose; the probe must then FAIL (break-test rule). */
+               val wcBreakReopen: Boolean = false,
                /** Debug-only resolved nominal stamp size; null retains the actual recipe. */
                val sizeOverridePx: Float? = null,
                /** `jb_bench_under`: the brush that draws the test stroke's colour stripes (cases `tstripe*`), e.g. a soft airbrush. */
@@ -247,6 +255,9 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         spec.pasteSpacing?.let { cc.joycreator.joybrush.core.media.PasteSpacing.fixed = it; Log.i(TAG, "paste spacing: $it") }
         spec.pasteHeapEvery?.let { cc.joycreator.joybrush.core.media.PasteHeap.every = it; Log.i(TAG, "paste heap every: $it") }
         spec.pasteBands?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteBands = it; Log.i(TAG, "paste bands: $it") }
+        spec.copyTwo?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.copyTwo = it; Log.i(TAG, "copy two: $it") }
+        spec.bandBatch?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.bandBatch = it; Log.i(TAG, "band batch: $it") }
+        spec.glBinaries?.let { cc.joycreator.joybrush.androidkit.gl.GlProgramBinaries.enabled = it; Log.i(TAG, "gl binaries: $it") }
         spec.pasteEnds?.let { Log.i(TAG, "paste ends: ${it.id}") }
         if (spec.pasteCover != null || spec.pasteCarry != null) Log.i(TAG, "paste cover: ${spec.pasteCover} carry: ${spec.pasteCarry}")
         spec.coarseWater?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseWaterDefault = it; Log.i(TAG, "coarse water: $it") }
@@ -788,6 +799,13 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             LineWidthRedoBench(canvas, spec, preset, run) { next() }.start()
             return
         }
+        if (case == "lifeOpen") {
+            // WC-b: draws nothing. With `jb_bench_life_keep` the real screen opens the drawing an earlier run left (after a kill);
+            // the `then` steps (`digest reopened`) say what it holds.
+            Log.i(TAG, "lifeOpen: nothing drawn; the drawing is as the working file opened it")
+            ui.postDelayed({ next() }, spec.settleMs)
+            return
+        }
         if (case == "wcReopenProbe") {
             // WC-COMPLETE: Watercolour lines through a real save and reopen, the first edit after it, the fade interrupted.
             WatercolourReopenBench(canvas, spec, preset, run) { next() }.start()
@@ -864,7 +882,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         // Unibrush U8: one stroke kept as a line, redrawn from its record by two recolour edits, compared tile for tile.
         if (case == "lineParity") {
             LineParityBench(canvas, spec, preset, run, { next() },
-                { jobs.clear(); Log.i(TAG, "done (lineParity inconclusive; remaining jobs aborted)"); onDone() }).start()
+                { jobs.clear(); Log.i(TAG, "done (lineParity inconclusive; remaining jobs aborted)"); onDone() },
+                atPenDown = { applySymmetry() }).start()
             return
         }
         // Unibrush U8: the same line moved, rotated, re-brushed, walked through undo and redo, saved; then reopened from nothing.
@@ -1317,6 +1336,9 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 pasteSpacing = intent.getStringExtra("jb_paste_spacing")?.toDoubleOrNull(),
                 pasteHeapEvery = intent.getIntExtra("jb_paste_heap_every", 0).takeIf { it > 0 },
                 pasteBands = intent.getIntExtra("jb_paste_bands", 0).takeIf { it > 0 },
+                copyTwo = if (intent.hasExtra("jb_copy_two")) intent.getBooleanExtra("jb_copy_two", true) else null,
+                bandBatch = if (intent.hasExtra("jb_band_batch")) intent.getBooleanExtra("jb_band_batch", true) else null,
+                glBinaries = if (intent.hasExtra("jb_gl_binaries")) intent.getBooleanExtra("jb_gl_binaries", true) else null,
                 coarseWater = if (intent.hasExtra("jb_coarse_water")) intent.getBooleanExtra("jb_coarse_water", true) else null,
                 pasteDetail = intent.getBooleanExtra("jb_paste_detail", false),
                 atlasRows = if (intent.hasExtra("jb_atlas_rows")) intent.getIntExtra("jb_atlas_rows", 0) else null,
@@ -1350,6 +1372,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 paper = intent.getStringExtra("jb_bench_paper"),
                 wetFibreAngle = intent.getStringExtra("jb_wet_fibre_angle"),
                 wcFinishCheck = intent.getBooleanExtra("jb_wc_finish_check", false),
+                wcBreakReopen = intent.getBooleanExtra("jb_wc_break_reopen", false),
                 mediaBudgetMb = intent.getIntExtra("jb_media_budget_mb", -1).takeIf { it > 0 },
                 dropDry = if (intent.hasExtra("jb_drop_dry")) intent.getBooleanExtra("jb_drop_dry", true) else null,
                 parkUnits = intent.getIntExtra("jb_water_park_units", -1).takeIf { it >= 0 },

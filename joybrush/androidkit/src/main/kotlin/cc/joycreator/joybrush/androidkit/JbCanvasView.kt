@@ -1674,6 +1674,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     init {
         // Tile failures are kept in a small file as well as logcat (diag/TileIncidents: the 10-31 lost tiles left no trace).
         cc.joycreator.joybrush.androidkit.diag.TileIncidents.file = java.io.File(context.filesDir, cc.joycreator.joybrush.androidkit.diag.TileIncidents.FILE_NAME)
+        // MED-d (12-11): compiled shader programs survive app updates here (the phone's own shader cache does not).
+        if (cc.joycreator.joybrush.androidkit.gl.GlProgramBinaries.store == null) cc.joycreator.joybrush.androidkit.gl.GlProgramBinaries.store =
+            cc.joycreator.joybrush.androidkit.gl.FileProgramBinaryStore(java.io.File(context.noBackupFilesDir, "gl-program-binaries"))
         cc.joycreator.joybrush.androidkit.diag.TileIncidents.context = {
             val mem = android.app.ActivityManager.MemoryInfo()
             (context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)?.getMemoryInfo(mem)
@@ -3764,7 +3767,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         try { cc.joycreator.joybrush.androidkit.io.FrozenBrushAssets.prepare(contents.brushes, contents.brushAssets, retainEntries = false) }
         catch (e: Exception) { return "this drawing's brush pictures are incomplete: ${e.message}" }
         if (doc.layers.isEmpty()) return "this drawing has no layers"
-        if(doc.boards.any{it.kind !in listOf(BoardKind.CANVAS,BoardKind.ANIMATION,BoardKind.SPRITE)})
+        // DOC-1h: a document board's page is drawn by the host (BoardUnderlays), so the canvas opens it like a canvas board.
+        if(doc.boards.any{it.kind !in listOf(BoardKind.CANVAS,BoardKind.ANIMATION,BoardKind.SPRITE,BoardKind.DOCUMENT)})
             return "This renderer does not show puppet or character boards yet"
         for (layer in doc.layers) {
             if (layer.id.endsWith(MASK_SUFFIX)) {
@@ -4165,6 +4169,48 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 retainedContents = JbContents(synced, emptyMap(), emptyMap(), null)
                 post { onBoardsChanged?.invoke(synced); onReady(synced) }
             } catch (e: Exception) { post { onRefused?.invoke(e.message ?: "The boards could not be opened") } }
+        }
+    }
+
+    /**
+     * DOC-1h: [picture] drawn over board [id]'s rectangle on the paper, under every layer (a document board's page); null
+     * takes it away. Uploaded on the GL thread before [uploaded] runs on the UI thread: keep [picture] untouched until then.
+     */
+    fun setBoardUnderlay(id: String, rect: cc.joycreator.joybrush.core.doc.RectPx?, picture: android.graphics.Bitmap?, uploaded: () -> Unit = {}) {
+        onGl {
+            try { engine.boardUnderlays.set(id, rect, picture) } finally { post(uploaded) }
+        }
+    }
+
+    /** DOC-1h: drops every board page but those of [keep] (boards removed or no longer documents). */
+    fun retainBoardUnderlays(keep: Set<String>) { val ids = keep.toSet(); onGl { engine.boardUnderlays.retain(ids) } }
+
+    /** DOC-1h: a one-finger drag scrolls this first (a document board), then the page pans (CanvasGestures.FingerScroll). */
+    var fingerScroll: CanvasGestures.FingerScroll?
+        get() = gestures.fingerScroll
+        set(value) { gestures.fingerScroll = value }
+
+    /** DOC-1i: a one-finger tap once a pen has been seen (screen px); the host decides what it does (hidden-UI taps). */
+    var onFingerTap: ((Float, Float) -> Unit)?
+        get() = gestures.onFingerTap
+        set(value) { gestures.onFingerTap = value }
+
+    /** DOC-1i: one finger down and that gesture's end, once a pen has been seen (play-while-held boards). */
+    fun onFingerHold(press: ((Float, Float) -> Unit)?, release: (() -> Unit)?) {
+        gestures.onFingerPress = press; gestures.onFingerRelease = release
+    }
+
+    /** DOC-1h: a saved change to the boards that is not an undo step (a document board's scroll or collapse), as frame choice. */
+    fun viewBoards(change: (JbDocument) -> JbDocument) {
+        onBeforeHistoryChange?.invoke()
+        if (drawing) finishStroke()
+        onGl {
+            try {
+                val current = engine.boardDocument ?: error("The boards are not ready")
+                val next = change(syncBoardLayers(current))
+                engine.setBoardDocument(next)
+                if (next != current) reportHistory(contentChanged = false)
+            } catch (e: Exception) { post { onRefused?.invoke(e.message ?: "That board could not be changed") } }
         }
     }
 

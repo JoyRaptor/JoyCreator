@@ -182,3 +182,4 @@ the phone's code); the PC path stays code + one copyable line until the desktop 
 - Never expose the server beyond the local network; never without the pairing token; off by default.
 - Never take over the person's Claude or ChatGPT login inside our app (against those services' terms).
 - 12-10 built to his picks (A1-A7): pairing screen with AI tabs, the big code, copy line + sentence, round-dot QR, tablet note; a plug badge on every Joybot orb while a computer is connected, tap the plug for Stop. Bridge tests pass. Not built: tablet Scan a phone (no app-to-app pairing yet); OpenCode/Hermes tabs show the plain address. Phone look owed.
+- [x] 2026-12-11 BOT6-e phone-proven (Note 9 queue bot2e-proof-note9, 16/16 on aad41f76e): pairing screen opens (debug door `room bridge`), code + tabs + copy line + QR, Stop closes it.

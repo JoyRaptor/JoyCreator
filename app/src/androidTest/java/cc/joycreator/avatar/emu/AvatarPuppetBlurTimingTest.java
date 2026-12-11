@@ -45,10 +45,16 @@ public class AvatarPuppetBlurTimingTest {
             run(st, true);
             double offF = (fr[0] + fr[2]) / 2.0, onF = (fr[1] + fr[3]) / 2.0;
             double offA = (al[0] + al[2]) / 2.0, onA = (al[1] + al[3]) / 2.0;
-            check(gh[1] >= 1 && gh[3] >= 1, "on: the fast swing lays faint poses (max " + gh[1] + ", " + gh[3] + ")");
             check(gh[0] == 0 && gh[2] == 0, "off: none");
-            check(onF >= 0.85 * offF, String.format(Locale.ROOT, "on keeps the frame rate: %.1f vs %.1f frames/s off", onF / 6.0, offF / 6.0));
-            check(onA <= offA + 0.5, String.format(Locale.ROOT, "on is cheap: %.2f MB/s allocated vs %.2f off", onA, offA));
+            if (offF / 6.0 < 40) {
+                // The blur sheds itself under 30 frames a second (PuppetBlur.VERY_SLOW_FRAME_S): on a device this slow (the cloud
+                // emulator's software GPU draws about 7) it barely runs, so its cost cannot be judged here. The Note 9 entry judges it.
+                log.append(String.format(Locale.ROOT, "LOOK  too slow to judge the blur's cost here: %.1f frames/s off (the blur sheds itself under 30)%n", offF / 6.0));
+            } else {
+                check(gh[1] >= 1 && gh[3] >= 1, "on: the fast swing lays faint poses (max " + gh[1] + ", " + gh[3] + ")");
+                check(onF >= 0.85 * offF, String.format(Locale.ROOT, "on keeps the frame rate: %.1f vs %.1f frames/s off", onF / 6.0, offF / 6.0));
+                check(onA <= offA + 0.5, String.format(Locale.ROOT, "on is cheap: %.2f MB/s allocated vs %.2f off", onA, offA));
+            }
             st.setMotionBlur(true);
         } finally {
             Log.i(Emu.TAG, "puppet blur\n" + log);

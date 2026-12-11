@@ -21,26 +21,44 @@ turn() {
 }
 record() { adb shell dumpsys activity activities | tr -d '\r' | grep -m1 -oE 'ActivityRecord\{[0-9a-f]+ u0 [^ ]*TextLabActivity'; }
 
+# fdump <label>: a fresh dump (uiautomator fails now and then while the keyboard is up or the stage moves, and the old
+# /sdcard/ui.xml stayed behind, so a whole run read stale screens: run 48722287969)
+fdump() {
+    for i in 1 2 3 4 5 6; do
+        adb shell rm -f /sdcard/ui.xml
+        adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+        adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+        grep -q '<hierarchy' /tmp/ui.xml && { cp /tmp/ui.xml "$OUT/ui_$1.xml"; return 0; }
+        settle 2
+    done
+    echo "no fresh dump for $1"; : > /tmp/ui.xml
+}
+# tapdesc <prefix>: tap the first node whose content-desc starts with prefix
+tapdesc() {
+    fdump tap >/dev/null
+    local xy; xy=$(python3 - /tmp/ui.xml "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).getroot().iter("node"):
+    if (n.get("content-desc") or "").startswith(sys.argv[2]):
+        x0, y0, x1, y1 = map(int, re.findall(r"\d+", n.get("bounds"))); print((x0 + x1) // 2, (y0 + y1) // 2); break
+PY
+)
+    [ -n "$xy" ] && tap $xy
+}
 # state <label>: the room as text (words, look name, Undo enabled, the slider labels shown, Thickness's value if shown)
 state() {
-    dump "$1" >/dev/null
+    fdump "$1" >/dev/null
     python3 - /tmp/ui.xml <<'PY'
 import sys, xml.etree.ElementTree as ET
 nodes = list(ET.parse(sys.argv[1]).getroot().iter("node"))
 words = next((n.get("text") for n in nodes if n.get("class", "").endswith("EditText")), "")
-undo = next((n.get("enabled") for n in nodes if n.get("content-desc") == "Undo"), "?")
-labels, thick, seen = [], "", False
-for n in nodes:
-    t = n.get("text") or ""
-    if seen and t:
-        thick = t; seen = False
-    if t == "Thickness": seen = True
-for n in nodes:
-    if n.get("class", "").endswith("SeekBar") and n.get("content-desc"): labels.append(n.get("content-desc"))
+undo = next((n.get("content-desc") for n in nodes if n.get("text") == "undo"), "?")   # "Undo: Thickness" / "Nothing to undo"
+thick = next((nodes[i + 1].get("text") for i, n in enumerate(nodes[:-1]) if n.get("text") == "Thickness"), "")
+labels = [n.get("content-desc") for n in nodes if n.get("class", "").endswith("SeekBar") and n.get("content-desc")]
 print("WORDS=" + words)
 print("UNDO=" + str(undo))
 print("THICK=" + thick)
-print("LABELS=" + "|".join(labels[1:]))   # the first SeekBar is the progress bar
+print("LABELS=" + "|".join(labels[:4]))   # the first four sliders: enough to name the open tab, all on screen either way
 PY
 }
 val() { grep "^$1=" "$2" | head -1 | cut -d= -f2-; }
@@ -52,6 +70,7 @@ state start > /tmp/s0.txt; cat /tmp/s0.txt
 T0=$(val THICK /tmp/s0.txt)
 
 # 1. type words
+fdump start2 >/dev/null
 xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "TITAN")
 [ -z "$xy" ] && xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Your words")
 tap $xy; settle 3
@@ -61,7 +80,7 @@ for i in $(seq 1 12); do adb shell input keyevent KEYCODE_DEL; done
 adb shell input text ZORB; settle 4
 key 4; settle 2   # the keyboard down (Back hides it; the room stays)
 # 2. move Thickness: tap at 85% of its slider
-dump move >/dev/null
+fdump move >/dev/null
 xy=$(python3 - /tmp/ui.xml <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 for n in ET.parse(sys.argv[1]).getroot().iter("node"):
@@ -77,7 +96,7 @@ T1=$(val THICK /tmp/s1.txt)
 check "the words took" "$([ "$(val WORDS /tmp/s1.txt)" = ZORB ] && echo 1 || echo 0)" "($(val WORDS /tmp/s1.txt))"
 check "the slider moved" "$([ -n "$T1" ] && [ "$T1" != "$T0" ] && echo 1 || echo 0)" "($T0 -> $T1)"
 # 3. open another slider tab
-tap_text "Depth" >/dev/null 2>&1; settle 3
+tapdesc "The Depth sliders"; settle 3
 state depth > /tmp/s2.txt
 L2=$(val LABELS /tmp/s2.txt); echo "Depth tab: $L2"
 R0=$(record); P0=$(adb shell pidof "$PKG" | tr -d '\r')
@@ -93,9 +112,9 @@ echo "activity before: $R0 ($P0); after: $R1 ($P1)"
 check "the room is not recreated by the turn (same activity, same process)" "$([ -n "$R0" ] && [ "$R0" = "$R1" ] && [ "$P0" = "$P1" ] && echo 1 || echo 0)"
 check "sideways: the words are kept" "$([ "$(val WORDS /tmp/s3.txt)" = ZORB ] && echo 1 || echo 0)" "($(val WORDS /tmp/s3.txt))"
 check "sideways: the open slider tab is kept" "$([ -n "$L2" ] && [ "$(val LABELS /tmp/s3.txt)" = "$L2" ] && echo 1 || echo 0)"
-check "sideways: Undo is still on" "$([ "$(val UNDO /tmp/s3.txt)" = true ] && echo 1 || echo 0)"
+check "sideways: Undo still offers the slider move" "$([ "$(val UNDO /tmp/s3.txt)" = "$(val UNDO /tmp/s2.txt)" ] && [ "$(val UNDO /tmp/s3.txt)" = "Undo: Thickness" ] && echo 1 || echo 0)" "($(val UNDO /tmp/s3.txt))"
 # picture left, sliders right: the first slider's left edge is past the middle of the screen
-dump sidecheck >/dev/null
+fdump sidecheck >/dev/null
 python3 - /tmp/ui.xml <<'PY' | tee /tmp/side.txt
 import re, sys, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
@@ -107,18 +126,37 @@ print("RIGHT=%d" % (1 if len(bars) > 1 and all(b[0] > w // 2 for b in bars[1:]) 
 PY
 check "sideways: sliders on the right half" "$(grep -o 'RIGHT=[01]' /tmp/side.txt | cut -d= -f2)"
 # 5. the moved slider's value, then Undo puts it back
-tap_text "Shape" >/dev/null 2>&1; settle 3
+tapdesc "The Shape sliders"; settle 3
 state side_shape > /tmp/s4.txt
 check "sideways: the moved slider keeps its value" "$([ "$(val THICK /tmp/s4.txt)" = "$T1" ] && echo 1 || echo 0)" "($(val THICK /tmp/s4.txt) vs $T1)"
-tap_text "=Undo" >/dev/null 2>&1 || tap_text "Undo" >/dev/null 2>&1; settle 3
+tapdesc "Undo"; settle 3
 state undone > /tmp/s5.txt
-check "sideways: one Undo puts the slider back" "$([ "$(val THICK /tmp/s5.txt)" = "$T0" ] && echo 1 || echo 0)" "($(val THICK /tmp/s5.txt) vs $T0)"
+check "sideways: one Undo puts the slider back" "$([ "$(val THICK /tmp/s5.txt)" = "$T0" ] && [ "$(val UNDO /tmp/s5.txt)" != "Undo: Thickness" ] && echo 1 || echo 0)" "($(val THICK /tmp/s5.txt) vs $T0, $(val UNDO /tmp/s5.txt))"
 # 6. turn back upright
 turn 0
 shot textlab_up_again
 state up_again > /tmp/s6.txt; cat /tmp/s6.txt
 check "upright again: the words are kept" "$([ "$(val WORDS /tmp/s6.txt)" = ZORB ] && echo 1 || echo 0)"
 check "upright again: the same room" "$([ "$(record)" = "$R0" ] && echo 1 || echo 0)"
+# 7. a fresh start while the device is already sideways lays the room out sideways too
+adb shell am force-stop "$PKG"; settle 2
+turn 1
+adb shell am start -n "$PKG/cc.joycreator.textlab.TextLabActivity" >/dev/null; settle 14
+for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
+shot textlab_side_fresh
+fdump side_fresh >/dev/null
+python3 - /tmp/ui.xml <<'PY' | tee /tmp/fresh.txt
+import re, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+b = [list(map(int, re.findall(r"\d+", n.get("bounds")))) for n in root.iter("node") if n.get("bounds")]
+w = max(x[2] for x in b); h = max(x[3] for x in b)
+bars = [list(map(int, re.findall(r"\d+", n.get("bounds")))) for n in root.iter("node")
+        if n.get("class", "").endswith("SeekBar") and n.get("content-desc")]
+print("fresh sideways window %dx%d; sliders' left edges %s" % (w, h, [x[0] for x in bars[:3]]))
+print("FRESH=%d" % (1 if w > h and bars and all(x[0] > w // 2 for x in bars) else 0))
+PY
+check "a fresh start sideways: wide window, sliders on the right" "$(grep -o 'FRESH=[01]' /tmp/fresh.txt | cut -d= -f2)"
+turn 0
 crash=$(adb logcat -d -b crash | grep -c "com.fadcam")
 check "no crash" "$([ "$crash" -eq 0 ] && echo 1 || echo 0)"
 adb shell am force-stop "$PKG"

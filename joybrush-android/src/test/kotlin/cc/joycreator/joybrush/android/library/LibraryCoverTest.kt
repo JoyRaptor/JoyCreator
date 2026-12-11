@@ -58,7 +58,7 @@ class LibraryCoverTest {
         val lib = File(root, "joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/library/DrawingLibrary.kt").readText()
         val room = File(root, "joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt").readText()
         assertTrue("onSaved frames the picture with pictureView", lib.contains("shown = pictureView(e, view)"))
-        assertTrue("the File menu sets the cover", room.contains("DrawingLibrary.setCover("))
+        assertTrue("the File menu sets the cover", room.contains(".setCover(this, file, view)"))
     }
 
     private fun entryOf(file: String): JSONObject {

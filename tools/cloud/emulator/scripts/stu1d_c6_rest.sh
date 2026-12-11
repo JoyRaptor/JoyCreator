@@ -94,7 +94,11 @@ fi
 
 echo "######## VIS: the visualiser drawer in two columns"
 key KEYCODE_BACK; settle 2
-tap "$VX" "$VY"; sleep 0.15; tap "$VX" "$VY"; settle 5
+dump vis_row
+read -r RX RY <<<"$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=VIZ" 2>/dev/null)"
+echo "VIZ row at $RX,$RY"
+if [ -n "$RX" ]; then hold "$((RX + 200))" "$RY" 900; else tap "$VX" "$VY"; sleep 0.15; tap "$VX" "$VY"; fi
+settle 5
 shot vis_drawer; dump vis_drawer
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60
 python3 - <<'PY' | tee /tmp/stu1d_vis.txt

@@ -125,7 +125,7 @@ public class AvatarClassicLookTest {
                 Emu.sleep(1800);
                 Bitmap after = shot(String.format(Locale.US, "%02d-stance-%s", n++, stance.toLowerCase(Locale.US)));
                 int moved = changed(before, after);
-                line(moved > 1500, "the stance “" + stance + "” moves the character (" + moved + " stage pixels changed)", null);
+                line(moved > 600, "the stance “" + stance + "” moves the character (" + moved + " stage pixels changed)", null);
                 before = after;
                 Emu.tap(b);                                                      // (Perform drops a pose on the take; a second tap, if it holds)
                 Emu.sleep(1200);

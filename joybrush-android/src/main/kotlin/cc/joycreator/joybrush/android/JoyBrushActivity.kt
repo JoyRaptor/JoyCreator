@@ -812,6 +812,7 @@ class JoyBrushActivity : Activity() {
         canvas.fingerScroll = docBoards.fingerScroll
         // DOC-1i: with the UI hidden, a finger tap plays a clip or toggles a tile (only once a pen has been seen, G1).
         canvas.onFingerTap = { x, y -> if (!chromeShown) boardController?.hiddenTap(x, y) }
+        canvas.onFingerHold({ x, y -> if (!chromeShown) boardController?.hiddenPress(x, y) }, { boardController?.hiddenRelease() })
         canvas.onBoardsChanged = { boardController?.documentChanged(it); docBoards.documentChanged(it); updateAnimationLayerMarkers() }
         docBoardsRef = docBoards
         canvas.onTileBoardChanged = { boardController?.tileChanged(it) }

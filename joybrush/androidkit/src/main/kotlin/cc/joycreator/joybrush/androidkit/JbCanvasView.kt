@@ -4191,6 +4191,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         get() = gestures.onFingerTap
         set(value) { gestures.onFingerTap = value }
 
+    /** DOC-1i: one finger down and that gesture's end, once a pen has been seen (play-while-held boards). */
+    fun onFingerHold(press: ((Float, Float) -> Unit)?, release: (() -> Unit)?) {
+        gestures.onFingerPress = press; gestures.onFingerRelease = release
+    }
+
     /** DOC-1h: a saved change to the boards that is not an undo step (a document board's scroll or collapse), as frame choice. */
     fun viewBoards(change: (JbDocument) -> JbDocument) {
         onBeforeHistoryChange?.invoke()

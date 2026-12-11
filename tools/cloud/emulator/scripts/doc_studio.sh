@@ -59,13 +59,15 @@ verdict look-five "Typewriter"
 verdict background "Page background"
 verdict heading-look "Heading look"
 verdict vis-back "Background look"
-verdict vis-page "Page colour"
+verdict vis-none "None"
 verdict scroll-row "Scroll"
 verdict zoom-row "Zoom"
 verdict aspect-row "Aspect"
 
 # Outline: the headings, then a tap keys Scroll there
 if drawer_tab "Outline"; then
+    # the headings arrive after the page is read; a slow emulator (VisLab stills drawing on its software GPU) takes a while
+    for i in 1 2 3 4 5 6 7 8; do has "Part 3" && break; sleep 3; done
     shot drawer_outline; listing drawer_outline 60
     verdict outline-heading "Part 3"
     tap_text "Part 3" >/dev/null 2>&1; settle 3

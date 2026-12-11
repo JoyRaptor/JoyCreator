@@ -62,6 +62,14 @@ class CanvasGestures(
      * and its tap is a dot, so board taps wait for the first pen (owner G1).
      */
     var onFingerTap: ((Float, Float) -> Unit)? = null
+
+    /**
+     * DOC-1i (E1, play-while-held): one finger landing (screen px) and that gesture ending, only while fingers navigate.
+     * A second finger ends the hold too (it is a pinch, not a hold).
+     */
+    var onFingerPress: ((Float, Float) -> Unit)? = null
+    var onFingerRelease: (() -> Unit)? = null
+    private var pressed = false
     private var tapX = 0f
     private var tapY = 0f
     private var startX = 0f
@@ -109,6 +117,7 @@ class CanvasGestures(
      */
     fun reset() {
         if (scrolled) { scrolled = false; fingerScroll?.end() }
+        if (pressed) { pressed = false; onFingerRelease?.invoke() }
         active = false
         handedOver = false
         wandered = false
@@ -148,6 +157,7 @@ class CanvasGestures(
         startY = prevCy
         tapX = prevCx
         tapY = prevCy
+        if (fingersNavigate && onFingerPress != null) { pressed = true; onFingerPress?.invoke(prevCx, prevCy) }
         scrolled = false
         prevDist = 0f
         prevAngle = 0f
@@ -159,6 +169,7 @@ class CanvasGestures(
             return
         }
         if (ev.pointerCount > maxPointers) maxPointers = ev.pointerCount
+        if (pressed) { pressed = false; onFingerRelease?.invoke() }
         val i = ev.actionIndex
         downX[ev.getPointerId(i)] = ev.getX(i)
         downY[ev.getPointerId(i)] = ev.getY(i)

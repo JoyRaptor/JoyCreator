@@ -39,6 +39,8 @@ public final class DialogBenchActivity extends AppCompatActivity {
                 ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                 : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         setContentView(stand_in());
+        // DLG-b A/B cost run: --es haze 0 opens the same pop-up without the resting heat shimmer.
+        RestingHazeView.ON = !"0".equals(getIntent().getStringExtra("haze"));
         String kind = getIntent().getStringExtra("kind");
         getWindow().getDecorView().postDelayed(() -> open(kind == null ? "yes_no" : kind), 600L);
     }

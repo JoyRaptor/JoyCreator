@@ -109,7 +109,7 @@ class EnumFreezeTest {
         // 11 is the persisted captured physical domain and integer appearance placement.
         // 12 adds saved clip end behaviour; 13 adds linked component drawings (Cel.parts); 14 is frame tweening.
         // 15 is the DOCUMENT board kind and Board.doc (DOC-1h).
-        assertEquals(15, DOC_VERSION)
+        assertEquals(16, DOC_VERSION)
         // 6 is `paper` (JB-9.09): the three numbers each brush carries about how it feels the document
         // paper. Read as BRUSH_VERSION rather than typed, so the bump is one edit here and one there.
         // 8 is `engine: "media"` and its `media` section (MEDIA_ENGINE_PLAN §4).
@@ -168,6 +168,7 @@ class EnumFreezeTest {
                 rect = RectPx(0, 0, 8, 8),
                 grid = if (kind == BoardKind.SPRITE) SpriteGrid(1, 1, 8, 8) else null,
                 doc = if (kind == BoardKind.DOCUMENT) BoardDoc("Documents/a.md", "# A") else null,
+                holdToPlay = kind == BoardKind.ANIMATION,
             )
         }
         val layers = LayerKind.entries.flatMap { kind ->

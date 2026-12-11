@@ -351,8 +351,14 @@ under the 11-14 ruling.
 - [ ] 4. **Size: decided (owner, 12-04).** Build at 104 dp with the 240 px cells as they are; **no 480 px repack for
       now**. It is only a little past the sharp size (about 92 dp) and his motion should cover it. Revisit only if he
       looks off on the phone.
-- [ ] 5. **Resting heat shimmer.** Build it, measure it on the Note 9 with a temperature log, and keep it only if it
-      costs nothing visible.
+- [~] 5. **Resting heat shimmer.** Build it, measure it on the Note 9 with a temperature log, and keep it only if it
+      costs nothing visible. **Built 12-11 (DLG-b):** `RestingHaze` (pure: three strands of 12 points, a 2.4 s seamless
+      loop, alpha at most 0.16, up over 0.7 s once he lands) and `RestingHazeView` behind him in `DialogJoybot`, from
+      his seat up around his rings and cone; plain line strokes on frames he already draws, off while he pops, hops or
+      flies. JVM `DialogKitHazeTest` 10239/10239 in `run-dialogkit.sh` (a naive always-on version fails 5463).
+      Emulator `dialog_haze` run 48725536639: faint wavering strands under his rings (yes/no, delete). One switch,
+      `RestingHazeView.ON`; the debug bench takes `--es haze 0` for the A/B. **Left:** the device cost check (queued
+      in phone-queue pending-any: three rounds on/off, gfxinfo p90/janky + battery temperature), then keep or flip `ON`.
 - [~] 6. (12-04: `JoyBanner`/`JoyToast` built; Studio room routed; other rooms owed: `python tools/dialogkit/route_toasts.py <dir>`) **`JoyBanner`** replaces toasts, room by room, errors first. Rewrite any wording that breaks the "no technical
       errors shown" rule along the way. The inventory lists a stack trace, "nuke", "REORDER op" and "Error stop svc".
 - [x] 7. (12-05: `JbPopups` bridge; popovers stay JoyBrush tool panels, see Where it stands) **JoyBrush bridge.** Popovers, BoardPanels and SelectToast.

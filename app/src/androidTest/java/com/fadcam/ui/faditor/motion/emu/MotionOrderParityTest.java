@@ -396,7 +396,8 @@ public final class MotionOrderParityTest {
      *
      * <p>Before the fix the editor made the copy only when the loop was edited, so a project
      * opened from disk stayed on the old player, and a paused seek into the repeat held the
-     * clip's last frame (run 48690048089 measured 8.54% at 2.9 s).</p>
+     * clip's last frame (run 48690048089 measured 8.54% at 2.9 s; the Note 9, 6.23% here). Phone only:
+     * the emulators cannot bake. Passed on the Note 9 12-11 (queue entry 170): preview vs export 0.0%.</p>
      */
     @Test public void aPingPongRepeatOpenedPausedDrawsTheBackwardFrame() throws Exception {
         // The cloud emulators are x86_64 and run the app's arm64 ffmpeg through translation, which
@@ -430,7 +431,9 @@ public final class MotionOrderParityTest {
         String line = "order-parity-pingpong-open at " + at + " ms: backward vs forward repeat differ on "
                 + pct(backward) + "%; preview vs export " + pct(off) + "% (fault " + MotionEmu.fault() + ")";
         MotionEmu.log(line);
-        assertTrue("the export plays the repeat backward: " + line, backward > 0.03);
+        // The film's one moving part is the checker: the backward frame (the clip's 0.4 s) hides it behind the left
+        // picture, the forward repeat (1.5 s) shows it between the pictures, 1.46% of the frame (Note 9, 12-11).
+        assertTrue("the export plays the repeat backward: " + line, backward > 0.01);
         assertTrue("a ping-pong repeat just opened: the paused preview draws the export's backward frame: "
                 + line, off < 0.03);
     }

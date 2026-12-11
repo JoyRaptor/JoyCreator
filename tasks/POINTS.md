@@ -18,14 +18,14 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 590 points**
+**Total open: 589 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 47 |
 | JoyBrush | 158 |
 | VisLab | 6 |
-| TextLab | 11 |
+| TextLab | 10 |
 | Avatar/puppets/SpriteLab | 40 |
 | Joybot | 52 |
 | Lobby/first-run | 19 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 36 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 131 |
-| **Total** | **590** |
+| **Total** | **589** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 510.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 509.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -153,7 +153,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall): **done 12-10**, the same work as W1-P086 (built 12-09, emulator-proven 12-10) | 0 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 
-## TextLab (11)
+## TextLab (10)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -161,7 +161,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-d | S24: the wing's real name | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| DOC-1m | VisLab look as a document page background (TextLab heading looks landed 12-11: Note 9 check 80, 7 of 7 headings drawn) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Avatar/puppets/SpriteLab (40)
 
@@ -687,3 +687,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 W1-P026 way back landed: Avatar room Menu › Back to the drawing reopens the JoyBrush drawing a character was pinned from (emulator AvatarBackToDrawingTest pass, nodrawing fault fails; JoyBrushDoorTest 56/0): -1
 - 2026-12-11 AVA-v added (orchestrator, from lobby-library-build): a second send of the same drawing to Avatar must update its character, not make a new one: +3
 - 2026-12-11 FILE-a cover picker built + doc-name decision (frames done 12-09), a Note 9 look left: -4
+- 2026-12-11 DOC-1m VisLab look as a document page background landed (emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4), a Note 9 look left: -1

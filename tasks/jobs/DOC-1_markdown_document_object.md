@@ -123,6 +123,19 @@ Looks shelf (`:app`): `com.fadcam.doc.DocLookShelf.all(ctx, dark)` (folder threa
 theme (`.css` in `Supplies/Looks/`, the only style sheets, owner 12-10; files over 1 MB skipped; refusals listed per look);
 `DocLookShelf.look(ctx, key, dark)` for a saved key `builtin:<id>` / `folder:<path>`.
 
+VisLab look as the page background (DOC-1m, landed 12-11): Document tab > **Background look** row (still of each look,
+None first; hover label per chip). Saved as `DocObject.visLook` (JSON `"vis"`). Draw order: page colour (`underColour()`,
+only with Page background on), then the look's picture, then the words (the page is laid out clear: `pageColour()` is
+false). Page background off puts the look straight on the video. Sound: `DocVisSound.at(timeline, t)` = the song under
+the moment, else the clip's own sound (speed and loops counted), else none (the look runs on its own clock). Preview:
+`DocVisBack.preview` via `StudioVis.previewFrame` (max 540 px, repaints on arrival); export: `DocVisBack.export` via
+`StudioVis.renderBlocking` at the box size. Proof: DocObjectTest 57/0 (fail-first: save/copy/song-end faults caught);
+emulator doc_studio 48751490841 every VERDICT and probe check PASS (look covers 100% on the page colour, 40% on the
+video, preview vs export 5.05, vs words alone 82); avatar emulator DocVisBackTest PASS (Pixel 4, 576 MB). Owed: a Note 9
+look. The Pixel 4 profile for doc_studio was tried and dropped: Android 11's folder picker ignored taps on the cloud
+emulator (runs 48743596246, 48745167752); DocStudioProbe instead skips heading looks and the VisLab background on a heap
+under 64 MB and says so.
+
 Heading looks (E2): `new cc.joycreator.textlab.DocHeadingLooks(ctx, Map<level, TitleLook>, onReady)` implements
 `DocDrawer.HeadingPictures`; `d.setHeadingPictures(looks)`; in `onReady` (main thread) call `d.invalidate()` on the drawing
 thread. For export call `looks.prepare(page)` (worker thread) first, then pass `looks` to `paintRange`. Pictures are baked

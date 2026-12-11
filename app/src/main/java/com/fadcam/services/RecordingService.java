@@ -129,6 +129,9 @@ public class RecordingService extends Service {
     private CameraDevice cameraDevice;
     /** Lets each take initialise once (the double start on the Z Fold 4, queue 287). */
     private final TakeStartGate takeStartGate = new TakeStartGate();
+    /** REC-uw: when this take was asked for (elapsedRealtime), and whether it already fell over to the main lens. */
+    private long takeAskedAtMs = -1L;
+    private boolean earlyFailoverTried, failoverRestarting;
     /**
      * FR1-lens2: the physical sub-camera every session output is routed to under the opened logical back camera
      * (API 28+, a PHYSICAL_ONLY lens chosen in the lens row); null = the opened camera itself, as always.
@@ -1229,6 +1232,9 @@ public class RecordingService extends Service {
                 // Update the UI and Service state atomically
                 recordingState = RecordingState.STARTING;
                 takeStartGate.newTake();   // a fresh take may initialise once
+                takeAskedAtMs = SystemClock.elapsedRealtime();
+                earlyFailoverTried = failoverRestarting;   // the restarted take may not fall over again
+                failoverRestarting = false;
                 clearRecordingTimelineState();
                 sharedPreferencesManager.setRecordingInProgress(true);
                 CameraType selectedType = sharedPreferencesManager.getCameraSelection();
@@ -1417,6 +1423,16 @@ public class RecordingService extends Service {
         } else if (Constants.INTENT_ACTION_TOGGLE_AE_LOCK.equals(action)) {
             boolean lock = intent.getBooleanExtra(Constants.EXTRA_AE_LOCK, false);
             applyAeLock(lock);
+            return START_STICKY;
+        } else if ("com.fadcam.debug.CAMERA_ERROR".equals(action)) {
+            // Debug builds only: report a camera device error on the open camera, as the Tab S8's ultra-wide did,
+            // so a phone check can prove REC-uw's failover without a broken lens.
+            if (com.fadcam.BuildConfig.DEBUG && cameraDevice != null) {
+                final CameraDevice open = cameraDevice;
+                final int err = intent.getIntExtra("error", CameraDevice.StateCallback.ERROR_CAMERA_DEVICE);
+                FLog.w(TAG, "REC-uw debug: reporting camera error " + err + " on camera " + open.getId());
+                backgroundHandler.post(() -> cameraStateCallback.onError(open, err));
+            }
             return START_STICKY;
         } else if (Constants.INTENT_ACTION_SET_AF_MODE.equals(action)) {
             if (intent.hasExtra(Constants.EXTRA_AF_MODE)) {
@@ -3840,6 +3856,23 @@ public class RecordingService extends Service {
                 pendingStartRecording = false;
             }
 
+            // REC-uw: a picked back lens that breaks in the take's first seconds records on the main lens instead
+            // of leaving an empty file (Tab S8 ultra-wide, camera 2, device error 4).
+            String failoverTo = null;
+            try {
+                failoverTo = EarlyFailover.fallbackFor(error,
+                        recordingState == RecordingState.STARTING || recordingState == RecordingState.IN_PROGRESS,
+                        takeAskedAtMs > 0 ? SystemClock.elapsedRealtime() - takeAskedAtMs : -1L,
+                        sharedPreferencesManager.getCameraSelection() == CameraType.FRONT,
+                        camera.getId(), Constants.DEFAULT_BACK_CAMERA_ID, earlyFailoverTried);
+            } catch (Exception e) {
+                FLog.w(TAG, "REC-uw: failover check: " + e.getMessage());
+            }
+            if (failoverTo != null) {
+                failOverEarly(camera.getId(), failoverTo, error);
+                return;
+            }
+
             // If error is camera in use and we were recording, switch to black frame mode
             if ((error == CameraDevice.StateCallback.ERROR_CAMERA_IN_USE ||
                     error == CameraDevice.StateCallback.ERROR_MAX_CAMERAS_IN_USE) &&
@@ -6179,6 +6212,42 @@ public class RecordingService extends Service {
      * FR1-lens2: the camera refused the physical stream. Log it, open the logical camera itself from now on, clear the
      * saved physical choice and remember the lens as not working on this phone (the lens row dims it again).
      */
+    /**
+     * REC-uw: the picked back lens broke early in a take. Stop it, pick the main back lens, remove the failed take's
+     * file only if it holds nothing, and start the take again.
+     */
+    private void failOverEarly(String failedId, String mainId, int error) {
+        earlyFailoverTried = true;
+        failoverRestarting = true;
+        final File failedFile = currentSegmentFile;
+        FLog.w(TAG, "REC-uw: camera " + failedId + " broke (error " + error + ") "
+                + (SystemClock.elapsedRealtime() - takeAskedAtMs) + " ms into the take; recording again on camera " + mainId);
+        try {
+            sharedPreferencesManager.setSelectedBackCameraId(mainId);
+        } catch (Exception e) {
+            FLog.w(TAG, "REC-uw: could not pick the main lens: " + e.getMessage());
+        }
+        stopRecording();
+        final android.content.Context app = getApplicationContext();
+        mainHandler.postDelayed(() -> {
+            try {
+                if (failedFile != null && failedFile.exists() && EarlyFailover.emptyTake(failedFile.length())) {
+                    long bytes = failedFile.length();
+                    FLog.w(TAG, "REC-uw: removed the empty take " + failedFile.getName() + " (" + bytes + " bytes): "
+                            + failedFile.delete());
+                }
+            } catch (Exception e) {
+                FLog.w(TAG, "REC-uw: empty take check: " + e.getMessage());
+            }
+            try {
+                Intent again = new Intent(app, RecordingService.class).setAction(Constants.INTENT_ACTION_START_RECORDING);
+                androidx.core.content.ContextCompat.startForegroundService(app, again);
+            } catch (Exception e) {
+                FLog.e(TAG, "REC-uw: could not start the take again on the main lens", e);
+            }
+        }, 1800);
+    }
+
     private void lensPhysicalRefused(String physical, String why) {
         FLog.w(TAG, "FR1-lens2: physical lens " + physical + " refused (" + why
                 + "); falling back to the logical camera, lens remembered as not working on this phone");

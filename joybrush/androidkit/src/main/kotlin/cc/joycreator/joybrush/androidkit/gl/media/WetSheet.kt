@@ -151,7 +151,7 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
                 val made = newEngine(wantGrid) ?: return LayerBudget.windowRefusal(true)
                 engine = made; grid = wantGrid
                 android.opengl.GLES30.glFinish()
-                android.util.Log.i(TAG, "sheet made: ${grid.w} x ${grid.h} cells in ${(System.nanoTime() - madeAt) / 1_000_000} ms (its programs and textures; the stroke waited for it)")
+                android.util.Log.i(TAG, "sheet made: ${grid.w} x ${grid.h} cells in ${(System.nanoTime() - madeAt) / 1_000_000} ms (its programs and textures; the stroke waited for it; programs this run: ${cc.joycreator.joybrush.androidkit.gl.GlProgramBinaries.loaded} loaded from saved binaries, ${cc.joycreator.joybrush.androidkit.gl.GlProgramBinaries.compiled} compiled)")
             }
             val e = engine!!
             if (e.asleep) try { e.wake() } catch (x: GraphicsMemoryException) {

@@ -294,6 +294,22 @@ public final class TextLabRenderer {
         return em;
     }
 
+    /**
+     * W1-P037: where the last picture drew the person's marks ({@link #setInk}), px from its top-left: x, y, w, h.
+     * Null when it drew words. JoyBrush lays the dressed picture back over the marks by it ({@link TlInk#place}).
+     */
+    @Nullable
+    public double[] inkBox() {
+        if (lay == null || inkCov == null || lay.letters.isEmpty()) return null;
+        TlText.Letter l = lay.letters.get(0);
+        if (!"ink".equals(l.ch) || l.piece == null) return null;
+        TlText.Piece p = l.piece;
+        double left = l.x + p.originX, bottom = l.y + p.originY;   // the margins round the marks (TlGlyphs.layoutInk)
+        double w = Math.max(p.cellW - 2 * p.originX, 0.05);
+        double h = p.cellH - p.originY - p.originX;                // the pad is the same all round
+        return new double[]{left * em, (lay.fieldH - bottom - h) * em, w * em, h * em};
+    }
+
     /** The field the words sit in, em: width, height. */
     @NonNull
     public double[] fieldEm() {

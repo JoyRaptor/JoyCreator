@@ -541,6 +541,10 @@ class CanvasSelectionHost(
         if (!lifting) ui.editRefused(why)
     }
 
+    /** W1-P037 Text look…: [clip] in the lifted paint's place as ONE step; the new lift (now the active one), or null. */
+    fun replacePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): cc.joycreator.joybrush.androidkit.select.PaintLift? =
+        activePaint?.replaceWith(clip)?.also { activePaint = it }
+
     /** G9 Copy: the lifted paint, as it is now, onto [PaintClipboard]; [done] = it was copied. */
     fun copyPaint(done: (Boolean) -> Unit) {
         val lift = activePaint ?: run { done(false); return }

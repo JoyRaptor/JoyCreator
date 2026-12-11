@@ -166,7 +166,7 @@ function Adb {
     $refusal = Get-DeleteRefusal -ArgList $argList -Strict $strictDev -AgeOf $ageOf -RunSeconds $runSecs
     if ($refusal) {
         Write-Output "FAIL delete refused: $refusal. Nothing was deleted."
-        if ($env:JB_FOCUS_LOG) { try { "FAIL delete refused: $refusal" | Out-File -FilePath $env:JB_FOCUS_LOG -Append -Encoding utf8 } catch {} }
+        if ($env:JB_FOCUS_LOG) { try { "FAIL delete refused: $refusal" | Out-File -FilePath (Join-Path (Split-Path $env:JB_FOCUS_LOG) "guard-refused.txt") -Append -Encoding utf8 } catch {} }
         exit 6
     }
     if ($env:JB_FOCUS_GUARD -and ((@($args) -join " ") -match '\binput\s+(tap|swipe|text|draganddrop|motionevent|touchscreen|roll|press)\b')) {

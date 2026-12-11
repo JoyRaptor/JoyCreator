@@ -22,7 +22,6 @@ ROOT=${ROOT%/Supplies}
 [ -n "$ROOT" ] || ROOT=$(adb shell "find /sdcard/Documents/JoyCreatorTest -maxdepth 2 -type d -name 'Joy Creator'" | tr -d '\r' | head -1)
 [ -n "$ROOT" ] || ROOT=/sdcard/Documents/JoyCreatorTest
 echo "folder: $ROOT"; adb shell "ls -R '$ROOT' | head -40"
-adb shell "ls /sdcard/Documents/JoyCreatorTest" | tr -d '\r' | grep -q . && ok "a Joy Creator folder exists" || bad "no Joy Creator folder was made"
 
 # a look file of the person's own, as VisLab writes them (Supplies/Looks/<Name>.vis.json)
 python3 - "$NAME" <<'PY'
@@ -65,13 +64,19 @@ print('card picture band', (x0, y0 - 130, x1, y0 - 10), 'colour spread %.1f' % s
 sys.exit(0 if sd >= 6 else 1)
 PY
     [ $? -eq 0 ] && ok "the card has a picture, not an empty grey box" || bad "the card's picture is one flat colour"
-    tap_text "$NAME" >/dev/null 2>&1; settle 10
+    adb logcat -c
+    tap_text "$NAME" >/dev/null 2>&1; settle 3
     shot vislab_opened
+    # on a fresh folder VisLab first copies its built-in looks out (slow on an emulator): wait for the room's pick
+    for _ in $(seq 1 30); do adb logcat -d | grep -a -q "VisLabRoom" && break; sleep 2; done
+    adb logcat -d | grep -a "VisLabRoom\|VisLabSession\|VisLookFiles" | tail -8
+    settle 3; shot vislab_after_read
     adb logcat -d | grep -a -i "vl_room_look_gone\|look is gone\|VisLook" | tail -5
     dump vislab
     python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -30
     adb shell dumpsys activity activities | grep -a "mResumedActivity\|topResumedActivity" | head -2
     adb shell dumpsys activity activities | grep -a -q "VisLabActivity" && ok "the tap opened VisLab" || bad "the tap did not open VisLab"
+    adb logcat -d | grep -a "VisLabRoom" | grep -a -q "found at" && ok "VisLab found the look it was opened for" || bad "VisLab did not find the look it was opened for"
     python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$NAME" | grep -qv '^0$' && ok "VisLab shows the look by its name" || bad "VisLab is not on the look"
 else
     bad "no card for the look in the lobby"

@@ -2015,7 +2015,17 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * Read at pen-down: a brush stroke that lands inside it paints only inside it. Main thread.
      */
     var paintClip: cc.joycreator.joybrush.core.select.SelectionMask? = null
+        set(value) { field = value; onGl { engine.dimKeep = value }; requestRender() }
     private var clipDownDoc: Pair<Float, Float>? = null
+
+    /**
+     * SEL-d "Dim the rest" (JB-5.20e D17 / G7): how far the screen outside the selection fades toward the paper (0 = off).
+     * Display only: never in a layer, an export or a thumbnail. The paint selection it leaves alone is [paintClip].
+     */
+    fun setDimRest(alpha: Float) {
+        onGl { engine.dimAlpha = alpha }
+        requestRender()
+    }
 
     /** True once a pen has touched or hovered this canvas: from then on fingers navigate or use the tool finger (H1). */
     val penHasBeenSeen: Boolean get() = penSeen

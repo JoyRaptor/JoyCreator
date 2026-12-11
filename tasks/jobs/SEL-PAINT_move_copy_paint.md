@@ -37,6 +37,13 @@ one undo step.
 - [ ] Owner's own try on the Note 20 (real pen, real pressure: the benches use a synthetic pen).
 - [ ] Paint on a layer that also holds editable lines crossing the same tiles: refused in words ("Move the lines on their own, or Rasterize them first").
 - [x] Mask layers: refused in words. Animation-frame and board layers: the paint leaves its place while it floats (SEL-g, 12-09: `paintLiftRegionProbe` PASS on the Note 9, queue 72).
+- [x] Dim the rest (SEL-d, G7 / SEL-C3, 12-11): while a selection is up (lines or paint) the screen outside it fades toward the
+  drawing's paper (0.66, Select settings "Dim the rest", on by default; the tick takes effect at once). Display only:
+  `jb_dim.frag` + `GlPaintEngine.drawDim` draw on screen after the finished picture and before the lift overlay, never into a
+  layer, export or thumbnail, so no layer's alpha or blend mode changes. A paint selection keeps its own region (its mask as
+  one R8 texture read through the inverse of the live drag, `DimMath`), lifted lines draw on top. Proof: `DimMathTest` +
+  `DimRestTest` red first (c9d66cc48) then green; Fold portable run 120 `selectPaint` 14/14 (`dimRest`: paint outside 78 ->
+  195, inside 78 = 78, paper 255 = 255, read from the canvas's own screen pixels). Landed 3b39a7f7e.
 - [x] Paint clip (SEL-c, H4, 12-11): a brush stroke whose pen lands inside a paint selection paints only inside it (soft
   edges clip softly; `jb_commit.frag` u_select, `GlPaintEngine.paintClip`, `PaintClipRule`); landing outside paints as usual;
   the selection stays through the stroke and picks its paint up again after it (`SelectTool.putDownPaint/reliftPaint`), so it
@@ -46,7 +53,7 @@ one undo step.
   refused in words with no step, the paint moves with the box). Runs 114-117 found the bench's own faults (Select still in the
   hand; a pen near the box edge took the edge handle and resized the box) and one real one (a stroke over a showing lift
   would be thrown away when the lift is let go; now put down first).
-- [ ] Dim the rest (G7), Bend on the ring (G12; vector owner). Resting thumb count (G15) built 12-09 (`RestingFingers`, host tests); phone touch owed after the rush.
+- [ ] Bend on the ring (G12; SEL-e, jb-tools 12-11). Dim the rest (G7) done 12-11 (SEL-d, above). Resting thumb count (G15) built 12-09 (`RestingFingers`, host tests); phone touch owed after the rush.
 - [x] Copy to other apps (system clipboard PNG) (SEL-f, 12-09, Note 9). Box select moves paint as one step (SEL-h, queue 72: `selectPaint` 12/12).
 
 ## Specs, handoffs and evidence

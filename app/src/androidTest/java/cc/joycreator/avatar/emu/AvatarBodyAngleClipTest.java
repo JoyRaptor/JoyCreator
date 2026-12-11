@@ -125,11 +125,14 @@ public class AvatarBodyAngleClipTest {
         boolean shows = onMain(() -> middleShows(clickable(give)));
         check(shows, "Give the body its own angles is on the screen to tap");
         if (!shows) return false;
-        Emu.tap(clickable(give));
+        tapInRoom(clickable(give), out, "give");
         Emu.sleep(2000);
         View label = onMain(() -> byText(root(), "Add another angle by picture"));
         check(label != null, "after it: Add another angle by picture shows");
-        if (label == null) return false;
+        if (label == null) {
+            shot(out, "fail-no-add-label");
+            return false;
+        }
         Emu.ins().runOnMainSync(() -> scrollTo(label));
         Emu.sleep(600);
         List<String> chips = onMain(() -> chipsAfter(byText(root(), LABEL)));
@@ -142,7 +145,7 @@ public class AvatarBodyAngleClipTest {
         if (front == null) return false;
         Emu.ins().runOnMainSync(() -> scrollTo(front));
         Emu.sleep(500);
-        Emu.tap(front);
+        tapInRoom(front, out, "front");
         Emu.sleep(3500);
         shot(out, "2-picture-picker");
         Object[] asked = new Object[2];
@@ -401,6 +404,21 @@ public class AvatarBodyAngleClipTest {
     }
 
     // ── helpers ──
+    /** A real tap, once the room's window has focus again (a system dialog on a test phone or emulator can take it): says what had it. */
+    private void tapInRoom(View v, File out, String step) throws Exception {
+        for (int i = 0; i < 3; i++) {
+            boolean focused = onMain(() -> room.hasWindowFocus());
+            if (focused) break;
+            StringBuilder f = new StringBuilder();
+            for (String l : Emu.shell("dumpsys window").split("\n")) if (l.contains("mCurrentFocus") || l.contains("mFocusedApp")) f.append(l.trim()).append(' ');
+            log.append("(before ").append(step).append(": the room had no focus: ").append(f).append(")\n");
+            shot(out, "focus-" + step + "-" + i);
+            Emu.shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS");
+            Emu.sleep(1500);
+        }
+        Emu.tap(v);
+    }
+
     private void closeFirstRunDoor() {
         Emu.ins().runOnMainSync(() -> {                                     // (a fresh install's first-run door lies over the panel: closed as its X does)
             View door = room.getWindow().getDecorView().findViewWithTag(cc.joycreator.avatar.ui.FirstRunDoor.LAYER_TAG);

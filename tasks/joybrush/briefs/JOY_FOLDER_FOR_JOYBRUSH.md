@@ -33,6 +33,12 @@ Owed to the JoyBrush lanes (not touched):
    rectangle (document coordinates) to `DrawingLibrary.onSaved`, and render that rect in `thumbnailOf` instead of
    `board.rect`. Today it renders the whole active board.
 4. A drawing's `doc.name` isn't updated on rename (the library's name is). Decide whether the document name follows.
+   **Decided 12-11 (room-sweep, FILE-a): it does not need to; the library's name is the name.** Nothing a person sees
+   reads `doc.name`: every export's suggested name reads the library's name first (`JoyBrushActivity` PNG/PSD/GIF/
+   layers export, the `?: doc.name` fallback only for a drawing missing from the list), the folder copy is named from
+   the library (`DrawingLibrary.rename` / `mirrorFile`), and a restore after a reinstall names the drawing from its file
+   name (`syncFromFolder`). Rewriting the name inside the archive on every rename would add a write that can fail for
+   no visible gain. `doc.name` stays an internal label.
 5. §3 below (autosave during continuous drawing) is still open.
 
 ## 1. What already exists (use it, don't copy it)

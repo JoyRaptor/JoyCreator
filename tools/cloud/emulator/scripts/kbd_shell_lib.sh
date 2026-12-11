@@ -57,12 +57,19 @@ note_kbd() {
     shown=$(adb shell dumpsys input_method | grep -o 'mInputShown=[a-z]*' | head -1)
     say "$1: $shown"
     shot "$1"
+    # KBD-r: with the keyboard up, judge the focused box and the answer buttons against the keyboard's top edge
+    if [ "$shown" = "mInputShown=true" ]; then
+        dump
+        adb shell dumpsys window windows > /tmp/win.txt 2>/dev/null
+        cp /tmp/win.txt "$OUT/win_$1.txt"
+        python3 "$HERE_LIB/kbd_overlap.py" /tmp/ui.xml /tmp/win.txt "$1" "$OUT/faults.txt" ${KBD_PLANT:+plant} | tee -a "$OUT/res.txt"
+    fi
 }
 # typing <label> [n]: tap into the n-th box, wait, picture
 typing() {
     local xy
     xy=$(box_point "${2:-0}")
-    if [ -z "$xy" ]; then say "$1: NO TEXT BOX FOUND"; shot "$1_nobox"; list_ui "$1"; return 1; fi
+    if [ -z "$xy" ]; then say "$1: NO TEXT BOX FOUND"; echo "$1: route not reached (no text box on screen)" >> "$OUT/noroute.txt"; shot "$1_nobox"; list_ui "$1"; return 1; fi
     adb shell input tap $xy
     say "$1: tapped box at $xy"
     settle 4
@@ -104,5 +111,9 @@ finish() {
     adb logcat -d -s AndroidRuntime:E > "$OUT/fatal.txt"
     cat "$OUT/res.txt"
     grep -q "FATAL EXCEPTION" "$OUT/fatal.txt" && { echo "CRASH: see fatal.txt"; grep -A30 "FATAL EXCEPTION" "$OUT/fatal.txt" | head -60; }
+    # KBD-r: a box or answer button under the keyboard fails the script (pictures and window dumps stay in $OUT)
+    if [ -s "$OUT/faults.txt" ]; then echo "KEYBOARD OVERLAP FAULTS:"; cat "$OUT/faults.txt"; exit 1; fi
+    # a row whose box was never reached judged nothing: that is the script's failure, not a pass
+    if [ -s "$OUT/noroute.txt" ]; then echo "ROUTE NOT REACHED:"; cat "$OUT/noroute.txt"; exit 2; fi
     return 0
 }

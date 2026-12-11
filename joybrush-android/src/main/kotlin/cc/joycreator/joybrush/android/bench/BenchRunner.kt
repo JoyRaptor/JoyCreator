@@ -82,6 +82,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val bandBatch: Boolean? = null,
                /** `jb_gl_binaries`: load shader programs from the app's saved driver binaries (GlProgramBinaries.enabled; shipped true). */
                val glBinaries: Boolean? = null,
+               /** `jb_blade_behind`: a blade's hop stretch while behind, as a share of its edge (PasteSpacing.bladeBehindShare; shipped 0.2, before 0.12). */
+               val bladeBehind: Double? = null,
                /** Coarse water on or off for this run (`jb_coarse_water`); none = as shipped. */
                val coarseWater: Boolean? = null,
                /** A paste step's passes timed one by one (`jb_paste_detail`). */
@@ -258,6 +260,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         spec.copyTwo?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.copyTwo = it; Log.i(TAG, "copy two: $it") }
         spec.bandBatch?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.bandBatch = it; Log.i(TAG, "band batch: $it") }
         spec.glBinaries?.let { cc.joycreator.joybrush.androidkit.gl.GlProgramBinaries.enabled = it; Log.i(TAG, "gl binaries: $it") }
+        spec.bladeBehind?.let { cc.joycreator.joybrush.core.media.PasteSpacing.bladeBehindShare = it; Log.i(TAG, "blade behind: $it") }
         spec.pasteEnds?.let { Log.i(TAG, "paste ends: ${it.id}") }
         if (spec.pasteCover != null || spec.pasteCarry != null) Log.i(TAG, "paste cover: ${spec.pasteCover} carry: ${spec.pasteCarry}")
         spec.coarseWater?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseWaterDefault = it; Log.i(TAG, "coarse water: $it") }
@@ -1339,6 +1342,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 copyTwo = if (intent.hasExtra("jb_copy_two")) intent.getBooleanExtra("jb_copy_two", true) else null,
                 bandBatch = if (intent.hasExtra("jb_band_batch")) intent.getBooleanExtra("jb_band_batch", true) else null,
                 glBinaries = if (intent.hasExtra("jb_gl_binaries")) intent.getBooleanExtra("jb_gl_binaries", true) else null,
+                bladeBehind = if (intent.hasExtra("jb_blade_behind")) intent.getFloatExtra("jb_blade_behind", 0.2f).toDouble() else null,
                 coarseWater = if (intent.hasExtra("jb_coarse_water")) intent.getBooleanExtra("jb_coarse_water", true) else null,
                 pasteDetail = intent.getBooleanExtra("jb_paste_detail", false),
                 atlasRows = if (intent.hasExtra("jb_atlas_rows")) intent.getIntExtra("jb_atlas_rows", 0) else null,

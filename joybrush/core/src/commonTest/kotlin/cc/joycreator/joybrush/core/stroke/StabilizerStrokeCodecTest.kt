@@ -118,7 +118,8 @@ class StabilizerStrokeCodecTest {
                 StrokeCodec.decode(wire(version, extraFlags = unknown).bytes)
             }
         assertFailsWith<StrokeCodecException> { StrokeCodec.decode(wire(0).bytes) }
-        assertFailsWith<StrokeCodecException> { StrokeCodec.decode(wire(7).bytes) }
+        // v7 (the lane frame, SET-b) is read now; the first version from the future is v8.
+        assertFailsWith<StrokeCodecException> { StrokeCodec.decode(wire(8).bytes) }
     }
 
     @Test fun strictModeSettingsRejectRatherThanClampOrGuess() {

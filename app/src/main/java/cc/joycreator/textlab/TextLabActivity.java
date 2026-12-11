@@ -305,13 +305,6 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         top.addView(joy, jlp);
         root.addView(top);
 
-        // TAB-d: the picture and its rows in one column, the sliders in the other; stacked upright, side by side sideways
-        roomContent = new LinearLayout(this);
-        roomColumn = new LinearLayout(this);
-        roomColumn.setOrientation(LinearLayout.VERTICAL);
-        roomContent.addView(roomColumn);
-        root.addView(roomContent, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-
         FrameLayout stageBox = new FrameLayout(this);
         stage = new TlStage(this);
         stage.setTrouble(why -> Toast.makeText(this, why, Toast.LENGTH_LONG).show());
@@ -328,13 +321,13 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         });
         label(stage, getString(R.string.textlab_hover_stage));
         stageBox.addView(stage);
-        this.stageBox = stageBox;
-        roomColumn.addView(stageBox);
+        int w = getResources().getDisplayMetrics().widthPixels;
+        root.addView(stageBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.min(w * 9 / 16, dp(260))));
 
         chips = new LookChipRow(this);
         chips.setPadding(dp(8), dp(6), dp(8), dp(2));
         chips.setOnPick(this::askThenChoose);
-        roomColumn.addView(chips, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(chips, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout wordsRow = row();
         wordsBox = new EditText(this);
@@ -377,7 +370,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
             stage.replay();
         });
         wordsRow.addView(replay);
-        roomColumn.addView(wordsRow);
+        root.addView(wordsRow);
 
         LinearLayout lightRow = row();
         lightRow.addView(small(getString(R.string.textlab_light), R.drawable.ic_tl_light));
@@ -397,7 +390,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
             if ("live".equals(light)) setLight(TitleLook.STILL);
         };
         lightRow.addView(pad, new LinearLayout.LayoutParams(dp(56), dp(34)));
-        roomColumn.addView(lightRow);
+        root.addView(lightRow);
 
         progRow = row();
         progLabel = small(getString(R.string.textlab_progress), R.drawable.ic_tl_plays);
@@ -421,39 +414,12 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
             @Override public void onStopTrackingTouch(SeekBar s) {}
         });
         progRow.addView(progBar, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        roomColumn.addView(progRow);
+        root.addView(progRow);
 
         panel = new TlKnobPanel(this, parts, this);
         panel.setBackgroundColor(PANEL);
-        roomContent.addView(panel);
-        arrange();
+        root.addView(panel, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
-    }
-
-    private LinearLayout roomContent, roomColumn;
-    private FrameLayout stageBox;
-
-    /**
-     * TAB-d (12-11): the room used to be pinned upright, so a sideways phone or tablet showed it turned on its side.
-     * Upright: the picture (16:9, at most 260 dp tall), the look chips and the word / light / progress rows, then the
-     * sliders below. Sideways: those on the left with the picture taking the height left over, the sliders on the
-     * right (their own columns when that side is wide). Rearranged in place on a turn (the room handles rotation itself),
-     * so nothing open is lost.
-     */
-    private void arrange() {
-        if (roomContent == null || panel == null) return;
-        boolean sideways = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-        int w = getResources().getDisplayMetrics().widthPixels;
-        roomContent.setOrientation(sideways ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        roomColumn.setLayoutParams(sideways
-                ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1)
-                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        stageBox.setLayoutParams(sideways
-                ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1)
-                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.min(w * 9 / 16, dp(260))));
-        panel.setLayoutParams(sideways
-                ? new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1)
-                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
     }
 
     private LinearLayout row() {
@@ -1562,7 +1528,6 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     @Override
     public void onConfigurationChanged(@NonNull android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
-        arrange();
         roomChat.onConfigurationChanged(c);
     }
 

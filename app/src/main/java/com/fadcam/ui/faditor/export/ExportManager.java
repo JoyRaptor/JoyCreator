@@ -320,6 +320,17 @@ public class ExportManager {
     @Nullable
     static volatile String encPerfForTiming = null;
 
+    /**
+     * STU-5e: ask the video DECODERS for a device-tuned operating rate (media3's
+     * DefaultDecoderFactory.setShouldConfigureOperatingRate: KEY_OPERATING_RATE 10000, KEY_PRIORITY 1 only on the two
+     * chipsets that need it; off by default in media3). Off until a Note 9 A/B shows it helps.
+     */
+    static final boolean EXPORT_DEC_OPERATING_RATE = false;
+
+    /** STU-5e timing runs only (ExportService's debug_dec_rate extra): null = EXPORT_DEC_OPERATING_RATE. */
+    @Nullable
+    static volatile Boolean decRateForTiming = null;
+
     /** Staging path for a final output path (same dir → rename commit is atomic). */
     @NonNull
     private static String stagingPathFor(@NonNull String finalPath) {
@@ -3749,6 +3760,7 @@ public class ExportManager {
                 new androidx.media3.transformer.DefaultDecoderFactory.Builder(context)
                         .setMediaCodecSelector(hardwareFirst)
                         .setEnableDecoderFallback(true)
+                        .setShouldConfigureOperatingRate(decoderOperatingRate())
                         .build();
         // AUD-1c: the media source factory reads a marked item's sound from its clean copy (CleanSoundSource);
         // unmarked items get media3's own factory, so nothing else changes. Passing a factory means passing the
@@ -6520,6 +6532,14 @@ public class ExportManager {
      * rate the codec can plan clocks for, at realtime priority, runs the encoder at full speed.
      */
     static final String EXPORT_ENC_PERF = "240,0";
+
+    /** Whether this export asks its video decoders for an operating rate (STU-5e; a timing run may choose). */
+    static boolean decoderOperatingRate() {
+        Boolean t = decRateForTiming;
+        boolean on = t != null ? t : EXPORT_DEC_OPERATING_RATE;
+        if (on) FLog.i(TAG, "STU-5e: video decoder operating rate requested");
+        return on;
+    }
 
     /** {@code video} with the timing run's encoder speed hints, or null when there are none (or they do not read). */
     @Nullable

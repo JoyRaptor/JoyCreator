@@ -34,8 +34,6 @@ import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.function.BooleanSupplier;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import cc.joycreator.avatar.AvatarRoomActivity;
 import cc.joycreator.avatar.file.CharacterDoc;
@@ -46,8 +44,9 @@ import cc.joycreator.avatar.ui.FirstRunDoor;
 import cc.joycreator.avatar.ui.SheetCutterView;
 
 /**
- * W1-P051 "Cut out parts" in the REAL room by real taps, on a real picture: three of the app's own drawings (Topps and Pip from
- * the golden renders, Joybot from the owner's sheet) laid apart on a plain white page, plus a 3 px speck of dust. The room's
+ * W1-P051 "Cut out parts" in the REAL room by real taps, on a real picture: three of the app's own drawings (Topps, and Pip in two
+ * poses, from the golden renders) laid apart on a plain white page, plus a 3 px speck of dust. (Joybot's sheet is white line art
+ * for dark screens: on a white page there is nothing to find, run 48881563220.) The room's
  * Bring pictures card opens the Create new avatar doors; "Create new avatar: cut out parts" asks the system picker for a
  * picture, which this test answers with the page (an ActivityMonitor, so no other app is touched). Checked:
  * <ol>
@@ -75,13 +74,13 @@ public class AvatarCutoutTest {
         log.append("cut out parts, fault=").append(Emu.fault()).append('\n');
         // ── the page: three real drawings apart on white, and a speck ──
         Bitmap topps = asset(Emu.ins().getContext(), "avatar-golden/topps-rest.png", 1f);
-        Bitmap joy = asset(app, "web/assets/images/joybot_neutral.png", 1.5f);
+        Bitmap joy = asset(Emu.ins().getContext(), "avatar-golden/pip-turn.png", 0.8f);
         Bitmap pip = asset(Emu.ins().getContext(), "avatar-golden/pip-rest.png", 0.6f);
         Bitmap page = Bitmap.createBitmap(1600, 1000, Bitmap.Config.ARGB_8888);
         Canvas g = new Canvas(page);
         g.drawColor(Color.WHITE);
         Rect[] at = {place(g, topps, 60, 220), place(g, joy, 720, 300), place(g, pip, 1180, 360)};
-        String[] names = {"Topps", "Joybot", "Pip"};
+        String[] names = {"Topps", "Pip turning", "Pip"};
         Paint ink = new Paint();
         ink.setColor(Color.BLACK);
         g.drawRect(1500, 80, 1503, 83, ink);                                   // the speck
@@ -125,11 +124,14 @@ public class AvatarCutoutTest {
             check(byText(cv[0], a.getString(R.string.avatar_cutout_title)) != null, "...titled \"Cut out parts\"");
 
             AutoCutout.Ticks ticks = (AutoCutout.Ticks) field(cv[0], "ticks");
+            SheetCutter.Sheet sheet = (SheetCutter.Sheet) field(cv[0], "sheet");
+            final int k = sheet == null ? 1 : sheet.f;                   // a find's box is in the cutter's working grid: k page pixels a cell
+            log.append("working grid: ").append(k).append(" page px a cell\n");
             check(ticks != null, "...in cut-out mode (every find offered with a tick)");
             if (ticks == null) throw new Stop();
             List<SheetCutter.Comp> offered = ticks.offered;
             StringBuilder fl = new StringBuilder();
-            for (SheetCutter.Comp c : offered) fl.append(" [").append(c.x0).append(',').append(c.y0).append('-').append(c.x1).append(',').append(c.y1).append(" n=").append(c.n).append(']');
+            for (SheetCutter.Comp c : offered) fl.append(" ").append(box(c, k).toShortString()).append(" n=").append(c.n);
             log.append("offered:").append(fl).append('\n');
             check(ticks.count() == offered.size(), "...all " + offered.size() + " ticked to begin with");
             boolean sorted = true;
@@ -139,23 +141,27 @@ public class AvatarCutoutTest {
             boolean[] took = new boolean[3];
             boolean three = offered.size() >= 3;
             for (int i = 0; i < 3 && i < offered.size(); i++) {
-                int w = which(offered.get(i), at);
+                int w = which(box(offered.get(i), k), at);
                 if (w < 0 || took[w]) three = false; else took[w] = true;
             }
             check(three, "the three biggest finds are the three drawings, one in each drawing's place");
             boolean onDrawings = true, speck = false;
             for (SheetCutter.Comp c : offered) {
-                if (which(c, at) < 0) onDrawings = false;
-                if (c.x0 <= 1503 && c.x1 >= 1500 && c.y0 <= 83 && c.y1 >= 80) speck = true;
+                Rect b = box(c, k);
+                if (which(b, at) < 0) onDrawings = false;
+                if (b.left <= 1503 && b.right >= 1500 && b.top <= 83 && b.bottom >= 80) speck = true;
             }
             check(onDrawings, "...every find lies on a drawing");
             check(!speck, "...the speck of dust is left out");
             // each find's cut holds its drawing whole: the biggest find's box is the drawing's own box (to 3 px)
             SheetCutter.Comp big = offered.isEmpty() ? null : offered.get(0);
-            Rect inked = big == null ? null : inked(page, at[Math.max(0, which(big, at))]);
-            check(big != null && inked != null && Math.abs(big.x0 - inked.left) <= 3 && Math.abs(big.y0 - inked.top) <= 3
-                            && Math.abs(big.x1 - inked.right) <= 3 && Math.abs(big.y1 - inked.bottom) <= 3,
-                    "...the biggest find is cut to its drawing's own edges (" + (inked == null ? "?" : inked.toShortString()) + ")");
+            Rect bigBox = big == null ? null : box(big, k);
+            Rect inked = big == null ? null : inked(page, at[Math.max(0, which(bigBox, at))]);
+            int tol = k + 1;
+            check(big != null && inked != null && Math.abs(bigBox.left - inked.left) <= tol && Math.abs(bigBox.top - inked.top) <= tol
+                            && Math.abs(bigBox.right - inked.right) <= tol && Math.abs(bigBox.bottom - inked.bottom) <= tol,
+                    "...the biggest find is cut to its drawing's own edges (find " + (bigBox == null ? "?" : bigBox.toShortString())
+                            + ", drawing " + (inked == null ? "?" : inked.toShortString()) + ", to " + tol + " px)");
 
             LinearLayout tools = (LinearLayout) field(cv[0], "tools");
             check(tools.getChildCount() == offered.size(), "a small picture for each find (" + tools.getChildCount() + ")");
@@ -226,9 +232,14 @@ public class AvatarCutoutTest {
         return new Rect(x, y, x + b.getWidth(), y + b.getHeight());
     }
 
-    /** The drawing a find sits on (its box inside that drawing's place), or -1. */
-    private static int which(SheetCutter.Comp c, Rect[] at) {
-        for (int i = 0; i < at.length; i++) if (c.x0 >= at[i].left && c.x1 <= at[i].right && c.y0 >= at[i].top && c.y1 <= at[i].bottom) return i;
+    /** A find's box in page pixels (its cells are k page pixels each; right/bottom inclusive). */
+    private static Rect box(SheetCutter.Comp c, int k) {
+        return new Rect(c.x0 * k, c.y0 * k, c.x1 * k + k - 1, c.y1 * k + k - 1);
+    }
+
+    /** The drawing a find sits on (its box inside that drawing's place, give or take one cell's rounding), or -1. */
+    private static int which(Rect b, Rect[] at) {
+        for (int i = 0; i < at.length; i++) if (b.left >= at[i].left - 3 && b.right <= at[i].right + 3 && b.top >= at[i].top - 3 && b.bottom <= at[i].bottom + 3) return i;
         return -1;
     }
 
@@ -244,16 +255,12 @@ public class AvatarCutoutTest {
         return rr < 0 ? null : new Rect(l, t, rr, bb);
     }
 
-    /** How many "Part N" pictures the room's character holds. */
+    /** How many pieces the room's character holds, when it is the new one Make built (named as a new character); else -1. */
     private static int parts(AvatarRoomActivity a) {
         try {
             CharacterDoc d = (CharacterDoc) field(a, "character");
-            if (d == null) return -1;
-            String part = a.getString(R.string.avatar_part_n, 999).replace("999", "(\\d+)");
-            Matcher m = Pattern.compile("\"" + part + "\"").matcher(d.json.toString());
-            java.util.Set<String> seen = new java.util.HashSet<>();
-            while (m.find()) seen.add(m.group(1));
-            return seen.size();
+            if (d == null || !a.getString(R.string.avatar_untitled).equals(d.name)) return -1;
+            return d.json.getJSONObject("root").getJSONArray("kids").getJSONObject(0).getJSONArray("kids").length();
         } catch (Exception e) {
             return -1;
         }

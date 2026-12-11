@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 589 points**
+**Total open: 587 points**
 
 | Wing | Points |
 |---|---|
@@ -31,13 +31,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 19 |
 | FadCam freedom | 56 |
 | Library/files/safety | 24 |
-| App-wide UI | 37 |
+| App-wide UI | 35 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 131 |
-| **Total** | **589** |
+| **Total** | **587** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 508.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 506.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -292,12 +292,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (37)
+## App-wide UI (35)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | DLG-a | Dialog kit: before/after shots per screen (12-10: every StudioDialog call names its kind, 228 calls incl. the Trash helper callers; tasks/audits/DLG_A_KINDS_20261210.md) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
-| DLG-c | Glass look on Android 12+; Joybot at 104 dp. **12-11 glass half proven on the new API 33 emulator profile** (`phone33`; dialog_kit run 48746281133 vs the API 29 run 48749149577, same APK: blurred picture behind a see-through card on 33, solid card and sharp graffiti on 29; shots in tasks/screens/dlg-glass-20261211). Left: Joybot at 104 dp | 2 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-a | VisLab moving look on a real tablet; two bottom panels on an upright tablet | 2 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -693,3 +692,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 SpriteLab P058 onion pin, P060 pane swipe and P061 undo after reopen proven on the Note 9 (queue 1012, each with a failing control); P061 needed a fix (every open wiped the saved undo): no rows, 0
 - 2026-12-11 DLG-f toast: Joybot sits over the first word of a banner message (found in the emulator shot 03_gone_note): +2 (fix + jvm test written same day; row stays 2 until cloud run + owner look)
 - 2026-12-11 DLG-f toast Joybot-over-word fix proven by DialogKitJoybotClearTest (failed first, cloud studio 354/0 run 48749715055, build 48750201267): -1; the owner's Note 9 look stays (1)
+- 2026-12-11 DLG-c glass look and Joybot at 104 dp proven on the new API 33 emulator profile (phone33: blurred picture behind a see-through card vs solid on API 29, same APK, runs 48746281133 / 48749149577; Joybot view 205 px = 104.1 dp at density 315): -2

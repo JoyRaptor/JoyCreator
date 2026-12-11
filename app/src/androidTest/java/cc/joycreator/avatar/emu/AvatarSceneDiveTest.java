@@ -41,6 +41,7 @@ public class AvatarSceneDiveTest {
     static final String RENAMED = "TEST AVA-e Topps";
     private final StringBuilder log = new StringBuilder();
     private int fails;
+    private boolean finished;
     private AvatarRoomActivity room;
 
     private void check(boolean ok, String what) {
@@ -67,6 +68,18 @@ public class AvatarSceneDiveTest {
             Emu.sleep(5000);
             SceneRoom scenes = (SceneRoom) field(room, "sceneRoom");
             MapHeader head = (MapHeader) field(room, "headMap");
+            Emu.ins().runOnMainSync(() -> {                                     // (a fresh install's first-run door lies over the panel: closed as its X does)
+                View door = room.getWindow().getDecorView().findViewWithTag(cc.joycreator.avatar.ui.FirstRunDoor.LAYER_TAG);
+                if (door != null) try {
+                    Method m = cc.joycreator.avatar.ui.FirstRunDoor.class.getDeclaredMethod("close", View.class);
+                    m.setAccessible(true);
+                    m.invoke(null, door);
+                    log.append("(the first-run door was showing: closed)\n");
+                } catch (Exception e) {
+                    log.append("(first-run door not closed: ").append(e).append(")\n");
+                }
+            });
+            Emu.sleep(800);
             Emu.ins().runOnMainSync(() -> room.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.TOPPS));   // built-in Topps walks in: nothing of yours is touched
             Emu.sleep(2500);
             Emu.ins().runOnMainSync(() -> {
@@ -180,10 +193,12 @@ public class AvatarSceneDiveTest {
             });
             check(s4[0] == null && Boolean.TRUE.equals(s4[1]), "Perform: the whole scene (dive " + s4[0] + ")");
             check(topps[0].equals(s4[2]), "...with Topps in hand (" + s4[2] + ")");
+            finished = true;
         } finally {
             if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
             Emu.sleep(3000);
             if (made) trashTestWork(uid[0]);
+            if (!finished) check(false, "the test ran to its end (it stopped at the first FAIL above)");
             Log.i(Emu.TAG, "scene dive:\n" + log);
             try (java.io.FileWriter w = new java.io.FileWriter(new File(out, "dive.txt"))) {
                 w.write(log.toString());
@@ -242,13 +257,16 @@ public class AvatarSceneDiveTest {
         });
     }
 
-    /** Two real taps, 180 ms apart, through the input system. */
+    /** Two real taps through the input system, as a finger makes them: 50 ms down each, 120 ms apart (not waiting on each other). */
     private static void twoTaps(float x, float y) {
-        for (int i = 0; i < 2; i++) {
-            long t = android.os.SystemClock.uptimeMillis();
-            Emu.touch(t, t, android.view.MotionEvent.ACTION_DOWN, x, y);
-            Emu.touch(t, t + 50, android.view.MotionEvent.ACTION_UP, x, y);
-            if (i == 0) Emu.sleep(180);
+        long t = android.os.SystemClock.uptimeMillis();
+        long[][] at = {{t, t}, {t, t + 50}, {t + 170, t + 170}, {t + 170, t + 220}};
+        int[] act = {android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP};
+        for (int i = 0; i < 4; i++) {
+            android.view.MotionEvent e = android.view.MotionEvent.obtain(at[i][0], at[i][1], act[i], x, y, 0);
+            e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            Emu.ins().getUiAutomation().injectInputEvent(e, i == 3);
+            e.recycle();
         }
     }
 

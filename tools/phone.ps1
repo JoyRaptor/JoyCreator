@@ -133,16 +133,17 @@ function Test-FocusOk {
         $line = if ($f.Count -ge 1) { $f[0].Line } else { "" }
         if ($line -match '([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+') { $last = $Matches[1] }
         elseif ($line -match 'mCurrentFocus=null') { $last = "none" }
-        elseif ($line -match '\bu\d+ PopupWindow:') {
-            # A focusable PopupWindow (Studio's Marks & regions) is named "PopupWindow:<hash>" with no package. It belongs to the
-            # app that is resumed, so read the package from the resumed activity.
-            $ra = @(& $adb -s $Serial shell dumpsys activity activities 2>$null | Select-String 'mResumedActivity|topResumedActivity')
-            $global:LASTEXITCODE = 0
-            if ($ra.Count -ge 1 -and $ra[0].Line -match '([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+') { $last = $Matches[1] }
-        }
         if ($allow -contains $last) { return $true }
         if ($last -ne "none") { break }      # a real other app: no point waiting. "none" is a window switch: look again.
         Start-Sleep -Milliseconds 500
+    }
+    # Studio's Marks & regions is a focusable PopupWindow: during it the focus line has no package ("unknown") or reads null
+    # ("none"), on the Note 9 (12-11 queue 41/42, every tap refused). When the RESUMED activity is still the app, the popup is
+    # the app's own, so the tap goes through. A real other app in front is resumed itself and still refuses.
+    if ($last -eq "unknown" -or $last -eq "none") {
+        $ra = @(& $adb -s $Serial shell dumpsys activity activities 2>$null | Select-String 'mResumedActivity|topResumedActivity')
+        $global:LASTEXITCODE = 0
+        if ($ra.Count -ge 1 -and $ra[0].Line -match '([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+' -and $Matches[1] -eq $pkgWant) { return $true }
     }
     $msg = "FAIL focus lost: $last"
     Write-Host "$msg (wanted $pkgWant). Nothing was pressed."

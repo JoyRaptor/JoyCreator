@@ -32,7 +32,7 @@ import cc.joycreator.avatar.file.CharacterDoc;
  * through, the joystick and its gestures are opened, the menu, and the two full-screen doors (the pin wizard and the sheet cutter) are
  * shown over the room with a made-up picture. The room must survive each step and a picture is saved: the pictures are the
  * evidence (pictures/cards/*.png in the run's artifact). Since 11-28 it also checks what the lead found in those pictures: the
- * take bar's words show whole, the head's first drawing tile shows the drawing, and Perform's chips have room.
+ * take bar's words show whole, the head's picture shows the drawing, and Perform's chips have room.
  */
 @RunWith(AndroidJUnit4.class)
 public class AvatarCardsTest {
@@ -152,7 +152,7 @@ public class AvatarCardsTest {
             ui(() -> ((cc.joycreator.avatar.perform.Inputs) get("inputs")).face(true));
             Emu.sleep(1200);
             View faceChip = shownText(room.getWindow().getDecorView(), room.getString(com.fadcam.R.string.avatar_face_settings));
-            if (faceChip != null) Emu.tap(faceChip);
+            if (faceChip != null) tapInSight(faceChip);
             boolean faceShows = waitForWindowText(room.getString(com.fadcam.R.string.avatar_face_sheet), 6000);
             log.append("face sheet: ").append(faceChip == null ? "no Face settings chip with the face on" : faceShows ? "showing" : "not showing").append('\n');
             if (!faceShows) problems.append("the face settings sheet did not open from its chip with the face on\n");
@@ -420,16 +420,6 @@ public class AvatarCardsTest {
         Emu.sleep(600);
     }
 
-    private static View clickableText(View v, String text) {
-        if (v instanceof TextView && v.isClickable() && v.isShown() && text.contentEquals(((TextView) v).getText())) return v;
-        if (v instanceof ViewGroup)
-            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
-                View f = clickableText(((ViewGroup) v).getChildAt(i), text);
-                if (f != null) return f;
-            }
-        return null;
-    }
-
     private static View firstOf(View v, Class<?> type) {
         if (type.isInstance(v) && v.isShown()) return v;
         if (v instanceof ViewGroup)
@@ -475,12 +465,23 @@ public class AvatarCardsTest {
         });
         Emu.sleep(1200);
         String role = roleInHand();
-        boolean tab = withText((View) get("parts"), "Left arm") != null;
+        // the path is MapHeader's slanted tabs in the panel's head (ba88364fc, parity items 17-18, the pilot's crumbs), not words on the
+        // card: each tab is a clickable row (picture + name) described "<name>: where you are" / "Back out to <name>"
+        boolean[] tabSeen = {false};
+        ui(() -> {
+            View here = withDescription(room.findViewById(android.R.id.content), room.getString(com.fadcam.R.string.avatar_hover_path_here, room.getString(com.fadcam.R.string.avatar_map_arm_left)));
+            tabSeen[0] = here != null && here.isShown();
+        });
+        boolean tab = tabSeen[0];
         shot("setup-body-map");
         CharacterDoc doc = (CharacterDoc) get("character");
         String cname = doc.name;
-        ui(() -> { View all = room.findViewById(android.R.id.content); View t = clickableText(all, cname); if (t != null) t.performClick(); });                                                 // the character's own tab: back out to the whole character
-        Emu.sleep(1000);
+        ui(() -> {                                                   // the character's own tab: back out to the whole character
+            View t = withDescription(room.findViewById(android.R.id.content), room.getString(com.fadcam.R.string.avatar_hover_path_back, cname));
+            if (t != null && t.isShown()) t.performClick();
+            else log.append("(no shown path tab backs out to ").append(cname).append(")\n");
+        });
+        Emu.sleep(1000);                                             // (the deeper tabs fold away, .15 s, then the character is chosen)
         String after = roleInHand();
         shot("setup-body-map-character");
         log.append("body map: tapped the left arm -> ").append(role).append(", path tab Left arm ").append(tab).append(", the character's tab -> ").append(after).append('\n');
@@ -582,17 +583,17 @@ public class AvatarCardsTest {
             Emu.sleep(600);
         }
 
-        String[] hints = new String[4];                              // row 27: a coach line per stage
+        // row 27: a coach line per stage. Since 5a46175a5 (12-05, audit item 7) the line is the room's frosted pill (hintPill, its
+        // words chosen per stage and part by StageHint), not the StageView's own hintText, which now only carries the plain
+        // "Standing." of the rest pose (it read that on all four stages). The pill must show on each stage, with its own words.
+        String[] hints = new String[4];
         for (int i = 0; i < 4; i++) {
             stage(tabs, i);
             Emu.sleep(600);
             int k = i;
             ui(() -> {
-                try {
-                    hints[k] = String.valueOf(field(get("stage"), "hintText"));
-                } catch (Exception e) {
-                    hints[k] = "(unread: " + e + ")";
-                }
+                TextView pill = (TextView) get("hintPill");
+                hints[k] = pill == null ? "(no coach pill)" : !pill.isShown() ? "(coach pill hidden)" : pill.getText().toString();
             });
         }
         shot("parity-27-hint-perform");
@@ -609,13 +610,13 @@ public class AvatarCardsTest {
         has(37, room.getString(com.fadcam.R.string.avatar_moods), room.getString(com.fadcam.R.string.avatar_breeze));
         View walk = shownText((View) get("panelBody"), room.getString(com.fadcam.R.string.avatar_walk_settings));
         if (walk != null) {                                                 // row 15: the walk settings under the pads
-            Emu.tap(walk);
+            tapInSight(walk);
             Emu.sleep(1000);
             toText("Stride");
             shot("parity-15-walk-settings");
             has(15, "Stride");
             walk = shownText((View) get("panelBody"), room.getString(com.fadcam.R.string.avatar_walk_settings));
-            if (walk != null) Emu.tap(walk);
+            if (walk != null) tapInSight(walk);
             Emu.sleep(600);
         } else parity.append("row 15: no Walk settings chip\n");
         Log.i(TAG, "parity cards\n" + parity);
@@ -858,18 +859,20 @@ public class AvatarCardsTest {
     // ── helpers ───────────────────────────────────────────────────────────────────────────────────
 
     /**
-     * The head's first drawing under "Its drawings" shows that drawing, not a blank box (the lead, 11-28: setup-head showed a white
-     * box, the drawing's first piece, its upper lid): at most half of what the tile's picture draws is near white.
+     * The head's drawing shows on its card as that drawing, not a blank box (the lead, 11-28: setup-head showed a white box, the
+     * drawing's first piece, its upper lid): at most half of what the picture draws is near white. Since 5ade9c5d1 (12-06, audit items
+     * 22-25, the pilot's headCard) the head's card has no "Its drawings" strip, its drawings are the angle pad's dots; the head's
+     * picture on its card is now its path tab's (MapHeader, Thumbs.ofDrawing as the strip's tiles were), so that is the one read.
      */
     private void firstDrawingTileShowsTheDrawing() throws Exception {
         String[] said = {null};
         double[] white = {-1};
         Emu.ins().runOnMainSync(() -> {
             try {
-                View parts = (View) field(room, "parts");
-                android.widget.ImageView iv = firstTilePicture(parts, room.getString(com.fadcam.R.string.avatar_its_drawings));
+                View here = withDescription(room.findViewById(android.R.id.content), room.getString(com.fadcam.R.string.avatar_hover_path_here, room.getString(com.fadcam.R.string.avatar_map_head)));
+                android.widget.ImageView iv = here instanceof ViewGroup && here.isShown() ? (android.widget.ImageView) firstOf(here, android.widget.ImageView.class) : null;
                 if (iv == null) {
-                    said[0] = "no Its drawings row";
+                    said[0] = "no picture on the head's path tab";
                     return;
                 }
                 android.graphics.drawable.Drawable d = iv.getDrawable();
@@ -892,13 +895,14 @@ public class AvatarCardsTest {
                 said[0] = "(could not read the tile: " + e + ")";
             }
         });
-        log.append("first drawing tile: ").append(said[0]).append('\n');
+        log.append("head's picture: ").append(said[0]).append('\n');
         if (white[0] < 0 || white[0] > 0.5) problems.append("the head's first drawing shows a blank box: ").append(said[0]).append('\n');
     }
 
     /**
      * Perform with the joystick open (the lead, 11-28): Mic, Face and the joystick's chip no longer squeeze against the stick pad
-     * (none of them reaches within 4 dp of it), and Walk settings sits in their row, not alone on a row of its own.
+     * (none of them reaches within 4 dp of it), and Walk settings is not alone on a row of its own: in their row, or (since 12-05)
+     * under its own Walking / Floating title.
      */
     private void performChipsHaveRoom() throws Exception {
         StringBuilder wrong = new StringBuilder();
@@ -918,8 +922,20 @@ public class AvatarCardsTest {
                     if (ch.getVisibility() == View.VISIBLE && android.graphics.Rect.intersects(onScreen(ch), pr))
                         wrong.append(" a chip (").append(ch.getContentDescription()).append(") squeezes against the stick pad;");
                 }
+                // Walk settings: since 295513269 (12-05, audit items 30-33, "sections in the pilot's order") it is its own section, the
+                // chip under the Walking / Floating title (PARITY row 15: the pilot's "Walking / Floating label and the walk settings"),
+                // not in the Mic row. What the lead saw on 11-28 was the chip alone on a row with no title: that still fails.
                 TextView walk = withText((View) panel, room.getString(com.fadcam.R.string.avatar_walk_settings));
-                if (walk != null && walk.getParent() != chips) wrong.append(" Walk settings is on a row of its own;");
+                if (walk != null && walk.getParent() != chips) {
+                    ViewGroup row = (ViewGroup) walk.getParent();
+                    ViewGroup col = row.getParent() instanceof ViewGroup ? (ViewGroup) row.getParent() : null;
+                    int at = col == null ? -1 : col.indexOfChild(row);
+                    View title = at > 0 ? col.getChildAt(at - 1) : null;
+                    boolean titled = title instanceof TextView && title.getVisibility() == View.VISIBLE
+                            && (room.getString(com.fadcam.R.string.avatar_walking).contentEquals(((TextView) title).getText())
+                            || room.getString(com.fadcam.R.string.avatar_floating).contentEquals(((TextView) title).getText()));
+                    if (!titled) wrong.append(" Walk settings is on a row of its own, under no Walking title;");
+                }
             } catch (Exception e) {
                 wrong.append("(could not read Perform: ").append(e).append(')');
             }
@@ -1126,25 +1142,6 @@ public class AvatarCardsTest {
         if (wrong.length() > 0) problems.append("a hold button's words wrap:").append(wrong).append('\n');
     }
 
-    /** The picture of the first tile in the row under the label {@code label}, or null. */
-    private static android.widget.ImageView firstTilePicture(View v, String label) {
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                View k = g.getChildAt(i);
-                if (k instanceof TextView && label.contentEquals(((TextView) k).getText()) && i + 1 < g.getChildCount()
-                        && g.getChildAt(i + 1) instanceof android.widget.HorizontalScrollView) {
-                    ViewGroup row = (ViewGroup) ((ViewGroup) g.getChildAt(i + 1)).getChildAt(0);
-                    ViewGroup tile = (ViewGroup) row.getChildAt(0);
-                    return (android.widget.ImageView) tile.getChildAt(0);
-                }
-                android.widget.ImageView f = firstTilePicture(k, label);
-                if (f != null) return f;
-            }
-        }
-        return null;
-    }
-
     /**
      * The take bar's "No take yet" line shows whole (the lead, 11-28: "No take yet. Tap the red dot, then pe" was cut off on the
      * phone): the lines the strip draws, at its own width and paint, say every word with no ellipsis.
@@ -1243,6 +1240,31 @@ public class AvatarCardsTest {
         }
     }
 
+    /**
+     * A real tap on a view of a scrolling card, scrolled into sight first. The f51d8cd54 run tapped Face settings where it lay, below
+     * Perform's scrolled controls: the point was the system bar's Home button, the room went behind the home screen and every step
+     * after it (the face sheet, the menu, Layers, the take bar, Hold this pose, the coach lines) read a room nobody could see. A point
+     * still outside its scrolling parent is not tapped: the step fails instead.
+     */
+    private void tapInSight(View v) {
+        ui(() -> v.requestRectangleOnScreen(new android.graphics.Rect(0, 0, v.getWidth(), v.getHeight()), true));
+        Emu.sleep(500);
+        boolean[] inside = {true};
+        ui(() -> {
+            android.graphics.Rect r = onScreen(v);
+            for (android.view.ViewParent p = v.getParent(); p instanceof View; p = p.getParent())
+                if (p instanceof ScrollView) {
+                    inside[0] = onScreen((View) p).contains(r.centerX(), r.centerY());
+                    break;
+                }
+        });
+        if (!inside[0]) {
+            problems.append("a control could not be scrolled into sight to tap (").append(v instanceof TextView ? ((TextView) v).getText() : v.getContentDescription()).append(")\n");
+            return;
+        }
+        Emu.tap(v);
+    }
+
     private void back() {
         for (int i = 0; i < 3; i++) {
             try {
@@ -1293,6 +1315,8 @@ public class AvatarCardsTest {
 
     /** The most the stage showed in any picture so far (pixels that are not its near-black ground, every fourth on a side). */
     private int mostDrawn;
+    /** The same, per framing of the stage (the room's focusSig). */
+    private final java.util.Map<String, Integer> mostAtFraming = new java.util.HashMap<>();
 
     /**
      * Before the first picture: the screen is read until the stage shows the character (look part 2: the tablet's first picture was
@@ -1413,9 +1437,20 @@ public class AvatarCardsTest {
             problems.append(b).append('\n');
         }
         mostDrawn = Math.max(mostDrawn, drawn);
-        log.append("      stage shows ").append(drawn).append(" (most so far ").append(mostDrawn).append(")\n");
-        if (mostDrawn > 1000 && drawn < mostDrawn / 2) {
-            StringBuilder b = new StringBuilder("the character left the stage at " + name + ": " + drawn + " of " + mostDrawn + " pixels;");
+        // compared only with pictures at the same framing: since 5a46175a5 (12-05, audit item 7, the pilot's focusSel) the stage closes
+        // in on the part in hand on Set up and Arrange, so a brow fills the stage (33700) and the whole figure on Arrange shows 4500;
+        // against the most of ANY picture every whole-figure shot after a close-up read as "left the stage" (f51d8cd54 run, Topps in
+        // every picture). The room's own framing signature (focusSig: the part framed, the stage, the look) is the key.
+        String[] fk = {null};
+        ui(() -> {
+            Object sig = get("focusSig");
+            fk[0] = sig == null ? "stage " + get("stageIndex") : String.valueOf(sig);
+        });
+        int most = Math.max(drawn, mostAtFraming.containsKey(fk[0]) ? mostAtFraming.get(fk[0]) : 0);
+        mostAtFraming.put(fk[0], most);
+        log.append("      stage shows ").append(drawn).append(" (most at this framing ").append(most).append(", any ").append(mostDrawn).append(")\n");
+        if (most > 1000 && drawn < most / 2) {
+            StringBuilder b = new StringBuilder("the character left the stage at " + name + ": " + drawn + " of " + most + " pixels at the same framing;");
             ui(() -> {
                 try {
                     Object w = get("walker");

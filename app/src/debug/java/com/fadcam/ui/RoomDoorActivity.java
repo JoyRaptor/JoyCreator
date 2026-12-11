@@ -76,8 +76,15 @@ public final class RoomDoorActivity extends Activity {
                 // A room opened through MainActivity (lobby, library, capture, overlays) clears what is above it: else, after
                 // a force-stop, Android brings back the app's task with its last screen on top (the Story Board stayed
                 // in front of "lobby", Note 9 queue run 328, so Detect was never on screen).
-                if ("com.fadcam.MainActivity".equals(open.getComponent() != null ? open.getComponent().getClassName() : null)) {
+                String openCls = open.getComponent() != null ? open.getComponent().getClassName() : null;
+                if ("com.fadcam.MainActivity".equals(openCls)) {
                     open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                } else if ("com.fadcam.ui.faditor.FaditorEditorActivity".equals(openCls)) {
+                    // A Studio door always opens the project it was asked for, in a fresh task. With NEW_TASK alone a task
+                    // whose root is the editor is only brought forward and no editor is created: on the Note 9 that task held
+                    // just a system chooser (OPEN_DOCUMENT image/*) left from an earlier session, so every seeded check opened
+                    // onto "Complete action using" (queue 36 and 48, 12-11).
+                    open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 }
                 startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 Log.i(TAG, "opened " + room);

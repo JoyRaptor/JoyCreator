@@ -45,6 +45,7 @@ STUDIO_SUITES="$STUDIO_SUITES trashstore" # REB-TRASH: the rewritten Trash store
 STUDIO_SUITES="$STUDIO_SUITES capturestatus" # BOT4-a: "is it recording" answered locally, no model (CaptureStatusTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES durationcorrection" # STU-5a: the player's duration correction changes the loaded clip, not the one under the playhead (own line)
 STUDIO_SUITES="$STUDIO_SUITES blendhandover" # STU-5p: after a blend the incoming clip starts where its head ended, even after the outgoing clip ENDED (own line)
+STUDIO_SUITES="$STUDIO_SUITES doorfreshtask" # Debug door: a Studio door opens a fresh task, never a stale one with a leftover system chooser (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

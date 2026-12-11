@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 580 points**
+**Total open: 577 points**
 
 | Wing | Points |
 |---|---|
@@ -27,17 +27,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 37 |
-| Joybot | 52 |
+| Joybot | 51 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 56 |
+| FadCam freedom | 55 |
 | Library/files/safety | 24 |
-| App-wide UI | 35 |
+| App-wide UI | 34 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 127 |
-| **Total** | **580** |
+| **Total** | **577** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 503.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 496.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -186,7 +186,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-v | Sending a drawing to Avatar a second time made a new character instead of updating the one made from that drawing (found by lobby-library-build 12-11). BUILT 12-11 (e0f249400): the receiver finds the character made from the drawing; the room puts the new pictures in as ONE undo step (bones, pins, motion, settings, name kept) and offers Make a new one instead. DrawingUpdateTest 21 checks, 3 planted faults caught; emulator `AvatarJoyBrushResendTest` failed first on the old room (2 made, pin and breathing lost), 17/17 on the fix. Device run queued as pending-any `ava-dhv-device` | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish, claimed 12-11) |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (52)
+## Joybot (51)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -201,7 +201,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT3-b | Phone checks with a live model | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-c | Revision guard for VisLab and JoyBrush (built 12-09 `RoomShape`; a live-model check owed) | 3 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker (Joybot lane) |
 | BOT3-d | Read the request-size log | 1 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
-| BOT4-a | Phone checks of the new reach (naming, Capture, routes, recipes) | 2 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-a | Phone checks of the new reach still owed: the naming drawer (clip drawer did not open in 335/338), the Capture status answer (free model answered "On it..."), recipes row/chip. Routes proven 12-11 (Take me there lands on Smart Detection and Remote, entry 338) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-i | Real-phone look at Joybot's JoyBrush hands (recolour shows the new colour, trace, radial guide; the emulator's software GPU proved the rest) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-d | Placed reference pictures: the open drawing goes to the picture model, result on its own layer (built 12-10); a live-model check owed | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-e | Sprite background bake and export: bake_sprite_sheet (SpriteLab's Bake) and sprite_to_gif both built and emulator-passed 12-10; phone check owed | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
@@ -240,7 +240,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (56)
+## FadCam freedom (55)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -262,7 +262,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-d2 | Story Board top bar: **built 12-10** no ⋮; Search, Send to Studio, Joybot rightmost holding the old menu as buttons plus What is this? (emulator storyboard_screen) | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-e | Multi-camera (a remote phone as a second camera): design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | REM-fleet | Remote fleet view (owner 12-10, REB-REMOTE): several phones beside the one ring on the Remote screen (extra units pop up beside it, 2, 3, 4), each with its own battery/storage/memory arcs and camera row. NEW work, not built; shares the design with FLD-e (a remote phone as a second camera) | 5 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FLD-e](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| REM-overlay | Screen-recorder floating helper overlay (fadrec `AnnotationService` bar and its webcam bubble; `FloatingControlsService` is never started) in the new style: camera-icons row for its webcam bubble and the shared record button (owner 12-10, REB-REMOTE). Built 12-10; seen on a cloud emulator (idle record button, bubble camera icons); recording-state look and a real take owed on a phone | 3 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
+| REM-overlay | Screen-recorder floating helper overlay (fadrec `AnnotationService` bar and its webcam bubble; `FloatingControlsService` is never started) in the new style: camera-icons row for its webcam bubble and the shared record button (owner 12-10, REB-REMOTE). Built 12-10; seen on a cloud emulator and, 12-11, on the Note 9 (helper bar open: shared round record button idle, Webcam overlay row; entry 340); recording-state look and a real take (screen-capture consent, owner) owed | 2 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
 | REM-trust | Remote: "Trust this Wi-Fi" opt-in, settable on the PHONE ONLY (a browser can only see it; the server refuses /trust/* for browsers): OFF by default, tied to the network name (+ gateway when readable), plain-words warning that anyone on that Wi-Fi can watch, turns itself off on any other network; location permission asked only when it is switched on. Decision logic + browser refusal JVM-proven; the phone switch and permission ask are built (12-10, branch claude/reb-remote-phone, emulator-checked only); the phone + browser check is owed | 5 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
 | FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
@@ -290,7 +290,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: **built 12-10** (card words, New document, share-in of files and words, plain editor that writes only on change; emulator all checks). Left: the rendered preview in the editor once DOC-1a/1b land (Note 9 queue 277/278 passed 12-10: card words clear of the mark, Open to the editor) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (35)
+## App-wide UI (34)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -311,7 +311,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HOV-a | Note 9 long-press label sample in each room; real mouse / S Pen hover | 2 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
 | HOV-b | Hover labels: custom-drawn canvas controls (JoyBrush engine views) and Avatar canvas handles; S Pen hover seen on a phone (12-10: pop-ups, overlays and 49 icon-glyph buttons done) | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
 | PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) | worker |
-| PRV-b | Part previews on the Note 9: Studio room look still owed (VisLab look strip, TextLab look chips, Avatar part chips and layer rows, JoyBrush layer column, Library tiles seen 12-10, entry 301) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) | worker |
 | PERF-a | AUD-RAIN fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | DOC-1b | Shared Android document drawer with strip cache (all hosts): Note 9 checks 79/80 pixel gates passed (strips = direct 0 px, same window twice, 16 strips for 3 screens); left: frame time measured on a real hardware-drawn view | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
@@ -698,3 +697,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 AUD-1c built and landed: clean-up copies replace a video clip's / PiP's own sound in export and preview (CleanSoundSource media source for the export loader, gapless playlist, single-clip and PiP players; CleanUpTarget gives the drawer one card for sound and video clips; Studio Voice on video clips; ping-pong legs via a reversed copy). Proof: CleanSoundTest 22/0 (does not build on joy-creator), SoundDrawerTest 44/0, cloud Studio 355/0 (cc36ffb7c), emulator aud1c_clean_video 48752991935 (export On 1320 Hz -21 dB vs 440 Hz -109 dB, Off the reverse, 120 frames identical, preview probe 8/8). Ping-pong needs ffmpeg (arm only): Note 9 queue 1015: 5 -> 1
 - 2026-12-11 TAB-e done: the lobby search palette keeps to Settings' centred 640 dp column on a wide window (emulator palette_column tablet33 4/4 run 48762629537, build without it fails 48761211844, phone 3/3 48760853555): -1
 - 2026-12-11 JB paint engine: MED-d done, shader programs saved as the driver's binaries in the app's own folder: the first wash after an app update waits 88 ms, not 1.45 s (Note 9 queues 342, 343; cloud jb-androidkit + jb-core PASS): -1. Totals re-added by script.
+- 2026-12-11 Note 9 looks read: PRV-b done (Studio transition picker shows a picture per transition, entry 339): -1 (row removed); BOT4-a routes proven (entry 338): -1; REM-overlay idle helper bar seen on the Note 9 (entry 340): -1

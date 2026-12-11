@@ -31,12 +31,15 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * STU-7k: what a PLAYING motion-blurred 1080p clip costs the editor's preview on this phone, now
  * that a playing shutter frame works at the plan's gate size (720p, STU-7j). Films four seconds of
- * 1920x1080 video (the sliding block, 24 px a frame), plays it in the real editor at full speed,
- * once with a one-frame blur and once sharp, and reads the debug build's own per-frame log
- * ({@code MotionPreviewBench}: draw and swap time on the GL thread). Logs the frame count, median,
- * p95 and the share of frames over the film's 33.3 ms. No pass mark: the §8 gate (5 ms P95 added
- * at 720p) is read by a person from the line. Phone only: the emulators' software GPU says nothing
- * about a phone.
+ * 1920x1080 video (the sliding block), plays it once in the real editor at full speed with a
+ * one-frame blur, and reads the debug build's own per-frame log ({@code MotionPreviewBench}: draw
+ * and swap on the GL thread, switched on by {@code studio_debug_motion_preview_timing}). The log
+ * keeps one line per editor time, so a second pass over the same times writes nothing: the frames
+ * are the first pass's from 1 s on (its first second builds the programs). Logs the count, median,
+ * p95 and the share over the film's 33.3 ms. No pass mark: the §8 gate (5 ms P95 added at 720p) is
+ * read by a person; MotionTimingTest times the added cost alone. A sharp clip never engages the GL
+ * chain, so it has no line to compare. Phone only: the emulators' software GPU says nothing about a
+ * phone. Note 9 12-11 (queue entry 210): 80 frames, median 2.23 ms, p95 7.57 ms, 1% over.
  */
 @RunWith(AndroidJUnit4.class)
 public final class MotionPlayingTimingTest {
@@ -50,8 +53,7 @@ public final class MotionPlayingTimingTest {
         File film = new File(app.getCacheDir(), "motion-emu-timing-1080p.mp4");
         if (!film.exists() || film.length() < 1024) MotionFootageTransitionTest.film(film, W, H, FRAMES);
         String blur = play(app, project(film, true), "blur");
-        String sharp = play(app, project(film, false), "sharp");
-        String line = "STU-7k playing 1920x1080: " + blur + "; " + sharp;
+        String line = "STU-7k playing 1920x1080: " + blur;
         MotionEmu.log(line);
         assertTrue("the blurred clip drew playing frames: " + line, !blur.contains(" 0 frames"));
     }
@@ -68,7 +70,7 @@ public final class MotionPlayingTimingTest {
         return p;
     }
 
-    /** Plays the project twice through (the first a warm-up) and sums the second pass's frames. */
+    /** Plays the project once through and sums its frames from 1 s on. */
     private static String play(Context app, FaditorProject p, String label) throws Exception {
         assertTrue("the project saves", new ProjectStorage(app).save(p));
         Intent it = new Intent(app, FaditorEditorActivity.class)
@@ -79,20 +81,18 @@ public final class MotionPlayingTimingTest {
             AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
             sc.onActivity(ed::set);
             Thread.sleep(4000);
-            for (int pass = 0; pass < 2; pass++) {
-                MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), 0));
-                Thread.sleep(1500);
-                if (pass == 1) MotionEmu.log("STU-7k mark " + label);
-                MotionEmu.ins().runOnMainSync(() -> ed.get().findViewById(R.id.btn_play_pause).performClick());
-                Thread.sleep(FRAMES * 1000L / 30 + 500);
-                MotionEmu.ins().runOnMainSync(() -> {
-                    com.fadcam.ui.faditor.player.FaditorPlayerManager m = manager(ed.get());
-                    if (m != null && m.isPlaying()) ed.get().findViewById(R.id.btn_play_pause).performClick();
-                });
-            }
+            MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), 0));
+            Thread.sleep(1500);
+            MotionEmu.log("STU-7k mark " + label);
+            MotionEmu.ins().runOnMainSync(() -> ed.get().findViewById(R.id.btn_play_pause).performClick());
+            Thread.sleep(FRAMES * 1000L / 30 + 500);
+            MotionEmu.ins().runOnMainSync(() -> {
+                com.fadcam.ui.faditor.player.FaditorPlayerManager m = manager(ed.get());
+                if (m != null && m.isPlaying()) ed.get().findViewById(R.id.btn_play_pause).performClick();
+            });
             mark = "STU-7k mark " + label;
         }
-        List<Double> ms = frames(mark, "blur".equals(label));
+        List<Double> ms = frames(mark);
         return summary(label, ms);
     }
 
@@ -106,8 +106,8 @@ public final class MotionPlayingTimingTest {
         }
     }
 
-    /** The frame times (ms) this app logged after the last {@code mark}: shutter frames, or sharp ones. */
-    private static List<Double> frames(String mark, boolean shutter) throws Exception {
+    /** The shutter frame times (ms) this app logged after the last {@code mark}, editor time 1 s on. */
+    private static List<Double> frames(String mark) throws Exception {
         Process proc = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-v", "raw",
                 "-s", "MotionPreviewBench:I", "MotionEmu:I"});
         List<Double> out = new ArrayList<>();
@@ -116,7 +116,8 @@ public final class MotionPlayingTimingTest {
                 if (l.contains(mark)) { out.clear(); continue; }
                 if (l.startsWith("STU-7k mark")) continue;
                 int i = l.indexOf("drawAndSwapNs=");
-                if (i < 0 || l.startsWith("sharp") == shutter) continue;
+                if (i < 0 || !l.startsWith("editorUs=")) continue;
+                if (Long.parseLong(l.substring(9, l.indexOf(' '))) < 1_000_000L) continue;
                 out.add(Long.parseLong(l.substring(i + 14).trim()) / 1e6);
             }
         }

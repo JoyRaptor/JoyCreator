@@ -2502,10 +2502,6 @@ public class FxPreviewTextureView extends TextureView
                 lastTimedMotionFrameUs = motionFrame.editorTimeUs();
                 FLog.i("MotionPreviewBench", "editorUs=" + lastTimedMotionFrameUs
                         + " periodUs=" + motionFrame.periodUs() + " drawAndSwapNs=" + frameNs);
-            } else if (motionPreviewTiming && swapped && !degraded && capture == null && motionFrame == null) {
-                // STU-7k: the same frame time with no shutter, the playing baseline (debug builds only;
-                // a sharp clip never binds the motion clock, so this cannot ask whether it plays)
-                FLog.i("MotionPreviewBench", "sharp drawAndSwapNs=" + frameNs);
             }
             pilotFrameCount++;
             pilotTotalFrameNs += frameNs;

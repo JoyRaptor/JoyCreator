@@ -203,8 +203,14 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
             val ink = BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }
             if (t == null || ink == null) { report("clipPaint", false, JSONObject().put("why", "no Select tool or no Ink")); next(); return@step }
             t.end()
+            // A brush in the hand first (Select is still there after the box step: its strokes would select, not paint).
+            val strip0 = g.find<cc.joycreator.joybrush.android.chrome.ToolStripView>().singleOrNull()
+            val brush0 = strip0?.let { g.labelled("Brush —", it) }
+            val selectBack = g.labelled("Select —")
+            if (brush0 == null || selectBack == null) { report("clipPaint", false, JSONObject().put("why", "no Brush or Select button")); next(); return@step }
+            g.tapView(brush0) {
             canvas.preset = ink; canvas.editableLines = false
-            drawBlob(0.30f, 0.75f) { a0 ->
+            drawBlob(0.30f, 0.75f) { a0 -> g.tapView(selectBack) {
                 val before = t.shape
                 t.shape = cc.joycreator.joybrush.core.select.SelectShape.BOX
                 g.stroke(listOf(SelectGestures.P(0.20f * w, 0.70f * h), SelectGestures.P(0.40f * w, 0.80f * h)), 600, pen = true, settleMs = 900) {
@@ -258,6 +264,7 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                         if (brushButton != null) g.tapView(brushButton) { painting() } else painting()
                     }
                 }
+            } }
             }
         }
         step("end") { next ->

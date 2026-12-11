@@ -161,6 +161,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     private lateinit var progDab: MediaProgram
     private lateinit var progApply: MediaProgram
     private lateinit var progCopy: MediaProgram
+    /** [progCopy] built with JB_COPY_TWO: the paint pair only, for the two-plane paste targets (MED-c). */
+    private lateinit var progCopy2: MediaProgram
     private lateinit var progRender: MediaProgram
     private lateinit var progBake: MediaProgram
     private lateinit var progWetDab: MediaProgram
@@ -201,6 +203,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         // Copy and erase read only their own cell: no neighbours, so one instanced draw for every slot (2026-10-20: drawn slot by
         // slot with the 3x3 handed over, the copies were most of an oil or knife step's cost in the atlas).
         ProgramSpec({ progCopy = it }, "jb_media_quad.vert", "jb_media_copy.frag", "media copy", atlasDefs = ATLAS_OWN),
+        ProgramSpec({ progCopy2 = it }, "jb_media_quad.vert", "jb_media_copy.frag", "media copy (paint pair)", atlasDefs = ATLAS_OWN,
+            defs = listOf("JB_COPY_TWO")),
         ProgramSpec({ progRender = it }, "jb_media_screen.vert", "jb_media_render.frag", "media render", wet = true, atlasDefs = ATLAS_NBR,
             ownReach = LOOK_NEAR_REACH, ownDefine = "JB_ATLAS_NEAR"),
         ProgramSpec({ progBake = it }, "jb_media_quad.vert", "jb_media_bake.frag", "media bake", atlasDefs = ATLAS_NBR, fibre = true),
@@ -1053,7 +1057,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, dstFbo)
         GLES30.glViewport(0, 0, w, h)
         GLES30.glDisable(GLES30.GL_BLEND)
-        val u = progCopy.use()
+        // MED-c: pFbo0 / pFbo1 hold the paint pair only; the full copy fetched the paper plane there too and dropped it.
+        val u = (if (copyTwo && (dstFbo == pFbo0 || dstFbo == pFbo1)) progCopy2 else progCopy).use()
         common(u); MediaUniforms.copy(u, src.p0, src.p1, src.paper, w, h, rect)
         quad(rect)
     }
@@ -2504,6 +2509,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
          * 1 = the whole box, as before.
          */
         @Volatile @JvmStatic var pasteBands = 8
+        /** MED-c (bench `jb_copy_two` A/B): copies into the paint-pair targets fetch only the paint pair. Same pixels; false = as before. */
+        @Volatile @JvmStatic var copyTwo = true
         /** The bench's `jb_atlas_rows` A/B: MediaAtlasGl.rowPasses (2 shipped, 0 = one pass). */
         @JvmStatic var atlasRowPasses: Int
             get() = MediaAtlasGl.rowPasses

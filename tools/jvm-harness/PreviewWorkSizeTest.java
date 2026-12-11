@@ -53,6 +53,13 @@ public class PreviewWorkSizeTest {
                 StandardCharsets.UTF_8);
         check(v.contains("PreviewWorkSize.choose(vw, vh, surfaceW, surfaceH, previewPlaying,"),
                 "drawFrame sizes the chain with the playback flag");
+        // Footage motion blur keeps its trail rings at the source's size: a playing trail drawn at
+        // the shown size would leave a different-size resting trail on pause (MotionFootageTrail).
+        int choose = v.indexOf("PreviewWorkSize.choose(vw, vh, surfaceW, surfaceH, previewPlaying,");
+        int chooseEnd = choose < 0 ? -1 : v.indexOf(");", choose);
+        check(choose >= 0 && chooseEnd > choose
+                        && v.substring(choose, chooseEnd).contains("fastFootage != null"),
+                "footage motion blur frames stay at the source size while playing");
         int setter = v.indexOf("void setPreviewPlaying(boolean playing)");
         check(setter >= 0 && v.indexOf("requestFrame()", setter) > setter
                         && v.indexOf("requestFrame()", setter) - setter < 600,

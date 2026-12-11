@@ -34315,6 +34315,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             @Override public long playheadMs() {
                                 return Math.max(0, lastPlayheadAbsoluteMs);
                             }
+                            // W1-P007b: this picture's knobs can follow a title, picture or sprite too
+                            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(null); }
                             @Override public void seekTo(long ms) {
                                 if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms);
                             }
@@ -35964,6 +35966,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             @Override public long playheadMs() {
                                 return Math.max(0, lastPlayheadAbsoluteMs);
                             }
+                            // W1-P007b: this picture's knobs can follow a title, picture or sprite too
+                            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(null); }
                             @Override public void seekTo(long ms) {
                                 if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms);
                             }

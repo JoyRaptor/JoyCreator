@@ -26,6 +26,22 @@ adb shell wm size; adb shell wm density
 adb root >/dev/null 2>&1 || true
 sleep 3
 adb wait-for-device
+# The app's heap limit: the stock AVD gives an app 16 MB, which no phone does (TextLab ran out of memory on it).
+# vm.heapSize in config.ini did not take on this AVD, so set the properties and restart the framework (zygote reads
+# them at start). The line printed at the end is the proof: look for "heapgrowthlimit" in run.log.
+adb shell setprop dalvik.vm.heapgrowthlimit 512m || true
+adb shell setprop dalvik.vm.heapsize 768m || true
+adb shell setprop dalvik.vm.heapstartsize 16m || true
+adb shell stop || true
+sleep 3
+adb shell start || true
+for i in $(seq 1 60); do
+    [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+    sleep 3
+done
+sleep 5
+if [ "${EMU_PROFILE}" = phone ]; then adb shell wm size 1080x2220; adb shell wm density 315; fi
+echo "heap: growthlimit=$(adb shell getprop dalvik.vm.heapgrowthlimit | tr -d '\r') heapsize=$(adb shell getprop dalvik.vm.heapsize | tr -d '\r')"
 # No system file picker, so the app's required "choose the Joy Creator folder" step is skipped (the app skips it on
 # a device with no folder picker). Harmless if the package is absent.
 adb shell pm disable-user --user 0 com.android.documentsui 2>&1 || true

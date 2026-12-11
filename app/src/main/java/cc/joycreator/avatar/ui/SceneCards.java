@@ -89,7 +89,7 @@ final class SceneCards {
         LinearLayout pic = new LinearLayout(c);
         pic.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(12));
+        g.setCornerRadius(px(com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP));             // Studio's card corner (look ruling 12-11: was 12)
         g.setColor(Studio.RAISED);
         g.setStroke(Math.max(1, px(1)), Studio.LINE);
         pic.setBackground(g);
@@ -181,9 +181,9 @@ final class SceneCards {
             boolean plain = "plain".equals(k), on = k.equals(cur);
             android.widget.FrameLayout card = new android.widget.FrameLayout(c);
             GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(px(10));
+            bg.setCornerRadius(px(com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP));
             bg.setColor(Studio.RAISED);
-            card.setBackground(plain ? ScenePickers.plainGround(c, 10) : bg);
+            card.setBackground(plain ? ScenePickers.plainGround(c, com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP) : bg);
             card.setClipToOutline(true);
             if (!plain) {
                 final android.widget.ImageView iv = new android.widget.ImageView(c);
@@ -199,7 +199,7 @@ final class SceneCards {
             if (on) {
                 View ring = new View(c);
                 GradientDrawable rg = new GradientDrawable();
-                rg.setCornerRadius(px(10));
+                rg.setCornerRadius(px(com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP));
                 rg.setStroke(px(2), Studio.ARMED);
                 ring.setBackground(rg);
                 card.addView(ring, new android.widget.FrameLayout.LayoutParams(-1, -1));
@@ -251,7 +251,7 @@ final class SceneCards {
             r.setGravity(android.view.Gravity.CENTER_VERTICAL);
             r.setPadding(px(5), px(4), px(10), px(4));
             GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(px(11));
+            g.setCornerRadius(px(com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP));         // Studio's row corner (look ruling 12-11: was 11)
             g.setColor(Studio.RAISED);
             if (on) g.setStroke(px(2), Studio.ARMED);
             r.setBackground(g);

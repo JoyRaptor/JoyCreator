@@ -739,7 +739,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         topName.setSingleLine(true);
         topName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         com.fadcam.ui.type.Type.display(topName, com.fadcam.ui.type.Type.BOLD);
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        // the whole name where the bar has room for it: the words come down to 11 sp before they end in dots ("New scene 1 · Topps"
+        // in a phone's 126 dp, look ruling 12-11). The box takes the width the bar leaves, so the size can fit it.
+        topName.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(topName, 11, Math.max(12, Math.round(RoomLook.TOP_NAME_SP)), 1, TypedValue.COMPLEX_UNIT_SP);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         nl.leftMargin = px(8);
         nameBox.addView(topName, nl);
         nameBox.setOnClickListener(v -> askRenameCharacter());
@@ -2682,7 +2686,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         com.fadcam.ui.type.Type.body(t, com.fadcam.ui.type.Type.MEDIUM);
         t.setPadding(px(10), px(6), px(10), px(6));
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(12));
+        g.setCornerRadius(px(com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP));                     // Studio's box corner (look ruling 12-11: was a hand-set 12)
         g.setColor((0x8C << 24) | (Studio.SURFACE & 0xFFFFFF));      // var(--veil): the panel grey at 55%
         g.setStroke(Math.max(1, px(1)), 0x0FFFFFFF);
         t.setBackground(g);

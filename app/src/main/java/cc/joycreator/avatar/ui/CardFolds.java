@@ -38,40 +38,61 @@ public final class CardFolds {
     /** Pure: the key a section's fold is kept under: the card and the title's first part (the pilot's {@code card|name}). */
     public static String key(String card, String title) {
         String t = title == null ? "" : title.trim();
-        int cut = t.indexOf(',');
-        if (cut >= 0) t = t.substring(0, cut);
+        for (char ch : new char[]{',', ':'}) {
+            int cut = t.indexOf(ch);
+            if (cut >= 0) t = t.substring(0, cut);
+        }
         return "fold2:" + card + "|" + t.toLowerCase(java.util.Locale.ROOT);
     }
 
-    /** Folds the sections of a card just built. {@code card} names the card (the part's role or "whole"); after layout. */
+    /**
+     * Folds the sections of a card just built. {@code card} names the card (the part's role and the stage). A section kept shut,
+     * or one of the seldom-used ones never touched, is shut at once (no flash open); which of the others are long is read after
+     * the first layout pass (a one-shot layout listener: a post can run before it, when every height is 0).
+     */
     public static void apply(Context c, String card, List<TextView> sections, float dp) {
         if (sections.isEmpty()) return;
-        sections.get(0).post(() -> {
-            SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-            for (TextView lab : sections) {
-                String title = String.valueOf(lab.getText());
-                List<View> body = body(lab);
-                if (body.isEmpty()) continue;
-                boolean rare = startsShut(title);
-                int h = 0;
-                for (View v : body) h += v.getHeight();
-                if (!rare && h < SHORT_DP * dp) continue;                     // a short section is simply there
-                String k = key(card, title);
-                boolean open = prefs.contains(k) ? prefs.getBoolean(k, true) : !rare;
-                lab.setTag(R.id.avatar_fold_body, body);
-                lab.setClickable(true);
-                lab.setFocusable(true);
-                lab.setCompoundDrawablePadding(Math.round(4 * dp));
-                String hover = c.getString(R.string.avatar_hover_fold, title);
-                lab.setContentDescription(null);
-                androidx.appcompat.widget.TooltipCompat.setTooltipText(lab, hover);
-                show(lab, open, dp);
-                lab.setOnClickListener(v -> {
-                    boolean now = !isOpen(lab);
-                    show(lab, now, dp);
-                    prefs.edit().putBoolean(k, now).apply();
-                });
+        SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        List<TextView> measure = new java.util.ArrayList<>();
+        for (TextView lab : sections) {
+            String title = String.valueOf(lab.getText());
+            List<View> body = body(lab);
+            if (body.isEmpty()) continue;
+            String k = key(card, title);
+            boolean open = prefs.contains(k) ? prefs.getBoolean(k, true) : !startsShut(title);
+            if (!open) foldable(c, lab, body, k, false, prefs, dp);          // shut now, measured or not
+            else measure.add(lab);
+        }
+        if (measure.isEmpty()) return;
+        View root = measure.get(0).getRootView();
+        root.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override
+            public void onGlobalLayout() {
+                root.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                for (TextView lab : measure) {
+                    if (lab.getParent() == null || lab.getTag(R.id.avatar_fold_body) != null) continue;   // (a card built again since)
+                    List<View> body = body(lab);
+                    int h = 0;
+                    for (View v : body) h += v.getHeight();
+                    if (h >= SHORT_DP * dp) foldable(c, lab, body, key(card, String.valueOf(lab.getText())), true, prefs, dp);
+                }
             }
+        });
+    }
+
+    private static void foldable(Context c, TextView lab, List<View> body, String k, boolean open, SharedPreferences prefs, float dp) {
+        lab.setTag(R.id.avatar_fold_body, body);
+        lab.setClickable(true);
+        lab.setFocusable(true);
+        lab.setMinHeight(Math.round(26 * dp));                                // (the pilot's .lab.fold: 26 px)
+        lab.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        lab.setCompoundDrawablePadding(Math.round(4 * dp));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(lab, c.getString(R.string.avatar_hover_fold, String.valueOf(lab.getText())));
+        show(lab, open, dp);
+        lab.setOnClickListener(v -> {
+            boolean now = !isOpen(lab);
+            show(lab, now, dp);
+            prefs.edit().putBoolean(k, now).apply();
         });
     }
 
@@ -93,7 +114,7 @@ public final class CardFolds {
         Drawable d = androidx.core.content.ContextCompat.getDrawable(lab.getContext(), R.drawable.ic_expand_more);
         if (d == null) return;
         d = d.mutate();
-        d.setTint(Studio.INK_FAINT);
+        d.setTint(open ? Studio.INK_DIM : Studio.INK_FAINT);
         int s = Math.round(14 * dp);
         Drawable shown = d;
         if (!open) {                                                          // folded: the chevron points right, as the pilot's .shut
@@ -106,8 +127,8 @@ public final class CardFolds {
         }
         shown.setBounds(0, 0, s, s);
         lab.setCompoundDrawablesRelative(shown, null, null, null);
-        if (android.os.Build.VERSION.SDK_INT >= 30)
-            lab.setStateDescription(lab.getContext().getString(open ? R.string.avatar_fold_open : R.string.avatar_fold_shut));
+        lab.setTextColor(open ? Studio.INK_DIM : Studio.INK_FAINT);            // (the pilot's title: dim open, fainter shut)
+        androidx.core.view.ViewCompat.setStateDescription(lab, lab.getContext().getString(open ? R.string.avatar_fold_open : R.string.avatar_fold_shut));
     }
 
     /** What a title holds: the views after it in its own group, up to the next title. */
@@ -117,7 +138,7 @@ public final class CardFolds {
         ViewGroup g = (ViewGroup) lab.getParent();
         for (int i = g.indexOfChild(lab) + 1; i < g.getChildCount(); i++) {
             View v = g.getChildAt(i);
-            if (CardColumns.starts(v)) break;
+            if (CardColumns.starts(v) || CardColumns.full(v)) break;
             if (v.getVisibility() == View.GONE) continue;                     // (hidden on its own: left alone)
             out.add(v);
         }

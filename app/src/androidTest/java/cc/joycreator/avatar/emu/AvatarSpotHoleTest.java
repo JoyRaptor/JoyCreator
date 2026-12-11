@@ -61,9 +61,11 @@ public class AvatarSpotHoleTest {
             Emu.save(plain, new File(out, "eye-corners.png"));
             ui(() -> { for (int i = 0; i < 2; i++) invoke(stage, "cycleLook"); });   // back to the Spotlight
             int[] r = stageRect();
+            int[] pill = screenRect((View) get("hintPill")), tools = screenRect((View) ((View) get("lookTool")).getParent());
             int lit = 0, kept = 0, dimmed = 0;
             for (int y = r[1]; y < r[3]; y += 2)
                 for (int x = r[0]; x < r[2]; x += 2) {
+                    if (inside(pill, x, y) || inside(tools, x, y)) continue;      // (the pill and the round buttons sit over the stage, unveiled in both)
                     int b = sum(plain.getPixel(x, y));
                     if (b < 150) continue;                                            // (dark in Corners: says nothing)
                     lit++;
@@ -79,6 +81,24 @@ public class AvatarSpotHoleTest {
         } finally {
             if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
         }
+    }
+
+    private static boolean inside(int[] r, int x, int y) {
+        return r != null && x >= r[0] && x < r[2] && y >= r[1] && y < r[3];
+    }
+
+    private int[] screenRect(View v) {
+        if (v == null) return null;
+        int[] r = new int[4];
+        ui(() -> {
+            int[] at = new int[2];
+            v.getLocationOnScreen(at);
+            r[0] = at[0];
+            r[1] = at[1];
+            r[2] = at[0] + v.getWidth();
+            r[3] = at[1] + v.getHeight();
+        });
+        return v.isShown() ? r : null;
     }
 
     private static int sum(int c) {

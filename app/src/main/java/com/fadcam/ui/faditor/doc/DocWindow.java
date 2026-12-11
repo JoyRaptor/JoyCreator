@@ -55,7 +55,9 @@ public final class DocWindow {
         float viewW = lay.width / z;
         float viewH = viewW / a;
         float x0 = (lay.width - viewW) / 2f;
-        float scroll = DocScroll.atProgress(lay, viewH, DocObject.clamp(DocObject.PROGRESS, progress));
+        // whole page px: the preview's strip drawer places strips at a rounded scroll, so the export must use the same
+        // number or the two sit a fraction of a line apart (emulator run 48689395751: 98% identical mid-scroll, 99.9% at 0)
+        float scroll = Math.round(DocScroll.atProgress(lay, viewH, DocObject.clamp(DocObject.PROGRESS, progress)));
         return new DocWindow(x0, scroll, viewW, viewH, w / viewW, w, h);
     }
 

@@ -69,7 +69,7 @@ public final class DocStudioProbe extends BroadcastReceiver {
             exp[i] = export(page, d, times[i], boxH1);
             double diff = meanDiff(prev[i], exp[i]);
             int same = samePixels(prev[i], exp[i]);
-            check(diff < 0.5 && same > 99, "preview = export at " + times[i] + " ms, scale 1 (mean diff " + fmt(diff) + ", " + same + "% identical)");
+            check(diff < 0.1 && same >= 99, "preview = export at " + times[i] + " ms, scale 1 (mean diff " + fmt(diff) + ", " + same + "% identical)");
             save(app, "studio-preview-" + times[i], prev[i]);
             save(app, "studio-export-" + times[i], exp[i]);
         }

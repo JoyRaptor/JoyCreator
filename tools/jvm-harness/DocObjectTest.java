@@ -30,6 +30,11 @@ public class DocObjectTest extends WorkLossStorageTest {
         return Math.abs(a - b) < 0.01f;
     }
 
+    /** Within half a page px: the window's scroll is whole px (the preview's strips are placed at a rounded scroll). */
+    static boolean px(float a, float b) {
+        return Math.abs(a - b) <= 0.5f;
+    }
+
     public static void main(String[] args) throws Exception {
         root = Files.createTempDirectory("doc-object").toFile();
 
@@ -120,7 +125,7 @@ public class DocObjectTest extends WorkLossStorageTest {
                 && DocWindow.layoutWidth(99f) == DocWindow.REF_WIDTH / DocObject.MAX_TEXT, "text size narrows the page, in range");
         DocWindow top = DocWindow.of(lay, 600f, 1f, 0.75f, 0f);
         DocWindow end = DocWindow.of(lay, 600f, 1f, 0.75f, 1f);
-        check(top.scroll == 0f && near(end.scroll + end.viewH, lay.height), "progress 0 shows the top, 1 shows the end");
+        check(top.scroll == 0f && px(end.scroll + end.viewH, lay.height) && end.scroll == Math.round(end.scroll), "progress 0 shows the top, 1 shows the end (scroll in whole px)");
         check(near(top.boxW, 450f) && near(top.viewW, lw) && near(top.viewH, lw / 0.75f) && top.x0 == 0f,
                 "the box is the item's height by the aspect; the whole page width shows");
         DocWindow small = DocWindow.of(lay, 300f, 1f, 0.75f, 0.37f);
@@ -139,7 +144,7 @@ public class DocObjectTest extends WorkLossStorageTest {
         check(outline.size() == 6 && "Part 3".equals(outline.get(2).title), "the outline lists the headings in order");
         DocScroll.OutlineEntry e3 = outline.get(2);
         DocWindow at3 = DocWindow.of(lay, 600f, 1f, 0.75f, e3.progress);
-        check(near(at3.scroll, lay.headings.get(2).y) || near(at3.scroll, DocScroll.max(lay, vh)),
+        check(px(at3.scroll, lay.headings.get(2).y) || px(at3.scroll, DocScroll.max(lay, vh)),
                 "jumping to a heading's progress puts the heading at the window's top (" + at3.scroll + " vs " + lay.headings.get(2).y + ")");
         DocObject jump = new DocObject("x.md");
         jump.keyAt(DocObject.PROGRESS, 2500, e3.progress);

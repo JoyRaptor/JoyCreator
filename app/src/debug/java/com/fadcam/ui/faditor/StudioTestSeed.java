@@ -93,6 +93,7 @@ public final class StudioTestSeed {
         s.setCenter(0.5f, 0.5f);
         s.setSizeFraction(0.35f);
         s.setCellAspect(1f);
+        s.getFrameTrack().put(com.fadcam.ui.faditor.sprite.FrameTrack.Key.ofCell(0, 0));
         p.getTimeline().addSpriteOverlay(s);
     }
 

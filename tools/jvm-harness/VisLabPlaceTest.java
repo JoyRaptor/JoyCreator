@@ -129,6 +129,17 @@ public class VisLabPlaceTest {
         eq("density 2: 360 dp is 720 px", 720, p.panelWidth);
         eq("density 2: desk", Place.DESK, p.place);
 
+        // ── TAB-a: an upright tablet (1800 x 2560 at density 2), Joybot's chat along the bottom (1152 px tall) ──
+        p = RoomPlace.plan(true, A, false, false, 1800, 2560, 2f, 120, 180, 0, 0, 1152, 0, 0);
+        eq("upright tablet: the drawer drops along the bottom", Place.DROP, p.place);
+        eq("chat along the bottom: the drawer's foot is the chat's top", 2560 - 1152, p.panelTop + p.panelHeight);
+        truth("chat along the bottom: the drawer stays below the top bar", p.panelTop >= 120);
+        truth("chat along the bottom: the drawer keeps some height", p.panelHeight > 0);
+        Plan alone = RoomPlace.plan(true, A, false, false, 1800, 2560, 2f, 120, 180, 0, 0, 0, 0);
+        eq("no chat: the drawer reaches the window's foot as before", 2560, alone.panelTop + alone.panelHeight);
+        p = RoomPlace.plan(true, A, false, false, 1800, 2560, 2f, 120, 180, 0, 0, 2500, 0, 0);
+        truth("a chat taller than the room leaves the drawer no height, never a negative one", p.panelHeight >= 0 && p.panelTop >= 0);
+
         System.out.println(passed + " pass, " + failed + " fail");
         if (failed > 0) System.exit(1);
     }

@@ -42,6 +42,7 @@ public class AvatarSceneWalkTest {
         try (ActivityScenario<AvatarRoomActivity> sc = ActivityScenario.launch(AvatarRoomActivity.class)) {
             AvatarRoomActivity[] a = new AvatarRoomActivity[1];
             sc.onActivity(x -> a[0] = x);
+            try {
             View root = a[0].getWindow().getDecorView();
             View chair = null;
             for (int i = 0; i < 60 && chair == null; i++) {
@@ -115,6 +116,16 @@ public class AvatarSceneWalkTest {
             assertEquals("the push is held at the scene's limit, no further", expect, now[0], 1e-6);
             assertTrue("it walked (x moved toward the limit: " + now[1] + ")", now[1] > 10);
             assertTrue("it has not gone past the limit", now[1] <= reach[1] + 1e-6);
+            } finally {
+                // (12-11 hang: closing waited 15 min on the main thread, itself waiting on its window's swap, which the x86 emulator's
+                // software GL pipe never finished while both stages drew: the stacks showed RenderThread inside eglSwapBuffers ->
+                // rcCreateSyncKHR. The stages are paused, as the room pauses them on leaving, before the activity is closed.)
+                Log.i(Emu.TAG, log.toString());
+                // (from this thread: GLSurfaceView.onPause only tells its GL thread, and the main thread may be the one that is stuck)
+                try { ((android.opengl.GLSurfaceView) field(a[0], "glStage")).onPause(); } catch (Exception ignored) { }
+                try { ((android.opengl.GLSurfaceView) field(field(a[0], "sceneRoom"), "gl")).onPause(); } catch (Exception ignored) { }
+                Emu.sleep(500);
+            }
         } finally {
             Log.i(Emu.TAG, log.toString());
             try (java.io.FileOutputStream f = new java.io.FileOutputStream(new File(out, "scene-walk.txt"))) { f.write(log.toString().getBytes("UTF-8")); } catch (java.io.IOException ignored) { }

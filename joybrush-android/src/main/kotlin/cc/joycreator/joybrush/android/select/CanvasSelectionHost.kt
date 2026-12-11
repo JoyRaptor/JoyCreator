@@ -63,6 +63,8 @@ interface HostCanvas {
                    refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? = null
     /** SEL-c (H4): the paint selection a brush stroke landing inside it paints inside; null = none. */
     fun setPaintClip(mask: SelectionMask?) {}
+    /** SEL-d (G7): how far everything outside the selection fades toward the paper on screen; 0 = off. */
+    fun setDimRest(alpha: Float) {}
 }
 
 class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {

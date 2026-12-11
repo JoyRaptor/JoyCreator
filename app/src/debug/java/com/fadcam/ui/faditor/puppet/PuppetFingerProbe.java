@@ -69,6 +69,11 @@ import java.util.concurrent.TimeUnit;
  *                     description, or a TextView's text) holds WORDS, case ignored, in screen px: "PF find rect=L,T,R,B
  *                     label=...", then "PF find done n=N". For screens uiautomator cannot read because they never go idle
  *                     (the lobby: Joybot always animates). Wake the probe before the activity opens, as above.
+ * ... -e do relink -e index N -e uri URI   Studio in front: hand URI to the editor as if the system picker had just
+ *                     returned it for the missing clip N (FaditorEditorActivity.handleRelinkPick), so the app's own
+ *                     Replace question, the relink and the same-folder search run as for a person. Agents never tap the
+ *                     system's "Open with" chooser (it can change the phone's default apps), so a script cannot reach
+ *                     the picker itself on a phone with a second file manager (Note 9). "PF relink handed index=N".
  * </pre>
  * Results: {@code adb logcat -s PuppetFinger}, every line starts "PF ".
  */
@@ -112,6 +117,11 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
                 else if ("find".equals(what)) {
                     final String text = intent.getStringExtra("text");
                     onMain(() -> findLabel(text));
+                }
+                else if ("relink".equals(what)) {
+                    final int index = (int) parse(intent.getStringExtra("index"), -1L);
+                    final String uri = intent.getStringExtra("uri");
+                    onMain(() -> relink(index, uri));
                 }
                 else if ("stream".equals(what)) stream(intent.getStringExtra("pts"), parse(intent.getStringExtra("every"), 60L));
                 else FLog.w(TAG, "PF unknown do=" + what);
@@ -219,6 +229,23 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
     }
 
     // ------------------------------------------------------------------ readouts
+
+    /** The system picker's answer for missing clip {@code index}, handed to the editor (see the class note). */
+    private static void relink(int index, @Nullable String uri) {
+        Activity a = editor();
+        if (a == null || index < 0 || uri == null) {
+            FLog.i(TAG, "PF relink: Studio is not in front, or no index/uri");
+            return;
+        }
+        try {
+            java.lang.reflect.Method m = a.getClass().getDeclaredMethod("handleRelinkPick", int.class, android.net.Uri.class);
+            m.setAccessible(true);
+            m.invoke(a, index, android.net.Uri.parse(uri));
+            FLog.i(TAG, "PF relink handed index=" + index + " uri=" + uri);
+        } catch (ReflectiveOperationException e) {
+            FLog.e(TAG, "PF relink failed", e);
+        }
+    }
 
     @Nullable
     private static Activity editor() {

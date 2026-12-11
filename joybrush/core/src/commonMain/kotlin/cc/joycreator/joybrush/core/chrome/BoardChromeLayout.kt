@@ -55,7 +55,9 @@ object BoardChromeLayout {
         val penFadeStartAlpha: Float? = null,
         val end: String = "loop", val playingAll: Boolean = false,
         /** Exact shared areas of overlapping clips. Fingers select here; a pen keeps painting. */
-        val overlaps: List<Rect> = emptyList())
+        val overlaps: List<Rect> = emptyList(),
+        /** DOC-1r: a document board shrunk to its icon (owner's Collapse); a tap on the icon opens it again. */
+        val collapsed: Boolean = false)
 
     const val CHROME_ALPHA = .90f
     const val GLASS_ALPHA = .55f
@@ -156,15 +158,22 @@ object BoardChromeLayout {
         /** The lock glyph (amber ring while unlocked) centred at [cx],[cy]; one definition for both the plain and the tile chrome. */
         fun lockGlyph(cx:Float,cy:Float,a:Float){
             if(!locked)add("lock-ring",centre(cx,cy,26f,26f),col=Colour.AMBER,a=a,stroke=1.5f,radius=8f)
-            glyph("lock",centre(cx,cy,16f,16f),if(locked)"lockC" else "lockO",if(locked)BoardChromeLabels.LOCKED else if(i.kind==BoardKind.ANIMATION) "Unlocked: drag the clip edge with its drawings. Tap to lock it in place." else BoardChromeLabels.UNLOCKED,a=a)
+            glyph("lock",centre(cx,cy,16f,16f),if(locked)"lockC" else "lockO",if(i.kind==BoardKind.DOCUMENT)(if(locked)BoardChromeLabels.DOC_LOCKED else BoardChromeLabels.DOC_UNLOCKED) else if(locked)BoardChromeLabels.LOCKED else if(i.kind==BoardKind.ANIMATION) "Unlocked: drag the clip edge with its drawings. Tap to lock it in place." else BoardChromeLabels.UNLOCKED,a=a)
         }
         /** Eight resize handles round the board; one definition for both the plain and the tile chrome. */
         fun handles(a:Float){
             val pts=listOf(Point(b.left-9*d,b.top-9*d),Point(b.cx-4*d,b.top-9*d),Point(b.right+d,b.top-9*d),Point(b.right+d,b.cy-4*d),Point(b.right+d,b.bottom+d),Point(b.cx-4*d,b.bottom+d),Point(b.left-9*d,b.bottom+d),Point(b.left-9*d,b.cy-4*d))
             pts.forEachIndexed { n,p->val r=rect(p.x,p.y,8f,8f);add("handle-$n",r,a=a,radius=2f);add("handle-ring-$n",r,col=Colour.CYAN,a=a,stroke=1.5f,radius=2f);control("handle-$n",r,"Drag to resize") }
         }
-        val icon=when(i.kind){BoardKind.ANIMATION->"film";BoardKind.SPRITE->"sprite";else->if(i.tiled)"seam" else "image"}
-        val kindLabel=when(i.kind){BoardKind.ANIMATION->"animation";BoardKind.SPRITE->"sprite";else->if(i.tiled)"tile" else "image"}
+        val icon=when(i.kind){BoardKind.ANIMATION->"film";BoardKind.SPRITE->"sprite";BoardKind.DOCUMENT->"page";else->if(i.tiled)"seam" else "image"}
+        val kindLabel=when(i.kind){BoardKind.ANIMATION->"animation";BoardKind.SPRITE->"sprite";BoardKind.DOCUMENT->"document";else->if(i.tiled)"tile" else "image"}
+        if(i.kind==BoardKind.DOCUMENT && i.collapsed){
+            // DOC-1r: only the small document icon at the board's corner, on a chrome chip; a tap opens the page again.
+            val chip=rect(b.left,b.top,34f,34f)
+            add("collapsed-chip",chip,col=Colour.CHROME,a=CHROME_ALPHA,radius=10f)
+            glyph("kind",centre(chip.cx,chip.cy,18f,18f),"page",BoardChromeLabels.collapsed(i.name),Colour.PAPER)
+            return Layout(e,c,false,false,false)
+        }
         val tabTip="${i.name}, $kindLabel board. Tap to show its controls; hold for the board menu."+
             if(i.kind==BoardKind.ANIMATION && !i.selected)" Hover with a pen or mouse to play it in place." else ""
         fun ring(){
@@ -222,13 +231,14 @@ object BoardChromeLayout {
             if(i.currentFrame<i.holds.size)text("frame-next",cx-15*d,b.top+72*d,30f,10f,"${i.currentFrame+1}",8.5f,weight=500,a=.45f*a,col=Colour.DIM)
         }else{
             if(i.armed)add("feature-ring",centre(cx,b.top+49*d,26f,26f),col=Colour.CYAN,a=a,stroke=1.5f,radius=8f,halo=3f)
-            glyph("feature",centre(cx,b.top+49*d,16f,16f),if(i.kind==BoardKind.SPRITE)"swap" else "seam",
-                if(i.kind==BoardKind.SPRITE)if(i.armed)BoardChromeLabels.SPRITE_ON else BoardChromeLabels.SPRITE_OFF else BoardChromeLabels.TILE_OFF,a=a)
+            glyph("feature",centre(cx,b.top+49*d,16f,16f),when(i.kind){BoardKind.SPRITE->"swap";BoardKind.DOCUMENT->"lines";else->"seam"},
+                when(i.kind){BoardKind.SPRITE->if(i.armed)BoardChromeLabels.SPRITE_ON else BoardChromeLabels.SPRITE_OFF
+                    BoardKind.DOCUMENT->BoardChromeLabels.DOC_OPTIONS;else->BoardChromeLabels.TILE_OFF},a=a)
         }
         val offset=if(i.kind==BoardKind.ANIMATION)20f else 0f
         lockGlyph(cx,b.top+(79+offset)*d,a)
         if(fixed)add("nail",centre(cx+9*d,b.top+(70+offset)*d,5f,5f),a=a,radius=2.5f)
-        glyph("export",centre(cx,b.top+(109+offset)*d,16f,16f),"export",when(i.kind){BoardKind.ANIMATION->BoardChromeLabels.EXPORT_ANIM;BoardKind.SPRITE->BoardChromeLabels.EXPORT_SPRITE;else->if(i.tiled)BoardChromeLabels.EXPORT_TILE else BoardChromeLabels.EXPORT_IMAGE},a=a)
+        glyph("export",centre(cx,b.top+(109+offset)*d,16f,16f),"export",when(i.kind){BoardKind.ANIMATION->BoardChromeLabels.EXPORT_ANIM;BoardKind.SPRITE->BoardChromeLabels.EXPORT_SPRITE;BoardKind.DOCUMENT->BoardChromeLabels.EXPORT_DOC;else->if(i.tiled)BoardChromeLabels.EXPORT_TILE else BoardChromeLabels.EXPORT_IMAGE},a=a)
         text("title",b.left,b.top-19*d,(i.titleWidthPx?:min(b.width,i.name.length*6.6f*d+4*d))/d,12f,i.name,12f,Font.ARCHIVO,700,a=a,tip=BoardChromeLabels.TITLE)
         val sizeW="${i.pixelWidth} × ${i.pixelHeight}".length*5.4f
         text("size",b.right-sizeW*d,b.top-17*d,sizeW,9f,"${i.pixelWidth} × ${i.pixelHeight}",9f,weight=500,a=a*(if(locked).6f else 1f),tip=BoardChromeLabels.WIDTH)
@@ -429,6 +439,12 @@ object BoardChromeLabels {
     const val EXPORT_TILE="Export the tile as a picture."
     const val EXPORT_SPRITE="Export the sheet and its JSON, or open it in SpriteLab."
     const val ONION="Onion skin: see the frames before and after this one."
+    /** DOC-1h/1r: the document board's own options (Look, another file, aspect, Collapse). */
+    const val DOC_OPTIONS="The document: its look, another file, the board's shape, or collapse it to an icon."
+    const val EXPORT_DOC="Export this board as a picture: the page as it shows, with your paint over it."
+    fun collapsed(name:String)="$name, a collapsed document. Tap to open it."
+    const val DOC_LOCKED="Locked: a finger scrolls the document. Tap to unlock and move or resize the board."
+    const val DOC_UNLOCKED="Unlocked: drag an edge to resize, hold to move; the document does not scroll. Tap to lock it."
     const val LOOP="When this clip ends: choose Loop, Ping-pong, Hold or Blank."
     const val ADD="Add a frame (a copy of this one). Hold for blank, link, hold longer or delete."
     fun frame(n:Int)="Frame $n. Tap to show it; drag sideways to move it, drag up to remove it; drag its right edge to hold it longer."

@@ -331,6 +331,8 @@ class GlPaintEngine(
             dualMasks.heldTextureHandles().size.toLong() * DualMaskTextures.SIDE * DualMaskTextures.SIDE)
 
     private val paperBackground = PaperBackground(shaders)
+    /** DOC-1h: document boards' pages, drawn on the paper under every layer (BoardUnderlays). */
+    internal val boardUnderlays = BoardUnderlays()
     private var resolvedPaper: ResolvedPaper? = null
     private var loadedPaper: PaperResources.Loaded? = null
     private var lookTexture: Int? = null
@@ -472,6 +474,7 @@ class GlPaintEngine(
         val p = loadedPaper?.paper ?: ResolvedPaper(null,null,fallback,1f,1f,1f,false)
         val lookSize = p.look?.file?.let { grains.sizeFor(it,"paper") } ?: 1
         paperBackground.draw(w,h,m,p,lookTexture,surfaceTexture,lookSize,grains.placeholder,tileVao,target)
+        boardUnderlays.draw(m,tileVao,target)
     }
 
     /** The offscreen stack the composite path builds (JB-2.20b); made on first use, dropped on a context loss. */
@@ -978,6 +981,7 @@ class GlPaintEngine(
         compositor.forget()
         boardCompositor.forget()
         paperBackground.forget()
+        boardUnderlays.forget()
         boardPreview.forget()
         loadedPaper = null; lookTexture = null; surfaceTexture = null; fluidTexture = null
         mediaPaperFor = null; mediaPaperGl = null
@@ -1038,6 +1042,7 @@ class GlPaintEngine(
         compositor.release()
         boardCompositor.release()
         paperBackground.release()
+        boardUnderlays.release()
         dabProg.release(); commitProg.release(); tileProg.release(); smudgeProg.release(); tuftProg.release()
         boardPreview.release()
         compositeProg?.release(); compositeProg = null

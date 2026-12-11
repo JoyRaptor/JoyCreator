@@ -50,7 +50,7 @@ gradle_suite() {   # name results-dir gradle-args...
     local name=$1 dir=$2; shift 2
     rm -rf "$dir"
     local start=$(date +%s) ok=1
-    ./gradlew "$@" --continue > "$LOGS/$name.log" 2>&1 || ok=0
+    bash "$(dirname "${BASH_SOURCE[0]}")/gradlew-retry.sh" "$@" --continue > "$LOGS/$name.log" 2>&1 || ok=0
     local secs=$(( $(date +%s) - start ))
     read -r t f e s < <(junit "$name" "$dir")
     if [ "$t" = 0 ] && [ "$ok" = 0 ]; then

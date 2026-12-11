@@ -112,17 +112,33 @@ public final class DocHeadingLooks implements DocDrawer.HeadingPictures {
         }
     }
 
+    /**
+     * The heading's picture at {@code em}; when TextLab cannot draw it there (a low-memory phone runs out building the
+     * letters), again at half the size and half again, down to {@link #MIN_EM}: a softer heading that still wears its
+     * look, never a silent fall back to plain words. Each step down is logged.
+     */
     @Nullable
     private DocDrawer.Picture draw(@NonNull TitleLook look, @NonNull String text, float em) {
-        try {
-            StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking(RENDER_KEY, look, text, 0L, em);
-            if (f == null) return null;
-            return new DocDrawer.Picture(f.bitmap, (float) f.em);
-        } catch (Exception e) {
-            Log.w(TAG, "heading look not drawn: " + look.name, e);   // the heading stays plain
-            return null;
+        for (float at = em; ; at = Math.max(MIN_EM, at / 2f)) {
+            try {
+                StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking(RENDER_KEY, look, text, 0L, at);
+                if (f != null) {
+                    if (at < em) Log.w(TAG, "heading look " + look.name + " drawn at " + (int) at + " px instead of " + (int) em
+                            + " (TextLab could not draw it bigger here, likely memory): it is shown softer, scaled up");
+                    return new DocDrawer.Picture(f.bitmap, (float) f.em);
+                }
+            } catch (Exception | OutOfMemoryError e) {
+                Log.w(TAG, "heading look " + look.name + " not drawn at " + (int) at + " px", e);
+            }
+            if (at <= MIN_EM) break;
         }
+        Log.w(TAG, "heading look " + look.name + " not drawn at any size down to " + (int) MIN_EM
+                + " px: this heading shows in the page's own look");
+        return null;
     }
+
+    /** The smallest picture a heading is drawn at before it is left plain (scaled up on the page). */
+    static final float MIN_EM = 16f;
 
     /** Pictures freed; the worker stops. A drawer still holding this draws plain headings. */
     public void release() {

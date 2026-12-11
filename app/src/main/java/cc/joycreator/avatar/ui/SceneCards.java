@@ -124,6 +124,12 @@ final class SceneCards {
             label(out, Scene.kindName(taken.optString("kind")) + ": " + taken.optString("name"));
             LinearLayout row = new LinearLayout(c);
             String k = taken.optString("kind");
+            if ("cast".equals(k) && room.hasDoc(selId)) {                  // AVA-e, the pilot's "Open Topps": the character alone, its own Set up
+                TextView open = chip(c.getString(R.string.avatar_sc_open, taken.optString("name")), true,
+                        c.getString(R.string.avatar_sc_open_hover, taken.optString("name")), () -> room.diveIn(selId, 0));
+                RoomChip.icon(open, R.drawable.av_ic_person);
+                row.addView(open);
+            }
             if ("obj".equals(k) || "cast".equals(k)) row.addView(chip(s(R.string.avatar_sc_another), false, s(R.string.avatar_sc_another_hover), () -> {
                 JSONObject n = sc.copy(selId);
                 if (n != null) {

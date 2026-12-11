@@ -148,13 +148,62 @@ final class TlKnobPanel extends LinearLayout {
         return t;
     }
 
+    /** A slider column's narrowest width: below two of these the panel keeps one column, as on a phone. */
+    private static final int COLUMN_MIN_DP = 340;
+    private static final int COLUMNS_MAX = 3;
+    /** Columns the rows were last laid out in (0 before the first layout). */
+    private int columns;
+
+    /**
+     * How many slider columns fit {@code widthPx}. On an upright tablet one full-width column stretched every slider
+     * edge to edge and left the lower screen empty (TAB-c, 12-10); wide panels now lay the rows out left to right in
+     * phone-sized columns. A phone, or the panel in a narrow drawer, keeps one.
+     */
+    static int columnsFor(int widthPx, float density) {
+        if (widthPx <= 0 || density <= 0) return 1;
+        return Math.max(1, Math.min(COLUMNS_MAX, (int) (widthPx / density) / COLUMN_MIN_DP));
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        super.onSizeChanged(w, h, oldW, oldH);
+        if (w != oldW && columnsFor(w, getResources().getDisplayMetrics().density) != columns) post(this::showBody);
+    }
+
     private void showBody() {
         body.removeAllViews();
         if (PIECES.equals(showing)) return;
         JSONObject p = host.look().optJSONObject("p");
+        columns = columnsFor(getWidth(), getResources().getDisplayMetrics().density);
+        LinearLayout line = null;
+        int inLine = 0;
         for (TlParts.Knob k : parts.inSlot(showing)) {
             Object v = p != null && p.has(k.name) ? p.opt(k.name) : k.colour ? k.defColour : (Object) k.def;
-            body.addView(k.colour ? colourRow(k, String.valueOf(v)) : sliderRow(k, num(v, k.def)));
+            View row = k.colour ? colourRow(k, String.valueOf(v)) : sliderRow(k, num(v, k.def));
+            if (columns == 1) {
+                body.addView(row);
+                continue;
+            }
+            // reading order left to right, then down
+            if (line == null || inLine == columns) {
+                line = new LinearLayout(a);
+                line.setOrientation(HORIZONTAL);
+                line.setBaselineAligned(false);
+                body.addView(line, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                inLine = 0;
+            }
+            LayoutParams lp = new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            if (inLine > 0) lp.setMarginStart(dp(24));
+            line.addView(row, lp);
+            inLine++;
+        }
+        // an unfinished last line keeps its columns the same width as the lines above
+        if (line != null) {
+            for (; inLine < columns; inLine++) {
+                LayoutParams lp = new LayoutParams(0, 0, 1);
+                lp.setMarginStart(dp(24));
+                line.addView(new View(a), lp);
+            }
         }
     }
 

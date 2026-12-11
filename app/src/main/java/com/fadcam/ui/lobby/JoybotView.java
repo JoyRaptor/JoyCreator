@@ -1666,6 +1666,17 @@ public final class JoybotView extends FrameLayout {
         smile.setTranslationY(hoverOffset + dipOffset);
     }
 
+    /**
+     * BOT2-e: his float, faces, glow and film move on every frame, and each move of a child view tells accessibility
+     * "content changed". That stream never stops, so `uiautomator dump` (and any tool waiting for a quiet screen) could
+     * never read a room he is in. Nothing inside him is read aloud (the button's label is on this view itself, which still
+     * reports its own changes), so changes from his parts stop here. He keeps animating: only the reports are dropped.
+     */
+    @Override
+    public void notifySubtreeAccessibilityStateChanged(View child, View source, int changeType) {
+        // swallowed on purpose (see above)
+    }
+
     // ── idle ────────────────────────────────────────────────────────────────
 
     private void startHover() {

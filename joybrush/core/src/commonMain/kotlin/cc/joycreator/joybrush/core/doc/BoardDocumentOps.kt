@@ -53,6 +53,12 @@ object BoardDocumentOps {
         return update(doc.copy(version=maxOf(doc.version,12)), boardId) { it.copy(end = end) }
     }
 
+    /** DOC-1i (E1): an animation board plays only while held (UI hidden), or a tap starts and stops it. One undo step. */
+    fun setHoldToPlay(doc: JbDocument, boardId: String, on: Boolean): JbDocument {
+        if (board(doc, boardId).kind != BoardKind.ANIMATION) throw DocException("Only an animation board plays while held")
+        return update(if (on) doc.copy(version = maxOf(doc.version, HOLD_PLAY_DOC_VERSION)) else doc, boardId) { it.copy(holdToPlay = on) }
+    }
+
     /** Typing dimensions anchors the top-left, per H1. */
     fun resizeTyped(doc: JbDocument, boardId: String, width: Int, height: Int): JbDocument {
         val rect = board(doc, boardId).rect.copy(w = width, h = height)
@@ -135,6 +141,41 @@ object BoardDocumentOps {
         update(doc, boardId) {
             if (it.kind != BoardKind.CANVAS) throw DocException("Only an Image board can tile")
             it.copy(tiled = true)
+        }
+
+    /**
+     * DOC-1h: a document board showing [path] ([text] is the copy read now). It starts locked (the owner's Lock: a finger
+     * scrolls it) at the top of the page. One undo step, like any new board.
+     */
+    fun createDocument(doc: JbDocument, name: String, rect: RectPx, path: String, text: String, ids: () -> String,
+                       look: String = BoardDoc.DEFAULT_LOOK): RegionChange {
+        valid(doc); checkName(name); checkRect(rect)
+        val added = Board(freshId(doc, ids), name.trim(), BoardKind.DOCUMENT, rect, locked = true,
+            doc = BoardDoc(path = path, text = text, look = look.ifBlank { BoardDoc.DEFAULT_LOOK }))
+        return RegionChange(checked(doc.copy(version = DOC_VERSION, boards = doc.boards + added, activeBoardId = added.id)))
+    }
+
+    /** How far down the page shows ([scroll] page px, kept within 0..[maxScroll]). A view change, not an undo step. */
+    fun setDocScroll(doc: JbDocument, boardId: String, scroll: Float, maxScroll: Float): JbDocument =
+        updateDoc(doc, boardId) { it.copy(scroll = DocBoardScroll.clamp(scroll, maxScroll)) }
+
+    /** Collapse to the small document icon, or open it again. A view change, not an undo step. */
+    fun setCollapsed(doc: JbDocument, boardId: String, collapsed: Boolean): JbDocument =
+        updateDoc(doc, boardId) { it.copy(collapsed = collapsed) }
+
+    /** The document look (one of the five ids, or an imported theme's key); blank reads as Clean dark. */
+    fun setDocLook(doc: JbDocument, boardId: String, look: String): JbDocument =
+        updateDoc(doc, boardId) { it.copy(look = look.ifBlank { BoardDoc.DEFAULT_LOOK }) }
+
+    /** Another file on the board, from its top; the same file's words read again keep their place. */
+    fun setDocFile(doc: JbDocument, boardId: String, path: String, text: String): JbDocument =
+        updateDoc(doc, boardId) { if (it.path == path) it.copy(text = text) else it.copy(path = path, text = text, scroll = 0f) }
+
+    private fun updateDoc(doc: JbDocument, boardId: String, edit: (BoardDoc) -> BoardDoc): JbDocument =
+        update(doc, boardId) {
+            val page = it.doc
+            if (it.kind != BoardKind.DOCUMENT || page == null) throw DocException("Only a Document board shows a page")
+            it.copy(doc = edit(page))
         }
 
     private fun createPassive(doc: JbDocument, name: String, rect: RectPx, kind: BoardKind,

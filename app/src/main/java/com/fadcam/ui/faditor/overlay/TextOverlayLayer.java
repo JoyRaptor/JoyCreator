@@ -1231,13 +1231,17 @@ public class TextOverlayLayer extends FrameLayout {
     /** Give {@code dv} the page for {@code d}: at once when it is laid out, else after the folder thread has read it. */
     private void docPageFor(@NonNull com.fadcam.ui.faditor.doc.DocBoxView dv, @NonNull TextOverlayItem o,
                             @NonNull com.fadcam.ui.faditor.model.DocObject d) {
-        if (docPages == null) docPages = new com.fadcam.ui.faditor.doc.DocPages(getContext());
+        if (docPages == null) {
+            docPages = new com.fadcam.ui.faditor.doc.DocPages(getContext());
+            docPages.setOnHeadingReady(this::docHeadingsReady);
+        }
+        dv.setHeadings(docPages.headings(d));   // DOC-1m: the TextLab look its headings wear (null = plain)
         com.fadcam.doc.DocPage p = docPages.cached(d);
         if (p != null) {
             dv.setPage(p);
             return;
         }
-        String key = d.rel + "|" + d.lookKey + "|" + d.background + "|" + d.textSize;
+        String key = com.fadcam.ui.faditor.doc.DocPages.pageKey(d);
         if (docMissing.contains(key) || !docLoading.add(key)) return;
         docPages.loadAsync(d, page -> {
             docLoading.remove(key);
@@ -1247,6 +1251,20 @@ public class TextOverlayLayer extends FrameLayout {
                 position(dv, o);
             }
         });
+    }
+
+    /** DOC-1m: a heading picture arrived: every document on screen paints its strips again. */
+    private void docHeadingsReady() {
+        for (int i = 0; i < getChildCount(); i++) {
+            View v = getChildAt(i);
+            if (v instanceof com.fadcam.ui.faditor.doc.DocBoxView) ((com.fadcam.ui.faditor.doc.DocBoxView) v).headingsReady();
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (docPages != null) docPages.release();   // heading pictures; made again when a document is drawn
     }
 
     /** DOC-1j: the document file {@code rel} was edited in the app: read it again on the next draw. */

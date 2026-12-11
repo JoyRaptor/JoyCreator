@@ -258,6 +258,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private View doorView;                                            // the pin wizard or the sheet cutter, while one is over the room
     private android.graphics.Bitmap doorBitmap;
     private int editStamp;                                            // counts the edits, so a save knows whether more came while it ran
+    private int diveStamp;                                            // AVA-e: editStamp when a dive began (changed while worked on alone?)
     /** What is on the stage differs from what is in the folder. Nothing edits yet, so this stays false. */
     private boolean unsaved;
     /**
@@ -483,6 +484,30 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             @Override
             public CharacterDoc walkIn() {                          // the character on the stage walks into a new scene (parity audit item 8)
                 return character;
+            }
+
+            @Override
+            public void divedIn(CharacterDoc d, String path, int idx) {     // AVA-e: one of the scene's characters, worked on alone
+                adopt(d, path, false);
+                fresh = false;
+                diveStamp = editStamp;
+                showCharacter();
+                glStage.setVisibility(View.VISIBLE);
+                stage.setVisibility(View.VISIBLE);
+                if (sceneUi != null) sceneUi.roomChanged();
+                if (idx != stageIndex) selectStage(idx);
+                else applyPanels();
+                if (edit != null) paintUndo();                       // Undo and Redo walk the character's own history now
+                paintTopName();                                      // its name in the bar; the path: the scene's tab, then the character's
+            }
+
+            @Override
+            public cc.joycreator.avatar.ui.SceneRoom.Back diveOut() {    // AVA-e: back to the scene: the character as it is now, kept first
+                CharacterDoc d = character;
+                boolean changed = editStamp != diveStamp && (edit == null || !edit.atOpen());
+                if (unsaved && d != null) saveCurrent(null);
+                if (headMap != null) headMap.dive(null, null);
+                return new cc.joycreator.avatar.ui.SceneRoom.Back(d, changed);
             }
 
             @Override
@@ -748,6 +773,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         // in a scene: the scene's name, and who is in hand after a dot (the pilot's "Meadow · Topps")
         String scene = inScene && sceneRoom.scene() != null ? sceneRoom.scene().name() : null;
         topName.setText(scene == null ? characterName() : sceneRoom.hand() != null ? scene + " · " + characterName() : scene);
+        if (headMap != null) headMap.dive(sceneRoom != null && sceneRoom.dive() != null && sceneRoom.scene() != null ? sceneRoom.scene().name() : null,
+                () -> sceneRoom.toScene(stageIndex));                // AVA-e: worked on alone: the scene's tab with the chair, then the character's path
         if (headMap != null) headMap.scene(scene, scene == null ? null : sceneRoom.selectedName(), scene != null && sceneRoom.selected() != null, scene == null ? null : sceneRoom::putDown);                      // a scene in hand: its name with the director's chair in the panel head, not the character's (item 39)
         if (headMap != null && scene == null && parts != null && character != null) parts.show(character, inHand, stageIndex);   // (the path's first tab follows a rename)
         String s = getString(R.string.avatar_hover_rename_character);
@@ -2636,6 +2663,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         applyPanels();
         refreshPins();
+        if (sceneRoom != null && sceneRoom.dive() != null && cc.joycreator.avatar.scene.ScenePath.stageLeavesDive(idx)) sceneRoom.toScene(idx);   // AVA-e: Perform is always the whole scene
         if (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.stage() != idx) sceneRoom.setStage(idx);
         if (edit != null) paintUndo();                               // in a scene, Perform walks the character's history, the rest the scene's
     }
@@ -3522,7 +3550,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void toggleRecord() {
         if (inputs.recorder.recording()) endRecord();
-        else if (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.hand() == null) {
+        else if (sceneRoom != null && sceneRoom.inUse() && sceneRoom.hand() == null) {
             // AVA-f: in a scene nobody is in hand until a character has come in; a pass started then was dropped
             // when the hand arrived mid-pass, without a word. Say so and record nothing yet.
             JoyToast.makeText(this, R.string.avatar_scene_record_wait, Toast.LENGTH_SHORT).show();
@@ -3541,7 +3569,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** The voice of the take in hand: the character's own, or in a scene the scene's take of the one in hand (null: none). */
     private org.json.JSONObject currentTakeVoice() {
-        if (sceneRoom != null && sceneRoom.isOpen()) return sceneRoom.handVoice();
+        if (sceneRoom != null && sceneRoom.inUse()) return sceneRoom.handVoice();
         org.json.JSONObject dt = character == null ? null : character.json.optJSONObject("take");
         return dt == null ? null : dt.optJSONObject("voice");
     }
@@ -3583,7 +3611,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** {@code tweak} adjusts the take's JSON after it is written (its voice); without one the voice is kept, made as long as the take. */
     private void commitTake(String stepName, TakeTweak tweak) {
-        if (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.hand() != null) {      // in a scene the take belongs to the scene, and so does its voice (kept the way a character keeps its own)
+        if (sceneRoom != null && sceneRoom.inUse() && sceneRoom.hand() != null) {      // in a scene the take belongs to the scene, and so does its voice (kept the way a character keeps its own)
             final Take st = inputs.recorder.take();
             org.json.JSONObject sv = null;
             if (st != null && st.n > 0) {
@@ -4174,7 +4202,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (character == null) return;
         final android.graphics.Bitmap still = AvatarLobbyHero.still(stage == null ? null : stage.renderer(), character);
         final String name = character.name;
-        final boolean inScene = sceneRoom != null && sceneRoom.isOpen();
+        final boolean inScene = sceneRoom != null && sceneRoom.inUse();
         final String scenePath = inScene ? sceneRoom.pathNow() : null;
         final String sceneName = inScene && sceneRoom.scene() != null ? sceneRoom.scene().name() : null;
         if (unsaved) saveCurrent(rel -> AvatarLobbyHero.save(this, still, name, rel, scenePath, sceneName));
@@ -4220,6 +4248,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** Puts another character on the stage. The one that was there is saved first if it has changes (edits younger than the autosave included). */
     private void adopt(CharacterDoc next, String path, boolean isUnsaved) {
+        if (sceneRoom != null && sceneRoom.dive() != null && next != character) sceneRoom.close(true);   // AVA-e: the dived one goes back, the scene is kept
         main.removeCallbacks(autosave);
         clearTried();
         if (unsaved && character != null && character != next) saveDoc(character, characterPath, rel -> {

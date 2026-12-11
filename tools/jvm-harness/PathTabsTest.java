@@ -65,6 +65,26 @@ public class PathTabsTest {
             check(true, "the tabs cannot be changed from outside");
         }
 
+        // AVA-e: a character of the scene worked on alone (the pilot's R.dive): "Meadow > Topps > Head"
+        ScenePath.Tab dv = ScenePath.diveTab("Meadow", "Scene");
+        check(dv.chair && dv.label.equals("Meadow"), "the dive's first tab is the scene's, with the chair");
+        check(!dv.here && dv.tappable(), "the dive's scene tab is never where you are: it can be tapped");
+        check(ScenePath.tapDive(dv) == ScenePath.Tap.TO_SCENE, "a tap on the dive's scene tab takes the scene back in hand");
+        check(ScenePath.tapDive(null) == ScenePath.Tap.NOTHING, "no dive tab: a tap asks nothing");
+        check(ScenePath.tapDive(two.get(1)) == ScenePath.Tap.NOTHING, "a tab without the chair never takes the scene back");
+        check(ScenePath.tapDive(only.get(0)) == ScenePath.Tap.NOTHING, "the scene's tab where you are asks nothing");
+        check(ScenePath.diveTab("  ", "Scene").label.equals("Scene") && ScenePath.diveTab(" Night ", "Scene").label.equals("Night"),
+                "the dive's scene tab: a blank name shows the fallback, names are trimmed");
+        check(ScenePath.diveTab("Meadow", "Scene").equals(dv) && !ScenePath.diveTab("Night", "Scene").equals(dv), "the same scene gives the same dive tab");
+        check(ScenePath.stageLeavesDive(3), "Perform is always the whole scene: it leaves the dive");
+        check(!ScenePath.stageLeavesDive(0) && !ScenePath.stageLeavesDive(1) && !ScenePath.stageLeavesDive(2), "Set up, Arrange and Motion stay with the character");
+        check(ScenePath.divesOnTwoTaps("cast", 0) && ScenePath.divesOnTwoTaps("cast", 1) && ScenePath.divesOnTwoTaps("cast", 2),
+                "two taps on a character dive on Set up, Arrange and Motion");
+        check(!ScenePath.divesOnTwoTaps("cast", 3), "two taps on a character in Perform do not dive");
+        check(!ScenePath.divesOnTwoTaps("obj", 1) && !ScenePath.divesOnTwoTaps("back", 0) && !ScenePath.divesOnTwoTaps(null, 0),
+                "only a character dives (not an object, a backdrop or nothing)");
+        check(!ScenePath.divesOnTwoTaps("cast", -1), "no stage: no dive");
+
         String head = read(UI + "MapHeader.java"), room = read(UI + "SceneRoom.java"),
                 act = read("app/src/main/java/cc/joycreator/avatar/AvatarRoomActivity.java"),
                 strings = read("app/src/main/res/values/strings_avatar_room.xml");
@@ -74,7 +94,13 @@ public class PathTabsTest {
         check(room.contains("host.selectionChanged()") && room.contains("public void putDown()"), "the room tells the header when what is taken changes, and can put it down");
         check(act.contains("public void selectionChanged()") && act.contains("sceneRoom::putDown") && act.contains("sceneRoom.selectedName()"),
                 "the Avatar room hands the header the taken thing and the way back");
-        for (String k : new String[]{"avatar_path_scene_fallback", "avatar_path_item_fallback", "avatar_hover_path_scene_back"})
+        check(head.contains("ScenePath.tapDive(diveTab) != ScenePath.Tap.TO_SCENE") && head.contains("ScenePath.diveTab("),
+                "the header's dive tab comes from ScenePath and its tap goes through ScenePath.tapDive");
+        check(room.contains("ScenePath.divesOnTwoTaps(") && room.contains("public void diveIn(") && room.contains("public void toScene("),
+                "the scene dives on two taps through ScenePath and has a way in and back");
+        check(act.contains("ScenePath.stageLeavesDive(idx)) sceneRoom.toScene(idx)") && act.contains("public void divedIn(") && act.contains("diveOut()"),
+                "the Avatar room leaves the dive on Perform and takes the character in and hands it back");
+        for (String k : new String[]{"avatar_path_scene_fallback", "avatar_path_item_fallback", "avatar_hover_path_scene_back", "avatar_hover_path_dive_back"})
             check(strings.contains("name=\"" + k + "\""), "string " + k + " is in strings_avatar_room.xml");
 
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FAIL");

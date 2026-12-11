@@ -47,6 +47,13 @@ foreach ($m in [regex]::Matches($text, '[A-Za-z]:\\[^"''\r\n<>|*?]+?\\tools\\pho
     if ($m.Value -notmatch '[\$%]' -and -not (Test-Path -LiteralPath $m.Value)) { $problems.Add("the script uses a phone.ps1 that does not exist: $($m.Value)") }
 }
 
+# A UI dump into a device file is stale-prone: when the dump fails, `cat` re-reads the previous screen (353d, 12-11), and the Fold/tablet delete
+# guard refuses to clear it unless the name has TEST in it. Use `exec-out uiautomator dump /dev/tty`, or tools\phone-queue\lib\ui-lib.ps1.
+foreach ($m in [regex]::Matches($text, 'uiautomator\s+dump\s+(?!/dev/tty)["'']?([^\s"'']+)')) {
+    $dumpTo = $m.Groups[1].Value
+    if ($dumpTo -notmatch '[\$`]' -and $dumpTo -cnotmatch 'TEST') { $problems.Add("a UI dump into the device file $dumpTo can re-read an old screen when a dump fails; dump over adb (exec-out uiautomator dump /dev/tty), use a TEST_ name, or dot-source tools\phone-queue\lib\ui-lib.ps1") }
+}
+
 $dir = Join-Path $QueueRoot @{ any = "pending-any"; note9 = "pending"; tablet = "pending-tablet"; fold = "pending-fold" }[$Device]
 if (-not (Test-Path -LiteralPath $dir)) { $problems.Add("queue folder not found: $dir") }
 $target = Join-Path $dir ($Name -replace '\.ps1$', '')

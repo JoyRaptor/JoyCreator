@@ -15,7 +15,10 @@ through_intro; settle 2
 choose_folder || echo "choose_folder stopped early"
 adb shell am force-stop "$PKG"
 
-command -v ffmpeg >/dev/null 2>&1 || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
+if ! command -v ffmpeg >/dev/null 2>&1; then
+    sudo apt-get update -q >/dev/null 2>&1; sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
+fi
+command -v ffmpeg >/dev/null 2>&1 || echo "CHECK ffmpeg on the runner: FAIL (no test photos can be made)"
 ffmpeg -loglevel error -y -f lavfi -i "color=c=0xFF8C1A:size=1600x1000" -frames:v 1 /tmp/TEST_dr4d_a.png
 ffmpeg -loglevel error -y -f lavfi -i "color=c=0x14B8A6:size=900x1600" -frames:v 1 /tmp/TEST_dr4d_b.png
 python3 - "$PID" <<'PY'

@@ -25,8 +25,10 @@ the Space screen. Live spec: [`SPEC_20261013_FILE_MANAGEMENT.md`](../SPEC_202610
 - [x] The JoyBrush half: [`joybrush/briefs/JOY_FOLDER_FOR_JOYBRUSH.md`](../joybrush/briefs/JOY_FOLDER_FOR_JOYBRUSH.md) §0
       (textured paper in thumbnails 11-13 c070fb5e1, "Open…" adds a new drawing 11-15 58f256930, **thumbnail = last view 12-05 f2c35462b**:
       the view the person left, clipped to the board, whole board when that view is mostly empty paper;
-      [receipt](../joybrush/evidence/jb-leftovers-20261205/README.md)). Still open there: animation frames in the picture,
-      "use this view as the cover", doc name on rename (§0 item 4).
+      [receipt](../joybrush/evidence/jb-leftovers-20261205/README.md)). Animation frames in the picture: done 12-09
+      (L4a, `ThumbnailAnimationTest`: a clip shows the frame it was left on). Doc name on rename: decided 12-11, the
+      library's name is the name and nothing shown reads `doc.name` (brief §0 item 4). Still open: "use this view as
+      the cover".
 - [ ] About a dozen storage roots still sit outside the shared space (avatars, fonts, voiceovers, drawing working copies).
 - [ ] Later, owner's list: presets and settings into the folder, version history.
 - [ ] Test leftovers on the Note 9, safe to delete: `/sdcard/Joy Creator (first test)`, the project

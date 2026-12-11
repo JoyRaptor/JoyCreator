@@ -17,6 +17,11 @@
         <receiver
             android:name="com.fadcam.services.CameraErrorProbe"
             android:exported="true" />
+        <!-- Phone checks: name takes "TEST Camera ..." so the check may delete them (tools/phone-delete-guard.ps1):
+             adb shell am broadcast -n com.fadcam.beta/com.fadcam.services.TakeNameProbe -e test on|off -->
+        <receiver
+            android:name="com.fadcam.services.TakeNameProbe"
+            android:exported="true" />
         <!-- TAB-1 K7b: Joybot's writes without a model, a room staying in front (emulator scripts joybot_beside_*);
              adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.ai.joybot.JoybotWriteProbe -e do seed|sheetname|tool -->
         <receiver

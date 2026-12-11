@@ -130,8 +130,12 @@ print("RIGHT=%d" % (1 if len(bars) > 1 and all(b[0] > w // 2 for b in bars[1:]) 
 PY
 check "sideways: sliders on the right half" "$(grep -o 'RIGHT=[01]' /tmp/side.txt | cut -d= -f2)"
 # 5. the moved slider's value, then Undo puts it back
-tapdesc "The Shape sliders"; settle 3
-state side_shape > /tmp/s4.txt
+# open Shape until Thickness shows (a tap aimed from a failed dump went nowhere: phone run 48726792142)
+for i in 1 2 3 4; do
+    tapdesc "The Shape sliders"; settle 3
+    state side_shape > /tmp/s4.txt
+    [ -n "$(val THICK /tmp/s4.txt)" ] && break
+done
 check "sideways: the moved slider keeps its value" "$([ "$(val THICK /tmp/s4.txt)" = "$T1" ] && echo 1 || echo 0)" "($(val THICK /tmp/s4.txt) vs $T1)"
 tapdesc "Undo"; settle 3
 state undone > /tmp/s5.txt

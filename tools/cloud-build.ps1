@@ -605,7 +605,14 @@ switch ($Cmd) {
         if ($Rest.Count -ge 6) { $x.msaa = $Rest[5] }
         $id = Start-Build $Rest[0] "" "" $x
         $ok = Wait-Build $id
-        try { Get-Build $id } catch { Write-Host "no pictures to fetch: $($_.Exception.Message)" }
+        # "all" runs as six shards, one artifact each (avatar-emulator-<sha>-none-shardN): fetch every one
+        try {
+            $arts = @((Api GET "/actions/runs/$id/artifacts").artifacts)
+            if ($arts.Count -eq 0) { Get-Build $id } else { foreach ($a in $arts) { Get-Build $id $a } }
+        } catch { Write-Host "no pictures to fetch: $($_.Exception.Message)" }
+        $classes = Get-ChildItem $outDir -Directory -Filter "avatar-emulator-*" | ForEach-Object { Join-Path $_.FullName "classes.txt" } |
+            Where-Object { (Test-Path $_) -and (Get-Item $_).LastWriteTime -gt (Get-Date).AddHours(-3) }
+        foreach ($c in $classes) { Get-Content $c | Where-Object { $_ -match '^FAIL ' } | ForEach-Object { Write-Host "  $_" } }
         if (-not $ok) { exit 1 }
     }
     default { Get-Content $PSCommandPath -TotalCount 25 | ForEach-Object { $_ -replace '^# ?', '' } }

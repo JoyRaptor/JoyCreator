@@ -34,6 +34,20 @@ function Assert-InApp([string]$step) {
   if ($f -match 'google|gms|permissioncontroller|accounts|systemui') { Stop-Run "a system or account window has focus before $step" }
 }
 function Tap-At([int]$x, [int]$y, [string]$step) { Assert-InApp $step; & $ph tap $x $y | Out-Null; Start-Sleep -Seconds 3 }
+function Tap-Double([int]$x, [int]$y, [string]$step) {
+  # a double-tap (two taps 0.12 s apart in ONE device shell) opens a clip's drawer; never a drag or hold (a hold picks a bar up)
+  Assert-InApp $step
+  & $ph shell-write "input tap $x $y & sleep 0.12; input tap $x $y" | Out-Null
+  Start-Sleep -Seconds 3
+}
+function Reset-App {
+  # a door call made while the app is already open on another room only brings that room forward: go Home and stop the app first
+  # (the Note 9 is the sandbox phone; nothing is created or deleted by this)
+  & $ph key KEYCODE_HOME | Out-Null
+  Start-Sleep -Seconds 2
+  & $ph shell-write am force-stop $pkg | Out-Null
+  Start-Sleep -Seconds 2
+}
 function Open-Room([string]$room, [string[]]$extra = @(), [int]$wait = 8) {
   $a = @('am', 'start', '-W', '-n', $door, '-e', 'room', $room) + $extra
   & $ph shell-write @a | Out-Null
@@ -94,18 +108,36 @@ if ($W -ne 1080 -or $H -ne 2220) { Add-Result "FAIL this is not the Note 9 layou
 Add-Result "LOOK device screen ${W}x${H}, build joy-creator 53147623c"
 & $ph adb shell "logcat -c" | Out-Null
 
+Reset-App
 Open-Room 'studio' @('--es', 'project', 'Agent overlap') 12
 $f = Get-Focus
 if ($f -notmatch 'FaditorEditorActivity') {
-  Add-Result "LOOK studio: no existing project named like Agent overlap on this phone (the door opened nothing); focus: $f. Nothing was created."
+  Add-Result "LOOK studio: no existing project named like Agent overlap on this phone; focus: $f. Nothing was created."
   $null = Save-Shot '01-studio-no-project'
 } else {
   Start-Sleep -Seconds 4
   $null = Save-Shot '01-studio-timeline'
-  Add-Result 'LOOK studio: 01-studio-timeline.png (lane items with thumbnails; a text lane should show the first letters of its title; say if this project has no text lane)'
-  Tap-At 690 1730 'tapping the main-strip clip to select it (opens its drawer)'
-  $null = Save-Shot '02-clip-drawer'
-  Add-Result 'LOOK studio: 02-clip-drawer.png (the drawer of the selected clip: small previews of its parts? where are the Transition and Grade (colour) entries, for the next run to tap?)'
+  Add-Result 'LOOK studio: 01-studio-timeline.png (the project has no text lane; lane thumbnails)'
+  # Bottom toolbar (read from the 335 shot): Add 55 | Image 165 | Text 275 | Duplicate 385 | Transcript 495 | Transitions 620 | Delete 730 | Volume 840 | Settings 950 | Clean ~1050; y about 2160.
+  # Delete / Add / Duplicate / Text / Image are never touched. Transitions opens the picker (looked at, nothing chosen inside), a second tap on the same button closes it.
+  Tap-At 620 2160 'tapping the Transitions toolbar button (look only)'
+  Start-Sleep -Seconds 2
+  $null = Save-Shot '02-transitions-picker'
+  Add-Result 'LOOK studio: 02-transitions-picker.png (transition picker: a small preview picture per transition?)'
+  Tap-At 620 2160 'tapping the Transitions toolbar button again to close the picker'
+  $null = Save-Shot '03-after-close-transitions'
+  # the toolbar scrolls sideways: a swipe on the toolbar row only scrolls it (nothing is chosen), to see the buttons after Clean
+  Assert-InApp 'scrolling the bottom toolbar sideways'
+  & $ph swipe 900 2160 200 2160 400 | Out-Null
+  Start-Sleep -Seconds 2
+  $null = Save-Shot '04-toolbar-scrolled'
+  Add-Result 'LOOK studio: 04-toolbar-scrolled.png (the rest of the toolbar: find the Grade / Colour / Effects entry for the next run)'
+  & $ph swipe 200 2160 900 2160 400 | Out-Null
+  Start-Sleep -Seconds 2
+  Tap-At 950 2160 'tapping the Settings toolbar button (look only)'
+  Start-Sleep -Seconds 2
+  $null = Save-Shot '05-settings'
+  Add-Result 'LOOK studio: 05-settings.png (the Settings sheet; nothing in it was touched; this is project settings, not grade)'
 }
 & $ph adb shell "logcat -d -t 600" | Out-File (Join-Path $Out 'logcat.txt') -Encoding utf8
 if (Select-String -Path (Join-Path $Out 'logcat.txt') -Pattern 'FATAL EXCEPTION' -Quiet) { Add-Result 'FAIL a crash is in logcat.txt' } else { Add-Result 'PASS no crash in the last 600 log lines' }

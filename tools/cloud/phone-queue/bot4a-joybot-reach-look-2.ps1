@@ -36,6 +36,20 @@ function Assert-InApp([string]$step) {
   if ($f -match 'google|gms|permissioncontroller|accounts|systemui') { Stop-Run "a system or account window has focus before $step" }
 }
 function Tap-At([int]$x, [int]$y, [string]$step) { Assert-InApp $step; & $ph tap $x $y | Out-Null; Start-Sleep -Seconds 3 }
+function Tap-Double([int]$x, [int]$y, [string]$step) {
+  # a double-tap (two taps 0.12 s apart in ONE device shell) opens a clip's drawer; never a drag or hold (a hold picks a bar up)
+  Assert-InApp $step
+  & $ph shell-write "input tap $x $y & sleep 0.12; input tap $x $y" | Out-Null
+  Start-Sleep -Seconds 3
+}
+function Reset-App {
+  # a door call made while the app is already open on another room only brings that room forward: go Home and stop the app first
+  # (the Note 9 is the sandbox phone; nothing is created or deleted by this)
+  & $ph key KEYCODE_HOME | Out-Null
+  Start-Sleep -Seconds 2
+  & $ph shell-write am force-stop $pkg | Out-Null
+  Start-Sleep -Seconds 2
+}
 function Open-Room([string]$room, [string[]]$extra = @(), [int]$wait = 8) {
   $a = @('am', 'start', '-W', '-n', $door, '-e', 'room', $room) + $extra
   & $ph shell-write @a | Out-Null
@@ -102,6 +116,7 @@ $routes = @(
   @{ tag = 'a2-remote';          ask = 'how do I watch my phone camera from my computer'; what = 'Remote Studio (lobby Remote tab)' }
 )
 foreach ($r in $routes) {
+  Reset-App
   Open-Room 'joybot-chat' @() 9
   $null = Save-Shot "$($r.tag)-0-chat"
   if (-not (Ask-Joybot $r.ask $r.tag)) { continue }
@@ -119,6 +134,7 @@ foreach ($r in $routes) {
 }
 
 # ---- B. recipes: help answer, and whether the My recipes chip is on offer ----
+Reset-App
 Open-Room 'joybot-chat' @() 9
 if (Ask-Joybot 'how do recipes work' 'b-recipes') {
   Start-Sleep -Seconds 7
@@ -128,6 +144,7 @@ if (Ask-Joybot 'how do recipes work' 'b-recipes') {
 }
 
 # ---- C. naming: an existing project's (Agent overlap) clip drawer (looked at only; no name typed, nothing saved) ----
+Reset-App
 Open-Room 'studio' @('--es', 'project', 'Agent overlap') 12
 $f = Get-Focus
 if ($f -notmatch 'FaditorEditorActivity') {
@@ -135,15 +152,17 @@ if ($f -notmatch 'FaditorEditorActivity') {
   $null = Save-Shot 'c-naming-no-test-project'
 } else {
   $null = Save-Shot 'c-naming-1-studio'
-  Tap-At 690 1730 'tapping the main-strip clip to open its drawer'
+  Tap-Double 800 1875 'double-tapping the main-strip clip to open its drawer'
   $null = Save-Shot 'c-naming-2-clip-drawer'
   Add-Result 'LOOK naming: c-naming-1-studio.png (strip: a name chip shows only on a named clip) and c-naming-2-clip-drawer.png (the drawer header should be a name box with a rename control; judge by eye whether the drawer opened on a clip)'
 }
 
 # ---- D. Capture: the screen, and a status question to Joybot (no recording is started) ----
+Reset-App
 Open-Room 'capture' @() 8
 $null = Save-Shot 'd-capture-1-screen'
 Add-Result 'LOOK capture: d-capture-1-screen.png (Capture tab with its Joybot button; NOT started, nothing filmed)'
+Reset-App
 Open-Room 'joybot-chat' @() 9
 if (Ask-Joybot 'is Capture running' 'd-capture-status') {
   Start-Sleep -Seconds 30

@@ -37,6 +37,29 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        if ("helper-overlay".equals(room) || "helper-overlay-stop".equals(room)) {
+            // The screen-recorder helper (AnnotationService, not exported) and its webcam bubble can only be started from
+            // inside the app on a real phone. Needs the overlay permission already allowed (never granted here).
+            // Then the lobby opens so the app is in front and the queue's focus guard lets taps through to the overlay.
+            boolean stop = "helper-overlay-stop".equals(room);
+            try {
+                Intent svc = new Intent(this, com.fadcam.fadrec.ui.AnnotationService.class);
+                if (stop) {
+                    stopService(svc);
+                    stopService(new Intent(this, com.fadcam.fadrec.ui.FloatingWebcamService.class));
+                } else if (android.provider.Settings.canDrawOverlays(this)) {
+                    startForegroundService(svc);
+                    if (getIntent().getBooleanExtra("webcam", false)) {
+                        startForegroundService(new Intent(this, com.fadcam.fadrec.ui.FloatingWebcamService.class));
+                    }
+                } else {
+                    Log.w(TAG, "helper-overlay: overlay permission not allowed");
+                }
+            } catch (RuntimeException e) {
+                Log.e(TAG, "helper-overlay failed: " + e);
+            }
+            room = "lobby";
+        }
         Intent open = intentFor(room);
         Intent in = getIntent();
         if (open != null && in != null && ("library".equals(room) || "library-new".equals(room))

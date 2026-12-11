@@ -6,6 +6,9 @@
 #   Screen: the toggle switches to it and says what it records (the system consent prompt is not tapped).
 #   Audio:  the voice recorder shows (reels, look pill, bookmark); a take records, takes a bookmark, stops and saves a
 #           recording folder with its parts and voice.json.
+#   Playback (step 5): the saved view plays it back.
+#   Overwrite (step 6): "Record from here" on the bookmark's row shows the warning card; yes records over for 2 s;
+#           voice.json's segments change; one Undo puts the segments back exactly.
 . "$HERE_LIB/lib_app.sh"
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 count() { dump "$1" >/dev/null 2>&1; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$2"; }
@@ -78,7 +81,60 @@ json=$(adb shell "run-as $PKG sh -c 'cat files/voice/*/voice.json 2>/dev/null'" 
 echo "voice.json: $json"
 echo "$json" | grep -q '"bookmarks":\[{' && say "PASS the bookmark is in the saved recording" || say "LOOK no bookmark in voice.json"
 
+# Step 5: after Stop and save the Audio pane plays the recording back.
+ok=1; for d in "=Play" "Back 3 s" "Back 1 s" "Forward 1 s" "Forward 3 s" "Skip silences" "Record more"; do
+    has_soon cap_play "$d" || { ok=0; echo "missing playback part: $d"; }
+done
+[ $ok = 1 ] && say "PASS the playback view shows (play, -3/-1/+1/+3, skip silences, record more)" || say "FAIL a playback part is missing (cap_play.png)"
+has cap_play "Repeat a part" && has cap_play "Playback speed" && say "PASS A-B and speed are there" || say "FAIL A-B or speed missing (cap_play.png)"
+has cap_play "Show the bookmarks as a list" || has cap_play "Show the bookmarks as pills" && say "PASS the list/bookmarks toggle is there" || say "FAIL no list/bookmarks toggle (cap_play.png)"
+tap_text "=Play" >/dev/null; settle 3
+shot cap_playing
+if adb logcat -d 2>/dev/null | grep -qi "VoicePlayer.*\(READY\|playing\)\|isPlaying.*true"; then say "PASS the recording plays back"
+elif [ "$(count cap_playing "Pause playback")" != "0" ]; then say "PASS the recording plays back (Pause shows)"
+else say "LOOK no sign of playback (cap_playing.png)"; fi
+tap_text "Pause playback" >/dev/null 2>&1; settle 1
+
+# Step 6: the guarded overwrite from the bookmark's row (list view); one Undo brings the old sound back.
+json_now() { adb shell "run-as $PKG sh -c 'cat files/voice/*/voice.json 2>/dev/null'" | tr -d '\r'; }
+segs() { echo "$1" | grep -o '"segments":\[[^]]*\]'; }
+segs_before=$(segs "$(json_now)")
+echo "segments before: $segs_before"
+tap_text "Show the bookmarks as a list" >/dev/null; settle 2
+if has_soon cap_list "Record over from the bookmark"; then say "PASS the bookmark's row has Record from here"; else say "FAIL no Record from here on the bookmark row (cap_list.png)"; fi
+shot cap_list
+tap_text "Record over from the bookmark" >/dev/null; settle 3
+shot cap_over_card
+if has_soon cap_over_card "One Undo brings it back"; then say "PASS the warning card says what gets replaced"; else say "FAIL no warning card after Record from here (cap_over_card.png)"; fi
+[ "$(svc VoiceRecordService)" = "0" ] && say "PASS nothing records before the card's yes" || say "FAIL recording started before the yes"
+tap_text "=Record over" >/dev/null; settle 2
+shot cap_overwriting
+[ "$(svc VoiceRecordService)" != "0" ] && say "PASS yes on the card records over (its service runs)" || say "FAIL the overwrite did not start (cap_overwriting.png)"
+# Pause (the centre button, by its place in the idle dump) so the screen can be read, then Stop and save.
+at cap_audio "| Record |"; settle 3
+if has_soon cap_over_paused "Recording over from"; then say "PASS the recording view says it is recording over"; else say "FAIL no recording-over label (cap_over_paused.png)"; fi
+shot cap_over_paused
+tap_text "Stop and save" >/dev/null; settle 4
+segs_over=$(segs "$(json_now)")
+echo "segments after the overwrite: $segs_over"
+if [ -n "$segs_over" ] && [ "$segs_over" != "$segs_before" ]; then say "PASS voice.json shows the overwrite (segments changed)"; else say "FAIL voice.json segments did not change after the overwrite"; fi
+shot cap_over_saved
+tap_text "=Undo" >/dev/null; settle 3
+segs_undone=$(segs "$(json_now)")
+echo "segments after Undo: $segs_undone"
+if [ -n "$segs_undone" ] && [ "$segs_undone" = "$segs_before" ]; then say "PASS one Undo puts the old segments back exactly"; else say "FAIL Undo did not restore the earlier segments"; fi
+shot cap_over_undone
+
 tap_text "Record with the camera" >/dev/null; settle 3
 shot cap_back_to_camera
 if adb logcat -d 2>/dev/null | grep -A2 "FATAL EXCEPTION" | grep -q "$PKG"; then say "FAIL a crash (logcat)"; else say "PASS no crash"; fi
+
+# No camera permission: the picture says so and offers "Allow the camera" (it was an empty black box, phone sweep 260).
+# Taking the permission away stops the app; it is opened again, then the permission is given back.
+adb shell pm revoke "$PKG" android.permission.CAMERA >/dev/null 2>&1; settle 2
+open_capture
+tap_text "Record with the camera" >/dev/null 2>&1; settle 2
+if has_soon cap_no_camera "Allow the camera"; then say "PASS without the camera permission Capture asks for it"; else say "FAIL no camera ask without the permission (cap_no_camera.png)"; fi
+shot cap_no_camera
+adb shell pm grant "$PKG" android.permission.CAMERA >/dev/null 2>&1
 adb shell "run-as $PKG sh -c 'rm -rf files/voice'" >/dev/null 2>&1

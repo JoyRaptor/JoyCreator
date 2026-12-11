@@ -38,4 +38,14 @@ public final class VoiceRules {
         for (float s : SPEEDS) if (s > current + 1e-4f) return s;
         return SPEEDS[0];
     }
+
+    /**
+     * The warning card's number: how much sound already sits after {@code atMs}, which is the most
+     * a recording from there can replace (a punch-in replaces only as much as is recorded). 0 at or
+     * past the end: recording there only adds.
+     */
+    public static long replaceableMs(long atMs, long lengthMs) {
+        long len = Math.max(0, lengthMs);
+        return len - Math.max(0, Math.min(atMs, len));
+    }
 }

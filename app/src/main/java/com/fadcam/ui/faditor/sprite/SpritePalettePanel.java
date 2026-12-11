@@ -24,6 +24,7 @@ import androidx.annotation.Nullable;
 import com.fadcam.R;
 
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * S3 (PLAN_SPRITE_ANIMATION): the sprite bottom panel — Build 1 ships the
@@ -634,7 +635,7 @@ public class SpritePalettePanel extends FrameLayout {
         input.setSelectAllOnFocus(true);
         int p = (int) (20 * density);
         input.setPadding(p, p / 2, p, p / 2);
-        StudioDialog.builder(getContext())
+        StudioDialog.builder(getContext()).kind(DialogKind.NUMBER)
                 .setTitle(title)
                 .setView(input)
                 .setPositiveButton(R.string.btn_ok, (d, w) -> {

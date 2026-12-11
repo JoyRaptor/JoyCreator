@@ -54,9 +54,12 @@ public final class VoiceEngine {
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     private final VoiceoverRecorder recorder = new VoiceoverRecorder();
     private final VoiceElapsed elapsed = new VoiceElapsed();
-    /** Step 6 arms this from a bookmark behind a warning; until then every press appends. */
+    /** "Record from here" arms this behind the warning card; every other press appends. */
     private final OverwriteGuard guard = new OverwriteGuard();
-    private OverwriteGuard.Decision pending = OverwriteGuard.Decision.APPEND;
+    /** Where the next part lands while recording over (-1: appending), and where that overwrite began. */
+    private long overAt = -1, overStart = -1;
+    /** The next part of the same overwrite joins its undo step (after a pause), so one Undo takes it all back. */
+    private boolean overJoin;
     @Nullable private volatile PcmBlocks.PcmListener sink;
     private int state = STOPPED;
     @Nullable private VoiceStore store;
@@ -108,8 +111,20 @@ public final class VoiceEngine {
     /** Length of the part being recorded now. */
     public long liveMs() { return state == RECORDING ? recorder.getDurationMs() : 0; }
 
-    /** The whole take, including the part being recorded. */
-    public long takeMs() { return (recording == null ? 0 : recording.lengthMs()) + liveMs(); }
+    /** The whole take, including the part being recorded (recording over only grows it past the end). */
+    public long takeMs() {
+        long len = recording == null ? 0 : recording.lengthMs();
+        return overAt >= 0 ? Math.max(len, overAt + liveMs()) : len + liveMs();
+    }
+
+    /** Recording (or paused) over the old sound rather than adding to the end. */
+    public boolean isOverwriting() { return state != STOPPED && overAt >= 0; }
+
+    /** Where the overwrite being recorded began; -1 when appending. */
+    public long overwriteStartMs() { return isOverwriting() ? overStart : -1; }
+
+    /** Where in the take the sound being recorded now goes. */
+    public long hereMs() { return overAt >= 0 ? overAt + liveMs() : takeMs(); }
 
     /** Recorded this session (since the press after the last stop), pauses not counted. */
     public long sessionMs() { return elapsed.elapsed(liveMs()); }
@@ -128,14 +143,50 @@ public final class VoiceEngine {
 
     // ------------------------------------------------------------------ doing
 
-    /** Record, or carry on after a pause. Appends to the end. False when the microphone would not start. */
+    /**
+     * Record, or carry on after a pause. Appends to the end; after a pause in an overwrite it
+     * carries the overwrite on. False when the microphone would not start.
+     */
     public boolean record() {
         if (state == RECORDING) return true;
         if (!hasMic(app)) return false;
         if (recording == null && !openNew()) return false;
-        pending = guard.recordPress(SystemClock.uptimeMillis());
+        guard.recordPress(SystemClock.uptimeMillis());
+        if (state == STOPPED) endOverwrite();
         if (!recorder.start(app, 0)) return false;
         if (state == STOPPED) elapsed.begin();
+        state = RECORDING;
+        VoiceRecordService.start(app);
+        changed();
+        return true;
+    }
+
+    /**
+     * "Record from here" on a bookmark: arms the guard while the warning card shows. Yes on the
+     * card is {@link #recordOverwrite}; anything else disarms.
+     */
+    public void armOverwrite(long bookmarkId) { guard.arm(bookmarkId, SystemClock.uptimeMillis()); }
+
+    /** "Record from here" on the play line, at that place. */
+    public void armOverwriteAt(long takeMs) { guard.armAt(takeMs, SystemClock.uptimeMillis()); }
+
+    /** The warning card was cancelled or closed. */
+    public void disarmOverwrite() { guard.otherAction(); }
+
+    /**
+     * Yes on the warning card: starts recording over the old sound from the armed place. False
+     * (nothing recorded, nothing replaced) when the arm timed out, the bookmark is gone, it is not
+     * stopped, or the microphone would not start.
+     */
+    public boolean recordOverwrite() {
+        OverwriteGuard.Decision d = guard.confirm(SystemClock.uptimeMillis());
+        if (state != STOPPED || recording == null || !hasMic(app)) return false;
+        long at = recording.overwritePoint(d);
+        if (at < 0) return false;
+        if (!recorder.start(app, 0)) return false;
+        overAt = overStart = at;
+        overJoin = false;
+        elapsed.begin();
         state = RECORDING;
         VoiceRecordService.start(app);
         changed();
@@ -156,6 +207,7 @@ public final class VoiceEngine {
         if (state == STOPPED) return;
         if (state == RECORDING) endPart();
         state = STOPPED;
+        endOverwrite();
         guard.otherAction();
         VoiceRecordService.finish();
         saveAndCopy(true);
@@ -175,23 +227,58 @@ public final class VoiceEngine {
     public long dropBookmark() {
         if (recording == null) return -1;
         guard.otherAction();
-        long id = recording.drop(takeMs());
+        overJoin = false;   // its own undo step now sits on top: the next overwrite part starts a new one
+        long id = recording.drop(hereMs());
         saveAndCopy(false);
         changed();
         return id;
     }
 
+    /** Drops a bookmark at a place in the take (the saved view, while playing back); id as {@link #dropBookmark}. */
+    public long dropBookmarkAt(long atMs) {
+        if (recording == null || state != STOPPED) return -1;
+        guard.otherAction();
+        long id = recording.drop(Math.min(Math.max(0, atMs), recording.lengthMs()));
+        saveAndCopy(false);
+        changed();
+        return id;
+    }
+
+    /**
+     * Opens a saved recording (its folder under {@code files/voice}) for the saved view; the next
+     * record press appends to it. False while recording, or when its save cannot be read.
+     */
+    public boolean open(@NonNull File dir) {
+        if (state != STOPPED) return false;
+        VoiceStore s = new VoiceStore(dir);
+        try {
+            VoiceState st = s.load();
+            store = s;
+            recording = new VoiceRecording(st);
+        } catch (IOException e) {
+            FLog.e(TAG, "could not open " + dir, e);
+            return false;
+        }
+        prefs().edit().putString(PREF_OPEN, dir.getAbsolutePath()).apply();
+        changed();
+        return true;
+    }
+
     public void rename(long id, @NonNull String name) {
-        if (recording != null && recording.rename(id, name)) { saveAndCopy(false); changed(); }
+        if (recording != null && recording.rename(id, name)) { overJoin = false; saveAndCopy(false); changed(); }
     }
 
     public void remove(long id) {
-        if (recording != null && recording.remove(id)) { saveAndCopy(false); changed(); }
+        if (recording != null && recording.remove(id)) { overJoin = false; saveAndCopy(false); changed(); }
     }
 
     /** Takes back exactly one step. */
     public boolean undo() {
         if (recording == null || !recording.undo()) return false;
+        if (overAt >= 0) {   // undone mid-overwrite (paused): carrying on records over from its start again
+            overAt = overStart;
+            overJoin = false;
+        }
         saveAndCopy(false);
         changed();
         return true;
@@ -210,9 +297,23 @@ public final class VoiceEngine {
             FLog.e(TAG, "could not move the part into its folder; it stays where it was recorded", e);
             name = f.getAbsolutePath();   // VoiceStore.resolve takes an absolute path as it is
         }
-        if (recording.record(pending, name, ms)) elapsed.partEnded(ms);
-        pending = OverwriteGuard.Decision.APPEND;
+        boolean kept;
+        if (overAt >= 0) {
+            kept = overJoin ? recording.overwriteJoined(overAt, name, ms) : recording.overwriteFrom(overAt, name, ms);
+            if (kept) {
+                overAt += ms;
+                overJoin = true;
+            }
+        } else {
+            kept = recording.append(name, ms);
+        }
+        if (kept) elapsed.partEnded(ms);
         saveAndCopy(false);
+    }
+
+    private void endOverwrite() {
+        overAt = overStart = -1;
+        overJoin = false;
     }
 
     private boolean openNew() {

@@ -6069,16 +6069,13 @@ public class ExportManager {
                         + fallback.getId() + " uri=" + wfUri);
             }
             WaveformData data = waveformCache.get(wfUri.toString());
-            if (data == null && woi.usesVisLab()) {
-                // A VisLab look draws from its own sound clock (silence when the clip has none),
-                // so a clip with no sound data (a silent screen recording) still exports it; the
-                // classic stand-in simply has nothing to draw.
-                data = new WaveformData(new float[0], new float[0][], 1);
-            }
             if (data == null) {
-                FLog.w(TAG, "buildWaveformSlots: no cached waveform data for uri=" + wfUri
-                        + " (key=" + wfUri.toString() + ")");
-                continue;
+                // A clip with no sound data (a silent screen recording) is silence, for every
+                // look: a VisLab look draws from its own sound clock, a classic look draws its
+                // silent frame. The editor draws the same silence when its analysis finds no
+                // sound (STU-5n: it used to show bars the export then left out).
+                FLog.w(TAG, "buildWaveformSlots: no sound data for uri=" + wfUri + "; drawing silence");
+                data = new WaveformData(new float[0], new float[0][], 1);
             }
 
             // Configure runtime source mapping so the visualizer reads the
@@ -6164,6 +6161,39 @@ public class ExportManager {
      * never where or when it appears. Empty {@code blendSlots} (every project that never picked a
      * blend) returns at once and adds nothing.</p>
      */
+    /**
+     * STU-7g (12-10): each visualizer in its lane on the true-order route, drawn as the plain route
+     * draws it (one overlay holding just its slot): a blended one mixed by its own blend, an
+     * unblended VisLab look sampled from its own texture (V2, {@link VisLookGlEffect}), a classic
+     * one drawn normally; from this clip's slots. Null for a visualizer with no slot on this clip,
+     * which the plain route does not draw either.
+     */
+    private java.util.function.Function<WaveformOverlayInstance, androidx.media3.effect.GlEffect> laneVisualizers(
+            @NonNull FaditorProject project, @NonNull Clip clip, long timelineCursorMs, int overlayW, int overlayH,
+            long overlayOffsetMs, long pieceClipStartMs,
+            @NonNull List<CompositeExportOverlay.WaveformSlot> plainSlots,
+            @NonNull List<CompositeExportOverlay.WaveformSlot> blendSlots) {
+        List<CompositeExportOverlay.WaveformSlot> slots = new ArrayList<>(plainSlots);
+        slots.addAll(blendSlots);
+        return wf -> {
+            for (CompositeExportOverlay.WaveformSlot slot : slots) {
+                if (slot.instance != wf) continue;
+                CompositeExportOverlay one = new CompositeExportOverlay(
+                        context, timelineCursorMs, clip, overlayW, overlayH,
+                        Collections.emptyList(), Collections.singletonList(slot),
+                        Collections.emptyList(), Collections.emptyList(),
+                        project.getSpriteSheets(), project.getAvatarRigs(),
+                        project.getTimeline().getTotalDurationMs(), overlayOffsetMs, pieceClipStartMs, false);
+                one.setCaptionsViaGl(true);
+                if (!blendSlots.contains(slot) && VISLAB_GPU_PASS && slot.visLooks != null) {
+                    return new VisLookGlEffect(one);
+                }
+                return new VisualizerBlendGlEffect(one, wf.getOverlayBlendMode());
+            }
+            return null;
+        };
+    }
+
     private void addVisualizerBlendEffects(
             @NonNull List<Effect> out,
             @NonNull List<CompositeExportOverlay.WaveformSlot> blendSlots,
@@ -7633,7 +7663,8 @@ public class ExportManager {
                     long offset = editorTimeOffsetForChunk(timeline, clip, timelineCursorMs);
                     var candidate = LaneCompositeGlEffect.create(context, lanePlan,
                             timeline.getTotalDurationMs(), offset, timelineCursorMs, shutterPieceDurationMs,
-                            overlayH, project.getSpriteSheets());
+                            overlayH, project.getSpriteSheets(), laneVisualizers(project, clip, timelineCursorMs,
+                                    overlayW, overlayH, offset, pieceClipStartMs, clipWaveformSlots, clipBlendSlots));
                     if (candidate.effect() != null) {
                         videoEffects.add(candidate.effect());
                         if (hasAnyVisibleCaptionBinding(clip) || audioCaptionOverlaps) {

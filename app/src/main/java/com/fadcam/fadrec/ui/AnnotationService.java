@@ -122,6 +122,7 @@ public class AnnotationService extends Service {
     // Recording controls
     private View recordingControlsContainer;
     private View btnRecordingCollapsed;
+    private com.fadcam.ui.capture.RecordButton recIdle, recStop;
     private View recordingControlsExpanded;
     private View btnStartStopRec, btnPauseResumeRec;
     private TextView iconStartStop, labelStartStop;
@@ -1093,6 +1094,9 @@ public class AnnotationService extends Service {
         labelStartStop = toolbarView.findViewById(R.id.labelStartStop);
         iconPauseResume = toolbarView.findViewById(R.id.iconPauseResume);
         labelPauseResume = toolbarView.findViewById(R.id.labelPauseResume);
+        // The shared Capture record button inside the start tile and the stop tile (REM-overlay); the pause tile stays.
+        recIdle = OverlayRecord.into((android.view.ViewGroup) btnRecordingCollapsed, getString(R.string.floating_menu_start_short));
+        recStop = OverlayRecord.into((android.view.ViewGroup) btnStartStopRec, getString(R.string.floating_menu_stop_short));
         recordingTimerText = toolbarView.findViewById(R.id.recordingTimerText);
 
         // Initialize recording timer handler
@@ -4251,6 +4255,9 @@ public class AnnotationService extends Service {
 
         updateRecordingStateIndicators();
         updateCompactBarButtons();
+        boolean takeOn = recordingState == com.fadcam.fadrec.ScreenRecordingState.IN_PROGRESS || recordingState == com.fadcam.fadrec.ScreenRecordingState.PAUSED;
+        OverlayRecord.show(recIdle, false, false);
+        OverlayRecord.show(recStop, takeOn, recordingState == com.fadcam.fadrec.ScreenRecordingState.PAUSED);
 
         switch (recordingState) {
             case NONE:

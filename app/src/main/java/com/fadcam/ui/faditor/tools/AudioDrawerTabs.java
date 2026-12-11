@@ -27,6 +27,7 @@ import com.fadcam.ui.faditor.model.VolumeKeyframe;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Content for {@link ObjectDrawer}'s AUDIO tabs (SPEC_AUDIO_UX_V1 §2.1:
@@ -1383,7 +1384,7 @@ private static void promptForFadeSeconds(@NonNull Context ctx, @NonNull AudioCli
 
     private static void confirmDialog(@NonNull Context ctx, @NonNull String title,
                                       @NonNull View body, @NonNull Runnable onOk) {
-        StudioDialog.builder(ctx)
+        StudioDialog.builder(ctx).kind(DialogKind.YES_NO)
                 .setTitle(title)
                 .setView(body)
                 .setNegativeButton(android.R.string.cancel, null)

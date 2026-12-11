@@ -26,6 +26,7 @@ import java.io.OutputStream;
 import java.util.List;
 
 import cc.joycreator.handoff.HandoffHost;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * FX1-c (owner's picks 12-10): VisLab's and TextLab's Send to Studio. Joybot is already out and asks which project (C2 /
@@ -100,7 +101,7 @@ public final class RoomSend {
         String[] labels = new String[n + 1];
         labels[0] = a.getString(R.string.room_send_new_project);
         for (int i = 0; i < n; i++) labels[i + 1] = list.get(i).name.isEmpty() ? a.getString(R.string.room_send_untitled) : list.get(i).name;
-        AlertDialog d = com.fadcam.ui.faditor.StudioDialog.builder(a)
+        AlertDialog d = com.fadcam.ui.faditor.StudioDialog.builder(a).kind(DialogKind.PICK)
                 .setTitle(host != null ? R.string.room_send_ask_joybot : R.string.room_send_ask_plain)
                 .setItems(labels, (dlg, which) -> {
                     final String target = which == 0 ? null : list.get(which - 1).id;

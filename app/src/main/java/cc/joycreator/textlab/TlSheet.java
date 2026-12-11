@@ -65,7 +65,7 @@ final class TlSheet {
                     @NonNull Runnable yes, @Nullable String otherWord, @Nullable Runnable other) {
         boolean delete = yesWord.equals(a.getString(com.fadcam.R.string.textlab_delete));
         boolean revert = yesWord.equals(a.getString(com.fadcam.R.string.textlab_revert_go));
-        JoyDialogBuilder b = delete ? StudioDialog.danger(a) : StudioDialog.builder(a);
+        JoyDialogBuilder b = delete ? StudioDialog.danger(a).kind(DialogKind.DELETE) : StudioDialog.builder(a).kind(DialogKind.YES_NO);
         if (delete) b.kind(DialogKind.DELETE);
         else if (revert) b.kind(DialogKind.RESET);
         b.setTitle(title);
@@ -79,7 +79,7 @@ final class TlSheet {
     /** A question that must be answered one way or the other: no Cancel, and taps outside or Back do nothing. */
     static void mustChoose(@NonNull Activity a, @NonNull String title, @NonNull String text, @NonNull String yesWord,
                            @NonNull Runnable yes, @NonNull String noWord, @NonNull Runnable no) {
-        JoyDialogBuilder b = StudioDialog.builder(a);
+        JoyDialogBuilder b = StudioDialog.builder(a).kind(DialogKind.YES_NO);
         b.setTitle(title);
         b.setMessage(text);
         b.setCancelable(false);

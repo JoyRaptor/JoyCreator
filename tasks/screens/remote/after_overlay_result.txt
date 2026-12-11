@@ -1,0 +1,6 @@
+LOOK the bar's record control: the shared record button (Joybot punched out of a circle), not a green 'Ready to capture screen' tile: helper_open_idle.png
+PASS tapping the shared record button reaches the helper's start handler (its log line)
+LOOK the bar while recording: the stop control in the shared button's recording look, and the pause tile: helper_open_recording.png
+LOOK the recorder service is still listed after stop (helper_after_stop.png)
+LOOK the bubble's controls show the shared camera icons (Front lit, 1x back) in place of the lens-number button: bubble_controls.png
+PASS no crash

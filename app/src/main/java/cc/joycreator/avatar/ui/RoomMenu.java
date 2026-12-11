@@ -20,6 +20,7 @@ import com.fadcam.R;
 import com.fadcam.ui.faditor.Studio;
 
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The Menu (spec A3): the character's name, a row of characters (Topps first, then the ones in the folder, one always
@@ -127,6 +128,11 @@ public final class RoomMenu {
         /** "Create new scene": which set it stands on, then it opens. */
         default void newScene() {
         }
+
+        /** AVA-j: the open character's saved looks as a shelf ({@code LooksShelf}); {@code close} closes the Menu. Null: none. */
+        default View looksShelf(Context c, Runnable close) {
+            return null;
+        }
     }
 
     private RoomMenu() {}
@@ -185,7 +191,7 @@ public final class RoomMenu {
                         } catch (Exception ex) {
                             return null;
                         }
-                    }, v -> { d.dismiss(); host.openBuiltIn(b[1]); }));
+                    }, true, v -> { d.dismiss(); host.openBuiltIn(b[1]); }));
         }
         for (CharacterStore.Entry e : mine) {
             boolean open = nowPath != null && nowPath.equals(e.path);
@@ -194,7 +200,7 @@ public final class RoomMenu {
             cardView.setOnLongClickListener(v -> {                                    // hold a card: Rename, Copy, Remove
                 String[] acts = {c.getString(R.string.avatar_card_rename), c.getString(R.string.avatar_card_copy), c.getString(R.string.avatar_card_remove),
                         c.getString(R.string.avatar_card_share)};
-                com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(e.name).setItems(acts, (dl, which) -> {
+                com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.MENU).setTitle(e.name).setItems(acts, (dl, which) -> {
                     if (which == 3) {
                         d.dismiss();
                         host.characterAction(e, "share", null);
@@ -205,13 +211,13 @@ public final class RoomMenu {
                         final android.widget.EditText name = new android.widget.EditText(c);
                         name.setText(e.name);
                         name.setSelectAllOnFocus(true);
-                        com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(R.string.avatar_card_rename_title).setView(name)
+                        com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.NAME).setTitle(R.string.avatar_card_rename_title).setView(name)
                                 .setPositiveButton(android.R.string.ok, (d2, w) -> {
                                     d.dismiss();
                                     host.characterAction(e, "rename", name.getText().toString());
                                 }).setNegativeButton(android.R.string.cancel, null).show();
                     } else {
-                        com.fadcam.ui.faditor.StudioDialog.danger(c).setTitle(c.getString(R.string.avatar_card_remove_title, e.name))
+                        com.fadcam.ui.faditor.StudioDialog.danger(c).kind(DialogKind.DELETE).setTitle(c.getString(R.string.avatar_card_remove_title, e.name))
                                 .setMessage(R.string.avatar_card_remove_body).setPositiveButton(R.string.avatar_card_remove, (d2, w) -> {
                                     d.dismiss();
                                     host.characterAction(e, "remove", null);
@@ -232,6 +238,11 @@ public final class RoomMenu {
         scroll.addView(row);
         box.addView(scroll);
         box.addView(rule(c, dp));
+        View looks = host.looksShelf(c, d::dismiss);                           // AVA-j: the open character's looks, "Save this look" first
+        if (looks != null) {
+            box.addView(looks);
+            box.addView(rule(c, dp));
+        }
 
         // Create new scene (the pilot's second gradient card)
         LinearLayout sceneRow = new LinearLayout(c);

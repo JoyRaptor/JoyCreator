@@ -864,22 +864,38 @@ they want, a centipede; arms that can become feet with one toggle").
       the body's own angles, Joybot's button). Not built: drawn in-between poses used during the turn-around.
 - [ ] The owner's verdict on round 6 (the pop, Copy this angle, the Smooth turn). He said the pilot is nearly ready for the phone;
       the phone spec starts when he says go.
-- [~] A blank start: the first-run door and the guided path for someone with no art ready (answered in chat 11-20, not built).
+- [x] A blank start: the first-run door and the guided path for someone with no art ready (answered in chat 11-20).
       **Owner decided 12-10 (AVA-i: door C + path B).** First visit: Topps comes first ("so that you can see the power of
       it"); starting a new thing later opens blank directly. The lead's single big card look, but no big "Start a blank page"
       card ("takes up a lot of space for doing nothing"): the hero holds three vertical cards, each with its own icon:
       **Draw it in JoyBrush** (the JoyBrush icon with an import mark), **Bring pictures or a PSD** (a different import icon),
       **Play with Topps** (a little Topps). Path B: Joybot walks you through, body then face then colours, stop any time;
-      needs a small starter set of bodies and faces (POINTS AVA-i2). Building: tween-finish lane, 12-10.
+      needs a small starter set of bodies and faces (POINTS AVA-i2). LANDED 12-10 (tween-finish lane): `file/FirstRunRule`,
+      `GuidedWalk`, `StarterSet` (the AVA-i2 seam: today Pip / Topps / Topps's face / four colours), `StarterOps`;
+      `ui/FirstRunDoor`, `GuidedWalkView`, `StarterPaint`. Each walk step is ONE named undo step. JVM `FirstRunWalkTest`
+      59/0 (`--proof` catches 18/18 planted faults); emulator `AvatarFirstRunDoorTest` 34/34 (run 48662889508), fault `door` fails
+      (run 48647688781). Shots `tasks/screens/AVA-ijs_20261210/i-*`. Phone look owed; the starter art is AVA-i2.
 - [ ] From the audit, before the port: one versioned character format shared by the web pilot and the phone,
       with round-trip test files; the list of native engines each tool maps to; a closed-loop phone test
       with Topps; soft-edged masks checked on the phone's GPU; the voice recording kept with a take; camera
       and microphone let go when the room is left.
-- [~] Asked for elsewhere and not built: pose keys beside performed takes; a library of saved looks.
+- [x] Asked for elsewhere: pose keys beside performed takes; a library of saved looks.
       **Owner decided 12-10 (AVA-j: A, keys B + looks A).** Keys: pose chips beside Record (B) PLUS the diamond line; the
       diamonds are poses dropped on top of the take. The diamond line sits inline in the take card, between "Take 1" and its
       timer, vertically thin. Looks: the menu shelf (A); on the stage a collapsed version of that same shelf with a simple caret
-      to twirl it open: one component, not a separate chip row. Building: tween-finish lane, 12-10.
+      to twirl it open: one component, not a separate chip row. LANDED 12-10 (tween-finish lane): `perform/PoseKeys`,
+      `Moods`; `file/Looks` (wearing a look is ONE undo step for the layers, drawings, buttons and mood: `Looks.Ledger` +
+      `wornLook`, the orchestrator's 12-10 rule); `ui/PoseKeyBar`, `LooksShelf`, `KeysLooks`. The stage's Looks pill moves
+      up above the director's strip (it sat on the strip's + at first; the scene export test caught it). JVM
+      `PoseKeysLooksTest` 42/0 (whole-state undo check fails on the old code); emulator `AvatarPoseKeysLooksTest` 29/29
+      (run 48647610837), fault `keys` fails (48647737583). Format: AVA_FORMAT `take.keys`, `looks`, `wornLook`.
+      Follow-ups LANDED 12-10: a look card shows its colour sets (AVA-j2: `Tone.stopsOn`/`recolour`, the stage shader on still
+      pixels; JVM `LookTonesTest` 11/0; emulator card check fails on the old code, run 48668861217, passes 48670476208); built-in
+      character cards, look cards, the door's little Topps and the walk-through starters draw on their own thread (AVA-u,
+      `CardPictures`; they waited ~40 s behind the room's file work); saving drops the walk-through's unused turned pictures
+      (AVA-i3, `StarterOps.dropUnusedTurns`, open room keeps them for Undo; JVM plants 21/21). Shots
+      `tasks/screens/AVA-ijs_20261210/j2-*.png`. Phone look queued: pending-any 278 (`AvatarIjsDeviceLookTest`, TEST scene only,
+      emulator green run 48671407045).
 - [x] **Export card (AVA-s), owner decided 12-10:** keep the centred card. "What goes" items become visual chips: the top a
       small picture of the actual character or stage, the bottom its name, lit cyan when included; they replace the plain tick
       boxes. LANDED 12-10 (176158b6a): `ExportGoes` (pure, 7 checks fail-first), `ExportChips`/`ExportPics`; emulator

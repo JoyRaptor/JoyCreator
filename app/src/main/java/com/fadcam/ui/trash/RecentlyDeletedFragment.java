@@ -33,8 +33,8 @@ import java.util.List;
 /**
  * RECENTLY DELETED: the one Trash (the app's own and the Joy Creator folder's), in the Library's look.
  *
- * <p>Every door to the Trash lands here (the classic TrashFragment's code is kept, unreached, until
- * the owner rules on FR1-h). Every change it makes goes through the classic screen's own
+ * <p>A new screen beside the classic Trash, which stays whole and one tap away under "Classic trash"
+ * until the Note 9 pass is on record and the owner has seen it. Every change it makes goes through the classic screen's own
  * helpers ({@link TrashActions}). Opened as an overlay from the Library or the Settings hub; its back
  * arrow and system Back return to whichever opened it.</p>
  *
@@ -292,6 +292,9 @@ public class RecentlyDeletedFragment extends BaseFragment {
                     @Override public void onSelectAll() { selectAll(); }
                     @Override public void onRule() { TrashFlows.rule(requireContext(), entries, RecentlyDeletedFragment.this::done); }
                     @Override public void onEmpty() { TrashFlows.emptyTrash(requireContext(), entries.size(), RecentlyDeletedFragment.this::done); }
+                    @Override public void onClassic() {
+                        OverlayNavUtil.show(requireActivity(), new com.fadcam.ui.TrashFragment(), "trash");
+                    }
                 });
     }
 

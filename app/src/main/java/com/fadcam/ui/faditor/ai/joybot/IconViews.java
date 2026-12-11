@@ -42,6 +42,7 @@ public final class IconViews {
             case "ic_room_spritelab": return com.fadcam.studiokit.R.drawable.ic_room_spritelab;
             case "ic_room_avatar": return com.fadcam.studiokit.R.drawable.ic_room_avatar;
             case "ic_room_capture": return com.fadcam.studiokit.R.drawable.ic_room_capture;
+            case "ic_room_capture_audio": return com.fadcam.studiokit.R.drawable.ic_room_capture_audio;
             case "ic_room_library": return com.fadcam.studiokit.R.drawable.ic_room_library;
             default: return 0;
         }

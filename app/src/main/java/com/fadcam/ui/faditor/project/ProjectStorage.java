@@ -1206,8 +1206,39 @@ public class ProjectStorage {
                                    @NonNull List<String> descriptions,
                                    @NonNull List<String> snapshots,
                                    @NonNull List<Boolean> aiFlags) {
+        return saveUndoHistory(projectId, descriptions, snapshots, aiFlags, Collections.emptyList());
+    }
+
+    /**
+     * A step that was undone and can be redone, saved beside the undo steps (STU-UNDO-a). Undo
+     * was saved with the project and redo was not, so one Undo press followed by leaving the
+     * editor (or Android closing it) lost that step for good: reopened, Redo showed 0.
+     */
+    public static final class RedoStep {
+        @NonNull public final String description;
+        /** The project as it is after the undo (what Undo of the redone step goes back to). */
+        @NonNull public final String before;
+        /** The project with the step in it (what Redo restores). */
+        @NonNull public final String after;
+        public final boolean ai;
+
+        public RedoStep(@NonNull String description, @NonNull String before,
+                        @NonNull String after, boolean ai) {
+            this.description = description;
+            this.before = before;
+            this.after = after;
+            this.ai = ai;
+        }
+    }
+
+    /** @param redo the steps Redo would bring back, the next one first. */
+    public boolean saveUndoHistory(@NonNull String projectId,
+                                   @NonNull List<String> descriptions,
+                                   @NonNull List<String> snapshots,
+                                   @NonNull List<Boolean> aiFlags,
+                                   @NonNull List<RedoStep> redo) {
         pendingUndoHistoryWrite.set(null); // an older queued write must not land on top of this one
-        return writeUndoHistoryStreaming(projectId, descriptions, snapshots, aiFlags);
+        return writeUndoHistoryStreaming(projectId, descriptions, snapshots, aiFlags, redo);
     }
 
     /** The newest queued undo-history write; see {@link #saveUndoHistoryAsync}. */
@@ -1231,14 +1262,24 @@ public class ProjectStorage {
                                      @NonNull List<String> descriptions,
                                      @NonNull List<String> snapshots,
                                      @NonNull List<Boolean> aiFlags) {
+        saveUndoHistoryAsync(projectId, descriptions, snapshots, aiFlags, Collections.emptyList());
+    }
+
+    /** @param redo the steps Redo would bring back, the next one first. */
+    public void saveUndoHistoryAsync(@NonNull String projectId,
+                                     @NonNull List<String> descriptions,
+                                     @NonNull List<String> snapshots,
+                                     @NonNull List<Boolean> aiFlags,
+                                     @NonNull List<RedoStep> redo) {
         final List<String> descCopy = new ArrayList<>(descriptions);
         final List<String> snapCopy = new ArrayList<>(snapshots);
         final List<Boolean> aiCopy = new ArrayList<>(aiFlags);
+        final List<RedoStep> redoCopy = new ArrayList<>(redo);
         // Each request queues behind the project save it goes with, but only the newest one
         // writes: a request that a later one replaced finds the slot changed and skips. A fast
         // run of edits on a project with a big history writes the file once rather than once
         // per edit, and the file never gets ahead of the project save it belongs to.
-        final Runnable write = () -> writeUndoHistoryStreaming(projectId, descCopy, snapCopy, aiCopy);
+        final Runnable write = () -> writeUndoHistoryStreaming(projectId, descCopy, snapCopy, aiCopy, redoCopy);
         pendingUndoHistoryWrite.set(write);
         lastWrite = ioExecutor.submit(() -> {
             if (pendingUndoHistoryWrite.compareAndSet(write, null)) write.run();
@@ -1259,7 +1300,8 @@ public class ProjectStorage {
     private boolean writeUndoHistoryStreaming(@NonNull String projectId,
                                               @NonNull List<String> descriptions,
                                               @NonNull List<String> snapshots,
-                                              @NonNull List<Boolean> aiFlags) {
+                                              @NonNull List<Boolean> aiFlags,
+                                              @NonNull List<RedoStep> redo) {
         File projectDir = getProjectDir(projectId);
         if (!projectDir.exists() && !projectDir.mkdirs()) {
             FLog.e(TAG, "Failed to create project directory for undo history");
@@ -1284,6 +1326,17 @@ public class ProjectStorage {
                 }
                 writer.endObject();
             }
+            // Redo steps follow, the next one first. No "snapshot" key on purpose: a build from
+            // before redo was saved skips them when it reads the file and drops them when it
+            // writes it, so a redo step never outlives edits made by an older build.
+            for (RedoStep r : redo) {
+                writer.beginObject();
+                writer.name("description").value(r.description);
+                writer.name("redoBefore").value(r.before);
+                writer.name("redoAfter").value(r.after);
+                if (r.ai) writer.name("ai").value(true);
+                writer.endObject();
+            }
             writer.endArray();
             writer.flush();
             out.getFD().sync(); // the bytes reach the disk before the rename does
@@ -1292,7 +1345,9 @@ public class ProjectStorage {
             tmp.delete();
             return false;
         }
-        if (!tmp.renameTo(file)) {
+        // On Android a rename replaces the old file in one step. Where it does not (a desktop JVM
+        // running the harness), the old file goes first; the new one is already synced.
+        if (!tmp.renameTo(file) && !(file.delete() && tmp.renameTo(file))) {
             FLog.e(TAG, "Failed to move undo history into place: " + projectId);
             tmp.delete();
             return false;
@@ -1319,6 +1374,15 @@ public class ProjectStorage {
                                    @NonNull List<String> outDescriptions,
                                    @NonNull List<String> outSnapshots,
                                    @NonNull List<Boolean> outAiFlags) {
+        return loadUndoHistory(projectId, outDescriptions, outSnapshots, outAiFlags, new ArrayList<>());
+    }
+
+    /** @param outRedo the saved redo steps, the next one first (see {@link RedoStep}). */
+    public boolean loadUndoHistory(@NonNull String projectId,
+                                   @NonNull List<String> outDescriptions,
+                                   @NonNull List<String> outSnapshots,
+                                   @NonNull List<Boolean> outAiFlags,
+                                   @NonNull List<RedoStep> outRedo) {
         File file = new File(getProjectDir(projectId), UNDO_HISTORY_FILE);
         if (!file.exists()) {
             FLog.d(TAG, "No undo history found for: " + projectId);
@@ -1335,15 +1399,19 @@ public class ProjectStorage {
                         ? entry.get("description").getAsString() : "Unknown";
                 String snap = hasValue(entry, "snapshot")
                         ? entry.get("snapshot").getAsString() : null;
+                boolean ai = hasValue(entry, "ai") && entry.get("ai").getAsBoolean();
                 if (snap != null) {
                     outDescriptions.add(desc);
                     outSnapshots.add(snap);
-                    outAiFlags.add(hasValue(entry, "ai") && entry.get("ai").getAsBoolean());
+                    outAiFlags.add(ai);
+                } else if (hasValue(entry, "redoBefore") && hasValue(entry, "redoAfter")) {
+                    outRedo.add(new RedoStep(desc, entry.get("redoBefore").getAsString(),
+                            entry.get("redoAfter").getAsString(), ai));
                 }
             }
-            FLog.d(TAG, "Loaded " + outDescriptions.size()
-                    + " undo history entries for: " + projectId);
-            return !outDescriptions.isEmpty();
+            FLog.d(TAG, "Loaded " + outDescriptions.size() + " undo and " + outRedo.size()
+                    + " redo history entries for: " + projectId);
+            return !outDescriptions.isEmpty() || !outRedo.isEmpty();
         } catch (Exception e) {
             FLog.e(TAG, "Failed to load undo history: " + projectId, e);
             return false;
@@ -3151,6 +3219,8 @@ public class ProjectStorage {
                 if (o.getImageFadeInMs() != 0) oJson.addProperty("imageFadeInMs", o.getImageFadeInMs());
                 if (o.getImageFadeOutMs() != 0) oJson.addProperty("imageFadeOutMs", o.getImageFadeOutMs());
                 serializeGeneratedSource(oJson, o.getGeneratedSource());
+                // DOC-1j: a Markdown document names its file and keeps its look and keyed window (absent = not a document).
+                if (o.getDocObject() != null) oJson.add("doc", o.getDocObject().toJson());
                 // §4.5 per-object eye/lock (write-if-true — pre-§4.5 JSON unchanged).
                 if (o.isHidden()) oJson.addProperty("objHidden", true);
                 if (o.isProxy()) oJson.addProperty("proxy", true);
@@ -4322,6 +4392,9 @@ public class ProjectStorage {
                         if (hasValue(oObj, "generatedSource")) {
                             o.setGeneratedSource(deserializeGeneratedSource(
                                     oObj.getAsJsonObject("generatedSource")));
+                        }
+                        if (oObj.has("doc") && oObj.get("doc").isJsonObject()) {
+                            o.setDocObject(com.fadcam.ui.faditor.model.DocObject.fromJson(oObj.getAsJsonObject("doc")));
                         }
                         // §4.5 per-object eye/lock (tolerant: absent = false).
                         if (hasValue(oObj, "objHidden")) o.setHidden(oObj.get("objHidden").getAsBoolean());

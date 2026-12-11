@@ -667,6 +667,114 @@ public final class MotionOrderParityTest {
         return p;
     }
 
+    /**
+     * STU-7g, visualizers: the order project plus a large visualizer. Its row sits below every
+     * lane, so in true order the Invert layer above changes it; the old order drew it over the
+     * effect layers. The paused preview must match the true-order export.
+     *
+     * <p>Fails first on the rule that sent any project with a visualizer to the old order
+     * ("waveforms"): the true-order export then equalled the old one.</p>
+     */
+    @Test public void aVisualizerDrawsInTrueOrder() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-visualizer");
+        FaditorProject p = visualizerProject(film, green, magenta, true);
+        // Each step has a time limit, so a stuck one names itself in the log instead of the whole
+        // run hanging to the job's timeout (run 48623791649 lost its log that way).
+        Bitmap export = small(within("visualizer: true-order export",
+                () -> MotionFootageTransitionTest.render(app, p, MS)));
+        Bitmap old = small(within("visualizer: old-order export",
+                () -> MotionFootageTransitionTest.render(app, visualizerProject(film, green, magenta, false), MS)));
+        Bitmap preview = within("visualizer: paused preview", () -> pausedPreview(app, p, MS));
+        MotionEmu.save(export, new File(dir, "export-true.png"));
+        MotionEmu.save(old, new File(dir, "export-legacy.png"));
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        double orders = MotionFootageTransitionTest.differs(export, old);
+        double fine = MotionFootageTransitionTest.differs(preview, export);
+        // Judged at quarter size: the editor draws a VisLab look at its preview size and a hair
+        // apart in its animation, so the moving rings speckle at full size (5.47% with the old
+        // order on both sides, run 48623779117; 6.89% in true order, run 48673809990, where the
+        // pictures match in place, order, colour and strength). The order gap stays ~36%.
+        double off = MotionFootageTransitionTest.differs(quarter(preview), quarter(export));
+        String line = "order-parity-visualizer at " + MS + " ms: true vs old export differ on " + pct(orders)
+                + "%; preview vs true export " + pct(off) + "% at quarter size (" + pct(fine)
+                + "% full size) (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("a visualizer: the export draws true order (it differs from the old order): " + line,
+                orders > 0.03);
+        // 6%: run 48679796131 measured 2.81% on the device (its scaling is not PIL's), too near 3%;
+        // the faint-alpha bug was ~26% and the old order ~39% at this size.
+        assertTrue("a visualizer: the paused preview draws the true-order export: " + line, off < 0.06);
+    }
+
+    private static Bitmap quarter(Bitmap b) {
+        return Bitmap.createScaledBitmap(b, Math.max(1, b.getWidth() / 4), Math.max(1, b.getHeight() / 4), true);
+    }
+
+    /** {@code step} within 4 minutes, or a failure that names it (logged before the assert). */
+    private static <T> T within(String step, java.util.concurrent.Callable<T> work) throws Exception {
+        java.util.concurrent.ExecutorService one = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            return one.submit(work).get(240, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (java.util.concurrent.TimeoutException e) {
+            MotionEmu.log(step + ": STUCK (no result in 240 s)");
+            throw new AssertionError(step + ": stuck, no result in 240 s");
+        } finally {
+            one.shutdownNow();
+        }
+    }
+
+    /**
+     * STU-5n: a classic (non-VisLab) visualizer on a clip with no sound (the test film is silent).
+     * The editor used to show its loading bars for good while the export left it out (4.91% apart
+     * in run 48613252572); both now draw its silent frame.
+     */
+    @Test public void aClassicVisualizerOnSilenceMatches() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-visualizer-silent");
+        FaditorProject p = visualizerProject(film, green, magenta, true, null);
+        Bitmap export = small(within("silent visualizer: export", () -> MotionFootageTransitionTest.render(app, p, MS)));
+        Bitmap preview = within("silent visualizer: paused preview", () -> pausedPreview(app, p, MS));
+        MotionEmu.save(export, new File(dir, "export.png"));
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        double off = MotionFootageTransitionTest.differs(preview, export);
+        String line = "order-parity-visualizer-silent at " + MS + " ms: preview vs export " + pct(off)
+                + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        // Tighter than the order cases: the stale loading bars were faint, 1.2% of the frame
+        // (run 48665710441); the fixed build draws the same nothing on both sides (0.0%).
+        assertTrue("a classic visualizer on a silent clip: preview and export draw the same: " + line,
+                off < 0.005);
+    }
+
+    private static FaditorProject visualizerProject(File film, File green, File magenta, boolean trueOrder) {
+        // A VisLab look draws on silence (its own sound clock), so the order shows on the silent film.
+        return visualizerProject(film, green, magenta, trueOrder, "hypno");
+    }
+
+    private static FaditorProject visualizerProject(File film, File green, File magenta, boolean trueOrder,
+                                                    @androidx.annotation.Nullable String visLook) {
+        FaditorProject p = project(film, green, magenta, trueOrder, 1f, false);
+        p.setName("motion-emu-order-visualizer-" + (trueOrder ? "true" : "old") + (visLook == null ? "-classic" : ""));
+        com.fadcam.ui.faditor.model.WaveformOverlayInstance wf =
+                new com.fadcam.ui.faditor.model.WaveformOverlayInstance("motion-emu-viz", "joy_retro_grid");
+        wf.setAudioSourceRef(p.getTimeline().getClips().get(0).getId());
+        wf.setTimeRange(0, 1900);
+        wf.setCenter(0.5f, 0.5f);
+        wf.setSize(0.9f, 0.6f);
+        if (visLook != null) wf.setVisLook(visLook);
+        p.getTimeline().addWaveformOverlay(wf);
+        return p;
+    }
+
     private static FaditorProject styledTitleProject(File film, File green, File magenta, boolean trueOrder) {
         FaditorProject p = project(film, green, magenta, trueOrder, 1f, false);
         p.setName("motion-emu-order-styled-title-" + (trueOrder ? "true" : "old"));

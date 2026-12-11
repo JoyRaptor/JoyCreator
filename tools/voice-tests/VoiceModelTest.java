@@ -31,6 +31,7 @@ public final class VoiceModelTest {
         bookmarks();
         undo();
         guard();
+        recordFromHere();
         rules();
         silence();
         json();
@@ -173,6 +174,56 @@ public final class VoiceModelTest {
         r.remove(bm);
         r.record(late, "d", 500);
         check(r.lengthMs() == 4000, "if the bookmark is gone the take appends");
+    }
+
+    /** REB-CAM step 6: record from a bookmark or the play line, behind the guard; one Undo after Stop. */
+    static void recordFromHere() {
+        OverwriteGuard g = new OverwriteGuard();
+        g.armAt(4000, 0);
+        check(g.isArmed(100), "record from the play line arms the guard");
+        OverwriteGuard.Decision d = g.confirm(100);
+        check(d.overwrite && d.bookmarkId == -1 && d.atMs == 4000, "confirmed from the play line overwrites from that place");
+        check(!g.isArmed(100), "the play-line confirmation is used once");
+        g.armAt(4000, 0);
+        check(!g.confirm(1 + OverwriteGuard.WINDOW_MS).overwrite, "the play-line arm times out too");
+        g.armAt(4000, 0);
+        check(!g.recordPress(5).overwrite, "a plain press after a play-line arm still appends");
+        g.arm(3, 0);
+        g.armAt(500, 0);
+        OverwriteGuard.Decision last = g.confirm(1);
+        check(last.bookmarkId == -1 && last.atMs == 500, "the latest arm wins (place over bookmark)");
+        g.armAt(500, 0);
+        g.arm(3, 0);
+        last = g.confirm(1);
+        check(last.bookmarkId == 3 && last.atMs == -1, "the latest arm wins (bookmark over place)");
+        g.armAt(-20, 0);
+        check(g.confirm(1).atMs == 0, "a place before the start is the top");
+
+        VoiceRecording r = new VoiceRecording();
+        r.append("a", 8000);
+        long bm = r.drop(4000);
+        check(r.overwritePoint(OverwriteGuard.Decision.APPEND) == -1, "a plain decision has no overwrite point");
+        g.arm(bm, 0);
+        check(r.overwritePoint(g.confirm(1)) == 4000, "a bookmark decision records from the bookmark's place");
+        g.armAt(99_000, 0);
+        check(r.overwritePoint(g.confirm(1)) == 8000, "a place past the end is clamped to the end");
+
+        // the whole overwrite, paused once in the middle: two parts, one undo step
+        VoiceState before = r.state();
+        int depth = r.undoDepth();
+        check(r.overwriteFrom(4000, "o1", 1000), "the first part of an overwrite is a change");
+        check(r.overwriteJoined(5000, "o2", 1000), "the part after a pause carries the overwrite on");
+        check(plan(r.take(), seg("a", 0, 4000), seg("o1", 0, 1000), seg("o2", 0, 1000), seg("a", 6000, 8000)),
+                "both parts replace the sound from the bookmark on, the rest plays after");
+        check(r.undoDepth() == depth + 1, "a paused overwrite is still one undo step");
+        check(r.undo() && r.state().equals(before), "one Undo brings the old sound back exactly");
+        check(!r.overwriteJoined(0, "z", 0), "a zero-length joined part changes nothing");
+        VoiceRecording fresh = new VoiceRecording();
+        check(fresh.overwriteJoined(0, "z", 500) && fresh.undoDepth() == 1, "with nothing to join it is a plain overwrite");
+
+        check(VoiceRules.replaceableMs(4000, 8000) == 4000, "the card: from 0:04 of 0:08 replaces up to 0:04");
+        check(VoiceRules.replaceableMs(8000, 8000) == 0 && VoiceRules.replaceableMs(9000, 8000) == 0, "at or past the end nothing is replaced");
+        check(VoiceRules.replaceableMs(-5, 8000) == 8000, "before the start is the whole recording");
     }
 
     static void rules() {

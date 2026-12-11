@@ -11,7 +11,7 @@ earlier points of the same stroke, so going back over a stroke builds webby, chr
       every other brush places exactly the dabs it placed before (identity test over all 31 Unibrush modes + hand-made brushes).
 - [x] Unibrush **Webs** and **Chrome** on top (modes 30 and 31).
 - [x] Links replay identically in editable lines and symmetry copies (same seed, any sample batching: tested).
-- [ ] Cloud jb-core / jb-androidkit / jb-android green; Note 9 check draws Webs and Chrome with no failed frame.
+- [x] Cloud jb-core / jb-androidkit / jb-android green; Note 9 check draws Webs and Chrome with no failed frame.
 - [ ] Owner's look on his phone, and the speed of a long back-and-forth stroke.
 - [x] STATE.md row.
 
@@ -39,7 +39,7 @@ earlier points of the same stroke, so going back over a stroke builds webby, chr
 - [x] Phone queue checks 115 and 117 (draws, nothing refused, speed like Sketchy).
 - [ ] Owner look: thread density and reach; tune the two modes' numbers.
 - [x] Speed: at most 32 link dabs per source point; queue 117 on par with Sketchy.
-- [ ] Threads visible on a stroke that doubles back (raised flows unchecked on the phone).
+- [x] Threads visible on a stroke that doubles back: Note 9 queue 119 (092cfca15, turns and topScribble, 3 and 8 px) PASS, 8 runs, nothing refused, dab frames p95 10-13 ms (one 122 ms first frame). Threads show, faint, where the stroke turns and comes back near itself; longer and clearer at 3 px. Corners: `tasks/screens/jb-connect-20261210/turns-corners-webs8-chrome8-webs3-chrome3.jpg`. Strength beyond this is the owner's call.
 
 ## Files and traps
 - `core/paint/DabLinker.kt`, `core/brush/ConnectSpec.kt`, `DabPlacer.kt`, `BrushDabber.placer()`, call sites in

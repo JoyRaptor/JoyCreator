@@ -76,3 +76,14 @@ Until it is ours, every fix there fights the fork's code, and the landscape scre
   appended takes, named bookmarks, guarded overwrite, one undo each; (4) recording view: time, reels, look visualizer,
   bookmark drop; (5) saved view: list/bookmark toggle, waveform bar, pills, skip silences, A-B, speed, ±1/±3 s;
   (6) guarded overwrite from a bookmark; (7) emulator checks for all three modes, land step by step, device checks.
+- **12-10 step 6 built** on `claude/capture-voice-overwrite` (not landed yet): "Record from here" on each bookmark's list
+  row (mic button) and on the play line (pill beside Record more) shows the dialog kit's OVERWRITE card ("Recording over
+  0:04 onward replaces up to 0:03 of sound, as much as you record. One Undo brings it back."); only its yes records over
+  (`OverwriteGuard` arm, 10 s window; late yes replaces nothing and says so). The recording view says "Recording over
+  from 0:04" in amber with an amber clock ("Adding to the end" in red otherwise). A paused overwrite stays one undo step
+  (`VoiceRecording.overwriteJoined`), so one Undo after Stop restores the old segments exactly. Append stays the default.
+  Code `ui/capture/voice/VoiceOverwriteCard` + engine/guard/model. Proof: voice tests 116/116 + 47 + 51 (planted fault
+  in `overwriteJoined` failed 2 checks); emulator `capture_rebuild` run 48668201338: 24 PASS, 0 FAIL (new: row button,
+  card text, nothing records before yes, yes records, overwrite label, segments changed, Undo restores exactly), 1 LOOK
+  (step 5's playback-log check, unchanged). Phone check owed.
+- 12-10 front-camera empty picture fixed (e5c7c89cc): the recorder answered Capture's idle state request with an unconditional stopSelf() that landed after the picture's start and destroyed the service with the front camera just opened (queue 279). Now stopSelf(startId). Note 9 queue 283 (safety test r2 + Capture front check): front picture live before and after the takes, service stays up; back 10 min 623.7 s for 627 s, front 98.9 s for 102 s, names readable, sizes grew, test files deleted. (Its "after" log check FAILed only because the script cleared the log after the picture had started; picture 02 shows the live front camera.)

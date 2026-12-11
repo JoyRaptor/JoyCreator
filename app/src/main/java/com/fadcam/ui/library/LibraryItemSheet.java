@@ -84,8 +84,13 @@ final class LibraryItemSheet {
                     SheetKit.Trail.NONE, v -> { d.dismiss(); LibraryOpener.openWithChooser(c, it); }).view);
         }
         if (LibraryActions.canOpenInStudio(it)) {
-            actions.addView(SheetKit.row(c, "movie_edit", c.getString(R.string.library_action_open_studio), false,
-                    SheetKit.Trail.NONE, v -> { d.dismiss(); LibraryActions.openInStudio(c, it); }).view);
+            SheetKit.Row studio = SheetKit.row(c, "movie_edit", c.getString(R.string.library_action_open_studio), false,
+                    SheetKit.Trail.NONE, v -> { d.dismiss(); LibraryActions.openInStudio(c, it); });
+            // ICON-a: the house's Send-to-Studio art (Studio with an arrow), tinted like the other rows' glyphs.
+            if (studio.icon != null) {
+                com.fadcam.ui.faditor.util.GlyphArt.show(studio.icon, com.fadcam.studiokit.R.drawable.ic_send_to_studio, "movie_edit");
+            }
+            actions.addView(studio.view);
         }
         if (LibraryStoryPin.applies(it)) LibraryStoryPin.addRow(c, d, actions, it, l);   // FLD-d
         if (LibraryDoor.logRows) {   // debug RoomDoor: say where each row is, once laid out and relabelled

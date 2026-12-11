@@ -206,7 +206,7 @@
             b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[l.kind] || ICON.unknown) + '</svg>';
             b.addEventListener('click', async () => {
                 if (!l.switchable || l.active || (status && status.isRecording)) return; // the recorder refuses mid-take
-                await api('/camera/switch', { to: l.facing === 'front' ? 'FRONT' : 'BACK' });
+                await api('/camera/switch', { id: l.id });
                 setTimeout(loadLenses, 800);
             });
             box.append(b);

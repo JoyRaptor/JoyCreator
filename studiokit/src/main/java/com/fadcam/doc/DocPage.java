@@ -56,6 +56,17 @@ public final class DocPage {
         return new DocPage(DocLayout.of(blocks, widthPx, st, look.measurer(m)), look, st, m);
     }
 
+    /**
+     * Lay out at {@code widthPx} with the sizes the look gives a page {@code styleWidthPx} wide (Studio's text size: a narrower
+     * page with the same letters, so the words re-wrap bigger relative to the page; {@link DocLook#style} alone would shrink them).
+     */
+    @NonNull
+    public static DocPage of(@NonNull List<Block> blocks, float widthPx, float styleWidthPx, @NonNull DocLook look,
+                             @NonNull AndroidTextMeasurer m) {
+        DocStyle st = look.style(styleWidthPx);
+        return new DocPage(DocLayout.of(blocks, widthPx, st, look.measurer(m)), look, st, m);
+    }
+
     /** Parse and lay out Markdown or plain text. */
     @NonNull
     public static DocPage of(@NonNull String markdown, float widthPx, @NonNull DocLook look, @NonNull AndroidTextMeasurer m) {

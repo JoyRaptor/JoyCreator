@@ -87,6 +87,9 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
          */
         default void onGeneratedSlideSelected() { }
 
+        /** DOC-1j: a Markdown or text document from the Joy Creator folder, on the video. */
+        default void onDocumentSelected() { }
+
         /**
          * Called when the user picks "Sprite" — opens the same sprite palette the Sprites tool
          * opens (place a cell or a saved animation, load or make a sheet from there).
@@ -238,6 +241,12 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
         root.addView(createOptionRow(
                 getString(R.string.voiceover_text_row), "record_voice_over",
                 () -> { if (callback != null) callback.onVoiceoverFromTextSelected(); }));
+
+        // DOC-1j: a document from the folder on the video, its scroll keyed.
+        root.addView(createOptionRow(
+                getString(R.string.doc_studio_add_row), "description",
+                () -> { if (callback != null) callback.onDocumentSelected(); },
+                getString(R.string.doc_studio_add_row_hover)));
 
         // AI slide row — copy-a-prompt / paste-HTML animated slide flow.
         root.addView(createOptionRow(

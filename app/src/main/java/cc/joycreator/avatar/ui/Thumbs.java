@@ -14,6 +14,15 @@ final class Thumbs {
     /** Draws a whole drawing small (its pieces decoded at a quarter); made on first use, kept while the pictures are the same. */
     private RestPose drawer;
 
+    /** Colour sets the pictures are drawn with (AVA-j2): null for the character's plain colours. */
+    private java.util.List<double[]> tones;
+
+    void tones(java.util.List<double[]> stops) {
+        tones = stops == null || stops.isEmpty() ? null : stops;
+        cache.evictAll();
+        if (drawer != null) drawer.tones(tones);
+    }
+
     void use(CharacterDoc d) {
         if (doc == null || !doc.name.equals(d.name) || doc.pictures.size() != d.pictures.size()) {
             cache.evictAll();
@@ -29,11 +38,14 @@ final class Thumbs {
      */
     Bitmap ofDrawing(CharacterDoc.Node n, int max) {
         if (doc == null || n == null) return null;
-        if ("art".equals(n.type)) return of(n.img, max);
+        if ("art".equals(n.type) && tones == null) return of(n.img, max);
         String key = n.id + "#" + n.json.toString().hashCode() + "@" + max;      // (a piece moved: a new picture)
         Bitmap b = cache.get(key);
         if (b != null) return b;
-        if (drawer == null) drawer = new RestPose(doc, 4);
+        if (drawer == null) {
+            drawer = new RestPose(doc, 4);
+            drawer.tones(tones);
+        }
         android.graphics.RectF r = drawer.bounds(n);
         if (r == null || r.width() < 1 || r.height() < 1) return null;
         float s = max / Math.max(r.width(), r.height());

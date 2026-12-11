@@ -2,6 +2,7 @@ package com.fadcam.ui.settingshub;
 
 import android.content.Context;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 
@@ -20,15 +21,18 @@ public final class SettingsLinks {
     public static final class Link {
         @NonNull public final SettingsKey key;
         @NonNull public final String title, summary, section, names, glyph;
+        /** ICON-1: the drawable shown instead of the glyph (a room's art, Joybot's face), or 0. */
+        @DrawableRes public final int art;
 
         Link(@NonNull SettingsKey key, @NonNull String title, @NonNull String summary,
-             @NonNull String section, @NonNull String names, @NonNull String glyph) {
+             @NonNull String section, @NonNull String names, @NonNull String glyph, @DrawableRes int art) {
             this.key = key;
             this.title = title;
             this.summary = summary;
             this.section = section;
             this.names = names;
             this.glyph = glyph;
+            this.art = art;
         }
     }
 
@@ -44,7 +48,7 @@ public final class SettingsLinks {
             for (SettingsKey k : shown.get(s)) {
                 SettingsCatalog.Row r = SettingsCatalog.row(k);
                 out.add(new Link(k, c.getString(r.title), c.getString(r.summary), section,
-                        c.getString(r.names), r.glyph));
+                        c.getString(r.names), r.glyph, r.art));
             }
         }
         return out;

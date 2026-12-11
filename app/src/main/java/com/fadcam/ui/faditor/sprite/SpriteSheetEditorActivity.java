@@ -47,6 +47,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.UUID;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * S2 — full-screen sprite-sheet SETUP EDITOR (PLAN_SPRITE_ANIMATION): slice a
@@ -556,7 +557,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         // Autosave semantics, matching the rest of the app (editor autosaves on pause).
         // A save that FAILED must not close the screen over the edits: they are only in memory.
         if (!save()) {
-            StudioDialog.builder(this)
+            StudioDialog.builder(this).kind(DialogKind.ERROR_FILE)
                     .setTitle(R.string.sprite_editor_leave_unsaved_title)
                     .setMessage(R.string.sprite_editor_leave_unsaved_body)
                     .setPositiveButton(R.string.sprite_editor_leave_unsaved_stay, null)
@@ -1611,7 +1612,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             final EditText in = new EditText(this);
             in.setSingleLine(true);
             in.setHint(getString(R.string.spritelab_mouth_hand_blink));
-            StudioDialog.builder(this)
+            StudioDialog.builder(this).kind(DialogKind.NAME)
                     .setTitle(getString(R.string.spritelab_new_tag))
                     .setView(in)
                     .setPositiveButton(R.string.btn_add, (dl, w) -> {
@@ -1768,7 +1769,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         for (int i = 0; i < labels.length; i++) {
             labels[i] = others.get(i).getName() + "  \u00b7  " + getString(R.string.sprite_cells_count, others.get(i).cellCount());
         }
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(getString(R.string.sprite_copy_names_title))
                 .setMultiChoiceItems(labels, on, (dl, i, checked) -> on[i] = checked)
                 .setPositiveButton(getString(R.string.sprite_copy_button), (dl, w) -> {
@@ -2008,7 +2009,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         show.run();
         field.setOnEditorActionListener((v, action, e) -> { step.run(); return true; });
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.NAME)
                 .setTitle(getString(R.string.spritelab_name_the_cells))
                 .setView(box)
                 // "Next" keeps the dialog open by design — that is the whole point of it.
@@ -2128,7 +2129,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             preview.invalidate();
         });
         bgSwatch.setOnLongClickListener(v -> {
-            StudioDialog.builder(this)
+            StudioDialog.builder(this).kind(DialogKind.SETTING_LIST)
                     .setTitle(getString(R.string.spritelab_preview_background))
                     .setItems(BG_NAMES, (dl, which) -> {
                         previewBg = which;
@@ -2268,7 +2269,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         row.setGravity(Gravity.CENTER);
         int pad = (int) (16 * d);
         row.setPadding(pad, pad, pad, pad);
-        final androidx.appcompat.app.AlertDialog dlg = StudioDialog.builder(this)
+        final androidx.appcompat.app.AlertDialog dlg = StudioDialog.builder(this).kind(DialogKind.PICKER_GRID)
                 .setTitle(past ? "Past ghosts" : "Future ghosts")
                 .setView(row)
                 .setNegativeButton(R.string.btn_close, null)
@@ -2608,7 +2609,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         t.setPadding(pad, pad, pad, pad);
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.addView(t);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICKER_GRID)
                 .setTitle(getString(R.string.spritelab_drift))
                 .setView(sv)
                 .setPositiveButton(R.string.btn_close, null)
@@ -2806,7 +2807,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             in.setSingleLine(true);
             in.setText(rollName == null ? "" : rollName);
             in.setSelectAllOnFocus(true);
-            StudioDialog.builder(this)
+            StudioDialog.builder(this).kind(DialogKind.NAME)
                     .setTitle(getString(R.string.spritelab_name_this_sequence))
                     .setView(in)
                     .setPositiveButton(R.string.btn_set, (dl, w) -> {
@@ -2874,7 +2875,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         input.setSingleLine(true);
         input.setText(rollName == null || rollName.isEmpty()
                 ? "clip" + (sheet.getPresets().size() + 1) : rollName);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.NAME)
                 .setTitle(getString(R.string.spritelab_name_this_animation))
                 .setView(input)
                 .setPositiveButton(R.string.btn_save, (dl, w) -> {
@@ -3089,7 +3090,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             acts.addView(gif);
 
             TextView del = ichip("x", "Delete");
-            del.setOnClickListener(v -> StudioDialog.danger(this)
+            del.setOnClickListener(v -> StudioDialog.danger(this).kind(DialogKind.DELETE)
                     .setTitle("Delete \u201c" + pick.name + "\u201d?")
                     .setPositiveButton(R.string.btn_delete, (dl, w) -> {
                         sheet.getPresets().remove(pick);
@@ -3140,7 +3141,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         fps.setText(String.valueOf((int) (pr.fps > 0 ? pr.fps : sheet.getFps())));
         box.addView(fps);
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICKER_GRID)
                 .setTitle(getString(R.string.spritelab_edit_clip))
                 .setView(box)
                 .setPositiveButton(R.string.btn_save, (dl, w) -> {
@@ -3406,7 +3407,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         in.setSingleLine(true);
         in.setText(target.getName());
         in.setSelectAllOnFocus(true);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.NAME)
                 .setTitle(getString(R.string.spritelab_rename_sheet))
                 .setView(in)
                 .setPositiveButton(R.string.btn_rename, (dl, w) -> {
@@ -3424,7 +3425,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     }
 
     private void confirmRemoveSheet(@NonNull SpriteSheet target) {
-        StudioDialog.danger(this)
+        StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle("Remove \u201c" + target.getName() + "\u201d?")
                 .setMessage("It leaves this project's sheet list. The image file stays on disk, "
                         + "but the slicing, the names, the alignment and the animations on it "
@@ -3753,7 +3754,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 project.getSpriteSheets().add(made);
                 labDirty = true;
                 save(true);
-                StudioDialog.builder(this)
+                StudioDialog.builder(this).kind(DialogKind.RESULT)
                         .setTitle(getString(R.string.spritelab_baked))
                         .setMessage(msg + " \u00b7 "
                                 + count(made.getPresets().size(), "animation")
@@ -3779,7 +3780,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         t.setTextColor(SpriteTheme.INK);
         int pad = (int) (26 * d);
         t.setPadding(pad, pad, pad, pad);
-        android.app.Dialog dl = StudioDialog.builder(this)
+        android.app.Dialog dl = StudioDialog.builder(this).kind(DialogKind.WORKING)
                 .setView(t)
                 .setCancelable(false)
                 .create();
@@ -4676,7 +4677,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             in.setText(integral ? String.valueOf(Math.round(get.get()))
                                 : String.format(java.util.Locale.US, "%.2f", get.get()));
             in.setSelectAllOnFocus(true);
-            StudioDialog.builder(SpriteSheetEditorActivity.this)
+            StudioDialog.builder(SpriteSheetEditorActivity.this).kind(DialogKind.NUMBER)
                     .setTitle(key.isEmpty() ? "Value" : key)
                     .setView(in)
                     .setPositiveButton(R.string.btn_set, (dl, w) -> {
@@ -5046,7 +5047,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             if (t != null && !t.isIdentity()) moved++;
         }
         if (moved == 0) { exportSidecar(); return; }
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.FORK)
                 .setTitle(getString(R.string.spritelab_alignment_travels_as_numbers))
                 .setMessage(count(moved, "frame") + " on this sheet " + (moved == 1 ? "has" : "have")
                         + " alignment on "

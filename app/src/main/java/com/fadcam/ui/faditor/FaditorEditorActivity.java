@@ -107,6 +107,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Full-screen video editor Activity for Faditor Mini.
@@ -147,6 +148,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * to reach a timeline.
      */
     public static final String EXTRA_START_BLANK_AUDIO = "faditor_start_blank_audio";
+    /** Optional name for a project started from shared files (the debug door names its TEST projects with it). */
+    public static final String EXTRA_START_NAME = "faditor_start_name";
+    /**
+     * Named marks for a project started from shared files (FLD-d, Send the board): an ArrayList of
+     * {@link com.fadcam.joyfolder.StoryBoardSend.Mark#encode()} strings, each placed at the start of the shared file it
+     * names (the end when it names none).
+     */
+    public static final String EXTRA_START_MARKS = "faditor_start_marks";
 
     /**
      * When true, open the project from its {@code project.json.bak} backup instead of
@@ -1063,6 +1072,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             showSpriteDrawer(sprite, false);
         } else if (item instanceof TextOverlayItem overlay) {
             if (overlay.isImage()) showImageOverlayDrawer(overlay);
+            else if (overlay.isDocument()) showDocumentDrawer(overlay);
             else { showTextFxDrawer(overlay); return; }
         } else if (item instanceof Clip clip) {
             if (clip.isOverlayClip()) showPipDrawerForObject(clip);
@@ -2572,8 +2582,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void startSharedProject(@NonNull List<Uri> shared) {
         // No undo step: these clips are the new project's starting state, as with initProject.
         initViews();
+        String startName = getIntent().getStringExtra(EXTRA_START_NAME);
         project = StudioLayerOrder.newProject(this, new ProjectStorage(this).uniqueName(
-                getString(R.string.studio_opt_untitled)));
+                startName != null && !startName.trim().isEmpty() ? startName.trim() : getString(R.string.studio_opt_untitled)));
         java.util.List<com.fadcam.joyfolder.studio.SharedStart.Kind> kinds = new ArrayList<>();
         long[] lengths = new long[shared.size()];
         for (int i = 0; i < shared.size(); i++) {
@@ -2615,12 +2626,36 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     Toast.LENGTH_LONG).show();
         }
         wireBookmarks();
+        startMarks(plan);
         saveProjectNow();
         // Once, not on every rebuild: from here this screen holds a saved project.
         getIntent().removeExtra(EXTRA_START_SHARED);
+        getIntent().removeExtra(EXTRA_START_MARKS);
         getIntent().putExtra(EXTRA_PROJECT_ID, project.getId());
         continueLoadFromSavedProject();
         syncTimelineOverlays();
+    }
+
+    /**
+     * FLD-d: a Story Board's notes as named marks on the new project, each at the start of the shared file it was
+     * written before (a sound or a file left out: the next piece on the strip; nothing after it: the end). Part of the
+     * starting state, so no undo step, as with the clips.
+     */
+    private void startMarks(@NonNull com.fadcam.joyfolder.studio.SharedStart.Plan plan) {
+        java.util.ArrayList<String> wanted = getIntent().getStringArrayListExtra(EXTRA_START_MARKS);
+        if (wanted == null || wanted.isEmpty() || markerState == null || project == null) return;
+        com.fadcam.ui.faditor.model.Timeline tl = project.getTimeline();
+        com.fadcam.ui.faditor.markers.MarkerWorkspace.State next = markerState.copy();
+        for (String w : wanted) {
+            com.fadcam.joyfolder.StoryBoardSend.Mark m = com.fadcam.joyfolder.StoryBoardSend.Mark.decode(w);
+            if (m == null) continue;
+            long at = tl.getTotalDurationMs();
+            for (int i = 0; i < plan.strip.size(); i++) {
+                if (plan.strip.get(i).index >= m.beforeFile) { at = tl.getClipStartMs(i); break; }
+            }
+            next.points.add(new com.fadcam.ui.faditor.markers.MarkerWorkspace.Point(m.text, at, 0));
+        }
+        if (next.points.size() > markerState.points.size()) applyMarkerState(next);
     }
 
     @NonNull
@@ -2756,6 +2791,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         takeSharedFiles(0);
         takeBringInFromJoybot();
         refreshOutsideWarning();
+        // DOC-1j: back from editing a document's words: the preview reads the file again.
+        if (pendingDocEditRel != null) {
+            String rel = pendingDocEditRel;
+            pendingDocEditRel = null;
+            if (overlayLayer != null) overlayLayer.forgetDocument(rel);
+            if (overlayLayerBelow != null) overlayLayerBelow.forgetDocument(rel);
+            if (docPages != null) docPages.forget(rel);
+        }
 
         // A sequence offer parked by the picker's result callback (see the field's doc).
         if (pendingSequenceOffer != null) {
@@ -5139,13 +5182,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // restoring them offers an undo stack that can only ever produce state the file
         // will not receive. Also stops any sidecar already written by a build that
         // predates the save-side guard above from resurfacing.
-        List<String> descriptions = new ArrayList<>();
-        List<String> snapshots = new ArrayList<>();
-        List<Boolean> aiFlags = new ArrayList<>();
-        if (!project.isLoadedFromNewerVersion()
-                && projectStorage.loadUndoHistory(project.getId(), descriptions, snapshots, aiFlags)) {
-            undoManager.loadHistory(descriptions, snapshots, aiFlags);
-            FLog.d(TAG, "Restored " + descriptions.size() + " undo history entries");
+        // Redo steps come back too (STU-UNDO-a): an Undo pressed before leaving stays redoable.
+        if (!project.isLoadedFromNewerVersion()) {
+            int restored = com.fadcam.ui.faditor.project.UndoHistorySidecar.load(
+                    projectStorage, project.getId(), undoManager);
+            if (restored > 0) {
+                FLog.d(TAG, "Restored undo history: undo " + undoManager.getUndoCount()
+                        + ", redo " + undoManager.getRedoCount());
+            }
         }
 
         // Transcript labels now name the trade-off ("Fast timing" / "Balanced" / "Best
@@ -5525,7 +5569,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     selectSegment(selectedClipIndex);
                     // Offer Consolidate so the same break cannot recur (spec 2.4)
                     if (!ProjectBundle.isConsolidated(FaditorEditorActivity.this, project)) {
-                        StudioDialog.builder(FaditorEditorActivity.this)
+                        StudioDialog.builder(FaditorEditorActivity.this).kind(DialogKind.YES_NO)
                                 .setTitle(R.string.studio_ui_relink_complete)
                                 .setMessage(R.string.studio_ui_media_is_linked_again_consolidate_the)
                                 .setPositiveButton(R.string.studio_ui_consolidate, (d2,w2) -> showConsolidateDialog())
@@ -5705,7 +5749,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final long fnDur = newDuration;
         final int fnIdx = entry.timelineIndex;
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.OVERWRITE)
                 .setTitle(R.string.faditor_relink_confirm_title)
                 .setMessage(msg.toString())
                 .setPositiveButton(R.string.faditor_relink_confirm_yes, (d, w) -> {
@@ -6796,7 +6840,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         return com.fadcam.ui.faditor.PartThumbs.videoFrameAt(app, android.net.Uri.parse(m.sourceUri), m.sourceMs);
                     }
                 }, android.R.layout.simple_list_item_multiple_choice);
-        final androidx.appcompat.app.AlertDialog dialog = StudioDialog.builder(this)
+        final androidx.appcompat.app.AlertDialog dialog = StudioDialog.builder(this).kind(DialogKind.RESULT)
                 .setTitle(loud ? R.string.timeline_marks_loud_title : R.string.timeline_marks_moments_title)
                 .setAdapter(adapter, null)
                 .setPositiveButton(R.string.timeline_marks_moments_add, null)
@@ -7176,7 +7220,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         input.setHint(R.string.studio_ui_project_name);
         root.addView(input);
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.NAME)
                 .setTitle(R.string.studio_ui_rename_project)
                 .setView(root)
                 .setPositiveButton(R.string.studio_ui_rename, (d, w) -> {
@@ -7496,7 +7540,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void consolidateProjectMedia() {
         if (project == null) return;
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.YES_NO)
                 .setTitle(R.string.studio_ui_make_project_self_contained)
                 .setMessage(R.string.studio_project_consolidate_message)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -7538,7 +7582,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 : (r.copied == 0
                                         ? getString(R.string.studio_opt_already_self_contained_nothing_to) : getString(R.string.studio_opt_copied) + r.copied + " file(s). This project no longer "
                                                 + "depends on anything outside itself.");
-                StudioDialog.builder(FaditorEditorActivity.this)
+                StudioDialog.builder(FaditorEditorActivity.this).kind(DialogKind.RESULT)
                         .setTitle(R.string.studio_ui_consolidate)
                         .setMessage(msg)
                         .setPositiveButton(android.R.string.ok, null)
@@ -7614,7 +7658,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** The missing-media warning (see ProjectIntegrity). Reports; never repairs. */
     private void showIntegrityWarning(int n, @NonNull String body) {
         if (isFinishing() || isDestroyed()) return;
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.WARN_MISSING)
                 .setTitle(n == 1 ? getString(R.string.studio_integrity_one_file_missing)
                         : getString(R.string.studio_integrity_n_files_missing, n))
                 .setMessage(getString(R.string.studio_integrity_missing_message, body))
@@ -7956,7 +8000,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         final boolean[] answered = {false};
         androidx.appcompat.app.AlertDialog dlg =
-                StudioDialog.builder(this)
+                StudioDialog.builder(this).kind(DialogKind.FORK)
                 .setTitle(R.string.faditor_orphan_title)
                 .setMessage(getString(R.string.faditor_orphan_body, ids.size()))
                 .setView(remember)
@@ -10833,7 +10877,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         hField.setLayoutParams(hLp);
         rowLayout.addView(hField);
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.NUMBER)
                 .setTitle(R.string.faditor_crop_custom_ratio_title)
                 .setView(rowLayout)
                 .setPositiveButton(android.R.string.ok, (d, which) -> {
@@ -11656,7 +11700,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return;
         }
         final com.fadcam.ui.faditor.waveform.TapeWaveformStyle style = editorTimeline.getTapeStyle();
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.FORK)
                 .setTitle(R.string.studio_ui_analyze_audio_waveforms)
                 .setMessage(R.string.studio_waveform_analyze_message)
                 .setCancelable(false)
@@ -12676,7 +12720,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             }
                         }
                         com.google.android.material.dialog.MaterialAlertDialogBuilder b =
-                                StudioDialog.builder(FaditorEditorActivity.this)
+                                StudioDialog.builder(FaditorEditorActivity.this).kind(DialogKind.ERROR_EXPORT)
                                         .setTitle(R.string.studio_ui_export_failed)
                                         .setMessage(userMsg)
                                         .setCancelable(false)
@@ -12691,7 +12735,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         // engine's words with private folders scrubbed): what Copy puts on the clipboard.
                         final String report = buildExportFailureReport(cause, errorClass, errorMessage);
                         b.setNeutralButton(R.string.studio_ui_details, (dlg, w) -> {
-                            StudioDialog.builder(FaditorEditorActivity.this)
+                            StudioDialog.builder(FaditorEditorActivity.this).kind(DialogKind.ERROR_EXPORT)
                                     .setTitle(R.string.studio_ui_export_error_details)
                                     .setMessage(report + "\n\n" + getString(R.string.studio_ui_send_report_note))
                                     .setNeutralButton(R.string.studio_ui_send_report, (d3, w3) -> sendExportFailureReport(report))
@@ -15934,7 +15978,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // SPEC_C: the positive button is INTERCEPTED rather than set as a listener, so
             // an invalid frame time keeps the dialog open with an inline error instead of
             // clamping the typed time silently (spec acceptance #4).
-            androidx.appcompat.app.AlertDialog exportDialog = StudioDialog.builder(this)
+            androidx.appcompat.app.AlertDialog exportDialog = StudioDialog.builder(this).kind(DialogKind.YES_NO)
                     .setTitle(R.string.faditor_export_confirm_title)
                     .setView(root)
                     .setPositiveButton(R.string.faditor_export_confirm_action, null)
@@ -16884,7 +16928,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void showCloseConfirmation() {
         try {
-            StudioDialog.builder(this)
+            StudioDialog.builder(this).kind(DialogKind.YES_NO)
                     .setTitle(R.string.faditor_close_confirm_title)
                     .setMessage(R.string.faditor_close_confirm_helper)
                     .setPositiveButton(R.string.faditor_close_confirm_action, (d, w) -> handleClose())
@@ -17799,7 +17843,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
                         @Override
                         public void onError(@NonNull String message) {
-                            runOnUiThread(() -> waveformExtractInFlight.remove(ref));
+                            // No sound to analyse (a silent recording has no audio track) is
+                            // silence, as the export draws it (STU-5n); the loading placeholder
+                            // would otherwise stay up for good, and the export never shows it.
+                            runOnUiThread(() -> {
+                                waveformExtractInFlight.remove(ref);
+                                waveformDataBySource.put(ref, new com.fadcam.ui.faditor.model.WaveformData(
+                                        new float[0], new float[0][], 1));
+                                if (waveformOverlayView != null) {
+                                    waveformOverlayView.setData(waveformDataBySource);
+                                    waveformOverlayView.invalidate();
+                                }
+                            });
                             FLog.w(TAG, "Waveform extract FAILED for " + ref + ": " + message);
                         }
                     });
@@ -18419,7 +18474,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             handlers.add(() -> unlinkDualStreamPair(linkedInSel));
         }
         final Runnable[] h = handlers.toArray(new Runnable[0]);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.MENU)
                 .setTitle(getString(R.string.studio_marquee_objects_selected, items.size()))
                 .setItems(labels.toArray(new CharSequence[0]), (d, w) -> h[w].run())
                 .setNegativeButton(R.string.studio_ui_cancel, null)
@@ -18436,13 +18491,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 com.fadcam.ui.faditor.layers.BatchFade.Side.IN,
                 com.fadcam.ui.faditor.layers.BatchFade.Side.OUT,
                 com.fadcam.ui.faditor.layers.BatchFade.Side.BOTH};
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.MENU)
                 .setTitle(getString(R.string.studio_fade_selected_title, items.size()))
                 .setItems(sides, (d, w) -> {
                     final long[] lens = {0L, 250L, 500L, 1000L, 2000L};
                     final CharSequence[] names = {getString(R.string.studio_fade_len_none),
                             "0.25 s", "0.5 s", "1 s", "2 s"};
-                    StudioDialog.builder(this)
+                    StudioDialog.builder(this).kind(DialogKind.PICK)
                             .setTitle(sides[w])
                             .setItems(names, (d2, w2) -> applyBatchFade(items, sideVals[w], lens[w2]))
                             .setNegativeButton(R.string.studio_ui_cancel, null)
@@ -18458,7 +18513,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project == null) return;
         final CharSequence[] edges = {getString(R.string.studio_trim_edge_start),
                 getString(R.string.studio_trim_edge_end)};
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.MENU)
                 .setTitle(getString(R.string.studio_trim_selected_title, items.size()))
                 .setItems(edges, (d, w) -> {
                     final com.fadcam.ui.faditor.layers.BatchTrim.Edge edge = w == 0
@@ -18468,7 +18523,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     final long[] amounts = {-1L, 250L, 500L, 1000L, 2000L};
                     final CharSequence[] names = {getString(R.string.studio_trim_at_playhead),
                             "0.25 s", "0.5 s", "1 s", "2 s"};
-                    StudioDialog.builder(this)
+                    StudioDialog.builder(this).kind(DialogKind.PICK)
                             .setTitle(edges[w])
                             .setItems(names, (d2, w2) -> applyBatchTrim(items, edge, amounts[w2]))
                             .setNegativeButton(R.string.studio_ui_cancel, null)
@@ -18623,7 +18678,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     private void confirmMarqueeBatchDelete(@NonNull java.util.List<
             com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) {
-        StudioDialog.danger(this)
+        StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(getString(R.string.studio_marquee_delete_title, items.size()))
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .setPositiveButton(R.string.studio_ui_delete, (d, w) -> performMarqueeBatchDelete(items))
@@ -18739,7 +18794,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void showLinkCreationDialog(@NonNull java.util.List<
             com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) {
         final boolean[] checked = {true, false}; // Timing on by default
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.studio_ui_link_objects)
                 .setMultiChoiceItems(new CharSequence[]{
                         getString(R.string.studio_link_axis_timing_option),
@@ -18933,7 +18988,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             final com.fadcam.ui.faditor.layers.LinkGroup g = owner;
             final String axes = describeLinkAxes(g);
             actions.add(new ObjectMenuSheet.Action(getString(R.string.studio_label_unlink) + axes + "…", false, () ->
-                    StudioDialog.builder(this)
+                    StudioDialog.builder(this).kind(DialogKind.MENU)
                             .setTitle(getString(R.string.studio_link_unlink_title, axes))
                             .setItems(new CharSequence[]{
                                     getString(R.string.studio_link_unlink_this_object_only),
@@ -19461,7 +19516,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             String n = keys.get(i).getName();
             names[i] = (n == null || n.isEmpty()) ? keys.get(i).getId() : n;
         }
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.studio_ui_duck_under_which_lane)
                 .setItems(names, (d, w) -> applyDuck(target, keys.get(w)))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -19563,7 +19618,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         final String[] bands = reactiveBandNames();
         final int[] bandIdx = {com.fadcam.ui.faditor.model.BandedWaveformData.BAND_BASS};
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.studio_ui_react_to_which_band)
                 .setSingleChoiceItems(bands, 0, (d, w) -> bandIdx[0] = w)
                 .setPositiveButton(android.R.string.ok, (d, w) -> pickReactiveProperty(src, overlays, bandIdx[0]))
@@ -19583,7 +19638,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final String[] props = {getString(R.string.studio_react_prop_scale),
                 getString(R.string.studio_react_prop_opacity), getString(R.string.studio_react_prop_rotation)};
         final int[] propIdx = {0};
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.studio_ui_drive_which_property)
                 .setSingleChoiceItems(props, 0, (d, w) -> propIdx[0] = w)
                 .setPositiveButton(android.R.string.ok, (d, w) -> pickReactiveTarget(src, overlays, band, propIdx[0]))
@@ -19602,7 +19657,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         String[] shownNames = new String[names.length];   // PREVIEW-1: the overlay's own picture beside its name
         for (int i = 0; i < names.length; i++) shownNames[i] = names[i].toString();
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.studio_ui_drive_which_clip)                              // TODO(strings)
                 .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, shownNames, new com.fadcam.ui.faditor.PartThumbs.Source() {
                     @Override public String key(int i) { return "ovl:" + overlays.get(i).getId(); }
@@ -19881,7 +19936,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (itemCount == 0) {
             doDelete.run();
         } else {
-            StudioDialog.danger(this)
+            StudioDialog.danger(this).kind(DialogKind.DELETE)
                     .setTitle(R.string.studio_ui_delete_lane)
                     .setMessage(getString(R.string.studio_lane_delete_message, itemCount))
                     .setNegativeButton(android.R.string.cancel, null)
@@ -21398,7 +21453,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             refreshAfterMarqueeBatchDelete();
             scheduleAutoSave();
         })) return;
-        StudioDialog.danger(this)
+        StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(o.isGeneratedSlide() ? getString(R.string.studio_opt_remove_slide_overlay)
                         : o.isImage() ? getString(R.string.studio_opt_remove_image_overlay) : getString(R.string.studio_opt_remove_text_overlay))
                 .setNegativeButton(R.string.studio_ui_cancel, null)
@@ -21432,7 +21487,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         Timeline timeline = project.getTimeline();
         int index = timeline.getAudioClips().indexOf(clip);
         if (index < 0) return;
-        StudioDialog.danger(this)
+        StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(R.string.studio_ui_remove_audio_clip)
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .setPositiveButton(R.string.studio_ui_remove, (d, w) -> {
@@ -21461,7 +21516,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             confirmDeleteLinkedPair(linkPartner, timeline.indexOfClip(linkPartner), clip);
             return;
         }
-        StudioDialog.danger(this)
+        StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(R.string.studio_ui_remove_video_overlay)
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .setPositiveButton(R.string.studio_ui_remove, (d, w) -> {
@@ -21484,7 +21539,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void deleteVisualizerWithConfirmation(
             @NonNull com.fadcam.ui.faditor.model.WaveformOverlayInstance wv) {
         if (project == null) return;
-        StudioDialog.danger(this)
+        StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(R.string.studio_ui_remove_visualizer)
                 .setMessage(R.string.studio_ui_this_removes_the_visualizer_overlay_from)
                 .setNegativeButton(R.string.studio_ui_cancel, null)
@@ -21639,7 +21694,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         androidx.appcompat.widget.TooltipCompat.setTooltipText(boldLabel, getString(R.string.studio_word_bold_in_captions));   // HOV-b: the label is tappable too
         col.addView(boldRow);
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.WORDS)
                 .setTitle(R.string.studio_ui_edit_word)
                 .setView(col)
                 .setPositiveButton(R.string.studio_ui_save, (d, w) -> {
@@ -21721,7 +21776,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         row.addView(tin, lp);
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.NUMBER)
                 .setTitle(R.string.studio_ui_exact_start_time)
                 .setView(row)
                 .setPositiveButton(R.string.studio_ui_set, (d, which) -> {
@@ -23354,7 +23409,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         String[] opts = {getString(R.string.studio_sheet_link_selected), getString(R.string.studio_sheet_link_unlink_selected), getString(R.string.studio_sheet_link_relink_media),
                 getString(joy ? R.string.studio_sheet_link_gather : R.string.studio_sheet_link_consolidate),
                 getString(R.string.studio_sheet_link_export_bundle), getString(R.string.studio_sheet_link_import_bundle)};
-        StudioDialog.builder(this).setTitle(R.string.studio_ui_project).setItems(opts, (d,which)-> {
+        StudioDialog.builder(this).kind(DialogKind.MENU).setTitle(R.string.studio_ui_project).setItems(opts, (d,which)-> {
             if (which==0) android.widget.Toast.makeText(this, R.string.studio_toast_pick_target_to_link, android.widget.Toast.LENGTH_SHORT).show();
             else if (which==1) android.widget.Toast.makeText(this, R.string.studio_toast_unlinked, android.widget.Toast.LENGTH_SHORT).show();
             else if (which==2) showRelinkCatalog();
@@ -23428,7 +23483,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     shared.check(first.hasAssets ? assets.getId() : leave.getId());
                     box.addView(shared);
                 }
-                StudioDialog.builder(this)
+                StudioDialog.builder(this).kind(DialogKind.FORK)
                         .setTitle(getString(R.string.studio_sheet_gather_title, first.projectName))
                         .setView(box)
                         .setPositiveButton(R.string.studio_sheet_gather_button, (d, w) -> {
@@ -23476,7 +23531,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // (the ". Originals stay. Continue?" tail lives in the string resource)
         if (est.fileCount == 0) msg = getString(R.string.studio_sheet_consolidate_nothing,
                 est.alreadyInside > 0 ? getString(R.string.studio_sheet_consolidate_inside_paren, est.alreadyInside) : "");
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.FORK)
                 .setTitle(R.string.studio_ui_consolidate_project)
                 .setMessage(msg)
                 .setPositiveButton(est.fileCount == 0 ? getString(R.string.studio_opt_ok) : getString(R.string.studio_opt_consolidate), (d,w) -> {
@@ -23526,7 +23581,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                     if (res.failed > 0) {
                         // A dialog, not a toast: it names files the person must not delete.
-                        StudioDialog.builder(this)
+                        StudioDialog.builder(this).kind(DialogKind.RESULT)
                                 .setTitle(R.string.studio_ui_consolidate)
                                 .setMessage(getString(R.string.studio_consolidate_some_failed, res.copied,
                                         android.text.TextUtils.join(", ", res.failedNames)))
@@ -23559,7 +23614,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void startBundleExport() {
         if (project == null) return;
         if (!ProjectBundle.isConsolidated(this, project)) {
-            StudioDialog.builder(this)
+            StudioDialog.builder(this).kind(DialogKind.FORK)
                     .setTitle(R.string.studio_ui_not_consolidated)
                     .setMessage(R.string.studio_ui_export_would_produce_dead_pointers_consolidate)
                     .setPositiveButton(R.string.studio_ui_consolidate, (d,w) -> showConsolidateDialog())
@@ -25673,7 +25728,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             items.add(nt.label + " (" + nt.engine + ")");
         }
         items.add("Import timestamped text…");
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.studio_ui_wire_caption_track)
                 .setItems(items.toArray(new String[0]), (d, which) -> {
                     if (which < versions.size()) {
@@ -25795,7 +25850,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 "[00:00] And whereas thou sawest the feet and toes, part of potters' clay, and part of iron\n[00:08] And he said unto him, Well, thou good servant"));
         col.addView(sCopy);
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.HELP)
                 .setTitle(R.string.studio_ui_import_format)
                 .setView(col)
                 .setPositiveButton(android.R.string.ok, null)
@@ -25807,14 +25862,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         android.widget.EditText input = new android.widget.EditText(this);
         input.setText(b.label);
         input.setSelectAllOnFocus(true);
-        StudioDialog.dangerNeutral(this)
+        StudioDialog.dangerNeutral(this).kind(DialogKind.NAME)
                 .setTitle(R.string.studio_ui_caption_track)
                 .setView(input)
                 .setPositiveButton(R.string.studio_ui_rename, (d,w) -> { final com.fadcam.ui.faditor.undo.CaptionTrackState before = captionTracksOf(clip); b.label = input.getText().toString().trim(); if (b.label.isEmpty()) b.label = "Track " + (idx+1); clip.syncLegacyFromBindings(); editorTimeline.invalidate(); refreshCaptionDrawerIfOpen(); scheduleAutoSave(); recordCaptionTracks(before, getString(R.string.undo_step_rename_caption_track)); })
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .setNeutralButton(R.string.studio_ui_delete, (d,w) -> {
                     if (clip.getCaptionBindings().size() <= 1) { android.widget.Toast.makeText(this, R.string.studio_toast_at_least_one_track_required, android.widget.Toast.LENGTH_SHORT).show(); return; }
-                    StudioDialog.danger(this).setTitle(R.string.studio_ui_delete_track).setMessage(getString(R.string.studio_caption_track_delete_message, b.label)).setPositiveButton(R.string.studio_ui_delete, (dd,ww) -> {
+                    StudioDialog.danger(this).kind(DialogKind.DELETE).setTitle(R.string.studio_ui_delete_track).setMessage(getString(R.string.studio_caption_track_delete_message, b.label)).setPositiveButton(R.string.studio_ui_delete, (dd,ww) -> {
                         final com.fadcam.ui.faditor.undo.CaptionTrackState before = captionTracksOf(clip);
                         clip.removeCaptionBinding(idx);
                         if (activeCaptionBindingIndex >= clip.getCaptionBindings().size()) activeCaptionBindingIndex = Math.max(0, clip.getCaptionBindings().size()-1);
@@ -25832,14 +25887,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         android.widget.EditText input = new android.widget.EditText(this);
         input.setText(b.label);
         input.setSelectAllOnFocus(true);
-        StudioDialog.dangerNeutral(this)
+        StudioDialog.dangerNeutral(this).kind(DialogKind.NAME)
                 .setTitle(R.string.studio_ui_caption_track)
                 .setView(input)
                 .setPositiveButton(R.string.studio_ui_rename, (d,w) -> { final com.fadcam.ui.faditor.undo.CaptionTrackState before = captionTracksOf(clip); b.label = input.getText().toString().trim(); if (b.label.isEmpty()) b.label = "Track " + (idx+1); clip.syncLegacyFromBindings(); editorTimeline.invalidate(); refreshCaptionDrawerIfOpen(); scheduleAutoSave(); recordCaptionTracks(before, getString(R.string.undo_step_rename_caption_track)); })
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .setNeutralButton(R.string.studio_ui_delete, (d,w) -> {
                     if (clip.getCaptionBindings().size() <= 1) { android.widget.Toast.makeText(this, R.string.studio_toast_at_least_one_track_required, android.widget.Toast.LENGTH_SHORT).show(); return; }
-                    StudioDialog.danger(this).setTitle(R.string.studio_ui_delete_track).setMessage(getString(R.string.studio_caption_track_delete_message, b.label)).setPositiveButton(R.string.studio_ui_delete, (dd,ww) -> {
+                    StudioDialog.danger(this).kind(DialogKind.DELETE).setTitle(R.string.studio_ui_delete_track).setMessage(getString(R.string.studio_caption_track_delete_message, b.label)).setPositiveButton(R.string.studio_ui_delete, (dd,ww) -> {
                         final com.fadcam.ui.faditor.undo.CaptionTrackState before = captionTracksOf(clip);
                         clip.removeCaptionBinding(idx);
                         if (activeAudioCaptionBindingIndex >= clip.getCaptionBindings().size()) activeAudioCaptionBindingIndex = Math.max(0, clip.getCaptionBindings().size()-1);
@@ -25857,7 +25912,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         String[] labels = new String[clip.getTranscripts().size()];
         for (int i = 0; i < clip.getTranscripts().size(); i++) labels[i] = clip.getTranscripts().get(i).label + " (" + clip.getTranscripts().get(i).engine + ")";
         final int[] picked = {0};
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.studio_ui_choose_transcript_for_new_track)
                 .setSingleChoiceItems(labels, 0, (d,w) -> picked[0] = w)
                 .setPositiveButton(R.string.studio_ui_add, (d,w) -> {
@@ -25890,7 +25945,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         String[] labels = new String[clip.getTranscripts().size()];
         for (int i = 0; i < clip.getTranscripts().size(); i++) labels[i] = clip.getTranscripts().get(i).label + " (" + clip.getTranscripts().get(i).engine + ")";
         final int[] picked = {0};
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.studio_ui_choose_transcript_for_new_track)
                 .setSingleChoiceItems(labels, 0, (d,w) -> picked[0] = w)
                 .setPositiveButton(R.string.studio_ui_add, (d,w) -> {
@@ -26333,7 +26388,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         input.setText(String.valueOf(currentCaptionStyle().maxWords));
         input.setSelectAllOnFocus(true);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.NUMBER)
                 .setTitle(R.string.caption_fit_words_desc)
                 .setView(input)
                 .setPositiveButton(android.R.string.ok, (dlg, w) -> {
@@ -26410,7 +26465,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         input.setText(String.valueOf(currentCaptionStyle().fitMaxLines));
         input.setSelectAllOnFocus(true);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.NUMBER)
                 .setTitle(R.string.caption_fit_lines_prompt)
                 .setView(input)
                 .setPositiveButton(android.R.string.ok, (dlg, w) -> {
@@ -27070,7 +27125,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         root.addView(hideRow);
 
         androidx.appcompat.app.AlertDialog dlg =
-                StudioDialog.builder(this)
+                StudioDialog.builder(this).kind(DialogKind.PICKER_GRID)
                         .setTitle(R.string.studio_ui_caption_box)
                         .setView(root)
                         .setPositiveButton(R.string.studio_ui_done, null)
@@ -27227,7 +27282,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final android.widget.EditText input = new android.widget.EditText(this);
         input.setHint(R.string.studio_ui_style_name);
         input.setSingleLine(true);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.NAME)
                 .setTitle(R.string.studio_ui_save_caption_style)
                 .setView(input)
                 .setNegativeButton(R.string.faditor_cancel, null)
@@ -27253,7 +27308,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return;
         }
         final String id = cur.id;
-        StudioDialog.danger(this)
+        StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(getString(R.string.studio_caption_track_delete_message, cur.label))
                 .setMessage(R.string.studio_ui_clips_using_it_fall_back_to)
                 .setNegativeButton(R.string.faditor_cancel, null)
@@ -27284,7 +27339,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         input.setHint(R.string.studio_ui_paste_a_copied_caption_style);
         input.setMinLines(3);
         input.setGravity(android.view.Gravity.TOP);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.WORDS)
                 .setTitle(R.string.studio_ui_import_caption_style)
                 .setView(input)
                 .setNegativeButton(R.string.faditor_cancel, null)
@@ -29052,7 +29107,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             labels[i] = getString(names[i]);
             on[i] = perfLanes.contains(PERF_LANES.get(i));
         }
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.face_pass_title)
                 .setMessage(R.string.face_pass_message)
                 .setMultiChoiceItems(labels, on, (d, which, checked) -> on[which] = checked)
@@ -29265,7 +29320,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         wrap.setPadding(padPx, padPx, padPx, 0);
         wrap.addView(bar);
         androidx.appcompat.app.AlertDialog dialog =
-                StudioDialog.builder(this)
+                StudioDialog.builder(this).kind(DialogKind.TRACKING)
                         .setTitle(R.string.studio_ui_tracking_face_in_video)
                         .setView(wrap)
                         .setCancelable(false)
@@ -29593,7 +29648,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void warnIfProjectIsReadOnly(@NonNull FaditorProject p) {
         if (!p.isLoadedFromNewerVersion()) return;
         FLog.w(TAG, "Opened read-only (newer schema v" + p.getSchemaVersion() + "): " + p.getName());
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.WARN)
                 .setTitle(R.string.studio_ui_read_only_project)
                 .setMessage(R.string.studio_project_read_only_message)
                 .setPositiveButton(R.string.studio_ui_got_it, null)
@@ -29634,7 +29689,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         loadSkipDialogPending = true;
         autoSaveHandler.removeCallbacks(autoSaveRunnable);
         com.google.android.material.dialog.MaterialAlertDialogBuilder b =
-                StudioDialog.builder(this)
+                StudioDialog.builder(this).kind(DialogKind.WARN_MISSING)
                         .setTitle(R.string.studio_ui_some_parts_couldn_t_be_loaded)
                         .setMessage(sb.toString())
                         .setCancelable(false)
@@ -29818,7 +29873,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Small chooser so the gesture is not hidden and the two paths stay discoverable.
         // Reuses the SAME clip insertion as AddAssetBottomSheet's demoted row.
         com.google.android.material.dialog.MaterialAlertDialogBuilder b =
-                StudioDialog.builder(this);
+                StudioDialog.builder(this).kind(DialogKind.MENU);
         b.setTitle(R.string.studio_ui_image);
         b.setItems(new CharSequence[]{
                 getString(R.string.studio_image_add_as_overlay),
@@ -33246,7 +33301,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             syncTimelineOverlays(); refreshSpritePreviewData(); }));
             scheduleAutoSave();
         })) return;
-        StudioDialog.danger(this)
+        StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(R.string.studio_ui_remove_sprite)
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .setPositiveButton(R.string.studio_ui_remove, (d, w) -> {
@@ -33267,7 +33322,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void deleteAdjustmentLayerWithConfirmation(
             @NonNull com.fadcam.ui.faditor.model.AdjustmentLayer a) {
         if (project == null) return;
-        StudioDialog.danger(this)
+        StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(R.string.studio_ui_remove_adjustment_layer)
                 .setMessage(R.string.studio_ui_everything_under_it_goes_back_to)
                 .setNegativeButton(R.string.studio_ui_cancel, null)
@@ -33964,7 +34019,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                     Math.max(0f, Math.min(1f, waveformOverlayView.glAlphaFor(wf.getId()))),
                                     null, playheadMs, null,
                                     com.fadcam.ui.faditor.model.BlendModes.modeCode(wf.getOverlayBlendMode()),
-                                    frameW, frameH, "viz:" + wf.getId(), still, 1f);
+                                    frameW, frameH, "viz:" + wf.getId(), still, 1f)
+                                    // A Bitmap's colour is premultiplied (a VisLab glow is mostly
+                                    // see-through): mixed by alpha again it came out faint (STU-7g
+                                    // run 48665702077, 23% off the export; STU-1g's trap).
+                                    .premultipliedPicture();
                         }
                         @Override public void onGlOwnedSprites(
                                 @NonNull java.util.Set<String> ids) {
@@ -36191,7 +36250,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** AUD-1 (F1): A/V Sync on its own sheet, opened from Studio settings and the Move tab's link. */
     public void showAvSyncSheet() {
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICKER_GRID)
                 .setTitle(R.string.aud1_avsync_title)
                 .setView(createAvSyncView(this))
                 .setPositiveButton(R.string.studio_ui_done, null)
@@ -38617,7 +38676,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         msg.append(" from this picture, and puts it back the way it was before you rigged it.")
            .append("\n\nThe picture itself is not touched. One undo press brings it all back.");
 
-        StudioDialog.danger(this)
+        StudioDialog.danger(this).kind(DialogKind.RESET)
                 .setTitle(R.string.studio_ui_start_over)                               // TODO(strings)
                 .setMessage(msg.toString())
                 .setPositiveButton(R.string.studio_ui_delete_it_all, (d, w) -> puppetResetRig(o))
@@ -40401,7 +40460,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             if (!allPreset) break;
                         }
                         if (!allPreset) {
-                            StudioDialog.builder(this)
+                            StudioDialog.builder(this).kind(DialogKind.OVERWRITE)
                                 .setTitle(R.string.studio_ui_replace_animation)
                                 .setMessage(getString(R.string.studio_image_preset_replace_message, kind.name()))
                                 .setPositiveButton(R.string.studio_ui_replace, (d2,w) -> applyImagePresetWithUndo(o, kind))
@@ -40873,6 +40932,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     private void showTextOverlayEditor(
             @NonNull com.fadcam.ui.faditor.model.TextOverlayItem item, boolean type) {
+        if (item.isDocument()) {
+            // DOC-1j: nothing to type in the box; its words live in the file. Its drawer is where it is set up.
+            showDocumentDrawer(item);
+            return;
+        }
         if (item.isImage()) {
             // The top drawer IS the image overlay's type editor — the interim sheet had no
             // per-axis scale, pass-through, blend or compositing to offer.
@@ -41731,7 +41795,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             dlg[0].getButton(android.app.AlertDialog.BUTTON_POSITIVE)
                     .setText(getString(R.string.link_delete_confirm, n, total));
         };
-        dlg[0] = StudioDialog.danger(this)
+        dlg[0] = StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(getResources().getQuantityString(R.plurals.link_delete_title,
                         followers.size(), parentName, followers.size()))
                 .setMultiChoiceItems(names, with, (d, which, checked) -> {
@@ -42014,6 +42078,109 @@ public class FaditorEditorActivity extends AppCompatActivity {
             enterTextTransformMode(item);
         }
     }
+    // -- DOC-1j/k/s: a Markdown document on the video ------------------------------------------
+
+    /** The document whose words are open in the editor, so the preview reads it again on return. */
+    @Nullable private String pendingDocEditRel;
+    /** Pages for the document drawer's Outline tab (the preview layers keep their own). */
+    @Nullable private com.fadcam.ui.faditor.doc.DocPages docPages;
+
+    /** Add > Document: choose one from the folder (or start a new one), then it lands at the playhead. */
+    private void pickStudioDocument() {
+        if (project == null) return;
+        if (inCropMode) exitCropMode(false);
+        new com.fadcam.ui.capture.prompter.PrompterPicker(this, (rel, isNew) -> {
+            addDocumentOverlay(rel);
+            if (isNew) editDocumentWords(rel);
+        }).titled(R.string.doc_studio_pick).show(null);
+    }
+
+    /** A document object for {@code rel} at the playhead, on a free lane, selected, its drawer open. One undo step. */
+    private void addDocumentOverlay(@NonNull String rel) {
+        if (project == null) return;
+        final com.fadcam.ui.faditor.model.TextOverlayItem item =
+                new com.fadcam.ui.faditor.model.TextOverlayItem("", 0xFFFFFFFF, 0.5f, 0.5f, 0.8f, 0f);
+        item.setDocObject(new com.fadcam.ui.faditor.model.DocObject(rel));
+        item.setName(com.fadcam.joyfolder.Placement.nameOf(rel));
+        placeNewOverlayAtPlayhead(item);   // before the lane search, as for text and pictures
+        assignTextOverlayToFreeLane(item);
+        project.getTimeline().addTextOverlay(item);
+        project.getTimeline().attachOverlayToHostUnderStart(item);
+        overlayLayer.setData(com.fadcam.ui.faditor.compositor.LayerPreviewController.visibleTextOverlaysAboveVideo(project.getTimeline()),
+                overlayLayerCallback());
+        syncTimelineOverlays();
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.doc_studio_undo_add),
+                () -> project.getTimeline().addTextOverlay(item),
+                () -> project.getTimeline().removeTextOverlay(item)));
+        scheduleAutoSave();
+        selectAndRevealNewObject(item.getId());
+        showDocumentDrawer(item);
+    }
+
+    private void editDocumentWords(@NonNull String rel) {
+        pendingDocEditRel = rel;
+        startActivity(com.fadcam.ui.library.DocEditActivity.intent(this, rel));
+    }
+
+    /**
+     * A document's drawer: Document (file, look, background, text size, keyed Scroll / Zoom / Aspect), Outline (tap a
+     * heading = a Scroll key there), then the shared Transform and Lanes. The move handles come up at once, as on a picture.
+     */
+    private void showDocumentDrawer(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem item) {
+        if (item.getDocObject() == null) return;
+        dismissOpenObjectSheets();
+        final com.fadcam.ui.faditor.tools.ObjectDrawer drawer = ensureObjectDrawer();
+        final com.fadcam.ui.faditor.doc.DocDrawerTabs.Host host = new com.fadcam.ui.faditor.doc.DocDrawerTabs.Host() {
+            @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
+            @Override public void seek(long timelineMs) {
+                if (editorTimeline != null) editorTimeline.seekToTimelineMs(timelineMs);
+            }
+            @Override public void changed() {
+                setTextOverlayPlayhead(Math.max(0, lastPlayheadAbsoluteMs));
+                syncTimelineOverlays();
+                scheduleAutoSave();
+            }
+            @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) {
+                undoManager.recordAction(new EditActions.LambdaAction(label, redo, undo));
+            }
+            @Override public void pickDocument(@Nullable String current, @NonNull java.util.function.Consumer<String> done) {
+                new com.fadcam.ui.capture.prompter.PrompterPicker(FaditorEditorActivity.this, (rel, isNew) -> {
+                    done.accept(rel);
+                    if (isNew) editDocumentWords(rel);
+                }).titled(R.string.doc_studio_pick).show(current);
+            }
+            @Override public void editWords(@NonNull String rel) { editDocumentWords(rel); }
+            @NonNull @Override public com.fadcam.ui.faditor.doc.DocPages pages() {
+                if (docPages == null) docPages = new com.fadcam.ui.faditor.doc.DocPages(FaditorEditorActivity.this);
+                return docPages;
+            }
+        };
+        String name = item.getName() == null || item.getName().isEmpty()
+                ? getString(R.string.doc_studio_kind) : item.getName();
+        java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs = new java.util.ArrayList<>();
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                name, getString(R.string.doc_studio_tab), R.drawable.ic_text_tab_24,
+                ctx -> com.fadcam.ui.faditor.doc.DocDrawerTabs.documentTab(ctx, item, host)));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                name, getString(R.string.doc_studio_tab_outline), R.drawable.ic_list,
+                ctx -> com.fadcam.ui.faditor.doc.DocDrawerTabs.outlineTab(ctx, item, host)));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                name, getString(R.string.drawer_tab_transform), R.drawable.ic_transform_24,
+                ctx -> buildTextTransformTab(item)));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                name, getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
+                ctx -> buildImageMoveTab(item)));
+        drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
+        drawer.setOnTabChanged(null);
+        textDrawerItemId = null;
+        proxyDrawerItemId = null;
+        drawer.show(tabs, overlayToggles(item), false);
+        offerItemRename(drawer, item.getName(), item::setName);
+        if (transformItemId == null || !transformItemId.equals(item.getId())) {
+            enterTextTransformMode(item);
+        }
+    }
+
     /**
      * A PROXY's drawer: Transform and Lanes. No Text tab (it never takes the keyboard), no
      * Effects (it is never drawn). The move handles come up at once, as on an image.
@@ -42736,7 +42903,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         scroll.addView(list);
 
         final androidx.appcompat.app.AlertDialog dlg =
-                StudioDialog.builder(this)
+                StudioDialog.builder(this).kind(DialogKind.PICK)
                         .setTitle(R.string.faditor_font_picker_title)
                         .setView(scroll)
                         .setNegativeButton(android.R.string.cancel, null)
@@ -43775,7 +43942,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             in.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                     | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
             in.setText(String.valueOf(Math.round(item.getShadowAngleDeg())));
-            StudioDialog.builder(this)
+            StudioDialog.builder(this).kind(DialogKind.NUMBER)
                     .setTitle(R.string.faditor_text_shadow_angle)
                     .setView(in)
                     .setPositiveButton(android.R.string.ok, (dlg, w) -> {
@@ -44745,7 +44912,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 input.setHint(R.string.studio_ui_chapter_title);
                 input.setSingleLine(true);
                 input.selectAll();
-                StudioDialog.builder(FaditorEditorActivity.this)
+                StudioDialog.builder(FaditorEditorActivity.this).kind(DialogKind.NAME)
                         .setTitle(paraIndex + 1 + ". Rename paragraph — becomes a chapter")
                         .setView(input)
                         .setNegativeButton(android.R.string.cancel, null)
@@ -44780,7 +44947,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 input.setSingleLine(true);
                 input.selectAll();
                 final String beforeSpeaker = currentTranscript.getParagraphSpeaker(pIdx);
-                StudioDialog.builder(FaditorEditorActivity.this)
+                StudioDialog.builder(FaditorEditorActivity.this).kind(DialogKind.NAME)
                         .setTitle(getString(R.string.studio_transcript_speaker_title, paraIndex + 1))
                         .setView(input)
                         .setNegativeButton(android.R.string.cancel, null)
@@ -44875,7 +45042,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 input.selectAll();
                 final int pIdx = para;
                 final String beforeSpeaker2 = currentTranscript.getParagraphSpeaker(pIdx);
-                StudioDialog.builder(this)
+                StudioDialog.builder(this).kind(DialogKind.NAME)
                         .setTitle(getString(R.string.studio_transcript_speaker_title, para + 1))
                         .setView(input)
                         .setNegativeButton(android.R.string.cancel, null)
@@ -45376,7 +45543,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         java.util.List<AudioClip> audioClips = project.getTimeline().getAudioClips();
         if (clips.isEmpty() && audioClips.isEmpty()) return;
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.YES_NO)
                 .setTitle(R.string.studio_ui_hide_captions_on_all_clips)
                 .setMessage(R.string.studio_caption_hide_all_message)
                 .setPositiveButton(android.R.string.ok, (d, w) -> hideCaptionsOnAllClips())
@@ -45518,7 +45685,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         copySize.setLayoutParams(sizeLp);
         root.addView(copySize);
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.YES_NO)
                 .setTitle(R.string.studio_ui_apply_style_to_all_clips)
                 .setView(root)
                 .setPositiveButton(android.R.string.ok, (d, w) -> applyCaptionStyleToAllClips(
@@ -46906,7 +47073,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             labels[i] = TimeFormatter.formatAuto(presets[i]);
             if (presets[i] == transition.durationMs) checked = i;
         }
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.SETTING_LIST)
                 .setTitle(R.string.faditor_transition_duration_title)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     final TransitionLook before = new TransitionLook(transition);
@@ -46940,7 +47107,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         String[] shown = new String[labels.length];   // PREVIEW-1: a tick before the current one, a small picture before each
         for (int i = 0; i < labels.length; i++) shown[i] = (i == checked ? "✓  " : "") + labels[i];
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.faditor_transition_type_title)
                 .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, shown, new com.fadcam.ui.faditor.PartThumbs.Source() {
                     @Override public String key(int i) { return types[i] == Transition.Type.GL_SHADER ? null : "trans:" + types[i]; }
@@ -46986,7 +47153,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         for (int i = 0; i < types.length; i++) {
             if (types[i] == transition.type) checked = i;
         }
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.SETTING_LIST)
                 .setTitle(R.string.faditor_transition_direction_title)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     transition.type = types[which];
@@ -47018,7 +47185,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         String[] shownGl = new String[labels.length];   // PREVIEW-1: a tick before the one in use, the real effect half way before each
         for (int i = 0; i < labels.length; i++) shownGl[i] = (i == checked ? "✓  " : "") + labels[i];
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.faditor_gl_transition_pick_title)
                 .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, shownGl, new com.fadcam.ui.faditor.PartThumbs.Source() {
                     @Override public String key(int i) { return "gl:" + entries.get(i).id; }
@@ -47365,7 +47532,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
         };
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.sprite_sheet_picker_title)
                 .setAdapter(adapter, (d, which) -> {
                     if (which == avatarsIdx) {
@@ -47411,7 +47578,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             names[i] = getString(R.string.sprite_library_row,
                     found.get(i).sheet.getName(), found.get(i).projectName);
         }
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.sprite_library_title)
                 .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, names,
                         new com.fadcam.ui.faditor.PartThumbs.Source() {
@@ -47467,7 +47634,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         getString(R.string.sprite_sheet_action_edit),
                         getString(R.string.sprite_sheet_action_place),
                         relinkLabel};
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.MENU)
                 .setTitle(sheet.getName() + (seq ? "  ·  " + sheet.cellCount() + " frames" : ""))
                 .setItems(actions, (d, which) -> {
                     if (seq) { placeSpriteOnVideo(sheet); return; }
@@ -47686,7 +47853,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (uris.size() == 1) {
             // One image is a still, not a sequence. Say so and point at the route that can
             // actually find the rest, rather than silently importing a one-frame "animation".
-            StudioDialog.builder(this)
+            StudioDialog.builder(this).kind(DialogKind.FORK)
                     .setTitle(R.string.studio_ui_only_one_image)
                     .setMessage(R.string.studio_sequence_one_frame_message)
                     .setPositiveButton(R.string.studio_ui_pick_folder, (d, w) -> pickSequenceFolder())
@@ -47734,7 +47901,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final java.util.List<String> finalOrdered = ordered;
         final String name = suggestSequenceName(names.get(0));
         if (dropped > 0) {
-            StudioDialog.builder(this)
+            StudioDialog.builder(this).kind(DialogKind.YES_NO)
                     .setTitle(getString(R.string.studio_sequence_left_out_title, dropped, uris.size()))
                     .setMessage(getString(R.string.studio_sequence_left_out_message, ordered.size(), name))
                     .setPositiveButton(getString(R.string.studio_sequence_import_n, ordered.size()), (d, w) -> offerSequenceImport(
@@ -48318,7 +48485,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         for (int i = 0; i < lib.size(); i++) {
             items[rigs.size() + 1 + i] = "⇓ Insert \"" + lib.get(i).rig.getName() + "\"";
         }
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.avatar_studio_title)
                 .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, items, new com.fadcam.ui.faditor.PartThumbs.Source() {
                     // PREVIEW-1: each avatar's neutral pose, small. The bake builds a view, so it runs on the main thread.
@@ -48459,7 +48626,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             String[] names = new String[choices.size() + 1];
             for (int i = 0; i < choices.size(); i++) names[i] = choices.get(i).name;
             names[choices.size()] = getString(R.string.ava_studio_character_new);
-            StudioDialog.builder(this)
+            StudioDialog.builder(this).kind(DialogKind.PICK)
                     .setTitle(R.string.ava_studio_character_title)
                     .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, names,
                             new com.fadcam.ui.faditor.PartThumbs.Source() {
@@ -48698,7 +48865,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             int padPx = SheetKit.dp(this, 24);
             wrap.setPadding(padPx, padPx, padPx, 0);
             wrap.addView(bar);
-            dialog = StudioDialog.builder(this)
+            dialog = StudioDialog.builder(this).kind(DialogKind.TRACKING)
                     .setTitle(R.string.ava_act_reading)
                     .setView(wrap)
                     .setCancelable(false)
@@ -49190,7 +49357,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Build dialog
         final int[] selectedIdx = {0};
         final java.util.List<Object> finalTargets = targets;
-        com.google.android.material.dialog.MaterialAlertDialogBuilder builder = StudioDialog.builder(this);
+        com.google.android.material.dialog.MaterialAlertDialogBuilder builder = StudioDialog.builder(this).kind(DialogKind.PICK);
         builder.setTitle(R.string.studio_ui_select_a_transcript);
         builder.setSingleChoiceItems(labels.toArray(new String[0]), -1, (dialog, which) -> selectedIdx[0] = which);
         builder.setPositiveButton(android.R.string.ok, (dialog, which) -> {
@@ -49240,7 +49407,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         msg.setTextSize(13);
         wrap.addView(msg);
         wrap.addView(cb);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.YES_NO)
                 .setTitle(R.string.faditor_transcript_offer_title)
                 .setView(wrap)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -50029,7 +50196,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 "Import timestamped text…",
                 "Delete version…"
         };
-        android.app.Dialog menu = StudioDialog.builder(this)
+        android.app.Dialog menu = StudioDialog.builder(this).kind(DialogKind.MENU)
                 .setCustomTitle(buildTranscriptRenameTitle(versions.get(index)))
                 .setItems(items, (d, which) -> {
                     switch (which) {
@@ -50159,7 +50326,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         input.setHint(R.string.studio_ui_paste_srt_webvtt_or_mm_ss);
         input.setMinLines(6);
         input.setGravity(android.view.Gravity.TOP);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.WORDS)
                 .setTitle(R.string.studio_ui_import_timestamped_text)
                 .setView(input)
                 .setNegativeButton(R.string.faditor_cancel, null)
@@ -50379,7 +50546,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         String label = versions.get(index).label;
         String title = getString(R.string.faditor_transcript_delete_version_title);
         String msg = getString(R.string.faditor_transcript_delete_version_msg, label);
-        StudioDialog.danger(this)
+        StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(title)
                 .setMessage(msg)
                 .setNegativeButton(R.string.faditor_cancel, null)
@@ -50797,7 +50964,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         root.addView(seek);
         android.widget.TextView preview = attachSilenceLivePreview(root, seek);
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.YES_NO)
                 .setTitle(R.string.faditor_silence_detect_title)
                 .setMessage(R.string.faditor_silence_detect_desc)
                 .setView(root)
@@ -50890,7 +51057,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void onStartTrackingTouch(android.widget.SeekBar sb) { }
             @Override public void onStopTrackingTouch(android.widget.SeekBar sb) { scan.run(); }
         });
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.YES_NO)
                 .setTitle(R.string.faditor_silence_detect_title)
                 .setMessage(R.string.faditor_silence_audio_desc)
                 .setView(root)
@@ -51212,7 +51379,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         snapSwitch.setOnCheckedChangeListener((btn, on) ->
                 com.fadcam.ui.faditor.tools.SnapSettings.setKindOn(
                         this, com.fadcam.ui.faditor.tools.SnapSettings.Kind.BEATS, on));
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.YES_NO)
                 .setTitle(getString(R.string.studio_beats_title, clip.getLabel() != null ? clip.getLabel() : getString(R.string.studio_beats_default_label)))
                 .setView(root)
                 .setPositiveButton(R.string.studio_ui_find_beats, (d,w) -> {
@@ -51283,7 +51450,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         targetSpinner.setAdapter(targetAdapter);
         if (clips.size() > 1) targetSpinner.setSelection(1);
         root.addView(targetSpinner);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.YES_NO)
                 .setTitle(R.string.studio_ui_align_clips_by_clap)
                 .setView(root)
                 .setPositiveButton(R.string.studio_ui_align, (d,w) -> {
@@ -51580,7 +51747,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         root.addView(seek);
         android.widget.TextView preview = attachSilenceLivePreview(root, seek);
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.YES_NO)
                 .setTitle(R.string.faditor_silence_title)
                 .setMessage(R.string.faditor_silence_desc)
                 .setView(root)
@@ -51719,7 +51886,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         wrap.setPadding(pad, pad / 2, pad, 0);
         wrap.addView(input);
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.NUMBER)
                 .setTitle(R.string.faditor_jump_to_time)
                 .setView(wrap)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -51786,7 +51953,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         wrap.addView(input);
         wrap.addView(hint);
 
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.NUMBER)
                 .setTitle(titleRes)
                 .setView(wrap)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -51934,25 +52101,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // Persist-ready view: oldest-first, snapshot-bearing only, throttle-collapsed
                 // duplicates removed (audit 1.6) — so a burst of edits inside one baseline
                 // window becomes ONE honest cross-session undo step, not a step + no-ops.
-                List<UndoManager.HistoryEntry> history = undoManager.getUndoHistoryForPersist();
                 // Empty is saved too once the stack has changed: undoing every step and leaving
                 // used to keep the old file, so reopening offered the undone steps again. Not
                 // before a change, though, when empty can mean the history is not loaded yet.
-                if (!history.isEmpty() || undoManager.hasChangedSinceOpen()) {
-                    List<String> descriptions = new ArrayList<>();
-                    List<String> snapshots = new ArrayList<>();
-                    List<Boolean> aiFlags = new ArrayList<>();
-                    for (UndoManager.HistoryEntry entry : history) {
-                        descriptions.add(entry.getDescription());
-                        snapshots.add(entry.getSnapshotBefore());
-                        aiFlags.add(entry.isAiOrigin());
-                    }
-                    if (forceUndoHistory) {
-                        projectStorage.saveUndoHistory(project.getId(), descriptions, snapshots, aiFlags);
-                    } else {
-                        projectStorage.saveUndoHistoryAsync(project.getId(), descriptions, snapshots, aiFlags);
-                    }
-                }
+                // The redo steps go with it (STU-UNDO-a).
+                com.fadcam.ui.faditor.project.UndoHistorySidecar.save(
+                        projectStorage, project.getId(), undoManager, forceUndoHistory);
             }
             FLog.d(TAG, "Project saved: " + project.getId());
             if (forceUndoHistory) FLog.i(TAG, "E10 blocking save took " + (android.os.SystemClock.uptimeMillis() - saveT0) + " ms, undo steps " + undoManager.getUndoHistoryForPersist().size() + ": " + project.getId());
@@ -52553,7 +52707,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         ? tapped : partner;
         final com.fadcam.ui.faditor.assetbrowser.AssetItem screen =
                 (webcam == tapped) ? partner : tapped;
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.FORK)
                 .setTitle(R.string.studio_ui_linked_recording_detected)
                 .setMessage(getString(R.string.studio_dual_stream_prompt, screen.shortLabel(), webcam.displayName))
                 .setPositiveButton(R.string.studio_ui_add_as_linked_pair,
@@ -53184,6 +53338,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onDocumentSelected() {   // DOC-1j
+                pickStudioDocument();
+            }
+
+            @Override
             public void onSpriteSelected() {
                 openSpritePalette();
             }
@@ -53279,7 +53438,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         bottomBar.addView(btnAdd);
         root.addView(bottomBar);
 
-        com.google.android.material.dialog.MaterialAlertDialogBuilder b = StudioDialog.builder(this);
+        com.google.android.material.dialog.MaterialAlertDialogBuilder b = StudioDialog.builder(this).kind(DialogKind.PICK);
         b.setView(root);
         b.setCancelable(true);
         androidx.appcompat.app.AlertDialog dlg = b.create();
@@ -53495,7 +53654,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         bottomBar.addView(btnAdd);
         root.addView(bottomBar);
 
-        com.google.android.material.dialog.MaterialAlertDialogBuilder b = StudioDialog.builder(this);
+        com.google.android.material.dialog.MaterialAlertDialogBuilder b = StudioDialog.builder(this).kind(DialogKind.PICK);
         b.setView(root);
         // We handle Cancel/Add ourselves so the dialog stays open for multi-select — no auto-dismiss buttons.
         b.setCancelable(true);
@@ -54428,7 +54587,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         root.addView(cbDontAsk);
 
         androidx.appcompat.app.AlertDialog dialog =
-                StudioDialog.builder(this)
+                StudioDialog.builder(this).kind(DialogKind.YES_NO)
                         .setTitle(R.string.faditor_transcribe_prompt_title)
                         .setView(root)
                         .setCancelable(true)
@@ -54665,7 +54824,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 ? getString(R.string.faditor_heal_confirm_add)
                                 : getString(R.string.faditor_heal_confirm_remove),
                         TimeFormatter.formatAuto(Math.abs(gap)));
-                StudioDialog.builder(this)
+                StudioDialog.builder(this).kind(DialogKind.YES_NO)
                         .setTitle(R.string.faditor_heal_title)
                         .setMessage(msg)
                         .setPositiveButton(android.R.string.ok, (dialog, which) -> rejoin.run())
@@ -54732,7 +54891,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
             final long finalStart = start;
             final long finalEnd = end;
-            StudioDialog.builder(this)
+            StudioDialog.builder(this).kind(DialogKind.YES_NO)
                     .setTitle(R.string.faditor_heal_title)
                     .setMessage(getString(R.string.faditor_heal_msg,
                             TimeFormatter.formatAuto(finalEnd - finalStart)))
@@ -55130,7 +55289,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // the clips undoes neither. Snapshot before touching anything.
         final java.util.List<com.fadcam.ui.faditor.model.Transition> transitionsBefore =
                 timeline.snapshotTransitions();
-        StudioDialog.danger(this)
+        StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(R.string.studio_ui_delete_linked_pair)
                 .setMessage(partnerIsOverlay ? R.string.studio_linked_delete_message_overlay
                         : R.string.studio_linked_delete_message_partner)
@@ -55340,7 +55499,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void confirmLockedThen(boolean locked, @Nullable Runnable unlock,
                                    @NonNull Runnable action) {
         if (!locked) { action.run(); return; }
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.UNLOCK)
                 .setTitle(getString(R.string.faditor_locked_title))
                 .setMessage(getString(R.string.faditor_locked_message))
                 .setPositiveButton(getString(R.string.faditor_locked_unlock), (d, w) -> {

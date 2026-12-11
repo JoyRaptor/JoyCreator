@@ -45,12 +45,41 @@ public final class VoiceRecording {
     }
 
     /**
-     * A finished take, placed by the guard's decision: overwrite from the armed bookmark, else
-     * append. If that bookmark is gone, it appends.
+     * The rest of the same overwrite after a pause: punches in like {@link #overwriteFrom} but
+     * joins the last undo step instead of adding one, so one Undo after Stop brings back all the
+     * old sound the whole overwrite replaced. With nothing to join it is a plain overwrite.
+     */
+    public boolean overwriteJoined(long atMs, String file, long lengthMs) {
+        if (undo.isEmpty()) return overwriteFrom(atMs, file, lengthMs);
+        if (lengthMs <= 0) return false;
+        long at = Math.max(0, Math.min(atMs, lengthMs()));
+        VoiceTake t = state.take.overwriteFrom(at, file, lengthMs);
+        VoiceState next = new VoiceState(t, state.bookmarks.markNewAudio(at, at + lengthMs));
+        if (next.equals(state)) return false;
+        state = next;
+        return true;
+    }
+
+    /**
+     * Where a guard decision records from: the armed bookmark's place, or the armed place on the
+     * play line (clamped to the take), or -1 to append (a plain press, or the bookmark is gone).
+     */
+    public long overwritePoint(OverwriteGuard.Decision d) {
+        if (!d.overwrite) return -1;
+        if (d.bookmarkId >= 0) {
+            VoiceBookmark from = state.bookmarks.byId(d.bookmarkId);
+            return from == null ? -1 : from.atMs;
+        }
+        return d.atMs < 0 ? -1 : Math.min(d.atMs, lengthMs());
+    }
+
+    /**
+     * A finished take, placed by the guard's decision: overwrite from the armed bookmark or place,
+     * else append. If that bookmark is gone, it appends.
      */
     public boolean record(OverwriteGuard.Decision d, String file, long lengthMs) {
-        VoiceBookmark from = d.overwrite ? state.bookmarks.byId(d.bookmarkId) : null;
-        return from == null ? append(file, lengthMs) : overwriteFrom(from.atMs, file, lengthMs);
+        long at = overwritePoint(d);
+        return at < 0 ? append(file, lengthMs) : overwriteFrom(at, file, lengthMs);
     }
 
     /** Drops a bookmark; returns its id, or the id of the one it merged into. */

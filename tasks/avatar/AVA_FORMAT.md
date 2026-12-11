@@ -40,6 +40,9 @@ Top level (the pilot's `/1` fields, unchanged, plus what `/2` means):
 | `palettes` | Colour sets: `[{ id, name, trig, time, soft, blotch, stops: [{ from, to, sat, val, width }] }]` |
 | `facePins` | Face pins (FACE-1): `[{ id, point, node, pin, amt, made }]`: a pin on `node` (its mesh pin `pin`) follows the face camera's point `point` (a MediaPipe face mesh index, 0..477) by `amt` (its two Shapes, `fp:<id>:x` and `:y`, follow `pt.<point>.x` and `.y`); `made`: placed by hand. The face camera watches every pinned `point` |
 | `take` | The take kept with the character (B4) |
+| `looks` | Saved looks (AVA-j, 12-10): `[{ id, name, hidden: [node ids], picks: { <set id>: <drawing id> }, on: [button ids], mood }]`. `hidden` is every layer hidden by its eye, `picks` the drawing each `default` set shows (driven sets are left alone), `on` the buttons that are on, `mood` the face's mood. Wearing one is ONE undo step for all of it, buttons and mood included |
+| `wornLook` | `{ look, step }`: which look the file was last dressed in and the undo step that did it, so an undo puts the buttons and mood back with the layers (AVA-j). A reader that does not know it keeps it |
+| `starter` | Joybot's walk-through record (AVA-i, 12-10): `{ body, face, colour }`, the starter set's ids picked for each step; the colour step's turned pictures are ordinary `pictures` entries |
 | `pictures` | `{ <img id>: data URL or relative path }` |
 | `fine` | `{ <img id>: [w, h] }`: a picture painted finer than the character; `[w, h]` is the size it takes up (round 19) |
 | `uid`, `demo`, `pilot`, `edited` | Shelf identity and the pilot's own bookkeeping; the phone keeps them, ignores `pilot` |
@@ -159,7 +162,14 @@ settings, not in either file.
   mask's points, FACE-2) and `mp.<pose id>` (how strong each mask pose is, 0..1); `shrugL`, `shrugR`, `shrug` are
   the `shoulders`'. A take that has them plays them back even where the face camera is off; a reader that does not
   use a lane keeps it.
-- `voice`: a mono 16-bit WAV exactly as long as the take (within one frame: rule `voice-len`), starting with it. Any rate
+- `keys` (AVA-j, 12-10): poses dropped on top of the take, drawn as the diamond line in the take card:
+  `[{ t, hold, kind: "g" | "mood", id, pose, melt, name }]`. A `g` key presses button `id` (a stance's button; `""` is
+  Standing) from second `t` for `hold` seconds, melting in and out on the stance's own spring; a `mood` key melts the lids and
+  brows to mood `id` and back. A key's pose wins over the performed one while it holds. Played in the room and in Studio.
+| `take` | The take kept with the character (B4) |
+| `looks` | Saved looks (AVA-j, 12-10): `[{ id, name, hidden: [node ids], picks: { <set id>: <drawing id> }, on: [button ids], mood }]`. `hidden` is every layer hidden by its eye, `picks` the drawing each `default` set shows (driven sets are left alone), `on` the buttons that are on, `mood` the face's mood. Wearing one is ONE undo step for all of it, buttons and mood included |
+| `wornLook` | `{ look, step }`: which look the file was last dressed in and the undo step that did it, so an undo puts the buttons and mood back with the layers (AVA-j). A reader that does not know it keeps it |
+| `starter` | Joybot's walk-through record (AVA-i, 12-10): `{ body, face, colour }`, the starter set's ids picked for each step; the colour step's turned pictures are ordinary `pictures` entries | exactly as long as the take (within one frame: rule `voice-len`), starting with it. Any rate
   reads back (the pilot writes 24 000; the phone's recorder writes 44 100).
 - In Studio a character item carries the take as it is (call 5 of the spec), so a later pass made in Studio is the same
   punch-in, punch-out as in the room.

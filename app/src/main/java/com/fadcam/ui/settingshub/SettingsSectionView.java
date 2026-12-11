@@ -41,9 +41,9 @@ final class SettingsSectionView extends LinearLayout {
         addView(label);
     }
 
-    void bind(@NonNull String title, @NonNull String glyphName) {
+    void bind(@NonNull String title, @NonNull String glyphName, @androidx.annotation.DrawableRes int art) {
         label.setText(title);
-        glyph.setText(glyphName);
+        com.fadcam.ui.faditor.util.GlyphArt.show(glyph, art, glyphName);
         setContentDescription(title);
     }
 }

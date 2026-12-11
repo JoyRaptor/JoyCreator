@@ -127,4 +127,16 @@ His line from the options page ([FLD-storyboard-options.html](../../.claude/arti
 
 **Top bar (owner 12-10):** the ⋮ goes. **Joybot** sits rightmost: a tap opens his chat starting with the old ⋮ actions as plain buttons, plus an offer to help explain anything (the JoyBrush model). To his left **Send to Studio**, with the existing Send to Studio icon (Studio with an arrow): send to Studio, or export from there. Left of that, **Search**.
 
-Build: front door + files lane, after DOC-1c (POINTS FLD-d 6, FLD-d1 3, FLD-d2 3). The player's pin-by-link (`StoryBoardPins`) stays as free1-screens uses it.
+Build: front door + files lane, after DOC-1c (POINTS FLD-d 6, FLD-d1 3, FLD-d2 3).
+
+### Build plan (front door + files lane, 12-10)
+- [x] Screen `ui/library/StoryBoardActivity` (Library package: reuses its thumbnails and names). Top bar: back, board name with ▾ (switch boards, New board), crumb "STORY BOARD · N BOARDS"; right side Search, Send to Studio (Studio-with-arrow icon), Joybot rightmost. No ⋮.
+- [x] Tag chips under the bar: All, each tag on the board, "+ tag" (types a tag onto the chosen card).
+- [x] Board: cards in story order, each with its number; hold and drag to move (one undo per move). Tap opens the file as the Library does; a card's sheet: note, tags, open, take off the board. Note cards in the order. Missing files show as missing, never dropped.
+- [x] Story strip along the bottom: small pictures in story order, note cards as dashed marks, "STORY ORDER · N PIECES · ABOUT m:ss".
+- [x] FLD-d1 look: pinboard by default (warm ground, paper cards, tape, slight tilt, readable numbers/tags), house cards as the alternative, switched from Joybot's buttons.
+- [x] FLD-d2 Joybot: `IdeaEngine.Room.STORYBOARD` buttons (New board, Rename, Add a note, Delete board, Look: pinboard/house cards, Undo, Explain) through `StoryBoardHands` + `StoryBoardActions`, on the player model.
+- [x] Send to Studio: a new Studio project (`EXTRA_START_SHARED` in story order, named after the board); notes become named timeline marks at the start of the piece after them (new `EXTRA_START_MARKS`). The board stays.
+- [x] Doors (Library + debug; Detect in the second pass): a Story Board button in the Library's top bar; the debug RoomDoor `-e room storyboard`. Detect door, snapshot cards and Detect moments as marks follow in a second pass.
+- [x] Pure parts in studiokit with host tests (send plan: files + marks; search filter); emulator script `storyboard_screen`.
+ The player's pin-by-link (`StoryBoardPins`) stays as free1-screens uses it.

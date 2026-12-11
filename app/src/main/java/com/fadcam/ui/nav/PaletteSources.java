@@ -64,7 +64,8 @@ final class PaletteSources {
 
         for (SettingsLinks.Link l : SettingsLinks.rows(c)) {
             out.add(new PaletteEntry("set:" + l.key.name(), PaletteEntry.Kind.SETTING, l.title, l.section,
-                    l.names + " " + l.summary, l.glyph, 0L, NavTarget.setting(l.key.name())));
+                    l.names + " " + l.summary, l.art != 0 ? c.getResources().getResourceEntryName(l.art) : l.glyph,
+                    0L, NavTarget.setting(l.key.name())));
         }
         return out;
     }

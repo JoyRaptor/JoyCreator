@@ -127,6 +127,7 @@ import java.util.Random;
 import java.util.Set; // For combining lists
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.ContentColumn.Page {
 
@@ -2449,7 +2450,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
 
         com.fadcam.ui.faditor.StudioDialog.builder(
             requireContext()
-        ).kind(com.fadcam.ui.dialogkit.DialogKind.ERROR)
+        ).kind(DialogKind.ERROR).kind(com.fadcam.ui.dialogkit.DialogKind.ERROR)
             .setTitle(com.fadcam.R.string.home_recording_failed)
             .setMessage(fullErrorMessage)
             .setPositiveButton(R.string.btn_ok, (dialog, which) -> dialog.dismiss())
@@ -5604,7 +5605,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
     private void showCodecIncompatibilityDialog() {
         if (getContext() == null) return;
 
-        com.fadcam.ui.faditor.StudioDialog.builder(getContext())
+        com.fadcam.ui.faditor.StudioDialog.builder(getContext()).kind(DialogKind.WARN_PHONE)
                 .setTitle(getString(R.string.codec_hevc_incompatible_title))
                 .setMessage(getString(R.string.codec_hevc_incompatible_message))
                 .setPositiveButton(getString(R.string.codec_switch_and_record), (dialog, which) -> {
@@ -10763,7 +10764,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
         // Handle any special cases for the HomeFragment's back button
         if (isRecordingOrPaused()) {
             // If recording is in progress, show a confirmation dialog
-            com.fadcam.ui.faditor.StudioDialog.builder(requireContext())
+            com.fadcam.ui.faditor.StudioDialog.builder(requireContext()).kind(DialogKind.YES_NO)
                 .setTitle(com.fadcam.R.string.home_recording_in_progress)
                 .setMessage(com.fadcam.R.string.home_stop_and_exit_question)
                 .setPositiveButton(R.string.btn_stop_and_exit, (dialog, which) -> {

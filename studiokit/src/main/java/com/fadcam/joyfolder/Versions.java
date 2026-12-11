@@ -54,13 +54,16 @@ public final class Versions {
         }
     }
 
-    /** Whether replaced copies of {@code rel} are kept: the person's work and supplies, never the app's bookkeeping. */
+    /**
+     * Whether replaced copies of {@code rel} are kept: the person's work and supplies, and documents Joy Creator edits
+     * (.md, .txt: DOC-1c), never the app's bookkeeping.
+     */
     public static boolean keeps(String rel) {
         if (rel == null || rel.isEmpty() || rel.startsWith(JoyFolder.HIDDEN)) return false;
         String name = Placement.nameOf(rel);
         if (name.startsWith(".")) return false;
         FileKind.Group g = FileKind.of(name).group;
-        return g == FileKind.Group.WORK || g == FileKind.Group.SUPPLY;
+        return g == FileKind.Group.WORK || g == FileKind.Group.SUPPLY || DocText.isDoc(name);
     }
 
     /** The folder holding {@code rel}'s versions. */

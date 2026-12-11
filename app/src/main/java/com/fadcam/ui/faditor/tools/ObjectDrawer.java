@@ -21,6 +21,7 @@ import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The video-overlay (PiP) drawer — a TOP-anchored, translucent, tabbed panel.
@@ -866,7 +867,7 @@ public final class ObjectDrawer extends LinearLayout {
             LinearLayout box = new LinearLayout(getContext());
             box.setPadding(pad, pad, pad, pad);
             box.addView(input, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-            com.fadcam.ui.faditor.StudioDialog.builder(getContext())
+            com.fadcam.ui.faditor.StudioDialog.builder(getContext()).kind(DialogKind.NAME)
                     .setTitle(com.fadcam.R.string.drawer_rename_title)
                     .setView(box)
                     .setPositiveButton(com.fadcam.R.string.studio_ui_rename, (d, w) -> {

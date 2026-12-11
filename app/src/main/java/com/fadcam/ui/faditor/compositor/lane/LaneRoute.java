@@ -85,7 +85,8 @@ public final class LaneRoute {
         if (piece.transition() || piece.cut() || otherLoop || clip.hasRemovedSpans()) {
             return TIME_MAPPED;
         }
-        if (timeline.hasWaveformOverlays()) return "waveforms";
+        // Visualizers draw in their lane in both hosts since STU-7g (12-10): the export gives each
+        // its own overlay pass, the preview takes over its frame (MotionOrderParityTest's case).
         // A picture lane (TrackKind.IMAGE) holds overlay clips the ordered PiP route was never
         // proven on; the preview has always refused it.
         if (!LayerPreviewController.visibleImageItems(timeline).isEmpty()) return "picture lane";
@@ -134,6 +135,10 @@ public final class LaneRoute {
             }
             case PIP:
                 return plainPip(entry.item.getClip()) ? null : "PiP " + entry.id;
+            case VISUALIZER:
+                // Any visualizer (STU-7g, 12-10): the export draws each with the plain route's own
+                // overlay and blend; the preview takes over the visualizer view's frame.
+                return entry.item.getWaveform() != null ? null : "visualizer " + entry.id;
             case ADJUSTMENT: {
                 var adjustment = entry.item.getAdjustment();
                 return adjustment != null && !adjustment.getFx().hearsMusic() ? null : "adjustment " + entry.id;

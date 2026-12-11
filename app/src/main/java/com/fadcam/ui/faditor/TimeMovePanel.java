@@ -11,6 +11,7 @@ import androidx.annotation.NonNull;
 import com.fadcam.R;
 import com.fadcam.ui.faditor.move.TimeShuttleView;
 import com.fadcam.ui.faditor.tools.TextOverlayDrawer;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * "Move in time" as a drawer tab: readout (tap to type a time), the springy shuttle, and a Snap
@@ -92,7 +93,7 @@ public final class TimeMovePanel extends LinearLayout {
         in.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
         in.setText(ObjectMenuSheet.fmtTime(shownMs));
         in.setSelectAllOnFocus(true);
-        StudioDialog.builder(getContext())
+        StudioDialog.builder(getContext()).kind(DialogKind.NUMBER)
                 .setTitle(R.string.studio_object_jump_to_time_title)
                 .setView(in)
                 .setPositiveButton(R.string.studio_object_jump_go, (d, w) -> {

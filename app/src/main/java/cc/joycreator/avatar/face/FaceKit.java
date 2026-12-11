@@ -17,6 +17,7 @@ import com.fadcam.ui.faditor.Studio;
 
 import cc.joycreator.avatar.ui.RoomChip;
 import cc.joycreator.avatar.ui.RoomType;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The face mask card's small parts (FACE-2): the room's chips, words, a slider that makes its change when the finger lifts (one
@@ -144,7 +145,7 @@ final class FaceKit {
         name.setSingleLine(true);
         name.setText(now);
         name.setSelectAllOnFocus(true);
-        com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(title).setView(name)
+        com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.NAME).setTitle(title).setView(name)
                 .setPositiveButton(android.R.string.ok, (d, w) -> done.accept(name.getText().toString().trim()))
                 .setNegativeButton(android.R.string.cancel, null).show();
     }

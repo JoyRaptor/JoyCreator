@@ -1091,7 +1091,9 @@ public class RecordingService extends Service {
                 // Idempotent stop: still notify UI to reconcile any stale local state.
                 broadcastOnPreviewOnlyStopped();
                 if (!isWorkingInProgress()) {
-                    stopSelf();
+                    // stopSelf(startId), not stopSelf(): a start that arrived after this one keeps the service
+                    // (an unconditional stop destroyed a just-opened preview camera, Note 9 queue 279).
+                    stopSelf(startId);
                 }
             }
             return START_STICKY;
@@ -1359,7 +1361,10 @@ public class RecordingService extends Service {
             FLog.d(TAG, "Responding to state request");
             broadcastOnRecordingStateCallback();
             if (!isWorkingInProgress()) {
-                stopSelf();
+                // stopSelf(startId), not stopSelf(): Capture asks for the state and starts its idle preview a moment
+                // later; the unconditional stop still landed after that start, destroying the service with the
+                // front camera just opened and no stream yet (Note 9 queue 279: empty picture with CAMERA granted).
+                stopSelf(startId);
             }
             return START_STICKY;
         } else if (Constants.INTENT_ACTION_TOGGLE_RECORDING_TORCH.equals(action)) {

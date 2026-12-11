@@ -18,17 +18,7 @@ import java.util.Set;
  */
 public final class Inputs implements Walker.Body {
     /** A mood is three numbers for the lids and one for the brows: {upper lid, tilt, lower lid, brow}. */
-    public static final Map<String, double[]> MOODS = new LinkedHashMap<>();
-
-    static {
-        MOODS.put("Neutral", new double[]{0, 0, 0, 0});
-        MOODS.put("Relaxed", new double[]{0.42, 0, 0, 0});
-        MOODS.put("Sleepy", new double[]{0.72, 0, 0.12, -0.3});
-        MOODS.put("Angry", new double[]{0.3, 1, 0.18, -0.9});
-        MOODS.put("Sad", new double[]{0.26, -1, 0, 0.35});
-        MOODS.put("Cheery", new double[]{0, 0, 0.8, 0.45});
-        MOODS.put("Wary", new double[]{0.4, 0.35, 0.45, -0.4});
-    }
+    public static final Map<String, double[]> MOODS = Moods.TABLE;     // (its own small class, so a take's pose keys read it without the hands)
 
     /** Mouth shapes a babbling mouth moves between while Hold to talk is held. */
     private static final String[] BABBLE = {"Aa", "Oh", "Ee", "Aa", "W-Oo", "Aa", "M"};
@@ -191,6 +181,13 @@ public final class Inputs implements Walker.Body {
             org.json.JSONObject p = cs.optJSONObject(i);
             if (p != null) palettes.add(new String[]{p.optString("id"), p.optString("trig"), String.valueOf(p.optDouble("time", 0.9)), "false"});
         }
+    }
+
+    /** The buttons that belong to stances (a stance's pose key lets the others go). */
+    public List<String> stanceButtons() {
+        List<String> out = new ArrayList<>();
+        for (String[] p : stances) if (!p[1].isEmpty()) out.add(p[1]);
+        return out;
     }
 
     /** Stance levels ease in and out on a spring that starts gently and settles without a bump (or a small one when it is bouncy). */
@@ -744,9 +741,12 @@ public final class Inputs implements Walker.Body {
      */
     public Map<String, Object> frame(double dt, long nowMs) {
         Map<String, Object> live = live(nowMs, dt);
+        double at = recorder.clock();                                      // (the frame's moment, before the clock steps on)
+        boolean shows = recorder.showing();
         Map<String, Object> played = recorder.step(dt, live, channels(), owners(nowMs));
         Map<String, Object> out = new LinkedHashMap<>(live);
         out.putAll(played);
+        if (shows && recorder.take() != null && !recorder.take().keys.isEmpty()) PoseKeys.apply(recorder.take().keys, at, out, stanceButtons(), false);   // AVA-j: poses on top, melted by the stances' springs below
         easeLevels(dt, out);
         return out;
     }

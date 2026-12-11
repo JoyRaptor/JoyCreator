@@ -178,5 +178,10 @@ Claude's in `icons`), and [icons-build/preview.html](../design/icons-build/previ
 - **Note 9 look, lobby (12-10, phone-sweep queue 263, debug 13eed4f8a): PASS by the room-sweep worker.** The lobby's New row
   (Recording, Project, Drawing, Music viz, Character, Import) wears the ICON-1 room art, crisp and punched out of each
   coloured slant, no crash; picture `C:\Temp\phone-queue\results\263-lobby-room-icons\01_lobby.png` (not in git).
-  The search palette and Library chips (ICON-a) are not in this picture: their phone look is still owed.
+- **Note 9 look, ICON-a (12-10, phone-sweep queue 272, debug 13eed4f8a): PASS by the room-sweep worker.** The search
+  palette (swipe down) lists Studio, Capture, Joy Brush, Sprite Lab, Avatar, Viz Lab, TextLab each with its room art; the
+  Library's chips (Projects, Drawings, Sprite sheets, Avatars) wear the room art, cut out on the chosen Drawings chip.
+  Every drawing there had its own picture, so a picture-less card was seen only on the emulator (run 48647658132).
+  Pictures under `C:\Temp\phone-queue\results\272-lobby-palette-library-chips\` (owner media: not in git).
 
+- 12-10 night (room-sweep, `claude/icon-a-rest`): floor fan (Record/Recording = Capture art, Studio, Sheets = SpriteLab, Characters = Avatar), Settings hub Studio and Recording section headers + chips, Editor / Camera video / Audio rows (`ic_room_capture_audio`), search-palette Settings rows, Library "Open in Studio" (item sheet + batch bar, `ic_send_to_studio`). One shared helper `ui/faditor/util/GlyphArt` (LibraryKindArt now uses it). Emulator `icon_rooms_rest` run 48687530974: fans, palette and hub seen with the art. Owed: Note 9 look; Library Open in Studio needs a video (not on the emulator); JoyBrush brush settings left to the JoyBrush lane.

@@ -14,6 +14,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Set up's Shapes (PARITY row 16; the pilot's {@code shapesSection}): Add pins around it; each named shape to pose (its pins on the
@@ -150,7 +151,7 @@ final class ShapeSections {
         keys.add("+new");
         names.add(c.getString(R.string.avatar_shape_sig_new));
         final String nid = n.id;
-        com.fadcam.ui.faditor.StudioDialog.builder(c)
+        com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.PICK)
                 .setTitle(c.getString(R.string.avatar_shape_with_title))
                 .setItems(names.toArray(new String[0]), (dl, which) -> {
                     String k = keys.get(which);

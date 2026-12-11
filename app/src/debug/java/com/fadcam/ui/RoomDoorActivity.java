@@ -19,6 +19,9 @@ import android.util.Log;
  *
  * <p>The Library door also takes {@code --ez all true} (every kind, whatever chip was left on), {@code -e q <words>}
  * (the search) and {@code --ez sheet true} (open the first match's sheet); see {@code LibraryDoor} for what it logs.</p>
+ *
+ * <p>The Studio door also takes {@code --es seed_test "TEST ..."} (a new TEST project with one clip, opened), and the
+ * room {@code studio-cleanup-test --es project "TEST ..."} moves that project to Trash; see {@code StudioTestSeed}.</p>
  */
 public final class RoomDoorActivity extends Activity {
 
@@ -28,6 +31,12 @@ public final class RoomDoorActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         String room = getIntent() != null ? getIntent().getStringExtra("room") : null;
+        if ("studio-cleanup-test".equals(room)) {
+            // --es project "TEST ...": every project of exactly that TEST name goes to Trash (StudioTestSeed).
+            com.fadcam.ui.faditor.StudioTestSeed.cleanup(getApplicationContext(), getIntent().getStringExtra("project"));
+            finish();
+            return;
+        }
         Intent open = intentFor(room);
         Intent in = getIntent();
         if (open != null && in != null && ("library".equals(room) || "library-new".equals(room))
@@ -69,6 +78,7 @@ public final class RoomDoorActivity extends Activity {
             case "textlab": cls = "cc.joycreator.textlab.TextLabActivity"; break;
             case "avatar": cls = "cc.joycreator.avatar.AvatarRoomActivity"; break;
             case "joybot-chat": cls = "com.fadcam.ui.faditor.ai.ChatAssistantActivity"; break;
+            case "storyboard": cls = "com.fadcam.ui.library.StoryBoardActivity"; break;
             // Screens that live inside the main screen as overlays: MainActivity's open_overlay hook opens them.
             // "packs" is the Library with the Joy packs sheet already open (P092's Update button).
             case "packs": case "trash": case "settings": case "projects": case "supplies":
@@ -83,12 +93,32 @@ public final class RoomDoorActivity extends Activity {
         if (action != null) i.setAction(action);
         if ("library-new".equals(room)) i.putExtra("open_overlay", "library");
         if ("capture".equals(room)) i.putExtra("navigate_to_tab", 0);
+        String seed = "studio".equals(room) && getIntent() != null ? getIntent().getStringExtra("seed_test") : null;
+        if (seed != null) {
+            // --es seed_test "TEST ...": a new TEST project with one clip, opened (StudioTestSeed); never anyone's work.
+            String id = com.fadcam.ui.faditor.StudioTestSeed.seed(getApplicationContext(), seed);
+            if (id == null) { Log.w(TAG, "no TEST project seeded: Studio not opened"); return null; }
+            return i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, id);
+        }
         if ("studio-new".equals(room)) {
             String nm = getIntent() != null ? getIntent().getStringExtra("name") : null;
             com.fadcam.ui.faditor.project.ProjectStorage st = new com.fadcam.ui.faditor.project.ProjectStorage(this);
             com.fadcam.ui.faditor.model.FaditorProject p = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder
                     .newProject(this, st.uniqueName("TEST " + (nm == null || nm.trim().isEmpty() ? "door" : nm.trim())));
-            if (st.save(p)) i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
+            String audio = getIntent() != null ? getIntent().getStringExtra("audio") : null;
+            String video = getIntent() != null ? getIntent().getStringExtra("video") : null;
+            if (audio != null || video != null) {
+                // --es audio / --es video <abs path, or several separated by commas, to files the app can read (e.g. under its own
+                // Android/data folder)>: start the project from those shared files (no picker; videos on the strip, sounds on the
+                // sound lane, in the order given), named "TEST <name>".
+                java.util.ArrayList<android.net.Uri> sh = new java.util.ArrayList<>();
+                for (String list : new String[] {video, audio}) {
+                    if (list == null) continue;
+                    for (String path : list.split(",")) { if (!path.trim().isEmpty()) sh.add(android.net.Uri.fromFile(new java.io.File(path.trim()))); }
+                }
+                i.putParcelableArrayListExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_SHARED, sh);
+                i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_NAME, "TEST " + (nm == null || nm.trim().isEmpty() ? "door" : nm.trim()));
+            } else if (st.save(p)) i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
             else { Log.w(TAG, "could not save the new TEST project"); return null; }
         }
         if ("studio".equals(room)) {

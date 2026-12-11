@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 645 points**
+**Total open: 643 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 178 |
 | VisLab | 6 |
 | TextLab | 14 |
-| Avatar/puppets/SpriteLab | 43 |
+| Avatar/puppets/SpriteLab | 41 |
 | Joybot | 59 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 56 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 52 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 132 |
-| **Total** | **645** |
+| **Total** | **643** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 569.
@@ -167,7 +167,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | TextLab looks on headings, VisLab look backgrounds | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (43)
+## Avatar/puppets/SpriteLab (41)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -177,7 +177,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-e | Path tabs with the chair in a scene: built 12-10 (scene tab + the thing taken, tap backs out; emulator only), phone look owed; the character's parts after it (Meadow > Topps > Head) need a dive into a character in a scene, not built | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-h | Video with a key colour, phone run | 2 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
 | AVA-i2 | A small starter set of bodies and faces for the guided path (art, Fable specialist or the owner's drawings; plus the picker Joybot shows) | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
-| AVA-ij-ph | Phone looks at the first-run door, the walk-through, pose keys and saved looks, the export chips (built 12-10, emulator only; queued pending-any 278, then read its pictures) | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-k | Send one part to JoyBrush and back (owner's idea). **12-10:** JoyBrush half landed (PartReturn, "Back to Avatar" row); the Avatar receiver is left | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker; Avatar half built 12-10, cloud-proven, branch claude/ava-k-avatar-half-20261210; points stay until the JoyBrush half and a Note 9 round trip |
 | AVA-l | Clipping layers from a PSD: phone check | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-m | One versioned rig through Studio import, save/reopen, preview, export on a device | 2 | [AVA-1A](jobs/AVA-1A_avatar_round10_review.md) | worker |
@@ -186,7 +185,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FACE1-c | Studio "From video" (`VideoFaceSweeper`) on the face stage: built 12-09, a clip with a face on the Note 9 owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
 | FACE1-d | Studio Record in passes (hold Record for the parts): built 12-09, the Note 9 try owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
 | FACE2-a | Owner's verdict on face masks and poses | 1 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | owner |
-| FACE2-b | Make a face mask on the phone: built 12-09 (model parity 10,880 values, 12/12 plants, emulator 12/12 by real taps); the Note 9 look owed | 1 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | worker |
 | FACE2-c | Note 9 with a real face: Test with your face turns the head, Make the face captures, Start from your face, See it at bends the head (poses screens built and emulator-proven 12-10) | 1 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | worker |
 | SHR-a | A real shrug in the phone room on the Note 9, with the body model's cost | 2 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
@@ -670,3 +668,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 REC-dbl proven: Fold walk 305 every lens records (29 s takes, were 0.0 s), Note 9 safety 310 back 624.8 s of 628 s and lens takes green (front 90 s take 97.5 s of 102.8 s, 1.3 s past the 4 s tolerance; the gate cannot delay a first start), emulator 24 + jb-android 817/817 (recorder): -2
 - 2026-12-10 REC-uw cause fixed: a take's zoom now stays in the open camera's range (Tab S8 ultra-wide camera 2 got 0.5 on a 1.0-8.0 lens: error 4, empty take); tablet walk 307 ultra-wide 14.9 s (was 0.0 s), ZoomClamp fail-first 5/7 -> 7/7, jb-android 817/817 on the merge; 1 kept for failing over on any early camera error instead of a 0.0 s file (recorder): -2
 - 2026-12-10 DOC-1t a Studio document's keys are diamonds on its timeline bar (draw, drag, one Undo; emulator doc_tape_keys 6/6) (front door + files): -1
+- 2026-12-10 AVA-ij-ph closed: Note 9 queue 278 PASS 15/15 (door, walk-through, pose chips, looks, export chips; TEST scene trashed), pictures looked at: -1
+- 2026-12-10 FACE2-b closed: Note 9 queue 108 AvatarFaceMaskTest PASS 13/13 by real taps, mask drawn on Topps on the real GPU, pictures looked at: -1

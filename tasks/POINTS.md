@@ -297,7 +297,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | DLG-a | Dialog kit: before/after shots per screen (12-10: every StudioDialog call names its kind, 228 calls incl. the Trash helper callers; tasks/audits/DLG_A_KINDS_20261210.md) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
-| DLG-c | Glass look on Android 12+; Joybot at 104 dp | 2 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
+| DLG-c | Glass look on Android 12+; Joybot at 104 dp. **12-11 glass half proven on the new API 33 emulator profile** (`phone33`; dialog_kit run 48746281133 vs the API 29 run 48749149577, same APK: blurred picture behind a see-through card on 33, solid card and sharp graffiti on 29; shots in tasks/screens/dlg-glass-20261211). Left: Joybot at 104 dp | 2 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-a | VisLab moving look on a real tablet; two bottom panels on an upright tablet | 2 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |

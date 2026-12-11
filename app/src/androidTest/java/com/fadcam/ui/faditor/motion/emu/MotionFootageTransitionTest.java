@@ -149,10 +149,31 @@ public final class MotionFootageTransitionTest {
      * 8 film pixels a frame.
      */
     public static void film(File out, int w, int h, int frames) throws Exception {
+        film(out, w, h, frames, false);
+    }
+
+    /** As above; {@code still} holds the block where it starts (STU-7c: a background that never moves). */
+    public static void film(File out, int w, int h, int frames, boolean still) throws Exception {
+        filmWith(out, w, h, frames, FPS, i -> draw(still ? 0 : i, w, h));
+    }
+
+    /**
+     * STU-7c: a {@code fps} film (640x360) whose block of random-coloured cells bounces 2 px a
+     * frame between x 20 and 460 (no wrap jump), so a 240 fps film moves 16 px per 30 fps frame. {@code variant} 1 draws the
+     * block higher, half a bounce later, in blue (a second shot to cut or dissolve to).
+     * {@code stride} draws every stride-th frame of that 240 fps motion (8 at 30 fps: the same
+     * film, as a 30 fps camera would have caught it).
+     */
+    public static void filmBouncing(File out, int fps, int frames, int variant, int stride) throws Exception {
+        filmWith(out, W, H, frames, fps, i -> drawBouncing(i * stride, variant));
+    }
+
+    private static void filmWith(File out, int w, int h, int frames, int fps,
+                                 java.util.function.IntConsumer paint) throws Exception {
         MediaFormat format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
         format.setInteger(MediaFormat.KEY_BIT_RATE, w > W ? 12_000_000 : 6_000_000);
-        format.setInteger(MediaFormat.KEY_FRAME_RATE, FPS);
+        format.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
         format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
         MediaCodec encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
         encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
@@ -175,8 +196,8 @@ public final class MotionFootageTransitionTest {
         int[] track = {-1};
         try {
             for (int i = 0; i < frames; i++) {
-                draw(i, w, h);
-                EGLExt.eglPresentationTimeANDROID(display, surface, i * 1_000_000_000L / FPS);
+                paint.accept(i);
+                EGLExt.eglPresentationTimeANDROID(display, surface, i * 1_000_000_000L / fps);
                 EGL14.eglSwapBuffers(display, surface);
                 drain(encoder, muxer, info, track, false);
             }
@@ -193,6 +214,37 @@ public final class MotionFootageTransitionTest {
             if (track[0] >= 0) muxer.stop();
             muxer.release();
         }
+    }
+
+    private static void drawBouncing(int frame, int variant) {
+        // 2 px a 240 fps frame = 16 px a 30 fps frame. The block's cells are random colours, not a
+        // checker: a repeating pattern moving a period or more a frame aliases any motion estimate
+        // (12-11 entry 350: a checker 32 px a frame read as barely moving to the footage blur).
+        int travel = 440, step = 2;
+        int d = (frame * step + (variant == 1 ? travel : 0)) % (2 * travel);
+        int left = 20 + (d <= travel ? d : 2 * travel - d);
+        int bottom = variant == 1 ? 220 : 120, cell = 20;
+        GLES20.glViewport(0, 0, W, H);
+        GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
+        GLES20.glClearColor(0.22f, 0.22f, 0.25f, 1f);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glEnable(GLES20.GL_SCISSOR_TEST);
+        GLES20.glClearColor(0.42f, 0.42f, 0.45f, 1f);
+        for (int x = 0; x < W; x += 40) {
+            GLES20.glScissor(x, 0, 10, H);
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        }
+        java.util.Random rnd = new java.util.Random(variant == 1 ? 77 : 7);
+        for (int cy = 0; cy < 6; cy++) {
+            for (int cx = 0; cx < 6; cx++) {
+                float v = 0.15f + 0.8f * rnd.nextFloat(), u = 0.15f + 0.8f * rnd.nextFloat();
+                if (variant == 1) GLES20.glClearColor(v * 0.3f, u * 0.8f, 0.4f + 0.6f * v, 1f);
+                else GLES20.glClearColor(0.5f + 0.5f * v, 0.2f + 0.7f * u, 0.15f * v, 1f);
+                GLES20.glScissor(left + cx * cell, bottom + cy * cell, cell, cell);
+                GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+            }
+        }
+        GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
     }
 
     private static void draw(int frame, int w, int h) {

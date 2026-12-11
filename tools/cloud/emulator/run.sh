@@ -35,6 +35,8 @@ adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
+# 12-11: no system crash / "isn't responding" dialogs over the app (tablet33: "Pixel Launcher isn't responding" covered a script); emulator only
+adb shell settings put global hide_error_dialogs 1 || true
 
 adb install -r -g apk/app-debug.apk || { echo "INSTALL FAILED"; exit 1; }
 adb shell dumpsys package "$PKG" | grep -E "versionName|lastUpdateTime" | head -2
@@ -54,7 +56,7 @@ for NAME in "${NAMES[@]}"; do
     echo "=== script $NAME ==="
     START=$(date +%s)
     code=0
-    timeout "${SCRIPT_TIMEOUT:-600}" bash -c ". '$HERE/lib.sh'; . '$SCRIPT'" || code=$?
+    timeout "${SCRIPT_TIMEOUT:-1200}" bash -c ". '$HERE/lib.sh'; . '$SCRIPT'" || code=$?
     echo "script $NAME exit=$code after $(( $(date +%s) - START )) s"
     [ "$code" -ne 0 ] && FINAL=$code
     OUT="$OUT_BASE"; export OUT

@@ -882,7 +882,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         // Unibrush U8: one stroke kept as a line, redrawn from its record by two recolour edits, compared tile for tile.
         if (case == "lineParity") {
             LineParityBench(canvas, spec, preset, run, { next() },
-                { jobs.clear(); Log.i(TAG, "done (lineParity inconclusive; remaining jobs aborted)"); onDone() }).start()
+                { jobs.clear(); Log.i(TAG, "done (lineParity inconclusive; remaining jobs aborted)"); onDone() },
+                atPenDown = { applySymmetry() }).start()
             return
         }
         // Unibrush U8: the same line moved, rotated, re-brushed, walked through undo and redo, saved; then reopened from nothing.

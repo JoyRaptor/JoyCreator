@@ -2,6 +2,7 @@ package cc.joycreator.joybrush.android.select
 
 import android.graphics.RectF
 import cc.joycreator.joybrush.androidkit.select.SelectTool
+import cc.joycreator.joybrush.core.select.LineBend
 import cc.joycreator.joybrush.core.view.ViewTransform
 import com.fadcam.ui.faditor.transform.TransformOverlayView
 import kotlin.math.atan2
@@ -51,6 +52,7 @@ class SelectBoxHost(
     override fun readFoldPivot(outXY: FloatArray) = readPivot(outXY)
 
     override fun beginGesture() {
+        tool.cancelBend()
         gestureQuad = FloatArray(8).takeIf { readQuad(it) }
         tool.beginBox()
     }
@@ -106,6 +108,8 @@ class SelectBoxHost(
     }
 
     override fun commitGesture(what: String) {
+        // A pinch that took over a bend-dot drag commits through here: the bend is the step (the box never began).
+        if (tool.bending) { tool.commitBend(); settle(); return }
         tool.commitBox()
         gestureQuad = null
         moving = false
@@ -117,6 +121,7 @@ class SelectBoxHost(
     override fun endUncommittedGesture(cleanBodyTap: Boolean) {
         val t = tapAt.takeIf { cleanBodyTap }
         tapAt = null
+        tool.cancelBend()
         tool.cancelBox()
         gestureQuad = null
         settle()
@@ -147,4 +152,39 @@ class SelectBoxHost(
     override fun resetObjectGeometry() { tool.resetBox() }
 
     override fun flip(horizontal: Boolean) { tool.flip(horizontal) }
+
+    // ── Bend on the ring (G12, JB-5.20e D10.7 / K7): the Studio's 3x3 net over the box, lines only ──
+
+    override fun supportsBend(): Boolean = tool.canBend
+    /** The bend is written into the lines on every lift, so there is never a standing bend to show the net for. */
+    override fun hasBend(): Boolean = false
+    override fun bendHandleCount(): Int = if (tool.canBend) LineBend.HANDLES else 0
+    override fun bendGridSide(): Int = if (tool.canBend) LineBend.SIDE else 0
+
+    override fun bendHandlePosition(i: Int, h: FloatArray, out2: FloatArray): Boolean {
+        if (!tool.canBend || i !in 0 until LineBend.HANDLES) return false
+        val p = tool.bendDot(i)
+        return project(h, p.x.toFloat(), p.y.toFloat(), out2)
+    }
+
+    override fun bendDragTo(i: Int, hInv: FloatArray, x: Float, y: Float): Boolean {
+        val unit = FloatArray(2)
+        if (!project(hInv, x, y, unit)) return false
+        val ok = tool.bendTo(i, unit[0].toDouble(), unit[1].toDouble())
+        if (ok && !moving) { moving = true; onGesture?.invoke(true) }
+        return ok
+    }
+
+    override fun beginBendGesture() { tapAt = null; tool.beginBend() }
+
+    override fun commitBendGesture(what: String) { tool.commitBend(); settle() }
+
+    /** [h] row-major 3x3 applied to (x, y); false when the point lands at infinity. */
+    private fun project(h: FloatArray, x: Float, y: Float, out2: FloatArray): Boolean {
+        val w = h[6] * x + h[7] * y + h[8]
+        if (w == 0f || !w.isFinite()) return false
+        out2[0] = (h[0] * x + h[1] * y + h[2]) / w
+        out2[1] = (h[3] * x + h[4] * y + h[5]) / w
+        return out2[0].isFinite() && out2[1].isFinite()
+    }
 }

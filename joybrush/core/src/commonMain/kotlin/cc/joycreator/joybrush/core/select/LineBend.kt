@@ -24,8 +24,13 @@ import kotlin.math.sin
 object LineBend {
     const val SIDE = 3
     const val HANDLES = SIDE * SIDE
-    /** How far one dot may be dragged, in box widths (the Studio's `LatticeDeformer.MAX_NUDGE`). */
-    const val MAX_NUDGE = 0.85
+    /**
+     * How far one dot may be dragged, in box sizes: only a guard against a runaway value. The Studio's picture net stops at
+     * 0.85 (`LatticeDeformer.MAX_NUDGE`) so its mesh never folds into a degenerate triangle; lines have no mesh, and a
+     * selected straight line's box is only ~28 dp across it, so 0.85 stopped the dot ~24 dp from the pen (SelectBendTest,
+     * 12-11): the dot must stay under the pen.
+     */
+    const val MAX_NUDGE = 8.0
 
     fun restU(i: Int): Double = (i % SIDE) / (SIDE - 1).toDouble()
     fun restV(i: Int): Double = (i / SIDE) / (SIDE - 1).toDouble()

@@ -73,8 +73,9 @@ class LineBendTest {
     }
 
     @Test fun aDotCannotBeDraggedAwayToNowhere() {
-        assertEquals(LineBend.MAX_NUDGE, LineBend.clampNudge(5.0))
-        assertEquals(-LineBend.MAX_NUDGE, LineBend.clampNudge(-5.0))
+        assertEquals(LineBend.MAX_NUDGE, LineBend.clampNudge(500.0))
+        assertEquals(-LineBend.MAX_NUDGE, LineBend.clampNudge(-500.0))
+        assertEquals(3.0, LineBend.clampNudge(3.0))          // a thin line's box: the dot still follows the pen far across
         assertEquals(0.0, LineBend.clampNudge(Double.NaN))
         assertEquals(0.5, LineBend.restU(4)); assertEquals(0.5, LineBend.restV(4))
         assertEquals(1.0, LineBend.restU(8)); assertEquals(0.0, LineBend.restV(2))

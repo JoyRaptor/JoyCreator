@@ -94,6 +94,10 @@ a bigger picture with paper round it. Back to Studio now always sends the drawin
 Branch `claude/studio-fixes-20261206` (pushed, NOT landed; thread "Fix the open Studio bugs", 12-06, wrapped up early to save credits).
 - ✅ built, not checked on a screen: a project with no film (only the black spacer) previews 9:16 like its export (`model/NoFilmCanvas`, used by `FaditorEditorActivity.resolveCanvasAspect` and `ExportManager.inferSourceDims`; the preview used to measure the 16x16 spacer and draw a square). Test `run-nofilmcanvas.sh` (failed before). Not changed: an image-only project with real photos still exports 1080x1920 while the preview takes the photo's shape (worth a look). Owed: emulator/Note 9 look, then land.
 
+## 12-10 DR4-c and DR4-d proven (front door + files lane)
+- DR4-c: `tools/cloud/emulator/scripts/sharein_real_drawing.sh` has Joy Brush make and save a drawing, gives a copy a new drawing id (the same id is kept but not listed, by design), shares it in as another app would, and opens it: filed as `Shared dino.joybrush`, listed, Joy Brush opened that drawing (its log: "library name ... : Shared dino"), no crash. Run 48699673873.
+- DR4-d: `tools/cloud/emulator/scripts/nofilm_export.sh` exports a two-photo project (1600x1000 orange, then 900x1600 teal, canvas original): the orange area on the preview measures 1.600, the exported file is 1600x1000. Run 48701531949. The 12-09 fix (`inferSourceDims` -> `NoFilmCanvas.fitPicture`) holds.
+
 ## 12-09 DR4-c share-in for drawings and looks, DR4-d film-less preview (branch `claude/sharein-looks-20261209`)
 **DR4-c, what the owner gets.** Sharing into Joy Creator from any app now also takes:
 - a `.joybrush` drawing: filed at the top of the Joy Creator folder under a readable name (where Joy Brush keeps its own

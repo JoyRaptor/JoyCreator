@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 653 points**
+**Total open: 651 points**
 
 | Wing | Points |
 |---|---|
@@ -28,13 +28,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | TextLab | 14 |
 | Avatar/puppets/SpriteLab | 43 |
 | Joybot | 59 |
-| Lobby/first-run | 21 |
+| Lobby/first-run | 19 |
 | FadCam freedom | 55 |
 | Library/files/safety | 28 |
 | App-wide UI | 52 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 133 |
-| **Total** | **653** |
+| **Total** | **651** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 609.
@@ -237,7 +237,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CJ-8 | Phone check: Joybot re-reads when the project changed under it (cloud run 47243940307) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | DOC-1n | Help topics, hover labels, STATE rows | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Lobby/first-run (21)
+## Lobby/first-run (19)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -250,8 +250,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR3-c | Fresh-install pass on a real phone (second app id on the Note 9); STATE section 8 | 1 | [DOOR-3](jobs/DOOR-3_first_run.md) | worker |
 | DR3-d | Joybot first-run guide and tours (the owner's own job) | 2 | [BOT-5](jobs/BOT-5_joybot_character.md) | owner |
 | DR4-a | Paint on this frame: painted layer with a real pen; owner's tries incl. send-to-existing | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | owner |
-| DR4-c | Open a real shared drawing after share-in (the test stub would not open) | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
-| DR4-d | Export a picture-only project and check the file matches the preview shape | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
+| DR4-c | Open a real shared drawing after share-in: **done 12-10** (emulator sharein_real_drawing: a drawing Joy Brush wrote, given a new id, shared in, filed by name, opened in Joy Brush as that drawing) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
+| DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
 ## FadCam freedom (55)
@@ -658,3 +658,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 TX-j closed as the same item as W1-P037 (the JoyBrush text tool, built by the JoyBrush tools lane; its own row keeps what is left: ink as letters, device check): -8
 - 2026-12-10 FLD-d second pass (front door + files): Detect's door and own board, Pin to Story Board from Detect with labels as tags, snapshot cards, moments sent as marks (emulator storyboard_detect 13/13); FLD-d 2 -> 1 (Note 9 look): -1
 - 2026-12-10 FR1-lens2 physical sub-camera lenses open in the recorder (logical parent + setPhysicalCameraId, one fallback that dims a refusing lens), landed 204a9321d; jb-android 817/817, emulator 24 PASS, Note 9 queue 286 safety r2 + lens walk green (the Note 9 has no physical ids, so seeing one on a phone that has them is owed): 3 -> 1: -2
+- 2026-12-10 DR4-c real shared drawing opens in Joy Brush (emulator sharein_real_drawing) and DR4-d picture-only export matches the preview shape (emulator nofilm_export: 1.600 / 1600x1000) (front door + files): -2

@@ -267,6 +267,13 @@ jobs:
               for P in $PERMS; do timeout 20 adb -e shell pm grant "$PKG" "$P" > /dev/null 2>&1; done
               timeout 30 adb -e shell "rm -rf /sdcard/JoyTest && mkdir -p /sdcard/JoyTest" > /dev/null 2>&1
             fi
+            # (12-11) a fresh or cleared app shows the one-time first-run door a few seconds after the room opens, over every card and tap:
+            # marked as already shown, as on any phone after its first visit. The door's own test (AvatarFirstRunDoorTest) sets the
+            # flag itself before each of its visits.
+            echo '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="first_run_door_shown" value="true" /></map>' \
+              | timeout 30 adb -e shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cat > shared_prefs/avatar_room.xml'" > /dev/null 2>&1 || true
+            timeout 20 adb -e shell "run-as $PKG cat shared_prefs/avatar_room.xml" 2>/dev/null | grep -q first_run_door_shown \
+              || echo "NOTE $C: the first-run door's flag could not be set" | tee -a emu-out/flake.txt
             FIRST=0
             echo "=== $C" | tee -a emu-out/instrument.txt
             SEEN=$(wc -l < emu-out/logcat-live.txt)

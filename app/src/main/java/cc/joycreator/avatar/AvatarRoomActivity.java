@@ -4640,7 +4640,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 pic.recycle();
             }
         });
+        cv[0].setFitsSystemWindows(true);                                     // clear of the status and gesture bars, as the room's own root (Android 15+ draws edge to edge)
         addContentView(cv[0], new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        cv[0].requestApplyInsets();
         doorView = cv[0];
         doorBitmap = pic;
     }
@@ -4779,7 +4781,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 pic.recycle();
             }
         });
+        wiz[0].setFitsSystemWindows(true);                                     // clear of the status and gesture bars, as the room's own root (Android 15+ draws edge to edge)
         addContentView(wiz[0], new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        wiz[0].requestApplyInsets();
         doorView = wiz[0];
         doorBitmap = pic;
     }

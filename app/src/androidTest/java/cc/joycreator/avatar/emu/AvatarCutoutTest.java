@@ -121,7 +121,22 @@ public class AvatarCutoutTest {
             shot("01-cutter");
             check(opened, "the picture is read and the cutter opens over the room");
             if (!opened) throw new Stop();
-            check(byText(cv[0], a.getString(R.string.avatar_cutout_title)) != null, "...titled \"Cut out parts\"");
+            View title = byText(cv[0], a.getString(R.string.avatar_cutout_title));
+            check(title != null, "...titled \"Cut out parts\"");
+            // Clear of the status bar and the gesture bar (12-11 Fold: on Android 15+ the cutter drew its title under the clock)
+            android.view.WindowInsets wi = a.getWindow().getDecorView().getRootWindowInsets();
+            if (title != null && wi != null) {
+                int[] at = new int[2];
+                title.getLocationOnScreen(at);
+                int topBar = wi.getSystemWindowInsetTop(), screenH = a.getWindow().getDecorView().getHeight(), bottomBar = wi.getSystemWindowInsetBottom();
+                View cancel = byText(cv[0], a.getString(R.string.avatar_wizard_cancel));
+                int[] bt = new int[2];
+                if (cancel != null) cancel.getLocationOnScreen(bt);
+                int cancelBottom = cancel == null ? -1 : bt[1] + cancel.getHeight();
+                check(at[1] >= topBar && cancel != null && cancelBottom <= screenH - bottomBar,
+                        "...clear of the status bar and the gesture bar (title top " + at[1] + ", bar " + topBar + "; Cancel bottom " + cancelBottom
+                                + ", screen " + screenH + " less " + bottomBar + ", Android " + android.os.Build.VERSION.SDK_INT + ")");
+            }
 
             AutoCutout.Ticks ticks = (AutoCutout.Ticks) field(cv[0], "ticks");
             SheetCutter.Sheet sheet = (SheetCutter.Sheet) field(cv[0], "sheet");

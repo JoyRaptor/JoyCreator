@@ -73,9 +73,9 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
 
     /** Holds water or paint that is not printed yet. */
     var holding = false
+        private set
     /** SEL-i: the paint selection everything on the sheet keeps to (shown and printed only there); null = none. */
     var clip: cc.joycreator.joybrush.core.select.SelectionMask? = null
-        private set
 
     /** Water is on the sheet (it runs unless the caller holds it still). */
     val wet: Boolean get() = holding && engine?.wetActive == true

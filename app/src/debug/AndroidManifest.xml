@@ -37,6 +37,11 @@
         <receiver
             android:name="com.fadcam.ui.faditor.audio.CleanSoundProbe"
             android:exported="true" />
+        <!-- STU-2a: what Joybot's chat does when it adds a title slide (slide in, one undo step parked, editor signalled):
+             adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.ai.Stu2SlideProbe -e project_id TEST-... -->
+        <receiver
+            android:name="com.fadcam.ui.faditor.ai.Stu2SlideProbe"
+            android:exported="true" />
         <!-- DOC-1j/k: a Studio document object's preview view against its export drawing at three moments
              (tools/cloud/emulator/scripts/doc_studio.sh); adb shell am broadcast -n
              com.fadcam.beta/com.fadcam.ui.faditor.doc.DocStudioProbe -e rel <path in the Joy Creator folder> -->

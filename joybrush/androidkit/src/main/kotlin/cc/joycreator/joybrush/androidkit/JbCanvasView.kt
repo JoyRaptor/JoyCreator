@@ -2010,6 +2010,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /**
+     * SEL-c (H4, JB-5.20e D12): the paint selection on this canvas, document space (the Select host sets it); null = none.
+     * Read at pen-down: a brush stroke that lands inside it paints only inside it. Main thread.
+     */
+    var paintClip: cc.joycreator.joybrush.core.select.SelectionMask? = null
+    private var clipDownDoc: Pair<Float, Float>? = null
+
     /** True once a pen has touched or hovered this canvas: from then on fingers navigate or use the tool finger (H1). */
     val penHasBeenSeen: Boolean get() = penSeen
 
@@ -2021,6 +2028,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (eyedropTouch(ev)) return true
         if (toolTouch(ev)) return true
         val action = ev.actionMasked
+        // SEL-c: where a stroke lands decides whether it is kept inside the paint selection (read in startStroke).
+        if (action == MotionEvent.ACTION_DOWN) clipDownDoc = view.screenToDoc(ev.getX(0), ev.getY(0))
+        else if (action == MotionEvent.ACTION_POINTER_DOWN) clipDownDoc = view.screenToDoc(ev.getX(ev.actionIndex), ev.getY(ev.actionIndex))
         if (action == MotionEvent.ACTION_DOWN) {
             if (isPenAt(ev, 0) && (ev.buttonState and PenButton.BIT_STYLUS_PRIMARY) != 0) {
                 // The pen button held at touch-down is a BUTTON gesture, never a stroke (R42): a quick tap runs the button's
@@ -2555,6 +2565,18 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val offMask = editingMask && stackUi.active.hasMask && p?.engine != ENGINE_MEDIA &&
             (p?.engine == ENGINE_FILL || ((p?.blend == BLEND_MULTIPLY || p?.blend == BLEND_SCREEN) && !erase))
         val maskStroke = editingMask && !offMask
+        // SEL-c (H4, JB-5.20e D12): a stroke landing inside the paint selection paints only inside it; one landing outside
+        // paints as usual. Realistic paint writes its tiles as it goes, so inside a selection it is refused in words.
+        val down = clipDownDoc
+        val clipChoice = if (watercolourPreviewSeed != null || down == null) cc.joycreator.joybrush.androidkit.select.PaintClipRule.Choice.Free
+            else cc.joycreator.joybrush.androidkit.select.PaintClipRule.forStroke(paintClip, down.first, down.second, realisticPaint = p?.engine == ENGINE_MEDIA)
+        if (clipChoice is cc.joycreator.joybrush.androidkit.select.PaintClipRule.Choice.Refused) {
+            drawing = false
+            onRefused?.invoke(clipChoice.words)
+            return
+        }
+        val clipMask = (clipChoice as? cc.joycreator.joybrush.androidkit.select.PaintClipRule.Choice.Inside)?.mask
+        onGl { engine.paintClip = clipMask }
         val diagnosticObserver = onDiagnosticStrokeCapture
         val amount = if (p != null && !smoothingFromUser) p.smoothing else smoothing
         var frozen: FrozenBrushResult? = null

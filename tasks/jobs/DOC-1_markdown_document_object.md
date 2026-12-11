@@ -421,4 +421,5 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
   (English) and all 12 translations in `assets/joybot/help/` (a875c8858). `run-language.sh` was red first (5 topics
   untranslated, one of them `joybrush_oil`, landed English-only by the paint lane), now 4115/0; `run-ideas.sh` 2074/0.
 - Hover labels: UI gate clear. STATE rows now name their help topic.
-- Left (1 point): one of these answers seen in Joybot's chat on a phone.
+- Seen on the Note 9 (run 112, c942ad96f): in JoyBrush, Joybot answered "how do I use the teleprompter" with
+  capture_prompter and "how do I paint over my notes in joybrush" with joybrush_document_board, from the help book. Done.

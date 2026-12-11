@@ -46,12 +46,16 @@ landed echo/reverb card engine (0f7f1d0d4, `audio/fx/AudioFxStack`) and the buse
 12-10: picks received; build started on `claude/aud1-sound-drawer-20261210`.
 12-10 later: all five slices built and landed with W1-P020's groups UI (GROUP section on the Sound tab). Proof: SoundDrawerTest 40/40 fail-first, cloud Studio 341/0 (run 48622102923), emulator walk run 48596534635. Pan and clean-up copies on a video clip's / PiP's sound are AUD-1b (POINTS). Note 9 check queued.
 
+12-11: **AUD-1c built and landed**: clean-up copies (Studio Voice, Reduce noise, Fix audio, Normalize) for a video clip's and PiP's own sound. One route for preview and export: a clip's MediaItem is marked with its copy and `audio/CleanSoundSource` (a MediaSource.Factory) merges the file's picture with the copy's sound under the same clipping (copies are whole-source, on the source's clock, so trims, loops and speed stay inside). Used by the export asset loader, the gapless playlist, the single-clip player and the PiP players. Ping-pong backward legs: `audio/CleanSoundReversed` makes the copy reversed over the clip's span (ffmpeg areverse), while the export prepares and in the background for the preview. The drawer's clean-up card runs on `tools/sound/CleanUpTarget` (sound clips keep their source swap; video clips use `Clip.cleanSoundFile`/`parkedCleanSound`). Proof: CleanSoundTest 22/22 (does not build on joy-creator), SoundDrawerTest 44/44, cloud Studio 355/0, emulator `aud1c_clean_video.sh` run 48752991935 (export On = copy, Off = video's own, picture frames identical, preview probe 8/8). The emulator cannot reverse a video (no x86 ffmpeg): ping-pong is Note 9 queue 1015.
+
 ## What is left
 - [x] Slice 1: three tabs on the sound clip drawer; A/V Sync to settings + link.
 - [x] Slice 2: Effects tab (picker / stack / Hear dry) on the card engine.
 - [x] Slice 3: clean-up bake cards (progress, Off, × = Revert).
 - [x] Slice 4: pan + channel chips (model, preview, export, keys).
 - [x] Slice 5: video clip Sound tab + shelf door; PiP sound drawer.
+- [x] AUD-1c: clean-up copies on video/PiP sound (preview + export, Undo/Off/x, save, ping-pong).
+- [ ] AUD-1c Note 9: ping-pong backward leg heard clean (queue 1015); a listen on the phone.
 
 ## Specs, handoffs and evidence
 - [SPEC_AUDIO_DRAWER_20261209](../design/SPEC_AUDIO_DRAWER_20261209.md), options page above.

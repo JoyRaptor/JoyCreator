@@ -48,6 +48,9 @@ on:
         required: false
         default: manual
   push:
+    # 12-11: the heavy emulator run on joy-creator only; a branch asks for it with workflow_dispatch (frequent branch pushes were
+    # cancelling each other: 15 of the last 60 avatar runs).
+    branches: [joy-creator]
     paths:
       - .github/workflows/avatar-emulator.yml
       # 12-10: only the avatar tests and their pictures (the whole androidTest tree also started this on every motion, export
@@ -238,6 +241,19 @@ jobs:
           adb -e logcat -v time > emu-out/logcat-live.txt 2>&1 &   # kept even if the emulator dies mid-test
           timeout 1500 adb -e shell am instrument -w -r "${ARGS[@]}" "$PKG.test/$RUNNER_CLASS" | tee emu-out/instrument.txt
           echo "instrument exit: ${PIPESTATUS[0]}; device: $(timeout 20 adb -e get-state 2>&1)" | tee emu-out/device.txt
+          # 12-11: ONE retry, only for the known infrastructure crash: the arm64-on-x86 emulator image (libndk_translation) dies with
+          # SIGILL on an instruction it does not implement (AvatarKeyVideoTest, 1 run in 60). The crash kills the whole instrumentation,
+          # so the same run is repeated once; the first attempt is kept (instrument-first.txt) and the flake is logged in the summary.
+          # A failed assertion or any other crash is never retried.
+          sleep 3
+          if grep -q 'shortMsg=Process crashed' emu-out/instrument.txt && grep -q 'Fatal signal 4 (SIGILL)' emu-out/logcat-live.txt && grep -q 'libndk_translation' emu-out/logcat-live.txt; then
+            echo "FLAKE: emulator translation SIGILL (known, infrastructure): retrying the run once" | tee emu-out/flake.txt
+            echo "### Flake: emulator translation SIGILL, run repeated once (first attempt in instrument-first.txt)" >> "$GITHUB_STEP_SUMMARY"
+            mv emu-out/instrument.txt emu-out/instrument-first.txt
+            timeout 30 adb -e logcat -c || true
+            timeout 1500 adb -e shell am instrument -w -r "${ARGS[@]}" "$PKG.test/$RUNNER_CLASS" | tee emu-out/instrument.txt
+            echo "retry instrument exit: ${PIPESTATUS[0]}; device: $(timeout 20 adb -e get-state 2>&1)" | tee -a emu-out/device.txt
+          fi
           # every adb call from here has a time limit: a frozen emulator must not hold the run (it once held it 2 hours)
           timeout 60 adb -e logcat -d > emu-out/logcat.txt || true
           timeout 60 adb -e logcat -d -s AvatarEmu:V TestRunner:V AndroidRuntime:E > emu-out/avatar-log.txt || true

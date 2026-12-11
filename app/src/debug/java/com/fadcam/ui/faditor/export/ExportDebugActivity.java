@@ -220,6 +220,8 @@ public class ExportDebugActivity extends Activity {
         si.putExtra(ExportService.EXTRA_AUDIO_ONLY, in.getBooleanExtra("audio_only", false));
         // STU-5e: copy_after = the route before it (temporary folder, then a copy), for a before/after timing
         si.putExtra(ExportService.EXTRA_DEBUG_COPY_AFTER, in.getBooleanExtra("copy_after", false));
+        // STU-5e: enc_perf = "rate,priority" for the video encoder ("x" leaves one unset), for an A/B timing
+        si.putExtra(ExportService.EXTRA_DEBUG_ENC_PERF, in.getStringExtra("enc_perf"));
         si.putExtra(ExportService.EXTRA_DEBUG_LANE_COMPOSITOR,
                 in.getBooleanExtra("motion_lane_compositor", false));
         si.putExtra(ExportService.EXTRA_DEBUG_PROJECT_LANE_ORDER,

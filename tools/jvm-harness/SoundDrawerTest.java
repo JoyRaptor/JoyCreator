@@ -95,8 +95,11 @@ public class SoundDrawerTest {
         check(!dry.isEmpty() && !dry.contains("recordAction") && !dry.contains("scheduleAutoSave"),
                 "Hear dry records no undo step and asks for no save");
         String tab = read("app/src/main/java/com/fadcam/ui/faditor/tools/sound/SoundEffectsTab.java");
-        String off = method(tab, "private static void setCleanUpOn(");
-        check(off.contains("setParkedBakeFile(baked)") && !off.contains(".delete()"), "clean-up Off parks the processed file, never deletes it");
+        // AUD-1c: Off lives in CleanUpTarget, one per kind of clip (a sound clip's source swap, a video clip's copy)
+        String target = read("app/src/main/java/com/fadcam/ui/faditor/tools/sound/CleanUpTarget.java");
+        check(target.contains("c.setParkedBakeFile(baked)") && target.contains("c.setParkedCleanSound(c.getCleanSoundFile())")
+                        && !target.contains(".delete()") && method(tab, "private static void setCleanUpOn(").contains("t.setOn("),
+                "clean-up Off parks the processed file, never deletes it (sound clips and video clips)");
         check(!tab.contains("getIdentifier("), "words are looked up by id, not by name (resource shrinking keeps them)");
 
         // E1: channel choice and keyed pan (the arithmetic preview and export share)

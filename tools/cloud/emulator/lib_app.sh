@@ -87,7 +87,15 @@ choose_folder() {
     # API 30's picker (pixel4 profile) can miss a tap while it is still loading: tap Documents until its folders show
     local i
     for i in 1 2 3 4; do
-        tap_text "=Documents" 2>&1 || tap_text "Documents" 2>&1 || { shot folder_no_documents; return 1; }
+        # first an instant tap; later tries press for 150 ms (still a tap) or move focus with keys, as the
+        # API 30 picker on the cloud emulator ignored four instant taps in a row (run 48743596246)
+        case $i in
+            1) tap_text "=Documents" 2>&1 || { shot folder_no_documents; return 1; } ;;
+            2) hold_text "=Documents" 150 ;;
+            3) hold_text "=Documents" 300 ;;
+            *) adb shell input keyevent KEYCODE_TAB; adb shell input keyevent KEYCODE_DPAD_DOWN; adb shell input keyevent KEYCODE_DPAD_DOWN
+               adb shell input keyevent KEYCODE_DPAD_RIGHT; adb shell input keyevent KEYCODE_ENTER ;;
+        esac
         settle 3
         shot "folder_documents_try$i"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -8
         has_text "=JoyCreatorTest" && break

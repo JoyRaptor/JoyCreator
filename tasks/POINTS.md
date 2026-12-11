@@ -18,37 +18,37 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 568 points**
+**Total open: 565 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 38 |
+| Studio | 36 |
 | JoyBrush | 154 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 45 |
-| Joybot | 50 |
+| Joybot | 49 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 54 |
 | Library/files/safety | 26 |
 | App-wide UI | 33 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **568** |
+| **Total** | **565** |
 
-**Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 487.
+**Owner (needs the owner): 82 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 483.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (38)
+## Studio (36)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
-| STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1d | Rest of the STU-C6 checks: **12-11 emulator 48790651369 8/8** (a text linked to Pin 3 of a bent sprite through "Follow what?", saved as `#pin2`, one Undo removes it; visualiser drawer sliders two to a row). Found on the way and fixed: "Follow what?" opened as an empty card since the 12-04 dialog kit (JoyDialog dropped a view set after create()). Paused-effect redraw was proven 12-08; the drag-rotation fold was replaced by SPEC A (12-10). Left: a Note 9 look of the fixed picker | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing) | 1 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
 | STU-3a | Phone re-check of marks after the 12-04 changes: loop, region export, rename, reopen, undo | 2 | [STU-3](jobs/STU-3_timeline_marks.md) | worker |
 | STU-3b | Owner tries timeline marks and regions | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
@@ -71,7 +71,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-7l | Owed after the rush: Note 9 look at two PiPs and a looped clip in true order (STU-7f); ping-pong and still loops still use the old order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7m | Owed after the rush: Note 9 look at styled and letter-animated titles, preset-playing sprites and visualizers in true order (STU-7g), a still and a ping-pong loop's repeat (STU-7n), and a classic visualizer on a silent clip drawing nothing in editor and export alike (STU-5n) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
-| UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
+| UI-TOPBAR | Owner look: the top bar in the play row on the Note 9 held sideways (agents never turn the Note 9, orchestrator 12-11). Side drawers on a tablet proven 12-11 (emulator topbar_drawer, tablet33 both ways round + phone33 sideways: the drawer ends above the play row, all five controls outside it) | 1 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | owner |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
@@ -101,7 +101,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | PAP-c | Phone decode of grey JPEG heights; final ids; brush and save/export checks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | DRG-a | Owner try of brush-button drag with finger and S Pen | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | owner |
-| DRG-e | Editing a very large soft line is refused: one 300 px Soft airbrush wash = 749 unit + 408 composed tiles (~289 MB) over the 192 MB `LineEditBudget` (Note 9 queue 75, 12-09); edit it in batches or a smaller footprint (engine). **Built 12-10, landed 507e5bbbc:** the lines under an edit are drawn batch by batch, each kept only on the batch's tiles (LineTileClip, LineTileClipTest); Fold queue 83 PASS (52 tiles); Note 9 queue 84 (204 tiles) FAIL "Recorded replay returned borrowed or aliased source names": a single-line edit, so the batches never run; an older ownership fault the size refusal hid. Diagnostic naming the holder owed on the Note 9 (queue 89), then the fix **12-11:** queue 89 (Note 9) refused one step earlier, in the composer: "Recorded composition scratch aliases a borrowed owner" (glGen reissued a name an owner list still holds). Not reproduced on the host (3 driver orders, softair, paper, chunked dabs); landed 9841d0de7: the composer now logs which owner holds the name. Note 9 queue 343 owed; the fix targets the owner it names. **12-11 queue 343:** the bench started and logged nothing more for 12 min (no row, no alias report): inconclusive. | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
+| DRG-e | Editing a very large soft line is refused: one 300 px Soft airbrush wash = 749 unit + 408 composed tiles (~289 MB) over the 192 MB `LineEditBudget` (Note 9 queue 75, 12-09); edit it in batches or a smaller footprint (engine). **Built 12-10, landed 507e5bbbc:** the lines under an edit are drawn batch by batch, each kept only on the batch's tiles (LineTileClip, LineTileClipTest); Fold queue 83 PASS (52 tiles); Note 9 queue 84 (204 tiles) FAIL "Recorded replay returned borrowed or aliased source names": a single-line edit, so the batches never run; an older ownership fault the size refusal hid. Diagnostic naming the holder owed on the Note 9 (queue 89), then the fix **12-11:** queue 89 (Note 9) refused one step earlier, in the composer: "Recorded composition scratch aliases a borrowed owner" (glGen reissued a name an owner list still holds). Not reproduced on the host (3 driver orders, softair, paper, chunked dabs); landed 9841d0de7: the composer now logs which owner holds the name. Note 9 queue 343 owed; the fix targets the owner it names. **12-11 queue 343:** the bench started and logged nothing more for 12 min (no row, no alias report): inconclusive. **6c274535f:** 343 was silent because the home screen came to front and the bench waited forever for a surface; it now gives up in 60 s with a row and logs the screen's state. Fixed one real stale owner (thumbTex kept a deleted name when new storage was refused); not shown to be the 89 cause. Note 9 queue 344 owed. | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
 | DRG-d | Slice / Smudge on touched line sections (K25 smudge split, SLICE-SMUDGE) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BUI-a | Owner tries the one brush editor with the S Pen | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | BUI-b | Hover outline and picture-tip stroke with a real pen; find "pattern has to be set" refusal | 2 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
@@ -116,7 +116,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ART-a | Owner look at the JoyBrush art on a phone | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | owner |
 | ART-c | Selection row's brush icon | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | worker |
 | WC-a | Owner draws editable watercolour lines with the S Pen and judges the wash | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | owner |
-| L2 | Watercolour atlas parity with a fixed simulation clock. **Built 12-11, landed f63ebcf24:** `MediaSimClock` seam (the app never sets it), `mediaAtlasLedgerProbe` runs on a fixed clock and reports `parityProved` (roomy vs squeezed with the park, 0 differing tiles); `MediaSimClockTest` failed first. Queue 91 (any device) owed: the pixel parity that proves T2/T3 **12-11:** queue 91 started nothing (script quoted the brush). Queue 93 (any) owed. **12-11 queue 93:** scripts fixed; oil-round parityProved (18 evictions, 0 differing); wc-round and wc-wash ran 672/672 frames with 0 differing but never parked or evicted, so nothing was squeezed and parity is unproven: open. | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L2 | Watercolour atlas parity with a fixed simulation clock. **Built 12-11, landed f63ebcf24:** `MediaSimClock` seam (the app never sets it), `mediaAtlasLedgerProbe` runs on a fixed clock and reports `parityProved` (roomy vs squeezed with the park, 0 differing tiles); `MediaSimClockTest` failed first. Queue 91 (any device) owed: the pixel parity that proves T2/T3 **12-11:** queue 91 started nothing (script quoted the brush). Queue 93 (any) owed. **12-11 queue 93:** scripts fixed; oil-round parityProved (18 evictions, 0 differing); wc-round and wc-wash ran 672/672 frames with 0 differing but never parked or evicted, so nothing was squeezed and parity is unproven: open. **141d5210a:** queue 93's watercolour went to the wet sheet (no atlas at all); the probe now turns the sheet off for its runs, draws a stroke of 47 tiles against 23 slots, and never passes a run that squeezed nothing. Queue 97 (any) owed. (With the wet sheet on, ordinary watercolour never uses the atlas.) | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L6 | Unibrush: real-driver probe, retry after failed commit, failing engine init, speed, Note 20 | 5 | [JB roadmap](joybrush/ROADMAP.md) | worker |
@@ -130,7 +130,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PLAIN | Phone look at plain error words | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BRD | Board residual acceptance (K / K10 / G7a visuals) | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| SET-b | A brush with a loaded texture. **Built 12-10, landed 507e5bbbc:** Sponge (joybrush/brushes/sponge, grain picture sponge_256.png, also a Unibrush grain choice); its phone look owed **12-11:** queue 86 lineParity counted one line per symmetry copy (the phone's saved guide was on; bench forced none only on plain cases). Landed 30f7b74bc: lineParity sets the run's symmetry at pen-down and counts lanes. Queue 94 (any) owed. **12-11 queue 94:** Sponge alone PASS (lanes 1, one line, recolour/replay match); under a mirror (2 lanes) "Replayed pixels differ from the original stroke": open. | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| SET-b | A brush with a loaded texture. **Built 12-10, landed 507e5bbbc:** Sponge (joybrush/brushes/sponge, grain picture sponge_256.png, also a Unibrush grain choice); its phone look owed **12-11:** queue 86 lineParity counted one line per symmetry copy (the phone's saved guide was on; bench forced none only on plain cases). Landed 30f7b74bc: lineParity sets the run's symmetry at pen-down and counts lanes. Queue 94 (any) owed. **12-11 queue 94:** Sponge alone PASS (lanes 1, one line, recolour/replay match); under a mirror (2 lanes) "Replayed pixels differ from the original stroke": open. **Fixed 92a1514cc:** a mirrored copy's record now keeps its lane frame (StrokeLaneFrame, StrokeCodec v7; files without copies stay v6), so its replay draws the dabs its lane drew (SymmetryReplayParityTest failed first). Queue 98 (any) owed. | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export. **12-11 Note 9 (105, 107, build fd5f4e6a1):** board made from Tools, page drawn with the file's words, a short page pans, the drawing reopens after save (reopen bug fixed fd5f4e6a1). Left: a long page scrolling under a finger (1), a pen stroke over the page (1; adb's stylus arrives as a finger), the exported picture (1) | 3 |
 | DOC-1i | Hidden-UI taps: play animation (per-board loop/hold), toggle tile, scroll documents | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1r | JoyBrush document board: Lock (locked scrolls, unlocked moves/resizes) and Collapse to a small icon a tap reopens (owner addition 12-10) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
@@ -176,10 +176,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-p | Stage side buttons vs the pilot (12-09): look, pick and onion now only where a selection shows, Flip added on Perform (built, JVM-proved, phone look owed). Still differs: the pilot's bend-mesh grid button has no phone equivalent (needs a mesh overlay in the stage GL); decide build or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-v | Sending a drawing to Avatar a second time made a new character instead of updating the one made from that drawing (found by lobby-library-build 12-11). BUILT 12-11 (e0f249400): the receiver finds the character made from the drawing; the room puts the new pictures in as ONE undo step (bones, pins, motion, settings, name kept) and offers Make a new one instead. DrawingUpdateTest 21 checks, 3 planted faults caught; emulator `AvatarJoyBrushResendTest` failed first on the old room (2 made, pin and breathing lost), 17/17 on the fix. Device run queued as pending-any `ava-dhv-device` | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish, claimed 12-11) |
 | AVA-w | Avatar emulator, Scene group: 13 classes that fail in the every-class run (12-11, a264ae854): SceneHaze, SceneVideo, SceneRoom (Topps handed in twice), SceneVoice, SceneEdge, SceneLife, SceneExport (Send to Studio stacked above the go button), SceneLoadRace (the performer handed Topps twice), SceneTake, SceneWalk (crash), SceneFolder, SceneUi, ScenePickers. The two marked are treated as app bugs. A rerun with a clean start per class is going (some may be what the class before left behind) | 6 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
-| AVA-x | Avatar emulator, other 9 classes failing in the every-class run (12-11, a264ae854): Cards (path tabs, Left arm), FirstRunDoor, FitMenu (Arrange Size slider), TakeVoice (clock), BlinkShots (Eyes card), BodyMap, PoseKeysLooks, X6Popup, KeyVideo (SIGILL crash again). A rerun with a clean start per class is going | 4 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | build-speed |
+| AVA-x | Avatar emulator, other 9 classes failing in the every-class run (12-11, a264ae854): Cards (path tabs, Left arm), FirstRunDoor, FitMenu (Arrange Size slider), TakeVoice (clock), BlinkShots (Eyes card), BodyMap, PoseKeysLooks, X6Popup, KeyVideo (SIGILL crash again). 12-11 (build-speed): FitMenu, BlinkShots, BodyMap were stale tests, fixed and landed 4832c5d69 (each proven by its own single-class run); FirstRunDoor and PoseKeysLooks were state left by the class before (tween-live's clean start per class); KeyVideo's x86 SIGILL is deterministic, skipped on x86 (e240cb790), device run queued. Still red: Cards (omnibus of stale checks: path tabs moved to MapHeader, stage framing), TakeVoice (the sound resyncs from the take clock on the slow emulator; assert against the take clock), X6Popup (a pass now ends when Studio stops, 118e62c9c; tap Record only if a pass is still on), LaneH (chip scale in 180 ms, likely emulator timing) | 4 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | build-speed |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (50)
+## Joybot (49)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -212,7 +212,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT7-a | Owner's OK on Joybot's lobby colours | 1 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | owner |
 | BOT7-b | "Sprite (edit one)" landing, model-picked trick, connected-AI checks | 2 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | worker |
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
-| FX1-b | Carry show on tablet, landscape, unfolded Fold | 2 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
+| FX1-b | Carry show on tablet, landscape, unfolded Fold. **Emulator half done 12-11** (tablet33 both ways round, phone33 sideways; carry_show_wide): the question had two Joybots (the kit's PICK seats one on the card's last row beside the show's; with the show it is the kit's list without him) and the show's own Joybot was dimmed and frosted behind the kit's window (cleared after show); the card is measured inside the kit's full-screen window and lifted when he has no room. Left: the Fold unfolded on the device | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
 | CJ-8 | Phone check: Joybot re-reads when the project changed under it (cloud run 47243940307) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | DOC-1n | Help topics, hover labels, STATE rows. **12-11: help topics in 13 languages** (library_document, capture_prompter, studio_document, joybrush_document_board; run-language 4115/0), hover labels clear (UI gate), STATE rows name them. Left: one answer seen in Joybot's chat on a phone | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
@@ -696,6 +696,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 AUD-1c built and landed: clean-up copies replace a video clip's / PiP's own sound in export and preview (CleanSoundSource media source for the export loader, gapless playlist, single-clip and PiP players; CleanUpTarget gives the drawer one card for sound and video clips; Studio Voice on video clips; ping-pong legs via a reversed copy). Proof: CleanSoundTest 22/0 (does not build on joy-creator), SoundDrawerTest 44/0, cloud Studio 355/0 (cc36ffb7c), emulator aud1c_clean_video 48752991935 (export On 1320 Hz -21 dB vs 440 Hz -109 dB, Off the reverse, 120 frames identical, preview probe 8/8). Ping-pong needs ffmpeg (arm only): Note 9 queue 1015: 5 -> 1
 - 2026-12-11 AUD-1c Note 9 ping-pong (queue 1015): backward legs play the clean copy reversed, forward and loop legs clean (1320 Hz -21 dB over 440 Hz -89 dB): 1 -> 0
 - 2026-12-11 STU-5e encoder hint landed (ExportManager: operating rate 240, priority 0 by default): Note 9 queue 1016 new 28.6/21.8 s vs old 29.7/29.6 s, 64.2 vs 64.1 MB, SSIM 0.9961 both pairs (1013: 22.0 s vs 29-33 s); left a second phone's encoder: 3 -> 1; totals re-added by script (Wave 1 rows sum 123, the table said 111)
+- 2026-12-11 STU-1d C6 rest on the emulator (stu1d_c6_rest 48790651369, 8/8): bent-sprite pin link, Follow what? map and list, visualiser two columns; new bug found and fixed in the same change (Follow what? empty since 12-04: JoyDialog.setView; DialogKitRoutingTest 48/48, 47/48 before; cloud Studio 358/0): 2 -> 1 (Note 9 look of the picker)
 - 2026-12-11 TAB-e done: the lobby search palette keeps to Settings' centred 640 dp column on a wide window (emulator palette_column tablet33 4/4 run 48762629537, build without it fails 48761211844, phone 3/3 48760853555): -1
 - 2026-12-11 JB paint engine: MED-d done, shader programs saved as the driver's binaries in the app's own folder: the first wash after an app update waits 88 ms, not 1.45 s (Note 9 queues 342, 343; cloud jb-androidkit + jb-core PASS): -1. Totals re-added by script.
 - 2026-12-11 Note 9 looks read: PRV-b done (Studio transition picker shows a picture per transition, entry 339): -1 (row removed); BOT4-a routes proven (entry 338): -1; REM-overlay idle helper bar seen on the Note 9 (entry 340): -1
@@ -706,4 +707,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 LIB-trash found: Library sheet Move to Trash leaves a camera take in place and closes silently (Note 9 queue 344; diagnostic 346 queued): +2
 - 2026-12-11 ANI-a closed: the puppet tape's stretch keeps a take one bar (it fills the gaps it opens from the motion), and Note 9 queue 1018 passed the live take, tape slide, tape stretch, bone tap and moved-pin replay (scripted finger; owner feel-check stays on the card): -1
 - 2026-12-11 W1-P007 VisLab half proven on the Note 9 (1019, LookKnobAvatarBenchActivity -e mode follow); the row keeps its 1 point for the Studio half's phone check: 0
+- 2026-12-11 UI-TOPBAR side drawers proven on the tablet33 emulator both ways round and phone33 sideways (topbar_drawer, runs 48790246338 and 48791579812; a planted overlap is caught): -1
+- 2026-12-11 FX1-b carry show on wide screens (front door + files): tablet33 both ways round and phone33 sideways pass carry_show_wide (question rows clear, one bright Joybot by it; old builds fail); fixes: kit's own Joybot off the question with the show, kit dim/blur cleared after show, kit card measured and lifted; FX1-b 2 -> 1 (Fold unfolded left): -1
 - 2026-12-11 DOC-1l modern Obsidian theme layout read (calc, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first): -1

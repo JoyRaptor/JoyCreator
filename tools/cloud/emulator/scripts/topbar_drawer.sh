@@ -38,11 +38,11 @@ open_drawer() {
         ADDED=1
         # a title from the Text tool: tapped by its label where it shows (tablet), else swipe the tool row along
         # (a phone shows only the first tools); a short swipe can read as a tap, so swipe far and slow
-        local row=$(idxy faditor_tools_row) ok=0
+        local row=$(idxy faditor_tools_scroll) ok=0
         for i in 1 2 3 4 5 6; do
             has "Add Asset" && { key KEYCODE_BACK; settle 2; }
             tap_text "=Text" >/dev/null 2>&1 && { ok=1; break; }
-            [ -n "$row" ] || row=$(idxy faditor_tools_row)
+            [ -n "$row" ] || row=$(idxy faditor_tools_scroll)
             [ -n "$row" ] && { set -- $row; adb shell input swipe $(( $1 * 17 / 10 )) $2 $(( $1 * 3 / 10 )) $2 800; settle 3; }
         done
         [ "$ok" = 1 ] || { shot no_text_tool; return 1; }

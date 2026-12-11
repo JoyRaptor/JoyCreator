@@ -83,7 +83,8 @@ public final class JoyBrushBoardImportActivity extends Activity {
             labels[0]="New project";
             for(int i=0;i<list.size();i++) labels[i+1]=list.get(i).name.isEmpty() ? "Untitled" : list.get(i).name;
             // With the show, Joybot is out beside this question and it is his to ask (owner, 16 Nov).
-            AlertDialog dialog=StudioDialog.builder(this).kind(DialogKind.PICK).setTitle(handoff != null ? "Where should I take it?" : "Send to Studio")
+            // ...so the kit's own corner Joybot stays away (two Joybots, the kit's on the last row: emulator 12-11).
+            AlertDialog dialog=StudioDialog.builder(this).kind(handoff != null ? DialogKind.SETTING_LIST : DialogKind.PICK).setTitle(handoff != null ? "Where should I take it?" : "Send to Studio")
                 .setItems(labels,(d,which) -> {
                     final String target=which == 0 ? null : list.get(which-1).id;
                     if(handoff != null) handoff.go();

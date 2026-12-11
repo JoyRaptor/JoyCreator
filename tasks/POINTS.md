@@ -18,30 +18,30 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 583 points**
+**Total open: 546 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 47 |
+| Studio | 45 |
 | JoyBrush | 157 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 47 |
-| Joybot | 51 |
+| Avatar/puppets/SpriteLab | 31 |
+| Joybot | 48 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 54 |
+| FadCam freedom | 51 |
 | Library/files/safety | 24 |
 | App-wide UI | 34 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 124 |
-| **Total** | **583** |
+| Wave 1 (owner picks, after the current list) | 111 |
+| **Total** | **546** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 499.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 465.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (47)
+## Studio (45)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5l | Shader transitions (Defocus and kin) paused vs export: fixed 1d926e424 (a one-frame export started its transition at 0 while frames carried full-export times, so the shader read the blend as finished: FrameExportDirective.startCursorMs; the paused GL view's letterbox read a hidden view's 0 width). Emulator MotionOrderParityTest 9/9: export vs plain 0.21% -> 29.66% (now blurs), paused vs export 52.02% -> 0.35% bare, 31.93% -> 0.0% under a layer; frameclamp 27/0 (6 failed before); cloud 341/0. Left: Note 9 look at Defocus and wipe paused vs exported (owed after the rush) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5m | Paused editor wipe vs export: fixed (the editor's painter drew Wipe Left's new clip unsqueezed on the left half; the export's owner-checked shader squeezes it into the right half; both windows were 1500-1900 ms). Shared player/WipeReveal now drives the editor overlay (paused, scrubbing, playing, under a layer), the drawer cards and the Wipe Left icon. Emulator 11/11: wipe 13.87% -> 0.0% bare, 14.84% -> 0.07% under a layer; wipereveal 31/0 (14 failed before); cloud 348/0. Left: Note 9 look (owed after the rush). Push transitions still slide in the editor but squeeze in the export (see STU-1m) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5o | Paused preview inside a ping-pong loop's repeat shows the clip's last frame where the export plays it backwards (8.54% off, emulator run 48690048089, either layer order): the preview's backward repeat needs the reversed bake, which a freshly opened project has not made. Found by STU-7n 12-10 | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-6a | Effect playback jank on the Note 9. Round 1 landed 2ed2ff14c (PreviewDrawPacer: no more double draws; 30.0 draws/s). Round 2 (glFinish before swap, claude/stu6a-jank2) measured in queue 35 and NOT landed: Caustics 35% -> 47.5% janky, Stained Glass 60% -> 48%, plain 4.9% -> 5.6%. Cause found: the effect chain is GPU-bound, ~21 ms GPU per draw (max 34-44 ms) against a 16.7 ms frame. Steamed Glass failed to open in queue 35 (cause being checked). Round 3 (stu4-phonecheck, claude/stu6a-gpu3): cut the chain's GPU cost during playback, paused frame and export unchanged | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
+| STU-6a | Effect playback jank on the Note 9. Round 1 2ed2ff14c (no double draws). Round 3 landed e2d6a5862 (PreviewWorkSize: while playing, the effect chain works at the size shown on screen, never above the source; paused frames and exports stay at source size: exportsize test, emulator exports frame-equal to joy-creator; playback vs downscaled full size mean diff Caustics 0.87, Stained 3.67, Steamed 0.87, Blur 0.09, Glow 0.14; motion-blur trails kept at source size). Same-day Note 9 A/B (queue 40, base 1b311cde0 vs branch): janky Steamed 53.4% -> 22.9%, Stained 50.9% -> 20.1%, plain 13.2/13.6% vs 14.6/9.6% (unchanged). Left: Caustics did not improve (38.9% -> 39.9%) | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7c | Motion blur 20-shot blind A/B (help topic, Joybot tip and STATE row are live: checked 12-09) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
@@ -161,7 +161,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (47)
+## Avatar/puppets/SpriteLab (31)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -188,7 +188,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-x | Avatar emulator, other 9 classes failing in the every-class run (12-11, a264ae854): Cards (path tabs, Left arm), FirstRunDoor, FitMenu (Arrange Size slider), TakeVoice (clock), BlinkShots (Eyes card), BodyMap, PoseKeysLooks, X6Popup, KeyVideo (SIGILL crash again). A rerun with a clean start per class is going | 4 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | build-speed |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (51)
+## Joybot (48)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -242,7 +242,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (54)
+## FadCam freedom (51)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -329,7 +329,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (124)
+## Wave 1 (111)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -702,3 +702,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 JB paint engine: MED-d done, shader programs saved as the driver's binaries in the app's own folder: the first wash after an app update waits 88 ms, not 1.45 s (Note 9 queues 342, 343; cloud jb-androidkit + jb-core PASS): -1. Totals re-added by script.
 - 2026-12-11 Note 9 looks read: PRV-b done (Studio transition picker shows a picture per transition, entry 339): -1 (row removed); BOT4-a routes proven (entry 338): -1; REM-overlay idle helper bar seen on the Note 9 (entry 340): -1
 - 2026-12-11 FLD-d1 Story Board pinboard look (Note 9 queue 328, picture looked at: warm ground, paper cards, tape, tilt, numbers and names readable; drag then one Undo put the order back): -1
+- 2026-12-11 STU-6a round 3 landed e2d6a5862 (effect chain at the shown size during playback; export and paused frames unchanged); Note 9 A/B queue 40: Steamed and Stained Glass janky halved, plain unchanged; Caustics still ~40%: 3 -> 1

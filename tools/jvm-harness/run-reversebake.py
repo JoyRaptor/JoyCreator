@@ -148,9 +148,13 @@ public class ReverseBakeTest {
         android.media.MediaMetadataRetriever.reads.put("rev-", new java.util.ArrayDeque<>(java.util.List.of(
                 new int[] {640, 376, 0}, new int[] {640, 368, 0}, new int[] {640, 360, 0})));
         cache.bakeSync(new Uri("file://" + coded.getPath()), coded, 0L, 1_900L);
-        check(FFmpegKit.commands.size() == 3 && FFmpegKit.commands.get(1).contains("crop_bottom=16")
+        check(FFmpegKit.commands.size() == 4 && FFmpegKit.commands.get(1).contains("crop_bottom=16")
                 && FFmpegKit.commands.get(2).contains("crop_right=0:crop_bottom=24"),
                 "a crop that leaves padding is grown from the coded picture: " + FFmpegKit.commands);
+        // A stream copy writes the file's header from the size its input showed (one rewrite behind; the export
+        // sizes the picture by it), so a last plain copy brings the header to the cropped size.
+        check(FFmpegKit.commands.size() == 4 && FFmpegKit.commands.get(3).contains("-c copy")
+                && !FFmpegKit.commands.get(3).contains("-bsf"), "then a plain copy brings the header along: " + FFmpegKit.commands);
         android.media.MediaMetadataRetriever.reads.clear();
         // The copy already the clip's size: nothing more runs.
         FFmpegKit.commands.clear();

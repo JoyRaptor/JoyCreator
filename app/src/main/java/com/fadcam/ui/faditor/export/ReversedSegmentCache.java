@@ -364,8 +364,11 @@ public class ReversedSegmentCache {
      * stream's crop window with no re-encode, so every decoder shows the source's size. The crop is
      * counted from the coded picture, and an encoder may already crop part of its padding (the
      * Note 9: coded taller still, shown as 376), so the size is read again after each rewrite and
-     * the crop grown by what is left (twice at most). Left as it is (logged) if the sizes cannot
-     * be read, a rewrite changes nothing or fails.
+     * the crop grown by what is left (twice at most). A stream copy writes the file's header from
+     * the size its input showed, one rewrite behind, and the export sizes the picture by that
+     * header (it squeezed the leg to 640x360 from 376), so one plain copy at the end brings the
+     * header to the cropped size. Left as it is (logged) if the sizes cannot be read, a rewrite
+     * changes nothing or fails.
      */
     private void cropToSource(@NonNull File baked, @Nullable File inputFile, @NonNull Uri sourceUri) {
         int[] src = videoSize(inputFile, sourceUri);
@@ -376,15 +379,16 @@ public class ReversedSegmentCache {
         }
         int[] first = got;
         int cropRight = 0, cropBottom = 0;
-        for (int pass = 0; pass < 2; pass++) {
+        for (int pass = 0; pass <= 2; pass++) {
             int dw = got[0] - src[0], dh = got[1] - src[1];
             if (dw == 0 && dh == 0) {
-                if (pass > 0) {
+                if (pass > 0 && remux(baked, "")) {
                     FLog.i(TAG, "Reverse bake: cropped the encoder's padding (" + first[0] + "x" + first[1]
                             + " -> " + src[0] + "x" + src[1] + ", crop " + cropRight + "/" + cropBottom + ")");
                 }
                 return;
             }
+            if (pass == 2) break;
             cropRight += dw;
             cropBottom += dh;
             if (dw < 0 || dh < 0 || cropRight > 64 || cropBottom > 64 || cropRight % 2 != 0 || cropBottom % 2 != 0) {
@@ -392,18 +396,8 @@ public class ReversedSegmentCache {
                         + src[1] + " — not a padding crop, left as it is");
                 return;
             }
-            File cropped = new File(baked.getParentFile(), "crop-" + baked.getName());
-            if (cropped.exists()) cropped.delete();
-            String cmd = String.format(Locale.US,
-                    "-i \"%s\" -map 0 -c copy -bsf:v hevc_metadata=crop_right=%d:crop_bottom=%d "
-                            + "-tag:v hvc1 -movflags +faststart -y \"%s\"",
-                    baked.getAbsolutePath(), cropRight, cropBottom, cropped.getAbsolutePath());
-            FFmpegSession session = FFmpegKit.execute(cmd);
-            if (!(ReturnCode.isSuccess(session.getReturnCode()) && cropped.length() >= 1024
-                    && baked.delete() && cropped.renameTo(baked))) {
-                FLog.w(TAG, "Reverse bake: padding crop FAILED rc=" + session.getReturnCode()
-                        + "; ffmpeg tail: " + tail(session.getOutput()));
-                cropped.delete();
+            if (!remux(baked, String.format(Locale.US, "-bsf:v hevc_metadata=crop_right=%d:crop_bottom=%d ",
+                    cropRight, cropBottom))) {
                 return;
             }
             int[] now = videoSize(baked, null);
@@ -415,6 +409,23 @@ public class ReversedSegmentCache {
             got = now;
         }
         FLog.w(TAG, "Reverse bake: still " + got[0] + "x" + got[1] + " after two crops, source " + src[0] + "x" + src[1]);
+    }
+
+    /** Stream-copy {@code baked} onto itself with {@code extra} options (a bitstream filter, or none). */
+    private boolean remux(@NonNull File baked, @NonNull String extra) {
+        File next = new File(baked.getParentFile(), "crop-" + baked.getName());
+        if (next.exists()) next.delete();
+        String cmd = "-i \"" + baked.getAbsolutePath() + "\" -map 0 -c copy " + extra
+                + "-tag:v hvc1 -movflags +faststart -y \"" + next.getAbsolutePath() + "\"";
+        FFmpegSession session = FFmpegKit.execute(cmd);
+        if (ReturnCode.isSuccess(session.getReturnCode()) && next.length() >= 1024
+                && baked.delete() && next.renameTo(baked)) {
+            return true;
+        }
+        FLog.w(TAG, "Reverse bake: padding crop FAILED rc=" + session.getReturnCode()
+                + "; ffmpeg tail: " + tail(session.getOutput()));
+        next.delete();
+        return false;
     }
 
     /** Width and height as shown (rotation applied), or null. */

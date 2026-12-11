@@ -1,4 +1,4 @@
-param([string]$Out)
+﻿param([string]$Out)
 # REB-CAM recording-safety BASELINE (free1-ui1 worker, 12-09), run BEFORE any Capture/recorder rebuild and again after.
 # Starts and stops recordings exactly as the home-screen shortcuts do (RecordingStartActivity / RecordingStopActivity,
 # reachable over adb in debug builds only), then measures what landed:
@@ -56,6 +56,10 @@ function Invoke-Take([string]$tag, [string]$mode, [int]$seconds, [double]$tol) {
   & $phone start com.fadcam.beta/com.fadcam.RecordingStopActivity | Out-Null
   Start-Sleep 8
   $new = Get-NewVideos $before
+  # Guard (12-10, queue 306): a short 'before' list made all of a phone's videos look new, and cleanup deletes what is
+  # in $created. More than 3 new files = the list is not trusted: nothing counts as this take's, nothing is deleted.
+  if ($new.Count -gt 3) { Add-Result "FAIL $tag ($mode, $seconds s): $($new.Count) 'new' videos appeared, the file list before the take was not complete; none treated as this take's, none deleted"; return }
+  $new = @($new | Where-Object { $_ -match '^/sdcard/Joy Creator/(Camera|Front camera) \d{4}-\d{2}-\d{2} \d{2}\.\d{2}( \d+)?\.mp4$' })
   foreach ($n in $new) { $created.Add($n) }
   ($sizes -join ', ') | Out-File (Join-Path $Out "$tag-sizes.txt") -Encoding utf8
   if ($new.Count -eq 0) { Add-Result "FAIL $tag ($mode, $seconds s): no new video appeared"; return }
@@ -109,7 +113,7 @@ catch {
 finally {
   if (Test-Holds) {
     foreach ($f in $created) {
-      if ($f -match '^/sdcard/' -and $f -notmatch '[;&|`$]') { & $phone shell-write rm "'$f'" | Out-Null }
+      if ($f -match '^/sdcard/Joy Creator/(Camera|Front camera) \d{4}-\d{2}-\d{2} \d{2}\.\d{2}( \d+)?\.mp4$' -and $f -notmatch '[;&|`$]') { & $phone shell-write rm $f | Out-Null }   # 12-10: the old "'$f'" quoted twice and deleted nothing
     }
     if ($created.Count -gt 0) { Add-Result "PASS cleanup: deleted the $($created.Count) test video(s) this run made" }
     & $phone shell-write am force-stop com.fadcam.beta | Out-Null

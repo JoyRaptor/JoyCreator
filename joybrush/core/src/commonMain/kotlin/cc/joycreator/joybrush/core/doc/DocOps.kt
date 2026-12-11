@@ -102,6 +102,11 @@ object DocOps {
             if (b.kind == BoardKind.DOCUMENT && doc.version < DOCUMENT_BOARD_DOC_VERSION)
                 out += "document boards need document version $DOCUMENT_BOARD_DOC_VERSION"
         }
+        // 4c (DOC-1i, owner E1): play-while-held is an animation board's setting, saved from version 16.
+        for (b in doc.boards) if (b.holdToPlay) {
+            if (b.kind != BoardKind.ANIMATION) out += "board \"${b.id}\" is a ${b.kind} board: only an animation board plays while held"
+            if (doc.version < HOLD_PLAY_DOC_VERSION) out += "board \"${b.id}\" plays while held, which needs document version $HOLD_PLAY_DOC_VERSION"
+        }
 
         // 5 — a sprite board with no grid is a plain rectangle by accident.
         for (b in doc.boards) if (b.kind == BoardKind.SPRITE) {

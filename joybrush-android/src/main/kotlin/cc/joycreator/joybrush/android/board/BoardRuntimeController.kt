@@ -295,13 +295,33 @@ class BoardRuntimeController(private val context: Context, private val parent: F
     fun hide() { stop(); uiHidden = true }
     private var uiHidden = false
 
+    /** The board under screen ([x], [y]): the top one, a collapsed document's page left out. */
+    private fun boardAtScreen(x: Float, y: Float): Board? {
+        val (dx, dy) = host.transform().screenToDoc(x, y)
+        return doc?.boards.orEmpty().lastOrNull { b -> val r = b.rect
+            b.doc?.collapsed != true && dx >= r.x && dy >= r.y && dx < r.x.toLong() + r.w && dy < r.y.toLong() + r.h }
+    }
+
+    /** DOC-1i (E1): a finger down while the UI is hidden: a play-while-held clip starts and plays until [hiddenRelease]. */
+    private var holding: String? = null
+    fun hiddenPress(x: Float, y: Float) {
+        if (!uiHidden) return
+        val b = boardAtScreen(x, y)?.takeIf { it.kind == BoardKind.ANIMATION && it.holdToPlay && it.frames.isNotEmpty() } ?: return
+        holding = b.id
+        startPlay(b.id)
+    }
+    fun hiddenRelease() {
+        val id = holding ?: return
+        holding = null
+        if (playingBoard == id) { stopPreview(); refreshTransform() }
+    }
+
     /** DOC-1i: a finger tap at screen ([x], [y]) while the UI is hidden; true when a board took it. */
     fun hiddenTap(x: Float, y: Float): Boolean {
         if (!uiHidden) return false
-        val (dx, dy) = host.transform().screenToDoc(x, y)
-        val b = doc?.boards.orEmpty().lastOrNull { b -> val r = b.rect
-            b.doc?.collapsed != true && dx >= r.x && dy >= r.y && dx < r.x.toLong() + r.w && dy < r.y.toLong() + r.h } ?: return false
+        val b = boardAtScreen(x, y) ?: return false
         return when {
+            b.kind == BoardKind.ANIMATION && b.holdToPlay -> true      // the press played it; the release stopped it
             b.kind == BoardKind.ANIMATION && b.frames.isNotEmpty() -> {
                 if (playingBoard == b.id) stopPreview() else startPlay(b.id); true
             }
@@ -946,8 +966,11 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         val b=board(id) ?: return
         val candidates=doc?.boards.orEmpty().filter { b.kind == BoardKind.ANIMATION && it.kind == BoardKind.ANIMATION && it.id != id && AnimationBoardOps.touches(b.rect,it.rect) }
         val base=listOf("Select","Duplicate board","Remove board","Move…") +
-            if(b.kind == BoardKind.ANIMATION) listOf("Frames…","Move all frames…","When it ends…") else emptyList()
-        panels.menu(b.name,base + candidates.map { "Combine with ${it.name}" }) { n -> when {
+            if(b.kind == BoardKind.ANIMATION) listOf("Frames…","Move all frames…","When it ends…",
+                "Play only while held (UI hidden)") else emptyList()
+        // DOC-1i (E1): the hold row carries a tick; every other row none.
+        val ticks = base.indices.map { i -> if (i == 7) b.holdToPlay else null } + candidates.map { null }
+        panels.menu(b.name,base + candidates.map { "Combine with ${it.name}" },ticks) { n -> when {
             n >= base.size -> {
                 val other=candidates[n-base.size]
                 val apply = { combineClips(id,other.id) }
@@ -962,6 +985,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             n == 4 -> frameMenu(id)
             n == 5 -> moveBoardForm(b,allFrames=true)
             n == 6 -> endMenu(b)
+            n == 7 -> metadata { BoardDocumentOps.setHoldToPlay(it,id,!b.holdToPlay) }
         } }
     }
     private fun moveBoardForm(b: Board, allFrames: Boolean=false, duplicate: Boolean=false) {

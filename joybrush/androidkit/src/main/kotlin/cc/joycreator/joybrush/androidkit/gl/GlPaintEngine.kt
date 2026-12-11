@@ -8023,6 +8023,14 @@ class GlPaintEngine(
 
     val mediaStrokeInProgress: Boolean get() = mediaStroke != null
 
+    /**
+     * SEL-i: the paint selection realistic paint is kept inside, taken from [paintClip] when a media stroke begins and held
+     * while that stroke's water still runs (MediaClipProbe). Null: the media paints freely. GL thread.
+     */
+    var mediaClip: cc.joycreator.joybrush.core.select.SelectionMask? = null
+        private set
+    val mediaClipped: Boolean get() = mediaClip != null
+
     fun beginMediaStroke() {
         requireLocalPaint()
         if(clipMovePreview != null) setClipMovePreview(null,null)

@@ -2212,7 +2212,7 @@ public class FxPreviewTextureView extends TextureView
      * Paused frames, scrubbing and test readbacks stay at the source's size: the picture the user
      * stops on is the exact one.
      */
-    static final int PLAYING_BLUR_LONG_SIDE = 1280;
+    static final int PLAYING_BLUR_LONG_SIDE = PreviewWorkSize.PLAYING_BLUR_LONG_SIDE;
 
     /** Working size over source size for this frame (1 unless {@link #PLAYING_BLUR_LONG_SIDE} applies). */
     private float texelScale = 1f;
@@ -2254,19 +2254,14 @@ public class FxPreviewTextureView extends TextureView
             int vw = videoW > 0 ? videoW : surfaceW;
             int vh = videoH > 0 ? videoH : surfaceH;
             if (vw <= 0 || vh <= 0) return;
-            // STU-7j: a playing blurred frame works at the gate's size; see PLAYING_BLUR_LONG_SIDE.
-            texelScale = 1f;
-            if (motionPlaying && motionClockActive && motionFrame != null && !degraded
-                    && motionReadback == null && drawsShutter(plan)) {
-                float s = PLAYING_BLUR_LONG_SIDE / (float) Math.max(vw, vh);
-                if (s < 1f) {
-                    int sw = Math.max(2, Math.round(vw * s));
-                    int sh = Math.max(2, Math.round(vh * s));
-                    texelScale = sw / (float) vw;
-                    vw = sw;
-                    vh = sh;
-                }
-            }
+            // STU-7j: a playing blurred frame works at the gate's size; see PreviewWorkSize.
+            boolean shutterPlaying = motionPlaying && motionClockActive && motionFrame != null
+                    && drawsShutter(plan);
+            int[] work = PreviewWorkSize.choose(vw, vh, surfaceW, surfaceH, motionPlaying,
+                    shutterPlaying, degraded || motionReadback != null);
+            texelScale = work[0] / (float) vw;
+            vw = work[0];
+            vh = work[1];
 
             ensureTargets(vw, vh);
             if (targets[0] == null) return;   // FBO allocation failed; it already logged

@@ -1,24 +1,94 @@
-# STU-UNDO-a: the debug door's seed_test (a new TEST project with one clip) must open Studio on that project, as the
-# phone-queue undo/redo check needs. Note 9 queue 36 (12-10) got the launcher with a "Complete action using: Files /
-# Material Files" chooser instead. Prints VERDICT lines, the activity starts the system logged, and the front activity.
+# STU-UNDO-a: Undo and Redo across reopening, on a TEST project the debug door makes (seed_test) and removes
+# (studio-cleanup-test), as the Note 9 queue check does. Note 9 queue 36 (12-10) got the launcher with a "Complete action
+# using: Files / Material Files" chooser after the seed door instead of Studio; this shows what the emulator does.
+# Each leave is checked in the project's own files (run-as, read only): clips/texts in project.json, undo/redo steps in
+# undo_history.json. Prints VERDICT lines.
 . "$HERE_LIB/lib_app.sh"
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
+NAME="TEST undo reopen agent 0000"
+DOOR="$PKG/com.fadcam.ui.RoomDoorActivity"
+front() { adb shell dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity|ResumedActivity:'; }
+in_studio() { front | grep -q FaditorEditorActivity; }
+starts() { adb logcat -d -v time | grep -E "START u0|Displayed|StudioTestSeed|RoomDoor|FATAL|Fatal signal|ResolverActivity|ChooserActivity" | tail -${1:-20}; }
+state() {   # state <tag>: "clips texts undo redo" from the project's files
+    adb shell run-as "$PKG" cat "files/faditor/projects/$ID/project.json" > "$OUT/$1.project.json" 2>/dev/null
+    adb shell run-as "$PKG" cat "files/faditor/projects/$ID/undo_history.json" > "$OUT/$1.undo_history.json" 2>/dev/null
+    python3 - "$OUT/$1.project.json" "$OUT/$1.undo_history.json" <<'PY'
+import json, sys
+try:
+    t = json.load(open(sys.argv[1])).get("timeline", {})
+    c, x = len(t.get("clips") or []), len(t.get("textOverlays") or [])
+except Exception:
+    c, x = -1, -1
+try:
+    h = json.load(open(sys.argv[2]))
+    u = sum(1 for e in h if "snapshot" in e); r = sum(1 for e in h if "redoAfter" in e)
+except Exception:
+    u, r = 0, 0
+print(c, x, u, r)
+PY
+}
+expect() {  # expect <tag> <want "clips texts undo redo"> <what>
+    local got; got=$(state "$1")
+    if [ "$got" = "$2" ]; then say "VERDICT PASS $3 ($got)"; else say "VERDICT FAIL $3: clips texts undo redo = $got, want $2"; fi
+}
+leave() { tap_text "Back to your projects" >/dev/null 2>&1 || key 4; settle 6; }
+open_named() {
+    adb shell am force-stop "$PKG"; settle 2
+    adb shell "am start -n $DOOR -e room studio --es project '$NAME'" >/dev/null 2>&1
+    settle 10
+}
+has_toolbar() { dump >/dev/null; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Multi-select" | grep -qv '^0$'; }
+
 adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
 through_intro; settle 3
 choose_folder || echo "choose_folder stopped early"
 key 4; settle 2; key 4; settle 2
 adb shell am force-stop "$PKG"; settle 2      # cold, as on the phone
 adb logcat -c
-NAME="TEST undo reopen (agent) 0000"
-adb shell "am start -W -n $PKG/com.fadcam.ui.RoomDoorActivity -e room studio --es seed_test '$NAME'" > /tmp/start.txt 2>&1
-cat /tmp/start.txt
+
+# 1. make the TEST project and open it
+adb shell "am start -n $DOOR -e room studio --es seed_test '$NAME'" > /tmp/start.txt 2>&1
 settle 10
-shot 01_after_seed_door
-top=$(adb shell dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity|ResumedActivity:')
-echo "front: $top"
-adb logcat -d -v time | grep -E "StudioTestSeed|RoomDoor|START u0|Displayed|FaditorEditor|finish|ResolverActivity|ChooserActivity|FATAL|AndroidRuntime" | head -80
-if echo "$top" | grep -q FaditorEditorActivity; then say "VERDICT PASS seed_test opens Studio"; else say "VERDICT FAIL seed_test: front is: $top"; fi
+ID=$(adb logcat -d -s StudioTestSeed | sed -n 's/.*seeded project=\([^ ]*\) .*/\1/p' | tail -1)
+shot seeded
+echo "front: $(front)"; starts
+if in_studio && [ -n "$ID" ]; then say "VERDICT PASS seed_test opens Studio on the new TEST project"
+else say "VERDICT FAIL seed_test: front is $(front), id '$ID'"; fi
+[ -n "$ID" ] || exit 0
+expect s1 "1 0 0 0" "the seeded project: one clip, no text, no steps"
+
+# 2. add a text, close its editor, leave
+tap_text "=Text" >/dev/null 2>&1 || say "VERDICT FAIL no Text button"
+settle 3; shot text_editor
 key 4; settle 2
-adb shell "am start -W -n $PKG/com.fadcam.ui.RoomDoorActivity -e room studio-cleanup-test --es project '$NAME'" > /dev/null 2>&1
+has_toolbar || { key 4; settle 2; }
+shot text_added
+leave
+expect s3 "1 1 1 0" "after adding a text: clip and text saved, one undo step"
+
+# 3. reopen, Undo once, leave
+open_named; shot reopen1
+in_studio || say "VERDICT FAIL reopen 1: front is $(front)"
+tap_text "=Undo" >/dev/null 2>&1 || say "VERDICT FAIL no Undo button"
+settle 3; shot undone
+leave
+expect s5 "1 0 0 1" "one Undo took only the text; the step is kept for Redo"
+
+# 4. reopen, Redo, leave
+open_named; shot reopen2
+tap_text "=Redo" >/dev/null 2>&1 || say "VERDICT FAIL no Redo button"
+settle 3; shot redone
+leave
+expect s7 "1 1 1 0" "Redo after reopening brought the text back"
+
+# 5. reopen once more
+open_named; shot reopen3
+leave
+expect s8 "1 1 1 0" "reopened again: clip and text both there"
+
+key 3; settle 2
+adb shell "am start -n $DOOR -e room studio-cleanup-test --es project '$NAME'" >/dev/null 2>&1
 settle 6
-adb logcat -d -s StudioTestSeed | tail -3
+if adb logcat -d -s StudioTestSeed | grep -q "removed=1"; then say "VERDICT PASS cleanup"; else say "VERDICT FAIL cleanup"; fi
+starts 40

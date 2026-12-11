@@ -83,9 +83,11 @@ public class ReversedSegmentCache {
      * Cache-key version tag. BUMP THIS whenever the bake command / codec changes so old artifacts
      * from a previous codec (e.g. the pre-unpark ~40Mbps L4.0-violating libx264 files) can NEVER be
      * mistaken for a current bake — a stale file would silently break preview==export parity. v2 =
-     * the single-codec HEVC-first chain (hevc_mediacodec → hardened libx264 fallback).
+     * the single-codec HEVC-first chain (hevc_mediacodec → hardened libx264 fallback). v3 = the
+     * HEVC copy cropped back to the source's size (STU-5o: the Note 9 encoder padded 640x360 to
+     * 640x376, and the padding showed as a strip in the export and a sideways shift in the preview).
      */
-    private static final String KEY_VERSION = "v2";
+    private static final String KEY_VERSION = "v3";
 
     /**
      * The baked-file location for a key (may not exist yet). Filename embeds a hash of the full key
@@ -179,6 +181,7 @@ public class ReversedSegmentCache {
                 FFmpegSession session = FFmpegKit.execute(cmd);
                 if (ReturnCode.isSuccess(session.getReturnCode())
                         && out.exists() && out.length() >= 1024) {
+                    if (attempt < 2) cropToSource(out, inputFile, sourceUri);   // the HEVC attempts
                     if (finalOut.exists()) finalOut.delete();
                     if (!out.renameTo(finalOut)) {
                         FLog.w(TAG, "Reverse bake could not be moved into place: " + finalOut.getName());
@@ -353,6 +356,66 @@ public class ReversedSegmentCache {
 
     /** Last ~400 chars of an ffmpeg session log (for failure diagnostics without spamming). */
     @NonNull
+    /**
+     * STU-5o: a hardware HEVC encoder may pad the picture to its block size and not say so in the
+     * stream (the Note 9 baked a 640x360 clip as 640x376), so the reversed copy played taller than
+     * its clip: the export squashed the padding into a strip, the preview fitted it with bars. When
+     * the copy is larger than the source (rotation applied, as ffmpeg applies it), rewrite the
+     * stream's crop window with no re-encode, so every decoder shows the source's size. Left as
+     * it is (logged) if the sizes cannot be read or the rewrite fails.
+     */
+    private void cropToSource(@NonNull File baked, @Nullable File inputFile, @NonNull Uri sourceUri) {
+        int[] src = videoSize(inputFile, sourceUri);
+        int[] got = videoSize(baked, null);
+        if (src == null || got == null) {
+            FLog.w(TAG, "Reverse bake: could not read the sizes to check for padding");
+            return;
+        }
+        int dw = got[0] - src[0], dh = got[1] - src[1];
+        if (dw == 0 && dh == 0) return;
+        if (dw < 0 || dh < 0 || dw > 64 || dh > 64 || dw % 2 != 0 || dh % 2 != 0) {
+            FLog.w(TAG, "Reverse bake: copy is " + got[0] + "x" + got[1] + ", source " + src[0] + "x"
+                    + src[1] + " — not a padding crop, left as it is");
+            return;
+        }
+        File cropped = new File(baked.getParentFile(), "crop-" + baked.getName());
+        if (cropped.exists()) cropped.delete();
+        String cmd = String.format(Locale.US,
+                "-i \"%s\" -map 0 -c copy -bsf:v hevc_metadata=crop_right=%d:crop_bottom=%d "
+                        + "-tag:v hvc1 -movflags +faststart -y \"%s\"",
+                baked.getAbsolutePath(), dw, dh, cropped.getAbsolutePath());
+        FFmpegSession session = FFmpegKit.execute(cmd);
+        if (ReturnCode.isSuccess(session.getReturnCode()) && cropped.length() >= 1024
+                && baked.delete() && cropped.renameTo(baked)) {
+            FLog.i(TAG, "Reverse bake: cropped the encoder's padding (" + got[0] + "x" + got[1]
+                    + " -> " + src[0] + "x" + src[1] + ")");
+        } else {
+            FLog.w(TAG, "Reverse bake: padding crop FAILED rc=" + session.getReturnCode()
+                    + "; ffmpeg tail: " + tail(session.getOutput()));
+            cropped.delete();
+        }
+    }
+
+    /** Width and height as shown (rotation applied), or null. */
+    @Nullable
+    private int[] videoSize(@Nullable File file, @Nullable Uri uri) {
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        try {
+            if (file != null && file.exists()) r.setDataSource(file.getAbsolutePath());
+            else if (uri != null) r.setDataSource(context, uri);
+            else return null;
+            int w = Integer.parseInt(r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+            int h = Integer.parseInt(r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+            String rot = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION);
+            int deg = rot == null ? 0 : Integer.parseInt(rot);
+            return deg == 90 || deg == 270 ? new int[] {h, w} : new int[] {w, h};
+        } catch (Exception e) {
+            return null;
+        } finally {
+            try { r.release(); } catch (Exception ignored) { }
+        }
+    }
+
     private static String tail(@Nullable String s) {
         if (s == null) return "(none)";
         s = s.trim();

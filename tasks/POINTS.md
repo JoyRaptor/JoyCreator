@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 565 points**
+**Total open: 563 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 36 |
-| JoyBrush | 154 |
+| JoyBrush | 152 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 45 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 33 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **565** |
+| **Total** | **563** |
 
 **Owner (needs the owner): 82 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 483.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 481.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -75,7 +75,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (154)
+## JoyBrush (152)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -123,7 +123,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L11 | Audits still owed: brush imports, representative device workloads (PERF-PORTFOLIO) | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
-| L12 | JoyBrush STATE rows and Joybot help mappings | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | LIVE | Live capture source (JB-5.20d): captured physical scene activation with save, undo, export gates | 13 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | K26 | Lines over realistic paint (ordered layer/operator connection) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | EXP | Phone re-check: refused export leaves no empty file; the three export risk fixes | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
@@ -710,3 +709,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 UI-TOPBAR side drawers proven on the tablet33 emulator both ways round and phone33 sideways (topbar_drawer, runs 48790246338 and 48791579812; a planted overlap is caught): -1
 - 2026-12-11 FX1-b carry show on wide screens (front door + files): tablet33 both ways round and phone33 sideways pass carry_show_wide (question rows clear, one bright Joybot by it; old builds fail); fixes: kit's own Joybot off the question with the show, kit dim/blur cleared after show, kit card measured and lifted; FX1-b 2 -> 1 (Fold unfolded left): -1
 - 2026-12-11 DOC-1l modern Obsidian theme layout read (calc, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first): -1
+- 2026-12-11 L12 JoyBrush STATE rows and Joybot help: new STATE rows (line clipboard, brush-settings test stroke, Palette knife 1/2/3, screen stays on, whole-drawing export pointer), stale Help: pending fixed on pen buttons, Quick sketch and Select swap; new Joybot topics joybrush_select_swap, joybrush_quick_sketch, joybrush_screen_on and extra keys on joybrush_knife and joybrush_brush_editor; 16 help_sweep_cases failing first (13 red on the old book, IdeaEngineTest 2076/13), 2098/0 after; HelpPickTest 32/0, HelpActionsTest 7/0; check_joybrush_docs.py OK. Scoped selection stays with the Codex lane and the old wording "tilt-keeps-screen" matched no source, so neither got a row. Re-totalled by hand: 566 -> 564: -2. EXP and PLAIN stay open: Note 9 look entries 20-l12-exp-refused-export-note9 and 21-l12-plain-words-note9 queued, shots unread: 0

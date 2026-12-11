@@ -34285,6 +34285,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return withMotionBlurCard(ctx, c.getId(), com.fadcam.ui.faditor.tools.FxPanel.build(
                         ctx, clipFx,
                         new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+                            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(null); }
                             @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, c.getId(), close); }
             @Override public boolean hasObjectEffect() { return motionBlurOn(c.getId()); }
                             @Override public void editGradientInPreview(
@@ -35926,6 +35927,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return withMotionBlurCard(ctx, c.getId(), com.fadcam.ui.faditor.tools.FxPanel.build(
                         ctx, pipFx,
                         new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(null); }
             @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, c.getId(), close); }
             @Override public boolean hasObjectEffect() { return motionBlurOn(c.getId()); }
             // Curve gradients are placed in the PREVIEW, not on sliders — see
@@ -38026,6 +38028,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final com.fadcam.ui.faditor.fx.FxStack textFx = item.getOrCreateFx();
         com.fadcam.ui.faditor.tools.FxPanel.Host host =
                 new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(item.getId()); }
             // Curve gradients are placed in the PREVIEW, not on sliders — see
             // setGradientPreviewEdit.
             @Override public void editGradientInPreview(
@@ -38070,6 +38073,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final com.fadcam.ui.faditor.fx.FxStack spriteFx = s.getOrCreateFx();
         com.fadcam.ui.faditor.tools.FxPanel.Host host =
                 new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(s.getId()); }
             @Override public void editGradientInPreview(
                     @Nullable com.fadcam.ui.faditor.fx.FxStack curveStack,
                     @Nullable com.fadcam.ui.faditor.fx.FxInstance curveCard,

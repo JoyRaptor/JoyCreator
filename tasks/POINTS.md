@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 503 points**
+**Total open: 505 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 29 |
+| Studio | 31 |
 | JoyBrush | 141 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 118 |
-| **Total** | **503** |
+| **Total** | **505** |
 
 **Owner (needs the owner): 84 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 419.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 421.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (29)
+## Studio (31)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -56,6 +56,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-5a | Phone checks left: preview timing, snapping feel (owner), the moved text block redrawing after a drag trim. 12-11 landed ce9f93791: two preview-timing bugs found by the new check and fixed (after a blend the incoming clip's length was written onto the outgoing clip; in a blend's overlap the playhead read the wrong clip, ran slow then jumped 830 ms), durationcorrection 24/0 (9 failed before), cloud 360/0; emulator: trim text follows its clip (98 px = 98 px), timing 8/10. Portable phone run queued (48) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5p | Preview: at the end of a blend into a 0.5x clip the playhead steps back ~160 ms and the clip starts from its head instead of the seeked 300 ms (emulator 48848027351; was there before ce9f93791); phone run 48 will say if real | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5q | Preview PLAYING through a blend between two picture clips draws no transition (the legacy picture timer has no blend step); the export blends. Found 12-11 reading the code after tablet queue 1035 (the paused half is STU-5l/5m). Fail-first emulator test, then playback shows the export's blend | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | QSHIM-a | Deploy the fixed queue adb shim (53f2bac2a: taps inside the app's own popups were refused, blocking marks and STU-4b/4d phone runs). Built and tested; swapping C:\Temp\phone-queue\shim-*\adb.exe needs the owner's OK (run tools/phone-queue/adbshim/build.ps1) | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
 | STU-5c | Time-authority edge cases (D9, D11 and E5 built 12-10; **queue 1038 (7cb151881): D11 editor total 01:03 and export 63.06 s agree for a clip saved 5 s past its film; E5 echo vs dry differs 2.47 in the clip and 1.97 under a cross dissolve (0.000 on the clip without a card)**. Done) | 0 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
@@ -756,3 +757,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 DR2-c phone proof (Note 9, dr2c-vislab-look-card-fix on 2783de724): the VisLab look card opens VisLab on that look: -1
 - 2026-12-11 FR1-lens2 seen on a phone with hidden lenses (Z Fold 4, queue 364d): Telephoto = physical sub-camera 6 under camera 0, 'FR1-lens2: open 0 routed to physical 6', session configured, 14.6 s TEST take; Ultra-wide (camera 2) 15.5 s, Wide 15.2 s. 364-364c had failed only because plain input tap never reached the Fold (fixed in phone.ps1 9c24cbb22). Lens taps now log their path (LensRow / CaptureFragment / Lenses): -1.
 - 2026-12-11 STU-1p 1 -> 0 (tablet 1036: the Library pill after a dead export) and STU-5c 1 -> 0 (queue 1038: D11 editor/export agree, E5 echo kept under the blend). Studio STU worker.
+- 2026-12-11 STU-5q +2 (new): playing through a picture-to-picture blend shows no transition. Studio STU worker.

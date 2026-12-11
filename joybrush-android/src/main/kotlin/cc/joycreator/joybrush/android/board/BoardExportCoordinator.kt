@@ -38,7 +38,7 @@ class BoardExportCoordinator(private val activity: Activity,
     fun show(doc: JbDocument, boardId: String) {
         dismiss()
         val board = doc.boards.firstOrNull { it.id == boardId } ?: return refusal("That board no longer exists")
-        if(board.kind !in listOf(BoardKind.CANVAS,BoardKind.ANIMATION,BoardKind.SPRITE))
+        if(board.kind !in listOf(BoardKind.CANVAS,BoardKind.ANIMATION,BoardKind.SPRITE,BoardKind.DOCUMENT))
             return refusal("This board's export is not connected yet")
         val animated = board.kind == BoardKind.ANIMATION
         val frames = if(animated) board.frames.map { it.id } else listOf(board.id)
@@ -198,8 +198,11 @@ class BoardExportCoordinator(private val activity: Activity,
             sceneTweenTiles: SceneTweenTiles? = null): List<String> {
             val warnings=linkedSetOf<String>()
             val tween=tweenTiles?.let { TweenExportRenderer(it) { w -> warnings.add(w) } }
+            // DOC-1h: a document board exports its page as shown, under the paint.
+            val page = contents.doc.boards.firstOrNull { it.id == request.boardId && it.kind == BoardKind.DOCUMENT }
+                ?.let { DocBoardPageExport.underlay(it) }
             BoardExport.stage(contents,request,cache,onWarning = { warnings.add(it) },onFrame = progress,tweenRenderer = tween,
-                sceneTweens = sceneTweenTiles).use { staged ->
+                sceneTweens = sceneTweenTiles, pageUnderlay = page).use { staged ->
                 if(!request.folder) {
                     require(staged.files.size == 1)
                     val output = resolver.openOutputStream(uri,"wt") ?: throw JbArchiveException("the export destination could not be opened")

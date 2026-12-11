@@ -6704,7 +6704,9 @@ class GlPaintEngine(
         GLES30.glUniform1f(prog.loc("u_tileSize"), size.toFloat())
         GLES30.glUniformMatrix3fv(prog.loc("u_docToClip"), 1, false, docToClip, 0)
         GLES30.glUniform1f(prog.loc("u_alpha"), dimAlpha.coerceIn(0f, 1f))
-        GLES30.glUniform3f(prog.loc("u_paper"), ((paperArgb shr 16) and 0xFF) / 255f, ((paperArgb shr 8) and 0xFF) / 255f, (paperArgb and 0xFF) / 255f)
+        // the drawing's own paper (the argument is only the fallback when no paper is loaded: Fold run 119 faded to black)
+        val paper = loadedPaper?.paper?.baseArgb ?: paperArgb
+        GLES30.glUniform3f(prog.loc("u_paper"), ((paper shr 16) and 0xFF) / 255f, ((paper shr 8) and 0xFF) / 255f, (paper and 0xFF) / 255f)
         GLES30.glUniform1i(prog.loc("u_hasKeep"), if (keepTex != 0 && docToKeep != null) 1 else 0)
         GLES30.glUniform1i(prog.loc("u_keep"), 0)
         GLES30.glUniformMatrix3fv(prog.loc("u_docToKeep"), 1, false, docToKeep ?: DimMath.IDENTITY, 0)

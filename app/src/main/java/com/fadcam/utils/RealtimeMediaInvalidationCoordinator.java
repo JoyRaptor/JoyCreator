@@ -115,13 +115,10 @@ public class RealtimeMediaInvalidationCoordinator {
     }
 
     private void startFileObservers() {
-        File externalRoot = appContext.getExternalFilesDir(null);
-        if (externalRoot == null) return;
-        File fadCamRoot = new File(externalRoot, "FadCam");
-        if (!fadCamRoot.exists()) return;
-
         List<File> watchRoots = new ArrayList<>();
-        collectAllDirectories(fadCamRoot, watchRoots);
+        for (File root : com.fadcam.utils.RecordingStoragePaths.getInternalBaseDirs(appContext)) {   // files/Joy Creator + the old files/FadCam (FR2-d)
+            if (root.exists()) collectAllDirectories(root, watchRoots);
+        }
 
         for (File dir : watchRoots) {
             if (dir == null || !dir.exists() || !dir.isDirectory()) continue;

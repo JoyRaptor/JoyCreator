@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI1-g (12-11): the lock screens in the app's languages; the library shipped English only (queue 316 r10: "Create a PIN" on the German Security screen) -->
+<resources>
+    <string name="applock__description_chooser">Vali, kuidas lukust avada</string>
+    <string name="applock__description_create_pin">Loo PIN-kood</string>
+    <string name="applock__description_create_pin_reattempt">PIN-koodid ei klapi. Proovi uuesti:</string>
+    <string name="applock__description_create_password">Loo parool</string>
+    <string name="applock__description_create_password_reattempt">Paroolid ei klapi. Proovi uuesti:</string>
+    <string name="applock__description_create_fingerprint">Skanni sõrmejälg, et seda rakendust kaitsta.</string>
+    <string name="applock__description_create_fingerprint_paused">Sõrmejälje tuvastus on peatatud.</string>
+    <string name="applock__description_confirm">Kinnita sisestus</string>
+    <string name="applock__description_unlock_pin">Sisesta PIN-kood</string>
+    <string name="applock__description_unlock_fingerprint">Puuduta sõrmejäljeandurit</string>
+    <string name="applock__description_unlock_password">Sisesta parool</string>
+    <string name="applock__create_chooser_option_pin">PIN-kood</string>
+    <string name="applock__create_chooser_option_fingerprint">Sõrmejälg</string>
+    <string name="applock__create_chooser_option_password">Parool</string>
+    <string name="applock__unlock_error_no_matching_pin_found">PIN-koodi pole määratud</string>
+    <string name="applock__unlock_error_match_failed">Vale sisestus</string>
+    <string name="applock__unlock_error_insufficient_selection">Liiga vähe sisestatud</string>
+    <string name="applock__unlock_error_retry_limit_exceeded">Liiga palju katseid. Proovi uuesti %s sekundi pärast.</string>
+    <string name="applock__unlock_error_no_matching_password_found">Parooli pole määratud</string>
+    <string name="applock__toast_unlock_required">Vaja on lukust avada</string>
+    <string name="applock__action_settings">Seaded</string>
+    <string name="applock__fingerprint_error_not_enrolled">Sa pole sõrmejäljega avamist seadistanud.</string>
+    <string name="applock__fingerprint_error_unrecognized">Sinu sõrmejälge ei tuvastatud.</string>
+    <string name="applock__fingerprint_error_unknown">Midagi läks valesti.</string>
+    <string name="applock__fingerprint_error_none">Sõrmejälgi ei leitud. Lisa need süsteemi seadetes.</string>
+    <string name="applock__fingerprint_error_hardware">Sõrmejäljeandurit ei leitud.</string>
+    <string name="applock__fingerprint_error_permission">Vaja on sõrmejälje luba</string>
+    <string name="applock__fingerprint_error_permission_multiple">Sõrmejälje tuvastus vajab sõrmejälje luba</string>
+    <string name="applock__fingerprint_error_enrolled">Selles seadmes pole sõrmejälgi</string>
+    <string name="applock__fingerprint_error_fingerprints_empty">Ühtegi sõrmejälge pole registreeritud</string>
+    <string name="applock__fingerprint_error_api_version">Seda Androidi versiooni ei toetata</string>
+    <string name="applock__password_hint">Sisesta parool</string>
+    <string name="applock__password_show">Näita</string>
+    <string name="applock__password_hide">Peida</string>
+    <string name="applock__password_validation_min_length">Parool peab olema vähemalt %d märki pikk</string>
+    <string name="applock__password_complexity_requirement">Paroolis peab olema vähemalt üks number ja üks täht</string>
+    <string name="applock__settings_title">Seaded</string>
+    <string name="applock__settings_setup_fingerprint">Seadista sõrmejälg</string>
+    <string name="applock__settings_security_settings">Turvaseaded</string>
+    <string name="applock__settings_setup_new_fingerprint">Seadista uus sõrmejälg</string>
+    <string name="applock__settings_cancel">Tühista</string>
+</resources>

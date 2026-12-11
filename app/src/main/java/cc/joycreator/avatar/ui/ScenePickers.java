@@ -144,7 +144,7 @@ final class ScenePickers {
     private static View body(Context c, LinearLayout row, String note) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(px(c, 20), px(c, 4), px(c, 12), 0);
+        box.setPadding(px(c, 20), px(c, 4), 0, 0);                         // (AVA-q: the row runs to the sheet's edge, so the next card peeks, as the pilot's)
         HorizontalScrollView h = RoomChip.fadeEdges(new HorizontalScrollView(c));
         h.setHorizontalScrollBarEnabled(false);
         row.setPadding(0, px(c, 2), 0, px(c, 4));
@@ -155,7 +155,7 @@ final class ScenePickers {
         t.setTextSize(13);
         t.setTextColor(Studio.INK_DIM);
         t.setLineSpacing(0, 1.15f);
-        t.setPadding(px(c, 2), px(c, 12), px(c, 8), px(c, 4));
+        t.setPadding(px(c, 2), px(c, 12), px(c, 20), px(c, 4));
         box.addView(t);
         return box;
     }

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI1-g (12-11): the lock screens in the app's languages; the library shipped English only (queue 316 r10: "Create a PIN" on the German Security screen) -->
+<resources>
+    <string name="applock__description_chooser">اختر طريقة فتح القفل</string>
+    <string name="applock__description_create_pin">أنشئ رمز PIN</string>
+    <string name="applock__description_create_pin_reattempt">رمزا PIN غير متطابقين. حاول مرة أخرى:</string>
+    <string name="applock__description_create_password">أنشئ كلمة مرور</string>
+    <string name="applock__description_create_password_reattempt">كلمتا المرور غير متطابقتين. حاول مرة أخرى:</string>
+    <string name="applock__description_create_fingerprint">امسح بصمتك لحماية هذا التطبيق.</string>
+    <string name="applock__description_create_fingerprint_paused">تم إيقاف التعرف على البصمة مؤقتًا.</string>
+    <string name="applock__description_confirm">أكّد الإدخال</string>
+    <string name="applock__description_unlock_pin">أدخل رمز PIN</string>
+    <string name="applock__description_unlock_fingerprint">المس مستشعر البصمة</string>
+    <string name="applock__description_unlock_password">أدخل كلمة المرور</string>
+    <string name="applock__create_chooser_option_pin">رمز PIN</string>
+    <string name="applock__create_chooser_option_fingerprint">البصمة</string>
+    <string name="applock__create_chooser_option_password">كلمة المرور</string>
+    <string name="applock__unlock_error_no_matching_pin_found">لا يوجد رمز PIN مسجّل</string>
+    <string name="applock__unlock_error_match_failed">إدخال غير صحيح</string>
+    <string name="applock__unlock_error_insufficient_selection">الإدخال غير كافٍ</string>
+    <string name="applock__unlock_error_retry_limit_exceeded">محاولات كثيرة جدًا. حاول مرة أخرى بعد %s ثانية.</string>
+    <string name="applock__unlock_error_no_matching_password_found">لا توجد كلمة مرور مسجّلة</string>
+    <string name="applock__toast_unlock_required">يلزم فتح القفل</string>
+    <string name="applock__action_settings">الإعدادات</string>
+    <string name="applock__fingerprint_error_not_enrolled">لم تُعدّ فتح القفل بالبصمة.</string>
+    <string name="applock__fingerprint_error_unrecognized">لم يتم التعرف على بصمتك.</string>
+    <string name="applock__fingerprint_error_unknown">حدث خطأ ما.</string>
+    <string name="applock__fingerprint_error_none">لم يتم العثور على بصمات. أضفها من إعدادات النظام.</string>
+    <string name="applock__fingerprint_error_hardware">لم يتم العثور على مستشعر البصمة.</string>
+    <string name="applock__fingerprint_error_permission">يلزم إذن البصمة</string>
+    <string name="applock__fingerprint_error_permission_multiple">يتطلب التعرف على البصمة منح إذن البصمة</string>
+    <string name="applock__fingerprint_error_enrolled">لا توجد بصمات على هذا الجهاز</string>
+    <string name="applock__fingerprint_error_fingerprints_empty">لا توجد بصمات مسجّلة</string>
+    <string name="applock__fingerprint_error_api_version">إصدار Android هذا غير مدعوم</string>
+    <string name="applock__password_hint">أدخل كلمة المرور</string>
+    <string name="applock__password_show">إظهار</string>
+    <string name="applock__password_hide">إخفاء</string>
+    <string name="applock__password_validation_min_length">يجب أن تتكون كلمة المرور من %d أحرف على الأقل</string>
+    <string name="applock__password_complexity_requirement">يجب أن تحتوي كلمة المرور على رقم وحرف على الأقل</string>
+    <string name="applock__settings_title">الإعدادات</string>
+    <string name="applock__settings_setup_fingerprint">إعداد البصمة</string>
+    <string name="applock__settings_security_settings">إعدادات الأمان</string>
+    <string name="applock__settings_setup_new_fingerprint">إعداد بصمة جديدة</string>
+    <string name="applock__settings_cancel">إلغاء</string>
+</resources>

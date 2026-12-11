@@ -209,7 +209,7 @@ class SelectController(
             onSelectAllLines = { popovers.close(); tool.selectAllLines(); refresh() },
             onPasteLines = { popovers.close(); pasteLines() },
             onPickLocked = { on -> preferences.pickLocked = on; picks = picks.copy(pickLocked = on) },
-            onDimRest = { on -> preferences.dimRest = on; picks = picks.copy(fadeRest = if (on) 0.66f else 0f) },
+            onDimRest = { on -> preferences.dimRest = on; picks = picks.copy(fadeRest = if (on) 0.66f else 0f); refresh() },
             showLockedOption = preferences.lockedOptionRevealed,
             perBrushLinesOverrideShelf = app.perBrushLinesOverrideShelf(),
             canPastePaint = PaintClipboard.hasPaint && host is CanvasSelectionHost,
@@ -256,7 +256,8 @@ class SelectController(
         inkGeneration++
         boxHost.settle()
         val s = tool.selection
-        host.dimRest(if (s is SelectionState.Lines) picks.fadeRest else 0f)
+        // "Dim the rest while selecting" (D17 / G7): lines and paint alike (SEL-d, 12-11; paint was never dimmed before).
+        host.dimRest(if (s is SelectionState.Lines || s is SelectionState.Pixels) picks.fadeRest else 0f)
         box.visibility = if (tool.canTransform && !tool.nudging) View.VISIBLE else View.GONE
         box.refresh()
         val paper = app.paperArgb()

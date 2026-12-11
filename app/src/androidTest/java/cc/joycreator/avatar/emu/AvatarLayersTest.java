@@ -70,7 +70,7 @@ public class AvatarLayersTest {
                         if (v instanceof ImageView && ((ImageView) v).getDrawable() != null) pic = true;
                         if (v instanceof TextView && v.getVisibility() == View.VISIBLE) {
                             String t = ((TextView) v).getText().toString();
-                            if (t.equals("▸") || t.equals("▾")) {
+                            if (t.equals("chevron_right") || t.equals("expand_more")) {   // (Studio's icon font, look ruling 12-11: was the typed ▸ ▾)
                                 counts[2]++;
                                 if (firstArrow[0] == null) firstArrow[0] = v;
                             }
@@ -84,7 +84,25 @@ public class AvatarLayersTest {
             });
             log.append("rows ").append(counts[0]).append(", with a picture ").append(counts[1]).append(", arrows ").append(counts[2])
                     .append(", taller than 32 dp ").append(counts[3]).append(", tags ").append(tags).append('\n');
+            assertTrue("the room's card corner is Studio's (RoomLook keeps it as a number for the PC tests)", cc.joycreator.avatar.ui.RoomLook.CARD_RADIUS_DP == com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP);
             assertTrue("Layers lists rows", counts[0] > 3);
+            // AVA-q: Layers says its own lines, as the pilot's: the pill, and the head under the four-way row instead of the card's shortcuts
+            String[] head = new String[3];
+            ui(() -> {
+                try {
+                    head[0] = String.valueOf(((TextView) field(room, "hintPill")).getText());
+                    Object map = field(room, "headMap");
+                    TextView line = (TextView) field(map, "layersLine");
+                    head[1] = line.getVisibility() == View.VISIBLE ? String.valueOf(line.getText()) : "(hidden)";
+                    head[2] = String.valueOf(((View) field(map, "jumpScroll")).getVisibility() == View.VISIBLE);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            log.append("pill: ").append(head[0]).append("\nhead line: ").append(head[1]).append("\ncard shortcuts shown: ").append(head[2]).append('\n');
+            assertTrue("the pill says Layers' line, not the hidden card's: " + head[0], head[0].startsWith("Layers."));
+            assertTrue("the head says what Layers is: " + head[1], head[1].startsWith("Every layer of the file"));
+            assertTrue("the hidden card's shortcuts are not under the four-way row", "false".equals(head[2]));
             assertTrue("every row is the pilot's 30 dp, none taller than 32 dp (" + counts[3] + " are)", counts[3] == 0);
             assertTrue("every layer has its picture, groups too (" + counts[1] + " of " + counts[0] + ")", counts[1] == counts[0]);
             assertTrue("layers that hold others have fold arrows", counts[2] > 0);

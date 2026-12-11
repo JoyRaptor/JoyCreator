@@ -1100,6 +1100,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         String lh = getString(on ? R.string.avatar_hover_layers_back : R.string.avatar_hover_layers);
         TooltipCompat.setTooltipText(layersButton, lh);
         layersButton.setContentDescription(lh);
+        if (headMap != null) headMap.layersLine(on ? getString(R.string.avatar_layers_line) : null);   // AVA-q: the pilot's Layers head line
+        hintSig = null;                                                      // (the pill says Layers' line, or the part's again)
         applyPanels();
         refreshPins();
         updateGl();
@@ -2681,6 +2683,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             key = sk;
             name = taken == null ? "" : taken.optString("name");
         }
+        if (sk == null && !whole && key.startsWith("limb_")) {        // AVA-q: "Three pins per drawing" when the limb has more than one, as the pilot's armCard
+            int art = 0;
+            for (CharacterDoc.Node k : n.kids) if ("art".equals(k.type)) art++;
+            if (art > 1 && getResources().getIdentifier("avatar_hint_" + key + "_many", "string", getPackageName()) != 0) key = key + "_many";
+        }
+        if (showLayers && sk == null) key = whole ? "layers" : "layers_lit";   // AVA-q: Layers says its own line, as the pilot's (al-cards layers)
         String sig = key + "|" + name + "|" + (stageIndex >= 2);
         if (sig.equals(hintSig)) return;
         hintSig = sig;

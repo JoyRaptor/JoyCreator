@@ -7732,7 +7732,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             );
             return items;
         }
-        File fadCamDir = new File(recordsDir, Constants.RECORDING_DIRECTORY);
+        for (File fadCamDir : com.fadcam.utils.RecordingStoragePaths.getInternalBaseDirs(getContext()))   // new + old folder (FR2-d)
         if (fadCamDir.exists() && fadCamDir.isDirectory()) {
             File[] files = fadCamDir.listFiles();
             if (files != null) {

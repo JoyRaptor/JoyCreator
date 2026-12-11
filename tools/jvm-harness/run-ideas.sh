@@ -16,6 +16,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/Idea.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/Recipe.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/IdeaEngine.java \
+  app/src/main/java/com/fadcam/ui/faditor/ai/joybot/HowTos.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/PlayerIdeas.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/StoryBoardIdeas.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/Outcome.java \

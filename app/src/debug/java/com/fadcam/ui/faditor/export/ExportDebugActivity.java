@@ -144,6 +144,22 @@ public class ExportDebugActivity extends Activity {
             in.putExtra("project_id", fixture.getId());
             FLog.i(TAG, "C1 route fixture project_id=" + fixture.getId());
         }
+        if (in.getBooleanExtra("prv_look_fixture", false)) {
+            FaditorProject fixture = MotionRouteFixture.createPreviewLook(this);
+            in.putExtra("project_id", fixture.getId());
+            FLog.i(TAG, "PRV-a preview fixture project_id=" + fixture.getId());
+        }
+        if (in.getBooleanExtra("fixture_only", false)) {
+            // Open the saved fixture in Studio instead of exporting it (PRV-a pictures).
+            String pid = in.getStringExtra("project_id");
+            if (pid == null) { FLog.w(TAG, "fixture_only: no fixture made"); return false; }
+            Intent ed = new Intent(this, com.fadcam.ui.faditor.FaditorEditorActivity.class);
+            ed.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, pid);
+            ed.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(ed);
+            FLog.i(TAG, "fixture_only: opened " + pid + " in Studio");
+            return false;
+        }
         String id = in.getStringExtra("project_id");
         if (id == null) {
             FLog.w(TAG, "no project_id extra");

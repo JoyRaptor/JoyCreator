@@ -1022,7 +1022,7 @@ public class TrashManagerClassic {
                     FLog.e(TAG, "getRestoreTargetDirectory: External files directory is null");
                     return null;
                 }
-                return new File(externalFilesDir, Constants.RECORDING_DIRECTORY);
+                return com.fadcam.utils.RecordingStoragePaths.getInternalBaseDir(context);   // files/Joy Creator (FR2-d)
 
             case SAF_STORAGE:
                 // SAF restore is handled by restoreItemsToSaf() and should not reach here.

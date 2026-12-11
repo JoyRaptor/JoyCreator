@@ -255,7 +255,7 @@ $deviceName = switch -Wildcard (Split-Path $phoneLock -Leaf) {
 function Test-ReadOnly([string[]]$a) {
     $all = " " + ($a -join " ") + " "
     switch ($a[0]) {
-        "exec-out" { return ($a.Count -ge 2 -and $a[1] -eq "screencap") }
+        "exec-out" { return ($a.Count -ge 2 -and ($a[1] -eq "screencap" -or ($a.Count -eq 4 -and $a[1] -eq "uiautomator" -and $a[2] -eq "dump" -and $a[3] -eq "/dev/tty"))) }   # a UI dump straight to the PC (no device file) only looks
         "logcat" { return ($all -notmatch ' -c ' -and $all -notmatch ' --clear ') }
         "pull" { return $true }
         "shell" {

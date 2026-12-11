@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BOT4-a: Joybot's local answer to "is Capture running / is it recording" (ChatPane.recordingStatusAnswer).
+     Same words as the `recording` action's status step. -->
+<resources>
+    <string name="joybot_capture_not_recording">Not recording.</string>
+    <string name="joybot_capture_recording">Recording now.</string>
+    <string name="joybot_capture_paused">Recording, paused.</string>
+    <string name="joybot_capture_screen_recording">Screen recording now.</string>
+    <string name="joybot_capture_screen_paused">Screen recording, paused.</string>
+</resources>

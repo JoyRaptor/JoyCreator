@@ -681,6 +681,9 @@ class GlPaintEngine(
     /** A tile-board stroke's dabs and tuft stamps waiting for this frame's one paint pass (TileStrokeBatch). */
     private val tileDabs = TileStrokeBatch<Dab>()
     private val tileTufts = TileStrokeBatch<TuftStamp>()
+    /** DRG-e GPU fault: debug-bench breadcrumbs (flush + GL error + a log line) at stroke passes and line-edit batches. */
+    internal val tileCheckpoints = TileCheckpoints()
+    private var strokePass = 0
     private var colR = 0f; private var colG = 0f; private var colB = 0f
     private var opacity = 1f
     private var accumulate = Accumulate.WASH
@@ -3386,6 +3389,8 @@ class GlPaintEngine(
         var line = pendingLine
         pendingLine = null
         if (layer.isMask || written.isEmpty()) return PendingItems.NONE
+        // SEL-c: a line record is redrawn whole later, so a stroke kept inside a selection stays paint (said once).
+        if (line != null && strokeClip != null) { onLineNotice?.invoke(CLIPPED_AS_PAINT); line = null }
         // H12: a line is kept only if it can be redrawn later; otherwise it stays pixels (a slab where the plane holds
         // items), said once, rather than becoming a line that would come back wrong or not at all.
         if (line != null) lineReplayRefusal(line.records, line.brushes, line.assets)?.let {
@@ -4010,12 +4015,13 @@ class GlPaintEngine(
                     newFootprints[plane to r.id] = footprint
                     affected += footprint
                 }
+                tileCheckpoints.mark { "line edit: ${fresh.size} fresh lines drawn on ${fresh.sumOf { rendered.getValue(it.id).tiles.size }} tiles, ${affected.size} tiles affected" }
                 val tiles = planeTiles(layer, cel)
                 // DRG-e: the standing lines are drawn batch by batch, each line kept only on the batch's tiles, and let go
                 // once the batch is composed. The plan is the budget's own; the fresh lines' real tiles may add a batch.
                 val batches = LineTileClip.batches(affected, standingOn(plane, affected, newById) { brushOf(it) }, batchRoom, size)
                     ?: throw IllegalStateException(LineEditBudget.MESSAGE)
-                for (batch in batches) {
+                for ((batchIndex, batch) in batches.withIndex()) {
                     val batchUnits = ArrayList<RecordedLineUnit>()
                     try {
                         for (key in batch) for (r in nativeLines.linesAt(plane, key)) {
@@ -4056,6 +4062,7 @@ class GlPaintEngine(
                         batchUnits.forEach { u -> discardRecordedLine(u) }
                         rendered.entries.removeAll { (id, u) -> u in batchUnits && id !in freshFootprint }
                     }
+                    tileCheckpoints.mark { "line edit batch ${batchIndex + 1}/${batches.size}: ${batch.size} tiles, ${batchUnits.size} standing lines redrawn" }
                 }
                 for (o in gone) if (newById[o.id] == null) lineChanges += UndoLog.LineChange(layer.id, cel, o.id, CelComposer.Line(o.seq, o), null)
                 for (n in fresh) {
@@ -6561,6 +6568,49 @@ class GlPaintEngine(
         requireLocalPaint()
         beforeLayerWrite?.invoke(layerId)
         beginStrokeBuffer(layerId, argb, opacity, accumulate, blend, tip, grain, smudge, tuft, watercolour, watercolourSeed)
+        strokeClip = paintClip?.takeUnless { it.isEmpty }
+    }
+
+    /**
+     * SEL-c (H4, JB-5.20e D12): the paint selection the NEXT brush strokes paint inside (document space), or null. The
+     * canvas sets it at pen-down (only when the pen lands inside the selection); [beginStroke] takes it for that stroke,
+     * and the commit and the live preview keep the layer as it was outside it (a soft edge is a soft clip). GL thread.
+     */
+    var paintClip: cc.joycreator.joybrush.core.select.SelectionMask? = null
+    private var strokeClip: cc.joycreator.joybrush.core.select.SelectionMask? = null
+    private val clipTextures = HashMap<Long, Int>()   // 0 = the tile is outside the selection (clearTex is bound)
+
+    /** True while the stroke being painted is kept inside a selection (benches and the canvas read it). GL thread. */
+    val strokeClipped: Boolean get() = strokeClip != null
+
+    /** The selection's coverage on tile [key] as a texture for jb_commit's u_select; white when no clip. GL thread. */
+    private fun clipTexFor(key: Long): Int {
+        val clip = strokeClip ?: return whiteTex
+        clipTextures[key]?.let { return if (it == 0) clearTex else it }
+        val bytes = clip.tile(key)
+        if (bytes == null) { clipTextures[key] = 0; return clearTex }
+        val ids = IntArray(1)
+        GLES30.glGenTextures(1, ids, 0)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[0])
+        GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
+        val pixels = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder())
+        pixels.put(bytes).rewind()
+        GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_R8, size, size, 0, GLES30.GL_RED, GLES30.GL_UNSIGNED_BYTE, pixels)
+        GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 4)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_NEAREST)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_NEAREST)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+        clipTextures[key] = ids[0]
+        return ids[0]
+    }
+
+    private fun releaseStrokeClip() {
+        val names = clipTextures.values.filter { it != 0 }.toIntArray()
+        if (names.isNotEmpty()) GLES30.glDeleteTextures(names.size, names, 0)
+        clipTextures.clear()
+        strokeClip = null
     }
 
     /** Scratch replay shares dab setup, but cannot enter any public pixel/history commit route. */
@@ -6584,6 +6634,7 @@ class GlPaintEngine(
         // which a tween render never reaches.
         if (framePreviews.isNotEmpty() && !tweenReplay) setFramePreviews(emptyMap())
         strokeTravel.reset()
+        strokePass = 0
         strokeLayer = storeOf(layerId) ?: error("no layer $layerId")
         strokePlan = strokeLayer?.plan
         strokeTileRect=tileBoardId?.let { TilePainting.board(requireNotNull(boardDocument),it).rect }
@@ -7023,7 +7074,9 @@ class GlPaintEngine(
         if (tileDabs.isEmpty()) return
         val newest = requireNotNull(tileDabs.uniformsFrom)
         bindStrokeTarget()
-        drawDabBuckets(tileDabs.take(), newest)
+        val buckets = tileDabs.take()
+        drawDabBuckets(buckets, newest)
+        tileCheckpoints.mark { "stroke pass ${++strokePass}: ${buckets.size} tiles drawn, ${buckets.values.sumOf { it.size }} tile dabs, ${strokeTiles.size} stroke tiles" }
     }
 
     /** The stroke buffer as addDabs / addTuftStamps bind it: [fbo], tile viewport, premultiplied blending. */
@@ -7107,12 +7160,13 @@ class GlPaintEngine(
                     val r=slice.rect; GLES30.glScissor(r.x,r.y,r.w,r.h)
                     GLES30.glUniform2f(commitProg.loc("u_tileOrigin"),ox,oy)
                     GLES30.glUniformMatrix3fv(commitProg.loc("u_docToClip"),1,false,tileToClip(ox,oy),0)
-                    bindTextures(before ?: emptyTexOf(layer),strokeTex,key)
+                    bindTextures(before ?: emptyTexOf(layer),strokeTex,key,clipTexFor(key))
                     GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP,0,4)
                     }
                     GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
                 }
             }
+            tileCheckpoints.mark { "stroke commit: ${pending.size} tiles after $strokePass passes" }
             // The items are made, then applied all-or-nothing, BEFORE any tile is installed (H5): a throw here leaves the
             // layer and its lines exactly as they were. Installing the tiles below cannot fail.
             items = commitPendingLine(layer, pending)
@@ -7128,6 +7182,7 @@ class GlPaintEngine(
         GLES30.glBindVertexArray(0)
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         wcPass?.clearStroke(); wcSpec=null; wcPrepared=false; wcFading=false
+        releaseStrokeClip()
         strokeLayer = null
         strokePlan = null
         strokeTileRect = null
@@ -7152,6 +7207,7 @@ class GlPaintEngine(
         liveStrokeIdentity = null
         wcPass?.clearStroke(); wcSpec=null; wcPrepared=false; wcFading=false
         releaseStrokeTiles()
+        releaseStrokeClip()
         strokeLayer = null
         strokePlan = null
         strokeTileRect = null
@@ -8426,7 +8482,7 @@ class GlPaintEngine(
                     val base = visibleTiles(layer)[key]
                     if (base == null && blend == StrokeBlend.ERASE) continue
                     GLES30.glUniform2f(commitProg.loc("u_tileOrigin"), (Tiles.tx(key) * size).toFloat(), (Tiles.ty(key) * size).toFloat())
-                    bindTextures(base ?: clearTex, strokeTex, key)
+                    bindTextures(base ?: clearTex, strokeTex, key, clipTexFor(key))
                     GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
                 }
             }
@@ -8912,7 +8968,7 @@ class GlPaintEngine(
             val oy = (Tiles.ty(key) * size).toFloat()
             GLES30.glUniform2f(commitProg.loc("u_tileOrigin"), ox, oy)
             GLES30.glUniformMatrix3fv(commitProg.loc("u_docToClip"), 1, false, tileToClip(ox, oy), 0)
-            bindTextures(base ?: emptyTexOf(layer), strokeTex, key)
+            bindTextures(base ?: emptyTexOf(layer), strokeTex, key, clipTexFor(key))
             GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
             out[key] = after
         }
@@ -8997,7 +9053,11 @@ class GlPaintEngine(
         GLES30.glUniform1f(commitProg.loc("u_layerOpacity"), layerOpacity)
     }
 
-    private fun bindTextures(layerTex: Int, strokeTex: Int, colorKey: Long? = null) {
+    private fun bindTextures(layerTex: Int, strokeTex: Int, colorKey: Long? = null, select: Int = whiteTex) {
+        // SEL-c: unit 3 is the selection the stroke paints inside; white (no clip) for every other caller.
+        GLES30.glUniform1i(commitProg.loc("u_select"), 3)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE3)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, select)
         val moment = colorKey?.let(stampColors::textureFor)
         GLES30.glUniform1i(commitProg.loc("u_coloredStroke"), if (moment != null) 1 else 0)
         GLES30.glUniform1i(commitProg.loc("u_colorMoments"), 2)
@@ -9225,6 +9285,9 @@ class GlPaintEngine(
     private fun newFloats(n: Int): FloatBuffer =
         ByteBuffer.allocateDirect(n * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
 }
+
+/** SEL-c's sentence: a line-making stroke painted inside a selection stays paint (a record is redrawn unclipped). */
+internal const val CLIPPED_AS_PAINT = "Painted inside the selection, so this stroke stays paint, not an editable line."
 
 /** H12's sentence: once per stroke that was meant as a line but is kept as pixels. */
 internal const val KEPT_AS_PIXELS = "This stroke was kept as pixels: its brush can't be redrawn later."

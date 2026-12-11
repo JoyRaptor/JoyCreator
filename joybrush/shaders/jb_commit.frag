@@ -16,30 +16,30 @@ uniform int u_smudge;          // >0 = the stroke buffer holds PREMULTIPLIED RGB
 uniform float u_layerOpacity;
 uniform int u_coloredStroke;
 uniform sampler2D u_colorMoments;
+uniform sampler2D u_select;     // SEL-c (H4): R = where this stroke may paint, 0..1 (a paint selection's coverage);
+                                // a 1x1 white texture when no selection clips the stroke, so nothing changes
 
 in vec2 v_uv;
 out vec4 o_color;
 
-void main() {
-    vec4 dst = texture(u_layer, v_uv);
+// The layer tile with the stroke applied, as before SEL-c (every branch unchanged).
+vec4 applied(vec4 dst) {
     if (u_coloredStroke == 1) {
         float a = texture(u_stroke, v_uv).r * u_strokeScale;
         vec3 sp = texture(u_colorMoments, v_uv).rgb * u_strokeScale;
-        if (u_erase == 1) { o_color = dst * (1.0 - a) * u_layerOpacity; return; }
+        if (u_erase == 1) { return dst * (1.0 - a) * u_layerOpacity; }
         vec3 rgb = sp + dst.rgb * (1.0 - a);
         if (u_blend == 1) rgb = sp * dst.rgb + sp * (1.0 - dst.a) + dst.rgb * (1.0 - a);
         if (u_blend == 2) rgb = sp + dst.rgb * (1.0 - sp);
-        o_color = vec4(rgb, a + dst.a * (1.0 - a)) * u_layerOpacity;
-        return;
+        return vec4(rgb, a + dst.a * (1.0 - a)) * u_layerOpacity;
     }
     if(u_rgbaStroke == 1) {
         vec4 src=texture(u_stroke,v_uv)*u_strokeScale;
-        if(u_erase == 1) { o_color=dst*(1.0-src.a)*u_layerOpacity; return; }
+        if(u_erase == 1) { return dst*(1.0-src.a)*u_layerOpacity; }
         vec3 rgb=src.rgb+dst.rgb*(1.0-src.a);
         if(u_blend == 1) rgb=src.rgb*dst.rgb+src.rgb*(1.0-dst.a)+dst.rgb*(1.0-src.a);
         if(u_blend == 2) rgb=src.rgb+dst.rgb*(1.0-src.rgb);
-        o_color=vec4(rgb,src.a+dst.a*(1.0-src.a))*u_layerOpacity;
-        return;
+        return vec4(rgb,src.a+dst.a*(1.0-src.a))*u_layerOpacity;
     }
     if (u_smudge > 0) {
         // A smudge only moves paint that is already there: where the layer has no alpha the stroke leaves it alone
@@ -49,14 +49,12 @@ void main() {
         // made the smudge tool's opacity control ineffective.
         vec4 s = texture(u_stroke, v_uv) * u_strokeScale;
         // 3 = a pixel slab's unit (editable lines v1.2): only the carried paint, where the layer under it had paint.
-        if (u_smudge == 3) { o_color = dst.a > 0.0 ? s : vec4(0.0); return; }
+        if (u_smudge == 3) { return dst.a > 0.0 ? s : vec4(0.0); }
         if (u_erase == 1) {
-            o_color = dst * (1.0 - s.a) * u_layerOpacity;
-            return;
+            return dst * (1.0 - s.a) * u_layerOpacity;
         }
         float m = u_smudge == 2 || dst.a > 0.0 ? 1.0 : 0.0;
-        o_color = (s * m + dst * (1.0 - s.a * m)) * u_layerOpacity;
-        return;
+        return (s * m + dst * (1.0 - s.a * m)) * u_layerOpacity;
     }
     float a = texture(u_stroke, v_uv).r * u_strokeScale;
     vec4 outc = (u_erase == 1) ? dst * (1.0 - a) : vec4(u_color * a, a) + dst * (1.0 - a);
@@ -68,5 +66,15 @@ void main() {
                                   : sp + dst.rgb * (1.0 - sp);
         outc = vec4(rgb, a + dst.a * (1.0 - a));
     }
-    o_color = outc * u_layerOpacity;
+    return outc * u_layerOpacity;
+}
+
+void main() {
+    vec4 dst = texture(u_layer, v_uv);
+    vec4 o = applied(dst);
+    // A slab unit is not a layer write: it is never clipped.
+    if (u_smudge == 3) { o_color = o; return; }
+    // SEL-c: outside the selection the layer stays as it was; a soft lasso edge is a soft clip.
+    float sel = texture(u_select, v_uv).r;
+    o_color = mix(dst * u_layerOpacity, o, sel);
 }

@@ -285,6 +285,31 @@ final class MotionRouteFixture {
                 upper.getKeyframes().getOrCreate(KeyframeSet.X).put(700, 0.25f, Easing.LINEAR);
                 timeline.addTextOverlay(upper);
             }
+            case "knob-follow", "knob-follow-nobake" -> {
+                // W1-P007 Studio half: an adjustment layer's Exposure FOLLOWS the picture across, baked exactly as the
+                // FX panel's "Follows" row does (KnobFollow.bake over the object's time, keys on fx.track(param, 0) of
+                // the stack's own KeyframeSet, LINEAR). "-nobake" is the planted fault: the same moving picture and
+                // effect with no keys, so the export must differ from it late in the clip and match it at the start.
+                picture.setSizeFraction(0.30f);
+                picture.getKeyframes().getOrCreate(KeyframeSet.X).put(0, 0.25f, Easing.LINEAR);
+                picture.getKeyframes().getOrCreate(KeyframeSet.X).put(999, 0.75f, Easing.LINEAR);
+                var fx = new com.fadcam.ui.faditor.fx.FxStack();
+                var bright = fx.add("brightness");
+                var exposure = bright.def().param("exposure");
+                if (variant.equals("knob-follow")) {
+                    float now = bright.getScalar(exposure);
+                    var keys = com.fadcam.ui.faditor.tools.KnobFollow.bake(picture::animatedCenterX,
+                            picture.getStartMs(), picture.getEndMs(), now,
+                            com.fadcam.ui.faditor.tools.KnobFollow.target(now, exposure.min, exposure.max), 0.02f);
+                    if (keys == null) throw new IOException("knob-follow: the moving picture baked nothing");
+                    fx.keys = new KeyframeSet();
+                    var track = fx.keys.getOrCreate(bright.track(exposure, 0));
+                    for (int i = 0; i < keys.size(); i++) track.put(keys.ms[i], keys.value[i], Easing.LINEAR);
+                    com.fadcam.FLog.i("ExportDebug", "P007 knob-follow baked " + keys.size() + " keys, exposure "
+                            + keys.value[0] + " -> " + keys.value[keys.size() - 1]);
+                }
+                adjustment.setFx(fx);
+            }
             case "picture-edge" -> picture.setCenter(0.12f, 0.26f);
             case "adjust-window" -> {
                 adjustment.setStartMs(150L);

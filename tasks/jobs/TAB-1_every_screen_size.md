@@ -324,3 +324,15 @@ sideways); the looks and sound buttons disappeared; Joybot's chat squeezed the s
 ## 12-09: 12-03 cloud jobs proved (cloud-verify)
 
 - [x] Bars keep their inset when rotated (run 47036521129), Studio object drawer in the column on a wide window (run 47245080622), puppet column opens short sideways (run 47246898264): cloud emulator pass, run 48231881567. [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md)
+
+## 12-11 TAB-a: two bottom panels on an upright tablet (room-sweep) - fixed 11c2e6917
+- **Was:** on an upright tablet Joybot's chat comes along the bottom and VisLab's editor drawer (also along the bottom)
+  lay under it: emulator before run 48816610057, chat y 644..1220, drawer y 704..1280.
+- **Fix:** `RoomChat.Room.stacksAboveBottomChat()` (default false: every other room keeps the overlap); VisLab says
+  yes and gets the bottom chat's height as `makeRoom`'s bottom inset; `RoomPlace.plan(... chatBottom ...)` ends a
+  drawer along the bottom at the chat's top, shortened to stay below the top bar; it slides away past the chat.
+- **Proof:** `run-vislabplace.sh` 74/0 (new upright-tablet cases), 73/1 with the chat height ignored. Emulator
+  `taba_stack` (tablet33 upright, half pixels as vislab_wide): after run 48817420982 PASS, drawer y 78..644 ends at the
+  chat's top 644, 566 px tall; no crashes. Shots `tasks/screens/taba-stack-20261211/`.
+- Left on TAB-a: the moving look on a real tablet (the cloud tablet cannot carry one).
+

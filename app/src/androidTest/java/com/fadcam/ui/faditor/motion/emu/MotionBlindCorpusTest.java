@@ -260,9 +260,13 @@ public final class MotionBlindCorpusTest {
         Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setShader(new RadialGradient(64, 64, 60, new int[]{Color.WHITE, Color.argb(160, 255, 240, 200),
-                Color.TRANSPARENT}, new float[]{0f, 0.25f, 1f}, Shader.TileMode.CLAMP));
+        paint.setShader(new RadialGradient(64, 64, 60, new int[]{Color.argb(200, 255, 240, 200),
+                Color.argb(90, 255, 220, 160), Color.TRANSPARENT}, new float[]{0f, 0.4f, 1f}, Shader.TileMode.CLAMP));
         c.drawCircle(64, 64, 60, paint);
+        // a hard hot core: the glow alone moved under 24 levels a pixel (entry 240 read 0.00%)
+        paint.setShader(null);
+        paint.setColor(Color.WHITE);
+        c.drawCircle(64, 64, 14, paint);
         return b;
     }
 

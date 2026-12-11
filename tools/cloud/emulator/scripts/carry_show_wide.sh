@@ -143,7 +143,7 @@ if rows:
     print("PASS" if inside else "FAIL", f"r{r}: the question's words are inside the screen")
     open("/tmp/carry_row.txt", "w").write(other[-1] if other else "")
 P
-    # Joybot's seat from the app's own log (his centre; his body reaches about 40 dp up): clear of the card
+    # Joybot's seat from the app's own log: the seat is his hover ring; his body and papers reach about 95 dp above it
     SEAT=$(adb logcat -d -s HandoffHost | grep "seat:" | tail -1)
     echo "seat log: ${SEAT:-none}"
     python3 - "$R" "$SEAT" >> /tmp/carry_q.txt <<'P'
@@ -152,7 +152,7 @@ m = re.search(r"card (-?\d+)-(-?\d+) dp, Joybot at (-?\d+) dp", sys.argv[2])
 if not m: print(f"FAIL r{sys.argv[1]}: no seat line in the log (HandoffHost)")
 else:
     top, bottom, y = map(int, m.groups())
-    print("PASS" if y - 40 >= bottom else "FAIL", f"r{sys.argv[1]}: Joybot sits clear of the question (his top {y - 40} dp, card bottom {bottom} dp)")
+    print("PASS" if y - 95 >= bottom else "FAIL", f"r{sys.argv[1]}: Joybot sits clear of the question (his top {y - 95} dp, card bottom {bottom} dp)")
 P
     cat /tmp/carry_q.txt
     PASS=$((PASS + $(grep -c '^PASS' /tmp/carry_q.txt))); FAIL=$((FAIL + $(grep -c '^FAIL' /tmp/carry_q.txt)))

@@ -179,6 +179,8 @@ public final class HandoffHost {
 
     /** Room his whole body needs under the card, dp: his seat, his hover, his thruster's rings. */
     private static final float UNDER_DP = 128f;
+    /** His seat (the hover ring) under the card's wall, dp: clear of the card with his papers up. */
+    private static final float SEAT_BELOW_DP = 104f;
 
     /**
      * His seat is by the card's lower left corner (his corner in the chat too). A card too tall to
@@ -229,12 +231,14 @@ public final class HandoffHost {
             card.post(() -> card.post(() -> seat(dialog, dw, card, tries - 1)));
             return;
         }
-        float seatY = Math.min(winH - 60f, bottom + 58f);
+        // His seat is where his hover ring sits: his body and papers reach about 95 dp above it (measured on the
+        // tablet emulator 12-11), so he sits 104 dp under the card's wall; the window keeps UNDER_DP for him.
+        float seatY = Math.min(winH - 24f, bottom + SEAT_BELOW_DP);
         android.util.Log.i("HandoffHost", String.format(java.util.Locale.ROOT,
                 "seat: card %.0f-%.0f dp, Joybot at %.0f dp, window %.0f dp, tries left %d", at[1] / density, bottom, seatY, winH, tries));
         engine.ask(left + 34f, seatY);
         // the question is his: its tail points at him, as his answers do in the chat (owner, 14 Nov)
-        tail.point((left + 22f) * density, (at[1] + boxH) - 2f * density, (left + 34f) * density, (bottom + 15f) * density);
+        tail.point((left + 22f) * density, (at[1] + boxH) - 2f * density, (left + 34f) * density, (bottom + 12f) * density);
     }
 
     /** The dialog kit's card in {@code root}'s tree, or null (an older dialog). */

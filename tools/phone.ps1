@@ -411,6 +411,15 @@ switch ($Cmd) {
     "start" {
         $c = if ($Rest.Count -ge 1) { $Rest[0] } else { "" }
         if (-not $c) { Write-Output "usage: phone.ps1 start <package/activity | package> [am start options]"; exit 1 }
+        # phone.ps1 quotes whitespace values itself: a value a script already wrapped in its own quotes would be sent WITH them
+        # (an Oil round painted 0 strokes and still logged done), so refuse it loudly.
+        foreach ($o in @($Rest | Select-Object -Skip 1)) {
+            $ov = [string]$o
+            if ($ov.Length -ge 2 -and (($ov.StartsWith("'") -and $ov.EndsWith("'")) -or ($ov.StartsWith('"') -and $ov.EndsWith('"')))) {
+                Write-Output "FAIL start: the value $ov carries its own quotes; phone.ps1 adds them when needed, pass it bare. Nothing was started."
+                exit 6
+            }
+        }
         Assert-Holder
         if ($c -notlike "*/*") {
             $c = ([string](Adb shell cmd package resolve-activity --brief $c | Select-Object -Last 1)).Trim()

@@ -1076,7 +1076,7 @@ list and shots [screens/sizes-20261210](screens/sizes-20261210/README.md)), room
 | Studio | device | device | emulator | device (desk / tall column, drawers beside) | drawers on an upright tablet not seen on a device |
 | JoyBrush | device | emulator | emulator | device (K9-K11 panels) | layer column moves along its edge only (TAB-b) |
 | VisLab | device | emulator | emulator | device (look not shrunk) | |
-| TextLab | device | **no: locked upright** (TAB-d) | emulator 12-11: sliders in two phone-width columns (`TlKnobPanel`, run 48720361074; was one stretched column) | **no: locked upright** (TAB-d) | manifest pins portrait; TAB-d sideways layout built, re-landing only with a turn-mid-edit proof |
+| TextLab | device | **emulator 12-11 (TAB-d): turns; picture and its rows left, sliders right** | emulator 12-11: sliders in two phone-width columns (`TlKnobPanel`, run 48720361074; was one stretched column) | **emulator 12-11 (TAB-d): picture left, sliders right in their own columns** | `textlab_turn` 13/13 on phone (run 48734001895) and tablet (48731327312): a turn mid-edit keeps the words, a moved slider, the open tab, Undo and the same room (rearranged in place, not recreated); a fresh start sideways lays out sideways. A still that runs out of memory is skipped instead of killing the room. Owner phone look owed |
 | Avatar | device | device (12-10 pins on a sideways tablet) | emulator | device | |
 | Joybot chat | device | device (panel) | device | device | |
 

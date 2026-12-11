@@ -107,6 +107,38 @@ public final class MotionBlindCorpusTest {
                 new Shot("highlight", "highlight-streak", (p, x, o) -> slide(p, x.dot(), 0.1f, 0.9f, 0.3f, o)),
                 new Shot("edge-black", "transparent-black", (p, x, o) -> slide(p, x.ringBlack(), 0.15f, 0.85f, 0.5f, o)),
                 new Shot("edge-white", "transparent-white", (p, x, o) -> slide(p, x.ringWhite(), 0.15f, 0.85f, 0.5f, o)),
+                new Shot("slide-diagonal", "translation", (p, x, o) -> {
+                    TextOverlayItem a = pic(x.checker(), 0.15f, 0.2f, 0.22f);
+                    a.addKeyframeAt(100 + o);
+                    a.setCenter(0.85f, 0.8f);
+                    a.addKeyframeAt(1800 + o);
+                    p.getTimeline().addTextOverlay(a);
+                }),
+                new Shot("slide-vertical", "translation", (p, x, o) -> {
+                    TextOverlayItem a = pic(x.spokes(), 0.5f, 0.1f, 0.25f);
+                    a.addKeyframeAt(100 + o);
+                    a.setCenter(0.5f, 0.9f);
+                    a.addKeyframeAt(1800 + o);
+                    p.getTimeline().addTextOverlay(a);
+                }),
+                new Shot("zoom-out", "zoom", (p, x, o) -> {
+                    TextOverlayItem a = pic(x.spokes(), 0.5f, 0.5f, 0.8f);
+                    a.addKeyframeAt(100 + o);
+                    a.setSizeFraction(0.15f);
+                    a.addKeyframeAt(1800 + o);
+                    p.getTimeline().addTextOverlay(a);
+                }),
+                // A hold key jumps the picture 3 ms after the frame time, inside the shutter: the
+                // exposure holds both places; a blur must not smear a streak between them.
+                new Shot("step-key", "step-key", (p, x, o) -> {
+                    TextOverlayItem a = pic(x.checker(), 0.3f, 0.5f, 0.22f);
+                    a.addKeyframeAt(100 + o);
+                    a.setCenter(0.7f, 0.5f);
+                    a.addKeyframeAt((int) MS + 3 + o);
+                    a.getKeyframes().getOrCreate(com.fadcam.ui.faditor.keyframe.KeyframeSet.X)
+                            .put(100 + o, 0.3f, com.fadcam.ui.faditor.keyframe.Easing.HOLD);
+                    p.getTimeline().addTextOverlay(a);
+                }),
         };
 
         StringBuilder csv = new StringBuilder("shot_id,studio,reference\n");

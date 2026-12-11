@@ -83,9 +83,14 @@ adb shell input keyevent KEYCODE_MOVE_END
 for i in $(seq 1 12); do adb shell input keyevent KEYCODE_DEL; done
 adb shell input text ZORB; settle 4
 key 4; settle 2   # the keyboard down (Back hides it; the room stays)
-# 2. move Thickness: tap at 85% of its slider
-fdump move >/dev/null
-xy=$(python3 - /tmp/ui.xml <<'PY'
+# 2. move Thickness: tap at 85% of its slider, aimed from the freshest dump that has it (start's dump holds the same
+# layout), and again until the value really changes (an empty dump left the slider untouched: phone run 48729185079)
+for i in 1 2 3 4; do
+    fdump move >/dev/null
+    xy=""
+    for f in /tmp/ui.xml "$OUT/ui_start2.xml" "$OUT/ui_start.xml"; do
+        [ -s "$f" ] || continue
+        xy=$(python3 - "$f" <<'PY' 2>/dev/null
 import re, sys, xml.etree.ElementTree as ET
 for n in ET.parse(sys.argv[1]).getroot().iter("node"):
     if n.get("class", "").endswith("SeekBar") and n.get("content-desc") == "Thickness":
@@ -93,9 +98,14 @@ for n in ET.parse(sys.argv[1]).getroot().iter("node"):
         print(x0 + (x1 - x0) * 85 // 100, (y0 + y1) // 2); break
 PY
 )
-echo "Thickness slider tap at $xy"
-[ -n "$xy" ] && tap $xy; settle 3
-state edited > /tmp/s1.txt; cat /tmp/s1.txt
+        [ -n "$xy" ] && break
+    done
+    echo "Thickness slider tap at $xy"
+    [ -n "$xy" ] && tap $xy; settle 3
+    state edited > /tmp/s1.txt; cat /tmp/s1.txt
+    T1=$(val THICK /tmp/s1.txt)
+    [ -n "$T1" ] && [ "$T1" != "$T0" ] && break
+done
 T1=$(val THICK /tmp/s1.txt)
 check "the words took" "$([ "$(val WORDS /tmp/s1.txt)" = ZORB ] && echo 1 || echo 0)" "($(val WORDS /tmp/s1.txt))"
 check "the slider moved" "$([ -n "$T1" ] && [ "$T1" != "$T0" ] && echo 1 || echo 0)" "($T0 -> $T1)"

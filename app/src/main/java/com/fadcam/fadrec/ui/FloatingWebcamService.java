@@ -474,7 +474,8 @@ public class FloatingWebcamService extends Service {
     private void addLensRow() {
         final java.util.List<com.fadcam.ui.capture.LensRule.Lens> lenses;
         try {
-            lenses = com.fadcam.ui.capture.LensList.read(this);
+            // This bubble opens camera ids itself: physical sub-cameras stay dimmed here (FR1-lens2 is the recorder's).
+            lenses = com.fadcam.ui.capture.LensRule.directOnly(com.fadcam.ui.capture.LensList.read(this));
         } catch (Exception e) {
             return;
         }

@@ -87,3 +87,17 @@ Until it is ours, every fix there fights the fork's code, and the landscape scre
   card text, nothing records before yes, yes records, overwrite label, segments changed, Undo restores exactly), 1 LOOK
   (step 5's playback-log check, unchanged). Phone check owed.
 - 12-10 front-camera empty picture fixed (e5c7c89cc): the recorder answered Capture's idle state request with an unconditional stopSelf() that landed after the picture's start and destroyed the service with the front camera just opened (queue 279). Now stopSelf(startId). Note 9 queue 283 (safety test r2 + Capture front check): front picture live before and after the takes, service stays up; back 10 min 623.7 s for 627 s, front 98.9 s for 102 s, names readable, sizes grew, test files deleted. (Its "after" log check FAILed only because the script cleared the log after the picture had started; picture 02 shows the live front camera.)
+- 12-10 FR1-lens2 built on `claude/lens2-physical` (248d4f745, not landed yet): the recorder opens lenses the phone shows
+  only as Camera2 physical sub-cameras under the logical back camera (API 28+). `Lenses.switchTo` saves the logical
+  parent as the back camera and the lens's own id beside it (`selected_physical_camera_id`); `RecordingService` opens the
+  parent and routes every output with `OutputConfiguration.setPhysicalCameraId` (`createCaptureSessionByOutputConfigurations`,
+  never high-speed). If the camera refuses (create throws or configure fails) it falls back once to the logical camera,
+  logs `FR1-lens2: physical lens X refused`, clears the choice and remembers the lens (`failed_physical_camera_ids`), so
+  the row dims it again with the old hint. DIRECT lenses and API < 28 take the old path (no new reads). Pure rules in
+  `ui/capture/LensOpen` (tests `tools/capture-tests/LensOpenTest`, 27 checks; a planted fault failed 2); `LensRule.canSwitch`
+  now allows back sub-cameras with a known parent unless refused; the webcam bubble keeps them dimmed (`LensRule.directOnly`).
+  Proof: capture-tests green (47 + 62 + 27 + 102); jb-android 817/817 (run 48695021282); emulator `capture_rebuild`
+  48695022665: 24 PASS, 0 FAIL, 1 LOOK (the old playback LOOK; the emulator has no physical lenses, so this proves the
+  DIRECT path). Note 9 safety + lens walk staged, not queued: `C:\Temp\phone-queue\staging\286-free1ui1-lens2-safety.ps1`
+  (APK `apk\286-free1ui1-lens2-safety\`, build 48695219829). Not landed until that runs green.
+- 12-10 FR1-lens2 Note 9 queue 286 (APK 248d4f745): safety r2 green (back 627.4 s for 631 s, front 100.0 s for 103 s, sizes grew, names readable), Capture front picture live before and after, lens walk Wide 1x and Front each lit, session configured, 10 s take right length, lens put back; 4 test videos deleted. The Note 9 lists no physical ids, so the sub-camera path itself is still unseen on a phone that has one.

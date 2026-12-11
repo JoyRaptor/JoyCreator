@@ -832,8 +832,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         lensRow.setVisibility(lensesShown ? View.VISIBLE : View.GONE);
         if (lensesShown) {
             lensRow.setEnabled(!live);
-            lensRow.setActive(LensRule.activeId(lenses, prefs.getCameraSelection() == CameraType.FRONT,
-                    prefs.getSelectedBackCameraId()));
+            lensRow.setActive(Lenses.activeId(c, lenses));      // a physical sub-camera lights its own icon
         }
         boolean torchLit = camera.torchOn;
         if (torchPainted == null || torchPainted != torchLit) {        // ON: solid cyan, the icon cut out

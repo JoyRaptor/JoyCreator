@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 655 points**
+**Total open: 653 points**
 
 | Wing | Points |
 |---|---|
@@ -29,12 +29,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 43 |
 | Joybot | 59 |
 | Lobby/first-run | 21 |
-| FadCam freedom | 57 |
+| FadCam freedom | 55 |
 | Library/files/safety | 28 |
 | App-wide UI | 52 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 133 |
-| **Total** | **655** |
+| **Total** | **653** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 609.
@@ -254,7 +254,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (57)
+## FadCam freedom (55)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -263,7 +263,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR1-l | Icon pickers still offered two FadCam icons: Minimal (FadCam's red-eyed mascot, home-screen name "FadCam") and Alternative (FadCam's detective-camera logo); four launcher entries were named "FadCam" / "FadCam ++". Retired and renamed 12-09 (AppIconChoicesTest 23/23, fails on the old code); picker seen on a phone | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
-| FR1-lens2 | Open lenses that phones expose only under the main back camera (Camera2 physical ids, API 28+) in the recorder engine, so every lens in the row can switch; needs the Note 9 recording-safety test before and after. Until then those lenses show dimmed with the reason | 3 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
+| FR1-lens2 | Open lenses that phones expose only under the main back camera (Camera2 physical ids, API 28+) in the recorder engine, so every lens in the row can switch; needs the Note 9 recording-safety test before and after. Until then those lenses show dimmed with the reason | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
@@ -657,3 +657,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 DOC-1j/k/s Studio document object built (branch claude/doc1-studio-20261210: Add > Document, Document + Outline tabs, keyed Scroll/Zoom/Aspect, five looks, background on/off; DocObjectTest 28/0, cloud Studio 354/0, emulator doc_studio 48691722086 13 UI checks + 13 parity checks, preview = export 0.00 mean diff at 0/2.5/5 s, planted wrong-moment fault caught): 8+3+2 -> 1+1+1 (Note 9 look owed): -10; DOC-1t keys on the timeline tape: +1. Totals re-added by script.
 - 2026-12-10 TX-j closed as the same item as W1-P037 (the JoyBrush text tool, built by the JoyBrush tools lane; its own row keeps what is left: ink as letters, device check): -8
 - 2026-12-10 FLD-d second pass (front door + files): Detect's door and own board, Pin to Story Board from Detect with labels as tags, snapshot cards, moments sent as marks (emulator storyboard_detect 13/13); FLD-d 2 -> 1 (Note 9 look): -1
+- 2026-12-10 FR1-lens2 physical sub-camera lenses open in the recorder (logical parent + setPhysicalCameraId, one fallback that dims a refusing lens), landed 204a9321d; jb-android 817/817, emulator 24 PASS, Note 9 queue 286 safety r2 + lens walk green (the Note 9 has no physical ids, so seeing one on a phone that has them is owed): 3 -> 1: -2

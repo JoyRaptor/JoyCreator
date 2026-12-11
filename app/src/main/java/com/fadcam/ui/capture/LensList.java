@@ -11,6 +11,7 @@ import androidx.annotation.RequiresApi;
 
 import com.fadcam.Constants;
 import com.fadcam.FLog;
+import com.fadcam.SharedPreferencesManager;
 import com.fadcam.ui.capture.LensRule.Lens;
 
 import java.util.ArrayList;
@@ -41,6 +42,7 @@ public final class LensList {
             String[] ids = cm.getCameraIdList();
             Set<String> listed = new HashSet<>(Arrays.asList(ids));
             Set<String> seen = new HashSet<>();
+            Set<String> failed = SharedPreferencesManager.getInstance(c).getFailedPhysicalCameraIds();
             for (String id : ids) {
                 CameraCharacteristics ch = cm.getCameraCharacteristics(id);
                 Integer facing = ch.get(CameraCharacteristics.LENS_FACING);
@@ -53,7 +55,7 @@ public final class LensList {
                 raw.add(lens(id, f, ch, LensRule.Reach.DIRECT));
                 seen.add(id);
                 if (f == LensRule.FACING_BACK && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    addPhysical(cm, ch, listed, seen, raw);
+                    addPhysical(cm, id, ch, listed, seen, failed, raw);
                 }
             }
         } catch (Exception e) {
@@ -64,12 +66,14 @@ public final class LensList {
 
     /**
      * The physical sub-cameras of a logical back multi-camera that are not listed by their own id (PHYSICAL_ONLY):
-     * shown so the owner sees every lens, but the recorder cannot open them yet. One the phone also lists directly is
+     * the recorder opens the logical camera {@code logicalId} and routes its outputs to them (FR1-lens2, LensOpen);
+     * one this phone refused before is marked failed and stays dimmed. One the phone also lists directly is
      * left to that DIRECT entry ({@link LensRule#reachOf}); LensRule.arrange drops twins of the same field.
      */
     @RequiresApi(api = Build.VERSION_CODES.P)
-    private static void addPhysical(@NonNull CameraManager cm, @NonNull CameraCharacteristics logical,
-                                    @NonNull Set<String> listed, @NonNull Set<String> seen, @NonNull List<Lens> raw) {
+    private static void addPhysical(@NonNull CameraManager cm, @NonNull String logicalId,
+                                    @NonNull CameraCharacteristics logical, @NonNull Set<String> listed,
+                                    @NonNull Set<String> seen, @NonNull Set<String> failed, @NonNull List<Lens> raw) {
         if (!has(logical, CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_LOGICAL_MULTI_CAMERA)) return;
         Set<String> physical = logical.getPhysicalCameraIds();
         if (physical == null) return;
@@ -79,7 +83,8 @@ public final class LensList {
             try {
                 CameraCharacteristics pch = cm.getCameraCharacteristics(pid);
                 if (!canFilm(pch)) continue;
-                raw.add(lens(pid, LensRule.FACING_BACK, pch, LensRule.Reach.PHYSICAL_ONLY));
+                Lens d =lens(pid, LensRule.FACING_BACK, pch, LensRule.Reach.PHYSICAL_ONLY);
+                raw.add(new Lens(pid, LensRule.FACING_BACK, d.focalMm, d.sensorDiagMm, logicalId, failed.contains(pid)));
                 seen.add(pid);
             } catch (Exception e) {
                 FLog.w(TAG, "physical " + pid + ": " + e.getMessage());

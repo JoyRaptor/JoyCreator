@@ -171,7 +171,7 @@ jobs:
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name avatar \
             --package 'system-images;android-30;google_apis;x86_64' --device "$DEVICE"
           # (a front and a back camera, both the emulator's own moving picture: AvatarCameraTest opens each)
-          printf 'hw.ramSize=3072\ndisk.dataPartition.size=4G\nhw.keyboard=yes\nhw.camera.front=emulated\nhw.camera.back=emulated\n' >> "$ANDROID_AVD_HOME/avatar.avd/config.ini"
+          printf 'hw.ramSize=3072\nvm.heapSize=512\ndisk.dataPartition.size=4G\nhw.keyboard=yes\nhw.camera.front=emulated\nhw.camera.back=emulated\n' >> "$ANDROID_AVD_HOME/avatar.avd/config.ini"
           "$ANDROID_HOME/emulator/emulator" -avd avatar -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu "$GPU" -accel on > "$RUNNER_TEMP/emulator.log" 2>&1 &
           emu_pid=$!

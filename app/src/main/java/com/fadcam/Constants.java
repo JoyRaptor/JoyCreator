@@ -557,6 +557,12 @@ public abstract class Constants {
     public static final String PREF_SELECTED_BACK_CAMERA_ID =
         "selected_back_camera_id";
     public static final String DEFAULT_BACK_CAMERA_ID = "0"; // Default physical ID for back cameras is often "0"
+    /** FR1-lens2: a back lens the phone shows only under the logical back camera (null/absent: none). */
+    public static final String PREF_SELECTED_PHYSICAL_CAMERA_ID =
+        "selected_physical_camera_id";
+    /** FR1-lens2: physical lens ids this phone refused once; the lens row dims them again. */
+    public static final String PREF_FAILED_PHYSICAL_CAMERA_IDS =
+        "failed_physical_camera_ids";
 
     // Trash Feature Constants
     public static final String TRASH_DIRECTORY_NAME = "Trash";

@@ -29,7 +29,8 @@ import java.util.List;
  * guides: the others are grey, the lit one is solid cyan with the icon cut out. Tap one to pick that lens.
  * Self-contained: it knows nothing about Capture, so the Remote and the screen-recorder helper use it as is.
  * Feed it {@link LensList#read}; {@code setEnabled(false)} greys it all while a take forbids switching. A lens the
- * recorder cannot open yet (PHYSICAL_ONLY) is always dimmed and refuses taps; its hover label says why.
+ * recorder cannot open ({@link LensRule#canSwitch}: a physical sub-camera this phone refused, or one the engine in use
+ * cannot route) is always dimmed and refuses taps; its hover label says why.
  * Switch with {@link Lenses#switchTo}.
  */
 public class LensRow extends LinearLayout {
@@ -131,7 +132,7 @@ public class LensRow extends LinearLayout {
         String hint = l.kind == Kind.PLAIN ? c.getString(R.string.capture_lens_plain_hint, l.id) : c.getString(hint(l.kind));
         if (!times.isEmpty()) hint = c.getString(R.string.capture_lens_hint_times, hint, times);
         boolean reachable = LensRule.canSwitch(l);
-        // A lens the phone keeps behind a logical camera: shown, dimmed, and the label says why it will not switch.
+        // A lens that cannot be opened here: shown, dimmed, and the label says why it will not switch.
         if (!reachable) hint = c.getString(R.string.capture_lens_physical_hint, hint);
         item.setContentDescription(hint);
         TooltipCompat.setTooltipText(item, hint);

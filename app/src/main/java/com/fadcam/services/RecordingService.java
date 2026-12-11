@@ -111,6 +111,7 @@ import android.util.Range;
 import android.graphics.Rect;
 import android.hardware.camera2.params.MeteringRectangle;
 import android.hardware.camera2.CameraMetadata;
+import com.fadcam.ui.capture.LensOpen;
 import android.media.Image;
 import android.media.ImageReader;
 
@@ -126,6 +127,13 @@ public class RecordingService extends Service {
     private static final long MIN_START_INTERVAL_MS = 2000; // 2 seconds minimum between starts
 
     private CameraDevice cameraDevice;
+    /**
+     * FR1-lens2: the physical sub-camera every session output is routed to under the opened logical back camera
+     * (API 28+, a PHYSICAL_ONLY lens chosen in the lens row); null = the opened camera itself, as always.
+     */
+    private volatile String activePhysicalId;
+    /** The physical id of the session being configured right now; null for a logical session. */
+    private volatile String physicalSessionTried;
     private CameraCaptureSession captureSession;
     private CaptureRequest.Builder captureRequestBuilder;
     private CameraCharacteristics currentCameraCharacteristics;
@@ -3589,6 +3597,8 @@ public class RecordingService extends Service {
                 cameraDevice = null;
             }
 
+            activePhysicalId = choosePhysicalId(selectedType, cameraToOpenId);
+
             final int MAX_RETRIES = 3;
             final long RETRY_DELAY_MS = 2000;
             int attempt = 0;
@@ -4220,6 +4230,9 @@ public class RecordingService extends Service {
         @Override
         public void onConfigured(@NonNull CameraCaptureSession session) {
             previewSessionConfigInFlight = false;
+            String physical = physicalSessionTried;
+            physicalSessionTried = null;
+            if (physical != null) FLog.i(TAG, "FR1-lens2: session configured on physical lens " + physical);
             if (isStopping || cameraDevice == null || (recordingState == RecordingState.NONE && !previewOnlyActive)) {
                 FLog.w(TAG,
                         "onConfigured: Service is stopping, camera device is null, or recording state is NONE. Aborting.");
@@ -4282,8 +4295,16 @@ public class RecordingService extends Service {
         @Override
         public void onConfigureFailed(@NonNull CameraCaptureSession session) {
             previewSessionConfigInFlight = false;
+            String physical = physicalSessionTried;
+            physicalSessionTried = null;
             if (isStopping)
                 return;
+            if (LensOpen.retryOnLogical(physical) && cameraDevice != null) {
+                // FR1-lens2: the camera refused the physical stream; once more on the logical camera, so no take fails.
+                lensPhysicalRefused(physical, "configure failed");
+                createCameraPreviewSession();
+                return;
+            }
             FLog.e(TAG, "Standard capture session configuration failed");
             if (previewOnlyActive) {
                 stopPreviewOnlyMode();
@@ -5712,6 +5733,11 @@ public class RecordingService extends Service {
      */
     private void createHighSpeedSession(List<Surface> surfaces, CameraCharacteristics characteristics,
             int targetFrameRate, CameraType cameraType) {
+        if (activePhysicalId != null) {
+            // FR1-lens2: a physical sub-camera goes through the standard session (routed outputs), never high-speed.
+            createStandardSession(surfaces, targetFrameRate, characteristics, cameraType);
+            return;
+        }
         try {
             // For high-speed recording, we need a constrained high-speed capture session
             FLog.d(TAG, "Creating constrained high-speed session for " + targetFrameRate + "fps");
@@ -5821,6 +5847,16 @@ public class RecordingService extends Service {
             if (previewOnlyActive) {
                 previewSessionConfigInFlight = true;
             }
+            String physical = activePhysicalId;
+            if (physical != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                try {
+                    createPhysicalSession(surfaces, physical);
+                    return;
+                } catch (Exception e) {
+                    lensPhysicalRefused(physical, "create: " + e.getMessage());   // same surfaces, logical camera
+                }
+            }
+            physicalSessionTried = null;
             cameraDevice.createCaptureSession(surfaces, captureSessionCallback, backgroundHandler);
         } catch (Exception e) {
             FLog.e(TAG, "Failed to create standard session", e);
@@ -6082,6 +6118,63 @@ public class RecordingService extends Service {
             } else {
                 FLog.d(TAG, "Using experimental " + frameRate + "fps mode");
             }
+        }
+    }
+
+    /**
+     * FR1-lens2: the physical sub-camera to route to when the back camera {@code cameraId} opens, from the saved
+     * choice ({@link LensOpen#physicalToUse}). With no saved physical id (every DIRECT lens) nothing new is read.
+     */
+    private String choosePhysicalId(CameraType type, String cameraId) {
+        String saved = sharedPreferencesManager.getSelectedPhysicalCameraId();
+        if (saved == null || type != CameraType.BACK || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null;
+        Set<String> under = null;
+        try {
+            under = cameraManager.getCameraCharacteristics(cameraId).getPhysicalCameraIds();
+        } catch (Exception e) {
+            FLog.w(TAG, "FR1-lens2: physical ids of " + cameraId + ": " + e.getMessage());
+        }
+        String use = LensOpen.physicalToUse(Build.VERSION.SDK_INT, true, saved, under,
+                sharedPreferencesManager.getFailedPhysicalCameraIds());
+        FLog.i(TAG, "FR1-lens2: open " + cameraId + (use != null ? " routed to physical " + use
+                : " itself (saved physical " + saved + " not usable; under it: " + under + ")"));
+        return use;
+    }
+
+    /** FR1-lens2: a session whose every output is routed to the physical sub-camera {@code physical}. */
+    @androidx.annotation.RequiresApi(api = Build.VERSION_CODES.P)
+    private void createPhysicalSession(List<Surface> surfaces, String physical) throws CameraAccessException {
+        List<android.hardware.camera2.params.OutputConfiguration> outs = new ArrayList<>();
+        for (Surface s : surfaces) {
+            android.hardware.camera2.params.OutputConfiguration o =
+                    new android.hardware.camera2.params.OutputConfiguration(s);
+            o.setPhysicalCameraId(physical);
+            outs.add(o);
+        }
+        physicalSessionTried = physical;
+        try {
+            cameraDevice.createCaptureSessionByOutputConfigurations(outs, captureSessionCallback, backgroundHandler);
+        } catch (CameraAccessException | RuntimeException e) {
+            physicalSessionTried = null;
+            throw e;
+        }
+    }
+
+    /**
+     * FR1-lens2: the camera refused the physical stream. Log it, open the logical camera itself from now on, clear the
+     * saved physical choice and remember the lens as not working on this phone (the lens row dims it again).
+     */
+    private void lensPhysicalRefused(String physical, String why) {
+        FLog.w(TAG, "FR1-lens2: physical lens " + physical + " refused (" + why
+                + "); falling back to the logical camera, lens remembered as not working on this phone");
+        activePhysicalId = null;
+        physicalSessionTried = null;
+        try {
+            sharedPreferencesManager.setFailedPhysicalCameraIds(
+                    LensOpen.remember(sharedPreferencesManager.getFailedPhysicalCameraIds(), physical));
+            sharedPreferencesManager.setSelectedPhysicalCameraId(null);
+        } catch (Exception e) {
+            FLog.w(TAG, "FR1-lens2: remember failed lens: " + e.getMessage());
         }
     }
 

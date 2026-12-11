@@ -12,6 +12,7 @@ import com.fadcam.joyfolder.FolderIndex;
 import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.Placement;
 import com.fadcam.joyfolder.StoryBoard;
+import com.fadcam.joyfolder.StoryBoardSend;
 import com.fadcam.joyfolder.StoryBoards;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.android.SafJoyFs;
@@ -36,26 +37,45 @@ final class StoryBoardData {
         @Nullable final String error;
         final List<StoryBoard> boards;
         final Map<String, LibraryItem> items;
+        /** Detect's moment behind each SNAPSHOT card, by snapshot id (what Send to Studio needs). */
+        final Map<String, StoryBoardSend.Moment> moments;
+        /** Detect's board, when the screen was opened from Detect (made if there was none). */
+        @Nullable final StoryBoard detect;
 
         Loaded(@Nullable String error, List<StoryBoard> boards, Map<String, LibraryItem> items) {
+            this(error, boards, items, new HashMap<>(), null);
+        }
+
+        Loaded(@Nullable String error, List<StoryBoard> boards, Map<String, LibraryItem> items,
+               Map<String, StoryBoardSend.Moment> moments, @Nullable StoryBoard detect) {
             this.error = error;
             this.boards = boards;
             this.items = items;
+            this.moments = moments;
+            this.detect = detect;
         }
     }
 
     private StoryBoardData() {}
 
-    /** Reads every board (each relinked by fingerprint first) and the items for every FILE card on them. */
+    /**
+     * Reads every board (each relinked by fingerprint first), the items for every FILE card on them, and Detect's
+     * snapshot behind every SNAPSHOT card. With {@code detect}, Detect's own board is found or made.
+     */
     @NonNull
-    static Loaded load(@NonNull Context c) {
+    static Loaded load(@NonNull Context c, boolean detect) {
         JoyFolder jf = JoyFolderHome.open(c);
         SafJoyFs saf = jf == null ? null : JoyFolderHome.fsOf(jf);
         if (jf == null || saf == null) return new Loaded("folder", new ArrayList<>(), new HashMap<>());
         try {
             List<StoryBoard> boards = StoryBoards.load(jf);
             for (StoryBoard b : boards) StoryBoards.relink(jf, b);
-            return new Loaded(null, boards, itemsFor(jf, saf, boards));
+            StoryBoard d = detect ? StoryBoards.detectBoard(jf, boards,
+                    c.getString(com.fadcam.R.string.storyboard_detect_board), System.currentTimeMillis()) : null;
+            Map<String, LibraryItem> items = itemsFor(jf, saf, boards);
+            Map<String, StoryBoardSend.Moment> moments = new HashMap<>();
+            snapshotsFor(c, boards, items, moments);
+            return new Loaded(null, boards, items, moments, d);
         } catch (Exception e) {
             FLog.w(TAG, "boards not read", e);
             return new Loaded("read", new ArrayList<>(), new HashMap<>());
@@ -73,6 +93,96 @@ final class StoryBoardData {
             }
         }
         return out;
+    }
+
+    /**
+     * Each SNAPSHOT card's picture (as a Library photo item, so it shows and opens like one) and its moment.
+     * A snapshot Detect no longer has gets neither (shown as gone, left out of Send).
+     */
+    private static void snapshotsFor(@NonNull Context c, @NonNull List<StoryBoard> boards,
+                                     @NonNull Map<String, LibraryItem> items,
+                                     @NonNull Map<String, StoryBoardSend.Moment> moments) {
+        List<String> uids = new ArrayList<>();
+        for (StoryBoard b : boards) {
+            for (StoryBoard.Card card : b.cards()) {
+                if (card.kind == StoryBoard.Kind.SNAPSHOT && card.snapshot != null && !uids.contains(card.snapshot)) {
+                    uids.add(card.snapshot);
+                }
+            }
+        }
+        if (uids.isEmpty()) return;
+        Map<String, com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia> rows = new HashMap<>();
+        try {
+            for (int at = 0; at < uids.size(); at += 400) {   // SQLite's limit on one IN list
+                for (com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia r
+                        : com.fadcam.forensics.data.local.ForensicsDatabase.getInstance(c).aiEventSnapshotDao()
+                        .getSnapshotsByUid(uids.subList(at, Math.min(uids.size(), at + 400)))) {
+                    if (r != null && r.snapshotUid != null) rows.put(r.snapshotUid, r);
+                }
+            }
+        } catch (Exception e) {
+            FLog.w(TAG, "Detect's snapshots not read", e);
+            return;
+        }
+        for (StoryBoard b : boards) {
+            for (StoryBoard.Card card : b.cards()) {
+                if (card.kind != StoryBoard.Kind.SNAPSHOT || card.snapshot == null) continue;
+                com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia r = rows.get(card.snapshot);
+                if (r == null) continue;
+                String label = StoryBoardSend.label(r.className != null ? r.className : r.eventType);
+                String name = (label == null ? c.getString(com.fadcam.R.string.storyboard_kind_snapshot) : label)
+                        + " " + clock(r.timelineMs);
+                LibraryItem it = new LibraryItem("snapshot:" + r.snapshotUid, LibraryKind.PHOTOS, name,
+                        r.capturedEpochMs, -1L, false);
+                it.fileKind = FileKind.IMAGE;
+                it.uri = r.imageUri;
+                it.thumb = r.imageUri;
+                items.put(card.id, it);
+                if (!r.mediaMissing && r.mediaUri != null && !r.mediaUri.isEmpty()) {
+                    moments.put(card.snapshot, new StoryBoardSend.Moment(r.mediaUri, r.timelineMs, label));
+                }
+            }
+        }
+    }
+
+    /** m:ss into the recording. */
+    @NonNull
+    static String clock(long ms) {
+        long s = Math.max(0L, ms) / 1000L;
+        return (s / 60L) + ":" + (s % 60L < 10L ? "0" : "") + (s % 60L);
+    }
+
+    /**
+     * Detect's door: pins Detect's snapshots to Detect's own board (made the first time), each tagged with Detect's
+     * label ("person", "pet"; owner's pick E2). Returns how many were added (already pinned ones are not counted),
+     * or -1 when there is no Joy Creator folder or the board could not be written.
+     */
+    static int pinSnapshots(@NonNull Context c,
+                            @NonNull List<com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia> rows) {
+        JoyFolder jf = JoyFolderHome.open(c);
+        if (jf == null) return -1;
+        try {
+            List<StoryBoard> boards = StoryBoards.load(jf);
+            StoryBoard d = StoryBoards.detectBoard(jf, boards, c.getString(com.fadcam.R.string.storyboard_detect_board),
+                    System.currentTimeMillis());
+            int added = 0;
+            for (com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia r : rows) {
+                if (r == null || r.snapshotUid == null) continue;
+                int before = d.cards().size();
+                StoryBoard.Card card = d.pinSnapshot(r.snapshotUid);
+                if (card == null) continue;
+                if (d.cards().size() > before) {
+                    added++;
+                    String label = StoryBoardSend.label(r.className != null ? r.className : r.eventType);
+                    if (label != null) d.tag(card.id, label.toLowerCase(java.util.Locale.ROOT));
+                }
+            }
+            StoryBoards.save(jf, d);
+            return added;
+        } catch (Exception e) {
+            FLog.w(TAG, "snapshots not pinned", e);
+            return -1;
+        }
     }
 
     /** A folder file as the Library shows it (FolderReader's card, without the project and pack special cases). */

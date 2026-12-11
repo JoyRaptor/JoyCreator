@@ -100,9 +100,20 @@
         <item quantity="other">Making a Studio project with %d pieces, in story order.</item>
     </plurals>
     <plurals name="storyboard_send_left_out">
-        <item quantity="one">%d card was left out (a missing file or a Detect snapshot).</item>
-        <item quantity="other">%d cards were left out (missing files or Detect snapshots).</item>
+        <item quantity="one">%d card was left out (a missing file, or a Detect moment whose recording is gone).</item>
+        <item quantity="other">%d cards were left out (missing files, or Detect moments whose recording is gone).</item>
     </plurals>
 
     <string name="library_open_storyboard">Story Boards</string>
+
+    <!-- FLD-d second pass: Detect's door and its own board (owner's picks I3, J2, E2) -->
+    <string name="storyboard_detect_board">Detect</string>
+    <string name="storyboard_detect_open">Detect\'s Story Board</string>
+    <string name="storyboard_detect_show">Show</string>
+    <string name="storyboard_detect_pin_failed">Choose a Joy Creator folder first; boards live there.</string>
+    <plurals name="storyboard_detect_pinned">
+        <item quantity="one">%d snapshot pinned to Detect\'s board</item>
+        <item quantity="other">%d snapshots pinned to Detect\'s board</item>
+    </plurals>
+    <string name="storyboard_kind_snapshot_gone">GONE FROM DETECT</string>
 </resources>

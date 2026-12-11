@@ -325,6 +325,11 @@ public class ForensicsGalleryFragment extends Fragment {
         if (sortButton != null) sortButton.setOnClickListener(this::showSortMenu);
         ImageView gridButton = view.findViewById(R.id.button_gallery_grid);
         if (gridButton != null) gridButton.setOnClickListener(this::showGridMenu);
+        View boardButton = view.findViewById(R.id.button_gallery_storyboard);
+        if (boardButton != null) {
+            boardButton.setOnClickListener(v ->
+                    startActivity(com.fadcam.ui.library.StoryBoardActivity.detectIntent(requireContext())));
+        }
 
         if (swipeRefresh != null) {
             swipeRefresh.setOnRefreshListener(() -> loadData(true));
@@ -463,6 +468,7 @@ public class ForensicsGalleryFragment extends Fragment {
                 null,
                 "download"));
         items.add(OptionItem.withLigature("faditor", "Edit in Studio", "movie_edit"));
+        items.add(OptionItem.withLigature("storyboard", getString(R.string.library_action_pin_board), "dashboard"));
         items.add(OptionItem.withLigature("delete", getString(R.string.records_batch_delete), "delete"));
         PickerBottomSheetFragment sheet = PickerBottomSheetFragment.newInstanceGradient(
                 getString(R.string.records_batch_actions_title),
@@ -482,6 +488,8 @@ public class ForensicsGalleryFragment extends Fragment {
                 showBatchSaveOptionsSheet();
             } else if ("faditor".equals(id)) {
                 openSelectedInFaditor();
+            } else if ("storyboard".equals(id)) {
+                pinSelectedToStoryBoard();
             } else if ("delete".equals(id)) {
                 deleteSelectedEvidence();
             }
@@ -576,6 +584,35 @@ public class ForensicsGalleryFragment extends Fragment {
             }
         }
         return out;
+    }
+
+    /** FLD-d (owner's picks B2, E2, J2): the chosen snapshots go on Detect's own Story Board, tagged by what was found. */
+    private void pinSelectedToStoryBoard() {
+        if (!isAdded() || getContext() == null) return;
+        final List<ForensicsSnapshotWithMedia> rows = new ArrayList<>(adapter.getSelectedRows());
+        if (rows.isEmpty()) {
+            JoyToast.selectFirst(requireContext(), R.string.records_batch_select_items_first, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final android.content.Context app = requireContext().getApplicationContext();
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
+            int added = com.fadcam.ui.library.StoryBoardDetect.pin(app, rows);
+            android.util.Log.i("StoryBoard", "detect pinned " + added + " of " + rows.size());
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> {
+                if (!isAdded()) return;
+                if (added < 0) {
+                    JoyToast.selectFirst(requireContext(), R.string.storyboard_detect_pin_failed, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                adapter.clearSelection();
+                com.google.android.material.snackbar.Snackbar
+                        .make(requireView(), getResources().getQuantityString(R.plurals.storyboard_detect_pinned, added, added), 6000)
+                        .setAction(R.string.storyboard_detect_show, v ->
+                                startActivity(com.fadcam.ui.library.StoryBoardActivity.detectIntent(requireContext())))
+                        .show();
+            });
+        });
     }
 
     private void openSelectedInFaditor() {

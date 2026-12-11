@@ -48,9 +48,9 @@ public class StoryBoardTests {
         eq(3, b.cards().size());
         eq(1, b.placeOf(n.id));                        // a note can go anywhere in the story
         eq(2, b.placeOf(x.id));
-        StoryBoard.Card s = b.pinSnapshot(42);
-        check(b.pinSnapshot(42) == s, "a Detect snapshot is pinned once");
-        check(b.pinSnapshot(0) == null, "no snapshot id, no card");
+        StoryBoard.Card s = b.pinSnapshot("snap-42");
+        check(b.pinSnapshot("snap-42") == s, "a Detect snapshot is pinned once");
+        check(b.pinSnapshot("") == null && b.pinSnapshot(null) == null, "no snapshot id, no card");
         check(b.move(y.id, 1), "drag to the front");
         eq(1, b.placeOf(y.id));
         check(!b.move(y.id, 1), "a move to the same place is not a step");
@@ -97,7 +97,7 @@ public class StoryBoardTests {
         StoryBoard.Card x = b.pin("Clips/a b.mp4", "fp1");
         b.tag(x.id, "Intro");
         b.setNote(x.id, "café ✓");
-        b.pinSnapshot(7);
+        b.pinSnapshot("snap-7");
         b.addNote("end", 9);
         StoryBoard r = StoryBoard.parse(b.toBytes());
         check(r != null, "a board reads back");
@@ -108,7 +108,7 @@ public class StoryBoardTests {
         eq("fp1", r.cards().get(0).fingerprint);
         eq("café ✓", r.cards().get(0).note);
         eq(List.of("Intro"), r.cards().get(0).tags);
-        eq(7L, r.cards().get(1).snapshotId);
+        eq("snap-7", r.cards().get(1).snapshot);
         eq("end", r.cards().get(2).note);
         StoryBoard.Card fresh = r.pin("new.mp4", null);
         check(r.card(fresh.id) == fresh && r.cards().stream().filter(c -> c.id.equals(fresh.id)).count() == 1, "ids continue after a reload");

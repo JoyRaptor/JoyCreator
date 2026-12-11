@@ -24,7 +24,7 @@ public class StoryBoardSendTests {
         b.setNote(dog.id, "Hold for 2 s");
         StoryBoard.Card gone = b.pin("Recordings/lost.mp4", "f3");
         gone.missing = true;
-        b.pinSnapshot(7L);
+        b.pinSnapshot("snap-7");
         b.addNote("   ", 0);
         StoryBoard.Card music = b.addNote("Music comes in here", 0);
         StoryBoard.Card race = b.pin("Recordings/race.mp4", "f4");
@@ -67,6 +67,54 @@ public class StoryBoardSendTests {
         check(StoryBoardSend.hasTag(gate, "OPENING") && !StoryBoardSend.hasTag(dog, "opening")
                 && StoryBoardSend.hasTag(dog, null), "tag filter, any case; no tag shows all");
         check(intro.note.startsWith("Start"), "notes are kept whole on the board");
+
+        // Detect's moments (second pass): a snapshot sends its recording with a mark at the moment
+        StoryBoard d = StoryBoards.create(jf, "Detect", 2L);
+        d.detect = true;
+        StoryBoard.Card s1 = d.pinSnapshot("a");
+        d.pinSnapshot("b");
+        d.pinSnapshot("gone");
+        StoryBoard.Card cat = d.pin("Pictures/cat.jpg", "f9");
+        d.pinSnapshot("c");
+        d.setNote(s1.id, "Dad waves");
+        StoryBoardSend.Moments m = uid -> {
+            switch (uid) {
+                case "a": return new StoryBoardSend.Moment("content://rec/1", 4200L, "PERSON");
+                case "b": return new StoryBoardSend.Moment("content://rec/1", 9000L, "pet");
+                case "c": return new StoryBoardSend.Moment("content://rec/1", 1000L, null);
+                default: return null;
+            }
+        };
+        StoryBoardSend.Plan dp = StoryBoardSend.plan(d, m);
+        eq(3, dp.pieces.size(), "two snapshots of one recording in a row share a piece; a file between splits them");
+        eq("content://rec/1", dp.pieces.get(0).uri, "a snapshot's piece is its recording");
+        eq(Arrays.asList("Pictures/cat.jpg"), dp.files, "files lists only the folder's own files");
+        eq(1, dp.leftOut, "a snapshot Detect no longer has is left out");
+        eq(2, dp.marks.size(), "one mark per moment that has a name");
+        eq("Dad waves", dp.marks.get(0).text, "a snapshot card's note names its mark");
+        eq(4200L, dp.marks.get(0).atMs, "the mark sits at the moment");
+        eq("Pet", dp.marks.get(1).text, "else Detect's label names it");
+        eq(0, dp.marks.get(1).beforeFile, "the second moment is in the same piece");
+        eq(9000L, dp.marks.get(1).atMs, "at its own time");
+        eq("4 1", StoryBoardSend.plan(d).leftOut + " " + StoryBoardSend.plan(d).pieces.size(),
+                "with no lookup, snapshots are left out and the file still goes");
+        check(cat.rel.equals("Pictures/cat.jpg"), "the file card is kept");
+        StoryBoardSend.Mark mb = StoryBoardSend.Mark.decode(dp.marks.get(0).encode());
+        check(mb != null && mb.atMs == 4200L && mb.beforeFile == 0 && mb.text.equals("Dad waves"), "a moment's time survives the trip");
+        StoryBoardSend.Mark old = StoryBoardSend.Mark.decode("2\tOld form");
+        check(old != null && old.beforeFile == 2 && old.atMs == 0L && old.text.equals("Old form"), "the older two-part form still reads");
+        eq("Person", StoryBoardSend.label("PERSON"), "Detect's label reads as a word");
+        check(StoryBoardSend.label("  ") == null && StoryBoardSend.label(null) == null, "no label, no name");
+
+        // Detect's board: one per folder, found again, kept through save and copy
+        java.util.List<StoryBoard> all = new java.util.ArrayList<>();
+        all.add(b);
+        StoryBoard made = StoryBoards.detectBoard(jf, all, "Detect", 5L);
+        check(made.detect && all.contains(made), "Detect's board is made when there is none");
+        check(StoryBoards.detectBoard(jf, all, "Detect", 6L) == made, "and found again after");
+        StoryBoard reread = StoryBoard.parse(made.toBytes());
+        check(reread != null && reread.detect && made.copy().detect, "the Detect mark survives save and copy");
+        check(!StoryBoard.parse(b.toBytes()).detect, "other boards are not Detect's");
 
         System.out.println("StoryBoardSendTests: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);

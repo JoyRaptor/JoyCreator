@@ -75,14 +75,16 @@ public class AvatarSceneFolderTest {
             shot(out, "1-scene-with-topps");
             // AVA-e path tabs: a character in hand puts its tab after the scene's, whose tab then puts it down; the scene's own panel
             // (Set up with Leave, the scene's head) is back after that tap, as a finger does it
+            // (Perform has no path row: Set up first, then the scene's tab puts Topps down)
+            Emu.tap(byText(root, "Set up"));
+            Emu.sleep(1500);
             Emu.closeFirstRunDoor(a[0]);                         // (a fresh Topps's Set up opens the first-run door over the panel)
             View putDown = byDesc(root, "Put down ");
+            android.util.Log.i(Emu.TAG, "the scene's tab " + (putDown != null ? "puts Topps down" : "is not there (nothing in hand)"));
             if (putDown != null) {
                 Emu.tap(putDown);
-                Emu.sleep(1200);
+                Emu.sleep(1500);
             }
-            Emu.tap(byText(root, "Set up"));
-            Emu.sleep(1000);
             Emu.closeFirstRunDoor(a[0]);
             View leave = byText(root, "Leave");                                   // (below the panel's fold on a phone: brought into view first, as a finger scrolls)
             Emu.ins().runOnMainSync(() -> leave.requestRectangleOnScreen(new android.graphics.Rect(0, 0, leave.getWidth(), leave.getHeight()), true));

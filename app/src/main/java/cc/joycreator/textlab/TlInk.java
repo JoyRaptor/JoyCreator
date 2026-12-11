@@ -56,6 +56,22 @@ final class TlInk {
         return out;
     }
 
+    /** W1-P037: the box (x, y, w, h) round the marks of a coverage picture, as {@link #fit} crops it; null = none. */
+    @Nullable
+    static int[] marks(@NonNull int[] cov, int w, int h) {
+        return null;
+    }
+
+    /**
+     * W1-P037: a dressed picture put back over the drawing it came from. {@code marks} is the marks' box in the drawing
+     * (px), {@code drawn} where the look drew those marks in its picture (x, y, w, h, px). Gives {scale, x, y}: draw the
+     * picture that much bigger with its top-left there, and its marks sit on the old ones. Null when nothing was drawn.
+     */
+    @Nullable
+    static double[] place(@NonNull int[] marks, @NonNull double[] drawn) {
+        return null;
+    }
+
     private static int percentile(int[] hist, int n, double q) {
         long need = (long) Math.ceil(n * q), seen = 0;
         for (int v = 0; v < 256; v++) {

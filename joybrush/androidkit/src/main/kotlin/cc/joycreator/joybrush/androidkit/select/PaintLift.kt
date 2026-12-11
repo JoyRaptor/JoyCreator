@@ -166,6 +166,12 @@ class PaintLift private constructor(
         return true
     }
 
+    /**
+     * W1-P037 (Text look…): [clip] takes this paint's place, the old paint gone and the new written as ONE step, then
+     * floating in the box as a paste does. Returns the new lift (this one is done); a refusal is said through [refused].
+     */
+    fun replaceWith(clip: PaintClip): PaintLift? = null
+
     /** The paint as it is now, for the clipboard ([done] on the UI thread; null = nothing could be read). */
     fun copy(done: (PaintClip?) -> Unit) {
         if (dead) { done(null); return }

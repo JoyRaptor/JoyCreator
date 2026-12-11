@@ -50,7 +50,8 @@ class DocumentBoardTest {
     @Test fun anOlderDrawingIsUnchanged_noPageKeyOnOtherBoards() {
         val old = fresh()
         val text = DocJson.encode(old)
-        assertFalse(text.contains("\"doc\""), "a board without a page writes no doc key:\n$text")
+        // The key, not the word: this drawing's own id is "doc".
+        assertFalse(Regex("\"doc\"\\s*:").containsMatchIn(text), "a board without a page writes no doc key:\n$text")
         assertEquals(old, DocJson.decode(text))
         val v14 = text.replace("\"version\": $DOC_VERSION", "\"version\": 14")
         val back = DocJson.decode(v14)

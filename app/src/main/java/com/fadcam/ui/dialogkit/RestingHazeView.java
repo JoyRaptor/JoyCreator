@@ -20,8 +20,11 @@ import com.fadcam.R;
  */
 final class RestingHazeView extends View {
 
-    /** DLG-b: keep only if cheap. One switch, so the Note 9 verdict is a one-line change. */
-    static final boolean ON = true;
+    /**
+     * DLG-b: keep only if cheap. One switch, so the Note 9 verdict is a one-line change. Not final only so the
+     * debug dialog bench can turn it off for the A/B cost run ({@code --es haze 0}); nothing else sets it.
+     */
+    static boolean ON = true;
 
     /** The haze box inside his view: across the middle, from his seat up to about his middle. */
     private static final float TOP = 0.42f, SEAT = 0.94f;

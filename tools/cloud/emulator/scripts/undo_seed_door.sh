@@ -61,17 +61,31 @@ expect s1 "1 0 0 0" "the seeded project: one clip, no text, no steps"
 # 2. add a text, close its editor, leave
 # The bottom bar is one scrolling row (FaditorToolRegistry order: ... Split, Delete, Duplicate, Add, Sticker, Text, ...);
 # Text sits off screen to the right on a phone, so slide the row left until it shows.
+# Touch the tool's icon, never its label: the label row lies in the bottom strip where a touch can bring the system bar up
+# (run 48718513538: a label-row swipe + tap ended on "Close Editor?"). icon_xy <needle> prints "x y" of the icon.
+icon_xy() {
+    python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "$1" | head -1 \
+      | sed -n 's/.*(\([0-9]*\), \([0-9]*\), \([0-9]*\), \([0-9]*\)).*/\1 \2 \3 \4/p' \
+      | awk '{h=$4-$2; y=(h>80)?$2+int(h*0.35):$2-25; print int(($1+$3)/2), y}'
+}
 text_into_view() {
-    local i y
+    local i xy
     for i in 1 2 3 4; do
         dump >/dev/null
         [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=Text")" != "0" ] && return 0
-        y=$(python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "Split" | head -1 | sed -n 's/.*(\([0-9]*\), \([0-9]*\), \([0-9]*\), \([0-9]*\)).*/\2 \4/p' | awk '{print int(($1+$2)/2)}')
-        swipe 900 "${y:-2150}" 300 "${y:-2150}" 400; settle 1
+        xy=$(icon_xy "=Split"); echo "split icon at $xy"
+        [ -n "$xy" ] || return 1
+        swipe 900 "${xy#* }" 300 "${xy#* }" 500; settle 3
     done
-    return 1
+    dump >/dev/null
+    [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=Text")" != "0" ]
 }
-text_into_view; tap_text "=Text" >/dev/null 2>&1 || say "VERDICT FAIL no Text button"
+tapped_text() {
+    text_into_view || return 1
+    local xy; xy=$(icon_xy "=Text"); echo "text icon at $xy"
+    [ -n "$xy" ] && tap ${xy% *} ${xy#* }
+}
+tapped_text || say "VERDICT FAIL no Text button"
 settle 3; shot text_editor
 key 4; settle 2
 has_toolbar || { key 4; settle 2; }

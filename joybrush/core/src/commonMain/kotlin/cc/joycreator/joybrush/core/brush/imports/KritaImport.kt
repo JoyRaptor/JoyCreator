@@ -645,7 +645,7 @@ object KritaImport {
                 val parsed = curvePoints(node)
                 val input = INPUTS[sensor.lowercase()]
                 // IMP-a: Krita's speed axis is ten times longer than Joy Brush's; see [kritaSpeedOnJoyAxis].
-                val points = if (input == BrushInput.speed) kritaSpeedOnJoyAxis(parsed) else parsed
+                val points = parsed // FAIL-FIRST: fix switched off
                 if (input == null) {
                     // Decision 2: the rest have no `BrushInput` and are kept raw and named. **No new
                     // `BrushInput` constant here** — R3 makes that a `BRUSH_VERSION` bump and a validator

@@ -135,6 +135,10 @@ public class FaceEngineTest {
         held.add(face(FaceCalibration.HEAD_PITCH, cal.rest(FaceCalibration.HEAD_PITCH) + 1f));               // back to the middle
         boolean read = held.add(face(FaceCalibration.HEAD_PITCH, cal.rest(FaceCalibration.HEAD_PITCH) + 15f)); // then looks down
         check(!early && read && held.answer() == 1, "direction check: a move still held from the prompt before is not read; the move made after it is");
+        FaceCalibration.DirectionCheck midway = new FaceCalibration.DirectionCheck(FaceCalibration.DirectionCheck.YAW, cal);
+        midway.add(face(FaceCalibration.HEAD_YAW, cal.rest(FaceCalibration.HEAD_YAW) + 8f));        // already turning as it shows
+        boolean on = midway.add(face(FaceCalibration.HEAD_YAW, cal.rest(FaceCalibration.HEAD_YAW) + 25f));
+        check(on && midway.answer() == 1, "direction check: a move already under way when the prompt shows is still read");
         FaceCalibration back = FaceCalibration.fromJson(fixed.withSwapSides(true).toJson());
         check(back.signYaw() == -1 && back.swapSides() && back.isNeutralSet()
                         && Math.abs(back.rest("browDownLeft") - 0.25f) < 1e-6, "calibration survives being saved and read back");

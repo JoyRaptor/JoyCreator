@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 494 points**
+**Total open: 492 points**
 
 | Wing | Points |
 |---|---|
@@ -26,18 +26,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 141 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 24 |
+| Avatar/puppets/SpriteLab | 23 |
 | Joybot | 45 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 51 |
+| FadCam freedom | 50 |
 | Library/files/safety | 21 |
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 110 |
-| **Total** | **494** |
+| **Total** | **492** |
 
 **Owner (needs the owner): 85 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 409.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 407.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -148,14 +148,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (24)
+## Avatar/puppets/SpriteLab (23)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
 | AVA-b | Phone check of the 14 built-not-phone-tried parity rows (lids, mouth, angles, shapes, round, map, stances, pins, hold, onion, body angles, show-off, menu) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-i2 | A small starter set of bodies and faces for the guided path (art, Fable specialist or the owner's drawings; plus the picker Joybot shows) | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
-| AVA-k | Send one part to JoyBrush and back (owner's idea). Both halves on joy-creator (JoyBrush PartReturn + Back to Avatar row; Avatar receiver c5ac372c6). **12-11 round trip with the REAL JoyBrush proven on the emulator** (AvatarPartRoundTripTest: Edit in JoyBrush, a stroke, JoyBrush's own Back to Avatar, swapped in as ONE undo step 'Part painted in JoyBrush', one Undo brings the old drawing back; fail-first 48853744577 return dropped FAIL, real 48855450369 OK). Left: the phone round trip (portable queue) | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (TEXT-1 12-11) |
+| AVA-k | Send one part to JoyBrush and back (owner's idea): DONE 12-11. Both halves on joy-creator; AvatarPartRoundTripTest with the REAL JoyBrush (Edit in JoyBrush, a stroke, JoyBrush's own Back to Avatar, ONE undo step 'Part painted in JoyBrush', one Undo brings the old drawing back); fail-first emulator 48853744577, real 48855450369; tablet queue 1044 PASS (TEST character and drawing trashed) | 0 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (TEXT-1 12-11) |
 | AVA-m | One versioned rig through Studio import, save/reopen, preview, export on a device | 2 | [AVA-1A](jobs/AVA-1A_avatar_round10_review.md) | worker |
 | FACE1-a | Live face in the phone room on the Note 9 | 2 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
 | FACE1-b | One-sided smile from the mouth points: built 12-09, a real half smile on the Note 9 owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
@@ -220,7 +220,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (51)
+## FadCam freedom (50)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -246,8 +246,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1d | Teleprompter overlay near the lens: reading line, size, margins, mirror, remembered place; never in the recording | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1e | Prompter scrolling: thumb, auto, speed scrubber, buttons, Bluetooth remote keys | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1f | Top ticker under the punch-hole (built, phone look owed) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1g | Countdown, rehearse, Screen-mode hide or warn (built, phone look owed) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1g | Countdown, rehearse, Screen-mode hide or warn: countdown and Rehearse seen on the Note 9 (1043: badge, words roll, no take); left: the Screen-mode card on a phone | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Library/files/safety (21)
@@ -764,3 +764,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 HYG5-b relink re-proved on a phone (front door + files): 355-r4p, picker answer handed by the new debug probe `relink` (eb5810c86; agents never tap the Open-with chooser): clip a relinked, b found by name, c stays missing; the system picker itself is an owner look: 0 (row stays at 1 for the other ~ rows)
 - 2026-12-11 W1-P051 AvatarCutoutTest landed (emulator PASS + planted-fault FAIL, Fold PASS): 5 -> 1; W1-P055 puppet blur on by default and proven cheap on the Note 9 (p055b): 5 -> 1 (totals by script)
 - 2026-12-11 BOT2-h closed as a test fault: on the Fold through phone.ps1's `-d 0` tap (queue fold-joybot-tap3, a7fdeedd) the lobby's Joybot opens his chat as a bottom panel (log: lobby tapped, open BOTTOM inside the room, placed 1812x979 at 0,1158, shown, alpha 1; picture shows the chat). Earlier runs' plain taps never reached display 0; the view check's dumpsys timed out: -2
+- 2026-12-11 TEXT-1: AVA-k phone round trip (tablet 1044) -1; DOC-1f ticker on the Note 9 (1043) -1

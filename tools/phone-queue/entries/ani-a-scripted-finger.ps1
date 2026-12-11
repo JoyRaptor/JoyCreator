@@ -4,7 +4,7 @@ param([string]$Out)
 # time, nothing is a fixed coordinate.
 #
 # Setup (not under test): the debug-only PuppetFingerProbe makes a NEW project "TEST scripted finger puppet (agent)"
-# (left in place, clearly named; no other project is opened or touched): one figure picture, 12 s, a rig of three pins
+# (left in place, clearly named; no other project is opened or touched): one figure picture, 20 s, a rig of three pins
 # (Hip pinned, Chest, Hand) and two bones Hip-Chest-Hand; the script opens it through the debug room door. It also reports where the picture, the
 # badge, the pins, the bones, the helper strip, the play button and the puppet tape's marks are on screen (uiautomator
 # cannot read Studio: Joybot always animates), puts the playhead where a step needs it, and flips the rig's "record when
@@ -15,9 +15,10 @@ param([string]$Out)
 #     on. PASS: Studio logs "Puppet take A..Bms" spanning >= 400 ms and the Hand pin has >= 3 keys.
 #  2. TAPE DRAGS on the take's bar in the layer row: the middle slid right ~0.5 s (PASS: first and last key both moved
 #     by 50-150% of the slide), then the right cap stretched right (PASS: last key later by >= 100 ms, first key held).
-#     When adb's input is too slow to give the take a bar (one command per point, ~0.5 s each on the Note 9), a second
-#     take of the same arc is streamed through the app's own touch path at 60 ms a point from 3 s (probe 'stream');
-#     the drags stay adb input, and the keys measured are the bar's own, not the whole track's.
+#     Since 12-11 thinning never splits a take past the tape's run gap, so the live take itself is the bar (1016
+#     showed a default swing thinned to loose keys). If no bar with a free middle shows anyway, a second take of the
+#     same arc is streamed through the app's own touch path at 60 ms a point from 3 s (probe 'stream'); the drags stay
+#     adb input, and the keys measured are the bar's own, not the whole track's.
 #  3. BONE TAP on the Hip-Chest bone's shaft, clear of both pins (a real finger's tap: down, two tiny moves under the
 #     drag slop, up). PASS: the probe reads that bone as selected.
 #  4. MOVED KEYED PIN, REPLAYED: record off, playhead 1.5 s after the take, Hand dragged up and in (it keys at the
@@ -554,7 +555,7 @@ if (-not $st.pinsUp -or $null -eq $hand -or $st.nkeys -lt 1) {
         } else {
             $sampleSends = @(Get-PF).Count
             & $phone tap ([int]$playMid[0]) ([int]$playMid[1]) | Out-Null
-            & $phone shell-write "am broadcast -n $probe -e do sample -e pin 2 -e n 60 -e every 150" *>> (Join-Path $Out "probe-sends.txt")
+            & $phone shell-write "am broadcast -n $probe -e do sample -e pin 2 -e n 90 -e every 150" *>> (Join-Path $Out "probe-sends.txt")
             $shots = @()
             for ($k = 1; $k -le 4; $k++) { Start-Sleep -Milliseconds 900; $shots += (Save-Shot ("08-replay-{0}.png" -f $k)) }
             for ($i = 0; $i -lt 30; $i++) { if (@(Get-PF | Select-Object -Skip $sampleSends | Where-Object { $_ -match '^PF sample done' }).Count -gt 0) { break }; Start-Sleep 1 }

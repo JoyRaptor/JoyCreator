@@ -1127,11 +1127,44 @@ public final class HelpBook {
                             + "(a name and a list of colours like #B5442A); Joy packs with palettes show there too, under "
                             + "the pack's name.", "joybrush", null),
             new Topic("joybrush_words", "text in joybrush|words in joybrush|type words|add text to my drawing|lettering"
-                    + "|text tool|write words on my drawing|textlab look in joybrush",
+                    + "|text tool|write words on my drawing|textlab look in joybrush|my drawing as letters"
+                    + "|dress my drawing|hand lettering look",
                     "In JoyBrush, tap the Text button (T) in the tool strip, or Joybot, Layers, Words: type your "
                             + "words, pick a look by its moving picture and tap Place. They land as paint on the layer you "
                             + "are painting on, picked up in the Select box so you can move, size, turn or flip them, and "
-                            + "one Undo takes them back.", "joybrush", null),
+                            + "one Undo takes them back. To make your own lettering the letters, select it, then More, "
+                            + "Text look…, pick a look and tap Dress: one Undo brings your drawing back.", "joybrush", null),
+            // DOC-1n: the document object in each room it lives in (DOC-1c, 1d-g/q, 1j-k/s, 1h/i/r).
+            new Topic("library_document", "new document|document file|markdown file|md file|txt file|text file"
+                    + "|notes file|script file|write a script|edit a document",
+                    "In the Library, the Documents chip lists your .md and .txt files (a script, notes, a story) "
+                            + "with their first lines. Tap one to open Joy Creator's own editor: it saves a moment after "
+                            + "you type. New document, under the Documents chip, makes Untitled.md. Sharing a .md or .txt "
+                            + "file, or plain words, into Joy Creator saves it as a document too.", "library", null),
+            new Topic("capture_prompter", "teleprompter|prompter|autocue|read a script while recording"
+                    + "|read my script|script on screen while filming|words under the lens",
+                    "In Capture, Camera mode, tap the lines button at the top left of the picture and choose a "
+                            + "script (a .md or .txt in the Joy Creator folder, or New script). The words roll near the "
+                            + "top, close to the lens, past a reading line; only the camera is recorded, never the words. "
+                            + "Under the picture: the look sheet (looks, word size, width, Mirror), back to top, slower, "
+                            + "start or stop, faster. The strip at the right edge sets the speed: the further from its "
+                            + "middle, the faster. Rehearse rolls the words without recording; a take starts with 3, 2, 1. "
+                            + "A finger scrubs the words, and Bluetooth remote or keyboard keys work too.", "record", null),
+            new Topic("studio_document", "document in studio|script on the video|markdown on the video"
+                    + "|scroll a document|notes on the video|lesson on the video|document object",
+                    "In Studio, Add, Document: pick a .md or .txt (or New document); it lands at the playhead with "
+                            + "its drawer open. The Document tab has the look, Page background, Text size, then Scroll, "
+                            + "Zoom and Aspect rows: two Scroll keys and the page scrolls between those two places. The "
+                            + "Outline tab lists the headings: tap one to show it at the top from the playhead. Edit the "
+                            + "words and the video follows the file.", "studio", null),
+            new Topic("joybrush_document_board", "document board|paint over my notes|draw over a document"
+                    + "|script in joybrush|notes in joybrush|markdown in joybrush|page board",
+                    "In JoyBrush, Tools (the set square), Boards, Document board: drag out its shape and pick a .md "
+                            + "or .txt (or New document). A finger scrolls the page like a web page, your paint goes over "
+                            + "it, and its export holds page and paint. The board's lines button has Look, Another "
+                            + "document, Read the file again, Shape and Collapse to an icon (tap the icon to open it). Its "
+                            + "lock: locked it scrolls, unlocked it moves and resizes. With the buttons hidden (four "
+                            + "fingers), a one-finger tap plays or stops an animation board.", "joybrush", null),
             new Topic("joybrush_pen_button", "pen button|s pen button|side button|pen side button|button on the pen"
                     + "|remote button|knife scrape|flip the knife|swap colours|swap colors|pen buttons",
                     "In JoyBrush, open Joybot's menu, Pen, then the Pen buttons rows: tap a row to change what the S Pen's "

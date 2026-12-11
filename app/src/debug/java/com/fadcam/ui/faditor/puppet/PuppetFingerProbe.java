@@ -44,7 +44,7 @@ import java.util.concurrent.TimeUnit;
  *
  * <pre>
  * adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.puppet.PuppetFingerProbe -e do seed
- *     a new project "TEST scripted finger puppet (agent)": one figure picture (12 s) with a rig of three pins
+ *     a new project "TEST scripted finger puppet (agent)": one figure picture (20 s) with a rig of three pins
  *     (Hip pinned, Chest, Hand) and two bones Hip-Chest-Hand. Open it with
  *     am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room studio -e project_id <id>
  * ... -e do state     where the picture, the badge, every pin and bone, the helper strip, the play button and the
@@ -142,7 +142,9 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
 
         TextOverlayItem pic = TextOverlayItem.createImage(Uri.fromFile(png).toString(), 0.5f, 0.5f, 0.7f);
         pic.setLayerId("text");
-        pic.setTimeRange(0L, 12_000L);
+        // 20 s: the scripted live take (about 17 s of adb input) ends before the picture does, so
+        // the tape test can slide and stretch its bar without running off the picture's end.
+        pic.setTimeRange(0L, 20_000L);
         PuppetRig rig = new PuppetRig();
         int hip = rig.addPin(PuppetPin.Type.PIN, 0.50f, 0.66f);
         int chest = rig.addPin(PuppetPin.Type.FREE, 0.50f, 0.36f);
@@ -385,16 +387,27 @@ public final class PuppetFingerProbe extends BroadcastReceiver {
             PuppetTapeMarks.Mark m = marks[i];
             float x0 = tl.getViewXForTimelineMs(base + m.fromMs) + at[0];
             float x1 = tl.getViewXForTimelineMs(base + m.toMs) + at[0];
-            // A BODY grab must land clear of the caps (11 dp) and of every key kept inside the bar (9 dp), or the
-            // renderer reads it as a cap stretch or a key retime: the clearest spot, and how clear it is.
+            // A BODY grab must land clear of the caps (11 dp) and be a spot the renderer gives the body rather than
+            // a kept key (PuppetTapeMarks.insideKeyAt, the renderer's own rule): the one nearest the bar's middle,
+            // and how far it is from the nearest kept key.
             float bodyX = -1f, clear = -1f;
             if (m.bar) {
                 long[] inside = PuppetTapeMarks.insideOf(times, m);
-                float lo = x0 + 11f * density + 2f, hi = x1 - 11f * density - 2f;
+                float[] xs = new float[inside.length + 2];
+                xs[0] = x0;
+                xs[xs.length - 1] = x1;
+                for (int k = 0; k < inside.length; k++) xs[k + 1] = tl.getViewXForTimelineMs(base + inside[k]) + at[0];
+                // ...and on the timeline as it is scrolled now: a long take's middle may be off screen.
+                float lo = Math.max(x0 + 11f * density + 2f, at[0] + 12f * density);
+                float hi = Math.min(x1 - 11f * density - 2f, at[0] + tl.getWidth() - 12f * density);
+                float mid = (Math.max(x0, at[0]) + Math.min(x1, at[0] + tl.getWidth())) / 2f;
                 for (float x = lo; x <= hi; x += 1f) {
-                    float near = 9999f;
-                    for (long t : inside) near = Math.min(near, Math.abs(tl.getViewXForTimelineMs(base + t) + at[0] - x));
-                    if (near > clear) { clear = near; bodyX = x; }
+                    if (PuppetTapeMarks.insideKeyAt(xs, x, 9f * density) >= 0) continue;
+                    if (bodyX < 0f || Math.abs(x - mid) < Math.abs(bodyX - mid)) bodyX = x;
+                }
+                if (bodyX >= 0f) {
+                    clear = 9999f;
+                    for (int k = 1; k < xs.length - 1; k++) clear = Math.min(clear, Math.abs(xs[k] - bodyX));
                 }
             }
             FLog.i(TAG, String.format(java.util.Locale.US,

@@ -80,7 +80,7 @@ class StabilizerStrokeCodecTest {
     }
 
     @Test fun explicitModeCodesAndElevenBytePayloadMatchIndependentWriter() {
-        assertEquals(6, StrokeCodec.VERSION)
+        assertEquals(7, StrokeCodec.VERSION)
         assertEquals(listOf(0, 1, 2, 3, 4), StabilizerMode.entries.map { it.code })
         for (mode in StabilizerMode.entries) for (source in listOf(false, true)) {
             val spec = StabilizerSpec(mode, .65f, 17f, 9)
@@ -118,7 +118,8 @@ class StabilizerStrokeCodecTest {
                 StrokeCodec.decode(wire(version, extraFlags = unknown).bytes)
             }
         assertFailsWith<StrokeCodecException> { StrokeCodec.decode(wire(0).bytes) }
-        assertFailsWith<StrokeCodecException> { StrokeCodec.decode(wire(7).bytes) }
+        // v7 (the lane frame, SET-b) is read now; the first version from the future is v8.
+        assertFailsWith<StrokeCodecException> { StrokeCodec.decode(wire(8).bytes) }
     }
 
     @Test fun strictModeSettingsRejectRatherThanClampOrGuess() {

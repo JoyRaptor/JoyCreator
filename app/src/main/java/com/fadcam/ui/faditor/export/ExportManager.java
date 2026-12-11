@@ -6514,8 +6514,13 @@ public class ExportManager {
         return chosen;
     }
 
-    /** Encoder factory carrying the stereo audio bitrate, plus video settings when given. */
-    @NonNull
+    /**
+     * STU-5e: the video encoder's speed hints for every export, "operating rate,priority". Note 9 A/B (queue 1013, 3-layer
+     * 60 s 1080p): media3's own INT_MAX,1 = 32.8 / 29.3 s, MAX,0 = 29.5 s, unset = 30.5 s, 240,0 = 22.0 s. An operating
+     * rate the codec can plan clocks for, at realtime priority, runs the encoder at full speed.
+     */
+    static final String EXPORT_ENC_PERF = "240,0";
+
     /** {@code video} with the timing run's encoder speed hints, or null when there are none (or they do not read). */
     @Nullable
     static VideoEncoderSettings withTimingPerf(@Nullable VideoEncoderSettings video, @Nullable String spec) {
@@ -6526,13 +6531,15 @@ public class ExportManager {
             int rate = "x".equals(p[0].trim()) ? VideoEncoderSettings.RATE_UNSET : Integer.parseInt(p[0].trim());
             int prio = "x".equals(p[1].trim()) ? VideoEncoderSettings.RATE_UNSET : Integer.parseInt(p[1].trim());
             VideoEncoderSettings.Builder b = video != null ? video.buildUpon() : new VideoEncoderSettings.Builder();
-            FLog.i(TAG, "STU-5e timing: video encoder operating rate " + p[0].trim() + ", priority " + p[1].trim());
+            FLog.i(TAG, "STU-5e: video encoder operating rate " + p[0].trim() + ", priority " + p[1].trim());
             return b.setEncoderPerformanceParameters(rate, prio).build();
         } catch (NumberFormatException e) {
             return null;
         }
     }
 
+    /** Encoder factory carrying the stereo audio bitrate, plus video settings when given. */
+    @NonNull
     private DefaultEncoderFactory exportEncoderFactory(@Nullable FaditorProject project,
                                                        @Nullable VideoEncoderSettings video) {
         DefaultEncoderFactory.Builder b = new DefaultEncoderFactory.Builder(context)
@@ -6540,7 +6547,9 @@ public class ExportManager {
                         new androidx.media3.transformer.AudioEncoderSettings.Builder()
                                 .setBitrate(surroundOut(project) ? SurroundSupport.bitrate()
                                         : chooseExportAudioBitrate(project)).build());
-        VideoEncoderSettings timed = withTimingPerf(video, encPerfForTiming);
+        // debug timing runs may ask for other hints; "media3" leaves media3's own (the pre-STU-5e export)
+        String perf = encPerfForTiming != null ? encPerfForTiming : EXPORT_ENC_PERF;
+        VideoEncoderSettings timed = "media3".equals(perf) ? null : withTimingPerf(video, perf);
         if (timed != null) video = timed;
         if (video != null) b.setRequestedVideoEncoderSettings(video);
         return b.build();

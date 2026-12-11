@@ -24,13 +24,18 @@ settle 6
 result "the Visualizer tool" $ok
 shot vis_added; list vis_added
 
-# its drawer: the Style tab may already be open; else hold the visualiser's timeline bar, else the preview's middle
+# its drawer: the Style tab may already be open; else tap the visualiser's own bar on the timeline. Run 48757539799:
+# a hold on the preview's middle opened the PICTURE's drawer (the picture fills the preview) and this step failed; the
+# visualiser's bar sits in the lanes below the play row (about y=1900 there), so try the lanes until Style shows.
 dump vis_drawer
 if ! has "=Style"; then
     xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "isuali")
-    if [ -n "$xy" ]; then hold $xy 1100; else hold 540 880 1100; fi
-    settle 3
+    if [ -n "$xy" ]; then tap $xy; settle 3; dump vis_drawer; fi
 fi
+for y in 1900 1840 1960 1780 2020 1720; do
+    has "=Style" && break
+    tap 540 $y; settle 3; dump vis_drawer
+done
 shot vis_held; list vis_held
 ok=0
 for n in "=Style" "Style"; do if tap_text "$n" >/dev/null 2>&1; then ok=1; break; fi; done

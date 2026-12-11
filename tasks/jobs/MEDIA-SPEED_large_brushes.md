@@ -293,3 +293,13 @@ jb-core 3246 PASS). Note 9 queue 342, Wash 256 px 1.5 s after a cold start: afte
 reinstall then Oil and Wash **48 ms** (53 loaded, 0 compiled). Queue 343: probes and every media brush on loaded programs
 PASS: atlas probe 0 px against the window (50 banded steps), undo and failure probes with Palette knife 2, all 24 media brushes 48 strokes, 0 refused. Left: the very first start after a fresh install still compiles once.
 
+## 2026-12-11 MED-c: wider blade hops while behind did not cut the steps (tried and reverted, 971797dea / 5d0203d27)
+Tried: a blade that falls behind may stretch its hops to a fifth of its 1.2 mm edge (0.24 mm, the bound
+`aBladeNeverHopsPastItsThinEdgeEvenGrownAndBehind` holds) instead of 12 % (0.144 mm). The unit test showed the stretch
+(jb-core 3248 PASS), but Note 9 queue 344 (Knife 2 + Scraper at 110 and 440 px, 0.2 vs 0.12 alternating, 2 runs each)
+showed no fewer steps a scribble: the bench's replay rarely has more than [PasteSpacing.FRAME_STEPS] steps waiting when a
+sample is added, so `PasteSpacing.behind` seldom applies; the work is per frame, not per backlog. Knife 2 pictures looked
+alike; all media brushes passed. Reverted rather than ship an unproven look change. Still open in MED-c: per-step fixed
+cost (~0.8 ms at 110 px: three passes and FBO switches) and pairing banded steps (needs a proof that the brush pass reads
+only inside the grown bands, else grown rect strips cost as much as they save).
+

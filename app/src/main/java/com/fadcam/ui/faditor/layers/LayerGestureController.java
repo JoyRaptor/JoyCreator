@@ -1061,8 +1061,10 @@ public final class LayerGestureController {
                 if (wantFactor <= 0f) break;
                 float outstanding = wantFactor / puppetTapeAppliedFactor;
                 if (Math.abs(outstanding - 1f) < 1e-4f) break;
+                // Filled as it grows, or a stretched take falls apart into loose keys on the tape.
                 float applied = track.scaleRange(puppetTapeFromMs, puppetTapeToMs,
-                        anchor, outstanding);
+                        anchor, outstanding,
+                        com.fadcam.ui.faditor.puppet.PuppetTapeMarks.RUN_GAP_MS);
                 if (Math.abs(applied - 1f) > 1e-5f) {
                     puppetTapeAppliedFactor *= applied;
                     if (left) {

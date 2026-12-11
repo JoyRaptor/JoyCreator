@@ -19,7 +19,7 @@ On a tablet and on a phone held sideways the top bar was a full-width strip with
 
 ## What is left
 - [ ] The Note 9 look in landscape (phone lane; `tools/phone.ps1`, with its lock).
-- [ ] Side drawers start at the screen top now that the bar has no height: check with a drawer open on the tablet.
+- [x] Side drawers start at the screen top now that the bar has no height: checked 12-11 with a drawer open on the tablet (below).
 
 ## Files and traps
 `app/.../ui/faditor/tools/TopBarRule.java`, `TopBarPlacement.java`, `FaditorEditorActivity.java`, `res/values/strings_studio_topbar.xml`, `tools/jvm-harness/TopBarRuleTest.java`, `tools/cloud/emulator/scripts/topbar_orient.sh`. The bar's views are looked up by id elsewhere (Joybot pulse, tooltips): they keep their ids, so those still work.
@@ -33,3 +33,14 @@ On a tablet and on a phone held sideways the top bar was a full-width strip with
 
 - ✅ emulator, phone held sideways: Back, pin and title at the start of the play row, Export and Joybot at its end, nothing overlapping (run 48100627388, [shot](../screens/phone-sweep-20261208/studio_sideways.jpg)).
 - Seen, not new (same as the 11-28 picture): sideways, the video is a small strip until the handle is dragged. Note 9 still owed.
+
+## 12-11 side drawers with the bar in the play row (room-sweep, cloud emulator, Android 13)
+- Script `tools/cloud/emulator/scripts/topbar_drawer.sh`: a blank audio project, a text title from the Text tool, its drawer
+  reopened by a double-tap; the drawer (`ObjectDrawer`) and the five controls measured from the app's view tree
+  (`tools/cloud/emulator/viewtree.py`, from `dumpsys activity top`: uiautomator never returns while the text drawer is up).
+- ✅ tablet33 sideways (2560x1800): drawer 1840..2560 x 0..1136, a side panel; the play row with the five controls at y 1202..1290, all outside it. Upright (1800x2560): drawer 1080..1800 x 0..1896; controls at y 1962..2050, outside. Run 48790246338.
+- ✅ phone33 sideways (2220x1080): drawer 1511..2220 x 0..426; controls at y 490..577, outside. Upright the drawer drops across the top (not a side panel), as designed. Run 48791579812.
+- The drawer starting at y 0 is right: Studio runs full screen (no status bar in the shots).
+- Fail-first of the check (no app bug found, so no app fix): the same measurement on the run's view tree with the drawer's bottom moved down 170 px reports Export and Joybot under the drawer.
+- Shots: `tasks/screens/uitopbar-20261211/` (tablet sideways, tablet upright, phone sideways). Left: the Note 9 sideways look.
+

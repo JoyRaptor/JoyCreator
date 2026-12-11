@@ -927,7 +927,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (timingTrace && editorTimeline != null && playerManager != null
                     && (playerManager.isPlaying() || transitionPlaybackActive)) {
                 FLog.i(TIMING_TAG, "tick head=" + editorTimeline.getPlayheadPositionMs()
-                        + " sel=" + selectedClipIndex + " blend=" + transitionPlaybackActive);
+                        + " sel=" + selectedClipIndex + " blend=" + transitionPlaybackActive + " pos=" + (playerManager != null ? playerManager.getCurrentPosition() : -1));
             }
             if ((phDiagTick++ % 10) == 0 && editorTimeline != null) {
                 long phAfter = editorTimeline.getPlayheadPositionMs();
@@ -2308,6 +2308,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             sceneDropDone = savedInstanceState.getBoolean(STATE_SCENE_DROPPED, false);
         }
         timingTrace = getIntent().getBooleanExtra(EXTRA_TIMING_TRACE, false);
+        com.fadcam.ui.faditor.player.FaditorPlayerManager.timingTrace = timingTrace;
         // Check if opening a saved project by ID
         String projectId = getIntent().getStringExtra(EXTRA_PROJECT_ID);
         // Brought back by Android after it closed the app: the project this screen was holding

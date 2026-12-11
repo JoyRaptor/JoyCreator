@@ -151,6 +151,8 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     /** Pending seek after player becomes READY (e.g. after prepare). */
     private long pendingSeekMs = -1;
     private long lastSeekRequestMs = -1L;
+    /** STU-5p diagnostic: the editor's timing-trace extra turns on discontinuity/state lines (tag PreviewTiming). */
+    public static volatile boolean timingTrace = false;
 
     /** Whether the media source needs re-preparation (URI changed). */
     private boolean needsPrepare = true;
@@ -168,6 +170,8 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                 default: stateStr = "UNKNOWN(" + playbackState + ")";
             }
             FLog.d(TAG, "Playback state: " + stateStr + ", pendingSeek=" + pendingSeekMs);
+            if (timingTrace && player != null) FLog.i("PreviewTiming", "state " + stateStr
+                    + " raw=" + player.getCurrentPosition() + " trimStart=" + trimStartMs);
 
             if (playbackState == Player.STATE_READY && pendingSeekMs >= 0) {
                 if (player != null) {
@@ -176,6 +180,14 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                 }
                 pendingSeekMs = -1;
             }
+        }
+
+        @Override
+        public void onPositionDiscontinuity(@NonNull Player.PositionInfo oldPosition,
+                @NonNull Player.PositionInfo newPosition, int reason) {
+            if (timingTrace) FLog.i("PreviewTiming", "discontinuity reason=" + reason
+                    + " old=" + oldPosition.positionMs + " new=" + newPosition.positionMs
+                    + " trimStart=" + trimStartMs + " state=" + (player != null ? player.getPlaybackState() : -1));
         }
 
         @Override

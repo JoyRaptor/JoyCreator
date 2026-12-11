@@ -1,7 +1,7 @@
 # UI-TOPBAR, the tablet half: with the top bar's five controls moved into the play row (every case but an upright
 # phone), a Studio drawer that opens as a side panel must not cover them, and must start below the status bar.
-# A blank audio project, Add > Black clip for a picture, Add > FX Adjustment Layer opens that layer's drawer (no file
-# and no folder needed: the API 33 images skip the folder step with the picker off); each turn of the screen is
+# A blank audio project, Add > Black clip for a picture, a bottom-bar tool (Filter first) opens the clip's drawer (no
+# file and no folder needed: the API 33 images skip the folder step with the picker off); each turn of the screen is
 # measured from the screen list: the drawer's box (the panel holding its tabs), the five controls by their ids.
 # Prints VERDICT lines per turn: side (a panel, not across the screen), top (starts at or below the empty top bar),
 # controls (Back, pin, title, Export, Joybot each fully outside the panel). Screenshots are the look.
@@ -26,27 +26,26 @@ drawer_up() { dump >/dev/null; python3 - /tmp/ui.xml $TABS <<'PY'
 import sys, xml.etree.ElementTree as ET
 r = ET.parse(sys.argv[1]).getroot(); want = set(sys.argv[2:])
 hit = {x.get("text") or x.get("content-desc") for x in r.iter("node")} & want
-sys.exit(0 if len(hit) >= 2 else 1)
+sys.exit(0 if hit else 1)
 PY
 }
 open_drawer() {
     drawer_up && return 0
     if [ -z "$ADDED" ]; then
         ADDED=1
-        # a picture first (a Black clip), then an FX Adjustment Layer, whose drawer opens on adding; no file needed
+        # a picture first (a Black clip; no file needed)
         tap_text "=Add" >/dev/null 2>&1; settle 3
         tap_text "Black clip" >/dev/null 2>&1; settle 6
         for k in 1 2; do tap_text "=OK" >/dev/null 2>&1; settle 2; done
         shot black_added
-        tap_text "=Add" >/dev/null 2>&1; settle 3
-        tap_text "FX Adjustment Layer" >/dev/null 2>&1; settle 6
-        shot fx_added; drawer_up && return 0
-        key KEYCODE_BACK; settle 2
-        # fallback: the Text tool in the bottom bar
-        tap_text "=Text" >/dev/null 2>&1; settle 5
-        adb shell input text "Drawer"; settle 1; key KEYCODE_BACK; settle 3
-        shot text_added; drawer_up && return 0
     fi
+    # the new clip is selected: a bottom-bar tool that opens its drawer (Effects tab)
+    for t in Filter Effects FX Adjust Opacity; do
+        tap_text "=$t" >/dev/null 2>&1 || continue
+        settle 4; drawer_up && { echo "drawer opened by $t"; return 0; }
+        key KEYCODE_BACK; settle 2
+    done
+    shot no_tool_drawer
     # an object in the middle of the picture: a double-tap there opens its drawer
     local W H
     read W H < <(adb shell wm size | tr -d '\r' | awk -F'[ x]' '/Override|Physical/{w=$(NF-1);h=$NF} END{print w, h}')

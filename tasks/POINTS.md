@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 536 points**
+**Total open: 532 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 151 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 30 |
+| Avatar/puppets/SpriteLab | 26 |
 | Joybot | 48 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 53 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 31 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 122 |
-| **Total** | **536** |
+| **Total** | **532** |
 
 **Owner (needs the owner): 83 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 453.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 449.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -148,14 +148,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (30)
+## Avatar/puppets/SpriteLab (26)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
 | AVA-b | Phone check of the 14 built-not-phone-tried parity rows (lids, mouth, angles, shapes, round, map, stances, pins, hold, onion, body angles, show-off, menu) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-i2 | A small starter set of bodies and faces for the guided path (art, Fable specialist or the owner's drawings; plus the picker Joybot shows) | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
-| AVA-k | Send one part to JoyBrush and back (owner's idea). **12-10:** JoyBrush half landed (PartReturn, "Back to Avatar" row); the Avatar receiver is left | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker; Avatar half built 12-10, cloud-proven, branch claude/ava-k-avatar-half-20261210; points stay until the JoyBrush half and a Note 9 round trip |
+| AVA-k | Send one part to JoyBrush and back (owner's idea). Both halves on joy-creator (JoyBrush PartReturn + Back to Avatar row; Avatar receiver c5ac372c6). **12-11 round trip with the REAL JoyBrush proven on the emulator** (AvatarPartRoundTripTest: Edit in JoyBrush, a stroke, JoyBrush's own Back to Avatar, swapped in as ONE undo step 'Part painted in JoyBrush', one Undo brings the old drawing back; fail-first 48853744577 return dropped FAIL, real 48855450369 OK). Left: the phone round trip (portable queue) | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (TEXT-1 12-11) |
 | AVA-m | One versioned rig through Studio import, save/reopen, preview, export on a device | 2 | [AVA-1A](jobs/AVA-1A_avatar_round10_review.md) | worker |
 | FACE1-a | Live face in the phone room on the Note 9 | 2 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
 | FACE1-b | One-sided smile from the mouth points: built 12-09, a real half smile on the Note 9 owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
@@ -736,3 +736,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 KBD-r new row: 19 keyboard-route emulator scripts found unlanded on claude/kbd-routes-shell-20261208 while ruling on the 16 unmerged worktrees (HYG-3): +2
 - 2026-12-11 REC-uw early failover proven on the Tab S8 (queue 315 r5): camera 2 (Ultra-wide) broke with error 4 1017 ms into the take and recording went on on camera 0; 29 s take, no empty file, lens row back on Wide: -1. Totals re-added by script; the workers line read 428 against owner 83 of 537 (stale), now 453 of 536.
 - 2026-12-11 W1-P007b Note 9 export proof (queue 1037, fixture knob-follow-clip / -pip): the clip's own FX and a PiP's Exposure follow a moving picture through the real export (97% / 7% of pixels at 850 ms, 0% at 0 ms, unbaked identical, fault caught): 0
+- 2026-12-11 AVA-k: real JoyBrush round trip proven on the emulator (fail-first); phone round trip owed: -4

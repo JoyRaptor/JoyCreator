@@ -155,10 +155,11 @@ function Adb {
     $strictDev = ($env:PHONE_SLOT -eq "tablet" -or $env:PHONE_SLOT -eq "fold" -or (@(Find-ByModel $modelTablet) + @(Find-ByModel $modelFold)) -contains $s)
     $runSecs = $null
     if ($env:JB_RUN_START) { $runSecs = [double]([DateTimeOffset]::Now.ToUnixTimeSeconds() - [double]$env:JB_RUN_START) }
+    $adbExe = $adb; $devSerial = $s   # a closure cannot see script-scope variables, so capture what it needs
     $ageOf = {
         param($path)
-        $now = ((& $adb -s $s shell date +%s 2>$null) -join "").Trim()
-        $mt = ((& $adb -s $s shell stat -c %Y ("'" + $path.Replace("'", "'\''") + "'") 2>$null) -join "").Trim()
+        $now = ((& $adbExe -s $devSerial shell date +%s 2>$null) -join "").Trim()
+        $mt = ((& $adbExe -s $devSerial shell stat -c %Y ("'" + $path.Replace("'", "'\''") + "'") 2>$null) -join "").Trim()
         $global:LASTEXITCODE = 0
         if ($now -match '^\d+$' -and $mt -match '^\d+$') { return [double]([int64]$now - [int64]$mt) }
         return $null

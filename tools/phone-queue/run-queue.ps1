@@ -71,7 +71,7 @@ function Invoke-DiskCare {
     foreach ($base in @((Join-Path $root 'apk'), (Join-Path $root 'apks'), (Join-Path (Split-Path $root -Parent) 'phone-queue-apk'))) {
       if (-not (Test-Path $base)) { continue }
       foreach ($it in (Get-ChildItem $base -Force -ErrorAction SilentlyContinue)) {
-        if ($it.Name -like '*door-e24ec6719*') { continue }
+        if ($it.Name -like '*door-e24ec6719*' -or $it.Name -eq 'filler-current') { continue }   # filler-current = the lobby filler's APK (sweep\lobby-sweep.ps1)
         $files = if ($it.PSIsContainer) { @(Get-ChildItem $it.FullName -Recurse -File -Force -ErrorAction SilentlyContinue) } else { @($it) }
         $newest = if ($files.Count) { ($files | Measure-Object LastWriteTime -Maximum).Maximum } else { $it.LastWriteTime }
         if (((Get-Date) - $newest).TotalHours -lt 6) { continue }

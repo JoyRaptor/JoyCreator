@@ -16,6 +16,8 @@ class StrokeCapture(
     private val colorArgb: Int,
     private val secondaryColorArgb: Int? = null,
     private val stabilizer: cc.joycreator.joybrush.core.input.StabilizerSpec? = null,
+    /** A symmetry copy's lane frame, kept on the record so a replay draws the copy its lane drew (SET-b mirror). */
+    private val laneFrame: StrokeLaneFrame? = null,
 ) {
     private val samples = ArrayList<PenSample>()
     private var ended = false
@@ -41,7 +43,7 @@ class StrokeCapture(
         samples.clear()
         return raw.takeIf { it.isNotEmpty() }?.let {
             StrokeRecord(id, brushId, seed, smoothing, screenPerDoc, it, colorArgb,
-                secondaryColorArgb = secondaryColorArgb, stabilizer = stabilizer)
+                secondaryColorArgb = secondaryColorArgb, stabilizer = stabilizer, laneFrame = laneFrame)
         }
     }
 

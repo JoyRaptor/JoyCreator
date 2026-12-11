@@ -17,6 +17,11 @@ The structural ones make every later Studio fix cheaper and stop "fiddly" bugs; 
 ## Done when
 - [ ] Each piece is phone-proven with a STATE row, or parked by the owner.
 
+## 12-11: STU-5o LANDED (stu7-trails), a paused ping-pong repeat shows the backward frame
+- An opened project now bakes its ping-pong clips' reversed copies (`initPlayer` kicks `kickReverseBakeIfNeeded` per clip; each landing bake rebuilds the playlist, homed on the paused playhead, instead of bumping the generation that discarded sibling bakes).
+- Three faults the Note 9 turned up on the way: the FX preview surface was handed to the new player while the old one held it ("Detaching surface timed out", recovery then poisoned the bake; `FxLivePreviewController.route` now takes it back first); the Note 9's HEVC encoder pads a 640x360 copy (coded 384, shown 376), so `ReversedSegmentCache.cropToSource` crops it back with `hevc_metadata` (the crop counts from the coded picture: grown by what is left, twice at most); a stream copy writes the MP4 header one rewrite behind, so a last plain copy refreshes it (the export sizes by the header and squeezed the leg). Cache key v3 drops old padded copies.
+- Landed `5382cb941`. Proof (phone only: the x86 emulators run the arm64 ffmpeg through translation and die with SIGILL in a bake, run 48720743196): `MotionOrderParityTest.aPingPongRepeatOpenedPausedDrawsTheBackwardFrame` at 3.4 s failed first on test-only `claude/stu5o-first2-20261211` (Note 9 queue entry 130: 6.23%, the last frame); passes on the Note 9 (entries 170 and 180: preview vs export 0.0%; backward vs forward repeat 1.46%, the film's one moving part). PC: `run-reversebake.py` 12/0. Owner has not looked.
+
 ## 12-10: STU-5o found (stu7-trails): a ping-pong repeat paused in the editor shows the wrong frame
 - Inside a ping-pong loop's repeat the export plays the clip backwards; the paused editor shows its last frame (8.54% off at 2.9 s, emulator run 48690048089, in either layer order). The editor's backward repeat comes from a reversed copy baked in the background (`FaditorEditorActivity.kickReverseBakeIfNeeded`, kicked by loop edits, not on open), so a freshly opened project has none. Ping-pong keeps the old layer order until this matches (STU-7n).
 

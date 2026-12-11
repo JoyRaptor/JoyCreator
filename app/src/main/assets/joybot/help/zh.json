@@ -185,7 +185,7 @@
   "joybrush_peek": "在 JoyBrush 里，按住笔刷设置（或 Unibrush）里的任何滑块，除了那一行之外面板都会淡出，这样你调整时能看到画。松手后面板就回来了。",
   "joybot_language": "Settings 里的 Joybot's language：Automatic 在 Joybot 会说你手机语言时用那种语言回答，或者在二十种语言里选一种。你也可以直接用你的语言写给 Joybot，他会用同一种语言回答。按钮和菜单的名称保持英文，和屏幕上显示的一样。",
   "joybrush_palettes": "在 JoyBrush 里，点颜色按钮：你的颜色组会显示在色轮下面，每种颜色点一下。把你自己的放进你的 Joy Creator 文件夹的 Supplies、Palettes 下，作为一个 .palette.json 文件（一个名称和一串颜色，像 #B5442A）；带有调色板的 Joy pack 也会显示在那里，放在 pack 的名称下。",
-  "joybrush_words": "在 JoyBrush 中，点工具条上的 Text 按钮（T），或点 Joybot、Layers、Words：输入文字，按动态预览图挑一个外观，然后点 Place。文字会作为颜料落在你正在画的图层上，并被 Select 框选中，你可以移动、缩放、旋转或翻转；一次 Undo 就能撤回。",
+  "joybrush_words": "在 JoyBrush 中，点工具条上的 Text 按钮（T），或点 Joybot、Layers、Words：输入文字，按动态预览图挑一个外观，然后点 Place。文字会作为颜料落在你正在画的图层上，并被 Select 框选中，你可以移动、缩放、旋转或翻转；一次 Undo 就能撤回。要把你自己写的字变成这些字母：选中它，然后 More、Text look…，选一个样式并点 Dress；一次 Undo 就能还原你的画。",
   "joybrush_pen_button": "在 JoyBrush 里，打开 Joybot 的菜单，选 Pen，再看 Pen buttons 那几行：点一行来改变 S Pen 侧键（笔悬停时）或它的遥控键的作用。选项包括让调色刀在平铺和刮之间翻转、换回你上一个颜色、undo、播放或暂停，以及洋葱皮。正在画线时它们什么都不会做。",
   "joybrush_brush_drag": "在 JoyBrush 里，在工具条上上下拖动笔刷按钮来改变大小。向旁边滑到画上，它就变成吸管：抬手就取得那个颜色。（选中线条时关闭。）Unibrush 笔刷一开始是可编辑线条；按住一支可以关闭 Editable lines。",
   "joybrush_zoom": "在 JoyBrush 里，捏合缩放时，底部会有一个小药丸显示缩放百分比。如果不是 100%，在它淡出之前点它就能回到 100%；页面保持原来转的方向。",
@@ -238,7 +238,12 @@
   "pack_manage": "在 Library 里点 Sort、view and more（滑块按钮），再点 Joy packs：你的 pack，每个都带版本、它包含什么（比如 3 fonts）、它的大小，有封面图片的话也会显示。Remove 把一个移到 Recently deleted，那里就有 Put back。想更新，点 Update from a file，选较新的 .joypack 再点 Update；同一个按钮也能添加新的 pack。还没有 pack 时，页面会告诉你怎么获取。",
   "app_icon": "Settings › Appearance › Theme, language and icon，再点 App Icon：选一个，包括伪装成 Notes、Calculator 或 Clock 这样的。主屏幕快捷方式图标要在 Settings › Tools › Shortcuts and widgets 里更改。旧的趣味图标不再提供。",
   "live_pill": "录制或导出进行时，大厅、Capture、Library 和 Settings 顶部会有一个小药丸显示它的时间或进度。它只是一个状态；一旦显示 finished 或 failed，点一下就能关掉它。",
-  "sprite_bg_key": "在 Sprite Lab 里，打开 Grid & slicing，点 Bg key，然后点表上的背景颜色。拖动 tol 来抓取更多或更少的背景。Clear bg key 会把背景找回来。"
+  "sprite_bg_key": "在 Sprite Lab 里，打开 Grid & slicing，点 Bg key，然后点表上的背景颜色。拖动 tol 来抓取更多或更少的背景。Clear bg key 会把背景找回来。",
+  "joybrush_oil": "在 JoyBrush 中，长按油画笔即可打开它的设置。毛笔：Hairs（Varied bunches 或 Even）、Wet paint（Pulled along 或 Left lying）和 Thick paint（Heaped up 或 Picked up flat）。画刀和 Scraper：Passage（Soft 拖动经过的颜料，Hard 把它刮平）。Covers（Ink）、Carries（Colour）和 Leans（Pressure & tilt）是同一设置里的滑块。",
+  "library_document": "在 Library 中，Documents 标签列出你的 .md 和 .txt 文件（剧本、笔记、故事）及其开头几行。点一个即可打开 Joy Creator 自带的编辑器：输入后片刻就会保存。Documents 标签下的 New document 会新建 Untitled.md。把 .md 或 .txt 文件，或纯文字，分享到 Joy Creator，也会保存为文档。",
+  "capture_prompter": "在 Capture 的相机模式中，点画面左上角的横线按钮，选择一个剧本（Joy Creator 文件夹里的 .md 或 .txt，或 New script）。文字在靠近镜头的上方滚动，经过一条阅读线；只录相机画面，从不录文字。画面下方：外观表（样式、字号、宽度、Mirror）、回到开头、慢一点、开始或停止、快一点。右边缘的速度条设定速度：离中间越远越快。Rehearse 只滚动不录制；每次拍摄以 3、2、1 开始。手指可以拖动文字，蓝牙遥控器或键盘也能用。",
+  "studio_document": "在 Studio 中：Add、Document。选择一个 .md 或 .txt（或 New document）；它会出现在播放头处并打开抽屉。Document 标签页有外观、Page background、Text size，然后是 Scroll、Zoom 和 Aspect 行：放两个 Scroll 关键帧，页面就在这两处之间滚动。Outline 标签页列出标题：点一个，它就从播放头起显示在顶部。修改文字，视频会跟着文件变化。",
+  "joybrush_document_board": "在 JoyBrush 中：Tools（三角尺）、Boards、Document board。拖出它的形状，选择一个 .md 或 .txt（或 New document）。手指像网页一样滚动页面，你的颜料画在上面，导出时页面和颜料都在。画板的横线按钮里有 Look、Another document、Read the file again、Shape 和 Collapse to an icon（点图标即可打开）。它的锁：锁上时滚动，解锁后可移动和调整大小。按钮隐藏时（四指），单指轻点可播放或停止动画画板。"
  },
  "keys": {
   "studio_motion_blur": "运动模糊|快门角度|快门时间|检查帧|显示精确帧|拖影|长拖尾|残影",
@@ -425,7 +430,7 @@
   "joybrush_peek": "偷看|看设置后面的绘画|设置挡住了我的画|面板淡出|笔刷设置透明|滑块淡化面板|peek",
   "joybot_language": "joybot语言|其他语言|说西班牙语|用我的语言|更改语言|用法语回答|idioma|langue",
   "joybrush_palettes": "joybrush调色板|色板|颜色组合|色卡|我的颜色|pack里的调色板|palette|swatches",
-  "joybrush_words": "joybrush里的文字|输入文字|给我的画加文字|字体设计|文字工具|在画上写字|joybrush里的textlab look|lettering",
+  "joybrush_words": "joybrush里的文字|输入文字|给我的画加文字|字体设计|文字工具|在画上写字|joybrush里的textlab look|lettering|我的画当作字母|给我的画套样式",
   "joybrush_pen_button": "笔按钮|s pen按钮|侧边按钮|笔侧键|笔上的按钮|遥控按钮|刀刮|翻转刀",
   "joybrush_brush_drag": "笔刷大小|拖动笔刷按钮|调整笔刷大小|更大的笔刷|更小的笔刷|吸管|从画里取色|unibrush线条",
   "joybrush_zoom": "重置缩放|缩放重置|缩放回去|回到100|缩放到100|缩放百分比|缩放级别|放大了多少",
@@ -478,6 +483,11 @@
   "pack_manage": "移除pack|删除joy pack|卸载pack|更新pack|更新joy pack|已安装的pack|管理pack|pack管理器",
   "app_icon": "应用图标|启动器图标|主屏幕图标|更改图标|快捷方式图标|伪装应用|伪装图标|fadcam图标",
   "live_pill": "录制药丸|导出药丸|导出中药丸|小药丸|顶部的药丸|还在导出|导出还在运行|live pill",
-  "sprite_bg_key": "背景抠除|背景键|精灵背景|表的背景|精灵表背景|去掉精灵背景|表上的抠像色|吸管"
+  "sprite_bg_key": "背景抠除|背景键|精灵背景|表的背景|精灵表背景|去掉精灵背景|表上的抠像色|吸管",
+  "joybrush_oil": "油画|油画笔|油画设置|厚涂|厚颜料|拖动湿颜料|笔毛痕迹|画刀|oil paint",
+  "library_document": "新建文档|文档文件|markdown 文件|文本文件|笔记|剧本文件|写剧本|编辑文档|md 文件|txt 文件",
+  "capture_prompter": "提词器|题词器|拍摄时读剧本|读我的剧本|镜头下的文字|autocue",
+  "studio_document": "studio 里的文档|视频上的剧本|视频上的 markdown|滚动文档|视频上的笔记|视频上的课程|文档对象",
+  "joybrush_document_board": "文档画板|在笔记上画画|在文档上绘画|joybrush 里的剧本|joybrush 里的笔记|joybrush 里的 markdown|页面画板"
  }
 }

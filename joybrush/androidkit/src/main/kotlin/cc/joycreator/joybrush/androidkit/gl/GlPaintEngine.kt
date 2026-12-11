@@ -1881,11 +1881,7 @@ class GlPaintEngine(
         if (outW <= 0 || outH <= 0 || pageW <= 0 || pageH <= 0) return null
         val w = outW * THUMB_SUPERSAMPLE
         val h = outH * THUMB_SUPERSAMPLE
-        if (thumbTex == 0 || thumbW != w || thumbH != h) {
-            if (thumbTex != 0) GLES30.glDeleteTextures(1, intArrayOf(thumbTex), 0)
-            thumbTex = newTexture(w, h, GLES30.GL_RGBA8, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE)
-            thumbW = w; thumbH = h
-        }
+        thumbTexOfSize(w, h)
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
         attach(thumbTex)
         GLES30.glViewport(0, 0, w, h)
@@ -1917,6 +1913,19 @@ class GlPaintEngine(
         val px = ByteArray(w * h * 4)
         buf.rewind(); buf.get(px)
         return Thumbnails.downsample(px, w, h, THUMB_SUPERSAMPLE)
+    }
+
+    /**
+     * The thumbnail target at [w] x [h]. The old name is let go BEFORE the new one is made: if the new storage is refused
+     * (newTexture throws), [thumbTex] must not still name the deleted texture, or the next glGen hands it out while
+     * protectedRecordedTextureHandles still claims it (DRG-e stale owner, ThumbnailTextureOwnershipTest).
+     */
+    private fun thumbTexOfSize(w: Int, h: Int) {
+        if (thumbTex != 0 && thumbW == w && thumbH == h) return
+        if (thumbTex != 0) GLES30.glDeleteTextures(1, intArrayOf(thumbTex), 0)
+        thumbTex = 0; thumbW = 0; thumbH = 0
+        thumbTex = newTexture(w, h, GLES30.GL_RGBA8, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE)
+        thumbW = w; thumbH = h
     }
 
     /** A bounded, fully composited strip picture. The document cursor and history stay untouched. */
@@ -1958,11 +1967,7 @@ class GlPaintEngine(
         val scissor = GLES30.glIsEnabled(GLES30.GL_SCISSOR_TEST)
         try {
             setFramePreviews(requested)
-            if (thumbTex == 0 || thumbW != w || thumbH != h) {
-                if (thumbTex != 0) GLES30.glDeleteTextures(1, intArrayOf(thumbTex), 0)
-                thumbTex = newTexture(w, h, GLES30.GL_RGBA8, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE)
-                thumbW = w; thumbH = h
-            }
+            thumbTexOfSize(w, h)
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
             attach(thumbTex)
             GLES30.glDisable(GLES30.GL_SCISSOR_TEST)

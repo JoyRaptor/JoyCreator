@@ -128,11 +128,14 @@ class SymmetryLane private constructor(
      * The seed is the LANE's seed - the exact seed this lane's dabber drew with (LEAD_RULINGS R13) -
      * so a later replay of the recording is the stroke that was drawn and not another one. The lane
      * owns that seed, so the lane is where the recording is made: nobody can hand a record a seed
-     * the brush never used.
+     * the brush never used. A copy's record also keeps the lane's frame and scatter handedness
+     * ([cc.joycreator.joybrush.core.stroke.StrokeLaneFrame]): its samples alone do not say which way the tip was turned.
      */
     fun capture(id: String, brushId: String, smoothing: Float, screenPerDoc: Float, colorArgb: Int,
         secondaryColorArgb: Int? = null, stabilizer: cc.joycreator.joybrush.core.input.StabilizerSpec? = null): StrokeCapture =
-        StrokeCapture(id, brushId, seed, smoothing, screenPerDoc, colorArgb, secondaryColorArgb = secondaryColorArgb, stabilizer = stabilizer)
+        StrokeCapture(id, brushId, seed, smoothing, screenPerDoc, colorArgb, secondaryColorArgb = secondaryColorArgb, stabilizer = stabilizer,
+            // A copy's frame and scatter handedness go on its record, so a line edit redraws the copy this lane drew (SET-b).
+            laneFrame = cc.joycreator.joybrush.core.stroke.StrokeLaneFrame.of(frame, flipAcross))
 
     /** The stroke's opacity, as the engine takes it (a WASH stroke's only channel for it). */
     val strokeOpacity: Float get() = dabber?.strokeOpacity ?: 1f

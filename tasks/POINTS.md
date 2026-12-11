@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 587 points**
+**Total open: 586 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 48 |
+| Studio | 47 |
 | JoyBrush | 176 |
 | VisLab | 6 |
 | TextLab | 11 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 38 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 116 |
-| **Total** | **587** |
+| **Total** | **586** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 507.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 506.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (48)
+## Studio (47)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -65,7 +65,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5m | Paused editor wipe vs export: fixed (the editor's painter drew Wipe Left's new clip unsqueezed on the left half; the export's owner-checked shader squeezes it into the right half; both windows were 1500-1900 ms). Shared player/WipeReveal now drives the editor overlay (paused, scrubbing, playing, under a layer), the drawer cards and the Wipe Left icon. Emulator 11/11: wipe 13.87% -> 0.0% bare, 14.84% -> 0.07% under a layer; wipereveal 31/0 (14 failed before); cloud 348/0. Left: Note 9 look (owed after the rush). Push transitions still slide in the editor but squeeze in the export (see STU-1m) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5o | Paused preview inside a ping-pong loop's repeat shows the clip's last frame where the export plays it backwards (8.54% off, emulator run 48690048089, either layer order): the preview's backward repeat needs the reversed bake, which a freshly opened project has not made. Found by STU-7n 12-10 | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6a | Effect playback jank on the Note 9. Round 1 landed 2ed2ff14c (PreviewDrawPacer: no more double draws; 30.0 draws/s). Round 2 (glFinish before swap, claude/stu6a-jank2) measured in queue 35 and NOT landed: Caustics 35% -> 47.5% janky, Stained Glass 60% -> 48%, plain 4.9% -> 5.6%. Cause found: the effect chain is GPU-bound, ~21 ms GPU per draw (max 34-44 ms) against a 16.7 ms frame. Steamed Glass failed to open in queue 35 (cause being checked). Round 3 (stu4-phonecheck, claude/stu6a-gpu3): cut the chain's GPU cost during playback, paused frame and export unchanged | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
-| STU-UNDO-b | Undo badge stale after adding a text: Note 9 queue 38 (12-11) read undo 0 right after a text was added, yet the saved project held the step (undo 1 on reopen, and Undo removed only the text). Check whether the text step is recorded only when the text drawer closes or the badge just does not refresh; fix with a fail-first test | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7c | Motion blur 20-shot blind A/B (help topic, Joybot tip and STATE row are live: checked 12-09) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
@@ -679,3 +678,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 BOT4-c a VisLab look drawn on a Studio visualizer seen on the Note 9 (bot2e-proof-note9 vislab_5_landed.png: "Record Hop" look on the VIZ layer over its song); Joybot's set_visualizer_look vislabLook sets the same `setVisLook` the send uses (VisualizerActions:138, RoomLanding:93), its parsing tested: -1
 - 2026-12-11 TAB-d done: TextLab turns (manifest no longer pins portrait; sideways the picture and its rows sit left, the sliders right, rearranged in place). Proof: emulator textlab_turn 13/13 on phone (48734001895) and tablet (48731327312), turn mid-edit keeps words, slider, open tab, Undo and the same room; also TextLab sliders in columns on wide panels (TAB-c finding, 48720361074) and a still that runs out of memory no longer kills the room: -2
 - 2026-12-11 STU-UNDO-a proven on the Note 9 (queue 38, own TEST project): opening records no step, one Undo takes only the text and keeps the clip, Redo survives reopening and brings the text back, clip and text both there after a third reopen: 1 -> 0. New STU-UNDO-b (undo badge read 0 right after adding a text): +1
+- 2026-12-11 STU-UNDO-b by design, no change: a new text's undo step is recorded when the text drawer closes (folding its style edits into one step, W5-2); queue 38's shot was taken with the drawer open: 1 -> 0

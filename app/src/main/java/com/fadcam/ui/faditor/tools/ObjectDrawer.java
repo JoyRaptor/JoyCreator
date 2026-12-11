@@ -466,9 +466,9 @@ public final class ObjectDrawer extends LinearLayout {
         header.addView(tabScroll, new LayoutParams(0, dp(32), 1f));
         // STU-4t: the strip's width decides whether the chosen pill keeps its word (see paintTabs); repaint when it
         // changes (a turn of the screen, a narrower side drawer).
-        tabScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            if (r - l != stripWidth) {
-                stripWidth = r - l;
+        tabScroll.addOnLayoutChangeListener((sv, sl, st, sr, sb, osl, ost, osr, osb) -> {
+            if (sr - sl != stripWidth) {
+                stripWidth = sr - sl;
                 post(() -> paintTabs(activeTab));
             }
         });

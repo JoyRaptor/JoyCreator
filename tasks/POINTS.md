@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 562 points**
+**Total open: 560 points**
 
 | Wing | Points |
 |---|---|
@@ -30,14 +30,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 49 |
 | Lobby/first-run | 19 |
 | FadCam freedom | 54 |
-| Library/files/safety | 26 |
+| Library/files/safety | 24 |
 | App-wide UI | 33 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 123 |
-| **Total** | **562** |
+| **Total** | **560** |
 
 **Owner (needs the owner): 82 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 480.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 478.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -264,7 +264,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1g | Countdown, rehearse, Screen-mode hide or warn (built, phone look owed) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (26)
+## Library/files/safety (24)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -274,7 +274,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FILE-b | Roots still outside the folder: old FadCam recordings bring-forward (owner call), JoyBrush working copies (engine team), Avatar scene drops, settings files; the two moved roots seen on a device | 3 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-c | Space batch fixes on a phone; Note 9 test leftovers cleaned | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
-| HYG1 | Land or record obsolete the tuft-tuning files and staged TWEEN review files | 2 | [HYG-1](jobs/HYG-1_main_folder_rescue.md) | worker |
 | HYG3-a | Rule on the unlanded backup branches; remove landed branches and idle worktrees | 3 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
 | HYG5-a | Whole-product STATE pass against the code. **12-10:** code pass done (84 old yellow/red rows: 62 hold, 6 corrected), sweep of features since 10-01 done (5 rows added). Left: the 16 rows code cannot settle (HYG-5 card) need a phone look | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: **12-11:** 5 rows proven by tests (fonts, zip, relink, loudness, apply over adb; 3 bugs fixed on the way); the 21 rows still marked "~" need a device or owner look each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
@@ -714,3 +713,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-4t found: a sideways phone's object drawer shows only its chosen tab, the others hidden off the tab strip: +1
 - 2026-12-11 Joybot lane: BOT2-d Capture orb restored on the rebuilt Capture + the Library chat's own ideas, both Note 9 PASS (bot2d-note9); lobby glow fix landed, its Note 9 re-check owed: 0 (BOT2-d stays 1 for the lobby re-check)
 - 2026-12-11 HYG5-b tests (front door + files): 5 ~ rows proven by host tests and an emulator script (fonts 13/0, zip 18/0, relink 9/0, loudness on real ffmpeg 9/0, apply over adb 9/0); 3 bugs found and fixed in the same landing (relink pointed every missing clip at the pick, Clean exports missed the loudness target by ~12 LU, silence measured -70); 21 rows left for device/owner looks: 0
+- 2026-12-11 HYG1 main-folder rescue closed: the 4 staged TWEEN review files landed under tasks/joybrush/reviews/ (from the pinned rescue branch); the tuft-tuning files stay preserved on origin/rescue/main-folder-20261027 (94a5f7e69) as the open ask JBX-46 (audit row 29), not a hygiene item; ItemLocks and TopButton pieces were already on joy-creator; the main folder has no tracked or staged change (89 untracked owner files left): -2

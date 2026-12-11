@@ -28,6 +28,8 @@ import cc.joycreator.joybrush.core.stroke.StrokeRecord
 class LineParityBench(
     private val canvas: JbCanvasView, private val spec: BenchRunner.Spec, private val preset: BrushPreset, private val run: Int,
     private val next: () -> Unit, private val abort: () -> Unit,
+    /** The run's `jb_symmetry`, set again at pen-down: the screen's own saved guide can load after the run began (SET-b). */
+    private val atPenDown: () -> Unit = {},
 ) {
     private val ui = Handler(Looper.getMainLooper())
     private val lifetime = UnibrushProbeLifetime()
@@ -67,6 +69,7 @@ class LineParityBench(
                 // makes the stroke one line per lane, in one step; the verdict is judged against that count.
                 StrokeReplay.play(canvas, samples, null, onDown = {
                     spec.lines?.let { canvas.editableLines = it }
+                    atPenDown()
                     lanes = ParityLanes.expected(canvas.symmetryGuide, preset)
                 }, onUp = {
                     upAt = android.os.SystemClock.uptimeMillis()

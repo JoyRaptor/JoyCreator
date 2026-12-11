@@ -228,6 +228,9 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         if (selectStopped || a10Stopped || paintStopped || fillStopped) onDone()
     }
 
+    /** The screen's lifecycle in the run's log (DRG-e queue 343: the launcher came to front and the run went silent). */
+    fun screen(event: String) { Log.i(TAG, "screen: $event") }
+
     fun start() {
         spec.editableLines?.let { canvas.editableLines = it; Log.i(TAG, "editable lines override: $it") }
         canvas.benchWcWholeTiles(spec.wcWholeTiles)
@@ -730,7 +733,14 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
 
     private fun waitForSurface() {
         BenchSurfaceWait({ canvas.surfaceReady && canvas.width != 0 }, { d, step -> ui.postDelayed({ step() }, d) },
-            { android.os.SystemClock.uptimeMillis() }, { Log.i(TAG, it) }).await(::startAfterSurface) { }
+            { android.os.SystemClock.uptimeMillis() }, { Log.i(TAG, it) }).await(::startAfterSurface) { why ->
+            // Every job still to run gets its row (pass false, with the reason), then `done`: a bench never ends silent.
+            for ((preset, case, run) in jobs) Log.i(TAG, org.json.JSONObject().put("case", case).put("brush", preset.id).put("run", run)
+                .put("status", "INCONCLUSIVE").put("pass", false).put("reason", why).toString())
+            jobs.clear()
+            Log.i(TAG, "done ($why)")
+            onDone()
+        }
     }
 
     private fun startAfterSurface() {

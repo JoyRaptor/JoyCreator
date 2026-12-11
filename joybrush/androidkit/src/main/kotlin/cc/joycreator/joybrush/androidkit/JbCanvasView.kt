@@ -1658,6 +1658,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private var symmetryPending: List<MutableList<PenSample>> = emptyList()
 
     /**
+     * SET-b mirror: whether this symmetry stroke's copies share a pixel, while it is kept as one line per copy. Live the
+     * copies merge in one stroke; as lines a line edit would lay the shared pixels twice, so copies that cross stay pixels
+     * (as the fill pen's do). Null when the stroke is not kept as two or more lines.
+     */
+    private var laneCrossing: cc.joycreator.joybrush.core.symmetry.LaneCrossing? = null
+
+    /**
      * The symmetry's cap note, and the memory of having said it (JB-2.12a's Phase B).
      *
      * The owner asked for "a small note when the cap hits": ONE note, not one per stroke. The
@@ -2751,6 +2758,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 }
             } catch (e: Exception) { emptyList() }
         } ?: emptyList()
+        laneCrossing = if (lineContacts.size >= 2) cc.joycreator.joybrush.core.symmetry.LaneCrossing() else null
         // A shaped stroke that is not becoming a line still needs its recording to be redrawn shaped at the lift: one, or one
         // per symmetry lane (each lane records its own copy, JBX-22).
         shapeCapture = if (shapeAtLift && lineContacts.isEmpty() && p != null && symmetryLanes.isEmpty()) try {
@@ -3011,6 +3019,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // A symmetry stroke has ONE record per lane: each is the copy's OWN recording, and the engine
         // makes them ONE group, so Select takes the whole set and ONE undo takes them all back.
         val lines = lineContacts.mapNotNull { c -> c.capture.finish()?.let { r -> c.startArgb?.let { r.copy(colorArgb = it) } } }
+        // SET-b mirror: copies that cross merged in this one stroke; as separate lines an edit would paint them twice.
+        val copiesCross = lines.size >= 2 && laneCrossing?.crossed == true
+        laneCrossing = null
+        if (copiesCross) onNotice?.invoke(COPIES_CROSS_NOTICE)
         val lineBrushes = lineContacts.firstOrNull()?.brushes.orEmpty()
         val lineAssets = lineContacts.firstOrNull()?.assets.orEmpty()
         lineContacts = emptyList()
@@ -3028,7 +3040,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         strokePreset = null; strokeDabber = null; strokeTips = null; contactColors = null; strokeWatercolour = null; scatterRng = null; strokeErase = false; strokeTuft = null
         symmetryLanes = emptyList(); symmetryPending = emptyList()
         boardStrokeWork {
-            var keptLines = lines
+            var keptLines = if (copiesCross) emptyList() else lines
             if (shapeRecord != null && shapePreset != null && begin != null) {
                 val shaped = shapeRecord.shaped(shapePreset, shapeTips?.sampled, shapeTips?.dual)
                 if (shaped != null && shaped.dabs.isNotEmpty()) {
@@ -3069,7 +3081,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         diagnosticContact?.capture?.cancel()
         diagnosticContact = null
         for (c in lineContacts) c.capture.cancel()
-        lineContacts = emptyList()
+        lineContacts = emptyList(); laneCrossing = null
         shapeCapture?.cancel(); shapeCapture = null; shapeAtLift = false; strokeBegin = null
         for (c in laneShapeCaptures) c.cancel()
         laneShapeCaptures = emptyList(); fillSymmetry = null
@@ -3139,7 +3151,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         for (i in symmetryLanes.indices) {
             val pending = symmetryPending[i]
             if (pending.isEmpty()) continue
-            dabs.addAll(symmetryLanes[i].dabs(pending))
+            val laid = symmetryLanes[i].dabs(pending)
+            laneCrossing?.add(i, laid)
+            dabs.addAll(laid)
             pending.clear()
         }
         paintLaneDabs(dabs)
@@ -3172,7 +3186,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      */
     private fun finishLanes(): List<Dab> {
         val tail = ArrayList<Dab>()
-        for (lane in symmetryLanes) tail.addAll(lane.finish())
+        for ((i, lane) in symmetryLanes.withIndex()) lane.finish().also { laneCrossing?.add(i, it); tail.addAll(it) }
         return tail
     }
 
@@ -5474,6 +5488,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     companion object {
+        /** SET-b mirror: said when a symmetry stroke's copies cross, so it is kept as pixels (the fill pen's own words). */
+        const val COPIES_CROSS_NOTICE = "These copies overlap, so they were kept as pixels, not editable lines."
+
         /** WC-COMPLETE: how long the pen must be still before a warm-up piece for a Watercolour line not in hand starts. */
         private const val QUIET_BEFORE_WARM_MS = 1500L
 

@@ -24,6 +24,7 @@ import com.fadcam.ui.faditor.Studio;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The scene's picture pickers (parity checklist items 37, 38, 39), the pilot's {@code .shelf} sheets in {@code al-scene-ui.js}:
@@ -186,7 +187,7 @@ final class ScenePickers {
             row.addView(card);
         }
         String note = c.getString(bringsCharacter ? R.string.avatar_sc_new_note_walks : R.string.avatar_sc_new_note);
-        shown[0] = com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(R.string.avatar_sc_new_title).setView(body(c, row, note))
+        shown[0] = com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.PICK).setTitle(R.string.avatar_sc_new_title).setView(body(c, row, note))
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 
@@ -257,7 +258,7 @@ final class ScenePickers {
             }
         };
         fill.accept(new ArrayList<>());
-        shown[0] = com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(R.string.avatar_sc_add_title)
+        shown[0] = com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.PICK).setTitle(R.string.avatar_sc_add_title)
                 .setView(body(c, row, c.getString(R.string.avatar_sc_add_note)))
                 .setNegativeButton(android.R.string.cancel, null).show();
         com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
@@ -292,7 +293,7 @@ final class ScenePickers {
             shown[0].dismiss();
             fresh.run();
         }));
-        shown[0] = com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(R.string.avatar_sc_scenes_title)
+        shown[0] = com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.PICK).setTitle(R.string.avatar_sc_scenes_title)
                 .setView(body(c, row, c.getString(R.string.avatar_sc_scenes_note)))
                 .setNegativeButton(android.R.string.cancel, null).show();
     }

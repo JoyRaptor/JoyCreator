@@ -10,6 +10,7 @@ import com.fadcam.joyfolder.android.JoyFolderHome;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * "These files are outside your folder" — and for each one, the person's call: Copy, Move or Leave.
@@ -52,7 +53,7 @@ public final class BringInDialog {
         panel.view.setPadding(pad, dp(a, 4), pad, 0);
         ScrollView scroll = new ScrollView(a);
         scroll.addView(panel.view);
-        StudioDialog.builder(a)
+        StudioDialog.builder(a).kind(DialogKind.FORK)
                 .setTitle(refs.size() == 1 ? "1 file is outside your folder" : refs.size() + " files are outside your folder")
                 .setView(scroll)
                 .setPositiveButton(com.fadcam.R.string.btn_do_it, (d, w) -> done.onChosen(panel.choices))

@@ -18,6 +18,7 @@ import com.fadcam.R;
 import com.fadcam.ui.faditor.Studio;
 
 import java.util.Map;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The joystick's gestures (al-stick-moves.js, the sheet): six slots, each offering only what this character can do. Choosing
@@ -45,7 +46,7 @@ public final class StickSheet {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding((int) (16 * dp), (int) (8 * dp), (int) (16 * dp), (int) (8 * dp));
         sv.addView(body);
-        final androidx.appcompat.app.AlertDialog d = com.fadcam.ui.faditor.StudioDialog.builder(c)
+        final androidx.appcompat.app.AlertDialog d = com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.PICKER_GRID)
                 .setTitle(R.string.avatar_stick_sheet_title).setView(sv).setPositiveButton(R.string.avatar_done, null).create();
         fill(c, body, stick, characterName, host, dp);
         d.show();

@@ -30,6 +30,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.List;
 import java.util.Map;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Avatar Studio's export sheet (slice 2, items 5 and 6; spec A11), built from Studio's own sheet parts
@@ -153,7 +154,7 @@ public final class RoomExportSheet {
 
         ScrollView scroll = new ScrollView(a);
         scroll.addView(root);
-        AlertDialog d = StudioDialog.builder(a)
+        AlertDialog d = StudioDialog.builder(a).kind(DialogKind.FORK)
                 .setTitle(R.string.ava_export_title)
                 .setView(scroll)
                 .setPositiveButton(R.string.ava_export_go, null)
@@ -204,7 +205,7 @@ public final class RoomExportSheet {
         String[] names = new String[ps.size() + 1];
         names[0] = a.getString(R.string.ava_export_send_new);
         for (int i = 0; i < ps.size(); i++) names[i + 1] = ps.get(i).name;
-        StudioDialog.builder(a)
+        StudioDialog.builder(a).kind(DialogKind.PICK)
                 .setTitle(R.string.ava_export_send_title)
                 .setItems(names, (d, w) -> {
                     if (w == 0) toStudio(a, ref, null, 0, true, false);

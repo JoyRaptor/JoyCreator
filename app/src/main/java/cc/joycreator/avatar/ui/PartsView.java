@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * "Parts" (spec A2): the character part by part. A row of the parts the file names (head, arms, legs, tail ...), and
@@ -449,7 +450,7 @@ public final class PartsView extends ScrollView {
         final String[][] choices = cc.joycreator.avatar.file.PartOps.ROLE_CHOICES;
         String[] labels = new String[choices.length];
         for (int i = 0; i < choices.length; i++) labels[i] = choices[i][1];
-        com.fadcam.ui.faditor.StudioDialog.builder(getContext())
+        com.fadcam.ui.faditor.StudioDialog.builder(getContext()).kind(DialogKind.PICK)
                 .setTitle(getContext().getString(R.string.avatar_what_is_title, node.name.isEmpty() ? node.id : node.name))
                 .setItems(labels, (d, which) -> host.setRole(node.id, choices[which][0]))
                 .setNegativeButton(android.R.string.cancel, null)

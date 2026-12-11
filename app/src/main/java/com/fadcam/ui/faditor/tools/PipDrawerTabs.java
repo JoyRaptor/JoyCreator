@@ -31,6 +31,7 @@ import com.fadcam.ui.faditor.model.MaskAnimator;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Content for {@link ObjectDrawer}'s four tabs.
@@ -652,7 +653,7 @@ public final class PipDrawerTabs {
         wrap.setPadding(pad, Math.round(8 * d), pad, 0);
         wrap.addView(input);
 
-        StudioDialog.builder(ctx)
+        StudioDialog.builder(ctx).kind(DialogKind.NUMBER)
                 .setTitle(prop.label())
                 .setView(wrap)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1497,7 +1498,7 @@ public final class PipDrawerTabs {
                 | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
                 | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         input.setText(String.valueOf(Math.round(dial.getDegrees())));
-        StudioDialog.builder(ctx)
+        StudioDialog.builder(ctx).kind(DialogKind.NUMBER)
                 .setTitle(R.string.faditor_mask_rotate)
                 .setView(input)
                 .setPositiveButton(android.R.string.ok, (dlg, w) -> {

@@ -20,6 +20,7 @@ import com.fadcam.SharedPreferencesManager;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * "Editor settings" bottom sheet for Faditor Mini.
@@ -255,7 +256,7 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
             labels[i] = ripplePolicyLabel(values[i]);
             if (values[i].equals(cur)) current = i;
         }
-        StudioDialog.builder(requireContext())
+        StudioDialog.builder(requireContext()).kind(DialogKind.SETTING_LIST)
                 .setTitle(R.string.studio_settings_ripple_title)
                 .setSingleChoiceItems(labels, current, (d, which) -> {
                     prefs.setStudioRippleCheckChoice(values[which]);
@@ -290,7 +291,7 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
             labels[i] = orphanPolicyLabel(values[i]);
             if (values[i].equals(cur)) current = i;
         }
-        StudioDialog.builder(requireContext())
+        StudioDialog.builder(requireContext()).kind(DialogKind.SETTING_LIST)
                 .setTitle(R.string.faditor_settings_orphan_title)
                 .setSingleChoiceItems(labels, current, (d, which) -> {
                     prefs.setFaditorOrphanAnchorPolicy(values[which]);

@@ -43,6 +43,7 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Semi-transparent dropdown panel that shows media assets from the pinned directory.
@@ -809,7 +810,7 @@ public class AssetBrowserPanel extends FrameLayout {
                 }
                 final boolean[] ticked = new boolean[paths.size()];
                 java.util.Arrays.fill(ticked, true);
-                StudioDialog.builder(getContext())
+                StudioDialog.builder(getContext()).kind(DialogKind.DELETE)
                         .setTitle(com.fadcam.R.string.space_unused_title)
                         .setMultiChoiceItems(names.toArray(new String[0]), ticked, (d, which, on) -> ticked[which] = on)
                         .setPositiveButton(R.string.btn_move_to_trash, (d, w) -> {
@@ -846,7 +847,7 @@ public class AssetBrowserPanel extends FrameLayout {
         input.setHint(R.string.faditor_asset_browser_rename_hint);
         input.setSelectAllOnFocus(true);
 
-        StudioDialog.builder(getContext())
+        StudioDialog.builder(getContext()).kind(DialogKind.NAME)
                 .setTitle(R.string.faditor_asset_browser_rename_title)
                 .setView(input)
                 .setPositiveButton(R.string.faditor_asset_browser_rename, (d, w) -> {
@@ -866,7 +867,7 @@ public class AssetBrowserPanel extends FrameLayout {
             return;
         }
         String currentDir = dirHistory.get(historyIndex);
-        StudioDialog.danger(getContext())
+        StudioDialog.danger(getContext()).kind(DialogKind.DELETE)
                 .setTitle(R.string.faditor_asset_browser_delete_title)
                 .setMessage(R.string.faditor_asset_browser_delete_msg)
                 .setPositiveButton(R.string.faditor_delete_confirm, (d, w) -> {

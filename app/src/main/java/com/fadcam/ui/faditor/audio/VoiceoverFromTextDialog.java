@@ -16,6 +16,7 @@ import com.fadcam.ui.faditor.StudioDialog;
 import com.fadcam.ui.dialogkit.JoyToast;
 
 import java.io.File;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * P073: Studio › Add › "Voiceover from text". Asks for the words and a speed, speaks them with the phone's own voice
@@ -59,7 +60,7 @@ public final class VoiceoverFromTextDialog {
         speed.check(2);
         box.addView(speed);
 
-        StudioDialog.builder(a)
+        StudioDialog.builder(a).kind(DialogKind.WORDS)
                 .setTitle(R.string.voiceover_text_title)
                 .setMessage(R.string.voiceover_text_message)
                 .setView(box)

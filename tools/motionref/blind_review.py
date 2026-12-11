@@ -23,9 +23,12 @@ REQUIRED_CORPUS_TAGS = {
     "still", "translation", "zoom", "spoked-wheel", "crossing", "bezier-arm", "tracked-hand-arc",
     "alternate-drawing", "flipbook-hold", "fence-pan", "person-crossing", "flash",
     "low-light", "dolly-zoom", "whip-pan", "hard-cut", "dissolve", "retime-2x",
-    "reverse", "freeze", "speed-ramp", "loop", "ping-pong", "step-key",
+    "reverse", "freeze", "loop", "ping-pong", "step-key",
     "highlight-streak", "transparent-black", "transparent-white",
 }
+# Accepted on a shot but not required: Studio has no clip speed-ramp control yet (12-11), so no
+# honest shot exists. When a ramp control ships, move "speed-ramp" back into the required set.
+OPTIONAL_CORPUS_TAGS = {"speed-ramp"}
 
 
 def sha(data):
@@ -238,7 +241,7 @@ def check_corpus(shots, corpus):
             raise ValueError(f"{shot}: tags must be a non-empty string list")
         if len(tags) != len(set(tags)):
             raise ValueError(f"{shot}: duplicate corpus tag")
-        unknown = set(tags) - REQUIRED_CORPUS_TAGS
+        unknown = set(tags) - REQUIRED_CORPUS_TAGS - OPTIONAL_CORPUS_TAGS
         if unknown:
             raise ValueError(f"{shot}: unknown corpus tags: {', '.join(sorted(unknown))}")
         recipe = row["reference_recipe"]

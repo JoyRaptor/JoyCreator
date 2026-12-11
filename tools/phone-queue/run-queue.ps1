@@ -235,7 +235,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   Log "running $($next.Name) (phone $temp C)"
   $pinned = Get-PinnedPkg; if ($pinned -and $pinned -ne 'com.fadcam.beta') { Log "$base WARN stray pinned window: $pinned" } else { $pinned = $null }
   $s0 = Serial; $bootBefore = if ($s0) { ((& $adb -s $s0 shell cat /proc/sys/kernel/random/boot_id 2>$null) -join '').Trim() } else { '' }
-  $env:JB_FOCUS_GUARD = 'com.fadcam.beta'; $focusLog = Join-Path $out 'focus-lost.txt'; Remove-Item $focusLog -Force -ErrorAction SilentlyContinue; $env:JB_FOCUS_LOG = $focusLog
+  $env:JB_RUN_START = [string][DateTimeOffset]::Now.ToUnixTimeSeconds(); $env:JB_FOCUS_GUARD = 'com.fadcam.beta'; $focusLog = Join-Path $out 'focus-lost.txt'; Remove-Item $focusLog -Force -ErrorAction SilentlyContinue; $env:JB_FOCUS_LOG = $focusLog
   # adb shim: the entry's LOCALAPPDATA and PATH point at our adb.exe stand-in (tools\phone-queue\adbshim), which refuses a
   # tap/swipe/text unless the app is in front and passes everything else straight to the real adb. Restored right after.
   $shimAdb = Join-Path $root 'shim-local\Android\Sdk\platform-tools\adb.exe'

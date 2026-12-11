@@ -18,30 +18,30 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 546 points**
+**Total open: 578 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 45 |
+| Studio | 43 |
 | JoyBrush | 157 |
 | VisLab | 6 |
 | TextLab | 10 |
-| Avatar/puppets/SpriteLab | 31 |
-| Joybot | 48 |
+| Avatar/puppets/SpriteLab | 47 |
+| Joybot | 51 |
 | Lobby/first-run | 19 |
-| FadCam freedom | 51 |
+| FadCam freedom | 54 |
 | Library/files/safety | 24 |
 | App-wide UI | 34 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 111 |
-| **Total** | **546** |
+| Wave 1 (owner picks, after the current list) | 123 |
+| **Total** | **578** |
 
 **Owner (needs the owner): 81 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 465.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (45)
+## Studio (43)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -58,7 +58,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5c | Time-authority edge cases (D9, D11 and E5 built 12-10; Note 9 listen left) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-5e | Export speed ("one tap, fast"). Measured 12-10 (queue 30 traces): layers are cheap (pictures uploaded once; 3 -> 6 layers +1.4 s per film minute), the encoder sets the pace (GL thread blocked on its input 52-54%, decoder idle 1%), so a one-pass GPU stage would save about 1.4 s and was not built. Landed 9aa824612: exports into the Joy Creator folder are written in place and moved in, no copy after. Note 9 re-time (queue 34 r3, 12-15): finish step 2.3-2.5 s vs 2.9-3.7 s old; 0 layers 12.0 s (5.0x) vs 14.7 s; 3 and 6 layers unchanged at ~30 s (2.0x, encoder-bound). Left: the encoder-bound frame rate with layers (next A/B: decoder operating rate / encoder input path) | 3 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5e | Export speed ("one tap, fast"). Measured 12-10 (queue 30 traces): layers are cheap (pictures uploaded once; 3 -> 6 layers +1.4 s per film minute), the encoder sets the pace (GL thread blocked on its input 52-54%, decoder idle 1%), so a one-pass GPU stage would save about 1.4 s and was not built. Landed 9aa824612: exports into the Joy Creator folder are written in place and moved in, no copy after. Note 9 re-time (queue 34 r3, 12-15): finish step 2.3-2.5 s vs 2.9-3.7 s old; 0 layers 12.0 s (5.0x) vs 14.7 s; 3 and 6 layers unchanged at ~30 s (2.0x, encoder-bound). **12-11: encoder hint landed** (operating rate 240, realtime priority; was MAX/priority 1 from media3): Note 9 A/B 1013 22.0 s vs 29-33 s, confirm 1016 new 28.6 / 21.8 s vs old 29.7 / 29.6 s, same size, SSIM 0.996. Left: the same A/B on a second phone's encoder (the fold); decoder operating rate untried | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5l | Shader transitions (Defocus and kin) paused vs export: fixed 1d926e424 (a one-frame export started its transition at 0 while frames carried full-export times, so the shader read the blend as finished: FrameExportDirective.startCursorMs; the paused GL view's letterbox read a hidden view's 0 width). Emulator MotionOrderParityTest 9/9: export vs plain 0.21% -> 29.66% (now blurs), paused vs export 52.02% -> 0.35% bare, 31.93% -> 0.0% under a layer; frameclamp 27/0 (6 failed before); cloud 341/0. Left: Note 9 look at Defocus and wipe paused vs exported (owed after the rush) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
@@ -161,7 +161,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (31)
+## Avatar/puppets/SpriteLab (47)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -188,7 +188,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-x | Avatar emulator, other 9 classes failing in the every-class run (12-11, a264ae854): Cards (path tabs, Left arm), FirstRunDoor, FitMenu (Arrange Size slider), TakeVoice (clock), BlinkShots (Eyes card), BodyMap, PoseKeysLooks, X6Popup, KeyVideo (SIGILL crash again). A rerun with a clean start per class is going | 4 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | build-speed |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (48)
+## Joybot (51)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -242,7 +242,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (51)
+## FadCam freedom (54)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -329,7 +329,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (111)
+## Wave 1 (123)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -372,7 +372,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P064 | JoyBrush: Joybot the brush maker. Built 12-10 (joybrush_brush_knobs / tune_brush / make_brush: tunes through the settings sheet's own sliders, makes new brushes into Supplies/Brushes, each tried with an offscreen trial stroke and refused if it draws nothing or breaks apart), cloud-tested; emulator joybot_jb_hands 83/0 (run 48484692134: tuned Ink, refused Flow 0, made and drew with a new brush); device check queued (pending-any 80). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P064 | worker |
 | AUD-1 | Studio: one sound drawer for every clip that makes sound. Built 12-10 (owner picks A1 B1 C1 D3 E1 F1 G1: Sound / Effects / Move tabs, clean-up cards, sectioned picker, video clip and PiP Sound tab + shelf door, channel chips + keyable pan, A/V Sync in settings, Hear dry; emulator walk run 48596534635); Note 9 check left | 1 | [card](jobs/AUD-1_sound_drawer.md) | worker |
 | AUD-1b | Studio: pan + channel chips + pan keys for a video clip's and picture-in-picture's sound: built (b936da17b), Note 9 listen left | 1 | [card](jobs/AUD-1_sound_drawer.md) | worker |
-| AUD-1c | Studio: clean-up copies (Studio Voice, Reduce noise, Fix audio, Normalize) for a video clip's and picture-in-picture's sound: **built 12-11** (one route for preview and export: the clip's item carries its copy, `audio/CleanSoundSource` plays the file's picture with the copy's sound; card On/Off/x/Undo as on sound clips; saved; ping-pong backward legs play the copy reversed). Emulator 48752991935: export On = copy, Off = video's own, picture identical, preview players read the copy. Note 9 ping-pong check queued (1015) | 1 | [card](jobs/AUD-1_sound_drawer.md) | worker |
+| AUD-1c | Studio: clean-up copies (Studio Voice, Reduce noise, Fix audio, Normalize) for a video clip's and picture-in-picture's sound: **built 12-11** (one route for preview and export: the clip's item carries its copy, `audio/CleanSoundSource` plays the file's picture with the copy's sound; card On/Off/x/Undo as on sound clips; saved; ping-pong backward legs play the copy reversed). Emulator 48752991935: export On = copy, Off = video's own, picture identical, preview players read the copy. **Note 9 queue 1015 (12-11): ping-pong passes** (forward and backward legs: copy 1320 Hz -21 dB, video's own 440 Hz -89 to -93 dB; reversed copy made) | 0 | [card](jobs/AUD-1_sound_drawer.md) | worker |
 | W1-P026 | JoyBrush: Puppet and character boards, what is left: a way back from the Avatar room's rig test to the same JoyBrush drawing (testing runs in the Avatar room on purpose: one solver), plus the Note 9 look of the character board (a board as mouth Aa / a face button, export, the voice picks the mouth). **12-11: the way back landed** (Menu › Back to the drawing; AvatarBackToDrawingTest on the emulator, fails without the drawing note): the Note 9 look is left | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
 | W1-P026c | Note 9 look: File menu, Pin parts for Avatar Studio, place and drag pins, Open in Avatar Studio lands in the Avatar room with the character pinned | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
 | W1-P027 | Note 9 look: a Studio picture layer's Paint tab opens it in JoyBrush; Back to Studio puts the painting in its place (same spot, size, blend; one undo step) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P027 | worker |
@@ -698,6 +698,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 W1-P007: the VisLab half built and emulator-checked (the visualizer's knobs follow an object); the row keeps its 1 point for the Note 9 check: 0
 - 2026-12-11 TAB-e added: the lobby search palette spans the whole 2560 px tablet (found in the DR2-e wide shots): +1
 - 2026-12-11 AUD-1c built and landed: clean-up copies replace a video clip's / PiP's own sound in export and preview (CleanSoundSource media source for the export loader, gapless playlist, single-clip and PiP players; CleanUpTarget gives the drawer one card for sound and video clips; Studio Voice on video clips; ping-pong legs via a reversed copy). Proof: CleanSoundTest 22/0 (does not build on joy-creator), SoundDrawerTest 44/0, cloud Studio 355/0 (cc36ffb7c), emulator aud1c_clean_video 48752991935 (export On 1320 Hz -21 dB vs 440 Hz -109 dB, Off the reverse, 120 frames identical, preview probe 8/8). Ping-pong needs ffmpeg (arm only): Note 9 queue 1015: 5 -> 1
+- 2026-12-11 AUD-1c Note 9 ping-pong (queue 1015): backward legs play the clean copy reversed, forward and loop legs clean (1320 Hz -21 dB over 440 Hz -89 dB): 1 -> 0
+- 2026-12-11 STU-5e encoder hint landed (ExportManager: operating rate 240, priority 0 by default): Note 9 queue 1016 new 28.6/21.8 s vs old 29.7/29.6 s, 64.2 vs 64.1 MB, SSIM 0.9961 both pairs (1013: 22.0 s vs 29-33 s); left a second phone's encoder: 3 -> 1; totals re-added by script (Wave 1 rows sum 123, the table said 111)
 - 2026-12-11 TAB-e done: the lobby search palette keeps to Settings' centred 640 dp column on a wide window (emulator palette_column tablet33 4/4 run 48762629537, build without it fails 48761211844, phone 3/3 48760853555): -1
 - 2026-12-11 JB paint engine: MED-d done, shader programs saved as the driver's binaries in the app's own folder: the first wash after an app update waits 88 ms, not 1.45 s (Note 9 queues 342, 343; cloud jb-androidkit + jb-core PASS): -1. Totals re-added by script.
 - 2026-12-11 Note 9 looks read: PRV-b done (Studio transition picker shows a picture per transition, entry 339): -1 (row removed); BOT4-a routes proven (entry 338): -1; REM-overlay idle helper bar seen on the Note 9 (entry 340): -1

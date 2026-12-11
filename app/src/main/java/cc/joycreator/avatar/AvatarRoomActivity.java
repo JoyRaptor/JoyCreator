@@ -4002,6 +4002,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (tx instanceof Number && ty instanceof Number) performPanel.showHead(((Number) tx).doubleValue(), ((Number) ty).doubleValue());
         performPanel.tick();
         takeVoicePlayer.frame(currentTakeVoice(), (inputs.recorder.playing() && !inputs.recorder.recording()) || (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.handFollowed()), inputs.recorder.clock());   // (in a scene: the scene's take of the one in hand)
+        if (inputs.recorder.playing() && !inputs.recorder.recording()) {   // the voice is the clock: dropped frames do not restart it
+            double c = inputs.recorder.clock(), f = cc.joycreator.avatar.perform.VoiceSync.follow(c, takeVoicePlayer.heardAt(), takeVoicePlayer.seconds());
+            if (f != c) inputs.recorder.followVoice(f);
+        }
         if (wasRecording && inputs.recorder.recording()) voiceCap.mic(inputs.micOn(), inputs.recorder.clock(), System.nanoTime());
         if (wasRecording && !inputs.recorder.recording()) endRecord();     // the pass ended itself (the take's limit)
     }

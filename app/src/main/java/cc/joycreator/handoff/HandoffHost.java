@@ -186,38 +186,34 @@ public final class HandoffHost {
      * scrolls, and he is never squeezed off the screen.
      */
     private void seat(@NonNull Dialog dialog, @NonNull Window dw, @NonNull View card, int tries) {
-        View panel = dialog.findViewById(androidx.appcompat.R.id.parentPanel);
-        View box = panel != null ? panel : card;     // the card itself, not the window's clear margins round it
         int[] at = new int[2], mine = new int[2];
-        box.getLocationOnScreen(at);
+        int boxH;
+        View kit = kitCard(card);
+        if (kit != null) {
+            // The dialog kit's window fills the screen and its card is a view near the bottom of it: measure the card
+            // (its wall, inside the shadow padding), from its layout so the pop-in scale does not skew it. Measuring
+            // the window put him over the card's rows on an upright tablet and a sideways phone (emulator 12-11).
+            ((View) kit.getParent()).getLocationOnScreen(at);
+            at[0] += kit.getLeft() + kit.getPaddingLeft();
+            at[1] += kit.getTop() + kit.getPaddingTop();
+            boxH = kit.getHeight() - kit.getPaddingTop() - kit.getPaddingBottom();
+        } else {
+            View panel = dialog.findViewById(androidx.appcompat.R.id.parentPanel);
+            View box = panel != null ? panel : card;     // the card itself, not the window's clear margins round it
+            box.getLocationOnScreen(at);
+            boxH = box.getHeight();
+        }
         // The card is in a window of its own; the show is drawn in this screen's. Where this screen's window does
         // not start at the corner of the display (a camera cut-out on the Fold), the two differ: measure both.
         activity.getWindow().getDecorView().getLocationOnScreen(mine);
         at[0] -= mine[0];
         at[1] -= mine[1];
-        float left = at[0] / density, bottom = (at[1] + box.getHeight()) / density;
+        float left = at[0] / density, bottom = (at[1] + boxH) / density;
         float short_ = UNDER_DP - (winH - bottom);     // how much more room he needs under the card
-        // First lift the card, whole: a short card low on a tall screen (an upright tablet, emulator 12-11) has room
-        // above it, and cannot be shortened, so he used to be drawn over its rows. Measured again after each move.
-        int[] win = new int[2];
-        card.getLocationOnScreen(win);
-        float above = (win[1] - mine[1]) / density - 8f;  // what the card's window can still rise, dp
-        if (tries > 0 && short_ > 2f && above > 2f) {
-            WindowManager.LayoutParams lp = dw.getAttributes();
-            int lift = Math.round(Math.min(short_, above) * density);
-            if ((lp.gravity & android.view.Gravity.VERTICAL_GRAVITY_MASK) != android.view.Gravity.TOP) {
-                lp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
-                lp.y = Math.max(0, win[1] - mine[1] - lift);
-            } else {
-                lp.y = Math.max(0, lp.y - lift);
-            }
-            dw.setAttributes(lp);
-            card.post(() -> card.post(() -> seat(dialog, dw, card, tries - 1)));
-            return;
-        }
-        if (tries > 0 && short_ > 2f && box.getHeight() / density - short_ > 160f) {
+        if (tries > 0 && short_ > 2f && boxH / density - short_ > 160f) {
             // Measured, not worked out: where a dialog sits depends on the phone's bars and cut-outs.
-            // Hang it from the top and take off what is missing; look again once it has been laid out.
+            // Hang it from the top and take off what is missing (the kit's card sits on the window's bottom, so it
+            // rises by as much); look again once it has been laid out.
             WindowManager.LayoutParams lp = dw.getAttributes();
             if ((lp.gravity & android.view.Gravity.VERTICAL_GRAVITY_MASK) != android.view.Gravity.TOP) {
                 lp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
@@ -230,7 +226,21 @@ public final class HandoffHost {
         }
         engine.ask(left + 34f, Math.min(winH - 60f, bottom + 58f));
         // the question is his: its tail points at him, as his answers do in the chat (owner, 14 Nov)
-        tail.point((left + 22f) * density, (at[1] + box.getHeight()) - 2f * density, (left + 34f) * density, (bottom + 15f) * density);
+        tail.point((left + 22f) * density, (at[1] + boxH) - 2f * density, (left + 34f) * density, (bottom + 15f) * density);
+    }
+
+    /** The dialog kit's card in {@code root}'s tree, or null (an older dialog). */
+    @Nullable
+    private static View kitCard(@NonNull View root) {
+        if (root instanceof com.fadcam.ui.dialogkit.JoyDialogCard) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View f = kitCard(g.getChildAt(i));
+                if (f != null) return f;
+            }
+        }
+        return null;
     }
 
     /** The answer is in, or there was nothing to ask: he goes into the move. */

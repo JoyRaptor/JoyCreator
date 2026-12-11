@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 614 points**
+**Total open: 613 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 48 |
-| JoyBrush | 177 |
+| JoyBrush | 176 |
 | VisLab | 6 |
 | TextLab | 11 |
 | Avatar/puppets/SpriteLab | 38 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 40 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 129 |
-| **Total** | **614** |
+| **Total** | **613** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 534.
@@ -81,7 +81,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1s | Studio document: Outline tab of headings (tap jumps there) plus progress keyframes (owner addition 12-10): **built 12-10** (tap = a Scroll key that puts the heading at the top, saved); Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (177)
+## JoyBrush (176)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -102,7 +102,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
 | MED-a | Large water brush 10-20x faster without changing the look (no coarser grid) | 13 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-b | 512 px oil (500-900 ms a stroke) | 5 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
-| MED-c | Big knives speed | 3 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
+| MED-c | Big knives speed: each paste step is now 0.8-1.5 ms on the Note 9 (12-11), but a blade steps every 0.13 mm, so a fast Scraper scribble is still ~3,600 steps (1-5 s). Next: paired steps with bands (2 passes a step, not 3), the brush pass's fixed cost | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-d | Cold first stroke over 1 s: a wash within 1.5 s of opening still waits ~0.9 s (sheet prewarm landed 12-09) | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-e | Large brushes on the Note 20 | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | PAP-a | S21: owner paints with the 40 papers and flags each (Keep / Maybe a pack / Don't like) | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | owner |
@@ -677,3 +677,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 DLG-b closed: shimmer kept, queue 1021 on the test tablet costs no frame time (p90 18-21 ms on vs 20-21 off) or heat: -1
 - 2026-12-11 Joybot lane, Note 9 queue bot2e-proof-note9 16/16 on aad41f76e: BOT2-e Joybot no longer floods accessibility (his parts' moves stop at JoybotView), `uiautomator dump` reads the Library (112 labels): -2; FX1-c VisLab and TextLab Send to Studio each answered New project, landed in Studio with the look / title / song in the project file: -2; BOT6-e pairing screen opens with code, tabs, copy line and QR and Stop closes it: -2
 - 2026-12-11 BOT4-c a VisLab look drawn on a Studio visualizer seen on the Note 9 (bot2e-proof-note9 vislab_5_landed.png: "Record Hop" look on the VIZ layer over its song); Joybot's set_visualizer_look vislabLook sets the same `setVisLook` the send uses (VisualizerActions:138, RoomLanding:93), its parsing tested: -1
+- 2026-12-11 JB paint engine (8): MED-c paste and wet copy-backs fetch only the paint pair, and a knife step's bands shade and copy as one atlas pass (Note 9 queues 293, 294: Scraper 1.02 -> 0.80 ms a step at 110 px, knives 2.2 -> 1.45 ms at 440 px; probes 0 px, 48 strokes 0 refused): 3 -> 2, -1. Totals re-added by script.

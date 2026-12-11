@@ -154,10 +154,24 @@ public final class MotionFootageTransitionTest {
 
     /** As above; {@code still} holds the block where it starts (STU-7c: a background that never moves). */
     public static void film(File out, int w, int h, int frames, boolean still) throws Exception {
+        filmWith(out, w, h, frames, FPS, i -> draw(still ? 0 : i, w, h));
+    }
+
+    /**
+     * STU-7c: a {@code fps} film (640x360) whose block bounces 4 px a frame between x 20 and 460
+     * (no wrap jump), so a 240 fps film moves 32 px per 30 fps frame. {@code variant} 1 draws the
+     * block higher, half a bounce later, in blue (a second shot to cut or dissolve to).
+     */
+    public static void filmBouncing(File out, int fps, int frames, int variant) throws Exception {
+        filmWith(out, W, H, frames, fps, i -> drawBouncing(i, variant));
+    }
+
+    private static void filmWith(File out, int w, int h, int frames, int fps,
+                                 java.util.function.IntConsumer paint) throws Exception {
         MediaFormat format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
         format.setInteger(MediaFormat.KEY_BIT_RATE, w > W ? 12_000_000 : 6_000_000);
-        format.setInteger(MediaFormat.KEY_FRAME_RATE, FPS);
+        format.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
         format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
         MediaCodec encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
         encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
@@ -180,8 +194,8 @@ public final class MotionFootageTransitionTest {
         int[] track = {-1};
         try {
             for (int i = 0; i < frames; i++) {
-                draw(still ? 0 : i, w, h);
-                EGLExt.eglPresentationTimeANDROID(display, surface, i * 1_000_000_000L / FPS);
+                paint.accept(i);
+                EGLExt.eglPresentationTimeANDROID(display, surface, i * 1_000_000_000L / fps);
                 EGL14.eglSwapBuffers(display, surface);
                 drain(encoder, muxer, info, track, false);
             }
@@ -198,6 +212,33 @@ public final class MotionFootageTransitionTest {
             if (track[0] >= 0) muxer.stop();
             muxer.release();
         }
+    }
+
+    private static void drawBouncing(int frame, int variant) {
+        int travel = 440, step = 4;
+        int d = (frame * step + (variant == 1 ? travel : 0)) % (2 * travel);
+        int left = 20 + (d <= travel ? d : 2 * travel - d);
+        int bottom = variant == 1 ? 220 : 120, cell = 20;
+        GLES20.glViewport(0, 0, W, H);
+        GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
+        GLES20.glClearColor(0.22f, 0.22f, 0.25f, 1f);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glEnable(GLES20.GL_SCISSOR_TEST);
+        GLES20.glClearColor(0.42f, 0.42f, 0.45f, 1f);
+        for (int x = 0; x < W; x += 40) {
+            GLES20.glScissor(x, 0, 10, H);
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        }
+        for (int cy = 0; cy < 6; cy++) {
+            for (int cx = 0; cx < 6; cx++) {
+                float v = ((cx + cy) & 1) == 0 ? 0.95f : 0.05f;
+                if (variant == 1) GLES20.glClearColor(v * 0.4f, v * 0.7f, v, 1f);
+                else GLES20.glClearColor(v, v * 0.9f, v * 0.6f, 1f);
+                GLES20.glScissor(left + cx * cell, bottom + cy * cell, cell, cell);
+                GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+            }
+        }
+        GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
     }
 
     private static void draw(int frame, int w, int h) {

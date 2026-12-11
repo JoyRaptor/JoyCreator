@@ -222,7 +222,7 @@ public final class MotionBlindCorpusTest {
         return Math.max(0, Math.min(255, (int) Math.round(s * 255)));
     }
 
-    private static double[] accumulate(double[] sum, Bitmap b) {
+    static double[] accumulate(double[] sum, Bitmap b) {
         int w = b.getWidth(), h = b.getHeight();
         int[] px = new int[w * h];
         b.getPixels(px, 0, w, 0, 0, w, h);
@@ -235,7 +235,7 @@ public final class MotionBlindCorpusTest {
         return sum;
     }
 
-    private static Bitmap average(double[] sum, int n, int w, int h) {
+    static Bitmap average(double[] sum, int n, int w, int h) {
         int[] px = new int[w * h];
         for (int i = 0; i < px.length; i++) {
             px[i] = Color.rgb(toSrgb(sum[i * 3] / n), toSrgb(sum[i * 3 + 1] / n), toSrgb(sum[i * 3 + 2] / n));
@@ -318,7 +318,7 @@ public final class MotionBlindCorpusTest {
         return b;
     }
 
-    private static void write(File f, String s) throws Exception {
+    static void write(File f, String s) throws Exception {
         try (FileOutputStream out = new FileOutputStream(f)) {
             out.write(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }

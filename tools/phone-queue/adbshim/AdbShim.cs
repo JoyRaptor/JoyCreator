@@ -55,6 +55,20 @@ static class AdbShim
         return "none";
     }
 
+    static string Resumed(string real, string serial)
+    {
+        var a = serial == null ? new[] { "shell", "dumpsys", "activity", "activities" } : new[] { "-s", serial, "shell", "dumpsys", "activity", "activities" };
+        string o;
+        Run(real, a, true, out o);
+        foreach (var line in o.Split('\n'))
+        {
+            if (line.IndexOf("mResumedActivity", StringComparison.Ordinal) < 0 && line.IndexOf("topResumedActivity", StringComparison.Ordinal) < 0) continue;
+            var m = Regex.Match(line, "([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+");
+            return m.Success ? m.Groups[1].Value : "none";
+        }
+        return "none";
+    }
+
     static int Main(string[] args)
     {
         string real = Environment.GetEnvironmentVariable("JB_REAL_ADB");
@@ -106,6 +120,10 @@ static class AdbShim
                 if (last != "none") break;
                 System.Threading.Thread.Sleep(500);
             }
+            // A PopupWindow (Studio's Marks & regions, popover sheets) holds focus under a window name with no package,
+            // and focus can be briefly null; then the resumed activity says whose screen it is (12-11: queue 45/46 were
+            // refused every tap inside the app's own popups).
+            if (last == "none" && Resumed(real, serial) == want) last = null;
             if (last != null)
             {
                 string msg = "FAIL focus lost: " + last;

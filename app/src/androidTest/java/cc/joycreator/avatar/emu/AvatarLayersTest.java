@@ -84,6 +84,7 @@ public class AvatarLayersTest {
             });
             log.append("rows ").append(counts[0]).append(", with a picture ").append(counts[1]).append(", arrows ").append(counts[2])
                     .append(", taller than 32 dp ").append(counts[3]).append(", tags ").append(tags).append('\n');
+            assertTrue("the room's card corner is Studio's (RoomLook keeps it as a number for the PC tests)", cc.joycreator.avatar.ui.RoomLook.CARD_RADIUS_DP == com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP);
             assertTrue("Layers lists rows", counts[0] > 3);
             // AVA-q: Layers says its own lines, as the pilot's: the pill, and the head under the four-way row instead of the card's shortcuts
             String[] head = new String[3];

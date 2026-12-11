@@ -114,6 +114,8 @@ Built:
   from the video reader; it is now read as a picture. The "plain grey box" on the Fold was NOT reproduced, so this
   is the likely cause, not a proven one.
 
+**12-11 (front door + files, emulator `dr2d_cover_width`):** the wordmark reserve above never took effect. `fitBanner` runs from the banner's layout listener mid-pass; the chrome row is laid out right after the banner and clears the wordmark's layout request, so `setMinWidth` was dropped (on a 904x2316/352 emulator the stat box began at x=246, inside CREATOR, which ends at x=492). Now posted one frame later: stat box at x=492, a long stat ("~9m of vid…") ellipsizes right of the lettering. Fail-first on `claude/happy-pike-dr2d-fault` (no reserve): 4 FAIL. The same run seeds a picture-only project: its hero is the picture (colour spread 76), not a flat box. Left: the hero seen on the Fold itself.
+
 Phone upright: the only visible change is six chips instead of four in the New row (and the recents choice). The
 hero rule, the floor and every other phone path are untouched (all wide changes go through `wideLobby` /
 `LobbyWide`, and the chip cap and wordmark reserve do not bite at 548dp).

@@ -92,43 +92,6 @@ chip() {
 }
 words() { grep -c -- "$1" /tmp/menu.txt; }
 
-# 1. the main clip: Adjust with nothing selected opens its Effects
-if tool Adjust; then settle 5; else echo "INFO no Adjust tool"; fi
-shot clip_drawer
-if ! drawer_up; then echo "VERDICT FAIL clip setup: the Adjust tool opened no drawer"
-elif chip clip; then
-    s=$(words Stars); m=$(words Moons)
-    echo "INFO clip menu: Stars $s, Moons $m"
-    if [ "$s" -ge 1 ] && [ "$m" -ge 1 ]; then echo "VERDICT PASS clip: the main clip's Brightness knob can follow either sprite"
-    else echo "VERDICT FAIL clip: the chip's list lacks a sprite (Stars $s, Moons $m)"; fi
-else shot clip_nochip; echo "VERDICT FAIL clip: no follows chip in the main clip's Effects"; fi
-key KEYCODE_BACK; settle 2
-drawer_up && { tool Adjust; settle 3; }
-drawer_up && { key KEYCODE_BACK; settle 2; }
-
-# 2. the Star: select it (tap the picture's centre), then the Motion Blur tool opens its drawer on Effects
-c=$(idxy player_container)
-[ -n "$c" ] && { set -- $c; adb shell "input tap $1 $2"; settle 2; }
-tool "Motion Blur"; settle 5
-udump star_tabs; python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Effects" 0 | while read -r x y; do adb shell input tap "$x" "$y"; done; settle 3
-shot star_drawer
-if ! drawer_up; then echo "VERDICT FAIL sprite setup: no drawer for the Star"
-elif chip star; then
-    s=$(words Stars); m=$(words Moons)
-    echo "INFO star menu: Stars $s, Moons $m"
-    if [ "$m" -ge 1 ] && [ "$s" = 0 ]; then echo "VERDICT PASS sprite: the Star's knob can follow the Moon, not itself"
-    else echo "VERDICT FAIL sprite: the list is wrong (Stars $s, Moons $m)"; fi
-else shot star_nochip; echo "VERDICT FAIL sprite: no follows chip in the Star's Effects"; fi
-shut
-
-# at <fx> <fy>: the screen point of a spot on the square picture (fractions), fitted inside the preview's box
-at() {
-    vt
-    vbox player_container | awk -v fx="$1" -v fy="$2" '{w=$3-$1; h=$4-$2; s=(w<h)?w:h; x0=$1+(w-s)/2; y0=$2+(h-s)/2; print int(x0+fx*s), int(y0+fy*s)}'
-}
-# header: the open drawer's name (the item the drawer belongs to) and its tab names, from the first look
-header() { python3 "$HERE_LIB/uia.py" list "$OUT/ui_fxtab_$1.xml" 2>/dev/null | grep -E "Tap to name this item|^ \| (Mask|Blend mode|Chroma key|Text|Style) \|" | cut -c1-60 | tr '\n' ';'; }
-
 # shut: close any open drawer by its ✕ (run 48850488035: Back left the title's drawer up, so the PiP step read it)
 shut() {
     local k
@@ -189,6 +152,41 @@ onfx() {
         key KEYCODE_BACK; settle 2
     fi
 }
+
+# 1. the main clip: Adjust with nothing selected opens its Effects
+if tool Adjust; then settle 5; else echo "INFO no Adjust tool"; fi
+shot clip_drawer
+if ! drawer_up; then echo "VERDICT FAIL clip setup: the Adjust tool opened no drawer"
+elif chip clip; then
+    s=$(words Stars); m=$(words Moons)
+    echo "INFO clip menu: Stars $s, Moons $m"
+    if [ "$s" -ge 1 ] && [ "$m" -ge 1 ]; then echo "VERDICT PASS clip: the main clip's Brightness knob can follow either sprite"
+    else echo "VERDICT FAIL clip: the chip's list lacks a sprite (Stars $s, Moons $m)"; fi
+else shot clip_nochip; echo "VERDICT FAIL clip: no follows chip in the main clip's Effects"; fi
+key KEYCODE_BACK; settle 2
+drawer_up && { tool Adjust; settle 3; }
+drawer_up && { key KEYCODE_BACK; settle 2; }
+
+# 2. the Star: select it (probe), then Motion Blur opens its drawer; fxtab chooses Effects
+pick emu-star
+fxtab "Star · Stars"
+shot star_drawer
+if ! drawer_up; then echo "VERDICT FAIL sprite setup: no drawer for the Star"
+elif chip star; then
+    s=$(words Stars); m=$(words Moons)
+    echo "INFO star menu: Stars $s, Moons $m"
+    if [ "$m" -ge 1 ] && [ "$s" = 0 ]; then echo "VERDICT PASS sprite: the Star's knob can follow the Moon, not itself"
+    else echo "VERDICT FAIL sprite: the list is wrong (Stars $s, Moons $m)"; fi
+else shot star_nochip; echo "VERDICT FAIL sprite: no follows chip in the Star's Effects"; fi
+shut
+
+# at <fx> <fy>: the screen point of a spot on the square picture (fractions), fitted inside the preview's box
+at() {
+    vt
+    vbox player_container | awk -v fx="$1" -v fy="$2" '{w=$3-$1; h=$4-$2; s=(w<h)?w:h; x0=$1+(w-s)/2; y0=$2+(h-s)/2; print int(x0+fx*s), int(y0+fy*s)}'
+}
+# header: the open drawer's name (the item the drawer belongs to) and its tab names, from the first look
+header() { python3 "$HERE_LIB/uia.py" list "$OUT/ui_fxtab_$1.xml" 2>/dev/null | grep -E "Tap to name this item|^ \| (Mask|Blend mode|Chroma key|Text|Style) \|" | cut -c1-60 | tr '\n' ';'; }
 
 # 3. the title HELLO: select it (probe), then Motion Blur opens its drawer; fxtab chooses Effects
 pick emu-title

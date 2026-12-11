@@ -120,6 +120,7 @@
     <string name="library_where_project">Di proyek “%1$s”</string>
     <string name="library_nowhere_to_open">Belum ada yang di Joy Creator yang bisa membuka jenis ini.</string>
     <string name="library_trashed">Dipindahkan ke Sampah. Kamu bisa mengembalikannya dari Sampah.</string>
+    <string name="library_trashing">Memindahkan ke Sampah…</string>
     <string name="library_trash_failed">Tidak bisa dipindahkan ke Sampah: %1$s</string>
     <string name="library_trash_in_use">Sebuah proyek memakai ini, jadi tetap di sini. Keluarkan dulu dari proyek.</string>
     <string name="library_trash_no_copy">Proyek ini, atau sebagian gambar dan klipnya, tidak bisa disalin ke folder Joy Creator-mu, jadi tidak bisa dikembalikan nanti. Dibiarkan saja.</string>

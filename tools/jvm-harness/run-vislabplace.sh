@@ -10,5 +10,6 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 javac -nowarn -encoding UTF-8 -d "$OUT" -cp "$ANDROID_JAR;$ANNOT" \
   app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java \
   app/src/main/java/com/fadcam/vislab/room/RoomPlace.java \
+  app/src/main/java/com/fadcam/ui/faditor/tools/DrawerSpot.java \
   tools/jvm-harness/VisLabPlaceTest.java || exit 1
 java -cp "$OUT;$ANDROID_JAR" VisLabPlaceTest

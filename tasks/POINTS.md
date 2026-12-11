@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 553 points**
+**Total open: 550 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 31 |
-| JoyBrush | 152 |
+| Studio | 29 |
+| JoyBrush | 151 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 45 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 30 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 124 |
-| **Total** | **553** |
+| **Total** | **550** |
 
-**Owner (needs the owner): 82 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 471.
+**Owner (needs the owner): 83 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 467.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (31)
+## Studio (29)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -52,7 +52,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing)  **Note 9 queue 1031 (7cb151881) PASS:** slide off on Undo (picture change 59.8), identical on Redo (0.0), playhead kept; Undo while playing stops the transport and Play goes on (the freeze 1028 found, fixed e1ebc79c2). Done | 0 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
 | STU-3a | Phone re-check of marks after the 12-04 changes: loop, region export, rename, reopen, undo | 2 | [STU-3](jobs/STU-3_timeline_marks.md) | worker |
 | STU-3b | Owner tries timeline marks and regions | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
-| STU-4u | One drawer-place button (owner 12-11: "These two icons don't need to be there at the same time. It should be one icon that toggles between the two."): Studio's drawer header and VisLab's editor head showed the beside and tall-column pair; one button shows where the drawer is and a tap moves it on (drop, beside, tall column). Building (room-sweep, branch `claude/drawer-place-one`) | 2 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8): built 12-10, Note 9 look left | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
@@ -72,7 +71,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (152)
+## JoyBrush (151)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -81,7 +80,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ATL-e | Water speed steps 1-3 (cheap tilt path, 4x4 running water, step only moving water) | 5 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-f | Measure the wet sheet's 218 MB graphics memory on a smaller phone | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-g | Wet-sheet small fixes, ledger section C (C2 done 12-09) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
-| ATL-h | Long mixed session reading the incidents log for other lost-square causes; tile seam at re-lit thick paint | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-h | Owner look: a tile seam where set paint meets re-lit thick paint (never seen in the runs; the long session found no new lost-square cause, 12-11) | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | OIL-a | Owner looks: heaped paint, crossings, varied hairs | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | OIL-c | Hover outline seen with a real S Pen (window check done 12-09) | 1 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
@@ -296,7 +295,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
 | HOV-a | Note 9 long-press label sample in each room; real mouse / S Pen hover | 2 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
 | HOV-b | Hover labels: custom-drawn canvas controls (JoyBrush engine views) and Avatar canvas handles; S Pen hover seen on a phone (12-10: pop-ups, overlays and 49 icon-glyph buttons done) | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
-| PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) | worker |
+| PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) 12-11: Studio's VisLab Style tab chips now show look stills too (69bf80fa6, emulator 48834967641 10/10; one earlier run drew none, cause unknown, now checked); the Note 9 look covers them too | worker |
 | PERF-a | AUD-RAIN fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | DOC-1b | Shared Android document drawer with strip cache (all hosts): DONE 12-11. Pixel gates (Note 9 79/80) and the real-view frame time (DocViewFrameProbe, frame metrics on a hardware view, queues 1022-1031): strips are painted and handed to the GPU on a worker, so a scroll never paints or uploads inside a frame (one 24-27 ms in-frame strip knocked every later frame to a full refresh). Note 9 1031: painted ahead 2.66-4.03 ms median, 3-8 slow frames of 452 in 4 of 6 runs (in-frame painting: 56-123 every run); the phone itself sometimes slips into that slow state (the no-drawer baseline did once) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
@@ -723,3 +722,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-2a 1 -> 0: Note 9 1031 passes Undo/Redo of Joybot's slide and Undo while playing (fix e1ebc79c2). STU-1p: 1o (1027) and 1n editor (1032) proven, Library pill left. STU-5e: Fold A/B 1030 shows no harm (encoder ignores the hint); decoder rate left.
 - 2026-12-11 W1-P007 any knob follows any object: Studio half proven on the Note 9 (queue 1034: an adjustment layer's Exposure baked by KnobFollow to follow a moving picture, through the real export: 0% changed at 0 ms, 97% at 950 ms, two unbaked exports identical, planted fault caught; VisLab half 1019, emulator vislab_knobfollow 9/9): -1. Its unbuilt remainder (clip FX and PiP knobs) gets its own row W1-P007b: +2
 - 2026-12-11 DOC-1b real-view frame time: strips painted and uploaded ahead on a worker (Note 9 1031; DocDrawerTest fail-first): -2
+- 2026-12-11 STU-4u done: one drawer-place button in Studio + VisLab, emulator phone33 + tablet33 PASS (old two-icon header FAILs): -2
+- 2026-12-11 JB paint engine: ATL-h long mixed session on the Note 9 (queues 345 + 348: every media brush on one uncleared page, 96 strokes at 110 px, 72 at 256 and 440 px, 0 refused, no new line in files/joybrush-incidents.log): the worker half done, the re-lit seam left to the owner's look: 2 -> 1 (owner). Totals re-added by script.
+- 2026-12-11 PREVIEW-1 Studio VisLab style chips get look stills (69bf80fa6; owed list 4 -> 3); PRV-a keeps its 1 for the Note 9 look: 0

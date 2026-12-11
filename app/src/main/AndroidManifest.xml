@@ -250,6 +250,7 @@
         <!-- AVA-k: JoyBrush's "Back to Avatar" (a part painted in JoyBrush) lands here, then the room swaps it in as one undo step -->
         <activity android:name="cc.joycreator.avatar.intake.JoyBrushPartReturnActivity" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" android:exported="false" />
         <!-- DOC-1c: a plain document (.md, .txt) in the Joy Creator folder, edited as plain text -->
+        <activity android:name="com.fadcam.ui.library.StoryBoardActivity" android:exported="false" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity android:name="com.fadcam.ui.library.DocEditActivity" android:exported="false" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize" />
         <activity android:name="cc.joycreator.textlab.TextLabActivity" android:exported="true" android:theme="@style/Theme.FadCam.FaditorEditor" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize" android:windowSoftInputMode="adjustResize|stateHidden" android:screenOrientation="portrait" />
         <!-- TextLab phone engine check: one look on real words, its still saved for the look book comparison -->

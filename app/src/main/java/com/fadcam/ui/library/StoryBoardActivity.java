@@ -1,0 +1,740 @@
+package com.fadcam.ui.library;
+
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.fadcam.R;
+import com.fadcam.joyfolder.JoyFolder;
+import com.fadcam.joyfolder.StoryBoard;
+import com.fadcam.joyfolder.StoryBoardSend;
+import com.fadcam.joyfolder.android.JoyFolderHome;
+import com.fadcam.joyfolder.android.SafJoyFs;
+import com.fadcam.ui.faditor.SheetKit;
+import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.faditor.StudioDialog;
+import com.fadcam.ui.faditor.ai.RoomChat;
+import com.fadcam.ui.type.Type;
+import com.google.android.material.snackbar.Snackbar;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The Story Board (FLD-d, owner's picks locked 12-10: L1, H3 inverted, new top bar): plan a video before editing it.
+ *
+ * <p>Cards pinned from the Library (anything: recordings, clips, photos, pictures, drawings, sounds, documents) and
+ * note cards, in story order on a named board; each card shows its place, hold and drag to move it. Tag chips show
+ * one tag at a time; Search finds a card by its name, tags or note. The story strip along the bottom is the shape of
+ * the rough cut, and Send to Studio makes it: a new project in that order with the notes as marks (the board stays).
+ * The pinboard look is the default; the Library's flat cards are the alternative (FLD-d1).</p>
+ *
+ * <p>Top bar (FLD-d2): back, the board's name (tap: switch boards, New board), then Search, Send to Studio (Studio's
+ * icon with an arrow) and Joybot rightmost, whose chat holds what the ⋮ used to (New board, Rename, Add a note, the
+ * look, Delete board, Undo) and explains the board. Every change is one Undo step, offered as it happens and from
+ * Joybot. Boards live in the Joy Creator folder (.joycreator/boards); a card never copies or changes its file.</p>
+ */
+public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Room {
+
+    private static final String TAG = "StoryBoard";
+    /** Debug and doors: open on this board id. */
+    public static final String EXTRA_BOARD = "storyboard_board";
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ArrayDeque<StoryBoard> undos = new ArrayDeque<>();   // copies from before each change, newest last
+
+    private FrameLayout root;
+    private LinearLayout column, chipRow, searchBox;
+    private TextView title, crumb, empty;
+    private EditText search;
+    private RecyclerView grid;
+    private StoryBoardStrip strip;
+    private StoryBoardAdapter adapter;
+    private ImageView joy;
+    private RoomChat chat;
+
+    private List<StoryBoard> boards = new ArrayList<>();
+    private Map<String, LibraryItem> items = new HashMap<>();
+    @Nullable private StoryBoard board;
+    @Nullable private String tagShown;
+    private String query = "";
+    private StoryBoardLook look;
+    private boolean loaded;
+
+    public static Intent intent(@NonNull Context c) {
+        return new Intent(c, StoryBoardActivity.class);
+    }
+
+    @Override
+    protected void onCreate(@Nullable Bundle saved) {
+        super.onCreate(saved);
+        look = StoryBoardLook.of(this);
+        build();
+        chat = new RoomChat(this, this);
+        load(getIntent().getStringExtra(EXTRA_BOARD));
+    }
+
+    // ── the screen ──────────────────────────────────────────────────────
+
+    private void build() {
+        root = new FrameLayout(this);
+        column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        root.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        column.addView(topBar());
+
+        searchBox = new LinearLayout(this);
+        searchBox.setPadding(dp(14), 0, dp(14), dp(6));
+        search = new EditText(this);
+        search.setSingleLine(true);
+        search.setHint(R.string.storyboard_search_hint);
+        search.setTextColor(Studio.INK);
+        search.setHintTextColor(Studio.INK_FAINT);
+        search.setBackground(LibraryViews.fill(Studio.RAISED, dp(99)));
+        search.setPadding(dp(16), dp(10), dp(16), dp(10));
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(Editable s) { query = s.toString(); render(); }
+        });
+        searchBox.addView(search, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        searchBox.setVisibility(View.GONE);
+        column.addView(searchBox);
+
+        HorizontalScrollView chips = new HorizontalScrollView(this);
+        chips.setHorizontalScrollBarEnabled(false);
+        chipRow = new LinearLayout(this);
+        chipRow.setPadding(dp(14), dp(2), dp(14), dp(8));
+        chips.addView(chipRow);
+        column.addView(chips);
+
+        FrameLayout body = new FrameLayout(this);
+        grid = new RecyclerView(this);
+        grid.setClipToPadding(false);
+        grid.setClipChildren(false);
+        grid.setPadding(dp(8), dp(6), dp(8), dp(24));
+        int widthDp = (int) (getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
+        int cols = Math.max(2, widthDp / 180);
+        grid.setLayoutManager(new GridLayoutManager(this, cols));
+        adapter = new StoryBoardAdapter(new StoryBoardAdapter.Listener() {
+            @Override public void onTap(@NonNull StoryBoard.Card card) { cardSheet(card); }
+            @Override public void onHold(@NonNull StoryBoard.Card card) { cardSheet(card); }
+            @Override public void onMoved(@NonNull StoryBoard.Card card, int place) { move(card, place); }
+        });
+        int cardW = getResources().getDisplayMetrics().widthPixels / cols;
+        adapter.setSizes(Math.round(cardW * 1.05f) , cardW);
+        adapter.attach(grid);
+        grid.setAdapter(adapter);
+        body.addView(grid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        empty = LibraryViews.line(this, 14f, Studio.INK_DIM, false, Type.REGULAR);
+        empty.setSingleLine(false);
+        empty.setGravity(Gravity.CENTER);
+        empty.setLineSpacing(0, 1.2f);
+        empty.setPadding(dp(32), 0, dp(32), dp(48));
+        empty.setVisibility(View.GONE);
+        body.addView(empty, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        column.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        strip = new StoryBoardStrip(this);
+        strip.setVisibility(View.GONE);
+        column.addView(strip);
+        setContentView(root);
+        paintGround();
+    }
+
+    @NonNull
+    private View topBar() {
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(dp(4), dp(8), dp(8), dp(6));
+        top.addView(iconButton("arrow_back", getString(R.string.storyboard_back), v -> finish()));
+
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.setPadding(dp(6), 0, dp(6), 0);
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        title = LibraryViews.line(this, 20f, Studio.INK, false, Type.BOLD);
+        Type.display(title, Type.BOLD);
+        titleRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView more = LibraryViews.glyph(this, 22f, Studio.INK_DIM);
+        more.setText("expand_more");
+        titleRow.addView(more);
+        names.addView(titleRow);
+        crumb = LibraryViews.line(this, 10f, Studio.INK_FAINT, true, Type.MEDIUM);
+        names.addView(crumb);
+        names.setOnClickListener(v -> boardSheet());
+        label(names, getString(R.string.storyboard_switch_tip));
+        top.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        top.addView(iconButton("search", getString(R.string.storyboard_search_tip), v -> toggleSearch()));
+        ImageView send = new ImageView(this);
+        send.setImageResource(com.fadcam.studiokit.R.drawable.ic_send_to_studio);
+        send.setImageTintList(android.content.res.ColorStateList.valueOf(
+                androidx.core.content.ContextCompat.getColor(this, R.color.s_room_studio)));
+        send.setPadding(dp(8), dp(8), dp(8), dp(8));
+        send.setContentDescription(getString(R.string.room_send_button));
+        label(send, getString(R.string.storyboard_send_tip));
+        send.setOnClickListener(v -> sendToStudio());
+        send.setBackground(LibraryViews.pressable(0x00000000, dp(99)));
+        top.addView(send, new LinearLayout.LayoutParams(dp(44), dp(44)));
+
+        joy = new ImageView(this);
+        joy.setImageResource(R.drawable.joybot_neutral);
+        joy.setBackgroundResource(R.drawable.joybot_orb);
+        joy.setImageTintList(android.content.res.ColorStateList.valueOf(Studio.INK));
+        int jp = dp(7);
+        joy.setPadding(jp, jp, jp, jp);
+        label(joy, getString(R.string.storyboard_joybot_tip));
+        joy.setContentDescription(getString(R.string.storyboard_joybot_tip));
+        com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);
+        joy.setOnClickListener(v -> openJoybot());
+        LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        jlp.setMarginStart(dp(6));
+        top.addView(joy, jlp);
+        return top;
+    }
+
+    private void paintGround() {
+        if (look.pinboard) {
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFF3A342D, look.ground, 0xFF1F1C19});
+            root.setBackground(g);
+        } else {
+            root.setBackgroundColor(look.ground);
+        }
+        getWindow().setStatusBarColor(look.pinboard ? 0xFF2A2622 : Studio.GROUND);
+        getWindow().setNavigationBarColor(look.pinboard ? 0xFF1F1C19 : Studio.GROUND);
+    }
+
+    // ── loading and drawing ────────────────────────────────────────────
+
+    private void load(@Nullable String wantId) {
+        final Context app = getApplicationContext();
+        JoyFolderHome.io().execute(() -> {
+            StoryBoardData.Loaded l = StoryBoardData.load(app);
+            main.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                loaded = true;
+                boards = l.boards;
+                items = l.items;
+                if (l.error != null) {
+                    board = null;
+                    showEmpty(getString("folder".equals(l.error) ? R.string.storyboard_no_folder : R.string.storyboard_not_read));
+                    renderBar();
+                    return;
+                }
+                String id = wantId != null ? wantId : board != null ? board.id : StoryBoardLook.lastBoard(this);
+                board = find(id);
+                if (board == null && !boards.isEmpty()) board = boards.get(boards.size() - 1);
+                if (board != null) StoryBoardLook.setLastBoard(this, board.id);
+                Log.i(TAG, "shown " + boards.size() + " boards; " + (board == null ? "none" : board.name + ", "
+                        + board.cards().size() + " cards"));
+                render();
+            });
+        });
+    }
+
+    @Nullable
+    private StoryBoard find(@Nullable String id) {
+        if (id == null) return null;
+        for (StoryBoard b : boards) if (b.id.equals(id)) return b;
+        return null;
+    }
+
+    private void render() {
+        if (!loaded) return;
+        renderBar();
+        renderChips();
+        if (board == null) {
+            adapter.show(emptyBoard(), Collections.emptyList(), items, look, false);
+            strip.setVisibility(View.GONE);
+            showEmpty(getString(R.string.storyboard_none_yet));
+            return;
+        }
+        List<StoryBoard.Card> shown = new ArrayList<>();
+        for (StoryBoard.Card c : board.cards()) {
+            if (!StoryBoardSend.hasTag(c, tagShown)) continue;
+            if (!StoryBoardSend.matches(c, StoryBoardAdapter.shownName(this, c, items.get(c.id)), query)) continue;
+            shown.add(c);
+        }
+        boolean filtered = tagShown != null || !query.trim().isEmpty();
+        adapter.show(board, shown, items, look, filtered);
+        strip.show(board, items, look, this::scrollTo);
+        if (board.cards().isEmpty()) showEmpty(getString(R.string.storyboard_empty_board));
+        else if (shown.isEmpty()) showEmpty(getString(R.string.storyboard_nothing_found));
+        else empty.setVisibility(View.GONE);
+    }
+
+    private StoryBoard emptyBoard() {
+        return com.fadcam.joyfolder.StoryBoard.parse(("{\"format\":\"joy-storyboard\",\"version\":1,\"id\":\"none\","
+                + "\"name\":\"\",\"created\":0,\"cards\":[]}").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private void renderBar() {
+        title.setText(board == null ? getString(R.string.storyboard_title) : board.name);
+        crumb.setText(getResources().getQuantityString(R.plurals.storyboard_crumb, boards.size(), boards.size()));
+    }
+
+    private void renderChips() {
+        chipRow.removeAllViews();
+        if (board == null) return;
+        List<String> tags = board.tags();
+        if (tagShown != null && !containsIgnoreCase(tags, tagShown)) tagShown = null;
+        chipRow.addView(chip(getString(R.string.storyboard_all), tagShown == null, v -> { tagShown = null; render(); }));
+        for (String t : tags) {
+            final String tag = t;
+            boolean on = tag.equalsIgnoreCase(tagShown == null ? "" : tagShown);
+            chipRow.addView(chip("#" + t, on, v -> { tagShown = on ? null : tag; render(); }));
+        }
+        View add = chip(getString(R.string.storyboard_add_tag_chip), false, v -> {
+            if (board.cards().isEmpty()) {
+                say(getString(R.string.storyboard_tag_needs_card));
+                return;
+            }
+            say(getString(R.string.storyboard_tag_how));
+        });
+        chipRow.addView(add);
+    }
+
+    private static boolean containsIgnoreCase(List<String> list, String s) {
+        for (String t : list) if (t.equalsIgnoreCase(s)) return true;
+        return false;
+    }
+
+    @NonNull
+    private TextView chip(@NonNull String words, boolean on, @NonNull View.OnClickListener l) {
+        TextView t = LibraryViews.line(this, 12f, on ? 0xFF050507 : look.pinboard ? 0xFFE9E2D3 : Studio.INK_DIM, true, Type.MEDIUM);
+        t.setText(words);
+        t.setPadding(dp(12), dp(7), dp(12), dp(7));
+        t.setBackground(LibraryViews.pressable(on ? Studio.ARMED : look.pinboard ? 0x33E9E2D3 : Studio.RAISED, dp(99)));
+        t.setOnClickListener(l);
+        t.setSelected(on);
+        label(t, words);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd(dp(8));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private void showEmpty(@NonNull String words) {
+        empty.setText(words);
+        empty.setTextColor(look.pinboard ? 0xFFD8CDB8 : Studio.INK_DIM);
+        empty.setVisibility(View.VISIBLE);
+    }
+
+    private void scrollTo(@NonNull StoryBoard.Card card) {
+        if (tagShown != null || !query.isEmpty()) {
+            tagShown = null;
+            query = "";
+            search.setText("");
+            render();
+        }
+        int place = board == null ? 0 : board.placeOf(card.id);
+        if (place > 0) grid.smoothScrollToPosition(place - 1);
+    }
+
+    private void toggleSearch() {
+        boolean show = searchBox.getVisibility() != View.VISIBLE;
+        searchBox.setVisibility(show ? View.VISIBLE : View.GONE);
+        android.view.inputmethod.InputMethodManager im =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (show) {
+            search.requestFocus();
+            if (im != null) im.showSoftInput(search, 0);
+        } else {
+            search.setText("");
+            if (im != null) im.hideSoftInputFromWindow(search.getWindowToken(), 0);
+        }
+    }
+
+    // ── changes: each one is one undo step ──────────────────────────────
+
+    /** Runs one change on the open board: keeps a copy for Undo, saves, redraws, says it (with Undo). */
+    private boolean change(@NonNull String said, @NonNull Change c) {
+        if (board == null) return false;
+        StoryBoard before = board.copy();
+        if (!c.apply(board)) return false;
+        undos.addLast(before);
+        while (undos.size() > 50) undos.removeFirst();
+        save(board);
+        render();
+        Snackbar.make(root, said, 5000).setAction(R.string.storyboard_undo, v -> undo()).show();
+        return true;
+    }
+
+    private interface Change { boolean apply(@NonNull StoryBoard b); }
+
+    private void save(@NonNull StoryBoard b) {
+        final Context app = getApplicationContext();
+        final StoryBoard copy = b.copy();
+        JoyFolderHome.io().execute(() -> {
+            if (!StoryBoardData.save(app, copy)) main.post(() -> say(getString(R.string.storyboard_not_saved)));
+        });
+    }
+
+    @Nullable
+    private String undo() {
+        StoryBoard before = undos.pollLast();
+        if (before == null) return null;
+        for (int i = 0; i < boards.size(); i++) {
+            if (boards.get(i).id.equals(before.id)) { boards.set(i, before); break; }
+        }
+        board = before;
+        save(before);
+        render();
+        return getString(R.string.storyboard_undone);
+    }
+
+    private void move(@NonNull StoryBoard.Card card, int place) {
+        change(getString(R.string.storyboard_moved, place), b -> b.move(card.id, place));
+    }
+
+    private void cardSheet(@NonNull StoryBoard.Card card) {
+        if (board == null) return;
+        LibraryItem it = items.get(card.id);
+        StoryBoardSheets.card(this, card, board.placeOf(card.id), it, StoryBoardAdapter.shownName(this, card, it),
+                new StoryBoardSheets.CardActions() {
+                    @Override public void open(@NonNull StoryBoard.Card c) {
+                        LibraryItem li = items.get(c.id);
+                        if (li != null && !LibraryOpener.open(StoryBoardActivity.this, li)) say(getString(R.string.storyboard_cannot_open));
+                    }
+                    @Override public void note(@NonNull StoryBoard.Card c) { editNote(c); }
+                    @Override public void addTag(@NonNull StoryBoard.Card c) {
+                        StoryBoardSheets.ask(StoryBoardActivity.this, R.string.storyboard_add_tag, R.string.storyboard_tag_hint, null,
+                                StoryBoard.MAX_TAG, false, words -> {
+                                    String t = words.startsWith("#") ? words.substring(1).trim() : words;
+                                    change(getString(R.string.storyboard_tagged, t), b -> b.tag(c.id, t));
+                                });
+                    }
+                    @Override public void removeTag(@NonNull StoryBoard.Card c, @NonNull String tag) {
+                        change(getString(R.string.storyboard_untagged, tag), b -> b.untag(c.id, tag));
+                    }
+                    @Override public void takeOff(@NonNull StoryBoard.Card c) {
+                        change(getString(R.string.storyboard_taken_off), b -> b.remove(c.id));
+                    }
+                });
+    }
+
+    private void editNote(@NonNull StoryBoard.Card card) {
+        StoryBoardSheets.ask(this, card.kind == StoryBoard.Kind.NOTE ? R.string.storyboard_edit_note : R.string.storyboard_card_note_title,
+                R.string.storyboard_note_hint, card.note, StoryBoard.MAX_NOTE, true,
+                words -> change(getString(R.string.storyboard_note_saved), b -> b.setNote(card.id, words)));
+    }
+
+    private void newNote() {
+        if (board == null) {
+            say(getString(R.string.storyboard_none_yet));
+            return;
+        }
+        StoryBoardSheets.ask(this, R.string.storyboard_new_note, R.string.storyboard_note_hint, null, StoryBoard.MAX_NOTE, true,
+                words -> change(getString(R.string.storyboard_note_added), b -> b.addNote(words, 0) != null));
+    }
+
+    private void boardSheet() {
+        if (!loaded) return;
+        StoryBoardSheets.boards(this, boards, board == null ? null : board.id, new StoryBoardSheets.BoardPick() {
+            @Override public void pick(@NonNull StoryBoard b) { showBoard(b); }
+            @Override public void newBoard() { askNewBoard(); }
+        });
+    }
+
+    private void showBoard(@NonNull StoryBoard b) {
+        board = b;
+        tagShown = null;
+        StoryBoardLook.setLastBoard(this, b.id);
+        render();
+        grid.scrollToPosition(0);
+    }
+
+    private void askNewBoard() {
+        StoryBoardSheets.ask(this, R.string.storyboard_new_board, R.string.storyboard_name_hint, null, 80, false, this::makeBoard);
+    }
+
+    private void makeBoard(@NonNull String name) {
+        final Context app = getApplicationContext();
+        JoyFolderHome.io().execute(() -> {
+            StoryBoard b = StoryBoardData.create(app, name);
+            main.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (b == null) { say(getString(R.string.storyboard_not_saved)); return; }
+                boards.add(b);
+                showBoard(b);
+                say(getString(R.string.storyboard_board_made, b.name));
+            });
+        });
+    }
+
+    private void askRename() {
+        if (board == null) return;
+        StoryBoardSheets.ask(this, R.string.storyboard_rename, R.string.storyboard_name_hint, board.name, 80, false, this::rename);
+    }
+
+    private boolean rename(@NonNull String name) {
+        String n = name.trim();
+        if (n.isEmpty()) return false;
+        return change(getString(R.string.storyboard_renamed, n), b -> { b.name = n; return true; });
+    }
+
+    private void askDelete() {
+        if (board == null) return;
+        final StoryBoard b = board;
+        StudioDialog.danger(this)
+                .setTitle(getString(R.string.storyboard_delete_title, b.name))
+                .setMessage(R.string.storyboard_delete_message)
+                .setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.storyboard_delete, (d, w) -> delete(b))
+                .show();
+    }
+
+    private void delete(@NonNull StoryBoard b) {
+        final Context app = getApplicationContext();
+        JoyFolderHome.io().execute(() -> {
+            boolean ok = StoryBoardData.delete(app, b);
+            main.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (!ok) { say(getString(R.string.storyboard_not_saved)); return; }
+                boards.remove(b);
+                undos.removeIf(u -> u.id.equals(b.id));
+                board = boards.isEmpty() ? null : boards.get(boards.size() - 1);
+                StoryBoardLook.setLastBoard(this, board == null ? null : board.id);
+                render();
+                say(getString(R.string.storyboard_deleted, b.name));
+            });
+        });
+    }
+
+    private void setLook(boolean pinboard) {
+        StoryBoardLook.setPinboard(this, pinboard);
+        look = StoryBoardLook.of(this);
+        paintGround();
+        render();
+    }
+
+    // ── Send to Studio (pick G2) ─────────────────────────────────────────
+
+    @NonNull
+    private String sendToStudio() {
+        if (board == null) return say(getString(R.string.storyboard_none_yet));
+        final StoryBoardSend.Plan plan = StoryBoardSend.plan(board);
+        if (plan.isEmpty()) return say(getString(R.string.storyboard_send_nothing));
+        final String name = board.name;
+        final Context app = getApplicationContext();
+        JoyFolderHome.io().execute(() -> {
+            ArrayList<Uri> uris = new ArrayList<>();
+            JoyFolder jf = JoyFolderHome.open(app);
+            SafJoyFs saf = jf == null ? null : JoyFolderHome.fsOf(jf);
+            if (saf != null) {
+                for (String rel : plan.files) {
+                    try {
+                        Uri u = saf.documentUri(rel);
+                        if (u != null) uris.add(u);
+                    } catch (Exception e) {
+                        Log.w(TAG, "not sent: " + rel, e);
+                    }
+                }
+            }
+            main.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (uris.size() != plan.files.size()) {
+                    say(getString(R.string.storyboard_send_failed));
+                    return;
+                }
+                ArrayList<String> marks = new ArrayList<>();
+                for (StoryBoardSend.Mark m : plan.marks) marks.add(m.encode());
+                Intent i = new Intent(this, com.fadcam.ui.faditor.FaditorEditorActivity.class)
+                        .putParcelableArrayListExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_SHARED, uris)
+                        .putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_NAME, name)
+                        .putStringArrayListExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_MARKS, marks);
+                Log.i(TAG, "send " + uris.size() + " files, " + marks.size() + " marks, left out " + plan.leftOut);
+                if (plan.leftOut > 0) {
+                    say(getResources().getQuantityString(R.plurals.storyboard_send_left_out, plan.leftOut, plan.leftOut));
+                }
+                startActivity(i);
+            });
+        });
+        return getResources().getQuantityString(R.plurals.storyboard_sending, plan.files.size(), plan.files.size());
+    }
+
+    // ── Joybot (FLD-d2) ───────────────────────────────────────────────────
+
+    private void openJoybot() {
+        Intent i = new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
+                .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "STORYBOARD");
+        chat.open(joy, i, 0f);
+    }
+
+    @Nullable @Override public View workArea() { return column; }
+
+    @Override public void afterStep() { render(); }
+
+    private final StoryBoardHands.Board hands = new StoryBoardHands.Board() {
+        @NonNull @Override public String name() { return board == null ? "" : board.name; }
+        @Override public int boardCount() { return boards.size(); }
+        @Override public int cardCount() { return board == null ? 0 : board.cards().size(); }
+        @NonNull @Override public String look() { return look.pinboard ? "pinboard" : "cards"; }
+
+        @NonNull @Override public String newBoard(@Nullable String name) {
+            makeBoard(name == null || name.trim().isEmpty() ? getString(R.string.library_board_default_name) : name.trim());
+            return getString(R.string.storyboard_board_made, name == null ? getString(R.string.library_board_default_name) : name.trim());
+        }
+
+        @NonNull @Override public String rename(@NonNull String name) {
+            return StoryBoardActivity.this.rename(name) ? getString(R.string.storyboard_renamed, name.trim())
+                    : getString(R.string.storyboard_none_yet);
+        }
+
+        @NonNull @Override public String askRename() {
+            StoryBoardActivity.this.askRename();
+            return getString(R.string.storyboard_type_name);
+        }
+
+        @NonNull @Override public String addNote(@NonNull String words) {
+            if (board == null) return getString(R.string.storyboard_none_yet);
+            change(getString(R.string.storyboard_note_added), b -> b.addNote(words, 0) != null);
+            return getString(R.string.storyboard_note_added);
+        }
+
+        @NonNull @Override public String askNote() {
+            newNote();
+            return getString(R.string.storyboard_type_note);
+        }
+
+        @NonNull @Override public String switchTo(@NonNull String name) {
+            for (StoryBoard b : boards) {
+                if (b.name.equalsIgnoreCase(name.trim())) { showBoard(b); return getString(R.string.storyboard_showing, b.name); }
+            }
+            return getString(R.string.storyboard_no_such_board, name);
+        }
+
+        @NonNull @Override public String askToDelete() {
+            if (board == null) return getString(R.string.storyboard_none_yet);
+            askDelete();
+            return getString(R.string.storyboard_delete_asked);
+        }
+
+        @NonNull @Override public String setLook(boolean pinboard) {
+            StoryBoardActivity.this.setLook(pinboard);
+            return getString(pinboard ? R.string.storyboard_look_pinboard : R.string.storyboard_look_cards);
+        }
+
+        @NonNull @Override public String send() { return sendToStudio(); }
+
+        @Nullable @Override public String undo() { return StoryBoardActivity.this.undo(); }
+
+        @NonNull @Override public String describe() {
+            StringBuilder s = new StringBuilder();
+            if (board == null) return "No board yet. Boards: none.";
+            s.append("Board \"").append(board.name).append("\", ").append(board.cards().size()).append(" cards in story order:\n");
+            int n = 0;
+            for (StoryBoard.Card c : board.cards()) {
+                n++;
+                s.append(n).append(". ").append(c.kind == StoryBoard.Kind.NOTE ? "Note: " : "")
+                        .append(StoryBoardAdapter.shownName(StoryBoardActivity.this, c, items.get(c.id)));
+                if (c.missing) s.append(" (file missing)");
+                if (c.kind != StoryBoard.Kind.NOTE && c.note != null) s.append(" (note: ").append(c.note).append(')');
+                if (!c.tags.isEmpty()) s.append(" #").append(android.text.TextUtils.join(" #", c.tags));
+                s.append('\n');
+            }
+            s.append("Other boards:");
+            for (StoryBoard b : boards) if (b != board) s.append(" \"").append(b.name).append('"');
+            s.append(". Look: ").append(look()).append('.');
+            return s.toString();
+        }
+    };
+
+    // ── life ─────────────────────────────────────────────────────────────
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        StoryBoardHands.attach(hands);
+        chat.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        chat.onPause();
+    }
+
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        load(board == null ? null : board.id);   // a pin from the Library, or a file renamed, while away
+    }
+
+    @Override
+    protected void onDestroy() {
+        StoryBoardHands.detach(hands);
+        if (chat != null) chat.onDestroy();
+        main.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        chat.onConfigurationChanged(c);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (chat != null) chat.onTouch(ev);
+        return super.dispatchTouchEvent(ev);
+    }
+
+    // ── small helpers ────────────────────────────────────────────────────
+
+    @NonNull
+    private String say(@NonNull String words) {
+        com.fadcam.ui.dialogkit.JoyToast.makeText(this, words, android.widget.Toast.LENGTH_SHORT).show();
+        return words;
+    }
+
+    @NonNull
+    private TextView iconButton(@NonNull String ligature, @NonNull String words, @NonNull View.OnClickListener l) {
+        TextView t = LibraryViews.glyph(this, 24f, Studio.INK);
+        t.setText(ligature);
+        t.setContentDescription(words);
+        label(t, words);
+        t.setOnClickListener(l);
+        t.setBackground(LibraryViews.pressable(0x00000000, dp(99)));
+        t.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
+        return t;
+    }
+
+    private static void label(@NonNull View v, @NonNull String words) {
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(v, words);   // every button gets a hover label
+    }
+
+    private int dp(float v) {
+        return SheetKit.dp(this, v);
+    }
+}

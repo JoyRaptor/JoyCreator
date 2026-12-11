@@ -149,6 +149,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
     public static final String EXTRA_START_BLANK_AUDIO = "faditor_start_blank_audio";
     /** Optional name for a project started from shared files (the debug door names its TEST projects with it). */
     public static final String EXTRA_START_NAME = "faditor_start_name";
+    /**
+     * Named marks for a project started from shared files (FLD-d, Send the board): an ArrayList of
+     * {@link com.fadcam.joyfolder.StoryBoardSend.Mark#encode()} strings, each placed at the start of the shared file it
+     * names (the end when it names none).
+     */
+    public static final String EXTRA_START_MARKS = "faditor_start_marks";
 
     /**
      * When true, open the project from its {@code project.json.bak} backup instead of
@@ -2618,12 +2624,36 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     Toast.LENGTH_LONG).show();
         }
         wireBookmarks();
+        startMarks(plan);
         saveProjectNow();
         // Once, not on every rebuild: from here this screen holds a saved project.
         getIntent().removeExtra(EXTRA_START_SHARED);
+        getIntent().removeExtra(EXTRA_START_MARKS);
         getIntent().putExtra(EXTRA_PROJECT_ID, project.getId());
         continueLoadFromSavedProject();
         syncTimelineOverlays();
+    }
+
+    /**
+     * FLD-d: a Story Board's notes as named marks on the new project, each at the start of the shared file it was
+     * written before (a sound or a file left out: the next piece on the strip; nothing after it: the end). Part of the
+     * starting state, so no undo step, as with the clips.
+     */
+    private void startMarks(@NonNull com.fadcam.joyfolder.studio.SharedStart.Plan plan) {
+        java.util.ArrayList<String> wanted = getIntent().getStringArrayListExtra(EXTRA_START_MARKS);
+        if (wanted == null || wanted.isEmpty() || markerState == null || project == null) return;
+        com.fadcam.ui.faditor.model.Timeline tl = project.getTimeline();
+        com.fadcam.ui.faditor.markers.MarkerWorkspace.State next = markerState.copy();
+        for (String w : wanted) {
+            com.fadcam.joyfolder.StoryBoardSend.Mark m = com.fadcam.joyfolder.StoryBoardSend.Mark.decode(w);
+            if (m == null) continue;
+            long at = tl.getTotalDurationMs();
+            for (int i = 0; i < plan.strip.size(); i++) {
+                if (plan.strip.get(i).index >= m.beforeFile) { at = tl.getClipStartMs(i); break; }
+            }
+            next.points.add(new com.fadcam.ui.faditor.markers.MarkerWorkspace.Point(m.text, at, 0));
+        }
+        if (next.points.size() > markerState.points.size()) applyMarkerState(next);
     }
 
     @NonNull

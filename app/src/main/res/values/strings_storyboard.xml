@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FLD-d Story Board screen (owner's picks locked 12-10: L1, pinboard look by default, top bar Search / Send to Studio / Joybot). -->
+<resources>
+    <string name="storyboard_title">Story Board</string>
+    <plurals name="storyboard_crumb">
+        <item quantity="one">STORY BOARD · %d BOARD</item>
+        <item quantity="other">STORY BOARD · %d BOARDS</item>
+    </plurals>
+    <string name="storyboard_back">Back</string>
+    <string name="storyboard_switch_tip">Switch boards, or start a new one</string>
+    <string name="storyboard_search_tip">Search this board</string>
+    <string name="storyboard_search_hint">Find a card by name, tag or note</string>
+    <string name="storyboard_send_tip">Send to Studio: a new project in story order, notes as marks</string>
+    <string name="storyboard_joybot_tip">Joybot: new board, rename, add a note, the look, delete, undo, and what this is</string>
+    <string name="storyboard_all">All</string>
+    <string name="storyboard_add_tag_chip">+ tag</string>
+    <string name="storyboard_tag_needs_card">Pin something first, then tag it.</string>
+    <string name="storyboard_tag_how">Tap a card, then Add a tag.</string>
+
+    <string name="storyboard_no_folder">Choose the Joy Creator folder first: boards live in it.</string>
+    <string name="storyboard_not_read">The boards could not be read. Check the Joy Creator folder is still there.</string>
+    <string name="storyboard_none_yet">No board yet. In the Library, open anything and tap Pin to Story Board, or start a board from the title.</string>
+    <string name="storyboard_empty_board">Nothing on this board yet.\nIn the Library, open a clip, photo or drawing and tap Pin to Story Board. Joybot can add a note card.</string>
+    <string name="storyboard_nothing_found">No card here matches.</string>
+
+    <string name="storyboard_note_empty">(an empty note)</string>
+    <string name="storyboard_kind_snapshot">DETECT</string>
+    <string name="storyboard_kind_missing">MISSING</string>
+    <string name="storyboard_card_desc">%1$d. %2$s, %3$s</string>
+    <string name="storyboard_card_note_desc">%1$d. Note: %2$s</string>
+    <string name="storyboard_card_has_note">has a note</string>
+    <string name="storyboard_strip_piece_desc">%1$d. %2$s</string>
+    <plurals name="storyboard_strip_title">
+        <item quantity="one">STORY ORDER · %d PIECE</item>
+        <item quantity="other">STORY ORDER · %d PIECES</item>
+    </plurals>
+    <plurals name="storyboard_strip_notes">
+        <item quantity="one">%d NOTE</item>
+        <item quantity="other">%d NOTES</item>
+    </plurals>
+
+    <string name="storyboard_note_title">Note card</string>
+    <string name="storyboard_place">Place %d in the story</string>
+    <string name="storyboard_edit_note">Edit the note</string>
+    <string name="storyboard_add_card_note">Add a note to this card</string>
+    <string name="storyboard_edit_card_note">Edit this card\'s note</string>
+    <string name="storyboard_card_note_title">Note on this card</string>
+    <string name="storyboard_add_tag">Add a tag</string>
+    <string name="storyboard_remove_tag">Remove #%s</string>
+    <string name="storyboard_take_off">Take off the board</string>
+    <string name="storyboard_take_off_note">The file stays where it is in the Library.</string>
+    <string name="storyboard_tag_hint">opening, park, ending…</string>
+    <string name="storyboard_note_hint">Music comes in here</string>
+    <string name="storyboard_name_hint">Saturday at the park</string>
+    <string name="storyboard_new_note">New note card</string>
+    <string name="storyboard_done">Done</string>
+
+    <string name="storyboard_boards_title">Boards</string>
+    <plurals name="storyboard_board_count">
+        <item quantity="one">%d BOARD</item>
+        <item quantity="other">%d BOARDS</item>
+    </plurals>
+    <plurals name="storyboard_card_count">
+        <item quantity="one">%d card</item>
+        <item quantity="other">%d cards</item>
+    </plurals>
+    <string name="storyboard_new_board">New board</string>
+    <string name="storyboard_rename">Rename the board</string>
+
+    <string name="storyboard_undo">Undo</string>
+    <string name="storyboard_undone">Undone.</string>
+    <string name="storyboard_not_saved">The board could not be saved. Check the Joy Creator folder.</string>
+    <string name="storyboard_moved">Moved to place %d.</string>
+    <string name="storyboard_tagged">Tagged #%s.</string>
+    <string name="storyboard_untagged">#%s removed.</string>
+    <string name="storyboard_taken_off">Taken off the board. The file is still in the Library.</string>
+    <string name="storyboard_note_saved">Note saved.</string>
+    <string name="storyboard_note_added">Note card added at the end.</string>
+    <string name="storyboard_board_made">New board \"%s\".</string>
+    <string name="storyboard_renamed">Renamed to \"%s\".</string>
+    <string name="storyboard_showing">Showing \"%s\".</string>
+    <string name="storyboard_no_such_board">There\'s no board called \"%s\".</string>
+    <string name="storyboard_cannot_open">That file can\'t be opened here.</string>
+    <string name="storyboard_type_name">Type the new name on the board.</string>
+    <string name="storyboard_type_note">Type the note on the board.</string>
+
+    <string name="storyboard_delete_title">Delete \"%s\"?</string>
+    <string name="storyboard_delete_message">The board goes to Recently deleted. The clips, photos and drawings on it stay in the Library.</string>
+    <string name="storyboard_delete">Delete board</string>
+    <string name="storyboard_deleted">\"%s\" moved to Recently deleted.</string>
+    <string name="storyboard_delete_asked">I asked on the board first: tap Delete board there to go ahead.</string>
+
+    <string name="storyboard_look_pinboard">The board looks like a pinboard again.</string>
+    <string name="storyboard_look_cards">The board now uses the Library\'s flat cards. Ask me to change the look back any time.</string>
+
+    <string name="storyboard_send_nothing">Pin a clip, photo or drawing first: there\'s nothing to send yet.</string>
+    <string name="storyboard_send_failed">Some files on the board could not be found. Nothing was sent.</string>
+    <plurals name="storyboard_sending">
+        <item quantity="one">Making a Studio project with %d piece, in story order.</item>
+        <item quantity="other">Making a Studio project with %d pieces, in story order.</item>
+    </plurals>
+    <plurals name="storyboard_send_left_out">
+        <item quantity="one">%d card was left out (a missing file or a Detect snapshot).</item>
+        <item quantity="other">%d cards were left out (missing files or Detect snapshots).</item>
+    </plurals>
+
+    <string name="library_open_storyboard">Story Boards</string>
+</resources>

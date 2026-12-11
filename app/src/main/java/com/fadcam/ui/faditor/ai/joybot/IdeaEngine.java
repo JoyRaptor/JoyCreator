@@ -36,7 +36,7 @@ public final class IdeaEngine {
 
     /** Where Joybot was opened; the same project can call for different help in different rooms. */
     /** Where Joybot was opened from. VISLAB: the visualiser room (VisLab lane, 10-17); its ideas are about the look on screen. */
-    public enum Room { LOBBY, STUDIO, SPRITELAB, AVATAR, LIBRARY, JOYBRUSH, VISLAB, TEXTLAB, PLAYER }
+    public enum Room { LOBBY, STUDIO, SPRITELAB, AVATAR, LIBRARY, JOYBRUSH, VISLAB, TEXTLAB, PLAYER, STORYBOARD }
 
     /** Guided flows that are actually built; an idea for an unbuilt flow is never shown. */
     public static final String FLOW_SLIDE = "slide";
@@ -94,7 +94,7 @@ public final class IdeaEngine {
             if (!seen.add(i.quietId())) continue;
             kept.add(i);
             // The player's buttons are its old menu (REB-REC, 12-10): every one shows, in a scrolling row.
-            if (kept.size() == (room == Room.PLAYER ? PlayerIdeas.MAX : MAX_IDEAS)) break;
+            if (kept.size() == (room == Room.PLAYER ? PlayerIdeas.MAX : room == Room.STORYBOARD ? StoryBoardIdeas.MAX : MAX_IDEAS)) break;
         }
         String opener = null;
         for (Idea i : kept) {
@@ -121,6 +121,10 @@ public final class IdeaEngine {
         }
         if (room == Room.PLAYER) {
             PlayerIdeas.add(out);
+            return;
+        }
+        if (room == Room.STORYBOARD) {   // FLD-d2: the board's old ⋮, as buttons
+            StoryBoardIdeas.add(out);
             return;
         }
         if (room == Room.VISLAB) {

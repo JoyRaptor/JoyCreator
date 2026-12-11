@@ -7,8 +7,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.SystemClock;
 
-import com.fadcam.FLog;
-
 import com.fadcam.markdoc.Block;
 import com.fadcam.markdoc.DocLook;
 import com.fadcam.markdoc.DocLooks;
@@ -24,7 +22,7 @@ import java.util.Arrays;
  * <pre>adb shell am broadcast -n com.fadcam.beta/com.fadcam.doc.DocDrawProbe [--ei w 1080] [--ei h 1920] [--ez looks true [-e look asset:...]]</pre>
  * Lays out a sample document (headings, lists, tasks, code, a table) at the width, then: the same window drawn twice
  * must give identical pixels; scrolling 3 screens a few px a frame must paint only the strips it enters (no relayout);
- * and the draw time per frame (median, 95th). Logs {@code PROBE doc ...} lines under DocDrawProbe and saves the first
+ * and the draw time per frame (median, 95th). Logs {@code PROBE doc ...} lines under DocDrawProbe (warn level) and writes them to files/doc/probe[-looks].txt and saves the first
  * window as files/doc/probe.png, and the same window in each of the five looks as files/doc/look-&lt;id&gt;.png. With {@code looks}: E2, the h1/h2 headings wear a TextLab look (the first built-in,
  * or {@code look}): the time to draw every heading picture, then the same checks again (files/doc/probe-looks.png).
  */
@@ -40,13 +38,36 @@ public final class DocDrawProbe extends BroadcastReceiver {
         final PendingResult done = goAsync();
         new Thread(() -> {
             try {
+                OUT.setLength(0);
                 run(app, w, h, looks ? headingLooks(app, lookKey) : null);
+                flush(app, looks);
             } catch (Throwable t) {
-                FLog.e(TAG, "PROBE doc failed", t);
+                say("PROBE doc failed " + android.util.Log.getStackTraceString(t));
+                flush(app, looks);
             } finally {
                 done.finish();
             }
         }, "doc-probe").start();
+    }
+
+    /** The minified build strips Log.i (proguard), so each line goes out at warn level and into
+     *  files/doc/probe[-looks].txt, which the phone check reads with run-as. */
+    private static final StringBuilder OUT = new StringBuilder();
+
+    private static void say(String line) {
+        android.util.Log.w(TAG, line);
+        synchronized (OUT) { OUT.append(line).append('\n'); }
+    }
+
+    private static void flush(Context app, boolean looks) {
+        File dir = new File(app.getFilesDir(), "doc");
+        //noinspection ResultOfMethodCallIgnored
+        dir.mkdirs();
+        try (FileOutputStream os = new FileOutputStream(new File(dir, looks ? "probe-looks.txt" : "probe.txt"))) {
+            synchronized (OUT) { os.write(OUT.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+        } catch (java.io.IOException e) {
+            android.util.Log.e(TAG, "PROBE doc could not write its result file", e);
+        }
     }
 
     static String sample() {
@@ -68,7 +89,7 @@ public final class DocDrawProbe extends BroadcastReceiver {
             if (key == null || key.equals(it.key)) { look = cc.joycreator.textlab.TitleLook.of(it.key, it.name, it.look.toString()); break; }
         }
         if (look == null) throw new IllegalStateException("no look " + key);
-        FLog.i(TAG, "PROBE doc look=" + look.name);
+        say("PROBE doc look=" + look.name);
         java.util.Map<Integer, cc.joycreator.textlab.TitleLook> by = new java.util.HashMap<>();
         by.put(1, look);
         by.put(2, look);
@@ -78,14 +99,14 @@ public final class DocDrawProbe extends BroadcastReceiver {
     private static void run(Context app, int w, int h, cc.joycreator.textlab.DocHeadingLooks looks) throws Exception {
         StringBuilder shelf = new StringBuilder();
         for (DocLookShelf.Item it : DocLookShelf.all(app, true)) shelf.append(it.key).append(it.refused.isEmpty() ? "" : " (refused " + it.refused.size() + ")").append("; ");
-        FLog.i(TAG, "PROBE doc shelf " + shelf);
+        say("PROBE doc shelf " + shelf);
         long t0 = SystemClock.elapsedRealtimeNanos();
         java.util.List<Block> doc = MdParser.parse(sample());
         long t1 = SystemClock.elapsedRealtimeNanos();
         AndroidTextMeasurer m = new AndroidTextMeasurer();
         DocPage lay = DocPage.of(doc, w, DocLooks.cleanDark(), m);
         long t2 = SystemClock.elapsedRealtimeNanos();
-        FLog.i(TAG, String.format(java.util.Locale.ROOT, "PROBE doc parse=%.1fms layout=%.1fms height=%.0f lines=%d (%.1f screens)",
+        say(String.format(java.util.Locale.ROOT, "PROBE doc parse=%.1fms layout=%.1fms height=%.0f lines=%d (%.1f screens)",
                 (t1 - t0) / 1e6, (t2 - t1) / 1e6, lay.layout.height, lay.layout.lines.size(), lay.layout.height / h));
 
         if (looks != null) {
@@ -93,7 +114,7 @@ public final class DocDrawProbe extends BroadcastReceiver {
             looks.prepare(lay);
             int heads = 0;
             for (com.fadcam.markdoc.DocLayout.Line line : lay.layout.lines) { int lv = lay.headingLevel(line); if (lv > 0 && lv <= 2) heads++; }
-            FLog.i(TAG, String.format(java.util.Locale.ROOT, "PROBE doc looks prepared=%.0fms headingLines=%d", (SystemClock.elapsedRealtimeNanos() - p0) / 1e6, heads));
+            say(String.format(java.util.Locale.ROOT, "PROBE doc looks prepared=%.0fms headingLines=%d", (SystemClock.elapsedRealtimeNanos() - p0) / 1e6, heads));
         }
         DocDrawer d = new DocDrawer(DocDrawer.DEFAULT_STRIP_PX);
         d.setDocument(lay);
@@ -107,18 +128,21 @@ public final class DocDrawProbe extends BroadcastReceiver {
         d.draw(new Canvas(b), s0, h);
         boolean same = a.sameAs(b);
         // and the cache-free painting (export path) gives the same window
-        Bitmap c = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        // painted 64 px past each edge and cropped, as the strips are: Android draws a soft edge a shade
+        // differently where the bitmap's own edge cuts it (emulator DocDrawerTest)
+        final int margin = 64;
+        Bitmap c = Bitmap.createBitmap(w, h + 2 * margin, Bitmap.Config.ARGB_8888);
         Canvas cc = new Canvas(c);
-        cc.translate(0, -s0);
-        DocDrawer.paintRange(cc, lay, looks, s0, s0 + h);
+        cc.translate(0, margin - s0);
+        DocDrawer.paintRange(cc, lay, looks, s0 - margin, s0 + h + margin);
         int diff = 0;
         int[] pa = new int[w], pc = new int[w];
         for (int y = 0; y < h; y++) {
             a.getPixels(pa, 0, w, 0, y, w, 1);
-            c.getPixels(pc, 0, w, 0, y, w, 1);
+            c.getPixels(pc, 0, w, 0, y + margin, w, 1);
             for (int x = 0; x < w; x++) if (pa[x] != pc[x]) diff++;
         }
-        FLog.i(TAG, "PROBE doc twice same=" + same + " stripsVsDirect differingPixels=" + diff + " of " + (w * h));
+        say("PROBE doc twice same=" + same + " stripsVsDirect differingPixels=" + diff + " of " + (w * h));
         File dir = new File(app.getFilesDir(), "doc");
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
@@ -134,7 +158,7 @@ public final class DocDrawProbe extends BroadcastReceiver {
                 one.release();
                 shot.recycle();
             }
-            FLog.i(TAG, "PROBE doc looks saved=" + DocLooks.IDS);
+            say("PROBE doc looks saved=" + DocLooks.IDS);
         }
 
         // scroll 3 screens at 12 px a frame: time each draw, count strips painted
@@ -154,7 +178,7 @@ public final class DocDrawProbe extends BroadcastReceiver {
         double[] sorted = ms.clone();
         Arrays.sort(sorted);
         int expected = (int) Math.ceil((end + h) / DocDrawer.DEFAULT_STRIP_PX) + 1;
-        FLog.i(TAG, String.format(java.util.Locale.ROOT, "PROBE doc scroll frames=%d median=%.2fms p95=%.2fms max=%.2fms strips=%d (at most %d)",
+        say(String.format(java.util.Locale.ROOT, "PROBE doc scroll frames=%d median=%.2fms p95=%.2fms max=%.2fms strips=%d (at most %d)",
                 frames, sorted[sorted.length / 2], sorted[(int) (sorted.length * 0.95)], sorted[sorted.length - 1], d.stripsPainted(), expected));
         d.release();
         a.recycle(); b.recycle(); c.recycle();

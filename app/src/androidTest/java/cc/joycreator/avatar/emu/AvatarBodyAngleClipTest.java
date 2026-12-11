@@ -53,6 +53,7 @@ import cc.joycreator.avatar.file.CharacterStore;
 @RunWith(AndroidJUnit4.class)
 public class AvatarBodyAngleClipTest {
     static final String BODY_NAME = "TEST AVA-d Topps";
+    static final String LABEL = "Add another angle by picture";
     static final String CLIP_NAME = "TEST AVA-l clip";
     private final StringBuilder log = new StringBuilder();
     private int fails;
@@ -127,12 +128,12 @@ public class AvatarBodyAngleClipTest {
         if (label == null) return false;
         Emu.ins().runOnMainSync(() -> scrollTo(label));
         Emu.sleep(600);
-        List<String> chips = onMain(() -> chipsAfter(label));
+        List<String> chips = onMain(() -> chipsAfter(byText(root(), LABEL)));
         shot(out, "1-add-angle-chips");
         check(chips.contains("Front") && chips.contains("Right side") && chips.contains("Left three-quarter") && chips.contains("Right three-quarter"),
                 "its chips: " + chips);
         check(!chips.contains("Left side"), "Left, the way Topps is drawn, is left out (it has its drawing)");
-        View front = onMain(() -> chipView(label, "Front"));
+        View front = onMain(() -> chipView(byText(root(), LABEL), "Front"));
         check(front != null, "the Front chip is there to tap");
         if (front == null) return false;
         Emu.tap(front);
@@ -164,7 +165,7 @@ public class AvatarBodyAngleClipTest {
         View label2 = onMain(() -> byText(root(), "Add another angle by picture"));
         if (label2 != null) Emu.ins().runOnMainSync(() -> scrollTo(label2));
         Emu.sleep(600);
-        List<String> chips2 = label2 == null ? new ArrayList<>() : onMain(() -> chipsAfter(label2));
+        List<String> chips2 = onMain(() -> chipsAfter(byText(root(), LABEL)));
         shot(out, "3-front-added");
         check(label2 != null && !chips2.contains("Front") && chips2.contains("Right side"), "its chip goes; the others stay (" + chips2 + ")");
         boolean undone = onMain(() -> {
@@ -446,12 +447,14 @@ public class AvatarBodyAngleClipTest {
 
     private static List<String> chipsAfter(View label) {
         List<String> t = new ArrayList<>();
+        if (label == null || !(label.getParent() instanceof ViewGroup)) return t;
         View row = rowAfter(label);
         if (row != null) texts(row, t);
         return t;
     }
 
     private static View chipView(View label, String text) {
+        if (label == null || !(label.getParent() instanceof ViewGroup)) return null;
         View row = rowAfter(label);
         View t = row == null ? null : byText(row, text);
         return t == null ? null : clickable(t);

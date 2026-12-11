@@ -36,6 +36,7 @@ import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * DebugLogBottomSheetFragment
@@ -221,7 +222,7 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
     }
 
     private void onDeleteWithConfirm() {
-        com.fadcam.ui.faditor.StudioDialog.danger(requireContext())
+        com.fadcam.ui.faditor.StudioDialog.danger(requireContext()).kind(DialogKind.DELETE)
                 .setTitle(R.string.debug_log_delete_title)
                 .setMessage(R.string.debug_log_delete_subtitle)
                 .setPositiveButton(R.string.universal_delete, (d, which) -> {

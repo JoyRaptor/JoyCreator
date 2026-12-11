@@ -30,6 +30,7 @@ import com.fadcam.ui.faditor.fx.GradientCurve;
 import com.fadcam.ui.faditor.fx.GradientRamp;
 
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The FX stack editor — JoyRaptor's 🪄 tab (SPEC_ADJUSTMENT_LAYERS_FX M6).
@@ -1078,7 +1079,7 @@ public final class FxPanel {
         int pad = Math.round(12 * d);
         FrameLayoutPad wrap = new FrameLayoutPad(ctx, pad);
         wrap.addView(editor);
-        StudioDialog.builder(ctx)
+        StudioDialog.builder(ctx).kind(DialogKind.PICKER_GRID)
                 .setTitle(param.label)
                 .setView(wrap)
                 .setPositiveButton(com.fadcam.R.string.done, (dlg, w) ->
@@ -1825,7 +1826,7 @@ public final class FxPanel {
             save.setOnClickListener(v -> {
                 final android.widget.EditText input = new android.widget.EditText(ctx);
                 input.setHint(com.fadcam.R.string.faditor_fx_look_name_hint);
-                StudioDialog.builder(ctx)
+                StudioDialog.builder(ctx).kind(DialogKind.NAME)
                         .setTitle(com.fadcam.R.string.faditor_fx_save_look)
                         .setView(input)
                         .setPositiveButton(com.fadcam.R.string.faditor_fx_look_save, (dlg, w) -> {
@@ -1863,7 +1864,7 @@ public final class FxPanel {
                     applyPreset(ctx, stack, name, host, rebuild, subject);
                     return;
                 }
-                StudioDialog.builder(ctx)
+                StudioDialog.builder(ctx).kind(DialogKind.YES_NO)
                         .setTitle(ctx.getString(com.fadcam.R.string.faditor_fx_load_confirm, name))
                         .setMessage(ctx.getResources().getQuantityString(
                                 com.fadcam.R.plurals.faditor_fx_load_replaces,
@@ -1874,7 +1875,7 @@ public final class FxPanel {
                         .show();
             });
             c.setOnLongClickListener(v -> {
-                StudioDialog.danger(ctx)
+                StudioDialog.danger(ctx).kind(DialogKind.DELETE)
                         .setTitle(ctx.getString(com.fadcam.R.string.faditor_fx_delete_look_confirm, name))
                         .setPositiveButton(com.fadcam.R.string.universal_delete, (dlg, w) -> {
                             FxPresetStore.delete(ctx, name);
@@ -2015,7 +2016,7 @@ public final class FxPanel {
                     c.setOnClickListener(v -> {
                         // A shader this phone's driver refused is never added (STU-6 guard).
                         if (com.fadcam.ui.faditor.fx.FxDeviceGuard.isUnavailable(def.id)) {
-                            StudioDialog.builder(ctx)
+                            StudioDialog.builder(ctx).kind(DialogKind.HELP)
                                     .setTitle(ctx.getString(
                                             com.fadcam.R.string.faditor_fx_unavailable_title,
                                             def.displayName))

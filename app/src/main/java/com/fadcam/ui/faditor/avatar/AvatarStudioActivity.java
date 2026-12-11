@@ -43,6 +43,7 @@ import com.fadcam.ui.faditor.sprite.SpriteSheetRenderer;
 
 import java.util.HashMap;
 import java.util.Map;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * A1-UI (PLAN_AVATAR_STUDIO): the Avatar Studio MATRIX EDITOR scaffold —
@@ -198,7 +199,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
         String[] items = new String[entries.size() + 1];
         for (int i = 0; i < entries.size(); i++) items[i] = entries.get(i).rig.getName();
         items[entries.size()] = "+ New avatar from image…";
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(com.fadcam.R.string.avatar_library_title)
                 .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, items, new com.fadcam.ui.faditor.PartThumbs.Source() {
                     @Override public String key(int i) { return i < entries.size() ? "lib:" + entries.get(i).rig.getName() : null; }
@@ -541,7 +542,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
         }
         String[] items = new String[sheets.size()];
         for (int i = 0; i < sheets.size(); i++) items[i] = sheets.get(i).getName();
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.avatar_studio_pick_sheet)
                 .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, items, new com.fadcam.ui.faditor.PartThumbs.Source() {
                     @Override public String key(int i) { return "sheetpick:" + sheets.get(i).getId(); }
@@ -556,7 +557,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
         EditText input = new EditText(this);
         input.setHint(R.string.avatar_studio_part_name_hint);
         input.setSingleLine(true);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.NAME)
                 .setTitle(R.string.avatar_studio_add_part)
                 .setView(input)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -581,7 +582,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
                 getString(R.string.avatar_studio_part_menu_parent),
                 getString(R.string.avatar_studio_part_menu_unparent),
                 getString(R.string.avatar_studio_part_menu_remove)};
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.MENU)
                 .setTitle(part.id)
                 .setItems(items, (d, which) -> {
                     if (which == 0) pickParent(part);
@@ -597,7 +598,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
             if (!p.id.equals(part.id)) candidates.add(p.id);
         }
         if (candidates.isEmpty()) return;
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(getString(R.string.avatar_studio_parent_pick_title, part.id))
                 .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, candidates.toArray(new String[0]), new com.fadcam.ui.faditor.PartThumbs.Source() {
                     @Override public String key(int i) {

@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Starting a Studio project: one flow, run by both the classic Studio list and the Library's
@@ -213,7 +214,7 @@ public final class NewProjectFlow {
         wrap.setPadding(pad, pad / 2, pad, 0);
         wrap.addView(input);
 
-        StudioDialog.builder(c)
+        StudioDialog.builder(c).kind(DialogKind.NAME)
                 .setTitle(c.getString(R.string.faditor_new_project_title, uris.size()))
                 .setView(wrap)
                 .setNegativeButton(R.string.faditor_cancel, null)

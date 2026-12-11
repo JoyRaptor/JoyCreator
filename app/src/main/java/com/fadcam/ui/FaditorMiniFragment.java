@@ -48,6 +48,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Entry-point fragment for the Faditor Mini tab.
@@ -483,7 +484,7 @@ public class FaditorMiniFragment extends BaseFragment {
         int count = selectedIds.size();
         if (count == 0) return;
 
-        com.fadcam.ui.faditor.StudioDialog.danger(requireContext())
+        com.fadcam.ui.faditor.StudioDialog.danger(requireContext()).kind(DialogKind.DELETE)
                 .setTitle(R.string.faditor_delete_projects_title)
                 .setMessage(com.fadcam.joyfolder.android.JoyFolderHome.isReachable(requireContext())
                         // With a Joy Creator folder, deleting is no longer final: the folder copy goes to Trash.

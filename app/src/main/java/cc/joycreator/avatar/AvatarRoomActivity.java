@@ -44,6 +44,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Avatar Studio, the character room on the phone (AVA-1, slice 1; tasks/avatar/AVA_PHONE_SPEC.md part A).
@@ -2039,7 +2040,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final android.widget.EditText box = new android.widget.EditText(this);
         box.setText(initial);
         box.setSelectAllOnFocus(true);
-        com.fadcam.ui.faditor.StudioDialog.builder(this)
+        com.fadcam.ui.faditor.StudioDialog.builder(this).kind(DialogKind.NAME)
                 .setTitle(title)
                 .setView(box)
                 .setPositiveButton(android.R.string.ok, (dl, w) -> {
@@ -2102,7 +2103,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final CharacterDoc.Node n = character == null ? null : character.find(nodeId);
         if (n == null) return;
         final String label = n.name.isEmpty() ? n.id : n.name;
-        com.fadcam.ui.faditor.StudioDialog.danger(this)
+        com.fadcam.ui.faditor.StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(getString(R.string.avatar_remove_title, label))
                 .setMessage(R.string.avatar_remove_body)
                 .setPositiveButton(R.string.avatar_remove, (dl, w) -> {
@@ -2129,7 +2130,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void addStance() {
         final float dp = getResources().getDisplayMetrics().density;
         final androidx.appcompat.app.AlertDialog[] dlg = {null};
-        dlg[0] = com.fadcam.ui.faditor.StudioDialog.builder(this)
+        dlg[0] = com.fadcam.ui.faditor.StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.avatar_new_stance)
                 .setView(cc.joycreator.avatar.ui.StanceCard.sheet(this, cc.joycreator.avatar.file.Stances.fours(character.json) == null && canFours(), dp, kind -> {
                     dlg[0].dismiss();
@@ -3649,7 +3650,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void clearTake() {
         if (inputs.recorder.take() == null) return;
-        com.fadcam.ui.faditor.StudioDialog.danger(this)
+        com.fadcam.ui.faditor.StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(R.string.avatar_clear_ask)
                 .setPositiveButton(R.string.avatar_clear_yes, (dl, w) -> {
                     inputs.recorder.clear();

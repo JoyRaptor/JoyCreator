@@ -36,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * "Space": where the room on the phone goes, and a deliberate way to get some back.
@@ -312,7 +313,7 @@ public class SpaceActivity extends AppCompatActivity {
 
     private void confirmTrash(FolderIndex.Item it) {
         String name = Placement.nameOf(it.path);
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.DELETE)
                 .setTitle(getString(com.fadcam.R.string.space_move_title, name))
                 .setMessage(com.fadcam.R.string.space_move_message)
                 .setPositiveButton(com.fadcam.R.string.btn_move_to_trash, (d, w) -> {
@@ -346,7 +347,7 @@ public class SpaceActivity extends AppCompatActivity {
             labels[i] = Placement.nameOf(it.path) + " · " + size(it.size);
             ticked[i] = true;
         }
-        StudioDialog.builder(this)
+        StudioDialog.builder(this).kind(DialogKind.DELETE)
                 .setTitle(com.fadcam.R.string.space_unused_title)
                 .setMultiChoiceItems(labels, ticked, (d, which, isChecked) -> ticked[which] = isChecked)
                 .setPositiveButton(com.fadcam.R.string.btn_move_to_trash, (d, w) -> {

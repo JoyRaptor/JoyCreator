@@ -6,6 +6,7 @@ import android.widget.EditText;
 
 import com.fadcam.R;
 import com.fadcam.ui.faditor.StudioDialog;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /** The short text dialog that names a bookmark (or removes it), in the Studio dialog kit. */
 final class VoiceNameDialog {
@@ -19,7 +20,7 @@ final class VoiceNameDialog {
         input.setText(b.name);
         input.setSelection(input.getText().length());
         final long id = b.id;
-        StudioDialog.builder(c)
+        StudioDialog.builder(c).kind(DialogKind.NAME)
                 .setTitle(R.string.voice_name_title)
                 .setMessage(VoiceRules.clock(b.atMs))
                 .setView(input)

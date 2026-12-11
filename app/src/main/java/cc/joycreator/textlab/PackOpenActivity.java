@@ -20,6 +20,7 @@ import com.fadcam.joyfolder.android.JoyFolderHome;
 import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * Opening a {@code .joypack} (job PACK-1): from a file manager, a download, or a share. Shows what the pack is and
@@ -192,7 +193,7 @@ public final class PackOpenActivity extends Activity {
     }
 
     private void say(String text) {
-        com.fadcam.ui.faditor.StudioDialog.builder(this).setMessage(text).setPositiveButton(R.string.textlab_pack_ok, (d, w) -> finish())
+        com.fadcam.ui.faditor.StudioDialog.builder(this).kind(DialogKind.ERROR_FILE).setMessage(text).setPositiveButton(R.string.textlab_pack_ok, (d, w) -> finish())
                 .setOnCancelListener(d -> finish()).show();
     }
 

@@ -31,6 +31,7 @@ import com.fadcam.ui.faditor.Studio;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The frame, the director's chair and the strip, over the stage in Perform (the pilot's {@code al-frame.js} and
@@ -499,7 +500,7 @@ public final class SceneUi extends FrameLayout {
                 String name = "close".equals(s.kind) ? getContext().getString(R.string.avatar_sc_close_on, s.name) : "wide".equals(s.kind) ? getContext().getString(R.string.avatar_sc_wide) : s.name;
                 card(cards, null, "wide".equals(s.kind) ? getContext().getString(R.string.avatar_sc_wide) : s.name, getContext().getString(R.string.avatar_sc_shot_hover, name), key.equals(room.shotKey()), 2, side,
                         () -> room.goShot(key, prefs.glide ? 0.8 : 0), () -> {
-                            if ("own".equals(s.kind)) com.fadcam.ui.faditor.StudioDialog.danger(getContext()).setTitle(getContext().getString(R.string.avatar_sc_drop_shot, s.name))
+                            if ("own".equals(s.kind)) com.fadcam.ui.faditor.StudioDialog.danger(getContext()).kind(DialogKind.DELETE).setTitle(getContext().getString(R.string.avatar_sc_drop_shot, s.name))
                                     .setPositiveButton(R.string.avatar_sc_drop, (d, w) -> {
                                         room.dropShot(key);
                                         sync(true);

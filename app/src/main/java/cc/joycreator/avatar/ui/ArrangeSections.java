@@ -18,6 +18,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * The cards of any part that are not about one limb (PARITY rows 9, 18, 19, 23), from the pilot's al-cards.js and al-stack.js:
@@ -316,7 +317,7 @@ final class ArrangeSections {
         }
         final String[] names = new String[list.size()];
         for (int i = 0; i < names.length; i++) names[i] = list.get(i) == null ? namer.of(null) : namer.of(list.get(i));
-        com.fadcam.ui.faditor.StudioDialog.builder(c)
+        com.fadcam.ui.faditor.StudioDialog.builder(c).kind(DialogKind.PICK)
                 .setTitle(title)
                 .setItems(names, (dl, which) -> done.to(list.get(which)))
                 .show();

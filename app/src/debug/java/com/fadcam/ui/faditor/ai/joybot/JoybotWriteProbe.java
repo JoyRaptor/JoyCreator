@@ -37,6 +37,7 @@ import java.util.UUID;
  * ... -e do state    (the screen in front, whether the chat stands inside it, the panel's and his button's place)
  * ... -e do press -e label 'Open the editor'   (press the shown view with this hover label or text, as a finger would)
  * ... -e do views    (every shown view with a hover label, and the VisLab picture and drawer, with places)
+ * ... -e do select -e id ITEM   (Studio: select the timeline item with this id, as a tap on its bar would)
  * </pre>
  * The last three need no screen reading: a room that draws all the time (VisLab, TextLab) never lets uiautomator
  * read it. Results: {@code adb logcat -s JoybotProbe}.
@@ -59,6 +60,10 @@ public final class JoybotWriteProbe extends BroadcastReceiver {
                     final String label = intent.getStringExtra("label");
                     onMain(() -> press(label));
                 } else if ("views".equals(what)) onMain(JoybotWriteProbe::views);
+                else if ("select".equals(what)) {
+                    final String id = intent.getStringExtra("id");
+                    onMain(() -> select(id));
+                }
                 else if ("seed".equals(what)) seed(app);
                 else if ("sheetname".equals(what)) sheetName(app, intent);
                 else if ("tool".equals(what)) tool(app, intent);
@@ -150,6 +155,28 @@ public final class JoybotWriteProbe extends BroadcastReceiver {
             for (int i = 0; i < g.getChildCount(); i++) {
                 android.view.View hit = labelled(g.getChildAt(i), label);
                 if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    /** Studio: select one timeline item by id (a title, sprite or picture-in-picture), as a tap on its bar would. */
+    private static void select(@androidx.annotation.Nullable String id) {
+        android.app.Activity a = front.get();
+        com.fadcam.ui.faditor.timeline.EditorTimelineView tl = a == null || a.getWindow() == null ? null
+                : timeline(a.getWindow().getDecorView());
+        if (tl != null) tl.selectLayerItemById(id);
+        FLog.i(TAG, "PROBE select '" + id + "' selected=" + (tl != null ? tl.getSelectedLayerItemId() : "no timeline"));
+    }
+
+    @androidx.annotation.Nullable
+    private static com.fadcam.ui.faditor.timeline.EditorTimelineView timeline(android.view.View v) {
+        if (v instanceof com.fadcam.ui.faditor.timeline.EditorTimelineView) return (com.fadcam.ui.faditor.timeline.EditorTimelineView) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                com.fadcam.ui.faditor.timeline.EditorTimelineView t = timeline(g.getChildAt(i));
+                if (t != null) return t;
             }
         }
         return null;

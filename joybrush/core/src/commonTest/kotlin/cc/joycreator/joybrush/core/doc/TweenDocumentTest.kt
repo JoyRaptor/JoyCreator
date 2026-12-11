@@ -131,7 +131,7 @@ class TweenDocumentTest {
         val upgraded = RegionDocumentOps.setTween(
             RegionDocumentOps.setHold(legacy, board.id, firstId, 2), board.id, firstId, true,
         )
-        assertEquals(14, upgraded.version, "enabling the new field upgrades a clip-era document")
+        assertEquals(DOC_VERSION, upgraded.version, "enabling the new field upgrades a clip-era document")
 
         val duplicate = RegionDocumentOps.addFrame(enabled, board.id, NewFrame.DUPLICATE) { "extra-${generated++}" }.doc
         assertFalse(duplicate.boards.last().frames[1].tween)

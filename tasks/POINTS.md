@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 489 points**
+**Total open: 486 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 31 |
+| Studio | 29 |
 | JoyBrush | 139 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 110 |
-| **Total** | **491** |
+| **Total** | **486** |
 
-**Owner (needs the owner): 85 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 406.
+**Owner (needs the owner): 86 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 400.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (31)
+## Studio (29)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -54,8 +54,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-3b | Owner tries timeline marks and regions | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
 | STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8): built 12-10, Note 9 look left | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
-| STU-5a | Phone checks left: preview timing, snapping feel (owner), the moved text block redrawing after a drag trim. 12-11 landed ce9f93791: two preview-timing bugs found by the new check and fixed (after a blend the incoming clip's length was written onto the outgoing clip; in a blend's overlap the playhead read the wrong clip, ran slow then jumped 830 ms), durationcorrection 24/0 (9 failed before), cloud 360/0; emulator: trim text follows its clip (98 px = 98 px), timing 8/10. Portable phone run queued (48) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-5p | Preview: at the end of a blend into a 0.5x clip the playhead steps back ~160 ms and the clip starts from its head instead of the seeked 300 ms (emulator 48848027351; was there before ce9f93791); phone run 48 will say if real | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5a | Phone checks left: preview timing, snapping feel (owner), the moved text block redrawing after a drag trim. 12-11 landed ce9f93791: two preview-timing bugs found by the new check and fixed (after a blend the incoming clip's length was written onto the outgoing clip; in a blend's overlap the playhead read the wrong clip, ran slow then jumped 830 ms), durationcorrection 24/0 (9 failed before), cloud 360/0; emulator: trim text follows its clip (98 px = 98 px), timing 8/10. Phone run 48-r2 PASS (played to the end 12138 ms; trim moved B and its text block together, 110 px = 110 px): only the owner's snapping feel remains | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | owner |
 | STU-5q | Preview PLAYING through a blend between two picture clips draws no transition (the legacy picture timer has no blend step); the export blends. Found 12-11 reading the code after tablet queue 1035 (the paused half is STU-5l/5m). Fail-first emulator test, then playback shows the export's blend | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | QSHIM-a | Deploy the fixed queue adb shim (53f2bac2a: taps inside the app's own popups were refused, blocking marks and STU-4b/4d phone runs). Built and tested; swapping C:\Temp\phone-queue\shim-*\adb.exe needs the owner's OK (run tools/phone-queue/adbshim/build.ps1) | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
 | STU-5c | Time-authority edge cases (D9, D11 and E5 built 12-10; **queue 1038 (7cb151881): D11 editor total 01:03 and export 63.06 s agree for a clip saved 5 s past its film; E5 echo vs dry differs 2.47 in the clip and 1.97 under a cross dissolve (0.000 on the clip without a card)**. Done) | 0 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
@@ -301,7 +300,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (110)
+## Wave 1 (109)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -356,7 +355,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P048 | Avatar & puppets: Lip calibration. Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better. Built 12-09 (Lip match chip: say Ah, Ee, Oo, Ss; e76d6cf28), cloud-tested; phone check owed: a real voice tried. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | worker |
 | W1-P049 | Avatar & puppets: Behaviour buttons while recording. A row of quick buttons (wave, jump, laugh) to trigger while performing. Built 12-09 (Wave / Jump / Laugh under Buttons in Perform; 3766cf567), JVM-tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P049 | worker |
 | W1-P050 | Avatar & puppets: Mesh detail options. Choose how fine the bending mesh is per character. Built 12-09 (Coarse / Standard / Fine, settings.meshDetail; 3766cf567), solver parity tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P050 | worker |
-| W1-P051 | Avatar & puppets: Automatic cut-out of parts. The app cuts characters and parts out of a picture for you. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P051 12-11 Fold phone look PASS (p051-cutout-look-any); it showed the cutter's title under the status bar on Android 15+: fix on `claude/p051-inset` 96fe75c89 (emulator PASS), Fold fail-first `p051-inset-failfirst-fold` queued; the last point goes when that lands. | worker (12-09: Cut out parts door built on `claude/w1-p051-cutout-20261209`, host-tested + cloud-green; plain-background only, no MobileSAM; 12-11 AvatarCutoutTest landed, emulator PASS + planted-fault FAIL, 5 -> 1: the portable phone look remains) |
 | W1-P055 | Avatar & puppets: Live motion blur on puppets. Motion blur on puppets live in the Avatar room, only if it can be made cheap. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 (12-11: on by default and landed; Note 9 judged: 60 frames/s on and off, no extra memory churn, old code failed both checks; 5 -> 1, the owner's look remains) | worker |
 | W1-P062 | SpriteLab: Web SpriteLab on the website. Build sprite sheets on a big screen at joycreator.cc and pick them up on the phone. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P062 (12-09: published as `docs/spritelab-app.html` + how-to `spritelab-web.html`, files proven to open through the phone's SpriteSheet parser; points left: the owner uses the downloaded pair on the Note 9 via Import .sprite.json, and the site goes live on joycreator.cc) | worker |
 | W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. Left: attach a video and a sound in the chat on a phone (save/read/share files proven on the emulator). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
@@ -768,3 +766,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 STU-5l/5m: paused blend out of a picture now drawn (fail-first emulator 48898852362 -> 48898852617); rows stay 1 (Defocus residual 4.65%, phone look owed). Studio STU worker (wind-down).
 - 2026-12-11 STU-5e 1 -> 0: Note 9 1037 decoder operating-rate A/B, no gain (left off). Studio STU worker.
 - 2026-12-11 SEL-e 3 -> 1 (-2): Bend on the ring (G12) built and proven: the Studio's 3x3 bend net bends selected lines, one undo step per dot drag (core `LineBend`, `SelectTool` begin/bendTo/commitBend, `SelectBoxHost` bend overrides). Red first (cc1c1f365: 5 red on stubs), green jb-core 3263/0, jb-androidkit 1571/0, jb-android 852/0; tablet portable run 126 `bendRing` PASS (dot dragged 111 doc px, line within 1 px, ends still, 1 step; screenshot shows the bent line). Landed 47c08863c. Left: G15 resting thumb (1).
+- 2026-12-11 W1-P051 1 -> 0 (row removed): status-bar fix (claude/p051-inset 49077cb7a + 96fe75c89) landed after the Fold fail-first `p051-inset-failfirst-fold`: landed build FAIL (title top 0 under the 82 px bar), fix PASS (title top 82) and the whole cut-out test passed. Orchestrator.
+- 2026-12-11 STU-5p -2 (row removed): phone run 48-stu4-stu5a-timing-trim-r2 PASS (the blend-into-0.5x fix 271606fe2 holds on a device). STU-5a's last point moves to the owner (snapping feel). Orchestrator.

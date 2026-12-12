@@ -274,3 +274,8 @@ Waits for the Note 9 (unreachable 12-08: no USB device, Wi-Fi times out). Phone 
 - Left: shader transitions (DefocusBlur) are far from the export even with no layer, now STU-5l. Owed after the rush: Note 9 look at a wipe under a layer.
 
 - 12-11 (stu4-phonecheck): STU-5a preview-timing phone check built (debug Stu5aSeed `seed_kind`, `PreviewTiming` trace; queue script C:\Temp\jc-stu5a-queue\stu5a_check.ps1, emulator tools/cloud/emulator/scripts/stu5a_check.sh). It found and fixed: wrong clip's length after a blend + overlap playhead jump (ce9f93791, suite durationcorrection), blend into a 0.5x clip replayed its head (271606fe2, blendhandover), debug door reused a stale editor task (c684dc32f, doorfreshtask). Emulator 13/13; Note 9 run 48-r2 queued.
+
+## 12-11: paused blends out of a picture (STU-5l/5m, tablet queue 1035)
+- Tablet 1035: Wipe Left and Defocus between two pictures export correctly (one-frame and video agree), but the paused editor showed the bare outgoing picture at 00:02 (mid-blend). Cause: the paused seek (`onPlayheadSeeked`) called `updateScrubTransitionPreview` only for film and slide clips; pictures also sit above the transition layers in the layout.
+- Fix: the picture branch calls it, and the transition layers are lifted above `image_preview` as for a slide. Test `MotionOrderParityTest.aPausedBlendOutOfAPictureDrawsTheExportsTransition` (pictures-only project, read from `image_preview`'s box): without the fix 48898852362 dissolve/wipe/Defocus 100/50.31/100% off; with it 48898852617 0.07/0.69/4.65%. Shader limit 6% in the test; the Defocus residual is open in STU-5l.
+- Not done (wind-down): STU-5q, playing through a picture blend (the legacy picture timer has no blend step); a phone look of the paused picture blend.

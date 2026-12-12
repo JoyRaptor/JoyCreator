@@ -6,8 +6,8 @@ three phones plugged into the owner's PC. Read this page, then `tasks/AGENT_STAR
 
 ## The situation in five lines
 
-- **Countdown:** `tasks/POINTS.md` says **489 open points** at `9b8675173` (85 of them need the owner). Today
-  went 640 -> 489. Zero = ship. Close a row only with proof; recount with the script, never by hand.
+- **Countdown:** `tasks/POINTS.md` says **486 open points** at `3708d13ad` (86 of them need the owner). Today
+  went 640 -> 486. Zero = ship. Close a row only with proof; recount with the script, never by hand.
 - **Everything finished today is landed on `joy-creator`.** Unlanded work is listed below by branch; some of
   it must never land.
 - **You cannot reach the phones.** The phone queue (`C:\Temp\phone-queue`, three runners driving a Note 9,
@@ -63,8 +63,7 @@ Ordered by value. Each row: what, where, how to prove it.
   the surface during a dump, or reading the chat text through the app's debug probe. Reproduce on an emulator
   first. Files: Joybot room chat (`app/.../joybot`), `C:\Temp\phone-queue\lib\mine-lib.ps1` `Get-Nodes` (PC only).
 - **C3. Edge-to-edge emulator.** Add an API 35+ image option to `avatar-emulator.yml` (and `emulator.yml`),
-  so status-bar bugs show in the cloud. Then run `AvatarCutoutTest` on branch `claude/p051-inset` (96fe75c89)
-  as fail-first vs joy-creator; land it if it fails on joy-creator and passes on the branch (W1-P051 1 -> 0).
+  so status-bar bugs show in the cloud (the Avatar cutter's one was only caught on the Fold).
 - **C4. Watch for emulator flakes in Studio's order suite.** `MotionOrderParityTest` once failed 15 of 17
   ("preview vs export 99.86%") at `857f26631`. A four-commit bisect all passed and a later run didn't repeat it,
   so it was a one-off on the emulator, not a code fault. If it recurs, capture the screenshots before blaming a commit.
@@ -150,7 +149,6 @@ Ordered by value. Each row: what, where, how to prove it.
 
 | Branch | SHA | What | Status |
 |---|---|---|---|
-| `claude/p051-inset` | 96fe75c89 | Avatar cutter clear of status/gesture bars | Land after fail-first (C3 or the queued Fold run) |
 | `claude/stu4-looks` | a8d3622f1 | Studio debug `seed_kind` + scripts | Needs phone runs (blocked on the tap-guard shim) |
 | `claude/stu3a-marks` | 67efcc6c9 | Studio debug `seed_ms` | Needs the marks run (blocked on the shim) |
 | `claude/stu-undo-reopen-2` | 4d7961157 | Emulator script only | Optional |
@@ -159,17 +157,23 @@ Ordered by value. Each row: what, where, how to prove it.
 | `claude/kbd-r-failfirst-20261211` | | Planted-fault build | **Never land** |
 | `claude/w1-p055-old` | | Fail-first code | **Never land** |
 
-## Phone checks still queued on the PC (a local session judges them)
+## Phone results read at the end of 12-11 (the queue is empty now)
 
-| Entry | Device | Pass means |
-|---|---|---|
-| `351-jbpaint-note9-drge-v6` | Note 9 | "PASS GPU DRG-e[nosym]" and "[bigline]", no errno 35, no crash: close DRG-e (-1) |
-| `p051-inset-failfirst-fold` | Fold | landed build FAIL (title under the clock), fix PASS: land `claude/p051-inset` |
-| `48-stu4-stu5a-timing-trim-r2` | any | all PASS: delete STU-5p, STU-5a down to the owner's snapping feel |
-| `47-stu4-looks-4a-tablet-r2` | tablet | PASS: STU-4a done |
-| `1063-wide-wing-walk-any`, `362-wide-wing-walk-tablet-r2` | any / tablet | judge each step's picture |
-| `366-free1ui1-fold-lens-back` | Fold | housekeeping: Fold camera lens back to Wide |
-| `1063-roomsweep-fr2d-two-folders-any` | any | PASS install + listed + opens + "INFO the test clip was removed": unlocks FR2-d step 3 |
+Closed by these: **W1-P051** (Fold fail-first clean; `claude/p051-inset` landed as `4bd6fda63`/`608a524a7`) and
+**STU-5p** (run 48-r2 all PASS; STU-5a's last point is now the owner's snapping feel). POINTS **486**.
+
+Not proven, needs a fixed script or a rerun:
+- `351-jbpaint-note9-drge-v6` (DRG-e): no errno 35 (good), but both bench cases were "refused at pen-down",
+  so nothing was drawn. Find why the bench's line is refused (editable lines on, `keptAsLine:false`) before rerunning.
+- `47-stu4-looks-4a-tablet-r2` (STU-4a): "no Lanes tab / no Above pill" on the tablet in landscape. Look at
+  `02_duplicated.txt` and `lanes_tabs_swiped.png`: script or real.
+- `1063-roomsweep-fr2d-two-folders-any` (FR2-d step 1, Note 9): the Library search never opened (the dump shows the
+  lobby), so "listed" is unproven either way; FR2-d step 3 stays blocked. The delete guard also refused to remove
+  the seeded clip because its name has no TEST: `files/FadCam/FR2d-old-take.mp4` (39 KB) is left on the Note 9.
+  Name seeded files with TEST next time; the leftover needs the owner or a TEST-named rerun to clear.
+- `1063-wide-wing-walk-any`, `362-wide-wing-walk-tablet-r2`: label misses and "empty UI dump" (see C2). Pictures
+  are in their results folders on the PC.
+- `366-free1ui1-fold-lens-back`: PASS (housekeeping).
 
 Ready but not queued (saved on the PC in `C:\Temp\phone-queue\handoff-scripts`): `356-seli-selectpaint.ps1`
 (also runnable on a cloud emulator), `stu3a_marks_fold.ps1`, `stu4looks_note9.ps1` (both wait for the shim).

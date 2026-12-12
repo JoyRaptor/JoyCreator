@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 491 points**
+**Total open: 489 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 141 |
+| JoyBrush | 139 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -74,7 +74,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## JoyBrush (141)
+## JoyBrush (139)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -88,7 +88,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | OIL-c | Hover outline seen with a real S Pen (window check done 12-09) | 1 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
 | SEL-b | Paint crossing editable lines on the same tiles (P7, refused today) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
-| SEL-e | Bend on the ring (G12) and resting thumb count (G15) | 3 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
+| SEL-e | Resting thumb count (G15) on a phone: built 12-09 (`RestingFingers`, host tests); tablet run 126 (12-11) the pen's count scrub SWAPPED to the other line instead of adding with a finger resting (bench `restingThumbCount`, `SelectGestures.restAndStroke`): find whether the finger reaches `RestingFingers` (bench injection or app). Bend on the ring (G12) done 12-11 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
 | MED-a | Large water brush 10-20x faster without changing the look (no coarser grid) | 13 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-b | 512 px oil (500-900 ms a stroke) | 5 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
@@ -767,3 +767,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 TEXT-1: AVA-k phone round trip (tablet 1044) -1; DOC-1f ticker on the Note 9 (1043) -1
 - 2026-12-11 STU-5l/5m: paused blend out of a picture now drawn (fail-first emulator 48898852362 -> 48898852617); rows stay 1 (Defocus residual 4.65%, phone look owed). Studio STU worker (wind-down).
 - 2026-12-11 STU-5e 1 -> 0: Note 9 1037 decoder operating-rate A/B, no gain (left off). Studio STU worker.
+- 2026-12-11 SEL-e 3 -> 1 (-2): Bend on the ring (G12) built and proven: the Studio's 3x3 bend net bends selected lines, one undo step per dot drag (core `LineBend`, `SelectTool` begin/bendTo/commitBend, `SelectBoxHost` bend overrides). Red first (cc1c1f365: 5 red on stubs), green jb-core 3263/0, jb-androidkit 1571/0, jb-android 852/0; tablet portable run 126 `bendRing` PASS (dot dragged 111 doc px, line within 1 px, ends still, 1 step; screenshot shows the bent line). Landed 47c08863c. Left: G15 resting thumb (1).

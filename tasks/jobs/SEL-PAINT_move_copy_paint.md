@@ -68,7 +68,11 @@ one undo step.
   4369fc922/f996ccdf0 queue 352 (pencil, oil, knife 2), 353b (wash on the wet sheet), 354b (wash in the layer):
   0 px outside, paint inside, one undo leaves 0 differing tiles, on the phone grid and on a 6x4 grid (the 6x4 wash in
   the layer was refused as too big for 22 slots, not a clip result). jb-androidkit 1571 + jb-android 848 green.
-- [ ] Bend on the ring (G12; SEL-e, jb-tools 12-11). Dim the rest (G7) done 12-11 (SEL-d, above). Resting thumb count (G15) built 12-09 (`RestingFingers`, host tests); phone touch owed after the rush.
+- [x] Bend on the ring (G12, SEL-e, 12-11): long-press a box corner, Bend: the Studio's 3x3 net over the box; dragging a dot
+  bends the selected lines through it (core `LineBend`, the Studio's Catmull-Rom grid warp ported; lines densified so straight
+  stretches curve; time/pressure/tilt kept, lean turns), ONE undo step per drag. Paint: the slot is grey and says why.
+  Proof: `LineBendTest` + `SelectBendTest` red first (cc1c1f365), green; tablet run 126 `bendRing` PASS. Landed 47c08863c.
+- [ ] Resting thumb count (G15) on a phone: tablet run 126 swapped instead of adding (POINTS SEL-e). Dim the rest (G7) done 12-11 (SEL-d, above). Resting thumb count (G15) built 12-09 (`RestingFingers`, host tests); phone touch owed after the rush.
 - [x] Copy to other apps (system clipboard PNG) (SEL-f, 12-09, Note 9). Box select moves paint as one step (SEL-h, queue 72: `selectPaint` 12/12).
 
 ## Specs, handoffs and evidence

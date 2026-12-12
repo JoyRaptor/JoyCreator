@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 492 points**
+**Total open: 491 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 32 |
+| Studio | 31 |
 | JoyBrush | 141 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 110 |
-| **Total** | **492** |
+| **Total** | **491** |
 
 **Owner (needs the owner): 85 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 407.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 406.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (32)
+## Studio (31)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -60,7 +60,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | QSHIM-a | Deploy the fixed queue adb shim (53f2bac2a: taps inside the app's own popups were refused, blocking marks and STU-4b/4d phone runs). Built and tested; swapping C:\Temp\phone-queue\shim-*\adb.exe needs the owner's OK (run tools/phone-queue/adbshim/build.ps1) | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
 | STU-5c | Time-authority edge cases (D9, D11 and E5 built 12-10; **queue 1038 (7cb151881): D11 editor total 01:03 and export 63.06 s agree for a clip saved 5 s past its film; E5 echo vs dry differs 2.47 in the clip and 1.97 under a cross dissolve (0.000 on the clip without a card)**. Done) | 0 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-5e | Export speed ("one tap, fast"). Measured 12-10 (queue 30 traces): layers are cheap (pictures uploaded once; 3 -> 6 layers +1.4 s per film minute), the encoder sets the pace (GL thread blocked on its input 52-54%, decoder idle 1%), so a one-pass GPU stage would save about 1.4 s and was not built. Landed 9aa824612: exports into the Joy Creator folder are written in place and moved in, no copy after. Note 9 re-time (queue 34 r3, 12-15): finish step 2.3-2.5 s vs 2.9-3.7 s old; 0 layers 12.0 s (5.0x) vs 14.7 s; 3 and 6 layers unchanged at ~30 s (2.0x, encoder-bound). **12-11: encoder hint landed** (operating rate 240, realtime priority; was MAX/priority 1 from media3): Note 9 A/B 1013 22.0 s vs 29-33 s, confirm 1016 new 28.6 / 21.8 s vs old 29.7 / 29.6 s, same size, SSIM 0.996. **Fold queue 1030:** the Fold's encoder echoes no rate/priority; default runs 12.3-18.2 s, the 240/realtime arm 14.4 s: no harm on a second phone. Left: decoder operating rate untried | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5e | Export speed ("one tap, fast"). Measured 12-10 (queue 30 traces): layers are cheap (pictures uploaded once; 3 -> 6 layers +1.4 s per film minute), the encoder sets the pace (GL thread blocked on its input 52-54%, decoder idle 1%), so a one-pass GPU stage would save about 1.4 s and was not built. Landed 9aa824612: exports into the Joy Creator folder are written in place and moved in, no copy after. Note 9 re-time (queue 34 r3, 12-15): finish step 2.3-2.5 s vs 2.9-3.7 s old; 0 layers 12.0 s (5.0x) vs 14.7 s; 3 and 6 layers unchanged at ~30 s (2.0x, encoder-bound). **12-11: encoder hint landed** (operating rate 240, realtime priority; was MAX/priority 1 from media3): Note 9 A/B 1013 22.0 s vs 29-33 s, confirm 1016 new 28.6 / 21.8 s vs old 29.7 / 29.6 s, same size, SSIM 0.996. **Fold queue 1030:** the Fold's encoder echoes no rate/priority; default runs 12.3-18.2 s, the 240/realtime arm 14.4 s: no harm on a second phone. **Note 9 queue 1037 (b9da80bb4): decoder operating rate off 23.0/22.2 s (first run 28.9 s, warm-up) vs on 23.0/22.7 s: no gain, stays off** (`ExportManager.EXPORT_DEC_OPERATING_RATE`). Done | 0 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5l | Shader transitions (Defocus and kin) paused vs export: fixed 1d926e424 (a one-frame export started its transition at 0 while frames carried full-export times, so the shader read the blend as finished: FrameExportDirective.startCursorMs; the paused GL view's letterbox read a hidden view's 0 width). Emulator MotionOrderParityTest 9/9: export vs plain 0.21% -> 29.66% (now blurs), paused vs export 52.02% -> 0.35% bare, 31.93% -> 0.0% under a layer; frameclamp 27/0 (6 failed before); cloud 341/0. Left: Note 9 look at Defocus and wipe paused vs exported (owed after the rush) **12-11 picture blends:** tablet queue 1035 showed the paused preview drew no transition at all out of a PICTURE clip (exports right); fixed (FaditorEditorActivity paused seek, picture branch). Emulator MotionOrderParityTest.aPausedBlendOutOfAPictureDrawsTheExportsTransition: without the fix 100% off, with it Defocus 4.65% (run 48898852617). Left: that Defocus residual (paused shader frame vs export out of a picture), and a phone look of the picture case. | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
@@ -766,3 +766,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 BOT2-h closed as a test fault: on the Fold through phone.ps1's `-d 0` tap (queue fold-joybot-tap3, a7fdeedd) the lobby's Joybot opens his chat as a bottom panel (log: lobby tapped, open BOTTOM inside the room, placed 1812x979 at 0,1158, shown, alpha 1; picture shows the chat). Earlier runs' plain taps never reached display 0; the view check's dumpsys timed out: -2
 - 2026-12-11 TEXT-1: AVA-k phone round trip (tablet 1044) -1; DOC-1f ticker on the Note 9 (1043) -1
 - 2026-12-11 STU-5l/5m: paused blend out of a picture now drawn (fail-first emulator 48898852362 -> 48898852617); rows stay 1 (Defocus residual 4.65%, phone look owed). Studio STU worker (wind-down).
+- 2026-12-11 STU-5e 1 -> 0: Note 9 1037 decoder operating-rate A/B, no gain (left off). Studio STU worker.

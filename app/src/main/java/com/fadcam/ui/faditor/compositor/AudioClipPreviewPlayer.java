@@ -193,6 +193,15 @@ public final class AudioClipPreviewPlayer {
     }
 
     /**
+     * True while the player WANTS to play, including while it buffers (when {@link #isPlaying()}
+     * is false). A pause gated on isPlaying() alone misses a buffering layer, which then starts
+     * on its own once its buffer fills.
+     */
+    public boolean getPlayWhenReady() {
+        return player != null && player.getPlayWhenReady();
+    }
+
+    /**
      * SOURCE time to the player's own WINDOW time.
      *
      * <p>THE TWO DOMAINS. This class's public API is documented in SOURCE time — every call site

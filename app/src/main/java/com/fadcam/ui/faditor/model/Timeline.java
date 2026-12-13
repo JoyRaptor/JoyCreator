@@ -3043,6 +3043,11 @@ public class Timeline {
                     if (id.equals(w.getId())) return w.getStartMs();
                 }
                 return Long.MIN_VALUE;
+            case "adjustment":
+                for (AdjustmentLayer al : adjustmentLayers) {
+                    if (id.equals(al.getId())) return al.getStartMs();
+                }
+                return Long.MIN_VALUE;
             default:
                 return Long.MIN_VALUE;
         }
@@ -3062,6 +3067,8 @@ public class Timeline {
             if (id.equals(s.getId())) return "sprite";
         }
         for (WaveformOverlayInstance w : waveformOverlays) if (id.equals(w.getId())) return "waveform";
+        // Owner 12-13: a box selection over every layer must move adjustment layers too.
+        for (AdjustmentLayer al : adjustmentLayers) if (id.equals(al.getId())) return "adjustment";
         return null;
     }
 
@@ -3274,6 +3281,11 @@ public class Timeline {
                         return;
                     }
                 }
+                return;
+            case "adjustment":
+                for (AdjustmentLayer al : adjustmentLayers) {
+                    if (id.equals(al.getId())) { al.setStartMs(start); return; }
+                }
                 //noinspection UnnecessaryReturnStatement
                 return;
         }
@@ -3384,6 +3396,56 @@ public class Timeline {
      *       {@link #resyncAttachedVisualizers()}, which callers already run alongside this.</li>
      * </ul>
      */
+    /**
+     * {@code ids} plus every object TIME-linked to any of them, followed through chains of links.
+     * A group move carries all of them by the same delta (owner 12-13: linked layers that were off
+     * screen, outside the box, stayed behind, because two movers in one link group read as
+     * "ambiguous" and nothing propagated).
+     */
+    @NonNull
+    public java.util.LinkedHashSet<String> expandWithTimeLinks(@NonNull java.util.Collection<String> ids) {
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>(ids);
+        boolean grew = true;
+        while (grew) {
+            grew = false;
+            for (com.fadcam.ui.faditor.layers.LinkGroup g : linkGroups) {
+                if (!g.properties.contains(com.fadcam.ui.faditor.layers.LinkedProperty.TIME)) continue;
+                boolean touches = false;
+                for (com.fadcam.ui.faditor.layers.LinkMember m : g.members) {
+                    if (out.contains(m.id)) { touches = true; break; }
+                }
+                if (!touches) continue;
+                for (com.fadcam.ui.faditor.layers.LinkMember m : g.members) {
+                    if (out.add(m.id)) grew = true;
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Accept every link member's CURRENT time as its baseline, propagating nothing: riders keep the
+     * gap they have now from their host, peers forget their last-known starts. Used after undo or redo
+     * puts layers back at recorded times (RiderPositions), so the next resync does not read that
+     * restore as a move and drag partners, or pull a rider to an offset the undone edit wrote.
+     */
+    public void rebaselineLinkOffsets() {
+        final long UNSET = com.fadcam.ui.faditor.layers.LinkMember.UNSET;
+        for (com.fadcam.ui.faditor.layers.LinkGroup g : linkGroups) {
+            com.fadcam.ui.faditor.layers.LinkMember host = g.getHost();
+            long hostStart = host == null ? Long.MIN_VALUE : resolveLinkStartMs(host.kind, host.id);
+            for (com.fadcam.ui.faditor.layers.LinkMember m : g.members) {
+                long s = resolveLinkStartMs(m.kind, m.id);
+                if (s == Long.MIN_VALUE) continue;
+                if (host != null && hostStart != Long.MIN_VALUE && !m.isHost && m.hostOffsetMs != UNSET) {
+                    m.hostOffsetMs = s - hostStart;
+                }
+                m.virtualStartMs = s;
+                m.lastKnownDurMs = resolveLinkDurationMs(m.kind, m.id);
+            }
+        }
+    }
+
     public void resyncLinkGroups() {
         pruneLinkGroups();
         for (com.fadcam.ui.faditor.layers.LinkGroup g : linkGroups) {

@@ -2389,6 +2389,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
         remuxer = new FragmentedMp4Remuxer(this);
         projectStorage = new ProjectStorage(this);
         undoManager = new UndoManager();
+        // Owner 12-13: undo must put every layer back exactly where it was. Cheap per-edit record of
+        // layer times, restored after each in-session undo/redo once the ripple pass has run.
+        undoManager.setPositionKeeper(new UndoManager.PositionKeeper() {
+            @Nullable @Override public Object capturePositions() {
+                return project == null ? null
+                        : com.fadcam.ui.faditor.model.RiderPositions.capture(project.getTimeline());
+            }
+            @Override public void restorePositions(@NonNull Object positions) {
+                if (project == null || !(positions instanceof com.fadcam.ui.faditor.model.RiderPositions)) return;
+                int moved = ((com.fadcam.ui.faditor.model.RiderPositions) positions).restore(project.getTimeline());
+                if (moved > 0) FLog.d(TAG, "UNDO positions restored: " + moved + " layer object(s) put back exactly");
+            }
+        });
         undoManager.setSnapshotRestorer(new UndoManager.SnapshotRestorer() {
             @Nullable
             @Override
@@ -10051,6 +10064,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
         moveClipEnd.setOnClickListener(v -> {
             if (project != null) moveSelectedClipTo(project.getTimeline().getClipCount() - 1);
         });
+        View reorderAll = findViewById(R.id.move_clip_reorder_all);
+        if (reorderAll != null) {
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(reorderAll, getString(R.string.studio_reorder_all_clips));
+            reorderAll.setOnClickListener(v -> {
+                if (editorTimeline == null || !editorTimeline.openReorderWindow(selectedClipIndex)) {
+                    JoyToast.selectFirst(this, R.string.studio_toast_reorder_needs_two_clips, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
 
         findViewById(R.id.move_drawer_close).setContentDescription(getString(R.string.desc_close));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.move_drawer_close), getString(R.string.desc_close));
@@ -10277,7 +10299,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
 
         undoManager.recordAction(new EditActions.ReorderClipAction(tl, from, to));
+        // Owner 12-13: the layers riding this clip (and the ones it jumps over) travel with their
+        // footage, the same bracket the drag reorder already uses.
+        java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
         tl.moveClip(from, to);
+        endStructuralEdit(anchorsBefore, "reorder");
         selectSegment(to);
         editorTimeline.setTimeline(tl, to);
         editorTimeline.scrollToSegment(to);
@@ -17185,6 +17211,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         snapshotRestoreFailed = false;
         boolean undone = undoManager.undo();
         endStructuralEditUnlessRestored(openedOn, anchorsBefore, "undo");
+        undoManager.applyPendingPositionRestore();
         if (undone && !snapshotRestoreFailed) announceHistoryStep("Undid", what);
         else announceHistoryFailed(true);
         clipMembershipChanged = !idsBefore.equals(masterClipIds());
@@ -17216,6 +17243,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         snapshotRestoreFailed = false;
         boolean redone = undoManager.redo();
         endStructuralEditUnlessRestored(openedOn, anchorsBefore, "redo");
+        undoManager.applyPendingPositionRestore();
         if (redone && !snapshotRestoreFailed) announceHistoryStep("Redid", what);
         else announceHistoryFailed(false);
         clipMembershipChanged = !idsBefore.equals(masterClipIds());
@@ -17570,6 +17598,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             changed = true;
         }
         endStructuralEditUnlessRestored(openedOn, anchorsBefore, isRedo ? "jumpRedo" : "jumpUndo");
+        undoManager.applyPendingPositionRestore();
         clipMembershipChanged = !idsBefore.equals(masterClipIds());
         if (!changed) return;
         refreshEditorAfterUndoRedo();
@@ -18604,7 +18633,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         groupMoveDeltaMs = 0L;
                         if (project == null) return;
                         Timeline tl = project.getTimeline();
-                        for (String id : ids) {
+                        // Owner 12-13: everything TIME-linked to the selection comes along, on screen
+                        // or not, so zooming in never leaves part of a linked set behind.
+                        for (String id : tl.expandWithTimeLinks(ids)) {
                             String kind = tl.movableKindOfId(id);   // master clips: not movable
                             if (kind == null) continue;
                             long start = tl.resolveLinkStartMs(kind, id);
@@ -49341,6 +49372,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         || !it.getId().equals(lastPassItemId) || undoManager.getHistoryVersion() != lastPassVersion) return false;
                 lastPassItemId = null;
                 undoManager.undo();
+                undoManager.applyPendingPositionRestore();
                 scheduleAutoSave();
                 return true;
             }
@@ -53358,8 +53390,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             if (insertIndex < 0) insertIndex = tl.getClipCount();
+            // Owner 12-13: layers over the clips AFTER the new one move with those clips. Opened after
+            // the split (a split moves nothing in time but mints new clip ids) so the right half's
+            // layers are measured against the half they actually sit on.
+            java.util.Map<String, Long> insertAnchors = beginStructuralEdit();
             tl.addClip(insertIndex, newClip);
             tl.shiftTransitionsAfterInsert(insertIndex);
+            handleOrphanedAnchors(endStructuralEdit(insertAnchors, "insert"));
             if (splitOriginal == null) {
                 undoManager.recordAction(new EditActions.AddClipAction(
                         tl, newClip, insertIndex));
@@ -53397,7 +53434,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // engine's playlist — rebuild and home to the inserted clip. No-op on legacy.
             resyncGaplessAfterStructuralEdit(newClip.getId(), 0L, false);
             saveProjectNow();
-            JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
+            toastInsertedWhere(insertIndex, 1);
         } catch (Exception e) {
             FLog.e(TAG, "Failed to insert asset at playhead", e);
             JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
@@ -53440,8 +53477,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             int idx = Math.max(0, Math.min(timelineIndex, project.getTimeline().getClipCount()));
+            java.util.Map<String, Long> insertAnchors = beginStructuralEdit();
             project.getTimeline().addClip(idx, newClip);
             project.getTimeline().shiftTransitionsAfterInsert(idx);
+            handleOrphanedAnchors(endStructuralEdit(insertAnchors, "insert"));
             undoManager.recordAction(new EditActions.AddClipAction(
                     project.getTimeline(), newClip, idx));
             selectSegment(idx);
@@ -53471,16 +53510,47 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private int computeInsertIndexAtTimelineMs(long timelineMs) {
         Timeline tl = project.getTimeline();
         if (tl.getClipCount() == 0) return 0;
-        long cumul = 0;
+        // The clip EDGE nearest the playhead: in the first half of a clip = before it, in the second
+        // half = after it. Reads the timeline's own starts and spans (loops, overlaps and speed
+        // included), the same numbers the tape is drawn from.
         for (int i = 0; i < tl.getClipCount(); i++) {
-            Clip c = tl.getClip(i);
-            long effective = c.getEffectiveDurationMs();
-            if (timelineMs <= cumul + effective / 2) {
-                return i;
-            }
-            cumul += effective;
+            long start = tl.getClipStartMs(i);
+            long span = tl.getClipSpanMs(i);
+            if (timelineMs < start + span / 2) return i;
         }
         return tl.getClipCount();
+    }
+
+    /**
+     * Where a newly added clip goes (owner, 12-13): the clip edge nearest the PLAYHEAD, never "after
+     * whichever clip is highlighted". With the playhead at the very start it goes before clip 1.
+     */
+    private int insertIndexAtPlayhead() {
+        if (project == null) return 0;
+        long ms = editorTimeline != null ? editorTimeline.getPlayheadPositionMs()
+                : Math.max(0, lastPlayheadAbsoluteMs);
+        return computeInsertIndexAtTimelineMs(ms);
+    }
+
+    /** Say exactly where the new clip(s) went, so before/after is never a guess. */
+    private void toastInsertedWhere(int insertIndex, int count) {
+        if (project == null) return;
+        int total = project.getTimeline().getClipCount();
+        int others = total - count;
+        if (others <= 0 || "gap".equals(project.getTimeline().getRippleMode())) {
+            JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String msg;
+        if (insertIndex + count < total) {
+            int beforeNo = insertIndex + 1;   // the clip that now follows, by its OLD number
+            msg = count == 1 ? getString(R.string.studio_toast_added_before_clip, beforeNo)
+                    : getString(R.string.studio_toast_added_clips_before_clip, count, beforeNo);
+        } else {
+            msg = count == 1 ? getString(R.string.studio_toast_added_after_clip, insertIndex)
+                    : getString(R.string.studio_toast_added_clips_after_clip, count, insertIndex);
+        }
+        JoyToast.done(this, msg, Toast.LENGTH_LONG).show();
     }
 
     /** Get audio file duration via MediaMetadataRetriever. */
@@ -53866,7 +53936,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void handleInternalPickerImageAsClipMultiAdd(@NonNull java.util.List<com.fadcam.ui.faditor.assetbrowser.AssetItem> ordered) {
         if (ordered.isEmpty() || project == null) return;
         showRemuxProgress();
-        final int baseInsert = Math.max(0, Math.min(selectedClipIndex + 1, project.getTimeline().getClipCount()));
+        // Owner 12-13: at the playhead's nearest clip edge, not after the highlighted clip.
+        final int baseInsert = insertIndexAtPlayhead();
         assetImportExecutor.execute(() -> {
             java.util.List<Uri> storedUris = new java.util.ArrayList<>();
             java.util.List<com.fadcam.ui.faditor.assetbrowser.AssetItem> ok = new java.util.ArrayList<>();
@@ -53889,6 +53960,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 Timeline tl = project.getTimeline();
                 java.util.List<Clip> createdClips = new java.util.ArrayList<>();
                 java.util.List<Integer> createdIdx = new java.util.ArrayList<>();
+                // Layers over later clips move with them (owner 12-13): one bracket for the batch.
+                java.util.Map<String, Long> insertAnchors = beginStructuralEdit();
                 for (int i = 0; i < storedUris.size(); i++) {
                     Uri u = storedUris.get(i);
                     if ("content".equals(u.getScheme())) {
@@ -53904,6 +53977,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     createdClips.add(c);
                     createdIdx.add(at);
                 }
+                endStructuralEdit(insertAnchors, "insert");
                 if (createdClips.size() == 1) {
                     undoManager.recordAction(new EditActions.AddClipAction(tl, createdClips.get(0), createdIdx.get(0)));
                 } else {
@@ -53935,8 +54009,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 refreshTotalTimeDisplay();
                 resyncGaplessAfterStructuralEdit(createdClips.get(createdClips.size() - 1).getId(), 0L, false);
                 saveProjectNow();
-                String msg = createdClips.size() == 1 ? getString(R.string.faditor_asset_added) : "Added " + createdClips.size() + " image clips in selection order";
-                JoyToast.done(this, msg, Toast.LENGTH_SHORT).show();
+                toastInsertedWhere(createdIdx.get(0), createdClips.size());
                 FLog.d(TAG, "Image-as-clip multi-add: inserted " + ok.size() + "/" + ordered.size() + " in selection order (base=" + baseInsert + ")");
             });
         });
@@ -54115,7 +54188,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void handleInternalPickerMultiAdd(@NonNull java.util.List<com.fadcam.ui.faditor.assetbrowser.AssetItem> ordered, boolean forImage) {
         if (ordered.isEmpty() || project == null) return;
         showRemuxProgress();
-        final int baseInsert = Math.max(0, Math.min(selectedClipIndex + 1, project.getTimeline().getClipCount()));
+        // Owner 12-13: at the playhead's nearest clip edge, not after the highlighted clip.
+        final int baseInsert = insertIndexAtPlayhead();
         assetImportExecutor.execute(() -> {
             java.util.List<Uri> storedUris = new java.util.ArrayList<>();
             java.util.List<Long> durs = new java.util.ArrayList<>();
@@ -54192,6 +54266,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     // Video multi-select: insert clips in selection order at successive indices.
                     java.util.List<Clip> createdClips = new java.util.ArrayList<>();
                     java.util.List<Integer> createdIdx = new java.util.ArrayList<>();
+                    // Layers over later clips move with them (owner 12-13): one bracket for the batch.
+                    java.util.Map<String, Long> insertAnchors = beginStructuralEdit();
                     for (int i = 0; i < storedUris.size(); i++) {
                         Clip c = new Clip(storedUris.get(i), durs.get(i));
                         int at = baseInsert + i;
@@ -54202,6 +54278,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         createdClips.add(c);
                         createdIdx.add(at);
                     }
+                    endStructuralEdit(insertAnchors, "insert");
                     if (createdClips.size() == 1) {
                         undoManager.recordAction(new EditActions.AddClipAction(tl, createdClips.get(0), createdIdx.get(0)));
                     } else {
@@ -54236,8 +54313,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     refreshTotalTimeDisplay();
                     resyncGaplessAfterStructuralEdit(createdClips.get(createdClips.size() - 1).getId(), 0L, false);
                     saveProjectNow();
-                    String msg = createdClips.size() == 1 ? getString(R.string.faditor_asset_added) : "Added " + createdClips.size() + " clips in selection order";
-                    JoyToast.warn(this, msg, Toast.LENGTH_SHORT).show();
+                    toastInsertedWhere(createdIdx.get(0), createdClips.size());
                     if (createdClips.size() == 1) maybeShowTranscribePrompt();
                 }
                 FLog.d(TAG, "Multi-add: inserted " + ok.size() + "/" + ordered.size() + " in selection order (base=" + baseInsert + ")");
@@ -54491,8 +54567,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     .writeHtml(projectDir, clipId, html);
             String hash = com.fadcam.ui.faditor.slides.SlideFiles
                     .contentHash(html, dims[0], dims[1], durationMs);
-            int insertIndex = Math.max(0, Math.min(selectedClipIndex + 1,
-                    project.getTimeline().getClipCount()));
+            int insertIndex = insertIndexAtPlayhead();   // owner 12-13: the playhead decides
             long startMs = editorTimeline != null ? editorTimeline.getPlayheadPositionMs()
                     : Math.max(0, lastPlayheadAbsoluteMs);
 
@@ -54761,9 +54836,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
             Timeline timeline = project.getTimeline();
             // E3 (bug hunt 11-15): clamped, as the multi-add path is. In an audio-only project
             // the row is empty and "after the selected clip" was position 1 of nothing.
-            int insertIndex = Math.max(0, Math.min(selectedClipIndex + 1, timeline.getClipCount()));
+            // Owner 12-13: at the clip edge nearest the playhead, and layers over later clips move
+            // with them (one bracket), so nothing ends up over footage it was not placed on.
+            int insertIndex = insertIndexAtPlayhead();
+            java.util.Map<String, Long> insertAnchors = beginStructuralEdit();
             timeline.addClip(insertIndex, imageClip);
             timeline.shiftTransitionsAfterInsert(insertIndex);
+            endStructuralEdit(insertAnchors, "insert");
 
             // Record undo action
             undoManager.recordAction(new EditActions.AddClipAction(
@@ -54778,7 +54857,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             refreshTotalTimeDisplay();
             saveProjectNow();
 
-            JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
+            toastInsertedWhere(insertIndex, 1);
             FLog.d(TAG, "Image asset added at index " + insertIndex
                     + " duration=" + IMAGE_CLIP_DURATION_MS + "ms uri=" + imageUri);
         } catch (Exception e) {
@@ -54834,10 +54913,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     // Insert after the currently selected segment
                     Timeline timeline = project.getTimeline();
                     // E3: clamped (see onImageAssetPicked).
-                    int insertIndex = Math.max(0,
-                            Math.min(selectedClipIndex + 1, timeline.getClipCount()));
+                    // Owner 12-13: playhead decides, layers move with later clips (one bracket).
+                    int insertIndex = insertIndexAtPlayhead();
+                    java.util.Map<String, Long> insertAnchors = beginStructuralEdit();
                     timeline.addClip(insertIndex, videoClip);
                     timeline.shiftTransitionsAfterInsert(insertIndex);
+                    endStructuralEdit(insertAnchors, "insert");
 
                     // Record undo action
                     undoManager.recordAction(new EditActions.AddClipAction(
@@ -54852,7 +54933,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     refreshTotalTimeDisplay();
                     saveProjectNow();
 
-                    JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
+                    toastInsertedWhere(insertIndex, 1);
                     FLog.d(TAG, "Video asset added at index " + insertIndex
                             + " duration=" + finalDuration + "ms uri=" + videoUri);
 
@@ -56164,7 +56245,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (duplicateSelectedObject()) return;
         try {
             Timeline timeline = project.getTimeline();
+            // Owner 12-13: layers over later clips move with them when the copy pushes them along.
+            java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
             int newIndex = timeline.duplicateClip(selectedClipIndex);
+            endStructuralEdit(anchorsBefore, "insert");
             if (newIndex < 0) return;
             timeline.shiftTransitionsAfterInsert(newIndex);
 

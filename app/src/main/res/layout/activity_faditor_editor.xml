@@ -1982,12 +1982,14 @@
 
             <TextView
                 android:id="@+id/volume_drawer_icon"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:gravity="center"
                 android:fontFamily="@font/materialicons"
                 android:text="volume_up"
                 android:textColor="@color/s_go"
-                android:textSize="22sp" />
+                android:textSize="22sp"
+                android:background="?attr/selectableItemBackgroundBorderless" />
 
             <TextView
                 android:id="@+id/volume_drawer_value"
@@ -2008,17 +2010,6 @@
                 android:gravity="center"
                 android:fontFamily="@font/materialicons"
                 android:text="timer"
-                android:textColor="@color/s_ink_faint"
-                android:textSize="22sp"
-                android:background="?attr/selectableItemBackgroundBorderless" />
-
-            <TextView
-                android:id="@+id/volume_drawer_mute"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:gravity="center"
-                android:fontFamily="@font/materialicons"
-                android:text="volume_off"
                 android:textColor="@color/s_ink_faint"
                 android:textSize="22sp"
                 android:background="?attr/selectableItemBackgroundBorderless" />

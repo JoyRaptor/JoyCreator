@@ -12884,15 +12884,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return;
                 }
 
-                // Double-press to exit
-                long now = System.currentTimeMillis();
-                if (now - lastBackPressTime < BACK_PRESS_INTERVAL_MS) {
-                    handleClose();
-                } else {
-                    lastBackPressTime = now;
-                    JoyToast.makeText(FaditorEditorActivity.this,
-                            R.string.faditor_back_press_exit, Toast.LENGTH_SHORT).show();
-                }
+                // Back leaves straight away: the project is saved on the way out (owner 12-13).
+                handleClose();
             }
         });
     }
@@ -16979,22 +16972,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * is in the top bar — one-handed users shouldn't have to reach the bottom.
      */
     private void showCloseConfirmation() {
-        try {
-            StudioDialog.builder(this).kind(DialogKind.YES_NO)
-                    .setTitle(R.string.faditor_close_confirm_title)
-                    .setMessage(R.string.faditor_close_confirm_helper)
-                    .setPositiveButton(R.string.faditor_close_confirm_action, (d, w) -> handleClose())
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
-        } catch (Exception e) {
-            FLog.e(TAG, "Failed to show close confirmation dialog", e);
-            handleClose();
-        }
+        // Owner 12-13: the "Close & Save / Cancel" window only said the project saves on exit, and slowed leaving.
+        // Leave straight to the lobby; a short "saved" banner shows there.
+        handleClose();
     }
 
     private void handleClose() {
         saveProjectNow();
+        final android.content.Context app = getApplicationContext();
         finish();
+        // The banner needs a screen that is showing: wait for the lobby to come back, then say it was saved.
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                () -> JoyToast.makeText(app, R.string.studio_work_saved, Toast.LENGTH_SHORT)
+                        .kind(com.fadcam.ui.dialogkit.JoyBanner.Kind.SAVED).show(), 450L);
     }
 
     // ── Persistence ──────────────────────────────────────────────────
@@ -18676,7 +18666,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         for (com.fadcam.ui.faditor.layers.BatchTrim.Change c : plan) if (c.changed()) changed++;
         undoManager.recordAction(new EditActions.LambdaAction(
                 getString(R.string.studio_trim_undo_label, changed), redo, undo));
-        JoyToast.done(this, getString(R.string.studio_trim_done, changed), Toast.LENGTH_SHORT).show();
+        JoyToast.trimmed(this, getString(R.string.studio_trim_done, changed), Toast.LENGTH_SHORT).show();
     }
 
     private void applyBatchFade(@NonNull java.util.List<

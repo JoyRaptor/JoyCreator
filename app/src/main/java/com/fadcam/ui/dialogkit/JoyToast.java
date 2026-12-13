@@ -38,6 +38,7 @@ public final class JoyToast {
     @Nullable private CharSequence action;
     @Nullable private Runnable onAction;
     @Nullable private Toast fallback;
+    @Nullable private String resName;
 
     private JoyToast(@NonNull Context c, @Nullable CharSequence words, int duration) {
         this.context = c;
@@ -47,14 +48,36 @@ public final class JoyToast {
     }
 
     @NonNull public static JoyToast makeText(@NonNull Context c, @Nullable CharSequence words, int duration) { return new JoyToast(c, words, duration); }
-    @NonNull public static JoyToast makeText(@NonNull Context c, int res, int duration) { return new JoyToast(c, c.getText(res), duration); }
+    @NonNull public static JoyToast makeText(@NonNull Context c, int res, int duration) {
+        JoyToast t = new JoyToast(c, c.getText(res), duration);
+        try { t.resName = c.getResources().getResourceEntryName(res); } catch (Exception ignored) { }
+        return t;
+    }
 
     @NonNull public static JoyToast error(@NonNull Context c, @Nullable CharSequence w, int duration) { return makeText(c, w, duration).kind(JoyBanner.Kind.ERROR); }
     @NonNull public static JoyToast error(@NonNull Context c, int res, int duration) { return makeText(c, res, duration).kind(JoyBanner.Kind.ERROR); }
     @NonNull public static JoyToast warn(@NonNull Context c, @Nullable CharSequence w, int duration) { return makeText(c, w, duration).kind(JoyBanner.Kind.WARN); }
     @NonNull public static JoyToast warn(@NonNull Context c, int res, int duration) { return makeText(c, res, duration).kind(JoyBanner.Kind.WARN); }
     @NonNull public static JoyToast done(@NonNull Context c, @Nullable CharSequence w, int duration) { return makeText(c, w, duration).kind(JoyBanner.Kind.DONE); }
-    @NonNull public static JoyToast done(@NonNull Context c, int res, int duration) { return makeText(c, res, duration).kind(JoyBanner.Kind.DONE); }
+    @NonNull public static JoyToast done(@NonNull Context c, int res, int duration) { JoyToast t = makeText(c, res, duration); return t.kind(fit(t.resName)); }
+    /** A finished job that is a trim or a cut: Joybot shows the scissors. */
+    @NonNull public static JoyToast trimmed(@NonNull Context c, @Nullable CharSequence w, int duration) { return makeText(c, w, duration).kind(JoyBanner.Kind.TRIM); }
+    /** Pick the act that fits a "done" message from its string's name (trim, delete, export, copy, saved ...). */
+    @NonNull static JoyBanner.Kind fit(@Nullable String n) {
+        if (n == null) return JoyBanner.Kind.DONE;
+        n = n.toLowerCase(java.util.Locale.US);
+        if (n.contains("trim") || n.contains("split") || n.contains("cut_")) return JoyBanner.Kind.TRIM;
+        if (n.contains("delete") || n.contains("removed") || n.contains("trash") || n.contains("emptied")) return JoyBanner.Kind.DELETED;
+        if (n.contains("export")) return JoyBanner.Kind.EXPORTED;
+        if (n.contains("copied") || n.contains("copy")) return JoyBanner.Kind.COPIED;
+        if (n.contains("saved") || n.contains("success")) return JoyBanner.Kind.SAVED;
+        if (n.contains("join") || n.contains("merge") || n.contains("transition")) return JoyBanner.Kind.JOINED;
+        if (n.contains("volume") || n.contains("audio") || n.contains("sound") || n.contains("mute")) return JoyBanner.Kind.SOUND;
+        if (n.contains("color") || n.contains("colour") || n.contains("filter") || n.contains("grade")) return JoyBanner.Kind.COLOUR;
+        if (n.contains("caption") || n.contains("transcript") || n.contains("words")) return JoyBanner.Kind.WORDS;
+        if (n.contains("order") || n.contains("moved") || n.contains("layer")) return JoyBanner.Kind.ARRANGED;
+        return JoyBanner.Kind.DONE;
+    }
     @NonNull public static JoyToast selectFirst(@NonNull Context c, @Nullable CharSequence w, int duration) { return makeText(c, w, duration).kind(JoyBanner.Kind.SELECT_FIRST); }
     @NonNull public static JoyToast selectFirst(@NonNull Context c, int res, int duration) { return makeText(c, res, duration).kind(JoyBanner.Kind.SELECT_FIRST); }
 

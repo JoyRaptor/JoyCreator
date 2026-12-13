@@ -40,7 +40,11 @@ public final class JoyBanner {
 
     /** What the banner says, which picks Joybot's still pose (pose table, "Banner:" rows). */
     public enum Kind {
-        INFO(null), DONE("bow"), WARN("confused"), SELECT_FIRST("point-down"), ERROR("oops"), FILE_ERROR("checking-errors");
+        INFO(null), DONE("bow"), WARN("confused"), SELECT_FIRST("point-down"), ERROR("oops"), FILE_ERROR("checking-errors"),
+        // Done, but the best-fitting act for what was done (owner 12-13: a trim says so with the scissors).
+        TRIM("cutting-film"), DELETED("discarding-clip"), JOINED("joining-film"), EXPORTED("showcasing-video"),
+        SOUND("listening"), COLOUR("color-grading"), WORDS("transcribing-audio"), COPIED("taking-notes"),
+        SAVED("salute"), ARRANGED("arranging-clips");
         @Nullable final String act;
         Kind(@Nullable String act) { this.act = act; }
     }
@@ -74,6 +78,10 @@ public final class JoyBanner {
         layer.setClipChildren(false);
         layer.setClipToPadding(false);
         layer.setId(R.id.dialogkit_banner);
+        // Above every bar in the room: a header with its own elevation was drawing over Joybot's head and cutting
+        // off his eyes when he bowed (owner 12-13).
+        layer.setElevation(64f * d);
+        layer.setTranslationZ(64f * d);
 
         JoyDialogCard card = new JoyDialogCard(a);
         card.setRadius(24f);

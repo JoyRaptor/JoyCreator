@@ -1489,6 +1489,7 @@
     <string name="faditor_close_confirm_action">Close &amp; Save</string>
     <string name="faditor_close_confirm_subtitle">Save project and return</string>
     <string name="faditor_close_confirm_helper">Your project will be saved automatically. You can reopen it from recent projects anytime.</string>
+    <string name="studio_work_saved">Your work has been saved</string>
     <string name="faditor_back_press_exit">Press again to exit editor</string>
     <string name="faditor_export_back_confirm">Export in progress. Go back to editor?</string>
     <string name="faditor_export_done">Done</string>

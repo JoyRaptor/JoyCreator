@@ -4,6 +4,7 @@ import com.fadcam.ui.faditor.layers.LayerTrackDef;
 import com.fadcam.ui.faditor.layers.TrackKind;
 import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.CompositingSpec;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.TimeMap;
 import com.fadcam.ui.faditor.model.Timeline;
@@ -38,6 +39,7 @@ public final class LaneRouteTest {
         spedPipIsOrderedInBoth();
         pipPicturesKeepTheirSpeed();
         twoPipsAreOrderedInBoth();
+        maskedAndBlendedPipsAreOrderedInBoth();
         letterTitleIsOrderedInBoth();
         presetSpriteIsOrderedInBoth();
         visualizerIsOrderedInBoth();
@@ -163,6 +165,37 @@ public final class LaneRouteTest {
         String export = export(f, 0);
         check(preview == null && export == null,
                 "two PiPs: both draw true order, preview=" + preview + " export=" + export);
+    }
+
+    /**
+     * 12-13 (owner report: the "old layer order" line on every masked or blended PiP): a PiP with a
+     * mask, a blend mode or both draws in true order in both hosts (emulator: MotionOrderParityTest's
+     * masked-and-blended PiP case). A key or a matte still keeps the old route, in both. Negative
+     * control {@code --refuse-masked-pips}: the rule before 12-13.
+     */
+    static void maskedAndBlendedPipsAreOrderedInBoth() {
+        for (String look : List.of("mask", "blend", "mask+blend")) {
+            Fixture f = base();
+            Clip pip = f.timeline.getOverlayClips().get(0);
+            if (look.contains("mask")) {
+                CompositingSpec spec = new CompositingSpec();
+                spec.addShape();
+                pip.setCompositing(spec);
+            }
+            if (look.contains("blend")) pip.setOverlayBlendMode("SCREEN");
+            check(preview(f, 1) == null, "a PiP with a " + look + ": preview ordered, got " + preview(f, 1));
+            check(export(f, 1) == null, "a PiP with a " + look + ": export ordered, got " + export(f, 1));
+        }
+        Fixture keyed = base();
+        CompositingSpec key = new CompositingSpec();
+        key.keyEnabled = true;
+        keyed.timeline.getOverlayClips().get(0).setCompositing(key);
+        agree("a keyed PiP", keyed, 1);
+        Fixture matted = twoPips();
+        CompositingSpec matte = new CompositingSpec();
+        matte.mattePeerId = matted.timeline.getOverlayClips().get(1).getId();
+        matted.timeline.getOverlayClips().get(0).setCompositing(matte);
+        agree("a matted PiP", matted, 1);
     }
 
     static void previewGateIsTheSharedPlanRule() {
@@ -365,6 +398,12 @@ public final class LaneRouteTest {
         if ((mutant.equals("--refuse-two-pips") || mutant.equals("--export-takes-stacked-pips")) && reason == null
                 && plan.entries().stream().filter(e -> e.kind == LanePlan.Kind.PIP).count() > 1) {
             return "PiP stacked";
+        }
+        if (mutant.equals("--refuse-masked-pips") && reason == null && plan.entries().stream()
+                .anyMatch(e -> e.kind == LanePlan.Kind.PIP && e.item.getClip() != null
+                        && ((e.item.getClip().getCompositing() != null && e.item.getClip().getCompositing().hasMasks())
+                        || com.fadcam.ui.faditor.model.BlendModes.modeCode(e.item.getClip().getOverlayBlendMode()) != 0f))) {
+            return "PiP masked";   // the rule before 12-13
         }
         if (mutant.equals("--refuse-letter-titles") && reason == null && plan.entries().stream()
                 .anyMatch(e -> e.kind == LanePlan.Kind.TEXT && com.fadcam.ui.faditor.transcript.CaptionAnimator.parsePreset(e.item.getTextOverlay().getTextAnimPreset())

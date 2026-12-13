@@ -5,7 +5,6 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.compositor.LayerPreviewController;
 import com.fadcam.ui.faditor.compositor.RigidTitleRaster;
-import com.fadcam.ui.faditor.model.BlendModes;
 import com.fadcam.ui.faditor.model.ChromaKey;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.Timeline;
@@ -136,7 +135,7 @@ public final class LaneRoute {
                 return null;
             }
             case PIP:
-                return plainPip(entry.item.getClip()) ? null : "PiP " + entry.id;
+                return orderedPip(entry.item.getClip()) ? null : "PiP " + entry.id;
             case VISUALIZER:
                 // Any visualizer (STU-7g, 12-10): the export draws each with the plain route's own
                 // overlay and blend; the preview takes over the visualizer view's frame.
@@ -150,13 +149,23 @@ public final class LaneRoute {
         }
     }
 
-    /** A video PiP with no effects, masks, matte, key, blend, loop or cut (a speed is fine). */
-    private static boolean plainPip(@Nullable Clip clip) {
+    /**
+     * A video PiP with no effects, matte, key, loop or cut (a speed is fine). MASKS and a BLEND MODE
+     * draw in true order too (12-13, owner report: the "old layer order" line on every masked or
+     * blended PiP): both hosts already draw them with the one PiP drawer each route shares - the
+     * preview's rung is {@code OverlayVideoPreviewView.fxPipFor} (mask and blend packed into the
+     * composite's PiP pass), the export's lane binding is the plain route's own
+     * {@code BlendModeGlEffect} (mask cut by {@code PipFrameOverlay}/the bent stamp, blend in its
+     * shader) - so the true order changes only WHERE in the stack the PiP lands, never how it is
+     * drawn. MotionOrderParityTest's masked-and-blended PiP case proves both.
+     *
+     * <p>Still refused: a key (the preview's keyed PiP keeps its own view, outside the composite), a
+     * matte (its peer is resolved and hidden by the plain route only), effects, loops and cuts.
+     */
+    private static boolean orderedPip(@Nullable Clip clip) {
         if (clip == null || clip.isImageClip() || clip.hasActiveFx() || clip.hasLoopExtension()
-                || clip.hasRemovedSpans()
-                || BlendModes.modeCode(clip.getOverlayBlendMode()) != 0f) return false;
+                || clip.hasRemovedSpans()) return false;
         var compositing = clip.getCompositing();
-        return compositing == null || (!compositing.hasMasks() && compositing.mattePeerId == null
-                && !ChromaKey.isActive(compositing));
+        return compositing == null || (compositing.mattePeerId == null && !ChromaKey.isActive(compositing));
     }
 }

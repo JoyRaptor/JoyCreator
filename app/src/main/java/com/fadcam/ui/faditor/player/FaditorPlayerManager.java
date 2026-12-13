@@ -331,6 +331,26 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         return v instanceof android.view.TextureView ? (android.view.TextureView) v : null;
     }
 
+    /**
+     * The live FX preview letting go of the picture: give the PlayerView's own surface back to the
+     * player it took, {@link #activeVideoPlayer()} (the gapless engine's while that drives;
+     * {@link #restoreVideoOutput} only ever restores the legacy player, which left the engine's
+     * frames going to the hidden FX view). Paused, a zero-distance seek re-renders the current
+     * frame: a decoder sends a newly attached surface nothing until it decodes again (12-13).
+     */
+    public void restoreLiveVideoOutput() {
+        ExoPlayer p = activeVideoPlayer();
+        android.view.TextureView tv = playerVideoTextureView();
+        if (p == null || tv == null) {
+            restoreVideoOutput();
+            return;
+        }
+        // An older restore may have given the legacy player this view while the engine drove.
+        if (player != null && player != p) player.clearVideoTextureView(tv);
+        p.setVideoTextureView(tv);
+        if (!p.getPlayWhenReady()) p.seekTo(p.getCurrentMediaItemIndex(), p.getCurrentPosition());
+    }
+
     /** Undo {@link #retargetVideoOutput}: reattach the PlayerView's own video surface. */
     public void restoreVideoOutput() {
         if (player == null || playerView == null) return;

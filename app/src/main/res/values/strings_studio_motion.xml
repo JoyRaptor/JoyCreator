@@ -78,7 +78,7 @@
     <string name="studio_lane_why_visualizer">a music visualizer</string>
     <string name="studio_lane_why_picture_lane">a picture lane</string>
     <string name="studio_lane_why_two_pips">two video overlays</string>
-    <string name="studio_lane_why_pip">a video overlay with effects, a mask, a key or a blend</string>
+    <string name="studio_lane_why_pip">a video overlay with effects, a key, a matte, a loop or a cut</string>
     <string name="studio_lane_why_title">a styled title</string>
     <string name="studio_lane_why_picture">a picture with a blend, mask or effect</string>
     <string name="studio_lane_why_sprite">an animated, bent or rigged sprite</string>

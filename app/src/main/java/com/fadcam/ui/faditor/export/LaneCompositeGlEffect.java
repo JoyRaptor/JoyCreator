@@ -138,7 +138,9 @@ final class LaneCompositeGlEffect implements GlEffect {
                 case PIP -> {
                     replayablePrefix = false;
                     var pip = entry.item.getClip();
-                    if (pip == null || pip.isImageClip() || PipFrameStats.isMasked(pip)
+                    // A masked PiP too (12-13): BlendModeGlEffect cuts its mask exactly as on the
+                    // plain route (LaneRoute.orderedPip). A matte peer is resolved there only.
+                    if (pip == null || pip.isImageClip()
                             || (pip.getCompositing() != null && pip.getCompositing().mattePeerId != null)) {
                         return new Candidate(null, "PiP " + entry.id);
                     }

@@ -34012,7 +34012,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             return playerManager == null ? null : playerManager.activeVideoPlayer();
                         }
                         @Override public void restoreVideoOutput() {
-                            if (playerManager != null) playerManager.restoreVideoOutput();
+                            if (playerManager != null) playerManager.restoreLiveVideoOutput();
                         }
                         @Override public boolean motionBlurEnabled() {
                             return project != null && project.isMotionBlurEnabled();

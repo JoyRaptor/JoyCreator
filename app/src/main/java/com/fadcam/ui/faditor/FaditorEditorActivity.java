@@ -2108,7 +2108,124 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return true;
             }
         }
+        if (handlePreviewViewZoom(ev)) return true;
         return super.dispatchTouchEvent(ev);
+    }
+
+    // -- PREVIEW VIEW ZOOM ------------------------------------------------------------------
+    // Two-finger pinch on the preview with NO object selected zooms the preview container
+    // (1x..5x, two-finger drag pans, snaps back to 1x below 1.05x). It is a look-closer view
+    // transform only: it never touches the project or export. Every overlay is a child of
+    // player_container, so handles and tap hit-testing stay aligned (UiScale covers raw deltas).
+    // With an object selected the pinch is left to that object, as before.
+    private static final float PREVIEW_ZOOM_MAX = 5f;
+    private static final float PREVIEW_ZOOM_SNAP = 1.05f;
+    @Nullable private android.view.ScaleGestureDetector previewZoomDetector;
+    private boolean previewZoomTracking;
+    private boolean previewZoomActive;
+    private float previewZoomLastFx, previewZoomLastFy;
+
+    /** True when something on the preview is selected, so a pinch belongs to it. */
+    private boolean previewObjectSelected() {
+        if (transformItemId != null || transformPipClipId != null || transformSpineClipId != null
+                || transformSpriteId != null || transformVizId != null
+                || (previewHandlesOverlay != null && previewHandlesOverlay.hasTarget())
+                || captionBarSelected
+                || (puppetOverlay != null && puppetOverlay.getVisibility() == View.VISIBLE)) {
+            return true;
+        }
+        com.fadcam.ui.faditor.layers.LayerGestureController ctrl = editorTimelineGestureController();
+        String id = ctrl != null ? ctrl.getSelectedItemId() : null;
+        if (id == null || project == null) return false;
+        for (com.fadcam.ui.faditor.layers.Track t : project.getTimeline().getLayers()) {
+            for (com.fadcam.ui.faditor.layers.TimedItem it : t.getItems()) {
+                if (id.equals(it.getId())) {
+                    return it.getTextOverlay() != null || it.getSprite() != null
+                            || it.getWaveform() != null
+                            || (it.getClip() != null && it.getClip().isOverlayClip());
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean handlePreviewViewZoom(@NonNull MotionEvent ev) {
+        final View pc = playerContainer;
+        if (pc == null) return false;
+        final int a = ev.getActionMasked();
+        if (a == MotionEvent.ACTION_DOWN) {
+            previewZoomActive = false;
+            int[] loc = new int[2];
+            pc.getLocationOnScreen(loc);
+            float x = ev.getRawX(), y = ev.getRawY();
+            previewZoomTracking = pc.getVisibility() == View.VISIBLE
+                    && x >= loc[0] && x <= loc[0] + pc.getWidth() * pc.getScaleX()
+                    && y >= loc[1] && y <= loc[1] + pc.getHeight() * pc.getScaleY();
+        }
+        if (!previewZoomTracking) return false;
+        if (a == MotionEvent.ACTION_POINTER_DOWN && !previewZoomActive
+                && ev.getPointerCount() == 2
+                && pc.getScaleX() >= 0.99f   // a drawer has shrunk the container: not ours to zoom
+                && !previewObjectSelected()) {
+            previewZoomActive = true;
+            if (previewZoomDetector == null) {
+                previewZoomDetector = new android.view.ScaleGestureDetector(this,
+                        new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    @Override public boolean onScaleBegin(android.view.ScaleGestureDetector d) {
+                        previewZoomLastFx = d.getFocusX();
+                        previewZoomLastFy = d.getFocusY();
+                        return previewZoomActive;
+                    }
+                    @Override public boolean onScale(android.view.ScaleGestureDetector d) {
+                        View c = playerContainer;
+                        if (c == null || !previewZoomActive) return false;
+                        float s = c.getScaleX();
+                        float ns = Math.max(1f, Math.min(PREVIEW_ZOOM_MAX, s * d.getScaleFactor()));
+                        c.setPivotX(c.getWidth() / 2f);
+                        c.setPivotY(c.getHeight() / 2f);
+                        int[] loc = new int[2];
+                        c.getLocationInWindow(loc);
+                        float cxs = loc[0] + s * c.getWidth() / 2f;   // centre now, window px
+                        float cys = loc[1] + s * c.getHeight() / 2f;
+                        float fx = d.getFocusX(), fy = d.getFocusY();
+                        float ratio = ns / s;
+                        float tx = c.getTranslationX() + (fx - ratio * (previewZoomLastFx - cxs)) - cxs;
+                        float ty = c.getTranslationY() + (fy - ratio * (previewZoomLastFy - cys)) - cys;
+                        float maxX = (ns - 1f) * c.getWidth() / 2f;
+                        float maxY = (ns - 1f) * c.getHeight() / 2f;
+                        c.setScaleX(ns);
+                        c.setScaleY(ns);
+                        c.setTranslationX(Math.max(-maxX, Math.min(maxX, tx)));
+                        c.setTranslationY(Math.max(-maxY, Math.min(maxY, ty)));
+                        previewZoomLastFx = fx;
+                        previewZoomLastFy = fy;
+                        return true;
+                    }
+                    @Override public void onScaleEnd(android.view.ScaleGestureDetector d) {
+                        View c = playerContainer;
+                        if (c != null && c.getScaleX() < PREVIEW_ZOOM_SNAP) {
+                            c.setScaleX(1f);
+                            c.setScaleY(1f);
+                            c.setTranslationX(0f);
+                            c.setTranslationY(0f);
+                        }
+                    }
+                });
+            }
+            // The first finger already went to whatever was under it; cancel that gesture so
+            // it cannot keep dragging an object while the view zooms.
+            MotionEvent cancel = MotionEvent.obtain(ev);
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            super.dispatchTouchEvent(cancel);
+            cancel.recycle();
+        }
+        if (!previewZoomActive) return false;
+        if (previewZoomDetector != null) previewZoomDetector.onTouchEvent(ev);
+        if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+            previewZoomActive = false;
+            previewZoomTracking = false;
+        }
+        return true;
     }
 
     @Override

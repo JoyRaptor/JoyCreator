@@ -360,8 +360,20 @@ public class OverlayVideoPreviewView extends FrameLayout {
             fxRouted = false;
             textureView.setAlpha(1f);
             if (keyedView != null) keyedView.setAlpha(1f);
-            if (player != null) player.setVideoTextureView(textureView);
+            if (player != null) {
+                player.setVideoTextureView(textureView);
+                // A PAUSED decoder sends no frame to a newly attached surface (routeFor's note), and
+                // this view's own TextureView has never had one if the composite took the PiP at
+                // birth. So when the composite let go while paused - a mask or blend turning the
+                // frame back to the old route, 12-13 - the PiP vanished until play was pressed.
+                // A zero-distance seek re-renders the frame at the current position.
+                if (!player.getPlayWhenReady()) player.seekTo(player.getCurrentPosition());
+            }
             keyedRouted = false;
+            routedPlayer = player;
+            // The routed host sat at alpha 0; give it the clip's own opacity now, not at the next
+            // sync tick, which a paused editor may not have.
+            if (active != null) applyTransform(active);
         }
         routeToFxIfWanted();
     }

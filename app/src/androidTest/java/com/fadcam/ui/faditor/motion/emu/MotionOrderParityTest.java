@@ -458,6 +458,59 @@ public final class MotionOrderParityTest {
     }
 
     /**
+     * 12-13 (owner report: "Old layer order here" on any masked or blended PiP, and the PiP gone from
+     * the preview once masked): the two-PiP project with the LOWER PiP masked to a box inside its
+     * picture and the UPPER one in Screen. Both draw in true order now: the true-order export differs
+     * from the old one, and the paused preview draws the true-order export, in the PiP box too (so the
+     * masked PiP is on screen, where the export has it).
+     *
+     * <p>Fails first on the rule that refused true order for a masked or blended PiP ("PiP ..."): the
+     * true-order export then equalled the old one.</p>
+     */
+    @Test public void aMaskedAndABlendedPipDrawInTrueOrder() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-mask-blend");
+        FaditorProject p = maskBlendProject(film, green, magenta, true);
+        Bitmap export = small(MotionFootageTransitionTest.render(app, p, MS));
+        Bitmap old = small(MotionFootageTransitionTest.render(app, maskBlendProject(film, green, magenta, false), MS));
+        Bitmap preview = pausedPreview(app, p, MS);
+        MotionEmu.save(export, new File(dir, "export-true.png"));
+        MotionEmu.save(old, new File(dir, "export-legacy.png"));
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        double orders = MotionFootageTransitionTest.differs(export, old);
+        double off = MotionFootageTransitionTest.differs(preview, export);
+        double box = differsInBox(preview, export);
+        String line = "order-parity-mask-blend at " + MS + " ms: true vs old export differ on " + pct(orders)
+                + "%; preview vs true export " + pct(off) + "%, in the PiP box " + pct(box) + "% (fault "
+                + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("masked and blended PiPs: the export draws true order (it differs from the old order): " + line,
+                orders > 0.03);
+        assertTrue("masked and blended PiPs: the paused preview draws the true-order export: " + line,
+                off < 0.03 && box < 0.03);
+    }
+
+    private static FaditorProject maskBlendProject(File film, File green, File magenta, boolean trueOrder) {
+        FaditorProject p = twoPipProject(film, green, magenta, trueOrder);
+        p.setName("motion-emu-order-mask-blend-" + (trueOrder ? "true" : "old"));
+        Clip low = p.getTimeline().getOverlayClips().get(0);
+        com.fadcam.ui.faditor.model.CompositingSpec spec = new com.fadcam.ui.faditor.model.CompositingSpec();
+        com.fadcam.ui.faditor.model.CompositingSpec.MaskShape box = spec.addShape();
+        // Canvas fractions: the left part of the default PiP box (top right).
+        box.cx = 0.66f;
+        box.cy = 0.22f;
+        box.w = 0.16f;
+        box.h = 0.3f;
+        low.setCompositing(spec);
+        p.getTimeline().getOverlayClips().get(1).setOverlayBlendMode(com.fadcam.ui.faditor.model.BlendModes.SCREEN);
+        return p;
+    }
+
+    /**
      * STU-7f, loops: the order project's clip looped once after itself (a normal loop, 1.9 s more), its
      * pictures and Invert layer covering both passes. Inside the repeat (2.9 s, the film's 1 s frame again) the
      * true-order export differs from the old one, and the paused preview draws the true-order export.

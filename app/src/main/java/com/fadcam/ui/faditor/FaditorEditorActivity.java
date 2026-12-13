@@ -6267,9 +6267,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // rebuildGaplessTimeline() captures the current clip-id + visual position (which, at the
         // error, is the failing reverse leg's pre-error visual position) and restores it after the
         // rebuild — so the reseek to the pre-error position is handled there. Force playback to
-        // resume afterward (the errored player's play-intent may not survive the teardown).
+        // resume afterward (the errored player's play-intent may not survive the teardown) —
+        // but only if it WAS playing: an error while paused must not restart playback.
+        boolean wantedPlay = playerManager.getPlayWhenReady();
         playerManager.rebuildGaplessTimeline();
-        if (playerManager.isGapless()) {
+        if (playerManager.isGapless() && wantedPlay) {
             playerManager.play();
         }
     }
@@ -8374,7 +8376,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     FLog.w(TAG, "Play pressed before player initialized");
                     return;
                 }
-                if (playerManager.isPlaying() || audioTailActive) {
+                // PAUSE is decided by playWhenReady (the transport's intent), not isPlaying() alone:
+                // isPlaying() is FALSE while the player buffers, which a sped-up clip does often (it
+                // must decode 1.5x the frames). A tap landing in that blip took the PLAY branch below,
+                // re-seeked and re-armed, and the video kept running ("pause doesn't get the memo").
+                // ENDED keeps playWhenReady on, so it still goes to the play/auto-rewind branch,
+                // except mid-blend, where the outgoing clip may have ended under a running blend.
+                boolean transportRolling = playerManager.isPlaying()
+                        || (playerManager.getPlayWhenReady()
+                                && (!playerManager.isEnded() || transitionPlaybackActive));
+                if (transportRolling || audioTailActive) {
                     audioTailActive = false;
                     playerManager.pause();
                     pauseAudioPlayer();
@@ -10409,9 +10420,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * rebuildGaplessResumingAt}): it no-ops off the gapless path, bumps {@code rebuildGeneration},
      * and homes the playhead to the edited clip preserving play/pause.</p>
      *
-     * <p>Homes at the VISUAL position recomputed from the still-current SOURCE position at the NEW
-     * speed ({@code sourceMs / newSpeed}) so the same source frame stays on screen instead of
-     * jumping (the engine maps visual→source through the new window's speed).</p>
+     * <p>Homes at the still-current SOURCE position, the unit the engine's seekInClip takes, so
+     * the same source frame stays on screen instead of jumping.</p>
      *
      * <p>No-op on the legacy single-clip path: there {@code setPlaybackSpeed} applies live via
      * {@code player.setPlaybackParameters} and needs no rebuild — leaving that path untouched.</p>
@@ -10426,15 +10436,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // jump. In the ordinary case the two are the same clip and this is unchanged.
         Clip home = getSelectedClip();
         if (home == null) home = clip;
-        float homeSpeed = home.getSpeedMultiplier();
         // lastSourcePositionInSegmentMs is a SOURCE-domain offset from the clip's in-point
-        // (see updateCurrentTimeDisplay), so dividing by the home clip's speed gives the
-        // visual position the engine resumes at — the same frame stays on screen.
-        long homeVisualMs = (homeSpeed > 0)
-                ? (long) (lastSourcePositionInSegmentMs / homeSpeed)
-                : lastSourcePositionInSegmentMs;
+        // (see updateCurrentTimeDisplay), and the engine's seekInClip takes SOURCE ms too (see
+        // GaplessSeekMap: "timeline ms x speed"). It used to be divided by the speed first, so
+        // committing 1.5x mid-clip re-homed the video a third of the way back and yanked the
+        // playhead (and every audio lane following it) backwards. Passed as is, the same frame
+        // stays on screen.
         boolean wasPlaying = playerManager.getPlayWhenReady();
-        resyncGaplessAfterStructuralEdit(home.getId(), homeVisualMs, wasPlaying);
+        resyncGaplessAfterStructuralEdit(home.getId(), lastSourcePositionInSegmentMs, wasPlaying);
     }
 
     /**
@@ -14157,7 +14166,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (transitionPlaybackActive && !isPlaying && playerManager.isAtTrimEnd()
                 && glTransitionAnimator == null) {
             hideTransitionPreview();
-            continueAfterBlend(transitionPlaybackSeam + 1, true);
+            // Autoplay only while the transport still wants to play: a pause that lands at the
+            // trim end (a sped-up clip reaches it sooner) must hand over parked, not restart.
+            continueAfterBlend(transitionPlaybackSeam + 1, playerManager.getPlayWhenReady());
             return;
         }
 
@@ -14402,7 +14413,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // trimmed duration (clipping failure), the timelineMs above will have already
                 // advanced the segment; if it somehow stays past outPoint within the same
                 // segment, clamp the player position by advancing (requirement 3).
-                if (clip.getTrimmedDurationMs() > 0 && position >= clip.getTrimmedDurationMs() + 150
+                // `position` is MEDIA ms (it advances at the clip's speed) and the trimmed duration
+                // is VISUAL ms (raw / speed). Compared raw, a 1.5x clip "ran past its end" two
+                // thirds of the way through: this forced a seam every tick, the playhead flapped
+                // between the two clips, the seam set the NEXT clip's speed on the still-playing
+                // window, and the audio lanes chasing that playhead re-parked over and over — the
+                // music skipped while the video played on.
+                float posSpeed = clip.getSpeedMultiplier();
+                long posVisualMs = posSpeed > 0f ? (long) (position / posSpeed) : position;
+                if (clip.getTrimmedDurationMs() > 0 && posVisualMs >= clip.getTrimmedDurationMs() + 150
                         && !clip.hasLoopExtension()) {
                     Timeline timeline = tl;
                     int next = selectedClipIndex + 1;
@@ -15148,9 +15167,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         if (glTransitionAnimator == va) glTransitionAnimator = null;
                         if (cancelled) return;
                         if (transitionPlaybackActive && transitionPlaybackSeam == seam) {
-                            // Resume only if the user didn't pause mid-blend.
+                            // Resume only if the user didn't pause mid-blend. playWhenReady is that
+                            // intent: it stays on at ENDED / trim end and goes off on a pause. The old
+                            // `|| isAtTrimEnd()` resumed a PAUSED transport whenever the outgoing clip
+                            // had reached its end under the blend, which a sped-up clip does before the
+                            // wall-clock blend finishes, so pause restarted itself.
                             boolean resume = playerManager == null || playerManager.isPlaying()
-                                    || playerManager.isAtTrimEnd();
+                                    || playerManager.getPlayWhenReady();
                             // Live tier: if B actually PLAYED its head inside the blend, the
                             // handoff must continue B from where the blend left it — starting
                             // at the in-point would visibly rewind B by the transition's

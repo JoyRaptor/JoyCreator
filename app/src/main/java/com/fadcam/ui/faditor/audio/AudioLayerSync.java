@@ -223,7 +223,7 @@ public final class AudioLayerSync {
         // Pause all players (activity also pauses, but we ensure)
         if (playersRef != null) {
             for (AudioClipPreviewPlayer mp : playersRef) {
-                if (mp != null && mp.isPlaying()) {
+                if (mp != null && (mp.isPlaying() || mp.getPlayWhenReady())) {
                     try { mp.pause(); } catch (Exception ignored) {}
                 }
                 // Reset micro-speed to 1f exactly
@@ -260,7 +260,7 @@ public final class AudioLayerSync {
             if (now - audioStoppedSinceMs > AUDIO_STOP_DEBOUNCE_MS) {
                 // Pause all
                 for (AudioClipPreviewPlayer mp : playersRef) {
-                    if (mp != null && mp.isPlaying()) {
+                    if (mp != null && (mp.isPlaying() || mp.getPlayWhenReady())) {
                         try { mp.pause(); mp.setPlaybackSpeed(1f); } catch (Exception ignored) {}
                     }
                 }

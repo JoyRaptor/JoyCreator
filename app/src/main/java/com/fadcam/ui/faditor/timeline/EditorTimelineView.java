@@ -1412,6 +1412,108 @@ public class EditorTimelineView extends View {
         }
     }
 
+    // ── Volume key drag on a clip's sound shelf ─────────────────────────────────────
+    private final Paint shelfVolRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    @Nullable private Clip.VolumeKeyframe shelfVolKey;
+    @Nullable private Clip shelfVolClip;
+    private int shelfVolSeg = -1;
+    private long shelfVolOrigTime, shelfVolMinTime, shelfVolMaxTime;
+    private float shelfVolOrigVolume, shelfVolDownX, shelfVolDownY;
+    /** 0 undecided, 1 time (sideways), 2 level (up/down) — locked on the first real move. */
+    private int shelfVolAxis;
+
+    /**
+     * Grab the volume key under the finger on a fully open sound shelf. Same geometry the
+     * shelf draws with (drawClipAudioDrawers): x by clip-local time over the trimmed span,
+     * y by gain 0..2 over the tape part (above the word band). 28dp touch box.
+     */
+    private boolean tryArmShelfVolumeKey(float scrolledX, float y) {
+        if (clipAudioDrawerFraction.isEmpty() || segRects.isEmpty()) return false;
+        if (listener != null && listener.isTimelineEditLockedOut()) return false;
+        float bandTop = masterBotPx() + transcriptReservePx();
+        float H = CLIP_AUDIO_DRAWER_HEIGHT_DP * density;
+        float tapeH = H - CLIP_DRAWER_WORD_BAND_DP * density;
+        float half = 14f * density;
+        if (y < bandTop - half || y > bandTop + tapeH + half) return false;
+        float bestD = Float.MAX_VALUE;
+        for (int i = 0; i < segRects.size() && i < segments.size(); i++) {
+            SegmentData sd = segments.get(i);
+            if (sd.clip == null || sd.isImageClip || !sd.clip.hasVolumeKeyframes()) continue;
+            Float f = clipAudioDrawerFraction.get(sd.clipId);
+            if (f == null || f < 0.99f) continue;
+            RectF seg = segRects.get(i);
+            if (scrolledX < seg.left - half || scrolledX > seg.right + half) continue;
+            long dur = Math.max(1, sd.trimmedMs);
+            @SuppressWarnings("unchecked")
+            java.util.List<Clip.VolumeKeyframe> kfs =
+                    (java.util.List<Clip.VolumeKeyframe>) sd.clip.getVolumeKeyframes();
+            for (int k = 0; k < kfs.size(); k++) {
+                Clip.VolumeKeyframe kf = kfs.get(k);
+                float kx = seg.left + Math.max(0f, Math.min(1f, kf.timeMs / (float) dur)) * seg.width();
+                float ky = (bandTop + tapeH) - Math.max(0f, Math.min(1f, kf.volume / 2.0f)) * tapeH;
+                float dx = Math.abs(scrolledX - kx), dy = Math.abs(y - ky);
+                if (dx > half || dy > half) continue;
+                float d = dx * dx + dy * dy;
+                if (d >= bestD) continue;
+                bestD = d;
+                shelfVolKey = kf;
+                shelfVolClip = sd.clip;
+                shelfVolSeg = i;
+                long lo = 0, hi = dur;
+                for (Clip.VolumeKeyframe o : kfs) {
+                    if (o == kf) continue;
+                    if (o.timeMs <= kf.timeMs && o.timeMs + 1 > lo) lo = o.timeMs + 1;
+                    if (o.timeMs >= kf.timeMs && o.timeMs - 1 < hi) hi = o.timeMs - 1;
+                }
+                shelfVolMinTime = Math.min(lo, kf.timeMs);
+                shelfVolMaxTime = Math.max(hi, kf.timeMs);
+            }
+        }
+        if (shelfVolKey == null) return false;
+        shelfVolOrigTime = shelfVolKey.timeMs;
+        shelfVolOrigVolume = shelfVolKey.volume;
+        shelfVolDownX = scrolledX;
+        shelfVolDownY = y;
+        shelfVolAxis = 0;
+        if (listener != null && shelfVolClip != null) listener.onMasterVolumeKeyDragBegin(shelfVolClip);
+        return true;
+    }
+
+    private void moveShelfVolumeKey(float scrolledX, float y) {
+        if (shelfVolKey == null || shelfVolSeg < 0 || shelfVolSeg >= segRects.size()
+                || shelfVolSeg >= segments.size()) return;
+        float dx = scrolledX - shelfVolDownX, dy = y - shelfVolDownY;
+        if (shelfVolAxis == 0) {
+            if (Math.abs(dx) < touchSlopPx && Math.abs(dy) < touchSlopPx) return;
+            shelfVolAxis = Math.abs(dx) >= Math.abs(dy) ? 1 : 2;
+        }
+        if (shelfVolAxis == 1) {
+            RectF seg = segRects.get(shelfVolSeg);
+            long dur = Math.max(1, segments.get(shelfVolSeg).trimmedMs);
+            long req = shelfVolOrigTime + (long) (dx / Math.max(1f, seg.width()) * dur);
+            shelfVolKey.timeMs = Math.max(shelfVolMinTime, Math.min(shelfVolMaxTime, req));
+        } else {
+            float tapeH = (CLIP_AUDIO_DRAWER_HEIGHT_DP - CLIP_DRAWER_WORD_BAND_DP) * density;
+            shelfVolKey.volume = Math.max(0f, Math.min(2f, shelfVolOrigVolume - dy / tapeH * 2f));
+        }
+        invalidate();
+    }
+
+    private void finishShelfVolumeKey(boolean committed) {
+        if (!committed && shelfVolKey != null) {
+            shelfVolKey.timeMs = shelfVolOrigTime;
+            shelfVolKey.volume = shelfVolOrigVolume;
+        }
+        Clip clip = shelfVolClip;
+        shelfVolKey = null;
+        shelfVolClip = null;
+        shelfVolSeg = -1;
+        shelfVolAxis = 0;
+        getParent().requestDisallowInterceptTouchEvent(false);
+        invalidate();
+        if (listener != null && clip != null) listener.onMasterVolumeKeyDragEnd(clip);
+    }
+
     private int hitClipAudioShelf(float x, float y) {
         if (clipAudioDrawerFraction.isEmpty() || segRects.isEmpty() || segments.isEmpty()) return -1;
         float bandTop = masterBotPx() + transcriptReservePx();
@@ -1925,6 +2027,10 @@ public class EditorTimelineView extends View {
         default boolean isTimelineEditLockedOut() { return false; }
         /** B7: long-press the tape inside the clip-audio shelf → same audio drawer. */
         default void onClipAudioShelfLongPressed(int segmentIndex) {}
+        /** A volume key on a clip's sound shelf was grabbed: snapshot for ONE undo step. */
+        default void onMasterVolumeKeyDragBegin(@NonNull Clip clip) {}
+        /** That drag ended (UP or CANCEL — a cancel has already put the key back). */
+        default void onMasterVolumeKeyDragEnd(@NonNull Clip clip) {}
 
         /** B2.U3 — cross-fade pill drag finished: record one undo step for whole gesture. */
         default void onCrossfadeChanged(@NonNull com.fadcam.ui.faditor.model.AudioCrossfade before,
@@ -3399,7 +3505,12 @@ public class EditorTimelineView extends View {
         drawSpineCollapseCaret(canvas, tTop, masterBotPx());
 
         // Draw fixed center playhead (NOT affected by scroll)
-        float playheadBot = !audioClips.isEmpty() ? audioBot : tBot;
+        // Owner 2026-12-13: "the playhead pin should completely cover and go all the way down
+        // and only stop once it's reached the toolbox at the bottom." It used to stop at the
+        // spine's bottom unless the project had audio clips, so every band drawn BELOW the
+        // spine (a clip's open sound shelf, the lanes' audio drawers) had no line to line up
+        // against. Run it to the bottom of this view: the tools row sits directly under it.
+        float playheadBot = Math.max(getHeight(), !audioClips.isEmpty() ? audioBot : tBot);
         drawCenterPlayhead(canvas, tTop, playheadBot);
 
         // Minimap strip on top (screen coords, not scrolled)
@@ -4064,9 +4175,13 @@ public class EditorTimelineView extends View {
                 String drawerKey = sd.sourceUri + "|" + sd.inPointMs + "-" + sd.outPointMs;
                 // F2d: pass the visible content window so only on-screen tiles bake/blit
                 // (canvas is scroll-translated ⇒ viewport = [scrollOffsetPx, +width]).
+                // Muted clip (its own mute; solo also lands here as a clip mute): greyscale.
+                int tapeSave = com.fadcam.ui.faditor.waveform.TapeWaveformRenderer.beginSilenced(
+                        canvas, body, sd.clip != null && sd.clip.isAudioMuted());
                 clipDrawerTapeCache.draw(canvas, body, tape.raw, tape.tape, tape.serial, tapeStyle,
                         sd.inPointMs, Math.max(1, sd.trimmedMs), drawerKey,
                         scrollOffsetPx, scrollOffsetPx + getWidth());
+                canvas.restoreToCount(tapeSave);
             } else {
                 // Extraction in flight (or failed) — "analyzing audio…" label + a slow sheen
                 // sweep so the user can SEE work happening (JoyRaptor 2026-07-16: on a 45-min clip
@@ -4115,6 +4230,14 @@ public class EditorTimelineView extends View {
                         canvas.drawLine(x, y, seg.right, y, drawerEnvLinePaint);
                     }
                     canvas.drawCircle(x, y, 2.6f * density, drawerEnvDotPaint);
+                    if (kf == shelfVolKey) {
+                        // Grabbed: bigger dot in a white ring.
+                        canvas.drawCircle(x, y, 5f * density, drawerEnvDotPaint);
+                        shelfVolRingPaint.setStyle(Paint.Style.STROKE);
+                        shelfVolRingPaint.setStrokeWidth(1.5f * density);
+                        shelfVolRingPaint.setColor(Studio.INK);
+                        canvas.drawCircle(x, y, 7.5f * density, shelfVolRingPaint);
+                    }
                     prevX = x;
                     prevY = y;
                 }
@@ -5381,7 +5504,10 @@ if (sd.clip.hasVolumeKeyframes()) {
         int jStart = Math.max(0, (int) ((wVisL - rect.left) / step) - 1);
         int jEnd = Math.min(barCount, (int) ((wVisR - rect.left) / step) + 2);
 
-        segmentWavePaint.setColor(Studio.alpha(Studio.ARMED, 0xB3)); // soft cyan, distinct from green accents
+        // Muted clip: grey bars, same alpha (owner 2026-12-13, "muted must go greyscale").
+        segmentWavePaint.setColor(Studio.alpha(
+                (sd.clip != null && sd.clip.isAudioMuted()) ? COLOR_AUDIO_WAVE_MUTED : Studio.ARMED,
+                0xB3)); // soft cyan, distinct from green accents
         for (int j = jStart; j < jEnd; j++) {
             float fracInTrim = j / (float) barCount;
             long sourceMs = sd.inPointMs + (long) (fracInTrim * sd.trimmedMs);
@@ -8166,6 +8292,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         // drive (or steal) the scrub exactly like the M10 comment above describes for
         // item drags.
         if (activeDrag == Drag.NONE && !m7ItemGestureActive && !m7ItemPendingDown
+                && shelfVolKey == null
                 && !m6RowDragActive && !m6RowPendingAxisDecision && !m6RowScrubPassthroughActive) {
             // Let gesture detector process events only when no active drag. m7ItemPendingDown
             // is included so a body touch's follow-up MOVEs reach the custom onMove (which
@@ -8640,6 +8767,7 @@ if (sd.clip.hasVolumeKeyframes()) {
      */
     private void resetRowGestureFlags(String cause) {
         cancelPendingHeaderTouch();
+        if (shelfVolKey != null) finishShelfVolumeKey(false); // interrupted: put the key back
         longPressHandler.removeCallbacks(itemPickupRunnable);
         if (itemDragMinimapNav) {
             itemDragMinimapNav = false;
@@ -8703,6 +8831,16 @@ if (sd.clip.hasVolumeKeyframes()) {
         // Adjust x for scroll offset
         float scrolledX = x + scrollOffsetPx;
         if (VLOG) FLog.d(TAG, "onDown: scrolledX=" + scrolledX + " scrollOffset=" + scrollOffsetPx);
+
+        // A volume key on an open sound shelf: a finger that starts on the dot drags it
+        // (owner 2026-12-13: "I can't tap to adjust a volume keyframe's timing on the tape").
+        if (tryArmShelfVolumeKey(scrolledX, y)) {
+            longPressHandler.removeCallbacks(clipAudioShelfLongPressRunnable);
+            clipAudioShelfLongPressSegIndex = -1;
+            getParent().requestDisallowInterceptTouchEvent(true);
+            invalidate();
+            return true;
+        }
 
         // B7: long-press the tape inside the clip-audio shelf → same audio drawer (clip's own audio)
         {
@@ -9397,6 +9535,10 @@ if (sd.clip.hasVolumeKeyframes()) {
     }
 
     private boolean onMove(float x, float y) {
+        if (shelfVolKey != null) {
+            moveShelfVolumeKey(x + scrollOffsetPx, y);
+            return true;
+        }
         // B7: cancel shelf long-press if finger moved beyond slop
         if (clipAudioShelfLongPressSegIndex >= 0) {
             if (Math.abs(x - downX) > touchSlopPx || Math.abs(y - downY) > touchSlopPx) {
@@ -9725,6 +9867,10 @@ if (sd.clip.hasVolumeKeyframes()) {
     }
 
     private boolean onUp(float x, float y, boolean isUp) {
+        if (shelfVolKey != null) {
+            finishShelfVolumeKey(isUp);
+            return true;
+        }
         // B7: shelf long-press cleanup — remove pending and, if the long-press already fired, consume this UP (drawer already opened)
         longPressHandler.removeCallbacks(clipAudioShelfLongPressRunnable);
         boolean wasShelfLongPress = clipAudioShelfLongPressSegIndex == -2;

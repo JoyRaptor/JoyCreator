@@ -599,6 +599,18 @@ public final class LayerGestureController {
             return DownResult.ARMED_TRIM;
         }
 
+        // Volume keyframe on an audio tape (owner 2026-12-13: "I can't tap to adjust a volume
+        // keyframe's timing on the tape"). The dots were drawn but nothing ever hit-tested them.
+        // A finger that STARTS on a dot (28dp box) grabs it — selected or not, since the dot is
+        // the only thing there — and drags it: sideways = time, up/down = level. Checked after
+        // trim + fade knobs so an edge key never steals a trim; anywhere off a dot the body
+        // keeps its select/scrub/pickup grammar.
+        if (!objectLocked && (hit.zone == LayerRowRenderer.ItemZone.BODY
+                || hit.zone == LayerRowRenderer.ItemZone.DELETE)
+                && tryArmVolumeKey(hit, x, y, topPx, totalMs, timeToX)) {
+            return DownResult.ARMED_TRIM;
+        }
+
         // C4 §2: a horizontal drag starting on a consolidated keyframe diamond of the
         // ALREADY-SELECTED item MOVES that key in time — the ONE edit the drawer can't do
         // well. Only for the CURRENT selection (checked before selectedItemId is reassigned
@@ -1239,6 +1251,123 @@ public final class LayerGestureController {
         return true;
     }
 
+    // ── Volume keyframe drag on an audio tape ───────────────────────────────────────
+    private boolean volKeyActive = false;
+    private TimedItem volKeyItem;
+    private com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe volKey;
+    private long volKeyOrigTime;
+    private float volKeyOrigVolume;
+    private long volKeyMinTime, volKeyMaxTime;
+    private float volKeyDownX, volKeyDownY;
+    private long volKeyDownFingerMs = Long.MIN_VALUE;
+    /** 0 = undecided, 1 = time (sideways), 2 = level (up/down). Locked on the first real move
+     *  so lining a key up in time never nudges its level, and vice versa. */
+    private int volKeyAxis = 0;
+    private boolean volKeyMoved = false;
+
+    /** True while a volume key on an audio tape is under the finger. */
+    public boolean isVolumeKeyDragActive() { return volKeyActive; }
+
+    private boolean tryArmVolumeKey(@NonNull LayerRowRenderer.ItemHit hit, float x, float y,
+                                    float topPx, long totalMs,
+                                    @NonNull LayerRowRenderer.TimeToX timeToX) {
+        com.fadcam.ui.faditor.model.AudioClip ac = hit.item.getAudioClip();
+        if (ac == null) return false;
+        int idx = rowRenderer.hitTestVolumeKey(hit.item, x, y, topPx, totalMs, timeToX);
+        if (idx < 0) return false;
+        java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> kfs = ac.getVolumeKeyframes();
+        volKey = kfs.get(idx);
+        volKeyOrigTime = volKey.timeMs;
+        volKeyOrigVolume = volKey.volume;
+        // Strictly between the neighbouring keys, and inside the clip.
+        long dur = Math.max(1, ac.getTrimmedDurationMs());
+        long lo = 0, hi = dur;
+        for (com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe k : kfs) {
+            if (k == volKey) continue;
+            if (k.timeMs <= volKey.timeMs && k.timeMs + 1 > lo) lo = k.timeMs + 1;
+            if (k.timeMs >= volKey.timeMs && k.timeMs - 1 < hi) hi = k.timeMs - 1;
+        }
+        volKeyMinTime = Math.min(lo, volKey.timeMs);
+        volKeyMaxTime = Math.max(hi, volKey.timeMs);
+        volKeyActive = true;
+        volKeyItem = hit.item;
+        volKeyDownX = x;
+        volKeyDownY = y;
+        volKeyDownFingerMs = Long.MIN_VALUE;
+        volKeyAxis = 0;
+        volKeyMoved = false;
+        active = true;
+        activeItem = hit.item;
+        activeTrack = hit.track;
+        // Grabbing a key selects its clip, like any other touch on it.
+        if (!hit.item.getId().equals(selectedItemId)) {
+            selectedItemId = hit.item.getId();
+            callback.onItemSelectionChanged(hit.track, hit.item);
+        }
+        rowRenderer.setGrabbedVolumeKey(ac.getId(), idx);
+        callback.onItemKeyframeShiftBegin(hit.item);
+        callback.onGestureLive(hit.item); // repaint: show the grabbed ring at once
+        return true;
+    }
+
+    private void doVolumeKeyMove(float x, float y, @NonNull XToTime xToTime) {
+        if (volKeyItem == null || volKey == null) return;
+        com.fadcam.ui.faditor.model.AudioClip ac = volKeyItem.getAudioClip();
+        if (ac == null) return;
+        float dxPx = x - volKeyDownX, dyPx = y - volKeyDownY;
+        if (volKeyAxis == 0) {
+            float slop = 8f * rowRenderer.getDensity();
+            if (Math.abs(dxPx) < slop && Math.abs(dyPx) < slop) return;
+            volKeyAxis = Math.abs(dxPx) >= Math.abs(dyPx) ? 1 : 2;
+        }
+        long nt = volKeyOrigTime;
+        float nv = volKeyOrigVolume;
+        if (volKeyAxis == 1) {
+            long itemStart = volKeyItem.getTimelineStartMs();
+            if (volKeyDownFingerMs == Long.MIN_VALUE) {
+                volKeyDownFingerMs = xToTime.map(volKeyDownX) - itemStart;
+            }
+            long req = volKeyOrigTime + (xToTime.map(x) - itemStart) - volKeyDownFingerMs;
+            nt = Math.max(volKeyMinTime, Math.min(volKeyMaxTime, req));
+        } else {
+            float h = rowRenderer.volumeEnvelopeHeightPx(volKeyItem);
+            if (h > 0f) {
+                // Stored values are multipliers over volumeLevel; the tape draws FINAL gain 0..2
+                // over its height, so move the final gain with the finger and divide back.
+                float level = Math.max(0.0001f, ac.getVolumeLevel());
+                float finalGain = volKeyOrigVolume * level - (dyPx / h) * 2f;
+                nv = Math.max(0f, Math.min(2f, finalGain)) / level;
+                nv = Math.max(0f, Math.min(2f, nv));
+            }
+        }
+        if (nt != volKey.timeMs || nv != volKey.volume) {
+            volKey.timeMs = nt;
+            volKey.volume = nv;
+            volKeyMoved = true;
+            callback.onGestureLive(volKeyItem);
+        }
+    }
+
+    /** UP commits ONE undo step (via onItemKeyframeShiftCommitted); CANCEL puts the key back. */
+    private boolean finishVolumeKey(boolean committed) {
+        TimedItem item = volKeyItem;
+        if (!committed && volKeyMoved && volKey != null) {
+            volKey.timeMs = volKeyOrigTime;
+            volKey.volume = volKeyOrigVolume;
+        }
+        volKeyActive = false;
+        volKeyItem = null;
+        volKey = null;
+        volKeyMoved = false;
+        volKeyAxis = 0;
+        active = false;
+        activeItem = null;
+        activeTrack = null;
+        rowRenderer.setGrabbedVolumeKey(null, -1);
+        if (item != null) callback.onItemKeyframeShiftCommitted(item);
+        return true;
+    }
+
     /** C4 §2 drag: shift the whole bucket by ONE clamped delta (keeps the union coherent). */
     private void doKeyframeShiftMove(float x, @NonNull XToTime xToTime) {
         if (kfShiftItem == null) return;
@@ -1332,6 +1461,7 @@ public final class LayerGestureController {
         if (puppetTapeActive) { doPuppetTapeMove(x, xToTime); return; }
         if (spriteKeyActive) { doSpriteKeyMove(x, xToTime); return; }
         if (kfShiftActive) { doKeyframeShiftMove(x, xToTime); return; }
+        if (volKeyActive) { doVolumeKeyMove(x, y, xToTime); return; }
         if (!active || activeItem == null) return;
         // Redesign gate (PLAN TARGET CONTRACT): a MOVE only happens AFTER a pick-up
         // (long-press). Before pickup the caller keeps a body touch in its own pending
@@ -2581,6 +2711,7 @@ public final class LayerGestureController {
         if (puppetTapeActive) return finishPuppetTape(committed);
         if (spriteKeyActive) return finishSpriteKey(committed);
         if (kfShiftActive) return finishKeyframeShift(committed);
+        if (volKeyActive) return finishVolumeKey(committed);
         if (!active) return false;
         // A real committed change only happened if we actually moved (trim, or a
         // picked-up move). A body touch that lifted before pickup (pendingBodyDown still

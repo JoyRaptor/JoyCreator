@@ -3554,6 +3554,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onMasterVolumeKeyDragBegin(@NonNull Clip clip) {
+                // Volume key grabbed on a clip's sound shelf (owner 2026-12-13).
+                shelfVolumeKeyBefore = new VolumeState(clip);
+            }
+
+            @Override
+            public void onMasterVolumeKeyDragEnd(@NonNull Clip clip) {
+                VolumeState before = shelfVolumeKeyBefore;
+                shelfVolumeKeyBefore = null;
+                if (before != null && before.owner == clip) recordVolumeKeyDrag(before);
+            }
+
+            @Override
             public void onMasterAudioShelfToggled(int segmentIndex, boolean open) {
                 // ONE gesture, both doors (owner, 2026-09-29): the double-tap that opens a
                 // clip's sound shelf on the timeline also raises the top Volume drawer, and the
@@ -9007,6 +9020,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final VolumeState after = new VolumeState(before.owner);
         if (after.same(before)) return;
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.undo_step_volume),
+                () -> applyVolumeState(after), () -> applyVolumeState(before)));
+    }
+
+    /**
+     * A volume key dragged on a tape (audio lane clip, or a video clip's sound shelf):
+     * ONE undo step from {@code before} to the owner's state now; nothing when unchanged.
+     * Applies the result live so playback hears the moved key straight away.
+     */
+    private void recordVolumeKeyDrag(@NonNull VolumeState before) {
+        final VolumeState after = new VolumeState(before.owner);
+        if (after.same(before)) return;
+        applyVolumeState(after);
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_tail_move_keyframe),
                 () -> applyVolumeState(after), () -> applyVolumeState(before)));
     }
 
@@ -21030,7 +21056,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // so the committed undo captures the moved key times.
                 kfShiftOverlayBefore = null;
                 kfShiftSpriteBefore = null;
-                if (item.getTextOverlay() != null) {
+                kfShiftVolumeBefore = null;
+                if (item.getAudioClip() != null) {
+                    // Volume key dragged on the audio tape (owner 2026-12-13).
+                    kfShiftVolumeBefore = new VolumeState(item.getAudioClip());
+                } else if (item.getTextOverlay() != null) {
                     kfShiftOverlayBefore = item.getTextOverlay().snapshotTransform();
                 } else if (item.getSprite() != null) {
                     kfShiftSpriteBefore = item.getSprite().snapshotTransform();
@@ -21041,13 +21071,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
             public void onItemKeyframeShiftCommitted(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) {
                 // C4 §2: ONE undo step for the whole drag (recordXxxMenuUndo no-ops when the
                 // before/after snapshots match, so a tap or fully-clamped drag records nothing).
-                if (item.getTextOverlay() != null && kfShiftOverlayBefore != null) {
+                if (item.getAudioClip() != null && kfShiftVolumeBefore != null) {
+                    recordVolumeKeyDrag(kfShiftVolumeBefore);
+                } else if (item.getTextOverlay() != null && kfShiftOverlayBefore != null) {
                     recordOverlayMenuUndo(item.getTextOverlay(), kfShiftOverlayBefore, getString(R.string.studio_tail_move_keyframe));
                 } else if (item.getSprite() != null && kfShiftSpriteBefore != null) {
                     recordSpriteMenuUndo(item.getSprite(), kfShiftSpriteBefore, getString(R.string.studio_tail_move_keyframe));
                 }
                 kfShiftOverlayBefore = null;
                 kfShiftSpriteBefore = null;
+                kfShiftVolumeBefore = null;
                 if (overlayLayer != null) {
                     setTextOverlayPlayhead(lastPlayheadAbsoluteMs);
                     overlayLayer.rebuild();
@@ -21060,6 +21093,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** C4 §2: before-snapshots for the row keyframe time-shift, captured on begin, consumed on commit. */
     @Nullable private com.fadcam.ui.faditor.model.TextOverlayItem.TransformSnapshot kfShiftOverlayBefore;
     @Nullable private com.fadcam.ui.faditor.sprite.SpriteOverlayItem.TransformSnapshot kfShiftSpriteBefore;
+    @Nullable private VolumeState kfShiftVolumeBefore;
+    /** Before-state of a volume key drag on a video clip's sound shelf. */
+    @Nullable private VolumeState shelfVolumeKeyBefore;
 
     /**
      * M10: the track-mutation half of a completed cross-row drag, staged by

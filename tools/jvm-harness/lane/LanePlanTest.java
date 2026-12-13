@@ -20,6 +20,8 @@ import java.util.List;
  *       which is the legacy grouping, must fail the true-order checks.</li>
  *   <li>{@code --rule1-only}: a looks-the-same test that only checks "composited items at the
  *       bottom" must wrongly pass a sprite drawn over a text, and so fail here.</li>
+ *   <li>{@code --viz-always-bottom}: the pre-12-13 plan, which drew every visualizer under
+ *       every lane whatever its row's place, must fail the visualizer stacking checks.</li>
  * </ul>
  */
 public final class LanePlanTest {
@@ -42,6 +44,7 @@ public final class LanePlanTest {
         explicitOrderUsesProjectLayout();
         orderedPreviewRequiresOneSupportedPlan();
         orderedDirectMeshUsesOnePlan();
+        visualizerStacksLikeAnyLane();
         System.out.println("LanePlanTest: " + assertions + " assertions");
     }
 
@@ -190,6 +193,58 @@ public final class LanePlanTest {
                 "corner-pinned mesh forces the whole-plan fallback");
     }
 
+    /**
+     * Owner 12-13: "VisLab layers need to be like any other layer where they can go on top of or
+     * behind things." A visualizer row moved with Move up/down (which renumbers the whole visual
+     * band, top = n-1 ... bottom = 0) draws exactly where its row is, in the plan both hosts walk.
+     * A row never moved stays at the bottom, as every older project has it.
+     */
+    static void visualizerStacksLikeAnyLane() {
+        Timeline t = base();
+        t.addWaveformOverlay(new com.fadcam.ui.faditor.model.WaveformOverlayInstance("w1", "bars"));
+        List<String> order = kinds(plan(t));
+        check(order.indexOf("VISUALIZER") == 0, "a visualizer never moved stays at the bottom, got " + order);
+        check(t.getVisualBand().get(t.getVisualBand().size() - 1).getId().equals("viz:w1"),
+                "its row is the bottom row of the band");
+
+        moveRow(t, "viz:w1", true, 99);   // to the top
+        order = kinds(plan(t));
+        check(order.indexOf("VISUALIZER") == order.size() - 1, "a visualizer moved to the top draws on top, got " + order);
+        check(t.getVisualBand().get(0).getId().equals("viz:w1"), "its row is the top row of the band");
+
+        // Back down, one row at a time, until it sits just above the PiP lane.
+        Timeline u = base();
+        u.addWaveformOverlay(new com.fadcam.ui.faditor.model.WaveformOverlayInstance("w1", "bars"));
+        int pipRow = -1;
+        List<com.fadcam.ui.faditor.layers.Track> band = u.getVisualBand();
+        for (int i = 0; i < band.size(); i++) if (band.get(i).getId().equals("video")) pipRow = i;
+        moveRow(u, "viz:w1", true, band.size() - 1 - pipRow);
+        order = kinds(plan(u));
+        check(order.indexOf("VISUALIZER") == order.indexOf("PIP") + 1,
+                "a visualizer moved above the PiP lane draws just above the PiP, got " + order);
+
+        moveRow(t, "viz:w1", false, 99);  // all the way down again: z 0, the bottom
+        order = kinds(plan(t));
+        check(order.indexOf("VISUALIZER") == 0, "moved back to the bottom it draws under everything, got " + order);
+
+        moveRow(t, "viz:w1", true, 99);
+        t.getOrCreateTrackFlags("viz:w1").hidden = true;
+        check(!kinds(plan(t)).contains("VISUALIZER"), "a hidden visualizer row draws nothing");
+    }
+
+    /** What FaditorEditorActivity.moveTrackZ does, {@code steps} times: swap with the neighbour, renumber the band. */
+    static void moveRow(Timeline t, String id, boolean up, int steps) {
+        for (int s = 0; s < steps; s++) {
+            List<String> order = new ArrayList<>();
+            for (com.fadcam.ui.faditor.layers.Track row : t.getVisualBand()) order.add(row.getId());
+            int idx = order.indexOf(id), target = idx + (up ? -1 : 1);
+            if (target < 0 || target >= order.size()) return;
+            java.util.Collections.swap(order, idx, target);
+            for (int i = 0; i < order.size(); i++) t.getOrCreateTrackFlags(order.get(i)).zIndex = order.size() - 1 - i;
+            t.pruneDefaultTrackFlags();
+        }
+    }
+
     // ---- helpers --------------------------------------------------------------------------
 
     /** Spine-free timeline with one of each: PiP, effect layer, sprite, text, on default lanes. */
@@ -219,6 +274,12 @@ public final class LanePlanTest {
         for (LanePlan.Entry e : p.entries()) {
             all.add(e.kind.name());
             (e.composited() ? composited : rest).add(e.kind.name());
+        }
+        if (mutant.equals("--viz-always-bottom")) {
+            List<String> viz = new ArrayList<>(), other = new ArrayList<>();
+            for (String k : all) (k.equals("VISUALIZER") ? viz : other).add(k);
+            viz.addAll(other);
+            return viz;
         }
         if (!mutant.equals("--grouped")) return all;
         composited.addAll(rest);

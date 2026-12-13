@@ -3676,6 +3676,22 @@ public class ProjectStorage {
                 audioTracksArr.add(serializeTrack(t));
             }
             layersBlock.add("audioTracks", audioTracksArr);
+            // 12-13 (additive): a visualizer row's flags, chiefly its z order (Move up/down puts a
+            // visualizer in front of or behind other lanes). Flags only: its payload is the flat
+            // waveformOverlays list. Absent unless some visualizer row carries a flag.
+            JsonArray vizTracksArr = new JsonArray();
+            for (com.fadcam.ui.faditor.layers.Track t : src.getTimeline().getVisualizerTracks()) {
+                if (t.getZIndex() == 0 && !t.isCollapsed() && !t.isHidden() && !t.isLocked() && !t.isMuted()) continue;
+                JsonObject vj = new JsonObject();
+                vj.addProperty("id", t.getId());
+                vj.addProperty("zIndex", t.getZIndex());
+                vj.addProperty("collapsed", t.isCollapsed());
+                vj.addProperty("hidden", t.isHidden());
+                vj.addProperty("locked", t.isLocked());
+                vj.addProperty("muted", t.isMuted());
+                vizTracksArr.add(vj);
+            }
+            if (vizTracksArr.size() > 0) layersBlock.add("visualizerTracks", vizTracksArr);
             // M10: the persistent list of user-created track DEFINITIONS (id/kind/name),
             // independent of whether they currently hold any items — this is what lets a
             // freshly-created EMPTY layer track survive a save/reload (Timeline#createLayerTrack).
@@ -4913,6 +4929,11 @@ public class ProjectStorage {
                     }
                     if (hasValue(layersBlock, "audioTracks")) {
                         for (JsonElement e : layersBlock.getAsJsonArray("audioTracks")) {
+                            restoreTrackFlags(project.getTimeline(), e.getAsJsonObject());
+                        }
+                    }
+                    if (hasValue(layersBlock, "visualizerTracks")) {   // 12-13: visualizer z order
+                        for (JsonElement e : layersBlock.getAsJsonArray("visualizerTracks")) {
                             restoreTrackFlags(project.getTimeline(), e.getAsJsonObject());
                         }
                     }

@@ -70,16 +70,37 @@ public final class LanePlan {
     @NonNull
     public static LanePlan of(@NonNull Timeline timeline) {
         List<Entry> out = new ArrayList<>();
-        // Visualizers first, at the bottom (STU-7g, 12-10): their rows sit below every other lane
-        // in the timeline, so in true order every lane above, effect layers included, covers or
-        // changes them. They are not in getLayers(); each has a row of its own.
-        for (com.fadcam.ui.faditor.layers.Track lane : timeline.getVisualizerTracks()) {
+        // Visualizers stack like any other lane (owner 12-13): their rows sit in the one visual
+        // band (Timeline#getVisualBand) wherever Move up/down put them, so every lane above,
+        // effect layers included, covers or changes them, and they cover every lane below. A row
+        // never moved stays at the bottom, as before (STU-7g). They are not in getLayers(); each
+        // has a row of its own. Everything else keeps orderedVisualItems' one ordering: the band
+        // walked bottom to top is that ordering (z ascending, lower row first on a tie).
+        List<LayerPreviewController.VisualItem> lanes = LayerPreviewController.orderedVisualItems(timeline);
+        List<com.fadcam.ui.faditor.layers.Track> band = timeline.getVisualBand();
+        java.util.Set<String> vizRows = new java.util.HashSet<>();
+        for (com.fadcam.ui.faditor.layers.Track lane : timeline.getVisualizerTracks()) vizRows.add(lane.getId());
+        int next = 0;
+        for (int b = band.size() - 1; b >= 0; b--) {
+            com.fadcam.ui.faditor.layers.Track lane = band.get(b);
+            if (!vizRows.contains(lane.getId())) {
+                // This lane's items, already filtered (hidden lane, per-object eye) and in order.
+                while (next < lanes.size() && lanes.get(next).lane.getId().equals(lane.getId())) {
+                    LayerPreviewController.VisualItem v = lanes.get(next++);
+                    Kind kind = kindOf(v.item);
+                    if (kind != null) out.add(new Entry(kind, v.item.getId(), v.lane.getId(), v.item));
+                }
+                continue;
+            }
             if (lane.isHidden()) continue;
             for (TimedItem item : lane.getItems()) {
                 if (item.getWaveform() != null) out.add(new Entry(Kind.VISUALIZER, item.getId(), lane.getId(), item));
             }
         }
-        for (LayerPreviewController.VisualItem v : LayerPreviewController.orderedVisualItems(timeline)) {
+        // Belt and braces: anything the band walk did not reach keeps its place on top of the
+        // lanes it did (cannot happen while both read getLayers()).
+        while (next < lanes.size()) {
+            LayerPreviewController.VisualItem v = lanes.get(next++);
             Kind kind = kindOf(v.item);
             if (kind != null) out.add(new Entry(kind, v.item.getId(), v.lane.getId(), v.item));
         }

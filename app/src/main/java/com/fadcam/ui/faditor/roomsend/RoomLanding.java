@@ -122,7 +122,7 @@ public final class RoomLanding {
     public static int topLayerZIndex(@NonNull Timeline timeline) {
         int max = 0;
         boolean any = false;
-        for (Track t : timeline.getLayers()) {
+        for (Track t : timeline.getVisualBand()) {   // a moved visualizer row counts (12-13)
             if (!any || t.getZIndex() > max) { max = t.getZIndex(); any = true; }
         }
         return any ? max : 0;

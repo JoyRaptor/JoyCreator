@@ -1979,6 +1979,8 @@ public class Timeline {
             String id = layer.getLayerId();
             liveIds.add(id.isEmpty() ? "adjustment" : id);
         }
+        // A visualizer's own row (getVisualizerTracks): its z order lives here too.
+        for (WaveformOverlayInstance wf : waveformOverlays) liveIds.add("viz:" + wf.getId());
         List<String> dropped = new ArrayList<>();
         java.util.Iterator<String> it = trackFlags.keySet().iterator();
         while (it.hasNext()) {
@@ -2461,6 +2463,32 @@ public class Timeline {
             tracks.add(track);
         }
         return tracks;
+    }
+
+    /**
+     * The whole visual band, TOP row first: every {@link #getLayers()} lane and every
+     * {@link #getVisualizerTracks()} row in ONE z order, so a visualizer stacks in front of or
+     * behind any other layer like any other layer (owner 12-13: "VisLab layers need to be like any
+     * other layer"). The editor's rows, Move up/down and {@code LanePlan} (preview and export) all
+     * read this one list.
+     *
+     * <p>A visualizer whose row was never moved ({@code zIndex == 0}, the default, also what a
+     * pruned flags entry reads) keeps its historical place at the BOTTOM of the band, below every
+     * lane, so a project saved before this keeps its look. Move up/down renumbers the whole band
+     * (top = n-1 ... bottom = 0), so a moved visualizer row carries a z of its own and sorts among
+     * the lanes; one moved to the very bottom reads 0 and is still at the bottom. Equal z: lanes
+     * stay above visualizers (stable sort, lanes first).</p>
+     */
+    @NonNull
+    public List<Track> getVisualBand() {
+        List<Track> band = new ArrayList<>(getLayers());
+        List<Track> bottom = new ArrayList<>();
+        for (Track viz : getVisualizerTracks()) {
+            (viz.getZIndex() != 0 ? band : bottom).add(viz);
+        }
+        sortBandByZIndex(band);
+        band.addAll(bottom);
+        return band;
     }
 
     /**

@@ -35930,6 +35930,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final Runnable applyComp = () -> {
             c.setCompositing(spec.isEmpty() ? null : spec);
             if (overlayVideoLayer != null) overlayVideoLayer.refreshCompositing();
+            // AND RE-RUN THE GL COMPOSITE. A routed PiP's mask/key/blend are baked into the Pip
+            // the plan holds, so refreshCompositing alone left the old mask on screen until a
+            // PiP move (which resyncs) happened to rebuild it: "when I added a mask nothing
+            // changed ... things only changed AFTER I moved the PiP". Same fix the image and
+            // FX hosts already carry; coalesced so a slider drag rebuilds once per frame.
+            requestGlPreviewResync();
             if (editorTimeline != null) editorTimeline.invalidate();
             scheduleAutoSave();
         };
@@ -35939,6 +35945,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public long playheadMs() { return lastPlayheadAbsoluteMs; }
             @Override public void onChanged() {
                 if (overlayVideoLayer != null) overlayVideoLayer.refreshCompositing();
+                requestGlPreviewResync();   // see applyComp above
                 if (editorTimeline != null) editorTimeline.invalidate();
                 scheduleAutoSave();
             }

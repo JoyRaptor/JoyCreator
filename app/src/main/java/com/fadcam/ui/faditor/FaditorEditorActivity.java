@@ -9354,6 +9354,26 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     private void updateVolumeUI(float volume, boolean muted) {
+        // The Volume tile shows the object the Volume tool ACTS ON (selected audio clip, else a
+        // selected PiP, else the main clip). Most callers pass the main clip's values -- and the
+        // main clip index follows the playhead -- so with a song or a PiP selected the tile kept
+        // showing the film's (or the previously selected object's) level and mute. Read the
+        // layer target here so every caller is honest, whatever it passed.
+        if (project != null && editorTimeline != null) {
+            int audioIdx = editorTimeline.getSelectedAudioIndex();
+            AudioClip selAc = audioIdx >= 0 && project.getTimeline().hasAudioClips()
+                    ? project.getTimeline().getAudioClip(audioIdx) : null;
+            if (selAc != null) {
+                volume = selAc.getVolumeLevel();
+                muted = selAc.isMuted();
+            } else {
+                Clip target = volumeClip();
+                if (target != null && target.isOverlayClip()) {
+                    volume = target.getVolumeLevel();
+                    muted = volumeShownMuted(target);
+                }
+            }
+        }
         // Keyframe mode armed on an audio clip → keep the green stopwatch indicator
         // (otherwise selecting/scrubbing would reset it to the plain volume icon).
         if (audioVolumeKeyframeMode
@@ -10459,7 +10479,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (label instanceof TextView) ((TextView) label).setTextColor(color);
     }
 
+    /**
+     * Re-read the Volume and Speed tiles and the open volume drawer from what is selected now.
+     * A layer selection change (song, PiP, back to nothing) used to refresh none of them, so they
+     * kept the previous object's speed and mute until something else happened to repaint them.
+     */
+    private void refreshSelectionReadouts() {
+        Clip main = getSelectedClip();
+        updateVolumeUI(main != null ? main.getVolumeLevel() : 1f, main != null && main.isAudioMuted());
+        updateSpeedUI(main != null ? main.getSpeedMultiplier() : 1f);
+        if (volumeDrawerOpen) refreshVolumeDrawer();
+    }
+
     private void updateSpeedUI(float speed) {
+        // The Speed tile shows the clip Speed ACTS ON (selectedTargetClip): a selected PiP's own
+        // speed, not the main clip's value most callers pass (see updateVolumeUI).
+        Clip speedTarget = selectedTargetClip();
+        if (speedTarget != null && speedTarget.isOverlayClip()) speed = speedTarget.getSpeedMultiplier();
         if (toolSpeedLabel != null) {
             toolSpeedLabel.setText(formatSpeed(speed));
             int color = Math.abs(speed - 1f) < 0.001f ? Studio.INK_FAINT : Studio.GO;
@@ -20859,6 +20895,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         : com.fadcam.ui.faditor.layers.ObjectPalette.payloadKindOf(item, rowKind),
                         item == null ? 0
                         : com.fadcam.ui.faditor.layers.ObjectPalette.forItem(item, rowKind));
+                // Per-object readouts follow the selection THE MOMENT it changes (owner 12-13:
+                // a PiP said 1.3x and Muted because those were the previous object's values).
+                refreshSelectionReadouts();
                 // G7 (contract §6/§7): first-ever selection teaches the invisible
                 // per-item gestures (double-tap / hold / drag) once.
                 if (item != null) maybeShowGestureCoachMark();

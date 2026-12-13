@@ -34484,6 +34484,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
                 @Override public void seekTo(long ms) { if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms); }
                 @Override public void onVoiceFxChanged() { refreshClipSoundCards(clip); }
+                // The Level meters' signal: the same analysed waveform the tape and the master
+                // meter read. Clip-local ms is timeline time, so speed maps it into the source.
+                @Override public float sourceAmplitudeAt(long clipLocalMs) {
+                    if (editorTimeline == null) return -1f;
+                    float sp = clip.getSpeedMultiplier();
+                    long src = clip.getInPointMs() + (long) (Math.max(0L, clipLocalMs) * (sp > 0f ? sp : 1f));
+                    float a = editorTimeline.sourceAmplitudeAt(clip.getSourceUri(), src, clip.getSourceDurationMs());
+                    if (a < 0f) editorTimeline.requestSourceWaveform(clip.getSourceUri());
+                    return a;
+                }
                 @Override public void onChanged() { writeBack(); if (editorTimeline != null) editorTimeline.invalidate(); if (overlayVideoLayer != null) overlayVideoLayer.refreshVolume(); if (playerManager != null) playerManager.refreshAudioPan(); scheduleAutoSave(); }
                 @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo) {
                     // The tab records AFTER the edit (and has written it back already), handing over its
@@ -35412,6 +35422,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (masterMeter == null) {
             float dp = getResources().getDisplayMetrics().density;
             masterMeter = new com.fadcam.ui.faditor.layers.LayerRowRenderer.MasterMeterView(this);
+            com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(masterMeter,
+                    getString(R.string.meters_master_hover));
             android.view.ViewGroup root =
                     (android.view.ViewGroup) findViewById(R.id.editor_root).getParent();
             android.widget.FrameLayout.LayoutParams lp =

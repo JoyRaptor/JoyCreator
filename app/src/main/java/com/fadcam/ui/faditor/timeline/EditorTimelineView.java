@@ -5341,15 +5341,31 @@ if (sd.clip.hasVolumeKeyframes()) {
      * not been analysed answers -1 and the meter falls back to gain for that clip.
      */
     public float sourceAmplitudeAt(@Nullable android.net.Uri uri, long sourceMs, long sourceDurMs) {
-        if (uri == null || sourceDurMs <= 0) return -1f;
+        if (uri == null) return -1f;
         int[] wave = sourceWaveforms.get(uri.hashCode());
         if (wave == null) return -1f;       // not analysed — do NOT kick off extraction here
         if (wave.length == 0) return 0f;    // analysed, and it has no audio track
         if (sourceMs < 0) return 0f;
-        if (sourceMs >= sourceDurMs) return 0f;
-        int i = (int) (sourceMs * (long) wave.length / sourceDurMs);
-        if (i < 0 || i >= wave.length) return 0f;
+        // Indexed by the waveform's FIXED time per bin, exactly as drawSegmentWaveform reads it.
+        // This used to scale by sourceDurMs, which is unreliable for fragmented MP4 (the phone's
+        // own recordings): with a wrong duration the meter read the wrong moment of the file, or
+        // past "the end" and so silence, and the master meter sat still while the tape moved.
+        // sourceDurMs is kept in the signature for callers; it no longer decides the index.
+        int i = (int) (sourceMs / com.fadcam.ui.faditor.util.AudioExtractor.WAVEFORM_WINDOW_MS);
+        if (i >= wave.length) return 0f;
         return Math.max(0f, Math.min(1f, wave[i] / 255f));
+    }
+
+    /**
+     * Start analysing {@code uri}'s sound if nothing has yet, for a reader (the sound drawer's
+     * meters) whose source may not be on the spine's tape — a picture-in-picture's file, say.
+     * Does nothing when it is cached or already loading.
+     */
+    public void requestSourceWaveform(@Nullable android.net.Uri uri) {
+        if (uri == null) return;
+        int key = uri.hashCode();
+        if (sourceWaveforms.containsKey(key)) return;
+        loadSourceWaveform(key, uri);
     }
 
     private void drawSegmentWaveform(Canvas canvas, RectF rect, SegmentData sd) {

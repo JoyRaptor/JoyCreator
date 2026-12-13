@@ -18916,8 +18916,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // item type. Appended to the floating layer band; Slice E re-splits the bands
             // (overlays+CC on top). Empty for a plain single-track project (renders nothing).
             java.util.List<com.fadcam.ui.faditor.layers.Track> layerBand =
-                    new java.util.ArrayList<>(tl.getLayers());
-            layerBand.addAll(tl.getVisualizerTracks());
+                    new java.util.ArrayList<>(tl.getVisualBand());   // visualizer rows stack among the lanes (12-13)
             layerBand.addAll(tl.getCaptionTracks());
             // Audio consolidation (2026-07-07, replaces the FEEDBACK #1 suppression): audio
             // rows now ride the unified LayerRowRenderer in their own band BELOW master
@@ -20764,7 +20763,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project == null) return;
         final Timeline timeline = project.getTimeline();
         java.util.List<com.fadcam.ui.faditor.layers.Track> band =
-                floatingBand ? timeline.getLayers() : timeline.getAudioTracks();
+                floatingBand ? timeline.getVisualBand() : timeline.getAudioTracks();   // visualizer rows too (12-13)
         int idx = -1;
         for (int i = 0; i < band.size(); i++) {
             if (band.get(i).getId().equals(track.getId())) { idx = i; break; }
@@ -22203,7 +22202,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final java.util.LinkedHashMap<String, Integer> zAfter = new java.util.LinkedHashMap<>();
         if (floatingBand) {
             java.util.List<String> order = new java.util.ArrayList<>();
-            for (com.fadcam.ui.faditor.layers.Track t : timeline.getLayers()) {
+            for (com.fadcam.ui.faditor.layers.Track t : timeline.getVisualBand()) {
                 if (!t.getId().equals(newTrackId)) order.add(t.getId());
             }
             int at = Math.max(0, Math.min(insertionIndex, order.size()));
@@ -29608,6 +29607,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         String id = editorTimeline.getSelectedLayerItemId();
         if (id == null) return false;
         Timeline tl = project.getTimeline();
+        // A visualizer has a row of its own: Move up/down moves that row in front of or behind
+        // the lane next to it, as the row's menu does (12-13), never the spine clip.
+        for (com.fadcam.ui.faditor.layers.Track viz : tl.getVisualizerTracks()) {
+            if (viz.getId().equals("viz:" + id)) { moveTrackZ(viz, up, true); return true; }
+        }
         com.fadcam.ui.faditor.model.TextOverlayItem item = null;
         for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
             if (id.equals(o.getId())) { item = o; break; }
@@ -31130,7 +31134,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private int topLayerZIndex(@NonNull Timeline timeline) {
         int max = 0;
         boolean any = false;
-        for (com.fadcam.ui.faditor.layers.Track t : timeline.getLayers()) {
+        for (com.fadcam.ui.faditor.layers.Track t : timeline.getVisualBand()) {   // a moved visualizer row counts (12-13)
             if (!any || t.getZIndex() > max) { max = t.getZIndex(); any = true; }
         }
         return any ? max : 0;

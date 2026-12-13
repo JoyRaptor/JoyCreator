@@ -38,6 +38,7 @@ public final class LaneOrderPinsTest {
         avatarBlurRouteWorksInEitherOrder();
         laneRouteRefusesACharacterInBothHosts();
         adjustmentLaneOrderSurvivesSaveAndLoad();
+        visualizerOrderSurvivesSaveAndLoad();
         System.out.println("LaneOrderPinsTest: " + assertions + " assertions");
     }
 
@@ -112,6 +113,38 @@ public final class LaneOrderPinsTest {
         var flags = q.getTimeline().getTrackFlags("adjustment");
         check(flags != null && flags.zIndex == 8, "the adjustment lane's z survives save and load");
         check(kinds(LanePlan.of(q.getTimeline())).equals(before), "the reloaded plan draws in the same order");
+    }
+
+    /**
+     * 12-13: a visualizer row moved above a picture stays above it after save and load. Before,
+     * a visualizer row's flags were never written and the load-time orphan scan dropped them.
+     */
+    static void visualizerOrderSurvivesSaveAndLoad() {
+        File root = new File(System.getProperty("java.io.tmpdir"), "lane-order-pins-viz");
+        root.mkdirs();
+        ProjectStorage storage = new ProjectStorage(new android.content.Context() {
+            @Override public File getFilesDir() { return root; }
+        });
+        FaditorProject p = new FaditorProject("Visualizer order");
+        p.setTrueLayerOrder(true);
+        Timeline t = p.getTimeline();
+        t.addClip(new Clip(android.net.Uri.parse("file:///test/spine.mp4"), 5000));
+        TextOverlayItem picture = TextOverlayItem.createImage("content://test/picture.png", 0.5f, 0.5f, 0.5f);
+        picture.setLayerId("text");
+        t.addTextOverlay(picture);
+        t.addWaveformOverlay(new com.fadcam.ui.faditor.model.WaveformOverlayInstance("w1", "bars"));
+        check(kinds(LanePlan.of(t)).equals(List.of("VISUALIZER", "IMAGE")), "fixture: a new visualizer starts under the picture");
+        t.getOrCreateTrackFlags("text").zIndex = 0;
+        t.getOrCreateTrackFlags("viz:w1").zIndex = 1;   // Move up on the visualizer row
+        t.pruneDefaultTrackFlags();
+        List<String> before = kinds(LanePlan.of(t));
+        check(before.equals(List.of("IMAGE", "VISUALIZER")), "the moved visualizer is above the picture, got " + before);
+
+        FaditorProject q = storage.fromJson(storage.toJson(p));
+        check(q != null, "the project reloads");
+        var flags = q.getTimeline().getTrackFlags("viz:w1");
+        check(flags != null && flags.zIndex == 1, "the visualizer row's z survives save and load");
+        check(kinds(LanePlan.of(q.getTimeline())).equals(before), "the reloaded plan draws the visualizer above the picture");
     }
 
     static List<String> kinds(LanePlan plan) {

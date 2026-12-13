@@ -77,7 +77,7 @@ final class PipSoundTier {
                 continue;
             }
             v.clip = null;
-            if (v.player != null && v.player.isPlaying()) v.player.pause();
+            if (v.player != null && v.player.getPlayWhenReady()) v.player.pause();
         }
         // give the new ones a free voice, only while playing (a scrub never prepares a player)
         for (int w = 0; playing && w < wanted.size(); w++) {
@@ -97,7 +97,7 @@ final class PipSoundTier {
             if (v.audio != null) v.audio.pan(clip, nowMs - clip.getOverlayStartMs());   // AUD-1b
             if (vol != v.volume) { v.volume = vol; p.setVolume(vol); }
             if (!playing) {
-                if (p.isPlaying()) p.pause();
+                if (p.getPlayWhenReady()) p.pause();   // also a voice caught buffering
                 continue;
             }
             float speed = Math.max(0.1f, clip.getSpeedMultiplier());

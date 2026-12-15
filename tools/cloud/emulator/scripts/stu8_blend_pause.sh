@@ -228,8 +228,8 @@ set -- $K_OPEN; result "the film opens on the red clip (colour $K_OPEN)" "$(is "
 # ── the first blend (a shader blend): pause inside it ─────────────────────────────────────────────────────────────
 T_PLAY=$(now)
 tap "$PX" "$PY"
-wait_head 8500                                 # the blend runs from 6 to 14 s; on the emulator it is first drawn ~1.6 s in
-fast_shot bp1_playing                          # the shader blend as it PLAYS, judged below
+wait_head 7000                                 # the blend runs from 6 to 14 s; the log reaches here a second or two late
+fast_shot bp1_playing                          # for the record: the shader blend may not be drawn yet (STU-8aa)
 tap "$PX" "$PY"; T_PAUSE=$(now)                # the tap lands about 10 s in (run 49674520827: 00:10 and 00:11)
 fast_shot bp1_atonce                           # the moment of the pause itself
 pull_shots
@@ -253,8 +253,9 @@ PACE=$(calc "max(0.5, min(1.5, $S1 / max(0.1, $T_PAUSE - $T_PLAY)))")
 echo "first pause: clock $C1 then $C2; colour $K1 then $K2; from red to blue $W1 then $W2; the film ran at $PACE of the wall clock"
 echo "at the pause itself: colour $K0, from red to blue $W0"
 KP=$(colour bp1_playing); set -- $KP; WP=$(way "${1:--1}" "${3:--1}"); AP=$(around bp1_playing)
-echo "while it played (the playhead read ${HEAD_NOW:-nothing} ms): colour $KP, from red to blue $WP; beside the picture the window is $AP solid"
-result "while the shader blend plays it is on screen: the picture is part-way from red to blue ($WP of the way)" "$(is "0.04 < $WP < 0.96")"
+# Not judged: on the emulator the shader blend is first drawn 1.4 to 3.6 s after it opens (STU-8aa, runs 49671896678,
+# 49676371265), so a picture this early may show the outgoing clip alone. The blend PLAYING is judged after the resume.
+echo "while it played, before the pause (the playhead read ${HEAD_NOW:-nothing} ms): colour $KP, from red to blue $WP; beside the picture the window is $AP solid"
 adb logcat -d | grep -o "Pause inside a blend: .*" | tail -1
 result "the film was paused inside the first blend (the clock read $C1; the blend is 00:06 to 00:14)" "$(is "6.0 <= $S1 < 14.0")"
 result "the picture is part-way through the blend, not one clip alone ($W1 of the way from red to blue)" "$(is "0.04 < $W1 < 0.96")"
@@ -272,7 +273,7 @@ result "at the moment of the pause the picture is still part-way through the ble
     "$(is "0.04 < $W0 < 0.96")"
 # And the preview AROUND the picture stays the editor's own: while a shader blend showed, the window had a hole
 # there too (run 49653769088: solid 255 when the film opened, 0 paused inside the blend).
-result "beside the picture the window is solid, not a hole, while the blend plays, at the pause itself and paused (255 is solid: $A_OPEN when the film opened, then $AP, $A0 and $A1)" \
+result "beside the picture the window is solid, not a hole, before the pause, at the pause itself and paused (255 is solid: $A_OPEN when the film opened, then $AP, $A0 and $A1)" \
     "$(is "$A_OPEN >= 250 and $AP >= 250 and $A0 >= 250 and $A1 >= 250")"
 N_SURF=$(adb logcat -d | grep -c "transition surface up")
 # For the record, not judged (STU-8aa): how long after the shader blend opened it was first drawn. Until then the
@@ -295,10 +296,18 @@ result "the shader blend's drawing surface went up once and stayed up through th
 # ── play goes on from there ───────────────────────────────────────────────────────────────────────────────────────
 T_PLAY2=$(now)
 tap "$PX" "$PY"
-shot bp1_resumed                               # as soon as a picture can be taken
+fast_shot bp1_resumed                          # as soon as a picture can be taken (the phone's PNG takes ~4 s here)
+# The shader blend as it PLAYS (it is drawn by now: it was drawn at the pause): a second later, still before 14 s.
+settle 1
+fast_shot bp1_replaying
+pull_shots                                     # both resumed pictures, after they were taken
 K3=$(colour bp1_resumed); set -- $K3; W3=$(way "${1:--1}" "${3:--1}")
 echo "resumed: colour $K3, from red to blue $W3 (it rested at $W2)"
 result "after play the blend goes on from where it rested, it does not start over ($W2 then $W3)" "$(is "$W3 >= $W2 - 0.04")"
+KR=$(colour bp1_replaying); set -- $KR; WR=$(way "${1:--1}" "${3:--1}"); AR=$(around bp1_replaying)
+echo "playing on: colour $KR, from red to blue $WR; beside the picture the window is $AR solid"
+result "while the shader blend plays it is on screen: the picture is part-way from red to blue ($WR of the way)" "$(is "0.04 < $WR < 0.96")"
+result "and beside the playing blend the window is solid, not a hole ($AR; 255 is solid)" "$(is "$AR >= 250")"
 
 # ── the second blend (an ordinary dissolve), 22 to 30 s: pause inside it ──────────────────────────────────────────
 # STU-8y: the dissolve as it PLAYS, taken before any pause in it. Taken just after play went on from a pause, the

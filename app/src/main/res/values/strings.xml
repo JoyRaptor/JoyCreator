@@ -1087,7 +1087,7 @@
     <string name="faditor_export_compositing">Compositing video…</string>
     <string name="faditor_export_finalizing">Finalizing…</string>
     <string name="faditor_export_finishing_cannot_stop">Almost done: finishing the file so it is not left half-written</string>
-    <string name="faditor_export_notes_left_out">Left out of this film: %1$s (it could not be drawn)</string>
+    <string name="faditor_export_notes_left_out">Left out of this film: %1$s (the export could not add it)</string>
     <string name="faditor_export_notes_simpler">Drawn in a simpler way: %1$s (the look you chose was not available)</string>
     <string name="faditor_export_note_visualiser">Visualiser</string>
     <string name="faditor_export_note_sprites">Sprites</string>

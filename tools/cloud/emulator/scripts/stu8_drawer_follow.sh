@@ -20,14 +20,19 @@ fresh_dump() {
     grep -q "<hierarchy" /tmp/ui.xml
 }
 n_of() { python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" 2>/dev/null | head -1; }
-# look <label>: a picture and a fresh dump; sets BARS FIRST SECOND TRANSFORM SOUND (how many of each are on screen)
+# look <label>: a picture and a fresh dump; sets how many of each are on screen:
+#   OPEN       the drawer's "Name this item" pencil (any object's drawer is up)
+#   BARS FIRST SECOND   the drawer's title starts with the object's own name ("Bars · Video overlay")
+#   TRANSFORM  the Transform tab, which only an object on a lane has (a film clip's drawer has none)
 look() {
     shot "$1"
     fresh_dump || { settle 2; fresh_dump; }
     cp /tmp/ui.xml "$OUT/ui_$1.xml" 2>/dev/null
-    BARS=$(n_of "=Bars"); FIRST=$(n_of "=First part"); SECOND=$(n_of "=Second part")
-    TRANSFORM=$(n_of "=Transform"); SOUND=$(n_of "=Sound")
-    echo "on screen at $1: Bars=$BARS First=$FIRST Second=$SECOND Transform-tab=$TRANSFORM Sound-tab=$SOUND"
+    OPEN=$(n_of "=Name this item")
+    BARS=$(n_of "Bars"); FIRST=$(n_of "First part"); SECOND=$(n_of "Second part")
+    TRANSFORM=$(n_of "=Transform")
+    echo "on screen at $1: drawer=$OPEN Bars=$BARS First=$FIRST Second=$SECOND Transform-tab=$TRANSFORM"
+    [ "$OPEN" = 0 ] || python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -i "name this\|Tap to name" | head -3
 }
 seen() { [ "${1:-0}" -ge 1 ] 2>/dev/null && echo 1 || echo 0; }
 gone() { [ "${1:-0}" = 0 ] && echo 1 || echo 0; }
@@ -104,7 +109,7 @@ open_pip_drawer || { shot df_no_adjust_tool; python3 "$HERE_LIB/uia.py" list /tm
 look df_pip_drawer
 PIP_OPEN=$(both "$(seen "$BARS")" "$(seen "$TRANSFORM")")
 result "the picture-in-picture's drawer opens (its name 'Bars' and its Transform tab are on screen)" "$PIP_OPEN"
-if [ "$PIP_OPEN" != 1 ]; then python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -80; finish; fi
+if [ "$PIP_OPEN" != 1 ]; then python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | tail -40; finish; fi
 
 # ── tap the first film clip: the drawer is that clip's now ───────────────────────────────────────────────────────
 tap "$X_FIRST" "$FILM_Y"; settle 4
@@ -122,12 +127,12 @@ result "tap the next film clip: the drawer shows 'Second part', no longer 'First
 tap "$X_SECOND" "$FILM_Y"; settle 4
 look df_clip_off
 result "tap the selected clip off: the drawer closes" \
-    "$(both "$(both "$(gone "$SECOND")" "$(gone "$FIRST")")" "$(both "$(gone "$BARS")" "$(gone "$SOUND")")")"
+    "$(both "$(both "$(gone "$SECOND")" "$(gone "$FIRST")")" "$(both "$(gone "$BARS")" "$(gone "$OPEN")")")"
 
 # ── the PiP's drawer again, then a tap on empty lane space ───────────────────────────────────────────────────────
 tap "$X_FIRST" "$LANE_Y"; settle 3
 look df_pip_selected_only
-result "selecting an object does not open a drawer nobody asked for" "$(both "$(gone "$BARS")" "$(gone "$TRANSFORM")")"
+result "selecting an object does not open a drawer nobody asked for" "$(both "$(gone "$OPEN")" "$(gone "$TRANSFORM")")"
 if tap_text "tool_adjustment" >/dev/null 2>&1; then
     settle 3
     look df_pip_drawer_again
@@ -137,7 +142,7 @@ if tap_text "tool_adjustment" >/dev/null 2>&1; then
         tap "$X_EMPTY" "$LANE_Y"; settle 4
         look df_empty_space
         result "tap empty lane space: the picture-in-picture is let go and its drawer closes" \
-            "$(both "$(gone "$BARS")" "$(gone "$TRANSFORM")")"
+            "$(both "$(gone "$OPEN")" "$(gone "$TRANSFORM")")"
     fi
 else
     result "the Adjust tool is found the second time" 0

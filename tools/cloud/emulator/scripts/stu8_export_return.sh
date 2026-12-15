@@ -1,6 +1,6 @@
 # STU-8c: AFTER AN EXPORT THE PREVIEW IS STILL ON THE PLAYHEAD, on the emulator (sourced by run.sh).
-# Owner 12-13: "after a cancelled one-frame export the preview shows frame 1". A project with one 40 s test-pattern
-# video (its picture changes every frame). The film plays some seconds and is paused; a picture of the preview is
+# Owner 12-13: "after a cancelled one-frame export the preview shows frame 1". A project with one 40 s video that
+# shows its own frame number as a row of boxes (so a picture can be read back to the exact frame). The film plays some seconds and is paused; a picture of the preview is
 # taken; one frame is exported from the editor's own Export button; back in the editor a second picture is taken.
 # The two must show the same frame, and the clock must read the same. The picture taken at opening (frame 1) is the
 # yardstick: paused and opening must differ, or the comparison could not see a jump at all.
@@ -59,8 +59,17 @@ P=files/faditor/projects/$PID_ER
 which ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
 which ffmpeg >/dev/null || { sudo apt-get update -q >/dev/null 2>&1; sudo apt-get install -y -q ffmpeg >/dev/null 2>&1; }
 if ! command -v ffmpeg >/dev/null 2>&1; then result "ffmpeg on the runner (needed for the video)" 0; finish; fi
-# testsrc: colour bars, a sweeping gradient and a seconds counter, so two moments never look alike
-ffmpeg -loglevel error -y -f lavfi -i testsrc=size=720x1280:rate=30:duration=40 -c:v libx264 -pix_fmt yuv420p -g 30 /tmp/er_main.mp4 \
+# A grey film that WRITES ITS OWN FRAME NUMBER on every frame: inside a green frame, eleven boxes, box k white when
+# bit k of the frame number is set (frame 149 and frame 150 differ in three boxes). The check reads the number back
+# from a screenshot, so "the same frame" is counted in frames and not judged by eye or by an average of colours
+# (run 49560330679: the picture came back one frame late, across a second boundary, and an average could not say so).
+BITS=""
+for k in 0 1 2 3 4 5 6 7 8 9 10; do
+    BITS="$BITS,drawbox=x=$((40 + k * 58)):y=240:w=46:h=300:color=white:t=fill:enable='gte(mod(n\,$((2 << k)))\,$((1 << k)))'"
+done
+ffmpeg -loglevel error -y -f lavfi -i color=c=0x808080:size=720x1280:rate=30:duration=40 \
+    -vf "drawbox=x=0:y=200:w=720:h=380:color=black:t=fill,drawbox=x=20:y=220:w=680:h=340:color=0x00FF00:t=8$BITS" \
+    -c:v libx264 -pix_fmt yuv420p -g 30 /tmp/er_main.mp4 \
   || { result "make the video" 0; finish; }
 adb push /tmp/er_main.mp4 /data/local/tmp/er_main.mp4 >/dev/null
 adb shell chmod 644 /data/local/tmp/er_main.mp4
@@ -176,28 +185,41 @@ C2=$(clock er_back)
 echo "CLOCK back in the editor: $C2"
 result "the clock reads the same before and after the export ($C1 / $C2)" "$([ -n "$C1" ] && [ "$C1" = "$C2" ] && echo 1 || echo 0)"
 
-# ── the same frame? ───────────────────────────────────────────────────────────────────────────────────────────
-DIFF=$(python3 -c "$PNG_LIB
-def diff(A, B):
-    # the middle of the preview only: clear of the top bar, Joybot, the timeline and any toast near the bottom
-    w, h, bpp, a = A; w2, h2, bpp2, b = B
-    if (w, h) != (w2, h2): return -1.0
-    s = 0; n = 0
-    for y in range(int(h * 0.20), int(h * 0.55), 3):
-        for x in range(int(w * 0.20), int(w * 0.80), 3):
-            i = (y * w + x) * bpp; j = (y * w + x) * bpp2
-            s += abs(a[i] - b[j]) + abs(a[i+1] - b[j+1]) + abs(a[i+2] - b[j+2]); n += 3
-    return s / max(1, n)
-try:
-    O, P, B = load(sys.argv[1]), load(sys.argv[2]), load(sys.argv[3])
-    print('%.2f %.2f %.2f' % (diff(O, P), diff(P, B), diff(O, B)))
-except Exception as e:
-    print('')
+# ── the same frame? read the frame number each picture shows ────────────────────────────────────────────────────
+FRAMES=$(python3 -c "$PNG_LIB
+def frame_no(A):
+    w, h, bpp, a = A
+    xs = []; ys = []
+    for y in range(int(h * 0.05), int(h * 0.72), 2):          # the preview only
+        for x in range(0, w, 2):
+            i = (y * w + x) * bpp
+            if a[i+1] > 170 and a[i] < 100 and a[i+2] < 100: xs.append(x); ys.append(y)
+    if len(xs) < 300: return -1
+    xs.sort(); ys.sort(); k = len(xs) // 200
+    x0, x1, y0, y1 = xs[k], xs[-1 - k], ys[k], ys[-1 - k]       # the green frame: 680 x 340 in the film, from (20, 220)
+    if x1 - x0 < 200 or y1 - y0 < 100: return -1
+    n = 0
+    for b in range(11):
+        vx = 40 + b * 58 + 23; vy = 390
+        sx = int(x0 + (vx - 20) * (x1 - x0) / 680.0); sy = int(y0 + (vy - 220) * (y1 - y0) / 340.0)
+        i = (sy * w + sx) * bpp
+        if a[i] + a[i+1] + a[i+2] > 384: n |= 1 << b
+    return n
+out = []
+for p in sys.argv[1:4]:
+    try: out.append(frame_no(load(p)))
+    except Exception: out.append(-1)
+print(*out)
 " "$(last_shot er_open)" "$(last_shot er_paused)" "$(last_shot er_back)" 2>/dev/null)
-echo "picture differences (0 = same, per colour value): opening/paused, paused/after export, opening/after export: ${DIFF:-not measured}"
-[ -n "$DIFF" ] || { result "the three pictures can be compared" 0; finish; }
-set -- $DIFF; D_OP=$1; D_PB=$2; D_OB=$3
-ok() { python3 -c "import sys; sys.exit(0 if ($1) else 1)" && echo 1 || echo 0; }
-result "the paused frame is not the opening frame (the yardstick: $D_OP)" "$(ok "$D_OP > 0.3")"   # the test film's counter digit is most of what differs between two moments
-result "after the export the preview shows the paused frame again ($D_PB, against $D_OP for a jump to frame 1)" "$(ok "$D_PB < 0.25 * $D_OP and $D_PB < $D_OB")"
+echo "frame number on screen: at opening, paused, after the export: ${FRAMES:-not read}"
+set -- ${FRAMES:--1 -1 -1}; F_OPEN=$1; F_PAUSED=$2; F_BACK=$3
+result "the frame number can be read off all three pictures ($F_OPEN, $F_PAUSED, $F_BACK)" \
+    "$([ "$F_OPEN" -ge 0 ] && [ "$F_PAUSED" -ge 0 ] && [ "$F_BACK" -ge 0 ] && echo 1 || echo 0)"
+result "the film was paused well away from its first frame (frame $F_PAUSED; it opened on frame $F_OPEN)" \
+    "$([ "$F_PAUSED" -ge $((F_OPEN + 30)) ] && echo 1 || echo 0)"
+D_FR=$((F_BACK - F_PAUSED)); [ "$D_FR" -lt 0 ] && D_FR=$((-D_FR))
+# One frame of slack: paused after playing the screen holds the frame just before the clock, a reloaded player shows
+# the first frame at or after it. Landing on the very frame needs the shown-frame clock (STU-8c, left).
+result "after the export the preview is back on the paused frame, to within one frame (frame $F_BACK against $F_PAUSED; it was the first frame before the fix)" \
+    "$([ "$F_BACK" -ge 0 ] && [ "$F_PAUSED" -ge 0 ] && [ "$D_FR" -le 1 ] && echo 1 || echo 0)"
 finish

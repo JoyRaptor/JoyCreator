@@ -28895,13 +28895,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return true;
         }
         final String dest = lanes.get(to);
-        for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
-            if (o == item) continue;
-            if (!java.util.Objects.equals(o.getLayerId(), dest)) continue;
-            if (o.getStartMs() < item.getEndMs() && item.getStartMs() < o.getEndMs()) {
-                JoyToast.warn(this, R.string.studio_toast_that_lane_is_occupied_at_this, Toast.LENGTH_SHORT).show();
-                return true;
-            }
+        // STU-8 C-2: every kind of object in the destination lane counts. This looked at titles only, so a title
+        // could be nudged onto a lane straight over a picture, a sprite, a clip or an adjustment layer. One test,
+        // the one the add paths already use (laneRangeOccupied), in place of the title-only loop.
+        // An end at or before the start means "runs on to the end of the project".
+        final long itemEnd = item.getEndMs() <= item.getStartMs() ? Long.MAX_VALUE : item.getEndMs();
+        if (laneRangeOccupied(tl, dest, item.getStartMs(), itemEnd, item.getId())) {
+            JoyToast.warn(this, R.string.studio_toast_that_lane_is_occupied_at_this, Toast.LENGTH_SHORT).show();
+            return true;
         }
         final com.fadcam.ui.faditor.model.TextOverlayItem moved = item;
         final String from = item.getLayerId();
@@ -38111,6 +38112,29 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 Toast.LENGTH_SHORT).show();
     }
 
+    /**
+     * STU-8 C-2: whether {@code it} would overlap nothing already in {@code lane}, by the one rule
+     * ({@link com.fadcam.ui.faditor.model.LaneRules}) and from the lane's own list of objects, the same list its
+     * row is drawn from, so every kind counts (titles, pictures, sprites, clips, adjustment layers, sounds).
+     */
+    private boolean laneFreeFor(@NonNull com.fadcam.ui.faditor.layers.TimedItem it,
+                                @NonNull com.fadcam.ui.faditor.layers.Track lane) {
+        final long total = project != null ? project.getTimeline().getTotalDurationMs() : 0L;
+        final long start = it.getTimelineStartMs();
+        final long end = start + Math.max(0L, it.getDisplayDurationMs(total));
+        final java.util.List<com.fadcam.ui.faditor.layers.TimedItem> there = lane.getItems();
+        final long[] starts = new long[there.size()], ends = new long[there.size()];
+        int n = 0;
+        for (com.fadcam.ui.faditor.layers.TimedItem other : there) {
+            if (other.getId().equals(it.getId())) continue;
+            starts[n] = other.getTimelineStartMs();
+            ends[n] = starts[n] + Math.max(0L, other.getDisplayDurationMs(total));
+            n++;
+        }
+        return com.fadcam.ui.faditor.model.LaneRules.canOccupy(start, end,
+                java.util.Arrays.copyOf(starts, n), java.util.Arrays.copyOf(ends, n));
+    }
+
     /** Move {@code it} one lane up or down the existing stack. ONE undo step. */
     private void moveItemToAdjacentLane(@NonNull com.fadcam.ui.faditor.layers.TimedItem it,
                                         boolean up) {
@@ -38119,6 +38143,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
         int row = laneRowOf(it, layers);
         int target = row + (up ? -1 : 1);
         if (row < 0 || target < 0 || target >= layers.size()) return;
+        // STU-8 C-2: the no-overlap law, for a move made by a button. A drag has always refused to drop an object
+        // on top of another in a lane; this chip had no test at all, so one tap stacked two objects on one lane
+        // and the upper one hid the lower one's handles (owner 12-13). Refuse, and say why.
+        if (!laneFreeFor(it, layers.get(target))) {
+            JoyToast.warn(this, R.string.studio_toast_that_lane_is_occupied_at_this, Toast.LENGTH_SHORT).show();
+            return;
+        }
         final PendingLayerTrackUndo move = stageMoveItemToLayerTrack(
                 it, layers.get(row).getId(), layers.get(target).getId());
         if (move == null) return;

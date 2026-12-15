@@ -32813,6 +32813,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             try {
                 syncAdjustmentPreview(Math.max(0L, lastPlayheadAbsoluteMs));
                 refreshToolTiles();   // STU-8 A-2: the tiles follow every edit too
+                // STU-8 A-1, the rest: so do the open drawer's numbers, slider thumbs and key diamonds. They were
+                // re-read on a playhead tick only, so an edit made elsewhere while paused (a drag on the timeline,
+                // a lane's eye, an undo of one step) left the drawer showing the values from before it.
+                refreshOpenDrawerRows();
             } finally {
                 editPulse.end();
             }

@@ -6,9 +6,10 @@
 #   play, wait, pause            -> the clock stands still afterwards
 #   play and pause in one breath -> the clock stands still afterwards. Until 12-15 the second tap, arriving while
 #                                   play was still starting, was read as another "play" and the film ran on.
-# The breath is two taps from one shell command. Whether the second one really arrived inside the starting window
-# is up to the emulator's speed; the editor says so in its log ("Pause tap while play was still starting") and
-# this check counts those lines. Three rounds.
+# The breath is two taps started side by side, the second a few hundredths of a second after the first (one after
+# the other they arrive 1 to 4 seconds apart on the emulator, run 49577877372, and the window is at most 0.4 s).
+# Whether the second one really arrived inside the starting window is still up to the emulator; the editor says so
+# in its log ("Pause tap while play was still starting") and this check counts those lines. Six rounds.
 # Prints RESULT lines and "STU8_PAUSE_HOLDS: n passed, m failed".
 . "$HERE_LIB/lib_app.sh"
 PASSN=0; FAILN=0
@@ -86,22 +87,24 @@ result "the film played (the clock moved on from $C0 to $C1)" "$([ -n "$C1" ] &&
 result "play, wait, pause: the clock stands still afterwards ($C1 then $C2)" "$([ "$S" = 0 ] && echo 1 || echo 0)"
 if [ "$S" != 0 ]; then tap "$PX" "$PY"; settle 2; fi   # it ran on: stop it, so the rounds start from a paused film
 
-# ── play and pause in one breath, three rounds ───────────────────────────────────────────────────────────────────
+# ── play and pause in one breath, six rounds ─────────────────────────────────────────────────────────────────────
 RAN_ON=0
-for ROUND in 1 2 3; do
-    adb shell "input tap $PX $PY; input tap $PX $PY"
+for GAP in 0.03 0.06 0.10 0.03 0.06 0.10; do
+    BEFORE=$(clock)
+    adb shell "input tap $PX $PY & sleep $GAP; input tap $PX $PY; wait"
     settle 3
     R=$(still 4); S=$?
-    echo "round $ROUND: the clock read $R"
+    echo "round with the second tap $GAP s behind: the clock read $BEFORE before, then $R"
     if [ "$S" != 0 ]; then
-        RAN_ON=$((RAN_ON+1)); shot "ph_ran_on_round_$ROUND"
+        RAN_ON=$((RAN_ON+1)); shot "ph_ran_on_gap_$GAP"
         tap "$PX" "$PY"; settle 2      # stop it for the next round
+        R2=$(still 3) || { tap "$PX" "$PY"; settle 2; }   # the stop was itself a start: once more
     fi
 done
 shot ph_after_rounds
 HITS=$(adb logcat -d | grep -c "Pause tap while play was still starting")
-echo "second taps that arrived while play was still starting, by the editor's own log: $HITS of 3 (0 on an app from before 12-15, which has no such line)"
-result "play and pause in one breath, three times: the film stands still every time (it ran on $RAN_ON times)" "$([ "$RAN_ON" = 0 ] && echo 1 || echo 0)"
+echo "second taps that arrived while play was still starting, by the editor's own log: $HITS of 6 (0 on an app from before 12-15, which has no such line)"
+result "play and pause in one breath, six times: the film stands still every time (it ran on $RAN_ON times)" "$([ "$RAN_ON" = 0 ] && echo 1 || echo 0)"
 
 adb logcat -d | grep -E "armForPlay: started|Pause tap while play" | tail -8
 N_FATAL=$(adb logcat -d | grep -c "FATAL EXCEPTION")

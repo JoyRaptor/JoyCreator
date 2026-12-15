@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # STU-8 B-1 step 1 (owner, 12-03 to 12-13: "pause does not pause"): a pause must hold.
 #
-# A film with eight sound lanes under it. What this check CAN show on an emulator:
+# A film with three sound lanes under it (eight ran this emulator's 16 MB app memory out while the project opened,
+# run 49584957992). What this check CAN show on an emulator:
 #   play, wait, pause                  -> the clock stands still afterwards
 #   play and pause, one after the other -> the clock stands still afterwards (three rounds)
 # What it cannot: the bug itself. Play waits for the sound lanes to be ready (2 to 310 ms here), and a second tap
@@ -51,7 +52,7 @@ film = {"id": "ph-main-0000-4000-8000-000000000001", "name": "Film", "sourceUri"
         "rotationDegrees": 0, "flipHorizontal": False, "flipVertical": False, "cropPreset": "none", "cropLeft": 0.0,
         "cropTop": 0.0, "cropRight": 1.0, "cropBottom": 1.0}
 audio = [{"id": "ph-a%d" % i, "sourceUri": "project://a.wav", "sourceDurationMs": 60000, "inPointMs": 0,
-          "outPointMs": 60000, "offsetMs": 0, "volumeLevel": 0.1, "label": "Sound %d" % i} for i in range(8)]
+          "outPointMs": 60000, "offsetMs": 0, "volumeLevel": 0.2, "label": "Sound %d" % i} for i in range(3)]
 d = {"schemaVersion": 7, "id": "emu-pause-holds-0001", "name": "Pause holds", "createdAt": 1795889329454,
      "lastModified": 1795889706543,
      "timeline": {"clips": [film], "overlayClips": [], "rippleMode": "ripple", "audioClips": audio, "textOverlays": []},

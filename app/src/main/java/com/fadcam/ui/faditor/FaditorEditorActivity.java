@@ -3241,6 +3241,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // them for the same reason; this swap did not (code review 2026-11-11).
         prepareAudioPlayer();
         updateAudioToolUI();
+        rebindDrawerToModel();   // STU-8 A-2: an open drawer was aimed at an object of the project just replaced
         // The checkpoint the caller recorded captured the PRE-change state as its before. Now
         // reseed the rolling baseline from the swapped-in project so the next user edit records
         // a correct pre-state (audit 1.6).
@@ -3532,6 +3533,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
             public void onSegmentSelected(int index) {
                 if (isWordSyncActive()) return; // §3.1 lockout — whole screen is one tool
                 selectSegment(index);
+                // STU-8 A-2: this is the user's own tap (the editor's passing selectSegment calls do not
+                // come through here). On a clip: an open drawer shows that clip. Off the selected clip:
+                // he let go of it, and an open drawer has nothing to show.
+                if (index < 0) {
+                    noteSelectionLetGo();
+                } else if (objectDrawer != null && objectDrawer.isShowing()) {
+                    filmTappedSinceSync = true;   // only with a drawer up, so the sync that clears it is coming
+                    queueDrawerSync();
+                }
             }
 
             @Override
@@ -10665,6 +10675,157 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void refreshToolRow() {
         refreshToolTiles();
         if (volumeDrawerOpen) refreshVolumeDrawer();
+        queueDrawerSync();
+    }
+
+    // ── STU-8 A-2: the open top drawer belongs to what is selected, or it goes (the rule: tools/DrawerOwner) ─────
+
+    /** Said by every method that opens the top drawer on an object, right after it shows. */
+    private void ownDrawer(@NonNull String kind, @NonNull String id, @NonNull Object object) {
+        if (objectDrawer != null) objectDrawer.setOwner(new com.fadcam.ui.faditor.tools.DrawerOwner(kind, id, object));
+    }
+
+    /** Whose drawer is open; null when it is closed or is nobody's (captions, the word list). */
+    @Nullable
+    private com.fadcam.ui.faditor.tools.DrawerOwner drawerOwner() {
+        Object o = objectDrawer != null ? objectDrawer.owner() : null;
+        return o instanceof com.fadcam.ui.faditor.tools.DrawerOwner ? (com.fadcam.ui.faditor.tools.DrawerOwner) o : null;
+    }
+
+    private boolean drawerSyncQueued;
+    /** The drawer that was open when the user let go of what it shows (its lane object deselected, the film tapped off). */
+    @Nullable private com.fadcam.ui.faditor.tools.DrawerOwner drawerLetGo;
+    /** The user's own tap on a film clip, since the last sync. */
+    private boolean filmTappedSinceSync;
+
+    /**
+     * The open drawer catches up with the selection. Queued for the END of the pass: this is asked from the middle
+     * of the selection code, where a split or an undo first lets go of the old object and then selects the new one,
+     * and the editor's own passing "no clip" is not the user's tap. One sync, from the state that code leaves,
+     * however many times the selection was touched on the way.
+     */
+    private void queueDrawerSync() {
+        if (drawerSyncQueued || objectDrawer == null || !objectDrawer.isShowing() || editorTimeline == null) return;
+        drawerSyncQueued = true;
+        // Twice round the queue: a new object's selection is itself repeated in a post (selectAndRevealNewObject),
+        // and this must see the selection after it, not before.
+        editorTimeline.post(() -> {
+            if (editorTimeline != null) editorTimeline.post(this::syncDrawerToSelection);
+            else drawerSyncQueued = false;
+        });
+    }
+
+    /** The user let go of the selection (a lane object deselected, or the film clip tapped off). */
+    private void noteSelectionLetGo() {
+        drawerLetGo = drawerOwner();
+        queueDrawerSync();
+    }
+
+    private void syncDrawerToSelection() {
+        drawerSyncQueued = false;
+        final com.fadcam.ui.faditor.tools.DrawerOwner letGo = drawerLetGo;
+        final boolean filmTapped = filmTappedSinceSync;
+        if (project == null || editorTimeline == null || isFinishing() || isDestroyed()) {
+            drawerLetGo = null;
+            filmTappedSinceSync = false;
+            return;
+        }
+        final com.fadcam.ui.faditor.tools.DrawerOwner owner = drawerOwner();
+        final Clip film = getSelectedClip();
+        final com.fadcam.ui.faditor.tools.DrawerOwner.Move move = com.fadcam.ui.faditor.tools.DrawerOwner.whenSelectionSettled(owner,
+                editorTimeline.getSelectedLayerItemId() != null, film != null ? film.getId() : null,
+                owner != null && owner == letGo, filmTapped);
+        if (move == com.fadcam.ui.faditor.tools.DrawerOwner.Move.RETARGET && objectDrawer.isFingerDown()) {
+            // A finger is holding one of its controls (a slider held while the film plays across a cut).
+            // Rebuilding the drawer now would take the control out from under it: move when it lifts.
+            drawerSyncQueued = true;
+            editorTimeline.postDelayed(this::syncDrawerToSelection, 200);
+            return;
+        }
+        drawerLetGo = null;
+        filmTappedSinceSync = false;
+        if (move == com.fadcam.ui.faditor.tools.DrawerOwner.Move.KEEP) return;
+        FLog.d(TAG, "Drawer follows the selection: " + move + " (was " + (owner == null ? "nobody's" : owner.kind)
+                + ", film clip " + (film == null ? "none" : "selected") + ")");
+        // A text box being typed in is let go of first: that is what puts it back in its place in the stack
+        // (see onItemSelectionChanged).
+        if (owner != null && com.fadcam.ui.faditor.tools.DrawerOwner.TEXT.equals(owner.kind) && overlayLayer != null) overlayLayer.endTextEditing();
+        // The drawer is no longer the clip's double-tap sound door: closing that clip's shelf must not close
+        // a drawer that has moved on to another clip.
+        masterSoundDoorClipId = null;
+        closeDrawerIf(move);
+        if (move == com.fadcam.ui.faditor.tools.DrawerOwner.Move.RETARGET && film != null) showMasterFxDrawer(film);
+    }
+
+    /** CLOSE closes the open drawer; anything else leaves it. */
+    private void closeDrawerIf(@NonNull com.fadcam.ui.faditor.tools.DrawerOwner.Move move) {
+        if (move == com.fadcam.ui.faditor.tools.DrawerOwner.Move.CLOSE && objectDrawer != null && objectDrawer.isShowing()) objectDrawer.hide();
+    }
+
+    /**
+     * After an undo or redo that restored a snapshot, or a Joybot change, the project holds NEW objects. A drawer left
+     * open kept writing to the old one, which is no longer saved, so its changes did not stick (E8 fixed this for the
+     * sound drawer on 11-15; this is every drawer). It opens again on the object the project holds now under the
+     * same id, or closes when that object is gone.
+     */
+    private void rebindDrawerToModel() {
+        rebindAudioDrawerToModel();   // the sound drawer keeps its own double-tap bookkeeping
+        final com.fadcam.ui.faditor.tools.DrawerOwner owner = drawerOwner();
+        if (owner == null || project == null || com.fadcam.ui.faditor.tools.DrawerOwner.AUDIO.equals(owner.kind)) return;
+        final Timeline tl = project.getTimeline();
+        Object now = null;
+        switch (owner.kind) {
+            case com.fadcam.ui.faditor.tools.DrawerOwner.FILM:
+                for (Clip c : tl.getClips()) if (c.getId().equals(owner.id)) now = c;
+                break;
+            case com.fadcam.ui.faditor.tools.DrawerOwner.PIP:
+                for (Clip c : tl.getOverlayClips()) if (c.getId().equals(owner.id)) now = c;
+                break;
+            case com.fadcam.ui.faditor.tools.DrawerOwner.SPRITE:
+                for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem sp : tl.getSpriteOverlays()) {
+                    if (sp.getId().equals(owner.id)) now = sp;
+                }
+                break;
+            case com.fadcam.ui.faditor.tools.DrawerOwner.ADJUSTMENT:
+                for (com.fadcam.ui.faditor.model.AdjustmentLayer a : tl.getAdjustmentLayers()) {
+                    if (a.getId().equals(owner.id)) now = a;
+                }
+                break;
+            case com.fadcam.ui.faditor.tools.DrawerOwner.VISUALISER:
+                for (com.fadcam.ui.faditor.model.WaveformOverlayInstance w : tl.getWaveformOverlays()) {
+                    if (w.getId().equals(owner.id)) now = w;
+                }
+                break;
+            default:   // text, picture, document, stand-in: all text overlays
+                for (com.fadcam.ui.faditor.model.TextOverlayItem t : tl.getTextOverlays()) {
+                    if (t.getId().equals(owner.id)) now = t;
+                }
+                break;
+        }
+        final com.fadcam.ui.faditor.tools.DrawerOwner.Move move = com.fadcam.ui.faditor.tools.DrawerOwner.whenProjectReplaced(owner, now);
+        if (move != com.fadcam.ui.faditor.tools.DrawerOwner.Move.KEEP) FLog.d(TAG, "Drawer after a project swap: " + move + " (" + owner.kind + ")");
+        closeDrawerIf(move);
+        if (move != com.fadcam.ui.faditor.tools.DrawerOwner.Move.RETARGET) return;
+        switch (owner.kind) {
+            case com.fadcam.ui.faditor.tools.DrawerOwner.FILM: showMasterFxDrawer((Clip) now); break;
+            case com.fadcam.ui.faditor.tools.DrawerOwner.PIP: showObjectMenuSheetForPipClip((Clip) now); break;
+            case com.fadcam.ui.faditor.tools.DrawerOwner.SPRITE:
+                showSpriteDrawer((com.fadcam.ui.faditor.sprite.SpriteOverlayItem) now, false); break;
+            case com.fadcam.ui.faditor.tools.DrawerOwner.ADJUSTMENT:
+                showAdjustmentDrawer((com.fadcam.ui.faditor.model.AdjustmentLayer) now); break;
+            case com.fadcam.ui.faditor.tools.DrawerOwner.VISUALISER:
+                showVisualizerObjectDrawer((com.fadcam.ui.faditor.model.WaveformOverlayInstance) now); break;
+            default: {
+                com.fadcam.ui.faditor.model.TextOverlayItem t = (com.fadcam.ui.faditor.model.TextOverlayItem) now;
+                if (t.isImage()) {
+                    showImageOverlayDrawer(t);
+                } else {
+                    // endTextEditing first: it releases the old box (see onItemSelectionChanged).
+                    if (overlayLayer != null) overlayLayer.endTextEditing();
+                    showTextOverlayEditor(t);   // documents and stand-ins open their own drawer from here
+                }
+            }
+        }
     }
 
     /**
@@ -17845,7 +18006,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void refreshEditorAfterUndoRedo() {
         // A history step from before a MOVE may bring back the original's link: point it at the copy.
         healMovedInEditor();
-        rebindAudioDrawerToModel();   // E8
+        rebindDrawerToModel();   // E8 (sound, 11-15) and STU-8 A-2 (every other drawer)
         // An open drawer's rows read the model on the playhead tick, which does not run while
         // paused: after an undo its rows (e.g. the Clean tab's "processed / original" line) stayed
         // on the old state until play (Note 9, 11-13). Read them again now.
@@ -21255,6 +21416,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         objectDrawer.hide();
                     }
                 }
+                // STU-8 A-2, the other half: a lane object was DESELECTED (a tap on empty space, or on a
+                // film clip). Its drawer used to stay, every control aimed at an object the user was no
+                // longer pointing at. Decided at the end of the pass (syncDrawerToSelection): a split or an
+                // undo lets go of the old object and selects the new one in the same breath.
+                if (item == null) noteSelectionLetGo();
                 // Selecting from the preview (or anywhere) also scrolls the layer
                 // band so the selected object's row is on-screen (JoyRaptor 2026-07-17).
                 if (item != null && editorTimeline != null) {
@@ -33707,6 +33873,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // away), so the picture is not buried between two panels while animating frames.
         if (withPalette) drawer.openCollapsed();
         drawer.show(tabs, toggles, false);
+        ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.SPRITE, s.getId(), s);
         offerItemRename(drawer, s.getName(), s::setName);
         if (withPalette) openSpritePalette();
     }
@@ -34795,6 +34962,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }, true, getString(R.string.desc_volume_mute)));
         }
         ensureObjectDrawer().show(tabs, masterToggles, true);
+        ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.FILM, c.getId(), c);
         offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
     }
 
@@ -35373,6 +35541,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.ADJUSTMENT);
         ensureObjectDrawer().show(tabs, toggles, true);
+        ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.ADJUSTMENT, layer.getId(), layer);
         offerAdjustmentRename(layer);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
@@ -36650,6 +36819,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // left behind would otherwise answer for that picture).
         watchPipPuppetTab(pipPins);
         ensureObjectDrawer().show(tabs, toggles, true);
+        ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.PIP, c.getId(), c);
         offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
@@ -36833,6 +37003,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.AUDIO);
         ensureObjectDrawer().show(tabs, toggles, false);
+        ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.AUDIO, ac.getId(), ac);
         offerAudioRename(ac);
     }
 
@@ -37632,6 +37803,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         com.fadcam.ui.faditor.tools.ObjectDrawer drawer = ensureObjectDrawer();
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VISUALIZER);
         drawer.show(tabs, toggles, false);
+        ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.VISUALISER, wf.getId(), wf);
         offerItemRename(drawer, wf.getName(), wf::setName);
     }
 
@@ -40877,6 +41049,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         puppetWorkingRig = null;
         puppetSelectedPin = -1;
         drawer.show(tabs, toggles, true);
+        ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.IMAGE, o.getId(), o);
         offerItemRename(drawer, o.getName(), o::setName);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
@@ -42814,6 +42987,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         textDrawerItemId = null;
         proxyDrawerItemId = null;
         drawer.show(tabs, overlayToggles(item), false);
+        ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.DOCUMENT, item.getId(), item);
         offerItemRename(drawer, item.getName(), item::setName);
         if (transformItemId == null || !transformItemId.equals(item.getId())) {
             enterTextTransformMode(item);
@@ -42843,6 +43017,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         textDrawerItemId = null;
         proxyDrawerItemId = item.getId();
         drawer.show(tabs, overlayToggles(item), false);
+        ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.PROXY, item.getId(), item);
         offerItemRename(drawer, item.getName(), item::setName);
         if (transformItemId == null || !transformItemId.equals(item.getId())) {
             enterTextTransformMode(item);
@@ -42986,6 +43161,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         textDrawerItemId = item.getId();
         drawer.show(tabs, overlayToggles(item), false, null,
                 buildTextFontHeaderButton(item, session));
+        ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.TEXT, item.getId(), item);
         offerItemRename(drawer, item.getName(), item::setName);
         // The in-picture editor takes focus a frame later and can raise the keyboard; if the
         // drawer opened on another tab (kept from the previous object, or FX), put it away.

@@ -749,6 +749,9 @@ public final class ObjectDrawer extends LinearLayout {
         // where it was instead of snapping back to the first tab.
         final String keepPlace = getVisibility() == VISIBLE && activeTab > 0
                 && activeTab < tabs.size() ? tabs.get(activeTab).pillLabel() : null;
+        // STU-8 A-2: every show starts as nobody's; the opener says whose it is right after (setOwner), so the
+        // drawer can never still claim the object it showed before.
+        owner = null;
         // A pending close belongs to the object being replaced. show() used to rebind without
         // it, so opening a second object's drawer dropped the first one's FX undo step entirely
         // -- or, worse, left it registered and fired it later against an object not on screen.
@@ -924,6 +927,28 @@ public final class ObjectDrawer extends LinearLayout {
 
     /** Open and not on its way out. */
     public boolean isShowing() { return getVisibility() == VISIBLE && !hiding; }
+
+    /** STU-8 A-2: what the drawer was opened ON, as the editor names it (see DrawerOwner). Null = nobody's. */
+    @Nullable private Object owner;
+
+    /** Said by the editor right after a show(): whose controls these are. */
+    public void setOwner(@Nullable Object o) { owner = o; }
+
+    /** Whose controls are showing, or null when the drawer is closed or is not an object's. */
+    @Nullable public Object owner() { return isShowing() ? owner : null; }
+
+    private boolean fingerDown;
+
+    /** A finger is on the drawer right now (holding a slider, say): not the moment to rebuild it under the hand. */
+    public boolean isFingerDown() { return fingerDown && isShowing(); }
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        int a = ev.getActionMasked();
+        if (a == android.view.MotionEvent.ACTION_DOWN) fingerDown = true;
+        else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) fingerDown = false;
+        return super.dispatchTouchEvent(ev);
+    }
 
     private int closeCount;
 

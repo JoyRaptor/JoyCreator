@@ -18419,7 +18419,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // their parents (a deleted parent leaves the link inert until an undo restores it).
             tl.resolveSpaceLinks();
             // STU-8g: the Lanes tab's up/down chips grey or un-grey with the lanes' new contents.
-            if (laneChipsRefresh != null) laneChipsRefresh.run();
+            if (laneChipsRefresh != null) {
+                // Only while a drawer is up: a closed drawer's chips are nobody's, and its row is let go of.
+                if (objectDrawer != null && objectDrawer.isShowing()) laneChipsRefresh.run();
+                else laneChipsRefresh = null;
+            }
             // SPEC_IMAGE_SEQUENCE §6: "resolve it to a concrete length whenever anything
             // changes". Every edit path funnels through this sync, so this is the one place
             // that has to know — the same reasoning the visualizer/link resyncs below use.
@@ -41529,16 +41533,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void refillLaneMoveRow(@NonNull android.widget.LinearLayout move,
                                    @NonNull com.fadcam.ui.faditor.layers.TimedItem it) {
-        while (move.getChildCount() > 1) move.removeViewAt(1);   // child 0 is the row label
         final boolean up = stepLaneTarget(it, true) >= 0, down = stepLaneTarget(it, false) >= 0;
+        final boolean upFree = up && canStepLane(it, true), downFree = down && canStepLane(it, false);
+        // Asked on every playhead tick and every edit: rebuild only when the answer changed. Swapping the chips
+        // for new ones on each tick would take a chip out from under the finger between its down and its up.
+        final Integer answer = (up ? 1 : 0) | (down ? 2 : 0) | (upFree ? 4 : 0) | (downFree ? 8 : 0);
+        if (answer.equals(move.getTag())) return;
+        move.setTag(answer);
+        while (move.getChildCount() > 1) move.removeViewAt(1);   // child 0 is the row label
         move.setVisibility(up || down ? View.VISIBLE : View.GONE);
         if (up) {
             imageMoveChip(move, R.string.image_move_up, R.string.image_move_up_desc,
-                    v -> moveItemToAdjacentLane(it, true)).setAlpha(canStepLane(it, true) ? 1f : LANE_CHIP_BLOCKED_ALPHA);
+                    v -> moveItemToAdjacentLane(it, true)).setAlpha(upFree ? 1f : LANE_CHIP_BLOCKED_ALPHA);
         }
         if (down) {
             imageMoveChip(move, R.string.image_move_down, R.string.image_move_down_desc,
-                    v -> moveItemToAdjacentLane(it, false)).setAlpha(canStepLane(it, false) ? 1f : LANE_CHIP_BLOCKED_ALPHA);
+                    v -> moveItemToAdjacentLane(it, false)).setAlpha(downFree ? 1f : LANE_CHIP_BLOCKED_ALPHA);
         }
     }
 

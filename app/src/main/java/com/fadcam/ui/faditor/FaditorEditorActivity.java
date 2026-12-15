@@ -18418,6 +18418,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Every edit funnels through here, deletes and undos included: followers re-find
             // their parents (a deleted parent leaves the link inert until an undo restores it).
             tl.resolveSpaceLinks();
+            // STU-8g: the Lanes tab's up/down chips grey or un-grey with the lanes' new contents.
+            if (laneChipsRefresh != null) laneChipsRefresh.run();
             // SPEC_IMAGE_SEQUENCE §6: "resolve it to a concrete length whenever anything
             // changes". Every edit path funnels through this sync, so this is the one place
             // that has to know — the same reasoning the visualizer/link resyncs below use.
@@ -38468,18 +38470,34 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 java.util.Arrays.copyOf(starts, n), java.util.Arrays.copyOf(ends, n));
     }
 
+    /** The lane row a one-step move of {@code it} would land on, or -1 at the edge of the stack. */
+    private int stepLaneTarget(@NonNull com.fadcam.ui.faditor.layers.TimedItem it, boolean up) {
+        if (project == null) return -1;
+        java.util.List<com.fadcam.ui.faditor.layers.Track> layers = project.getTimeline().getLayers();
+        return com.fadcam.ui.faditor.model.LaneRules.neighbourRow(laneRowOf(it, layers), layers.size(), up);
+    }
+
+    /**
+     * STU-8g: whether "Up a lane" / "Down a lane" would go ahead. The chips are greyed from this and
+     * {@link #moveItemToAdjacentLane} refuses by this, so what the button looks like and what it does cannot disagree.
+     */
+    private boolean canStepLane(@NonNull com.fadcam.ui.faditor.layers.TimedItem it, boolean up) {
+        final int target = stepLaneTarget(it, up);
+        return target >= 0 && laneFreeFor(it, project.getTimeline().getLayers().get(target));
+    }
+
     /** Move {@code it} one lane up or down the existing stack. ONE undo step. */
     private void moveItemToAdjacentLane(@NonNull com.fadcam.ui.faditor.layers.TimedItem it,
                                         boolean up) {
         if (project == null) return;
         java.util.List<com.fadcam.ui.faditor.layers.Track> layers = project.getTimeline().getLayers();
         int row = laneRowOf(it, layers);
-        int target = row + (up ? -1 : 1);
-        if (row < 0 || target < 0 || target >= layers.size()) return;
+        int target = stepLaneTarget(it, up);
+        if (target < 0) return;
         // STU-8 C-2: the no-overlap law, for a move made by a button. A drag has always refused to drop an object
         // on top of another in a lane; this chip had no test at all, so one tap stacked two objects on one lane
         // and the upper one hid the lower one's handles (owner 12-13). Refuse, and say why.
-        if (!laneFreeFor(it, layers.get(target))) {
+        if (!canStepLane(it, up)) {
             JoyToast.warn(this, R.string.studio_toast_that_lane_is_occupied_at_this, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -41480,31 +41498,52 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final Timeline timeline = project != null ? project.getTimeline() : null;
         java.util.List<com.fadcam.ui.faditor.layers.Track> layers =
                 timeline != null ? timeline.getLayers() : new java.util.ArrayList<>();
-        int rowIdx = laneRowOf(it, layers);
 
         // Record 06's drawer chips, in two labelled rows, instead of four bare lines of text:
         // "New lane  [Above] [Below]" and "Move  [Up a lane] [Down a lane]". A move that
-        // cannot happen (already the top or bottom lane) is not offered.
+        // cannot happen (already the top or bottom lane) is not offered; one that would land on
+        // another object is shown faint (STU-8g) and still gives its toast when tapped.
         android.widget.LinearLayout newLane = imageMoveRow(R.string.image_move_new_lane, d);
         imageMoveChip(newLane, R.string.image_move_above, R.string.image_move_above_desc,
                 v -> moveItemToNewLane(it, true));
         imageMoveChip(newLane, R.string.image_move_below, R.string.image_move_below_desc,
                 v -> moveItemToNewLane(it, false));
         root.addView(newLane);
-        if (layers.size() > 1 && rowIdx >= 0) {
-            android.widget.LinearLayout move = imageMoveRow(R.string.image_move_label, d);
-            if (rowIdx > 0) {
-                imageMoveChip(move, R.string.image_move_up, R.string.image_move_up_desc,
-                        v -> moveItemToAdjacentLane(it, true));
-            }
-            if (rowIdx < layers.size() - 1) {
-                imageMoveChip(move, R.string.image_move_down, R.string.image_move_down_desc,
-                        v -> moveItemToAdjacentLane(it, false));
-            }
-            root.addView(move);
-        }
+        final android.widget.LinearLayout move = imageMoveRow(R.string.image_move_label, d);
+        root.addView(move);
+        // Re-read after every edit (a move, an undo, another object arriving in the next lane): syncTimelineOverlays
+        // runs this through laneChipsRefresh, and the drawer's own row refresh runs it through the tab root's tag.
+        final Runnable refresh = () -> refillLaneMoveRow(move, it);
+        refresh.run();
+        root.setTag(R.id.faditor_tag_row_refresh, refresh);
+        laneChipsRefresh = refresh;
         return root;
     }
+
+    /** The open Lanes tab's chip refresher (STU-8g); null until a Lanes tab has been built. */
+    @Nullable private Runnable laneChipsRefresh;
+
+    /**
+     * (Re)build the "Up a lane" / "Down a lane" chips of the Move row: a chip is absent at the edge of the stack,
+     * and faint when the move would be refused. A faint chip stays tappable, so its toast still says why.
+     */
+    private void refillLaneMoveRow(@NonNull android.widget.LinearLayout move,
+                                   @NonNull com.fadcam.ui.faditor.layers.TimedItem it) {
+        while (move.getChildCount() > 1) move.removeViewAt(1);   // child 0 is the row label
+        final boolean up = stepLaneTarget(it, true) >= 0, down = stepLaneTarget(it, false) >= 0;
+        move.setVisibility(up || down ? View.VISIBLE : View.GONE);
+        if (up) {
+            imageMoveChip(move, R.string.image_move_up, R.string.image_move_up_desc,
+                    v -> moveItemToAdjacentLane(it, true)).setAlpha(canStepLane(it, true) ? 1f : LANE_CHIP_BLOCKED_ALPHA);
+        }
+        if (down) {
+            imageMoveChip(move, R.string.image_move_down, R.string.image_move_down_desc,
+                    v -> moveItemToAdjacentLane(it, false)).setAlpha(canStepLane(it, false) ? 1f : LANE_CHIP_BLOCKED_ALPHA);
+        }
+    }
+
+    /** The same faint level the swatches use for a choice that is not available (FxSwatchViews). */
+    private static final float LANE_CHIP_BLOCKED_ALPHA = 0.4f;
 
     /** One labelled row of the Move tab (record 06 {@code .dr}): the label, then chips. */
     @NonNull
@@ -41518,7 +41557,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         return row;
     }
 
-    private void imageMoveChip(@NonNull android.widget.LinearLayout row, int label, int desc,
+    private android.widget.TextView imageMoveChip(@NonNull android.widget.LinearLayout row, int label, int desc,
                                @NonNull android.view.View.OnClickListener onClick) {
         android.widget.TextView chip =
                 com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chip(this, getString(label));
@@ -41526,6 +41565,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.pressable(chip);
         chip.setOnClickListener(onClick);
         row.addView(chip, com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chipLp(this));
+        return chip;
     }
 
     /**

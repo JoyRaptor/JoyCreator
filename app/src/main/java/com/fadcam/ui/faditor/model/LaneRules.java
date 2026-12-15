@@ -44,6 +44,16 @@ public final class LaneRules {
         return firstBlocker(startMs, endMs, laneStartMs, laneEndMs) < 0;
     }
 
+    /**
+     * The row a one-lane step lands on: the row above ({@code up}) or below the object's own, or -1 when the object
+     * is not on any row, or is already on the top or bottom one. Row 0 is the top lane.
+     */
+    public static int neighbourRow(int row, int laneCount, boolean up) {
+        if (row < 0 || row >= laneCount) return -1;
+        final int target = row + (up ? -1 : 1);
+        return target < 0 || target >= laneCount ? -1 : target;
+    }
+
     private static long end(long startMs, long endMs) {
         return endMs <= startMs ? OPEN_END : endMs;
     }

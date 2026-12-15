@@ -24,6 +24,9 @@ public class LaneRulesTest {
         return true;
     }
 
+    /** What the chips did until STU-8g: never faint, whatever the lane held. */
+    static boolean oldChipFaint(long s, long e, long otherS, long otherE) { return false; }
+
     public static void main(String[] args) {
         long[] ls = {0, 5000, 12000};
         long[] le = {3000, 9000, 15000};
@@ -66,6 +69,26 @@ public class LaneRulesTest {
         }
         check("same answer either way round (20000 random pairs)", symmetric);
         check("the same rule as the timeline's own overlap test (20000 random pairs)", matchesTimeline);
+
+        // STU-8g: the greyed look. The chip is faint exactly when the move would be refused.
+        check("top lane has no lane above, bottom none below", LaneRules.neighbourRow(0, 3, true) == -1
+                && LaneRules.neighbourRow(2, 3, false) == -1);
+        check("a middle lane steps either way", LaneRules.neighbourRow(1, 3, true) == 0
+                && LaneRules.neighbourRow(1, 3, false) == 2);
+        check("an object on no row has nowhere to step", LaneRules.neighbourRow(-1, 3, true) == -1
+                && LaneRules.neighbourRow(3, 3, false) == -1);
+        check("a single lane has nowhere to step", LaneRules.neighbourRow(0, 1, true) == -1
+                && LaneRules.neighbourRow(0, 1, false) == -1);
+        // lane 1 holds [4000,6000) beside lane 0 empty: stepping an object over 4500..5500 from lane 2 up is blocked,
+        // down is allowed (edge) only if a lane exists; model it with the same two calls the activity makes.
+        boolean upBlocked = LaneRules.neighbourRow(2, 3, true) >= 0
+                && !LaneRules.canOccupy(4500, 5500, new long[] {4000}, new long[] {6000});
+        boolean upFree = LaneRules.neighbourRow(2, 3, true) >= 0
+                && LaneRules.canOccupy(7000, 8000, new long[] {4000}, new long[] {6000});
+        check("blocked step reads as faint, free step reads as normal", upBlocked && upFree);
+        check("OLD chip was never faint (control: the blocked case disagrees)", oldChipFaint(4500, 5500, 4000, 6000) == false
+                && upBlocked);
+        check("a freed lane un-greys (the other object moved away)", LaneRules.canOccupy(4500, 5500, new long[0], new long[0]));
 
         System.out.println((fail == 0 ? "PASS " : "FAIL ") + pass + "/" + (pass + fail));
         if (fail != 0) System.exit(1);

@@ -1,0 +1,152 @@
+# STU-8c: AFTER AN EXPORT THE PREVIEW IS STILL ON THE PLAYHEAD, on the emulator (sourced by run.sh).
+# Owner 12-13: "after a cancelled one-frame export the preview shows frame 1". A project with one 40 s test-pattern
+# video (its picture changes every frame). The film plays some seconds and is paused; a picture of the preview is
+# taken; one frame is exported from the editor's own Export button; back in the editor a second picture is taken.
+# The two must show the same frame, and the clock must read the same. The picture taken at opening (frame 1) is the
+# yardstick: paused and opening must differ, or the comparison could not see a jump at all.
+# It also drives a whole export from the editor with the "every edit redraws" pulse (STU-8a) in place.
+# Prints RESULT lines and "STU8_EXPORT_RETURN: n passed, m failed".
+. "$HERE_LIB/lib_app.sh"
+PASSN=0; FAILN=0
+has() { python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'; }
+result() { if [ "$2" = 1 ]; then PASSN=$((PASSN+1)); echo "RESULT PASS  $1"; else FAILN=$((FAILN+1)); echo "RESULT FAIL  $1"; fi; }
+finish() { echo "STU8_EXPORT_RETURN: $PASSN passed, $FAILN failed"; [ "$FAILN" = 0 ]; exit $?; }
+clock() {   # clock <label>: the transport clock's text (the first mm:ss text on screen), from a fresh dump
+    dump "$1" >/dev/null 2>&1
+    python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -o -E '[0-9]{2}:[0-9]{2}(\.[0-9]+)?' | head -1
+}
+
+PID_ER=emu-export-return-0001
+EDITOR="$PKG/com.fadcam.ui.faditor.FaditorEditorActivity"
+P=files/faditor/projects/$PID_ER
+
+which ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
+which ffmpeg >/dev/null || { sudo apt-get update -q >/dev/null 2>&1; sudo apt-get install -y -q ffmpeg >/dev/null 2>&1; }
+if ! command -v ffmpeg >/dev/null 2>&1; then result "ffmpeg on the runner (needed for the video)" 0; finish; fi
+# testsrc: colour bars, a sweeping gradient and a seconds counter, so two moments never look alike
+ffmpeg -loglevel error -y -f lavfi -i testsrc=size=720x1280:rate=30:duration=40 -c:v libx264 -pix_fmt yuv420p -g 30 /tmp/er_main.mp4 \
+  || { result "make the video" 0; finish; }
+adb push /tmp/er_main.mp4 /data/local/tmp/er_main.mp4 >/dev/null
+adb shell chmod 644 /data/local/tmp/er_main.mp4
+
+python3 - /tmp/er_project.json <<'PY'
+import json, sys
+main = {"id": "er-main-0000-4000-8000-000000000001", "sourceUri": "project://main.mp4", "inPointMs": 0,
+        "outPointMs": 40000, "sourceDurationMs": 40000, "speedMultiplier": 1.0, "audioMuted": True, "volumeLevel": 1.0,
+        "rotationDegrees": 0, "flipHorizontal": False, "flipVertical": False, "cropPreset": "none", "cropLeft": 0.0,
+        "cropTop": 0.0, "cropRight": 1.0, "cropBottom": 1.0}
+d = {"schemaVersion": 7, "id": "emu-export-return-0001", "name": "Export return", "createdAt": 1795889329454,
+     "lastModified": 1795889706543,
+     "timeline": {"clips": [main], "overlayClips": [], "rippleMode": "ripple", "audioClips": [], "textOverlays": []},
+     "canvasPreset": "original",
+     "exportSettings": {"resolution": "ORIGINAL", "quality": "HIGH", "format": "MP4", "cleanAudio": False}}
+json.dump(d, open(sys.argv[1], "w"))
+PY
+adb push /tmp/er_project.json /data/local/tmp/er_project.json >/dev/null
+
+through_intro
+adb shell am force-stop "$PKG"; settle 2
+adb shell "run-as $PKG rm -rf $P; run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/er_project.json $P/project.json && run-as $PKG cp /data/local/tmp/er_main.mp4 $P/main.mp4"
+adb logcat -c
+adb shell am start -n "$EDITOR" --es faditor_project_id "$PID_ER" >/dev/null
+settle 12
+dump; if has "Got it"; then tap_text "Got it" >/dev/null; settle 2; fi
+shot er_open
+echo "CLOCK open: $(clock er_open)"
+
+# ── play some seconds, pause ──────────────────────────────────────────────────────────────────────────────────
+tap_text "btn_play_pause" >/dev/null 2>&1 || { shot er_no_play_button; result "the play button is found" 0; finish; }
+settle 3
+tap_text "btn_play_pause" >/dev/null 2>&1
+settle 5
+shot er_paused
+C1=$(clock er_paused)
+echo "CLOCK paused: $C1"
+
+# ── export one frame from the editor's own Export button ──────────────────────────────────────────────────────
+tap_text "btn_export" >/dev/null 2>&1 || { shot er_no_export_button; result "the Export button is found" 0; finish; }
+settle 3
+dump er_export_sheet
+if ! tap_text "Export single frame" >/dev/null 2>&1; then
+    swipe 540 1700 540 900 600; settle 2
+    tap_text "Export single frame" >/dev/null 2>&1 || { shot er_no_single_frame; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60; result "the 'Export single frame' box is found" 0; finish; }
+fi
+settle 2
+shot er_export_ready
+if ! tap_text "Export Now" >/dev/null 2>&1; then
+    swipe 540 1700 540 900 600; settle 2
+    tap_text "Export Now" >/dev/null 2>&1 || { shot er_no_export_now; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60; result "'Export Now' is found" 0; finish; }
+fi
+DONE=0
+for i in $(seq 1 45); do
+    settle 2
+    adb logcat -d | grep -q -E "single-frame: .*(saved|wrote|done)|Export Complete|onExportComplete|Export completed" && { DONE=1; break; }
+done
+settle 3
+shot er_export_done
+adb logcat -d | grep -E "single-frame|Export (started|completed|failed)|ExportService" | tail -8
+result "the one-frame export finished (log)" "$DONE"
+
+# back to the editor: the export screen's Done, else its back arrow, else the phone's Back
+dump er_after_export
+if has "export_btn_done"; then tap_text "export_btn_done" >/dev/null 2>&1
+elif has "export_btn_back"; then tap_text "export_btn_back" >/dev/null 2>&1
+else key KEYCODE_BACK; fi
+settle 8
+dump er_back
+if has "export_btn_done" || has "export_btn_back"; then key KEYCODE_BACK; settle 5; fi
+shot er_back
+C2=$(clock er_back)
+echo "CLOCK back in the editor: $C2"
+result "the clock reads the same before and after the export ($C1 / $C2)" "$([ -n "$C1" ] && [ "$C1" = "$C2" ] && echo 1 || echo 0)"
+
+# ── the same frame? ───────────────────────────────────────────────────────────────────────────────────────────
+last_shot() { ls "$OUT"/*_"$1".png 2>/dev/null | tail -1; }
+DIFF=$(python3 - "$(last_shot er_open)" "$(last_shot er_paused)" "$(last_shot er_back)" <<'PY'
+import struct, sys, zlib
+def load(p):
+    d = open(p, "rb").read()
+    w, h = struct.unpack(">II", d[16:24]); ct = d[25]
+    i = 8; idat = b""
+    while i < len(d):
+        ln = struct.unpack(">I", d[i:i+4])[0]; t = d[i+4:i+8]
+        if t == b"IDAT": idat += d[i+8:i+8+ln]
+        i += 12 + ln
+    raw = zlib.decompress(idat); bpp = 4 if ct == 6 else 3; st = w * bpp
+    out = bytearray(); prev = bytearray(st); p = 0
+    for y in range(h):
+        f = raw[p]; p += 1; line = bytearray(raw[p:p+st]); p += st
+        for x in range(st):
+            a = line[x-bpp] if x >= bpp else 0; b = prev[x]; c = prev[x-bpp] if x >= bpp else 0
+            if f == 1: line[x] = (line[x] + a) & 255
+            elif f == 2: line[x] = (line[x] + b) & 255
+            elif f == 3: line[x] = (line[x] + (a + b) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        out += line; prev = line
+    return w, h, bpp, out
+def diff(A, B):
+    # the middle of the preview only: clear of the top bar, Joybot, the timeline and any toast near the bottom
+    w, h, bpp, a = A; w2, h2, bpp2, b = B
+    if (w, h) != (w2, h2): return -1.0
+    s = 0; n = 0
+    for y in range(int(h * 0.20), int(h * 0.55), 3):
+        for x in range(int(w * 0.20), int(w * 0.80), 3):
+            i = (y * w + x) * bpp; j = (y * w + x) * bpp2
+            s += abs(a[i] - b[j]) + abs(a[i+1] - b[j+1]) + abs(a[i+2] - b[j+2]); n += 3
+    return s / max(1, n)
+try:
+    O, P, B = load(sys.argv[1]), load(sys.argv[2]), load(sys.argv[3])
+    print("%.2f %.2f %.2f" % (diff(O, P), diff(P, B), diff(O, B)))
+except Exception as e:
+    print("")
+PY
+)
+echo "picture differences (0 = same, per colour value): opening/paused, paused/after export, opening/after export: ${DIFF:-not measured}"
+[ -n "$DIFF" ] || { result "the three pictures can be compared" 0; finish; }
+set -- $DIFF; D_OP=$1; D_PB=$2; D_OB=$3
+ok() { python3 -c "import sys; sys.exit(0 if ($1) else 1)" && echo 1 || echo 0; }
+result "the paused frame is not the opening frame (the yardstick: $D_OP)" "$(ok "$D_OP > 3.0")"
+result "after the export the preview shows the paused frame again ($D_PB, against $D_OP for a jump to frame 1)" "$(ok "$D_PB < 0.25 * $D_OP and $D_PB < $D_OB")"
+finish

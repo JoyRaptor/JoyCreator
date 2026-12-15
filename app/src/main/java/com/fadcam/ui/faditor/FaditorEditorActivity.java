@@ -20755,11 +20755,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         }
                     } else {
                     long beforeOffset = ctrl.getAudioBeforeOffsetMs();
-                    long beforeIn = ctrl.getAudioBeforeInMs();
-                    long beforeOut = ctrl.getAudioBeforeOutMs();
                     long afterOffset = ac.getOffsetMs();
-                    long afterIn = ac.getInPointMs();
-                    long afterOut = ac.getOutPointMs();
                     if (kind == com.fadcam.ui.faditor.layers.LayerGestureController.GestureKind.MOVE) {
                         boolean positionChanged = beforeOffset != afterOffset;
                         if (positionChanged || trackChange != null) {
@@ -20769,13 +20765,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                     positionChanged ? () -> ac.setOffsetMs(beforeOffset) : null,
                                     trackChange));
                         }
-                    } else if (beforeIn != afterIn || beforeOut != afterOut) {
-                        // TRIM never carries a track change (LayerGestureController only
-                        // resolves a drag target for MOVE gestures), so no merge needed.
-                        undoManager.recordAction(new EditActions.AudioTrimAction(
-                                ac, beforeIn, beforeOut, afterIn, afterOut));
                     } else {
-                        maybeRecordTrackOnlyChange(trackChange);
+                        // STU-8 C-1: a handle drag now moves the clip's start as well as its place in the
+                        // sound (front handle) and re-times its volume and pan curves, so the undo step holds
+                        // the WHOLE state before and after, read from the one place that writes it
+                        // (ItemOpsBind). The old step (AudioTrimAction) put back the two source points only,
+                        // which would leave the start and the curves where the drag put them.
+                        // TRIM never carries a track change (LayerGestureController only resolves a drag
+                        // target for MOVE gestures), so no merge needed.
+                        final com.fadcam.ui.faditor.model.ItemOpsBind.SoundState sBefore = isTrimKind(kind) ? ctrl.getSoundBefore() : null;
+                        final com.fadcam.ui.faditor.model.ItemOpsBind.SoundState sAfter = com.fadcam.ui.faditor.model.ItemOpsBind.state(ac);
+                        if (sBefore != null && !sBefore.sameAs(sAfter)) {
+                            undoManager.recordAction(new EditActions.LambdaAction("Trim audio clip",
+                                    () -> com.fadcam.ui.faditor.model.ItemOpsBind.restore(ac, sAfter),
+                                    () -> com.fadcam.ui.faditor.model.ItemOpsBind.restore(ac, sBefore)));
+                        } else {
+                            maybeRecordTrackOnlyChange(trackChange);
+                        }
                     }
                     editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
                     prepareAudioPlayer();
@@ -20783,11 +20789,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 } else if (item.getClip() != null && item.getClip().isOverlayClip()) {
                     Clip oc = item.getClip();
                     long beforeStart = ctrl.getClipBeforeStartMs();
-                    long beforeIn = ctrl.getClipBeforeInMs();
-                    long beforeOut = ctrl.getClipBeforeOutMs();
                     long afterStart = oc.getOverlayStartMs();
-                    long afterIn = oc.getInPointMs();
-                    long afterOut = oc.getOutPointMs();
                     if (kind == com.fadcam.ui.faditor.layers.LayerGestureController.GestureKind.MOVE) {
                         boolean positionChanged = beforeStart != afterStart;
                         if (positionChanged || trackChange != null) {
@@ -20798,13 +20800,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                     trackChange));
                         }
                     } else {
-                        boolean startChanged = beforeStart != afterStart;
-                        boolean trimChanged = beforeIn != afterIn || beforeOut != afterOut;
-                        if (startChanged || trimChanged) {
+                        // STU-8 C-1: the whole state before and after, as for the sound clip above. Only a
+                        // handle drag has a "before" here: a fade drag on a picture-in-picture also reaches
+                        // this branch (its own step is recorded at the top) and must not pick up the state
+                        // an earlier handle drag left behind.
+                        final com.fadcam.ui.faditor.model.ItemOpsBind.PipState pBefore = isTrimKind(kind) ? ctrl.getPipBefore() : null;
+                        final com.fadcam.ui.faditor.model.ItemOpsBind.PipState pAfter = com.fadcam.ui.faditor.model.ItemOpsBind.state(oc);
+                        if (pBefore != null && !pBefore.sameAs(pAfter)) {
                             String desc = trackChange != null ? trackChange.description : "Trim PiP";
                             undoManager.recordAction(mergedAction(desc,
-                                    () -> { oc.setOverlayStartMs(afterStart); oc.setInPointMs(afterIn); oc.setOutPointMs(afterOut); },
-                                    () -> { oc.setOverlayStartMs(beforeStart); oc.setInPointMs(beforeIn); oc.setOutPointMs(beforeOut); },
+                                    () -> com.fadcam.ui.faditor.model.ItemOpsBind.restore(oc, pAfter),
+                                    () -> com.fadcam.ui.faditor.model.ItemOpsBind.restore(oc, pBefore),
                                     trackChange));
                         } else {
                             maybeRecordTrackOnlyChange(trackChange);
@@ -21333,6 +21339,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * least one of {@code positionRedo}/{@code trackChange} is non-null whenever this is
      * called (callers only call it when they already know something changed).
      */
+    /** A handle drag on a lane object's front or end (as opposed to a move or a fade drag). */
+    private static boolean isTrimKind(@NonNull com.fadcam.ui.faditor.layers.LayerGestureController.GestureKind kind) {
+        return kind == com.fadcam.ui.faditor.layers.LayerGestureController.GestureKind.TRIM_LEFT
+                || kind == com.fadcam.ui.faditor.layers.LayerGestureController.GestureKind.TRIM_RIGHT;
+    }
+
     @NonNull
     private EditActions.LambdaAction mergedAction(@NonNull String description,
             @Nullable Runnable positionRedo, @Nullable Runnable positionUndo,
@@ -33865,57 +33877,34 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     private void setAudioRangeEdgeAtMs(@NonNull com.fadcam.ui.faditor.model.AudioClip ac, boolean startEdge, long ph) {
-        long curStart = ac.getOffsetMs();
-        long curEnd = ac.getEndOnTimelineMs();
-        if (startEdge) {
-            if (ph >= curEnd) {
-                JoyToast.warn(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (ph < 0) ph = 0;
-            long beforeIn = ac.getInPointMs(), beforeOut = ac.getOutPointMs();
-            long beforeOff = ac.getOffsetMs();
-            long delta = ph - curStart;
-            long tmpIn = beforeIn + delta;
-            if (tmpIn < 0) tmpIn = 0;
-            if (tmpIn >= beforeOut) {
-                JoyToast.warn(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            }
-            final long fNewIn = tmpIn;
-            final long fPh = ph;
-            final long fBeforeIn = beforeIn, fBeforeOut = beforeOut, fBeforeOff = beforeOff;
-            ac.setInPointMs(fNewIn);
-            ac.setOffsetMs(fPh);
-            undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_audio_start),
-                    () -> { ac.setInPointMs(fNewIn); ac.setOffsetMs(fPh); syncTimelineOverlays(); if (editorTimeline != null) editorTimeline.invalidate(); },
-                    () -> { ac.setInPointMs(fBeforeIn); ac.setOutPointMs(fBeforeOut); ac.setOffsetMs(fBeforeOff); syncTimelineOverlays(); if (editorTimeline != null) editorTimeline.invalidate(); }));
-        } else {
-            if (ph <= curStart) {
-                JoyToast.warn(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            }
-            long beforeIn2 = ac.getInPointMs(), beforeOut2 = ac.getOutPointMs();
-            long beforeOff2 = ac.getOffsetMs();
-            long tmpOut = beforeIn2 + (ph - curStart);
-            if (tmpOut <= beforeIn2) {
-                JoyToast.warn(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (tmpOut > ac.getSourceDurationMs()) tmpOut = ac.getSourceDurationMs();
-            final long fNewOut = tmpOut;
-            final long fBeforeIn2 = beforeIn2, fBeforeOut2 = beforeOut2, fBeforeOff2 = beforeOff2;
-            ac.setOutPointMs(fNewOut);
-            undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_audio_end),
-                    () -> { ac.setOutPointMs(fNewOut); syncTimelineOverlays(); if (editorTimeline != null) editorTimeline.invalidate(); },
-                    () -> { ac.setInPointMs(fBeforeIn2); ac.setOutPointMs(fBeforeOut2); ac.setOffsetMs(fBeforeOff2); syncTimelineOverlays(); if (editorTimeline != null) editorTimeline.invalidate(); }));
+        // STU-8 C-1: "Start here" / "End here" are the handles' rule pressed as a button (model/ItemOps): the same
+        // sums, the same shortest length, and the volume and pan curves follow the sound, which they did not here
+        // before (a dip drawn at a word slid off it when the front was trimmed). One undo step holds the whole
+        // state either side.
+        final com.fadcam.ui.faditor.model.ItemOpsBind.SoundState before =
+                com.fadcam.ui.faditor.model.ItemOpsBind.state(ac);
+        final com.fadcam.ui.faditor.model.ItemOps.Window w0 = before.window;
+        final long min = com.fadcam.ui.faditor.model.ItemOpsBind.MIN_LEN_MS;
+        if (startEdge ? ph > w0.endMs() - min : ph < w0.startMs + min) {
+            JoyToast.warn(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
+            return;
         }
+        final com.fadcam.ui.faditor.model.ItemOps.Window w = startEdge
+                ? com.fadcam.ui.faditor.model.ItemOps.trimLeftTo(w0, Math.max(0L, ph), 0L, min)
+                : com.fadcam.ui.faditor.model.ItemOps.trimRightTo(w0, ph, Long.MAX_VALUE, min);
+        com.fadcam.ui.faditor.model.ItemOpsBind.trim(ac, before, w);
+        final com.fadcam.ui.faditor.model.ItemOpsBind.SoundState after =
+                com.fadcam.ui.faditor.model.ItemOpsBind.state(ac);
+        if (after.sameAs(before)) return;   // already there, or the sound file has nothing further that way
+        undoManager.recordAction(new EditActions.LambdaAction(
+                getString(startEdge ? R.string.studio_label_audio_start : R.string.studio_label_audio_end),
+                () -> { com.fadcam.ui.faditor.model.ItemOpsBind.restore(ac, after); syncTimelineOverlays(); if (editorTimeline != null) editorTimeline.invalidate(); },
+                () -> { com.fadcam.ui.faditor.model.ItemOpsBind.restore(ac, before); syncTimelineOverlays(); if (editorTimeline != null) editorTimeline.invalidate(); }));
         syncTimelineOverlays();
         if (editorTimeline != null) editorTimeline.invalidate();
         scheduleAutoSave();
         JoyToast.done(this, R.string.faditor_kf_range_set, android.widget.Toast.LENGTH_SHORT).show();
     }
-
 
 
 
@@ -35332,43 +35321,38 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         for (Clip c : timeline.getOverlayClips()) {
             if (!c.getId().equals(selectedId)) continue;
-            long in = c.getInPointMs(), out = c.getOutPointMs();
-            long oStart = c.getOverlayStartMs();
-            float speed = Math.max(0.01f, c.getSpeedMultiplier());
-            long dur = Math.round((out - in) / speed);
-            if (cut <= oStart || cut >= oStart + dur) {
-                JoyToast.warn(this,
-                        getString(R.string.faditor_split_playhead_pip),
-                        Toast.LENGTH_SHORT).show();
-                return true;
-            }
-            long local = cut - oStart;
-            long absSplit = Math.max(in, Math.min(out, in + Math.round(local * speed)));
-            // Extreme slow-mo can round a tiny local span to zero source distance — refuse rather
-            // than mint an empty (invisible) left half (adversarial review #2).
-            if (absSplit <= in || absSplit >= out) {
-                JoyToast.warn(this,
-                        getString(R.string.faditor_split_playhead_pip),
-                        Toast.LENGTH_SHORT).show();
-                return true;
-            }
+            // STU-8 C-1: the cut is done by the one place that knows how (ItemOpsBind.cut): copy first, then give
+            // each piece its stretch. Until 12-15 this branch shortened the left piece and copied it AFTERWARDS,
+            // so the right piece was born with its end at the cut, its start was then clamped to a millisecond
+            // before that, and everything after the playhead vanished (owner 12-13: "cutting a PiP deletes the
+            // rest of it"). The text and sprite branches above always copied first; this one did not. The two
+            // pieces now meet exactly at the playhead, add up to the whole at any speed, and the opacity, volume
+            // and pan curves carry on across the cut instead of starting again.
             final Clip left = c;
-            final long beforeOut = left.getOutPointMs();
-            left.setOutPointMs(absSplit);
-            final Clip right = new Clip(c, java.util.UUID.randomUUID().toString());
-            right.setInPointMs(absSplit);
-            right.setOverlayStartMs(cut);
+            final com.fadcam.ui.faditor.model.ItemOpsBind.PipState leftBefore =
+                    com.fadcam.ui.faditor.model.ItemOpsBind.state(left);
+            final Clip right = com.fadcam.ui.faditor.model.ItemOpsBind.cut(left, cut,
+                    java.util.UUID.randomUUID().toString());
+            if (right == null) {
+                // The playhead is not inside it (or slow motion so extreme a piece would hold no film at all).
+                JoyToast.warn(this,
+                        getString(R.string.faditor_split_playhead_pip),
+                        Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            final com.fadcam.ui.faditor.model.ItemOpsBind.PipState leftAfter =
+                    com.fadcam.ui.faditor.model.ItemOpsBind.state(left);
             timeline.addOverlayClip(right);
             undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_split_pip),
                     () -> {
-                        left.setOutPointMs(absSplit);
+                        com.fadcam.ui.faditor.model.ItemOpsBind.restore(left, leftAfter);
                         timeline.addOverlayClip(right);
                         refreshAfterMarqueeBatchDelete();
                         scheduleAutoSave();
                     },
                     () -> {
                         timeline.removeOverlayClip(right);
-                        left.setOutPointMs(beforeOut);
+                        com.fadcam.ui.faditor.model.ItemOpsBind.restore(left, leftBefore);
                         refreshAfterMarqueeBatchDelete();
                         scheduleAutoSave();
                     }));
@@ -55655,20 +55639,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return;
         }
 
-        // Minimum 500ms on each side
-        long splitInSource = ac.getInPointMs() + (playheadMs - audioStartOnTimeline);
-        if (splitInSource - ac.getInPointMs() < 500 || ac.getOutPointMs() - splitInSource < 500) {
+        // STU-8 C-1: two new clips from the one cut rule (ItemOpsBind.cut), at least 500 ms each. The right
+        // piece's volume and pan curves are re-timed from ITS start, so a fade-out stays at the end and a dip
+        // stays on its word; before, the right piece kept the whole clip's curve counted from the old start, so
+        // it began with the original's fade-in again and its fade-out fell off the end.
+        AudioClip[] halves = com.fadcam.ui.faditor.model.ItemOpsBind.cut(ac, playheadMs,
+                com.fadcam.ui.faditor.model.ItemOpsBind.MIN_LEN_MS);
+        if (halves == null) {
             JoyToast.warn(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
             return;
         }
-
-        // Create two clips from the original
-        AudioClip left = new AudioClip(ac);
-        left.setOutPointMs(splitInSource);
-
-        AudioClip right = new AudioClip(ac);
-        right.setInPointMs(splitInSource);
-        right.setOffsetMs(playheadMs); // Starts at the split point on the timeline
+        AudioClip left = halves[0];
+        AudioClip right = halves[1];
 
         // Record undo action before modifying timeline
         undoManager.recordAction(new EditActions.SplitAudioClipAction(

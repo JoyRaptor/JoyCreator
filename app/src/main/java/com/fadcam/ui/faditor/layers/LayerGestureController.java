@@ -289,6 +289,13 @@ public final class LayerGestureController {
     @Nullable private TextOverlayItem.TransformSnapshot textBeforeSnapshot;
     private long audioBeforeOffsetMs, audioBeforeInMs, audioBeforeOutMs;
     private long clipBeforeStartMs, clipBeforeInMs, clipBeforeOutMs;
+    /**
+     * STU-8 C-1: the whole state of a sound clip / picture-in-picture when a handle drag began (its timing and the
+     * curves timed from its own start). Every move of the drag is worked out from it, a cancel puts it back, and
+     * the caller builds its undo step from it.
+     */
+    @Nullable private com.fadcam.ui.faditor.model.ItemOpsBind.SoundState soundBefore;
+    @Nullable private com.fadcam.ui.faditor.model.ItemOpsBind.PipState pipBefore;
     /** SPEC_AUDIO_UX_V1 B1: fade handles write the volume envelope — snapshot for one-undo. */
     private java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> fadeBeforeKfs;
     private float fadeBeforeLevel;
@@ -829,6 +836,7 @@ public final class LayerGestureController {
             audioBeforeOutMs = ac.getOutPointMs();
             dragStartTrimInMs = ac.getInPointMs();
             dragStartTrimOutMs = ac.getOutPointMs();
+            soundBefore = com.fadcam.ui.faditor.model.ItemOpsBind.state(ac);
         } else if (item.getSprite() != null) {
             // SPEC_IMAGE_SEQUENCE §2a: a sequence's edges are draggable, and what the drag MEANS
             // depends on the sheet's resize mode. Capture both edges plus the cadence, because
@@ -848,6 +856,7 @@ public final class LayerGestureController {
             clipBeforeOutMs = item.getClip().getOutPointMs();
             dragStartTrimInMs = item.getClip().getInPointMs();
             dragStartTrimOutMs = item.getClip().getOutPointMs();
+            pipBefore = com.fadcam.ui.faditor.model.ItemOpsBind.state(item.getClip());
         } else if (item.getAdjustment() != null) {
             adjustBeforeStartMs = item.getAdjustment().getStartMs();
             // MATERIALISE an open end. A layer is created with duration 0, which
@@ -2401,28 +2410,26 @@ public final class LayerGestureController {
                 snapped = true;
             }
         } else if (item.getAudioClip() != null) {
+            // STU-8 C-1: the dragged edge is measured where the finger is, on the timeline, and "home" puts back
+            // the WHOLE state the drag began with (start, place in the sound, volume and pan curves).
             AudioClip ac = item.getAudioClip();
-            if (left) {
-                if (Math.abs(ac.getInPointMs() - audioBeforeInMs) <= thrMs) {
-                    ac.setInPointMs(audioBeforeInMs);
+            if (soundBefore != null) {
+                long edge = left ? ac.getOffsetMs() : ac.getEndOnTimelineMs();
+                long home = left ? soundBefore.window.startMs : soundBefore.window.endMs();
+                if (Math.abs(edge - home) <= thrMs) {
+                    com.fadcam.ui.faditor.model.ItemOpsBind.restore(ac, soundBefore);
                     snapped = true;
                 }
-            } else if (Math.abs(ac.getOutPointMs() - audioBeforeOutMs) <= thrMs) {
-                ac.setOutPointMs(audioBeforeOutMs);
-                snapped = true;
             }
         } else if (item.getClip() != null && item.getClip().isOverlayClip()) {
             Clip c = item.getClip();
-            if (left) {
-                long rightEdgeMs = clipBeforeStartMs + (clipBeforeOutMs - clipBeforeInMs);
-                if (Math.abs(c.getOverlayStartMs() - clipBeforeStartMs) <= thrMs) {
-                    c.setOverlayStartMs(clipBeforeStartMs);
-                    c.setOutPointMs(clipBeforeOutMs);
+            if (pipBefore != null) {
+                long edge = left ? c.getOverlayStartMs() : c.getOverlayStartMs() + c.getTrimmedDurationMs();
+                long home = left ? pipBefore.window.startMs : pipBefore.window.endMs();
+                if (Math.abs(edge - home) <= thrMs) {
+                    com.fadcam.ui.faditor.model.ItemOpsBind.restore(c, pipBefore);
                     snapped = true;
                 }
-            } else if (Math.abs(c.getOutPointMs() - clipBeforeOutMs) <= thrMs) {
-                c.setOutPointMs(clipBeforeOutMs);
-                snapped = true;
             }
         }
         setHomeSnapArmed(snapped);
@@ -2473,40 +2480,24 @@ public final class LayerGestureController {
             applySequenceTrim(item.getSprite(), targetTimeMs, left);
         } else if (item.getAudioClip() != null) {
             AudioClip ac = item.getAudioClip();
-            long srcDur = ac.getSourceDurationMs();
-            if (srcDur <= 0) return;
-            // Mirrors EditorTimelineView exactly: trim moves inPointMs/
-            // outPointMs within the source; offsetMs (absolute timeline position) is
-            // untouched by a trim gesture — only by MOVE. targetTimeMs is an absolute
-            // timeline ms; the clip's offset is fixed during a trim, so subtracting it
-            // converts to a source-relative in/out point.
-            // No-overlap law on AUDIO trims (PHASE-R R2, closing the f646bb9 gap: only
-            // the TEXT branch got sibling clamps). An audio item's timeline extent is
-            // [offsetMs, offsetMs + (out-in)] and offsetMs is FIXED during a trim, so
-            // ANY duration growth (right handle raising out, OR left handle lowering in)
-            // extends the item's END rightward and can cross a later same-row sibling.
-            // Clamp growth at the sibling ceiling; never force below the gesture-start
-            // extent (pre-existing overlaps must not un-trim, mirroring f646bb9), and
-            // the 500ms minimum always wins (mirrors the text MIN_TEXT_DURATION rule).
-            long offset = ac.getOffsetMs();
-            long startExtentEnd = offset + (dragStartTrimOutMs - dragStartTrimInMs);
-            if (left) {
-                long newIn = Math.max(0, Math.min(dragStartTrimOutMs - AUDIO_MIN_TRIM_GAP_MS,
-                        targetTimeMs - offset));
-                long proposedEnd = offset + (dragStartTrimOutMs - newIn);
-                long ceil = Math.max(trimSiblingCeil(offset, proposedEnd), startExtentEnd);
-                newIn = Math.max(newIn, offset + dragStartTrimOutMs - ceil);
-                newIn = Math.min(newIn, dragStartTrimOutMs - AUDIO_MIN_TRIM_GAP_MS);
-                ac.setInPointMs(Math.max(0, newIn));
-            } else {
-                long newOut = Math.max(dragStartTrimInMs + AUDIO_MIN_TRIM_GAP_MS,
-                        Math.min(srcDur, targetTimeMs - offset));
-                long proposedEnd = offset + (newOut - dragStartTrimInMs);
-                long ceil = Math.max(trimSiblingCeil(offset, proposedEnd), startExtentEnd);
-                newOut = Math.min(newOut, ceil - offset + dragStartTrimInMs);
-                newOut = Math.max(newOut, dragStartTrimInMs + AUDIO_MIN_TRIM_GAP_MS);
-                ac.setOutPointMs(newOut);
-            }
+            if (ac.getSourceDurationMs() <= 0 || soundBefore == null) return;
+            // STU-8 C-1: ONE rule for both handles, the same one the picture-in-picture branch below, the trim
+            // buttons and the cut use (model/ItemOps). The FRONT handle moves the clip's start and its place in
+            // the sound together, so the end stays where it is and what is heard at any moment does not change;
+            // the END handle moves only the end. Until 12-15 the front handle changed the place in the sound and
+            // left the start alone: the clip shrank from the wrong end, the sound slid under the picture, and a
+            // second trim started from a wrong idea of where the clip was (owner 12-13, "the trim does not hold").
+            // Each move is worked out from the state the drag BEGAN with, never from the last move, so nothing
+            // accumulates. No-overlap law (PHASE-R R2): a neighbour in the lane stops growth, never pushes a
+            // pre-existing overlap inward, and the 500 ms minimum always wins. The volume and pan curves follow
+            // the sound (ItemOpsBind.trim): a dip stays on its moment, a fade stays on its edge.
+            com.fadcam.ui.faditor.model.ItemOps.Window w0 = soundBefore.window;
+            com.fadcam.ui.faditor.model.ItemOps.Window w = left
+                    ? com.fadcam.ui.faditor.model.ItemOps.trimLeftTo(w0, targetTimeMs,
+                            trimSiblingFloor(Math.max(0, targetTimeMs), w0.endMs()), AUDIO_MIN_TRIM_GAP_MS)
+                    : com.fadcam.ui.faditor.model.ItemOps.trimRightTo(w0, targetTimeMs,
+                            trimSiblingCeil(w0.startMs, targetTimeMs), AUDIO_MIN_TRIM_GAP_MS);
+            com.fadcam.ui.faditor.model.ItemOpsBind.trim(ac, soundBefore, w);
         } else if (item.getAdjustment() != null) {
             // An adjustment layer trims like a range, not like media: there is no source to run
             // out of, so the left edge may go to 0 and the right edge anywhere after it. The
@@ -2525,32 +2516,19 @@ public final class LayerGestureController {
             return;
         } else if (item.getClip() != null && item.getClip().isOverlayClip()) {
             Clip c = item.getClip();
-            long srcDur = c.getSourceDurationMs();
-            if (srcDur <= 0) return;
-            long offset = c.getOverlayStartMs();
-            long startExtentEnd = offset + (dragStartTrimOutMs - dragStartTrimInMs);
-            if (left) {
-                long rightEdgeMs = clipBeforeStartMs + (dragStartTrimOutMs - dragStartTrimInMs);
-                long minStart = 0;
-                long maxStart = rightEdgeMs - AUDIO_MIN_TRIM_GAP_MS;
-                long newStartMs = Math.max(minStart, Math.min(targetTimeMs, maxStart));
-                newStartMs = Math.max(newStartMs, trimSiblingFloor(newStartMs, rightEdgeMs));
-                newStartMs = Math.min(newStartMs, maxStart);
-                c.setOverlayStartMs(newStartMs);
-                long newDuration = rightEdgeMs - newStartMs;
-                long newOutMs = dragStartTrimInMs + newDuration;
-                newOutMs = Math.min(srcDur, newOutMs);
-                newOutMs = Math.max(dragStartTrimInMs + AUDIO_MIN_TRIM_GAP_MS, newOutMs);
-                c.setOutPointMs(newOutMs);
-            } else {
-                long newOut = Math.max(dragStartTrimInMs + AUDIO_MIN_TRIM_GAP_MS,
-                        Math.min(srcDur, targetTimeMs - offset));
-                long proposedEnd = offset + (newOut - dragStartTrimInMs);
-                long ceil = Math.max(trimSiblingCeil(offset, proposedEnd), startExtentEnd);
-                newOut = Math.min(newOut, ceil - offset + dragStartTrimInMs);
-                newOut = Math.max(newOut, dragStartTrimInMs + AUDIO_MIN_TRIM_GAP_MS);
-                c.setOutPointMs(newOut);
-            }
+            if (c.getSourceDurationMs() <= 0 || pipBefore == null) return;
+            // STU-8 C-1: the same rule as the sound clip above. Until 12-15 the FRONT handle moved the start and
+            // then shortened the END of the film (out = in + new length): the picture kept starting at its old
+            // first frame and lost its last seconds instead of its first, and at any speed but 1x the length was
+            // counted in the wrong clock. Now the front handle moves the start and the first frame together and
+            // the end stays; a still picture has no place in a film to keep, so only its length follows.
+            com.fadcam.ui.faditor.model.ItemOps.Window w0 = pipBefore.window;
+            com.fadcam.ui.faditor.model.ItemOps.Window w = left
+                    ? com.fadcam.ui.faditor.model.ItemOps.trimLeftTo(w0, targetTimeMs,
+                            trimSiblingFloor(Math.max(0, targetTimeMs), w0.endMs()), AUDIO_MIN_TRIM_GAP_MS)
+                    : com.fadcam.ui.faditor.model.ItemOps.trimRightTo(w0, targetTimeMs,
+                            trimSiblingCeil(w0.startMs, targetTimeMs), AUDIO_MIN_TRIM_GAP_MS);
+            com.fadcam.ui.faditor.model.ItemOpsBind.trim(c, pipBefore, w);
         }
     }
 
@@ -3060,13 +3038,23 @@ public final class LayerGestureController {
             if (item.getTextOverlay() != null) {
                 item.getTextOverlay().setTrimmedTimeRange(dragStartTextStartMs, dragStartTextEndMs, lastTotalMs > 0 ? lastTotalMs : dragStartTextEndMs == Long.MAX_VALUE ? dragStartTextStartMs + 5000 : dragStartTextEndMs);
             } else if (item.getAudioClip() != null) {
+                // STU-8 C-1: the front handle now moves the start as well, and both handles re-time the curves,
+                // so a cancel puts the whole state back, not just the two source points.
                 AudioClip ac = item.getAudioClip();
-                ac.setInPointMs(audioBeforeInMs);
-                ac.setOutPointMs(audioBeforeOutMs);
+                if (soundBefore != null) {
+                    com.fadcam.ui.faditor.model.ItemOpsBind.restore(ac, soundBefore);
+                } else {
+                    ac.setInPointMs(audioBeforeInMs);
+                    ac.setOutPointMs(audioBeforeOutMs);
+                }
             } else if (item.getClip() != null && item.getClip().isOverlayClip()) {
-                item.getClip().setOverlayStartMs(clipBeforeStartMs);
-                item.getClip().setInPointMs(clipBeforeInMs);
-                item.getClip().setOutPointMs(clipBeforeOutMs);
+                if (pipBefore != null) {
+                    com.fadcam.ui.faditor.model.ItemOpsBind.restore(item.getClip(), pipBefore);
+                } else {
+                    item.getClip().setOverlayStartMs(clipBeforeStartMs);
+                    item.getClip().setInPointMs(clipBeforeInMs);
+                    item.getClip().setOutPointMs(clipBeforeOutMs);
+                }
             }
         }
         callback.onGestureLive(item); // refresh preview/timeline with the restored state
@@ -3096,6 +3084,14 @@ public final class LayerGestureController {
     public long getClipBeforeStartMs() { return clipBeforeStartMs; }
     public long getClipBeforeInMs() { return clipBeforeInMs; }
     public long getClipBeforeOutMs() { return clipBeforeOutMs; }
+
+    /** STU-8 C-1: a sound clip's whole state when its handle drag began, for the caller's undo step. */
+    @Nullable
+    public com.fadcam.ui.faditor.model.ItemOpsBind.SoundState getSoundBefore() { return soundBefore; }
+
+    /** STU-8 C-1: a picture-in-picture's whole state when its handle drag began, for the caller's undo step. */
+    @Nullable
+    public com.fadcam.ui.faditor.model.ItemOpsBind.PipState getPipBefore() { return pipBefore; }
 
     public java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> getFadeBeforeKfs() { return fadeBeforeKfs; }
     public float getFadeBeforeLevel() { return fadeBeforeLevel; }

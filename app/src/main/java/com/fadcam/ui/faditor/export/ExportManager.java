@@ -754,6 +754,11 @@ public class ExportManager {
         /** FIX-6: the muxer is done; the loudness/SAF finalize (minutes on GB files) starts. */
         void onExportFinalizing();
         /**
+         * STU-8k: a step after the encoder (see {@link FinishingSteps}) starts. {@code pass} of
+         * {@code passes} when the step runs several ffmpeg passes, else 0 of 0. Default: ignored.
+         */
+        default void onFinishingStep(@NonNull String stepId, int pass, int passes) { }
+        /**
          * Chunked export (2026-09-22): human phase label for long runs ("Part 2 of 6",
          * "Sound", "Joining"). Only implementer is ExportService.
          */
@@ -2991,6 +2996,7 @@ public class ExportManager {
             listener.onExportProgressDetailed(CHUNK_VIDEO_FRAC + CHUNK_AUDIO_FRAC,
                     -1, -1, -1L, -1L);
         }
+        finishingStep(FinishingSteps.JOIN, 0, 0);   // STU-8k: its own plain line, after the progress above
         final File chunkDir = chunkDirFor(project);
         final File audioRangeDir = run.audioOnlyOutput
                 ? new File(chunkDir, "range_audio_" + run.runId) : chunkDir;
@@ -3331,11 +3337,15 @@ public class ExportManager {
                 try {
                     if (listener != null) listener.onExportFinalizing();
                 } catch (Exception ignored) {}
+                FLog.d(TAG, "Finishing steps: " + FinishingSteps.plan(
+                        target.lufs != null, cleanAudio, completedLogTag.startsWith("Chunked"),
+                        pendingSafCopy));
                 if (needsPass) {
                     applyLoudnessPass(new File(outputPath), target, cleanAudio);
                 }
                 // If exported to temp for SAF, copy to custom storage now
                 if (pendingSafCopy) {
+                    finishingStep(FinishingSteps.SAVE, 0, 0);   // STU-8k
                     DirectFolderOutput direct = directOutput;
                     boolean written = direct != null && direct.isDirect()
                             && direct.stagingPath().equals(stagingPathFor(outputPath));
@@ -3374,6 +3384,13 @@ public class ExportManager {
         }, "faditor-loudness-finalize").start();
     }
 
+    /** STU-8k: tell the listener a finishing step (or its next pass) starts. Never throws. */
+    private void finishingStep(@NonNull String stepId, int pass, int passes) {
+        try {
+            if (listener != null) listener.onFinishingStep(stepId, pass, passes);
+        } catch (Exception ignored) {}
+    }
+
     /**
      * C4/C8 — measure → two-pass loudnorm → re-measure one exported file, IN PLACE
      * (temp sibling + atomic rename). Best-effort: any failure leaves the original
@@ -3382,8 +3399,11 @@ public class ExportManager {
     private void applyLoudnessPass(@NonNull File outFile,
                                    @NonNull LoudnessTarget target,
                                    boolean cleanAudio) {
+        // STU-8k: the three passes each say so (Clean Audio runs the same three, with its chain).
+        final String stepId = cleanAudio ? FinishingSteps.CLEAN : FinishingSteps.LOUDNESS;
         try {
             double effectiveTargetLUFS = target.lufs != null ? target.lufs : -16.0d;
+            finishingStep(stepId, 1, FinishingSteps.LOUDNESS_PASSES);
             LoudnessAnalyzer.Result before = LoudnessAnalyzer.measure(outFile);
             lastExportLoudnessBefore = before != null ? before.integratedLUFS : null;
             lastExportLoudnessAfter = null;
@@ -3392,7 +3412,8 @@ public class ExportManager {
                 return;
             }
             File tmp = new File(outFile.getParentFile(), outFile.getName() + ".loudnorm.tmp");
-            boolean ok = LoudnessAnalyzer.normalize(outFile, tmp, effectiveTargetLUFS, cleanAudio);
+            finishingStep(stepId, 2, FinishingSteps.LOUDNESS_PASSES);
+            boolean ok =LoudnessAnalyzer.normalize(outFile, tmp, effectiveTargetLUFS, cleanAudio);
             if (!ok) {
                 tmp.delete();
                 FLog.w(TAG, String.format(Locale.US,
@@ -3420,6 +3441,7 @@ public class ExportManager {
                 }
                 aside.delete();
             }
+            finishingStep(stepId, 3, FinishingSteps.LOUDNESS_PASSES);
             LoudnessAnalyzer.Result after = LoudnessAnalyzer.measure(outFile);
             lastExportLoudnessAfter = after != null ? after.integratedLUFS : null;
             FLog.i(TAG, String.format(Locale.US,

@@ -123,9 +123,22 @@ function Save-Shot([string]$label) {
 
 # The screen as a list of nodes (resource id, text, description, bounds), straight over adb with no device file, so a failed
 # dump can never hand back the screen before. $null when no dump could be read in four tries.
+$script:DumpErrors = @{}
 function Get-Screen {
     for ($i = 0; $i -lt 4; $i++) {
         $raw = (& $Phone adb exec-out uiautomator dump /dev/tty 2>&1 | Out-String)
+        if ($raw.IndexOf('</hierarchy>') -lt 0) {
+            # Run 1065: no dump for 60 s on the 2nd and 3rd projects while the editor was up. Keep what the phone said, and try
+            # the emulator's way (a file, then read it back).
+            $said = ($raw -replace '\s+', ' ').Trim(); if ($said.Length -gt 200) { $said = $said.Substring(0, 200) }
+            if (-not $script:DumpErrors.ContainsKey($said)) { $script:DumpErrors[$said] = 1; Add-Detail "screen dump to the terminal failed: '$said'" }
+            $f = (& $Phone adb shell "uiautomator dump $DevTmp/TEST_stu8_ui.xml 2>&1" | Out-String)
+            $raw = (& $Phone adb exec-out cat "$DevTmp/TEST_stu8_ui.xml" 2>&1 | Out-String)
+            if ($raw.IndexOf('</hierarchy>') -lt 0) {
+                $said2 = ($f -replace '\s+', ' ').Trim(); if ($said2.Length -gt 200) { $said2 = $said2.Substring(0, 200) }
+                if (-not $script:DumpErrors.ContainsKey("file: $said2")) { $script:DumpErrors["file: $said2"] = 1; Add-Detail "screen dump to a file failed too: '$said2'" }
+            }
+        }
         $a = $raw.IndexOf('<?xml'); $b = $raw.LastIndexOf('</hierarchy>')
         if ($a -ge 0 -and $b -gt $a) {
             try {
@@ -201,7 +214,20 @@ function Open-Project([string]$Id, [int]$Settle) {
         $nodes = $null
         Start-Sleep 3
     }
-    if (-not $nodes) { return $null }
+    if ($nodes) { $script:EditorNodes = $nodes }
+    if (-not $nodes) {
+        # The same editor on the same phone puts its controls in the same places: when no dump comes but the window list says the
+        # editor is in front, the places an earlier dump of this run found are used (and said so).
+        $focus = (& $Phone adb shell "dumpsys window | grep mCurrentFocus" | Out-String)
+        if ($focus -match 'FaditorEditorActivity' -and $script:EditorNodes) {
+            Add-Detail "open $Id : no screen dump in 60 s; the window list has the editor in front, so the play button and the timeline are taken from the first project's dump"
+            Start-Sleep $Settle
+            return $script:EditorNodes
+        }
+        Add-Detail "open $Id : no screen dump in 60 s; in front: $(($focus -replace '\s+', ' ').Trim())"
+        return $null
+    }
+    $script:EditorNodes = $nodes
     Start-Sleep $Settle
     Assert-NoPrompt
     for ($k = 0; $k -lt 2; $k++) {
@@ -212,7 +238,9 @@ function Open-Project([string]$Id, [int]$Settle) {
         Tap-At $g.X $g.Y
         Start-Sleep 2
     }
-    return (Get-Screen)
+    $after = Get-Screen
+    if ($after -and (Find-Node $after 'btn_play_pause')) { return $after }
+    return $nodes
 }
 
 # A gesture that must run WHILE this script takes pictures: a device shell command in a background job (still through
@@ -298,7 +326,7 @@ function Remove-TestFiles {
     }
     foreach ($id in @($IdScrub, $IdBlend, $IdExport)) { & $Phone shell-write rm -f "$DevTmp/TEST_stu8_$id.json" | Out-Null }
     foreach ($m in $MediaFiles) { & $Phone shell-write rm -f "$DevTmp/$m" | Out-Null }
-    & $Phone shell-write rm -f $Stage "$DevTmp/TEST_stu8_exported.png" | Out-Null
+    & $Phone shell-write rm -f $Stage "$DevTmp/TEST_stu8_exported.png" "$DevTmp/TEST_stu8_ui.xml" | Out-Null
     if ($script:ExportedOnSdcard -and ($script:ExportedOnSdcard -match 'TEST')) { & $Phone shell-write rm -f $script:ExportedOnSdcard | Out-Null }
     $left = ''
     foreach ($id in @($IdScrub, $IdBlend, $IdExport)) { $left += ' ' + (& $Phone adb shell "run-as $Pkg ls $ProjDir/$id" 2>$null | Out-String) }
@@ -374,7 +402,7 @@ try {
     try {
         if (-not (Seed-Project $IdScrub (Join-Path $Work 'scrub.json') @('TEST_stu8_frames.mp4'))) { Add-Result 'FAIL scrub-setup: the TEST project did not land in the app (details.txt)'; throw 'SKIP' }
         $nodes = Open-Project $IdScrub 8
-        if (-not $nodes) { Save-Shot 'sf_no_editor' | Out-Null; Add-Result 'FAIL scrub-setup: the editor did not open on the TEST project (open-TEST-stu8-scrub-0001.txt)'; throw 'SKIP' }
+        if (-not $nodes) { Save-Shot 'sf_no_editor' | Out-Null; Add-Result "FAIL scrub-setup: the editor did not open on the TEST project (open-$IdScrub.txt)"; throw 'SKIP' }
         $pOpen = Save-Shot 'sf_open'
         $F_OPEN = Get-FrameNo $pOpen
         $tl = Find-Node $nodes 'editor_timeline_view'
@@ -388,8 +416,10 @@ try {
         Add-Detail "scrub: the timeline is at $($tl.L),$($tl.T),$($tl.R),$($tl.B); the finger drags along y=$BY; the film opens on frame $F_OPEN"
         Add-Verdict 'scrub-open' ($F_OPEN -ge 0 -and $F_OPEN -le 2) "the frame number can be read off the opening picture (frame $F_OPEN)"
 
-        $usage = (& $Phone adb shell input 2>&1 | Out-String)
-        if ($usage -notmatch 'motionevent') { Add-Verdict 'scrub-motionevent' $false 'input motionevent on this phone'; throw 'SKIP' }
+        # The usage text goes to the phone's error stream: merged there (run 1065 read nothing it could match through the wrapper).
+        $usage = (& $Phone adb shell "input 2>&1" | Out-String)
+        $usage | Out-File -LiteralPath (Join-Path $Out 'input-usage.txt') -Encoding utf8
+        if ($usage -notmatch 'motionevent') { Add-Verdict 'scrub-motionevent' $false 'input motionevent on this phone (input-usage.txt)'; throw 'SKIP' }
 
         # -- 1. the finger pauses, drags, then rests where it is ------------------------------------------------------------
         # The same places as the emulator, as fractions of the timeline's width: 800 / 700 / 560 / 437 of 1080. A second is waited
@@ -468,7 +498,7 @@ try {
         # Red 0-14 s with the shader blend 6-14 s; blue to 30 s with the dissolve 22-30 s; green to 36 s.
         if (-not (Seed-Project $IdBlend (Join-Path $Work 'blend.json') @('TEST_stu8_red.mp4', 'TEST_stu8_blue.mp4', 'TEST_stu8_green.mp4'))) { Add-Result 'FAIL blend-setup: the TEST project did not land in the app (details.txt)'; throw 'SKIP' }
         $nodes = Open-Project $IdBlend 10
-        if (-not $nodes) { Save-Shot 'bp_no_editor' | Out-Null; Add-Result 'FAIL blend-setup: the editor did not open on the TEST project (open-TEST-stu8-blend-0001.txt)'; throw 'SKIP' }
+        if (-not $nodes) { Save-Shot 'bp_no_editor' | Out-Null; Add-Result "FAIL blend-setup: the editor did not open on the TEST project (open-$IdBlend.txt)"; throw 'SKIP' }
         $pOpen = Save-Shot 'bp_open'
         $K_OPEN = Get-Colour $pOpen
         Save-Nodes $nodes 'bp_open_ui'
@@ -621,7 +651,7 @@ try {
     try {
         if (-not (Seed-Project $IdExport (Join-Path $Work 'export.json') @('TEST_stu8_frames.mp4'))) { Add-Result 'FAIL export-setup: the TEST project did not land in the app (details.txt)'; throw 'SKIP' }
         $nodes = Open-Project $IdExport 8
-        if (-not $nodes) { Save-Shot 'er_no_editor' | Out-Null; Add-Result 'FAIL export-setup: the editor did not open on the TEST project (open-TEST-stu8-export-0001.txt)'; throw 'SKIP' }
+        if (-not $nodes) { Save-Shot 'er_no_editor' | Out-Null; Add-Result "FAIL export-setup: the editor did not open on the TEST project (open-$IdExport.txt)"; throw 'SKIP' }
         $pOpen = Save-Shot 'er_open'
         Add-Detail "export: CLOCK open: $(Read-Clock)"
         $nodes = Get-Screen

@@ -228,9 +228,9 @@ set -- $K_OPEN; result "the film opens on the red clip (colour $K_OPEN)" "$(is "
 # ── the first blend (a shader blend): pause inside it ─────────────────────────────────────────────────────────────
 T_PLAY=$(now)
 tap "$PX" "$PY"
-wait_head 7000                                 # the blend runs from 6 to 14 s; the log reaches here a second or two late
+wait_head 8500                                 # the blend runs from 6 to 14 s; on the emulator it is first drawn ~1.6 s in
 fast_shot bp1_playing                          # the shader blend as it PLAYS, judged below
-tap "$PX" "$PY"; T_PAUSE=$(now)                # the tap lands about 10 s in
+tap "$PX" "$PY"; T_PAUSE=$(now)                # the tap lands about 10 s in (run 49674520827: 00:10 and 00:11)
 fast_shot bp1_atonce                           # the moment of the pause itself
 pull_shots
 K0=$(colour bp1_atonce); set -- $K0; W0=$(way "${1:--1}" "${3:--1}"); A0=$(around bp1_atonce)
@@ -275,6 +275,20 @@ result "at the moment of the pause the picture is still part-way through the ble
 result "beside the picture the window is solid, not a hole, while the blend plays, at the pause itself and paused (255 is solid: $A_OPEN when the film opened, then $AP, $A0 and $A1)" \
     "$(is "$A_OPEN >= 250 and $AP >= 250 and $A0 >= 250 and $A1 >= 250")"
 N_SURF=$(adb logcat -d | grep -c "transition surface up")
+# For the record, not judged (STU-8aa): how long after the shader blend opened it was first drawn. Until then the
+# preview shows the outgoing clip alone; the export blends from the first moment.
+adb logcat -d | python3 -c '
+import re, sys
+t = {}
+for l in sys.stdin:
+    m = re.match(r"\d+-\d+ (\d+):(\d+):(\d+\.\d+)", l)
+    if not m: continue
+    s = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+    if "blend-open seam=0" in l and "open" not in t: t["open"] = s
+    if "GL live blend ENGAGED seam=0" in l and "drawn" not in t: t["drawn"] = s
+if len(t) == 2: print("the shader blend was first drawn %.1f s after it opened (STU-8aa; the export blends at once)" % (t["drawn"] - t["open"]))
+else: print("the shader blend opening or first drawing is not in the log")
+'
 result "the shader blend's drawing surface went up once and stayed up through the pause (it went up $N_SURF times; an app from before 12-15 does not say)" \
     "$([ "$N_SURF" = 1 ] && echo 1 || echo 0)"
 
@@ -289,7 +303,7 @@ result "after play the blend goes on from where it rested, it does not start ove
 # ── the second blend (an ordinary dissolve), 22 to 30 s: pause inside it ──────────────────────────────────────────
 # STU-8y: the dissolve as it PLAYS, taken before any pause in it. Taken just after play went on from a pause, the
 # picture was still the paused one (right on any app: run 49665710708, on the app from before the fix, 243 of 240).
-wait_head 22500                                # the dissolve runs from 22 to 30 s; the picture is about a third of the way
+wait_head 23500                                # the dissolve runs from 22 to 30 s (at 22.5 s it was only 0.07 of the way)
 fast_shot bp2_midplay
 echo "the playhead read ${HEAD_NOW:-nothing} ms when the playing dissolve was taken; the pause follows at once"
 tap "$PX" "$PY"                                # the tap lands about 26 s in

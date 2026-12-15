@@ -145,41 +145,47 @@ PLAY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "btn_play_pause" | head -1)
 set -- $PLAY; PX=$1; PY=$2
 set -- $K_OPEN; result "the film opens on the red picture (colour $K_OPEN)" "$(is "${1:--1} > 140 and ${3:--1} < 100")"
 
-# ── the film plays through: the two blends on screen, the clock straight on, over at its length ────────────────────
+# ── the film plays through: the two blends on screen, straight on, over at its length ──────────────────────────────
+# Only pictures while it plays: a screen dump while the film plays took up to half a minute (run 49667683605: a clock
+# read at 17 s came back empty at 40 s and every picture after it was late). The pace comes from the editor's own trace;
+# the clock is read once the film has stopped.
 tap "$PX" "$PY"; T0=$(now)
-at "$(calc "$T0 + 10.0")"; shot pb1_playing            # the film near 10 s: the shader blend (6 to 14 s) half-way
-at "$(calc "$T0 + 17.0")"; CB=$(clock); TB=$(calc "round($(now) - $T0, 1)")
-at "$(calc "$T0 + 26.0")"; shot pb2_playing            # near 26 s: the dissolve (22 to 30 s) half-way
-at "$(calc "$T0 + 33.0")"; shot pb3_green              # near 33 s: the green picture alone
-at "$(calc "$T0 + 40.5")"; CE=$(clock); TE=$(calc "round($(now) - $T0, 1)")
-W1=$(rb pb1_playing); W2=$(bg pb2_playing); K3=$(colour pb3_green)
-SB=$(secs "$CB"); SE=$(secs "$CE")
-echo "playing: shader blend $W1 of the way from red to blue; dissolve $W2 of the way from blue to green; at 33 s $K3"
-echo "the clock read $CB about $TB s after play, and $CE about $TE s after play (the film is 36 s)"
-result "the shader blend between two pictures is on screen while the film plays ($W1 of the way from red to blue; red alone before the fix)" \
+at "$(calc "$T0 + 10.0")"; shot pb1_playing; A1=$(calc "round($(now) - $T0, 1)")   # the shader blend (6 to 14 s) half-way
+at "$(calc "$T0 + 26.0")"; shot pb2_playing; A2=$(calc "round($(now) - $T0, 1)")   # the dissolve (22 to 30 s) half-way
+at "$(calc "$T0 + 33.0")"; shot pb3_green; A3=$(calc "round($(now) - $T0, 1)")     # the green picture alone
+at "$(calc "$T0 + 40.0")"; CE=$(clock); AE=$(calc "round($(now) - $T0, 1)")         # 4 s past the film's end
+W1=$(rb pb1_playing); W2=$(bg pb2_playing); K3=$(colour pb3_green); SE=$(secs "$CE")
+echo "playing: at $A1 s the shader blend $W1 of the way from red to blue; at $A2 s the dissolve $W2 of the way from blue to green; at $A3 s $K3"
+echo "the clock read '$CE' (read by $AE s after play; the film is 36 s)"
+result "the shader blend between two pictures is on screen while the film plays ($W1 of the way from red to blue at $A1 s; red alone before the fix)" \
     "$(is "0.10 < $W1 < 0.90")"
-result "the dissolve between two pictures is on screen while the film plays ($W2 of the way from blue to green; blue alone before the fix)" \
+result "the dissolve between two pictures is on screen while the film plays ($W2 of the way from blue to green at $A2 s; blue alone before the fix)" \
     "$(is "0.10 < $W2 < 0.90")"
-set -- $K3; result "after the second blend the green picture is up ($K3; still blue before the fix)" "$(is "${2:--1} > 140 and ${3:--1} < 100")"
-result "past the first blend the clock runs straight on ($CB about $TB s after play; it stepped back to about 8 s before the fix)" \
-    "$(is "$SB >= 0 and abs($SB - $TB) <= 2.5")"
-result "the film is over at its length (the clock read $CE about $TE s after play; it was still in the blue picture before the fix)" \
+set -- $K3; result "after the second blend the green picture is up ($K3 at $A3 s; still blue before the fix)" "$(is "${2:--1} > 140 and ${3:--1} < 100")"
+result "the film is over at its length: 40 s after play it has stopped at 00:36 (the clock read '$CE'; before the fix it was still playing the green picture)" \
     "$(is "$SE >= 35.0")"
 adb logcat -d -s PreviewTiming:I > "$OUT/pb_timing_log.txt"
 python3 - "$OUT/pb_timing_log.txt" <<'PY' | tee "$OUT/pb_timing_result.txt"
 import re, sys
-heads = []; opens = []
+ticks = []; opens = []
 for line in open(sys.argv[1], errors="replace"):
-    m = re.search(r"tick head=(-?\d+) sel=(\d+)", line)
-    if m: heads.append(int(m.group(1)))
+    m = re.search(r"^\d+-\d+ (\d+):(\d+):(\d+\.\d+) .*tick head=(-?\d+) sel=(\d+)", line)
+    if m: ticks.append((int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)), int(m.group(4))))
     o = re.search(r"blend-open seam=(\d+)", line)
     if o: opens.append(int(o.group(1)))
+heads = [h for _, h in ticks]
 back = max([0] + [heads[i - 1] - heads[i] for i in range(1, len(heads))])
 print("STEPBACK %d %d %s" % (back, len(heads), ",".join(str(o) for o in opens) or "none"))
+if len(ticks) >= 2:
+    wall = ticks[-1][0] - ticks[0][0]; film = (ticks[-1][1] - ticks[0][1]) / 1000.0
+    print("PACE %.2f %.2f %d %d" % (wall, film, ticks[0][1], ticks[-1][1]))
 PY
 SBK=$(grep STEPBACK "$OUT/pb_timing_result.txt" | tail -1); set -- ${SBK:-x -1 0 none}; BACK=$2; NT=$3; OPENS=$4
+PCE=$(grep PACE "$OUT/pb_timing_result.txt" | tail -1); set -- ${PCE:-x -1 -1 -1 -1}; PW=$2; PF=$3; H0=$4; HN=$5
 result "the playhead never stepped back over $NT ticks (worst $BACK ms; an app from before this fix logs no picture's ticks)" \
     "$(is "$NT >= 200 and 0 <= $BACK <= 60")"
+result "the film plays at its own pace: the playhead went from $H0 to $HN ms in $PW s of wall clock ($PF s of film; 16 s more before the fix)" \
+    "$(is "$HN >= 35500 and $PW > 0 and abs($PW - $PF) <= 1.0")"
 result "both blends opened as the film played (seams $OPENS)" "$([ "$OPENS" = "0,1" ] && echo 1 || echo 0)"
 
 # ── a pause inside the shader blend holds it, part-way; play goes on from there ─────────────────────────────────────

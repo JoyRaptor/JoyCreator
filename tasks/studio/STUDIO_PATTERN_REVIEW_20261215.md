@@ -54,7 +54,7 @@ Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **part
 | 19 | 12-13 | Left trim of a PiP eats the end | built 12-15 (section 6) | `layers/LayerGestureController.java:2533-2544` | C |
 | 20 | 12-13 | A sound object's trim does not hold | built 12-15 (section 6) | `layers/LayerGestureController.java:2492-2509` | C |
 | 21 | 12-13 | Video plays on after pause | partly: step 1 of the play/pause owner built 12-15 (section 8); a paused picture-in-picture follows small moves (section 7) | same as 11 | B |
-| 22 | 12-13 | Preview not exact on scrub; single frames cannot be found | open | `FaditorEditorActivity.java:3979-3992, 4076, 4162-4178`; `compositor/OverlayVideoPreviewView.java:83, 924` | B |
+| 22 | 12-13 | Preview not exact on scrub; single frames cannot be found | partly: a paused film rests on the frame on screen and a one-frame export takes that frame, built 12-15 (section 9); exact scrub landing and frame-step buttons are open | `FaditorEditorActivity.java:3979-3992, 4076, 4162-4178`; `compositor/OverlayVideoPreviewView.java:83, 924` | B |
 | 23 | 12-13 | Audio is a second-class citizen | open | sections C, B, E | E |
 | 24 | 12-13 | Mark the last-touched lane; new objects go there first | built 12-15 (section 7) | new behaviour | one-off |
 | 25 | 12-13 | Lane move onto another object was allowed | built 12-15 (sections 6 and 7: the Lanes tab's chips are faint when blocked) | `FaditorEditorActivity.java:38108-38127` | C |
@@ -368,3 +368,29 @@ Cloud: the Studio suites passed at `9129ad306` (run 49577967784, 378 passed, 0 f
 Not in step 1: a pause in the middle of a blend lets the blend run to its end (its animator and second player are not
 paused; the film stays paused after it); the switch between the two playback engines; pauses that are not the button
 (a dialog, a scrub, the app going to the background); a buffering blip still parks every sound lane.
+
+## 9. Built on 12-15 (fourth landing): the paused frame
+
+**B-2, the paused frame (STU-8c)** `18fd14d7d`. Owner's item 22 ("single frames cannot be found"), and the frame a
+one-frame export gives.
+
+After a pause three things each had their own idea of "the frame": the picture was the last frame the decoder had
+drawn, the playhead was the player's clock, and the one-frame export took the playhead cut to tenths of a second and
+then the frame NEAREST that time. On a decoder that keeps up they were a frame apart; on a slow one much more
+(frames 151, 168 and 165 in emulator run 49582524637).
+
+| Where | Before | Now |
+|---|---|---|
+| The pause button | The player stayed on its clock; the picture stayed on the last drawn frame | The player is moved, with an exact seek, onto the drawn frame's own time (`player/PausedFrame`, `player/DrawnFrame`), and the playhead follows the player |
+| The one frame listener a player has | Motion blur's decoder clock took it for itself | `DrawnFrame` holds it, remembers the newest frame and passes every frame on to the decoder clock |
+| One-frame export | Its time field was filled with the playhead cut to tenths, and that text was read back | Left as filled in, it takes the playhead to the millisecond; typed over, it takes what was typed |
+
+A frame's own time is the one place where "the first frame at or after" (the player's exact seek) and "the nearest
+frame" (the export) are the same frame, so the three now agree.
+
+Proof: `run-pausedframe.sh` 33 checks at 30, 29.97 and 60 frames a second, a clipped clip and uneven frames, with
+the old rule as control; `run-frame-time.sh` with nine new cases for the time field. Emulator `stu8_export_return` 10 of 10 on the new build (run 49611581444): the paused picture, the picture after the export and the exported image were all frame 164 (the player's clock was 20 frames further on); on the app from before (run 49611561421) they were frames 215, 230 and 225, and the two new checks failed there.
+Cloud: the Studio suites passed at `18fd14d7d` (run 49611575481, 379 passed, 0 failed). **Not seen on a phone.**
+
+Not in this landing: the playhead after a paused seek or scrub (it still stands on the asked time, not on the frame
+drawn); pauses that are not the button; a pause inside a blend (section 10 when it lands); previous/next-frame buttons.

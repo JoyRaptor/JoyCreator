@@ -40,9 +40,10 @@ Order. Each lands only with a fail-first test and green Studio suites.
 - [x] STU-8b A-2 one selection funnel: one `refreshToolRow()` for the seven tiles (`bc629bd03`), the open drawer
       follows the film, "nothing" and a replaced project (`6c475f466`, `tools/DrawerOwner`). Owed: the small Loop
       and Opacity drawers, phone look
-- [ ] STU-8c B-2 one "show this frame": built so far, a paused PiP follows small moves (`e5909b7ce`) and the
-      preview returns to the playhead's frame after an export (`372b9333f`). Open: a paused picture that lags the
-      playhead on a slow decoder, exact scrub landing, frame snapping and frame-step buttons
+- [ ] STU-8c B-2 one "show this frame": built so far, a paused PiP follows small moves (`e5909b7ce`), the
+      preview returns to the playhead's frame after an export (`372b9333f`), and a paused film rests on the frame
+      on screen, which is the frame a one-frame export gives (`18fd14d7d`, `player/PausedFrame`). Open: exact
+      scrub landing, pauses that are not the button, frame snapping and frame-step buttons
 - [ ] STU-8d B-1 transport (staged): step 1 built (`e8017713b`, `9129ad306`, `player/PlayIntent`): a pause tap while
       play is still starting pauses; no restart after the user's pause; an export never comes back playing.
       Open: a pause inside a blend, the engine switch, pauses that are not the button, the buffering blip

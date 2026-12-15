@@ -32469,8 +32469,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         requestGlPreviewResync();
     }
 
-    /** Set while a coalesced GL resync is already queued for the next frame. */
-    private boolean glResyncPending;
+    /**
+     * The gate in front of every "redraw the picture" request: one redraw per frame however many edits ask, and a
+     * redraw that itself touches the project cannot ask for another (STU-8 A-1, {@code EditPulse}).
+     */
+    private final com.fadcam.ui.faditor.model.EditPulse editPulse = new com.fadcam.ui.faditor.model.EditPulse();
 
     /**
      * Re-run the live GL composite ONCE for the coming frame.
@@ -32486,13 +32489,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * "move this one item" and "rebuild the plan" are the same operation.</p>
      */
     private void requestGlPreviewResync() {
-        if (glResyncPending) return;
-        glResyncPending = true;
+        if (!editPulse.request()) return;
         View root = findViewById(R.id.player_container);
         Runnable r = () -> {
-            glResyncPending = false;
-            if (isFinishing() || isDestroyed()) return;
-            syncAdjustmentPreview(Math.max(0L, lastPlayheadAbsoluteMs));
+            if (isFinishing() || isDestroyed()) { editPulse.drop(); return; }
+            editPulse.begin();
+            try {
+                syncAdjustmentPreview(Math.max(0L, lastPlayheadAbsoluteMs));
+            } finally {
+                editPulse.end();
+            }
         };
         if (root != null) root.postOnAnimation(r);
         else new android.os.Handler(android.os.Looper.getMainLooper()).post(r);
@@ -52539,6 +52545,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // effect layer; cheap (nothing to do without effect layers).
         if (project != null) com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());
         pokeRestFrame();   // STU-7 §K.3: every edit takes the frame at rest away
+        // STU-8 A-1: every edit ends here (374 call sites), so this is where the picture is told that something
+        // changed. Until 12-15 each edit site had to ask for the redraw itself and most never did: a mask, a
+        // slider in a Transform drawer, a trim or a lane's eye changed the project while paused and the picture
+        // kept the old frame until the playhead moved. One redraw per frame at most, the same work one frame of
+        // playback does (see requestGlPreviewResync, and EditPulse for why it cannot loop).
+        requestGlPreviewResync();
         autoSaveHandler.removeCallbacks(autoSaveRunnable);
         autoSaveHandler.postDelayed(autoSaveRunnable, AUTO_SAVE_DELAY_MS);
         // Avatar slice 2b: a "Keep as driver" video that was just moved or trimmed is read again (cheap when none is)
@@ -52562,6 +52574,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
      *                         background writer, the history only when it changed.
      */
     private void saveProjectNow(boolean forceUndoHistory) {
+        // STU-8 A-1: the edits that save at once instead of through scheduleAutoSave (88 call sites: a cut, a
+        // reorder, an undo) tell the picture too. Not when leaving the screen (forceUndoHistory): nothing to draw.
+        if (!forceUndoHistory && project != null) requestGlPreviewResync();
         if (project != null && projectStorage != null) {
             autoSaveHandler.removeCallbacks(autoSaveRunnable);
             // Load-failure SHAPE fix: while the "some parts couldn't be loaded" dialog is

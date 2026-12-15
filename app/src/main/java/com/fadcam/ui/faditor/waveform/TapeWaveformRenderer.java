@@ -37,6 +37,29 @@ public class TapeWaveformRenderer {
     /** Scratch per-band column buffers (one per band so overlays can tint against the solid). */
     private final float[][] colScratch = new float[BandedWaveformData.BAND_COUNT][];
 
+    /**
+     * Owner note 2026-12-13: "If a video or audio tape is muted it must go greyscale audio
+     * bands." A silenced tape (clip mute, lane mute, or excluded by another lane's solo) draws
+     * through this saturation-0 layer. Applied at DRAW time, never baked: the tile caches stay
+     * colour and keyed exactly as before, so un-muting is colour again on the very next frame
+     * with no cache to invalidate.
+     */
+    private static final Paint GREY_LAYER = new Paint();
+    static {
+        android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+        cm.setSaturation(0f);
+        GREY_LAYER.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
+    }
+
+    /**
+     * Start drawing a muted tape in greyscale over {@code bounds}; pair with
+     * {@code canvas.restoreToCount(returned)}. When {@code silenced} is false this is a plain
+     * {@code save()} so callers need no branch.
+     */
+    public static int beginSilenced(@NonNull Canvas canvas, @NonNull RectF bounds, boolean silenced) {
+        return silenced ? canvas.saveLayer(bounds, GREY_LAYER) : canvas.save();
+    }
+
     public TapeWaveformRenderer(float density) {
         this.density = density;
         stroke.setStyle(Paint.Style.STROKE);

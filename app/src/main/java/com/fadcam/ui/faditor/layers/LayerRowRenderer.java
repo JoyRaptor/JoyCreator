@@ -1311,6 +1311,7 @@ public final class LayerRowRenderer {
                           long totalMs, @NonNull TimeToX timeToX, @Nullable String selectedItemId,
                           boolean bandOdd) {
         Track t = row.track;
+        bodyRowTrack = t;
         boolean collapsed = t.isCollapsed();
 
         headerBgPaint.setColor(t.isLocked()
@@ -1867,11 +1868,12 @@ public final class LayerRowRenderer {
             float x1 = Math.max(x0 + 2f * density,
                     timeToX.map(item.getTimelineStartMs() + item.getDisplayDurationMs(totalMs)));
             tapeRect.set(x0, top, x1, bottom);
-            canvas.save();
+            int tapeSave = com.fadcam.ui.faditor.waveform.TapeWaveformRenderer.beginSilenced(
+                    canvas, tapeRect, isSilenced(clip, t));
             canvas.clipRect(x0, top, x1, bottom);
             tapeRenderer.draw(canvas, tapeRect, tape.raw, tape.tape, tapeStyle,
                     clip.getInPointMs(), Math.max(1, clip.getTrimmedDurationMs()));
-            canvas.restore();
+            canvas.restoreToCount(tapeSave);
         }
     }
 
@@ -2036,7 +2038,8 @@ public final class LayerRowRenderer {
             tapeRect.set(x0, top, x1, bottom);
             long inMs = item.getAudioClip().getInPointMs();
             long durMs = Math.max(1, item.getAudioClip().getTrimmedDurationMs());
-            canvas.save();
+            int tapeSave = com.fadcam.ui.faditor.waveform.TapeWaveformRenderer.beginSilenced(
+                    canvas, tapeRect, isSilenced(item.getAudioClip(), bodyRowTrack));
             canvas.clipRect(x0, top, x1, bottom);
             // A3: blit cached bitmap tiles (bakes on demand) instead of full vector draw every
             // frame; falls back to direct vector draw if the tile cache is absent.
@@ -2050,7 +2053,7 @@ public final class LayerRowRenderer {
             } else {
                 tapeRenderer.draw(canvas, tapeRect, tape.raw, tape.tape, tapeStyle, inMs, durMs);
             }
-            canvas.restore();
+            canvas.restoreToCount(tapeSave);
             // AV3: captions live INSIDE the audio track, along the bottom — only on an
             // expanded (tall) row, for a caption-enabled audio clip.
             if (item.getAudioClip().isCaptionsEnabled() && (bottom - top) > 40f * density) {
@@ -2062,12 +2065,16 @@ public final class LayerRowRenderer {
                 canvas.drawRoundRect(x0 - grow, top - grow, x1 + grow, bottom + grow,
                         3f * density, 3f * density, itemPaint);
             }
+            tapeRect.set(x0, top, x1, bottom);
+            int waveSave = com.fadcam.ui.faditor.waveform.TapeWaveformRenderer.beginSilenced(
+                    canvas, tapeRect, isSilenced(item.getAudioClip(), bodyRowTrack));
             if (hdWave != null) {
                 drawHdAudioWaveform(canvas, hdWave, item.getAudioClip(), x0, top, x1, bottom,
                         ghosted);
             } else {
                 drawAudioWaveform(canvas, waveform, x0, top, x1, bottom, baseColor, ghosted);
             }
+            canvas.restoreToCount(waveSave);
         } else {
             if (lifted) {
                 float grow = 1.5f * density;
@@ -2434,10 +2441,89 @@ public final class LayerRowRenderer {
                 canvas.drawLine(x, y, x1, y, volEnvLinePaint); // flat hold to clip end
             }
             canvas.drawCircle(x, y, 2.6f * density, volEnvDotPaint);
+            if (ac.getId().equals(grabbedVolumeKeyClipId) && k == grabbedVolumeKeyIndex) {
+                // Grabbed: a bigger dot inside a white ring, so the finger's target is obvious.
+                canvas.drawCircle(x, y, 5f * density, volEnvDotPaint);
+                volEnvRingPaint.setStyle(Paint.Style.STROKE);
+                volEnvRingPaint.setStrokeWidth(1.5f * density);
+                volEnvRingPaint.setColor(Studio.INK);
+                canvas.drawCircle(x, y, 7.5f * density, volEnvRingPaint);
+            }
             prevX = x;
             prevY = y;
         }
         canvas.restore();
+    }
+
+    // ── Volume keyframe drag on the tape (owner 2026-12-13: "I can't tap to adjust a
+    //    volume keyframe's timing on the tape") ───────────────────────────────────────
+    private final Paint volEnvRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    @Nullable private String grabbedVolumeKeyClipId;
+    private int grabbedVolumeKeyIndex = -1;
+
+    /** Show (or clear, with null) the grabbed state on one audio clip's volume key. */
+    public void setGrabbedVolumeKey(@Nullable String audioClipId, int index) {
+        grabbedVolumeKeyClipId = audioClipId;
+        grabbedVolumeKeyIndex = index;
+    }
+
+    public float getDensity() { return density; }
+
+    /** Finger reach around a volume dot: a 28dp box, well over the ~24dp a finger needs. */
+    private static final float VOLUME_KEY_HIT_HALF_DP = 14f;
+
+    /**
+     * Index of the volume keyframe of {@code item}'s audio clip under the finger, or -1.
+     * Same geometry {@link #drawVolumeEnvelope} draws with (expanded row, item body inset
+     * 3dp, x by clip-local time over the trimmed span, y by FINAL gain 0..2), so what you
+     * see is what you grab. Nearest dot wins when two sit close together.
+     */
+    public int hitTestVolumeKey(@NonNull TimedItem item, float x, float y, float topPx,
+                                long totalMs, @NonNull TimeToX timeToX) {
+        com.fadcam.ui.faditor.model.AudioClip ac = item.getAudioClip();
+        if (ac == null || ac.getVolumeKeyframes().isEmpty()) return -1;
+        RowLayout row = rowOfItem(item);
+        if (row == null || row.track.isCollapsed()) return -1;
+        float localY = bandLocalY(row, y, topPx);
+        if (Float.isNaN(localY)) return -1;
+        float top = row.bodyRect.top + 3f * density;
+        float bottom = row.itemsBottom() - 3f * density;
+        float h = bottom - top;
+        if (h <= 0f) return -1;
+        float x0 = timeToX.map(item.getTimelineStartMs());
+        float x1 = Math.max(x0 + 2f * density,
+                timeToX.map(item.getTimelineStartMs() + item.getDisplayDurationMs(totalMs)));
+        long dur = Math.max(1, ac.getTrimmedDurationMs());
+        float half = VOLUME_KEY_HIT_HALF_DP * density;
+        java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> kfs = ac.getVolumeKeyframes();
+        int best = -1;
+        float bestD = Float.MAX_VALUE;
+        for (int k = 0; k < kfs.size(); k++) {
+            com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe kf = kfs.get(k);
+            float kx = x0 + Math.max(0f, Math.min(1f, kf.timeMs / (float) dur)) * (x1 - x0);
+            float g = Math.max(0f, Math.min(1f, kf.volume * ac.getVolumeLevel() / 2.0f));
+            float ky = bottom - g * h;
+            float dx = Math.abs(x - kx), dy = Math.abs(localY - ky);
+            if (dx > half || dy > half) continue;
+            float d = dx * dx + dy * dy;
+            if (d < bestD) { bestD = d; best = k; }
+        }
+        return best;
+    }
+
+    /** Height in px of the envelope's 0..2 gain span on {@code item}'s row, or 0. */
+    public float volumeEnvelopeHeightPx(@NonNull TimedItem item) {
+        RowLayout row = rowOfItem(item);
+        if (row == null) return 0f;
+        return Math.max(0f, (row.itemsBottom() - 3f * density) - (row.bodyRect.top + 3f * density));
+    }
+
+    @Nullable
+    private RowLayout rowOfItem(@NonNull TimedItem item) {
+        for (RowLayout row : rows) {
+            if (isItemOnRow(item, row.track)) return row;
+        }
+        return null;
     }
 
     // ── C4: general keyframe visuals for overlay/sprite item blocks ──────────────
@@ -2993,6 +3079,20 @@ public final class LayerRowRenderer {
     @Nullable
     private com.fadcam.ui.faditor.waveform.TapeTileCache tapeTileCache;
     private final RectF tapeRect = new RectF();
+
+    /** The row {@link #drawRow} is painting, so an item body can tell if its lane is silenced. */
+    @Nullable
+    private Track bodyRowTrack;
+
+    /**
+     * True when this audio-carrying item cannot be heard: its own mute, its lane's mute, or
+     * another lane's solo ({@link #isTrackAudible}). Its tape then draws in greyscale.
+     */
+    private boolean isSilenced(@Nullable com.fadcam.ui.faditor.model.AudioParams p,
+                               @Nullable Track lane) {
+        if (p != null && p.isMuted()) return true;
+        return lane != null && !isTrackAudible(lane);
+    }
 
     public void setTapeSource(@Nullable TapeProvider provider,
                               @Nullable com.fadcam.ui.faditor.waveform.TapeWaveformStyle style) {

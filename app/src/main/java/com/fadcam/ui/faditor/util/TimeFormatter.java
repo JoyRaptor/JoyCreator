@@ -120,4 +120,27 @@ public final class TimeFormatter {
             return -1L;
         }
     }
+
+    /**
+     * STU-8c: the time a one-frame export takes from its time field.
+     *
+     * <p>The field is filled in with the playhead in TENTHS of a second ("00:05.5"). Read back as text, a playhead
+     * at 5570 ms became 5500 ms: up to 99 ms early, which is three frames at 30 a second and six at 60, so the
+     * image was not the frame on screen (emulator run 49582524637: playhead's frame 168, exported frame 165).
+     * Left as it was filled in, the field stands for the playhead itself, to the millisecond. A time the user
+     * typed is taken as typed.</p>
+     *
+     * @param typed           the field's text when Export is pressed
+     * @param filledIn        the text the field was opened with
+     * @param filledInExactMs the playhead that text was made from
+     * @return milliseconds, or -1 when the typed text is not a time ({@link #parseTimecodeMs})
+     */
+    public static long frameTimeFromField(@Nullable String typed, @Nullable String filledIn,
+                                          long filledInExactMs) {
+        if (typed != null && filledIn != null && filledInExactMs >= 0L
+                && typed.trim().equals(filledIn.trim())) {
+            return filledInExactMs;
+        }
+        return parseTimecodeMs(typed);
+    }
 }

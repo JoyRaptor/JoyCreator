@@ -1,0 +1,132 @@
+import com.fadcam.ui.faditor.player.PausedFrame;
+
+/**
+ * STU-8c: a paused film rests on the frame that is on screen, and then the picture, an exact seek and a one-frame
+ * export are the same frame.
+ *
+ * The two outside rules are modelled here as they are: the player's exact seek shows the first frame at or after a
+ * time; the one-frame export takes the frame nearest a time.
+ *
+ *   bash tools/jvm-harness/run-pausedframe.sh
+ */
+public class PausedFrameTest {
+    static int pass = 0, fail = 0;
+
+    static void check(String name, boolean ok) {
+        if (ok) { pass++; System.out.println("ok   " + name); }
+        else { fail++; System.out.println("FAIL " + name); }
+    }
+
+    /** The player's exact seek: the first frame at or after the position. */
+    static int exactSeekShows(long[] frameUs, long windowStartUs, long positionMs) {
+        long t = windowStartUs + positionMs * 1000L;
+        for (int i = 0; i < frameUs.length; i++) if (frameUs[i] >= t) return i;
+        return frameUs.length - 1;
+    }
+
+    /** The one-frame export: the frame nearest the time. */
+    static int exportTakes(long[] frameUs, long windowStartUs, long positionMs) {
+        long t = windowStartUs + positionMs * 1000L;
+        int best = 0;
+        for (int i = 1; i < frameUs.length; i++) {
+            if (Math.abs(frameUs[i] - t) < Math.abs(frameUs[best] - t)) best = i;
+        }
+        return best;
+    }
+
+    static long[] steady(int count, long numUs, long den, long startUs) {
+        long[] f = new long[count];
+        for (int i = 0; i < count; i++) f[i] = startUs + i * numUs / den;
+        return f;
+    }
+
+    /** Every frame as the drawn one, the clock some frames and a part of a frame ahead. Returns the disagreements. */
+    static int sweep(long[] f, long windowStartUs, int lagFrames, boolean oldRule) {
+        int wrong = 0;
+        for (int d = 1; d + lagFrames + 1 < f.length; d++) {
+            for (int part = 0; part < 10; part++) {
+                long nowUs = f[d + lagFrames] + (f[d + lagFrames + 1] - f[d + lagFrames]) * part / 10;
+                long clockMs = (nowUs - windowStartUs) / 1000L;
+                long drawnMs = PausedFrame.positionMs(f[d], windowStartUs);
+                long rest = oldRule ? PausedFrame.oldRestAt(clockMs, drawnMs) : PausedFrame.restAt(clockMs, drawnMs);
+                if (exactSeekShows(f, windowStartUs, rest) != d || exportTakes(f, windowStartUs, rest) != d) wrong++;
+            }
+        }
+        return wrong;
+    }
+
+    public static void main(String[] args) {
+        long[] f30 = steady(400, 1_000_000L, 30, 0L);            // 30 a second
+        long[] ntsc = steady(400, 1_001_000L, 30, 0L);           // 29.97 a second
+        long[] f60 = steady(600, 1_000_000L, 60, 0L);            // 60 a second
+        long[] clipped = steady(400, 1_001_000L, 30, 7_000_000L); // a clip whose in-point is 7 s into its file
+        long[] uneven = new long[300];                           // a phone recording: frames 28 to 41 ms apart
+        long t = 12_345L;
+        for (int i = 0; i < uneven.length; i++) { uneven[i] = t; t += 28_000L + (i * 7919L) % 13_000L; }
+
+        // ── the run that showed it ───────────────────────────────────────────────────────────
+        long clock = 5570L;
+        long drawn = PausedFrame.positionMs(f30[151], 0L);
+        check("run 49582524637, old: the picture is frame 151, an exact seek at the clock shows frame 168",
+                exactSeekShows(f30, 0L, PausedFrame.oldRestAt(clock, drawn)) == 168);
+        check("run 49582524637, old: the export, its time cut to tenths (5500 ms), takes frame 165",
+                exportTakes(f30, 0L, 5500L) == 165);
+        long rest = PausedFrame.restAt(clock, drawn);
+        check("now the film rests at the drawn frame's own time (" + rest + " ms)", rest == 5033L);
+        check("now an exact seek there shows frame 151", exactSeekShows(f30, 0L, rest) == 151);
+        check("now the export there takes frame 151", exportTakes(f30, 0L, rest) == 151);
+
+        // ── every frame, every film, any lag a decoder can have ─────────────────────────────────────
+        for (int lag : new int[] {0, 1, 2, 17, 40}) {
+            check("30 a second, picture " + lag + " frames behind the clock: picture, seek and export are one frame",
+                    sweep(f30, 0L, lag, false) == 0);
+        }
+        check("29.97 a second, no lag", sweep(ntsc, 0L, 0, false) == 0);
+        check("29.97 a second, 17 frames behind", sweep(ntsc, 0L, 17, false) == 0);
+        check("60 a second, 1 frame behind", sweep(f60, 0L, 1, false) == 0);
+        check("60 a second, 30 frames behind", sweep(f60, 0L, 30, false) == 0);
+        check("a clip that starts 7 s into its file, 2 frames behind", sweep(clipped, 7_000_000L, 2, false) == 0);
+        check("a recording with uneven frames, no lag", sweep(uneven, 0L, 0, false) == 0);
+        check("a recording with uneven frames, 9 frames behind", sweep(uneven, 0L, 9, false) == 0);
+
+        // ── CONTROL: the old rule, on the same sweeps ──────────────────────────────────────────
+        int oldFast = sweep(f30, 0L, 0, true);
+        check("CONTROL old rule, a decoder that keeps up: still wrong most of the time (" + oldFast
+                + " of " + (400 - 2) * 10 + ": the seek shows the frame after the one on screen)", oldFast > 3000);
+        check("CONTROL old rule, 17 frames behind: wrong every time", sweep(f30, 0L, 17, true) == (400 - 2 - 17) * 10);
+
+        // ── a frame drawn a little early is still the picture ──────────────────────────────────────
+        long early = PausedFrame.positionMs(f30[100], 0L);       // 3333 ms
+        check("a frame handed to the screen 40 ms before its time is the picture", PausedFrame.restAt(early - 40, early) == early);
+        check("at the edge of 'early' (" + PausedFrame.AHEAD_MS + " ms) it still is",
+                PausedFrame.restAt(early - PausedFrame.AHEAD_MS, early) == early);
+
+        // ── when the drawn frame is no picture of "now": the clock ─────────────────────────────────
+        check("nothing drawn since the last jump: the clock", PausedFrame.restAt(4000L, PausedFrame.UNKNOWN) == 4000L);
+        check("a drawn frame far ahead (it belongs to a time before a jump back): the clock",
+                PausedFrame.restAt(200L, 39_000L) == 200L);
+        check("a drawn frame just past 'early': the clock",
+                PausedFrame.restAt(early - PausedFrame.AHEAD_MS - 1, early) == early - PausedFrame.AHEAD_MS - 1);
+        check("a drawn frame more than " + PausedFrame.BEHIND_MS + " ms behind: the clock",
+                PausedFrame.restAt(10_000L, 10_000L - PausedFrame.BEHIND_MS - 1) == 10_000L);
+        check("exactly " + PausedFrame.BEHIND_MS + " ms behind is still the picture",
+                PausedFrame.restAt(10_000L, 10_000L - PausedFrame.BEHIND_MS) == 10_000L - PausedFrame.BEHIND_MS);
+        check("a clock below zero rests at zero", PausedFrame.restAt(-5L, PausedFrame.UNKNOWN) == 0L);
+
+        // ── whole milliseconds, rounded DOWN ───────────────────────────────────────────────
+        check("a frame at 4404.4 ms is position 4404", PausedFrame.positionMs(4_404_400L, 0L) == 4404L);
+        check("a frame at 4404.6 ms is position 4404 too, not 4405", PausedFrame.positionMs(4_404_600L, 0L) == 4404L);
+        long[] two = {4_371_033L, 4_404_600L, 4_437_966L};
+        check("an exact seek at 4404 shows that frame", exactSeekShows(two, 0L, 4404L) == 1);
+        check("CONTROL: rounded to the nearest (4405) the seek shows the NEXT frame", exactSeekShows(two, 0L, 4405L) == 2);
+        check("counted from the window's start: a frame at 7.0334 s in a clip from 7 s is position 33",
+                PausedFrame.positionMs(7_033_400L, 7_000_000L) == 33L);
+        check("a frame before the window's start is below zero, and that reads as unknown",
+                PausedFrame.positionMs(6_999_000L, 7_000_000L) < 0L
+                        && PausedFrame.restAt(50L, PausedFrame.positionMs(6_999_000L, 7_000_000L)) == 50L);
+
+        System.out.println(pass + " passed, " + fail + " failed");
+        System.out.println(fail == 0 ? "PausedFrameTest: PASS" : "PausedFrameTest: FAIL");
+        if (fail != 0) System.exit(1);
+    }
+}

@@ -6,6 +6,10 @@
 # clock was on when the export took the player away), not the film's first frame. The picture taken at opening is
 # the yardstick: paused and opening must differ, or the comparison could not see a jump at all.
 # It also drives a whole export from the editor with the "every edit redraws" pulse (STU-8a) in place.
+# STU-8c, 12-15 (the paused frame): the exported image is fetched and its frame number read too. Three pictures must
+# be ONE frame: the picture the film was paused on, the picture after the export, and the exported image. Before the
+# fix they were three different frames (151, 168 and 165 in run 49582524637): the picture was the last frame the
+# slow decoder drew, the playhead was the player's clock, and the export's time was the playhead cut to tenths.
 # Prints RESULT lines and "STU8_EXPORT_RETURN: n passed, m failed".
 . "$HERE_LIB/lib_app.sh"
 PASSN=0; FAILN=0
@@ -167,6 +171,21 @@ settle 3
 shot er_export_done
 adb logcat -d | grep -E "single-frame|Export (started|completed|failed)|ExportService" | tail -8
 result "the one-frame export finished (log)" "$DONE"
+adb logcat -d | grep -o "Pause rests on the picture: .*" | tail -2
+adb logcat -d | grep -o "single-frame: T=[0-9]*ms" | tail -1
+# The exported image, by the file name the export logged (its folder is blanked in the log).
+IMG_NAME=$(adb logcat -d | grep -o "Single-frame export completed: .*" | tail -1 | grep -o "[A-Za-z0-9_.-]*\.png" | tail -1)
+IMG_LOCAL="$OUT/zz_er_exported.png"; rm -f "$IMG_LOCAL"
+if [ -n "$IMG_NAME" ]; then
+    IMG_DEV=$(adb shell "find /sdcard/ -name '$IMG_NAME' 2>/dev/null | head -1" | tr -d '\r')
+    if [ -n "$IMG_DEV" ]; then
+        adb pull "$IMG_DEV" "$IMG_LOCAL" >/dev/null 2>&1
+    else
+        IMG_DEV=$(adb shell "run-as $PKG find . -name '$IMG_NAME' 2>/dev/null | head -1" | tr -d '\r')
+        [ -n "$IMG_DEV" ] && adb exec-out run-as "$PKG" cat "$IMG_DEV" > "$IMG_LOCAL" 2>/dev/null
+    fi
+fi
+echo "the exported image: ${IMG_NAME:-no name in the log} at ${IMG_DEV:-nowhere found}, $(wc -c < "$IMG_LOCAL" 2>/dev/null || echo 0) bytes fetched"
 
 # back to the editor: the export screen's ARROW when the screen can be read, else the phone's Back (on the export
 # screen Back closes a finished export back to the editor; it is not pressed when the editor is already in front).
@@ -207,22 +226,22 @@ def frame_no(A):
         if a[i] + a[i+1] + a[i+2] > 384: n |= 1 << b
     return n
 out = []
-for p in sys.argv[1:4]:
+for p in sys.argv[1:5]:
     try: out.append(frame_no(load(p)))
     except Exception: out.append(-1)
 print(*out)
-" "$(last_shot er_open)" "$(last_shot er_paused)" "$(last_shot er_back)" 2>/dev/null)
-echo "frame number on screen: at opening, paused, after the export: ${FRAMES:-not read}"
-set -- ${FRAMES:--1 -1 -1}; F_OPEN=$1; F_PAUSED=$2; F_BACK=$3
+" "$(last_shot er_open)" "$(last_shot er_paused)" "$(last_shot er_back)" "$IMG_LOCAL" 2>/dev/null)
+echo "frame number: at opening, paused, after the export, in the exported image: ${FRAMES:-not read}"
+set -- ${FRAMES:--1 -1 -1 -1}; F_OPEN=$1; F_PAUSED=$2; F_BACK=$3; F_IMG=${4:--1}
 result "the frame number can be read off all three pictures ($F_OPEN, $F_PAUSED, $F_BACK)" \
     "$([ "$F_OPEN" -ge 0 ] && [ "$F_PAUSED" -ge 0 ] && [ "$F_BACK" -ge 0 ] && echo 1 || echo 0)"
 result "the film was paused well away from its first frame (frame $F_PAUSED; it opened on frame $F_OPEN)" \
     "$([ "$F_PAUSED" -ge $((F_OPEN + 30)) ] && echo 1 || echo 0)"
 # Where the PLAYHEAD was: the editor's own clock, as the player saved it when the export took it away. The line
 # "Playback state: READY, pendingSeek=<ms>" is the reload after the export asking for that moment.
-# The paused PICTURE is not the yardstick: on this emulator's slow decoder the picture on screen at a pause is the
-# last frame it managed to draw, which was 13 frames (0.4 s) behind the playhead in run 49563761791. The one-frame
-# export and the reload both go by the playhead. That lag is printed here and is its own item (STU-8c).
+# Until 12-15 the paused PICTURE could not be the yardstick: on this emulator's slow decoder the picture on screen at
+# a pause is the last frame it managed to draw, 13 to 17 frames behind the player's clock, and the playhead stood on
+# the clock. Now the pause moves the player and the playhead onto the drawn frame, so the lag printed here is 0.
 SEEK_MS=$(adb logcat -d | grep -o "Playback state: READY, pendingSeek=[0-9][0-9]*" | tail -1 | grep -o "[0-9]*$")
 SEEK_MS=${SEEK_MS:--1}
 F_HEAD=-1; [ "$SEEK_MS" -ge 0 ] && F_HEAD=$(( (SEEK_MS * 30 + 999) / 1000 ))   # the first frame at or after it
@@ -230,4 +249,10 @@ echo "the playhead when the export took the player: ${SEEK_MS} ms = frame $F_HEA
 D_FR=$((F_BACK - F_HEAD)); [ "$D_FR" -lt 0 ] && D_FR=$((-D_FR))
 result "after the export the preview is on the playhead's frame, to within one frame (frame $F_BACK against $F_HEAD; it was the first frame before the fix)" \
     "$([ "$F_BACK" -ge 0 ] && [ "$F_HEAD" -ge 30 ] && [ "$D_FR" -le 1 ] && echo 1 || echo 0)"
+# STU-8c: the three pictures are one frame, to the frame.
+result "after the export the preview shows the very frame the film was paused on (frame $F_BACK against $F_PAUSED; 17 frames on, before the fix)" \
+    "$([ "$F_PAUSED" -ge 30 ] && [ "$F_BACK" = "$F_PAUSED" ] && echo 1 || echo 0)"
+result "the exported image can be read (frame $F_IMG)" "$([ "$F_IMG" -ge 0 ] && echo 1 || echo 0)"
+result "the exported image is the frame that was on screen (frame $F_IMG against $F_PAUSED; 14 frames on, before the fix)" \
+    "$([ "$F_PAUSED" -ge 30 ] && [ "$F_IMG" = "$F_PAUSED" ] && echo 1 || echo 0)"
 finish

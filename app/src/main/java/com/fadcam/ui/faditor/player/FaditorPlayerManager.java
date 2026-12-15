@@ -718,6 +718,37 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     }
 
     /**
+     * STU-8c: the user has just paused; rest the player on the frame that is ON SCREEN.
+     *
+     * <p>A paused player keeps showing the last frame its decoder drew, while its position is its clock. On a
+     * decoder that keeps up the two are a frame apart; on a slow one the picture was 17 frames behind (emulator
+     * run 49582524637). Everything after the pause went by the clock: the playhead, the reload after an export,
+     * the one-frame export. So the image was not the frame the user had paused on.</p>
+     *
+     * <p>The player is moved, with an exact seek, to the drawn frame's own time ({@link PausedFrame}): the picture
+     * stays the same picture, and the position now names it. Both engines: the seek is the active player's own,
+     * inside its current window.</p>
+     *
+     * @return true when the player was moved: the caller reads the playhead from the player again
+     */
+    public boolean restOnDrawnFrame() {
+        ExoPlayer active = activeVideoPlayer();
+        if (active == null) return false;
+        int state = active.getPlaybackState();
+        if (state != Player.STATE_READY && state != Player.STATE_BUFFERING) return false;
+        if (!gapless() && pendingSeekMs >= 0) return false;   // a seek is still waiting for the film to load
+        long clock = active.getCurrentPosition();
+        long drawn = DrawnFrame.on(active).positionMs(active);
+        long rest = PausedFrame.restAt(clock, drawn);
+        if (!gapless()) rest = Math.max(rest, Math.min(trimStartMs, trimEndMs));
+        active.setSeekParameters(SeekParameters.EXACT);
+        active.seekTo(rest);
+        lastSeekRequestMs = SystemClock.elapsedRealtime();
+        FLog.d(TAG, "Pause rests on the picture: clock=" + clock + "ms drawn=" + drawn + "ms rest=" + rest + "ms");
+        return true;
+    }
+
+    /**
      * Release the preview player to free its hardware video decoder + buffers for a
      * memory/codec-heavy operation (export). The editor stays in the foreground, so
      * call {@link #reacquireAfterExport()} when the export ends to restore preview.
@@ -1169,6 +1200,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         for (Player.Listener l : registeredListeners) {
             ep.addListener(l);
         }
+        DrawnFrame.on(ep);   // STU-8c: which frame is on screen, for the rest at a pause
     }
 
     /**
@@ -1209,6 +1241,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             // setExactSeek(true) so they land on the exact time.
             player.setSeekParameters(SeekParameters.CLOSEST_SYNC);
             player.addListener(internalListener);
+            DrawnFrame.on(player);   // STU-8c: which frame is on screen, for the rest at a pause
             // Re-attach the ACTIVITY's listeners to this fresh player. Without this the legacy
             // path has exactly the hazard registeredListeners was created to prevent, and which
             // attachRegisteredListenersToEngine already prevents for the gapless engine: a

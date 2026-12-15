@@ -8,10 +8,14 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener;
 
 import com.fadcam.ui.faditor.motion.PreviewMotionClock;
+import com.fadcam.ui.faditor.player.DrawnFrame;
 
 import java.util.function.Consumer;
 
-/** Owns the metadata listener for the decoder currently routed to a compositor surface. */
+/**
+ * Follows the frames of the decoder currently routed to a compositor surface.
+ * A player has one frame listener; {@link DrawnFrame} is it, and passes every frame on to this clock (STU-8c).
+ */
 @androidx.annotation.OptIn(markerClass = UnstableApi.class)
 final class PreviewDecoderClock {
     /**
@@ -81,7 +85,7 @@ final class PreviewDecoderClock {
     void clear() {
         if (player == null) return;
         frames.reset();
-        if (metadata != null) player.clearVideoFrameMetadataListener(metadata);
+        if (metadata != null) DrawnFrame.unfollow(player, metadata);
         player.removeListener(discontinuity);
         metadata = null;
         anchor = null;
@@ -98,7 +102,7 @@ final class PreviewDecoderClock {
         ExoPlayer currentPlayer = player;
         Anchor currentAnchor = anchor;
         if (currentPlayer == null || currentAnchor == null) return;
-        if (metadata != null) currentPlayer.clearVideoFrameMetadataListener(metadata);
+        if (metadata != null) DrawnFrame.unfollow(currentPlayer, metadata);
         long generation = frames.reset();
         metadata = (presentationUs, releaseNs, format, mediaFormat) -> {
             long editorUs = currentAnchor.toEditorUs(presentationUs);
@@ -107,6 +111,6 @@ final class PreviewDecoderClock {
                         currentAnchor.footageSourceKey);
             }
         };
-        currentPlayer.setVideoFrameMetadataListener(metadata);
+        DrawnFrame.on(currentPlayer).setNext(metadata);
     }
 }

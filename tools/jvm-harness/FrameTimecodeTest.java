@@ -46,6 +46,21 @@ public class FrameTimecodeTest {
         expectRejected("1e3");
         expectRejected("0x10");
 
+        // STU-8c: the field left as it was filled in stands for the playhead itself, not for its tenths.
+        String filled = TimeFormatter.formatMmSsTenths(5570L);
+        expectField("the field shows tenths", filled.equals("00:05.5") ? 1L : 0L, 1L);
+        expectField("left untouched: the playhead's own millisecond",
+                TimeFormatter.frameTimeFromField(filled, filled, 5570L), 5570L);
+        expectField("CONTROL: read back as text it was 70 ms early (two frames at 30 a second)",
+                TimeFormatter.parseTimecodeMs(filled), 5500L);
+        expectField("untouched but for a space", TimeFormatter.frameTimeFromField(" 00:05.5 ", filled, 5570L), 5570L);
+        expectField("a typed time is taken as typed", TimeFormatter.frameTimeFromField("00:07.25", filled, 5570L), 7250L);
+        expectField("the same tenth typed with more digits is a typed time",
+                TimeFormatter.frameTimeFromField("00:05.50", filled, 5570L), 5500L);
+        expectField("a typed mistake is still refused", TimeFormatter.frameTimeFromField("5:6:7:8", filled, 5570L), -1L);
+        expectField("an emptied field is refused", TimeFormatter.frameTimeFromField("", filled, 5570L), -1L);
+        expectField("no remembered playhead: the text decides", TimeFormatter.frameTimeFromField(filled, filled, -1L), 5500L);
+
         if (failures > 0) {
             System.out.println("FAIL: " + failures + " case(s)");
             System.exit(1);
@@ -59,6 +74,13 @@ public class FrameTimecodeTest {
             failures++;
             System.out.println("FAIL parse(\"" + input + "\") = " + got
                     + ", expected " + expectedMs);
+        }
+    }
+
+    private static void expectField(String name, long got, long expected) {
+        if (got != expected) {
+            failures++;
+            System.out.println("FAIL " + name + ": " + got + ", expected " + expected);
         }
     }
 

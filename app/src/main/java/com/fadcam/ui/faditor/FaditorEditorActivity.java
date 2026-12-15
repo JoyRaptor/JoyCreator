@@ -927,8 +927,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             } catch (Exception e) {
                 FLog.e(TAG, "Error in updatePlayheadPosition", e);
             }
+            // A picture plays on the editor's own timer, with no player playing (STU-5q): its ticks are logged too.
             if (timingTrace && editorTimeline != null && playerManager != null
-                    && (playerManager.isPlaying() || transitionPlaybackActive)) {
+                    && (playerManager.isPlaying() || transitionPlaybackActive || imagePlaybackActive)) {
                 FLog.i(TIMING_TAG, "tick head=" + editorTimeline.getPlayheadPositionMs()
                         + " sel=" + selectedClipIndex + " blend=" + transitionPlaybackActive + " pos=" + (playerManager != null ? playerManager.getCurrentPosition() : -1)
                         + " abs=" + lastPlayheadAbsoluteMs);
@@ -8526,6 +8527,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     imagePlaybackStartOffsetMs = getImagePlaybackPositionMs();
                     playIntent.pauseTapped();
                     stopImagePlayback();
+                    // STU-5q: paused inside the blend that ends the picture, the blend stops with the film (STU-8d).
+                    if (transitionPlaybackActive) restInsideBlend();
                 } else {
                     // Compute current position from playhead
                     long currentPos = imagePlaybackStartOffsetMs;
@@ -14097,6 +14100,25 @@ public class FaditorEditorActivity extends AppCompatActivity {
         imagePreview.setAlpha(glOwnsImagePreview ? 0f : 1f);
         com.bumptech.glide.Glide.with(this)
                 .load(imageUri)
+                // STU-5q: a blend that ended on this picture holds its last frame until the picture is here (or is
+                // known not to come). Posted, so that the picture is set before the hold lets go.
+                .listener(new com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable>() {
+                    @Override
+                    public boolean onLoadFailed(@Nullable com.bumptech.glide.load.engine.GlideException e, Object model,
+                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target,
+                            boolean isFirstResource) {
+                        if (imagePreview != null) imagePreview.post(FaditorEditorActivity.this::releaseGlTransitionHold);
+                        return false;
+                    }
+
+                    @Override
+                    public boolean onResourceReady(android.graphics.drawable.Drawable resource, Object model,
+                            com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable> target,
+                            com.bumptech.glide.load.DataSource dataSource, boolean isFirstResource) {
+                        if (imagePreview != null) imagePreview.post(FaditorEditorActivity.this::releaseGlTransitionHold);
+                        return false;
+                    }
+                })
                 .into(imagePreview);
     }
 
@@ -14270,6 +14292,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * Stop image clip playback timer.
      */
     private void stopImagePlayback() {
+        // The timer keeps its place where it stops (STU-5q). Only the pause button recorded it, so anything else that
+        // stopped a picture (a sheet, a blend's own rest) left the place where play had last STARTED.
+        if (imagePlaybackActive) imagePlaybackStartOffsetMs = getImagePlaybackPositionMs();
         imagePlaybackActive = false;
         updatePlayPauseButton(false);
     }
@@ -14378,6 +14403,37 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (clip.isImageClip() && imagePlaybackActive && !playerManager.isGapless()) {
             long positionMs = getImagePlaybackPositionMs();
             long clipDuration = clip.getTrimmedDurationMs();
+
+            // STU-5q: the blend that ends a picture PLAYS (player/PictureBlend). The timer knew only the clip's end,
+            // so a film playing through a transition out of a picture showed a hard cut where the export blends
+            // (paused on the same moment the blend was drawn, STU-5l/5m).
+            final int pictureSeam = selectedClipIndex;
+            final Transition pictureTransition = getTransitionAtSeam(pictureSeam);
+            final long pictureBlendMs = pictureTransition == null ? 0L
+                    : com.fadcam.ui.faditor.model.PreviewClock.blendMediaMs(project.getTimeline(), pictureSeam);
+            final long pictureBlendStart = pictureTransition == null ? 0L
+                    : com.fadcam.ui.faditor.model.PreviewClock.blendStartMediaMs(project.getTimeline(), pictureSeam);
+            switch (com.fadcam.ui.faditor.player.PictureBlend.step(positionMs, clipDuration, pictureBlendStart,
+                    pictureBlendMs)) {
+                case BLEND:
+                    // The playhead and the clock text follow the timer below, as they do outside a blend.
+                    pictureBlendTick(pictureSeam, pictureTransition, positionMs, pictureBlendStart, pictureBlendMs);
+                    break;
+                case OVER:
+                    if (pictureTransition != null) {
+                        pictureBlendOver(pictureSeam, pictureTransition, positionMs, clipDuration);
+                        return;
+                    }
+                    break;
+                default:
+                    // Warm a shader blend's two end pictures off the main thread before it opens.
+                    if (pictureTransition != null && pictureTransition.isGlShader()
+                            && glTransitionPrefetchSeam != pictureSeam && positionMs >= pictureBlendStart - 1200) {
+                        glTransitionPrefetchSeam = pictureSeam;
+                        prefetchGlTransitionEndpoints(pictureSeam);
+                    }
+                    break;
+            }
 
             if (positionMs >= clipDuration) {
                 // Image clip reached its end — auto-advance or pause
@@ -14684,8 +14740,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }
                 renderTransitionPreview(progress, currentPos);
                 if (progress >= 1f) {
-                    hideTransitionPreview();
-                    continueAfterBlend(transitionPlaybackSeam + 1, true);
+                    finishOverlayBlend(transitionPlaybackSeam);
                 }
                 return;
             }
@@ -14725,6 +14780,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         // The paused picture of this blend stays up until the running one draws over it: taking
                         // it down here showed the outgoing clip bare for a moment in the middle of the blend.
                         glTransitionHold = false;
+                        blendOverlayHold = false;
                         if (seamTransition.isGlShader()) {
                             clearDissolveFrame();
                             startGlTransitionAnimator(selectedClipIndex, true);
@@ -14736,6 +14792,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                     transitionPreviewOverlay.setVisibility(View.GONE);
                     glTransitionHold = false; // a stale handoff-hold must not survive a new seam
+                    blendOverlayHold = false;
                     if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
                     if (playerView != null) playerView.setAlpha(1f);
                     if (seamTransition.isGlShader()) {
@@ -15029,10 +15086,28 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (playerManager == null || project == null || editorTimeline == null) return false;
         Timeline tl = project.getTimeline();
         Clip clip = seam >= 0 && seam < tl.getClipCount() ? tl.getClip(seam) : null;
-        if (clip == null || seam != selectedClipIndex || clip.isImageClip() || clip.isGeneratedSlide()
-                || clip.hasLoopExtension() || !playerHoldsClip(clip) || getTransitionAtSeam(seam) == null) {
+        if (clip == null || seam != selectedClipIndex || clip.isGeneratedSlide() || clip.hasLoopExtension()
+                || getTransitionAtSeam(seam) == null) {
             return false;
         }
+        if (clip.isImageClip()) {
+            // STU-5q: a picture has no player to seek. Its own timer rests on the blend moment that was on screen.
+            if (playerManager.isGapless()) return false;
+            long at = getImagePlaybackPositionMs();
+            long pictureRest = com.fadcam.ui.faditor.player.BlendRest.restAt(start, length, shown, at);
+            imagePlaybackStartOffsetMs = pictureRest;
+            updateScrubTransitionPreview(clip, seam, pictureRest);
+            editorTimeline.setPlayheadPositionMs(getOutputPositionForCurrentPlayback(pictureRest));
+            updateCurrentTimeDisplay(pictureRest);
+            if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
+                overlayVideoLayer.setPlayheadMs(lastPlayheadAbsoluteMs, false);
+            }
+            seekAudioPlayersToPlayhead();
+            FLog.d(TAG, "Pause inside a blend: seam=" + seam + " shown=" + shown + " clock=" + at + "ms rest="
+                    + pictureRest + "ms of " + start + "+" + length + " (a picture)");
+            return true;
+        }
+        if (!playerHoldsClip(clip)) return false;
         // A dissolve draws the outgoing clip's own frames: it rests on the one on screen, as any pause (STU-8c).
         boolean onDrawnFrame = shown < 0f && playerManager.restOnDrawnFrame();
         long clock = playerManager.getCurrentPosition();
@@ -15225,6 +15300,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // STU-8d: a seek ends a blend that was PLAYING (its animation, its second player) before the paused picture
         // is drawn. A tap on the timeline inside a running shader blend left the animation running over the paused
         // picture and on to the next clip.
+        blendOverlayHold = false;   // STU-5q: the overlay is wanted for THIS picture now; a held one is over
         if (transitionPlaybackActive) hideTransitionPreview();
         boolean slideOutgoing = clip.isGeneratedSlide();
         Transition seamTransition = getTransitionAtSeam(segmentIndex);
@@ -15491,7 +15567,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             glTransitionLiveRetargeted = false;
         }
         releaseGlTransitionNextPlayer();
-        if (transitionPreviewOverlay != null) {
+        // STU-5q: at the hand-over to or from a picture the overlay HOLDS the blend's last picture while the incoming
+        // clip loads, as the GL view does below; released with it.
+        if (transitionPreviewOverlay != null && !blendOverlayHold) {
             transitionPreviewOverlay.setVisibility(View.GONE);
         }
         // During the blend→incoming-clip handoff the GL view HOLDS the blend's final frame
@@ -15503,17 +15581,106 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // last latched frame.)
         if (glTransitionPreviewView != null && !glTransitionHold) glTransitionPreviewView.clear();
         if (playerView != null) playerView.setAlpha(1f);
-        clearTransitionFrameCache();
+        if (!blendOverlayHold) clearTransitionFrameCache();   // the held picture is one of the cache's own
     }
 
     /** True while the GL view holds the blend's last frame over the incoming clip's load. */
     private boolean glTransitionHold;
+    /** STU-5q: true while the overlay holds a blend's last picture over the incoming clip's load. */
+    private boolean blendOverlayHold;
 
     private void releaseGlTransitionHold() {
         if (glTransitionHold) {
             glTransitionHold = false;
             if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
         }
+        if (blendOverlayHold) {
+            blendOverlayHold = false;
+            if (!transitionPlaybackActive) {   // a blend that has opened since draws on the overlay itself
+                if (transitionPreviewOverlay != null) transitionPreviewOverlay.setVisibility(View.GONE);
+                clearTransitionFrameCache();
+            }
+        }
+    }
+
+    /**
+     * STU-5q: a blend the overlay drew (a dissolve, a wipe, a fade) is over. With a picture on either side its last
+     * picture stays up while the incoming clip arrives: a picture is loaded a moment after it is asked for, and the
+     * preview showed the bare canvas in between. Two videos hand over as before.
+     */
+    private void finishOverlayBlend(int seam) {
+        Timeline tl = project.getTimeline();
+        Clip prev = seam >= 0 && seam < tl.getClipCount() ? tl.getClip(seam) : null;
+        Clip next = seam + 1 < tl.getClipCount() ? tl.getClip(seam + 1) : null;
+        boolean pictureSide = (prev != null && prev.isImageClip()) || (next != null && next.isImageClip());
+        blendOverlayHold = pictureSide && transitionPreviewOverlay != null
+                && transitionPreviewOverlay.getVisibility() == View.VISIBLE;
+        hideTransitionPreview();
+        continueAfterBlend(seam + 1, true);
+        if (blendOverlayHold && playheadHandler != null) {
+            playheadHandler.postDelayed(this::releaseGlTransitionHold, 1500L);
+        }
+    }
+
+    /** STU-5q: the outgoing clip of the blend at this seam is a picture on the editor's own timer (no player plays it). */
+    private boolean pictureLeadsBlend(int seam) {
+        if (project == null || playerManager == null || playerManager.isGapless()) return false;
+        Timeline tl = project.getTimeline();
+        Clip c = seam >= 0 && seam < tl.getClipCount() ? tl.getClip(seam) : null;
+        return c != null && c.isImageClip();
+    }
+
+    /** STU-5q: one tick of a picture clip's timer inside the blend that ends the clip. Times in ms of the clip. */
+    private void pictureBlendTick(int seam, @NonNull Transition transition, long positionMs, long start, long length) {
+        if (!transitionPlaybackActive || transitionPlaybackSeam != seam) {
+            // The blend opens here, or play met it part-way (after a pause inside it).
+            FLog.i(TIMING_TAG, "blend-open seam=" + seam
+                    + " editorMs=" + getOutputPositionForCurrentPlayback(positionMs)
+                    + " modelMs=" + project.getTimeline().getClipStartMs(seam + 1));
+            transitionPlaybackActive = true;
+            transitionPlaybackSeam = seam;
+            transitionPlaybackStartPositionMs = start;
+            transitionPlaybackDurationMs = length;
+            // The picture sits in imagePreview, above the transition layers in the layout: the blend goes over it
+            // (as the paused blend does, updateScrubTransitionPreview).
+            if (transitionPreviewOverlay != null) transitionPreviewOverlay.bringToFront();
+            if (glTransitionPreviewView != null) glTransitionPreviewView.bringToFront();
+            final boolean joined = com.fadcam.ui.faditor.player.BlendRest.startProgress(positionMs, start, length, 1f) > 0f;
+            glTransitionHold = false;   // a hold from the seam before must not outlive this blend
+            blendOverlayHold = false;
+            if (joined) {
+                // The paused picture of this blend stays up until the running one draws over it.
+                if (transition.isGlShader()) clearDissolveFrame();
+            } else {
+                if (transitionPreviewOverlay != null) transitionPreviewOverlay.setVisibility(View.GONE);
+                if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
+            }
+            if (transition.isGlShader()) startGlTransitionAnimator(seam, joined);
+        }
+        // A shader blend is drawn on every display frame at the timer's own position (glBlendFrame); the others here.
+        if (!transition.isGlShader()) {
+            renderTransitionPreview(com.fadcam.ui.faditor.player.BlendRest.clockProgress(positionMs, start, length),
+                    positionMs);
+        }
+    }
+
+    /** STU-5q: a picture's timer has reached the clip's end, with a blend at the seam: the next clip takes the picture. */
+    private void pictureBlendOver(int seam, @NonNull Transition transition, long positionMs, long clipDuration) {
+        final boolean running = transitionPlaybackActive && transitionPlaybackSeam == seam;
+        if (running && transition.isGlShader() && glTransitionAnimator != null && positionMs < clipDuration + 250L) {
+            // A running shader blend draws its own last frame and hands over (glBlendFrame, a display frame from now).
+            return;
+        }
+        stopImagePlayback();
+        if (running && !transition.isGlShader()) {
+            renderTransitionPreview(1f, clipDuration);   // the incoming clip alone: the picture the hold keeps
+            finishOverlayBlend(seam);
+            return;
+        }
+        // No blend picture of its own to hold (a shader blend whose pictures never arrived, a blend the timer never
+        // met): the next clip still goes on from the head the export gives it.
+        hideTransitionPreview();
+        continueAfterBlend(seam + 1, true);
     }
 
     // ── GL transition playback: animator-driven blend ────────────────────────
@@ -15816,9 +15983,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private boolean glBlendFrame(int seam, @NonNull Transition transition, @NonNull Clip next,
                                  @NonNull Bitmap from, @NonNull Bitmap to) {
         if (!transitionPlaybackActive || transitionPlaybackSeam != seam || playerManager == null) return false;
-        long clock = playerManager.getCurrentPosition();
-        switch (com.fadcam.ui.faditor.player.BlendRest.frame(filmWantsToPlay(),
-                !playerManager.isPlaying() && playerManager.isAtTrimEnd(), clock,
+        // STU-5q: a picture clip has no player. Its own timer is the film's clock, and the film wants to play while
+        // that timer runs.
+        final boolean picture = pictureLeadsBlend(seam);
+        long clock = picture ? getImagePlaybackPositionMs() : playerManager.getCurrentPosition();
+        switch (com.fadcam.ui.faditor.player.BlendRest.frame(picture ? imagePlaybackActive : filmWantsToPlay(),
+                !picture && !playerManager.isPlaying() && playerManager.isAtTrimEnd(), clock,
                 transitionPlaybackStartPositionMs, transitionPlaybackDurationMs)) {
             case REST:
                 // Whatever stopped the film without telling the blend (a sheet, the app going to the back): the
@@ -15845,6 +16015,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** The shader blend has run to its end: the incoming clip takes the picture. */
     private void finishGlBlend(int seam, @NonNull Transition transition, @NonNull Clip next) {
         if (!transitionPlaybackActive || transitionPlaybackSeam != seam) return;
+        // STU-5q: out of a picture, its timer stops here, as at a picture's end without a blend. Left running under
+        // an incoming video, every "is the film playing" question said yes after that video was paused.
+        if (pictureLeadsBlend(seam)) stopImagePlayback();
         // Live tier: if B actually PLAYED its head inside the blend, the handoff must continue B from where the
         // blend left it. Starting at the in-point would visibly rewind B by the transition's duration (and
         // contradict the overlap timeline model, which already subtracts the transition from the output duration).
@@ -16162,8 +16335,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         Timeline tl = project != null ? project.getTimeline() : null;
         if (tl != null && tl.isClipsOverlapAtTransitions() && nextIndex >= 0 && nextIndex < tl.getClipCount()) {
             Clip next = tl.getClip(nextIndex);
-            if (next != null && !next.isImageClip()) {
-                head = Math.max(0L, com.fadcam.ui.faditor.model.PreviewClock.headMediaMs(tl, nextIndex));
+            if (next != null) {
+                // A picture too (STU-5q): its timer started at 0, so its head played a second time, the playhead
+                // stepped back by the blend's length and the film ran that much longer than the file.
+                head = com.fadcam.ui.faditor.player.PictureBlend.startOffsetMs(
+                        com.fadcam.ui.faditor.model.PreviewClock.headMediaMs(tl, nextIndex));
             }
         }
         // The head goes in WITH the load, not as a seek after it: a seek made while the new clip still buffered was
@@ -16222,8 +16398,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Before that, pausing here would have killed the ticker instantly. Pause BEFORE
             // startImagePlayback so its updatePlayPauseButton(true) wins the button state.
             if (playerManager != null) playerManager.pause();
+            // From the head a blend into it already showed (STU-5q); 0 on every other road here. Set either way, so a
+            // picture reached while paused starts from its own place and not from the last clip's.
+            if (!autoPlay && imagePlaybackActive) stopImagePlayback();
+            imagePlaybackStartOffsetMs = startMediaMs;
             if (autoPlay) {
-                startImagePlayback(0);
+                startImagePlayback(startMediaMs);
             }
         } else {
             // Video clip: load and play
@@ -16242,8 +16422,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
 
         // From the start it was loaded at, so the playhead does not step back to the clip's in-point for a tick.
-        float startFraction = (float) (nextClip.getInPointMs() + (nextClip.isImageClip() ? 0L : startMediaMs))
-                / nextClip.getSourceDurationMs();
+        float startFraction = (float) (nextClip.getInPointMs() + startMediaMs) / nextClip.getSourceDurationMs();
         FLog.d(TAG, "advanceToSegment: loopMode=" + nextClip.getLoopMode()
                 + " hasLoopExt=" + nextClip.hasLoopExtension()
                 + " visualDur=" + (nextClip.hasLoopExtension() ? nextClip.getVisualDurationMs() : "n/a")
@@ -16251,7 +16430,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 + " srcDur=" + nextClip.getSourceDurationMs()
                 + " startFrac=" + String.format("%.4f", startFraction));
         editorTimeline.setPlayheadFraction(startFraction);
-        updateCurrentTimeDisplay(0);
+        updateCurrentTimeDisplay(startMediaMs);   // the clock text too: it read the clip's first moment for a tick
     }
 
     // ── Export helpers ────────────────────────────────────────────────

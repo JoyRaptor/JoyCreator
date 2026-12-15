@@ -65,6 +65,7 @@ STUDIO_SUITES="$STUDIO_SUITES tapelabel" # STU-8s: a tape shows the object's own
 STUDIO_SUITES="$STUDIO_SUITES pausedframe" # STU-8c: a paused film rests on the frame on screen; picture, exact seek and one-frame export are one frame (own line)
 STUDIO_SUITES="$STUDIO_SUITES scrubseek" # STU-8c: a slow or resting finger gets the exact frame while it scrubs, one exact seek at a time; the last position is always exact (own line)
 STUDIO_SUITES="$STUDIO_SUITES blendrest" # STU-8d: a film stopped inside a blend rests on the blend moment on screen; play goes on from there (own line)
+STUDIO_SUITES="$STUDIO_SUITES pictureblend" # STU-5q: a picture plays through the blend that ends it; the next picture goes on from the head the blend showed (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

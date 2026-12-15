@@ -7470,6 +7470,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         playerManager.addListener(new Player.Listener() {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
+                if (isPlaying) playIntent.rolling();   // STU-8 B-1: the start is over; whoever started it, it plays
                 // Keep screen on only during active playback
                 playbackHoldsScreen = isPlaying;
                 syncKeepScreenOn();
@@ -8483,6 +8484,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (markerPlaybackRequested || markerMediaPlaying()) {
                     markerPlaybackRequested = false;
                     audioTailActive = false;
+                    playIntent.pauseTapped();
                     if (playerManager != null) playerManager.pause();
                     pauseAudioPlayer(); stopImagePlayback(); updatePlayPauseButton(false);
                 } else {
@@ -8490,6 +8492,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     if (markerState != null && markerState.loopEnabled && markerRange != null) {
                         if (!markerRange.contains(at)) at = markerRange.inMs;
                     } else if (at >= markerDurationMs()) at = 0L;
+                    playIntent.playTapped(android.os.SystemClock.uptimeMillis());
                     startMarkerPlaybackAt(at);
                 }
                 return;
@@ -8501,6 +8504,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // playback and never paused the audio players, so the music kept going.)
             if (audioTailActive) {
                 audioTailActive = false;
+                playIntent.pauseTapped();
                 if (playerManager != null) playerManager.pause();
                 pauseAudioPlayer();
                 stopImagePlayback();
@@ -8514,6 +8518,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (imagePlaybackActive) {
                     // Pause: record current position
                     imagePlaybackStartOffsetMs = getImagePlaybackPositionMs();
+                    playIntent.pauseTapped();
                     stopImagePlayback();
                 } else {
                     // Compute current position from playhead
@@ -8523,6 +8528,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         // At end: restart from beginning
                         currentPos = 0;
                     }
+                    playIntent.playTapped(android.os.SystemClock.uptimeMillis());
                     startImagePlayback(currentPos);
                 }
             } else {
@@ -8540,8 +8546,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 boolean transportRolling = playerManager.isPlaying()
                         || (playerManager.getPlayWhenReady()
                                 && (!playerManager.isEnded() || transitionPlaybackActive));
-                if (transportRolling || audioTailActive) {
+                // STU-8 B-1: a tap while play is still STARTING is a pause too. Play waits up to 400 ms for the
+                // sound lanes; in that window no player is rolling yet, so the tap used to take the play branch
+                // again and the film started anyway (owner: "pause does not pause"). pauseAudioPlayer() below is
+                // what calls the pending start off.
+                final long tapAt = android.os.SystemClock.uptimeMillis();
+                if (playIntent.tapMeansPause(transportRolling || audioTailActive, tapAt)) {
+                    if (!transportRolling && !audioTailActive) FLog.d(TAG, "Pause tap while play was still starting: the start is called off");
                     audioTailActive = false;
+                    playIntent.pauseTapped();
                     playerManager.pause();
                     pauseAudioPlayer();
                     // Belt-and-braces with the advanceToSegment fix above: a PAUSE must stop
@@ -8551,6 +8564,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     stopImagePlayback();
                     updatePlayPauseButton(false);
                 } else {
+                    playIntent.playTapped(tapAt);
                     long playheadMs = editorTimeline.getPlayheadPositionMs();
                     long videoEndMs = totalEffectiveMs();
                     long timelineEndMs = editorTimeline.getTimelineEndMs();
@@ -8613,7 +8627,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         audioTailStartMs = playheadMs;
                         btnPlayPause.setText("pause");
                         final long armPhTail = playheadMs;
-                        audioLayerSync.armForPlay(armPhTail, () -> playheadHandler.post(playheadUpdater));
+                        audioLayerSync.armForPlay(armPhTail, () -> {
+                            playIntent.startRan();
+                            playheadHandler.post(playheadUpdater);
+                        });
                         FLog.d(TAG, "Play from audio-tail region: playhead=" + playheadMs + " videoEnd=" + videoEndMs);
                     } else {
                         int playSegment = editorTimeline.getSegmentAtPlayhead();
@@ -8640,7 +8657,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         }
                         // SPEC_20260829_AUDIO_SYNC_TRUTH §3.1/3.2: park audio layers before starting master.
                         final long armPh = playheadMs;
-                        audioLayerSync.armForPlay(armPh, () -> playerManager.play());
+                        // The armed start asks again: belt and braces beside the sound lanes' own cancel.
+                        audioLayerSync.armForPlay(armPh, () -> {
+                            final boolean go = playIntent.mayStartByItself();
+                            playIntent.startRan();
+                            if (go) playerManager.play();
+                        });
                     }
                 }
             }
@@ -10691,6 +10713,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         Object o = objectDrawer != null ? objectDrawer.owner() : null;
         return o instanceof com.fadcam.ui.faditor.tools.DrawerOwner ? (com.fadcam.ui.faditor.tools.DrawerOwner) o : null;
     }
+
+    /** STU-8 B-1: what the user last asked the film to do (see {@link com.fadcam.ui.faditor.player.PlayIntent}). */
+    private final com.fadcam.ui.faditor.player.PlayIntent playIntent = new com.fadcam.ui.faditor.player.PlayIntent();
 
     private boolean drawerSyncQueued;
     /** The drawer that was open when the user let go of what it shows (its lane object deselected, the film tapped off). */
@@ -14216,6 +14241,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * @param startOffsetMs position within the image clip to start from (0-based)
      */
     private void startImagePlayback(long startOffsetMs) {
+        playIntent.rolling();   // a picture clip "plays" on a timer: no player will say so
         imagePlaybackActive = true;
         imagePlaybackStartOffsetMs = startOffsetMs;
         imagePlaybackStartSystemMs = System.currentTimeMillis();
@@ -14435,7 +14461,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                 } else {
                     playerManager.seekTo(0);
-                    if (!playerManager.isPlaying()) playerManager.play();
+                    // STU-8 B-1: the loop comes round on a tick that may already be queued when the user
+                    // pauses. It used to call play unasked.
+                    if (playIntent.mayStartByItself() && !playerManager.isPlaying()) playerManager.play();
                 }
                 return;
             }
@@ -14500,7 +14528,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 } else {
                     FLog.d(TAG, "Loop: seekTo(0)");
                     playerManager.seekTo(0);
-                    if (!playerManager.isPlaying()) {
+                    if (playIntent.mayStartByItself() && !playerManager.isPlaying()) {   // STU-8 B-1, as above
                         FLog.d(TAG, "Loop: was paused, play()");
                         playerManager.play();
                     }
@@ -15927,6 +15955,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** @param startMediaMs where in the clip to start, in media ms after its in-point (its head played under a blend). */
     private void advanceToSegment(int nextIndex, boolean autoPlay, long startMediaMs) {
+        // STU-8 B-1: stepping to the next clip may play on only if the user has not paused. Every caller is the
+        // playhead tick or a blend's end; a tick already queued at the moment of the pause tap used to carry on.
+        if (autoPlay && !playIntent.mayStartByItself()) {
+            FLog.d(TAG, "Next clip without playing on: the user paused");
+            autoPlay = false;
+        }
         loopVisualOffsetMs = 0;
         loopStillExtensionStartMs = -1;
         loopRestartPending = false;

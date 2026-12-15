@@ -430,9 +430,15 @@ try {
         # The usage text goes to the phone's error stream: merged there (run 1065 read nothing it could match through the wrapper).
         $usage = (& $Phone adb shell "input 2>&1" | Out-String)
         $usage | Out-File -LiteralPath (Join-Path $Out 'input-usage.txt') -Encoding utf8
-        # The finger's own command: 'motionevent' on the emulator, 'event' on this Note 9 (run 1066's usage text:
-        # "event <DOWN|UP|MOVE> <x> <y>").
-        $Mv = if ($usage -match '\bmotionevent\b') { 'motionevent' } elseif ($usage -match '\bevent <DOWN\|UP\|MOVE>') { 'event' } else { '' }
+        # The finger's own command. The Note 9's usage text lists "event <DOWN|UP|MOVE> <x> <y>", but it answers
+        # "Unknown command: event" (run 1068), so each name is asked with no arguments, which sends no touch: the one the
+        # phone knows answers with an argument error, not "Unknown command".
+        $Mv = ''
+        foreach ($c in @('motionevent', 'event')) {
+            $probe = (& $Phone adb shell "input $c 2>&1" | Out-String)
+            $probe | Out-File -LiteralPath (Join-Path $Out "input-probe-$c.txt") -Encoding utf8
+            if ($probe -notmatch 'Unknown command') { $Mv = $c; break }
+        }
         if (-not $Mv) { Add-Verdict 'scrub-motionevent' $false 'a finger down, moved and up as separate commands on this phone (input-usage.txt)'; throw 'SKIP' }
         Add-Detail "scrub: the finger's command is 'input $Mv'"
 

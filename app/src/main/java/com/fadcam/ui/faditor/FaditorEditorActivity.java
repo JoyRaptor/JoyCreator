@@ -930,7 +930,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (timingTrace && editorTimeline != null && playerManager != null
                     && (playerManager.isPlaying() || transitionPlaybackActive)) {
                 FLog.i(TIMING_TAG, "tick head=" + editorTimeline.getPlayheadPositionMs()
-                        + " sel=" + selectedClipIndex + " blend=" + transitionPlaybackActive + " pos=" + (playerManager != null ? playerManager.getCurrentPosition() : -1));
+                        + " sel=" + selectedClipIndex + " blend=" + transitionPlaybackActive + " pos=" + (playerManager != null ? playerManager.getCurrentPosition() : -1)
+                        + " abs=" + lastPlayheadAbsoluteMs);
             }
             if ((phDiagTick++ % 10) == 0 && editorTimeline != null) {
                 long phAfter = editorTimeline.getPlayheadPositionMs();
@@ -8554,6 +8555,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (playIntent.tapMeansPause(transportRolling || audioTailActive, tapAt)) {
                     if (!transportRolling && !audioTailActive) FLog.d(TAG, "Pause tap while play was still starting: the start is called off");
                     final boolean pausedInSoundTail = audioTailActive;   // past the last picture: the clock is not the player's
+                    final boolean pausedInsideBlend = transitionPlaybackActive;
                     audioTailActive = false;
                     playIntent.pauseTapped();
                     playerManager.pause();
@@ -8564,7 +8566,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     // the playhead — which is what "stop doesn't stop" looked like on device.
                     stopImagePlayback();
                     updatePlayPauseButton(false);
-                    if (!pausedInSoundTail) restOnPicture();   // STU-8c: the playhead goes to the frame that is on screen
+                    if (pausedInsideBlend) restInsideBlend();   // STU-8d: the blend stops with the film
+                    else if (!pausedInSoundTail) restOnPicture();   // STU-8c: the playhead goes to the frame that is on screen
                 } else {
                     playIntent.playTapped(tapAt);
                     long playheadMs = editorTimeline.getPlayheadPositionMs();
@@ -14657,7 +14660,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 progress = Math.max(0f, Math.min(1f, progress));
                 long outputMs = getOutputPositionForCurrentPlayback(currentPos);
                 editorTimeline.setPlayheadPositionMs(outputMs);
-                updateCurrentTimeDisplay(outputMs);
+                // The clock text and all that is timed to it take the position IN THE CLIP, as everywhere else. This
+                // passed the timeline's time, which was then counted from the clip's start a second time: inside a
+                // blend the clock, the titles and the captions ran ahead by the clip's own start (and at half the
+                // time on a clip at 2x), and came back at the blend's end (STU-8d).
+                updateCurrentTimeDisplay(currentPos);
                 Transition activeTransition = getTransitionAtSeam(transitionPlaybackSeam);
                 if (activeTransition != null && activeTransition.isGlShader()) {
                     // Animator-driven: rendering + completion belong to startGlTransitionAnimator.
@@ -14705,6 +14712,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     transitionPlaybackSeam = selectedClipIndex;
                     transitionPlaybackStartPositionMs = blendOpensAt;
                     transitionPlaybackDurationMs = transitionSourceDuration;
+                    // STU-8d: a blend met part-way (play pressed inside it) goes on from where the film is. Its
+                    // animation used to start over from the first frame, so the part already seen played twice.
+                    if (com.fadcam.ui.faditor.player.BlendRest.startProgress(currentPos, blendOpensAt,
+                            transitionSourceDuration, clip.getSpeedMultiplier()) > 0f) {
+                        // The paused picture of this blend stays up until the running one draws over it: taking
+                        // it down here showed the outgoing clip bare for a moment in the middle of the blend.
+                        glTransitionHold = false;
+                        if (seamTransition.isGlShader()) {
+                            clearDissolveFrame();
+                            startGlTransitionAnimator(selectedClipIndex, true);
+                        } else {
+                            renderTransitionPreview(com.fadcam.ui.faditor.player.BlendRest.clockProgress(currentPos,
+                                    blendOpensAt, transitionSourceDuration), currentPos);
+                        }
+                        return;
+                    }
                     transitionPreviewOverlay.setVisibility(View.GONE);
                     glTransitionHold = false; // a stale handoff-hold must not survive a new seam
                     if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
@@ -14915,6 +14938,58 @@ public class FaditorEditorActivity extends AppCompatActivity {
         seekAudioPlayersToPlayhead();
     }
 
+    /** The transport's own intent: on while it plays or buffers or has ended under a blend, off after any pause. */
+    private boolean filmWantsToPlay() {
+        return playerManager == null || playerManager.isPlaying() || playerManager.getPlayWhenReady();
+    }
+
+    /**
+     * STU-8d: the film stopped INSIDE a blend, so the blend stops with it.
+     *
+     * <p>A shader blend ran off its own wall-clock animation with a second player under it, and neither was told
+     * about a pause: the picture finished the blend and landed on the next clip while the playhead stood still
+     * (owner, 12-03 to 12-13: "pause does not pause"). Now the running blend is taken down and the film rests on
+     * the blend moment that was ON SCREEN ({@code player/BlendRest}), drawn the way a paused blend always is: the
+     * exact frames, as the export blends them. That is the state a tap on that moment of the timeline leaves, so
+     * play goes on from it (the tick joins the blend part-way).</p>
+     *
+     * <p>Called by the pause button, and by the blend's own animation when it finds the film stopped by anything
+     * else (a sheet, the app going to the back). A looped clip keeps its place: its blend is only taken down.</p>
+     */
+    private void restInsideBlend() {
+        if (!transitionPlaybackActive) return;
+        final int seam = transitionPlaybackSeam;
+        final long start = transitionPlaybackStartPositionMs;
+        final long length = Math.max(1L, transitionPlaybackDurationMs);
+        final float shown = glBlendShownProgress;   // what a shader blend last drew; a dissolve follows the clock
+        hideTransitionPreview();                     // its animation, the second player, the picture output it borrowed
+        if (playerManager == null || project == null || editorTimeline == null) return;
+        Timeline tl = project.getTimeline();
+        Clip clip = seam >= 0 && seam < tl.getClipCount() ? tl.getClip(seam) : null;
+        if (clip == null || seam != selectedClipIndex || clip.isImageClip() || clip.isGeneratedSlide()
+                || clip.hasLoopExtension() || !playerHoldsClip(clip) || getTransitionAtSeam(seam) == null) {
+            return;
+        }
+        // A dissolve draws the outgoing clip's own frames: it rests on the one on screen, as any pause (STU-8c).
+        boolean onDrawnFrame = shown < 0f && playerManager.restOnDrawnFrame();
+        long clock = playerManager.getCurrentPosition();
+        long rest = com.fadcam.ui.faditor.player.BlendRest.restAt(start, length, shown, clock);
+        if (!onDrawnFrame || rest != clock) {
+            playerManager.setExactSeek(true);
+            playerManager.seekInClip(clip, rest);
+        }
+        updatePreviewTransforms();
+        updateScrubTransitionPreview(clip, seam, rest);
+        editorTimeline.setPlayheadPositionMs(getOutputPositionForCurrentPlayback(rest));
+        updateCurrentTimeDisplay(rest);
+        if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
+            overlayVideoLayer.setPlayheadMs(lastPlayheadAbsoluteMs, false);
+        }
+        seekAudioPlayersToPlayhead();
+        FLog.d(TAG, "Pause inside a blend: seam=" + seam + " shown=" + shown + " clock=" + clock + "ms rest=" + rest
+                + "ms of " + start + "+" + length);
+    }
+
     /** SPEC_20260829_AUDIO_SYNC_TRUTH §3.4: subtract output latency so drawn head meets speaker time. Only offset while playing. */
     private void setPlayheadPositionMsWithLatency(long decoderMs) {
         if (editorTimeline == null) return;
@@ -15077,6 +15152,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * @param seekPosition  0-based position within the clip's trim (ms)
      */
     private void updateScrubTransitionPreview(@NonNull Clip clip, int segmentIndex, long seekPosition) {
+        // STU-8d: a seek ends a blend that was PLAYING (its animation, its second player) before the paused picture
+        // is drawn. A tap on the timeline inside a running shader blend left the animation running over the paused
+        // picture and on to the next clip.
+        if (transitionPlaybackActive) hideTransitionPreview();
         boolean slideOutgoing = clip.isGeneratedSlide();
         Transition seamTransition = getTransitionAtSeam(segmentIndex);
         if (seamTransition == null) {
@@ -15379,6 +15458,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** Seam whose endpoint frames were already prefetch-kicked (-1 = none). */
     private int glTransitionPrefetchSeam = -1;
     @Nullable private android.animation.ValueAnimator glTransitionAnimator;
+    /** The progress the running shader blend last DREW (STU-8d: where a pause rests); NOT_SHOWN when none runs. */
+    private float glBlendShownProgress = com.fadcam.ui.faditor.player.BlendRest.NOT_SHOWN;
     /** Serializes MediaMetadataRetriever use between the poll/scrub (main) and prefetch threads. */
     private final Object transitionDecodeLock = new Object();
     private final java.util.concurrent.ExecutorService transitionDecodeExecutor =
@@ -15389,6 +15470,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             });
 
     private void cancelGlTransitionAnimator() {
+        glBlendShownProgress = com.fadcam.ui.faditor.player.BlendRest.NOT_SHOWN;
         if (glTransitionAnimator != null) {
             android.animation.ValueAnimator va = glTransitionAnimator;
             glTransitionAnimator = null;
@@ -15597,6 +15679,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * out from under the GL renderer.
      */
     private void startGlTransitionAnimator(final int seam) {
+        startGlTransitionAnimator(seam, false);
+    }
+
+    /** @param joined playback met the blend part-way (STU-8d): the animation starts where the film's clock is. */
+    private void startGlTransitionAnimator(final int seam, final boolean joined) {
         Timeline tl = project.getTimeline();
         final Transition transition = getTransitionAtSeam(seam);
         if (transition == null || !transition.isGlShader() || seam + 1 >= tl.getClipCount()) return;
@@ -15620,13 +15707,30 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         || glTransitionPreviewView == null || from == null || to == null) {
                     return; // poll fallback (hard cut at progress>=1 / ENDED) covers it
                 }
-                android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
-                va.setDuration(Math.max(100L, transition.durationMs));
+                // STU-8d: joined part-way, the animation starts where the film's own clock is and runs what is left
+                // (it started over from the first frame, so play inside a blend showed its first part twice).
+                final float joinAt = joined && playerManager != null
+                        ? com.fadcam.ui.faditor.player.BlendRest.clockProgress(playerManager.getCurrentPosition(),
+                                transitionPlaybackStartPositionMs, transitionPlaybackDurationMs)
+                        : 0f;
+                final long wholeMs = Math.max(100L, transition.durationMs);
+                if (joinAt > 0f && glTransitionNextPlayer != null && glTransitionNextPlayerSeam == seam) {
+                    glTransitionNextPlayer.seekTo(transitionNextSourceMs(transition, next, joinAt));   // the incoming clip too
+                }
+                android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(joinAt, 1f);
+                va.setDuration(com.fadcam.ui.faditor.player.BlendRest.remainingMs(wholeMs, joinAt));
                 va.setInterpolator(new android.view.animation.LinearInterpolator());
                 va.addUpdateListener(a -> {
+                    // STU-8d: the blend runs only while the film does. Whatever stopped the film without telling the
+                    // blend (a sheet, the app going to the back) left this running on to the next clip.
+                    if (!filmWantsToPlay()) {
+                        if (playheadHandler != null) playheadHandler.post(FaditorEditorActivity.this::restInsideBlend);
+                        return;
+                    }
                     if (glTransitionPreviewView != null) {
-                        glTransitionPreviewView.render(from, to, transition,
-                                (Float) a.getAnimatedValue());
+                        float p = (Float) a.getAnimatedValue();
+                        glTransitionPreviewView.render(from, to, transition, p);
+                        glBlendShownProgress = p;
                     }
                 });
                 va.addListener(new android.animation.AnimatorListenerAdapter() {
@@ -15643,8 +15747,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             // `|| isAtTrimEnd()` resumed a PAUSED transport whenever the outgoing clip
                             // had reached its end under the blend, which a sped-up clip does before the
                             // wall-clock blend finishes, so pause restarted itself.
-                            boolean resume = playerManager == null || playerManager.isPlaying()
-                                    || playerManager.getPlayWhenReady();
+                            boolean resume = filmWantsToPlay();
+                            if (!resume) {
+                                // STU-8d: stopped inside the blend. It rests there; it used to hop on to the next
+                                // clip, parked, while the playhead stood where the film was paused.
+                                restInsideBlend();
+                                return;
+                            }
                             // Live tier: if B actually PLAYED its head inside the blend, the
                             // handoff must continue B from where the blend left it — starting
                             // at the in-point would visibly rewind B by the transition's

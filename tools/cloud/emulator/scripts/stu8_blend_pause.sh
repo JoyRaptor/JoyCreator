@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# STU-8d (owner, 12-03 to 12-13: "pause does not pause"): A PAUSE INSIDE A BLEND HOLDS, on the emulator.
+#
+# Three plain-coloured clips, red | blue | green, with an 8 s shader blend (cross dissolve) between the first two and
+# an 8 s ordinary dissolve between the last two. A plain colour makes the picture readable: half-way from red to blue
+# is purple, and how blue it is says how far the blend has run.
+#   red  0-14 s, the first blend 6-14 s; blue to 30 s, the second blend 22-30 s; green to 36 s.
+# The film is paused inside the first blend. Before the fix the shader blend ran on by itself to the blue clip (its
+# own animation and its second player were never told), and the clock hopped there. Now: the picture stands still
+# part-way, the clock stands still, and the clock is on the blend moment the picture shows. Play goes on from there.
+# Then the same inside the second blend, where the clock text and everything timed to it used to run 6 s ahead (the
+# clip's own start counted twice) for as long as the blend played.
+# Prints RESULT lines and "STU8_BLEND_PAUSE: n passed, m failed".
+. "$HERE_LIB/lib_app.sh"
+PASSN=0; FAILN=0
+result() { if [ "$2" = 1 ]; then PASSN=$((PASSN+1)); echo "RESULT PASS  $1"; else FAILN=$((FAILN+1)); echo "RESULT FAIL  $1"; fi; }
+finish() { echo "STU8_BLEND_PAUSE: $PASSN passed, $FAILN failed"; [ "$FAILN" = 0 ]; exit $?; }
+fresh_dump() {
+    adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+    grep -q "<hierarchy" /tmp/ui.xml
+}
+n_of() { python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" 2>/dev/null | head -1; }
+clock() {   # the transport clock's text (the first mm:ss on screen), from a fresh dump
+    fresh_dump || { settle 1; fresh_dump; }
+    python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -o -E '[0-9]{2}:[0-9]{2}(\.[0-9]+)?' | head -1
+}
+secs() { python3 -c "
+import sys
+t = sys.argv[1] if len(sys.argv) > 1 else ''
+try:
+    m, s = t.split(':'); print('%.1f' % (int(m) * 60 + float(s)))
+except Exception: print(-1)
+" "${1:-}"; }
+calc() { python3 -c "print($1)" 2>/dev/null; }                    # calc "<python expression>"
+is() { python3 -c "import sys; sys.exit(0 if ($1) else 1)" 2>/dev/null && echo 1 || echo 0; }
+now() { date +%s.%N; }
+last_shot() { ls "$OUT"/*_"$1".png 2>/dev/null | tail -1; }
+# colour <label>: the film's colour in a picture of the screen, "R G B" (the middle value of the coloured points of
+# the preview; the editor around it is black and grey).
+colour() {
+    python3 - "$(last_shot "$1")" <<'PY' 2>/dev/null
+import struct, sys, zlib
+def load(p):
+    d = open(p, "rb").read()
+    w, h = struct.unpack(">II", d[16:24]); ct = d[25]
+    i = 8; idat = b""
+    while i < len(d):
+        ln = struct.unpack(">I", d[i:i+4])[0]; t = d[i+4:i+8]
+        if t == b"IDAT": idat += d[i+8:i+8+ln]
+        i += 12 + ln
+    raw = zlib.decompress(idat); bpp = 4 if ct == 6 else 3; st = w * bpp
+    out = bytearray(); prev = bytearray(st); p = 0
+    for y in range(h):
+        f = raw[p]; p += 1; line = bytearray(raw[p:p+st]); p += st
+        for x in range(st):
+            a = line[x-bpp] if x >= bpp else 0; b = prev[x]; c = prev[x-bpp] if x >= bpp else 0
+            if f == 1: line[x] = (line[x] + a) & 255
+            elif f == 2: line[x] = (line[x] + b) & 255
+            elif f == 3: line[x] = (line[x] + (a + b) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        out += line; prev = line
+    return w, h, bpp, out
+try:
+    w, h, bpp, a = load(sys.argv[1])
+except Exception:
+    print("-1 -1 -1"); sys.exit()
+rs = []; gs = []; bs = []
+for y in range(int(h * 0.12), int(h * 0.62), 6):                 # the preview, away from the bars above and below
+    for x in range(int(w * 0.25), int(w * 0.75), 6):
+        i = (y * w + x) * bpp
+        r, g, b = a[i], a[i+1], a[i+2]
+        if max(r, g, b) - min(r, g, b) > 50: rs.append(r); gs.append(g); bs.append(b)
+if len(rs) < 200: print("-1 -1 -1"); sys.exit()
+rs.sort(); gs.sort(); bs.sort(); m = len(rs) // 2
+print(rs[m], gs[m], bs[m])
+PY
+}
+# how far from the FIRST colour to the SECOND a picture is, 0 to 1: the two channels' difference, so that a darker or
+# lighter picture reads the same. way <first channel> <second channel>
+way() { python3 -c "
+a, b = float('$1'), float('$2')
+print('%.2f' % max(0.0, min(1.0, (160.0 - (a - b)) / 320.0)) if a >= 0 and b >= 0 else -1)
+"; }
+
+PID_BP=emu-blend-pause-0001
+EDITOR="$PKG/com.fadcam.ui.faditor.FaditorEditorActivity"
+P=files/faditor/projects/$PID_BP
+
+which ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
+which ffmpeg >/dev/null || { sudo apt-get update -q >/dev/null 2>&1; sudo apt-get install -y -q ffmpeg >/dev/null 2>&1; }
+if ! command -v ffmpeg >/dev/null 2>&1; then result "ffmpeg on the runner (needed for the clips)" 0; finish; fi
+mk() { ffmpeg -loglevel error -y -f lavfi -i "color=c=$2:size=720x1280:rate=30:duration=$3" -c:v libx264 -pix_fmt yuv420p -g 30 "/tmp/bp_$1.mp4"; }
+mk red 0xC82828 14 && mk blue 0x2828C8 24 && mk green 0x28C828 14 || { result "make the three clips" 0; finish; }
+for c in red blue green; do adb push "/tmp/bp_$c.mp4" "/data/local/tmp/bp_$c.mp4" >/dev/null; done
+adb shell chmod 644 /data/local/tmp/bp_red.mp4 /data/local/tmp/bp_blue.mp4 /data/local/tmp/bp_green.mp4
+
+python3 - /tmp/bp_project.json <<'PY'
+import json, sys
+def clip(n, name, ms):
+    return {"id": "bp-clip-0000-4000-8000-00000000000%d" % n, "name": name, "sourceUri": "project://%s.mp4" % name,
+            "inPointMs": 0, "outPointMs": ms, "sourceDurationMs": ms, "speedMultiplier": 1.0, "audioMuted": True,
+            "volumeLevel": 1.0, "rotationDegrees": 0, "flipHorizontal": False, "flipVertical": False,
+            "cropPreset": "none", "cropLeft": 0.0, "cropTop": 0.0, "cropRight": 1.0, "cropBottom": 1.0}
+d = {"schemaVersion": 7, "id": "emu-blend-pause-0001", "name": "Blend pause", "createdAt": 1795889329454,
+     "lastModified": 1795889706543,
+     "timeline": {"clips": [clip(1, "red", 14000), clip(2, "blue", 24000), clip(3, "green", 14000)],
+                  "overlayClips": [], "rippleMode": "ripple", "audioClips": [], "textOverlays": [],
+                  "clipsOverlapAtTransitions": True,
+                  "transitions": [{"type": "GL_SHADER", "durationMs": 8000, "clipIndex": 0, "glTransitionId": "cross_dissolve"},
+                                  {"type": "CROSS_DISSOLVE", "durationMs": 8000, "clipIndex": 1}]},
+     "canvasPreset": "original",
+     "exportSettings": {"resolution": "ORIGINAL", "quality": "HIGH", "format": "MP4", "cleanAudio": False}}
+json.dump(d, open(sys.argv[1], "w"))
+PY
+adb push /tmp/bp_project.json /data/local/tmp/bp_project.json >/dev/null
+
+through_intro
+adb shell am force-stop "$PKG"; settle 2
+adb shell "run-as $PKG rm -rf $P; run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/bp_project.json $P/project.json && for c in red blue green; do run-as $PKG cp /data/local/tmp/bp_\$c.mp4 $P/\$c.mp4; done"
+adb logcat -c
+adb shell am start -n "$EDITOR" --es faditor_project_id "$PID_BP" --ez stu5a_timing_trace true >/dev/null
+settle 14
+fresh_dump; if [ "$(n_of "Got it")" != 0 ]; then tap_text "Got it" >/dev/null; settle 2; fi
+shot bp_open
+C_OPEN=$(clock); K_OPEN=$(colour bp_open)
+echo "opened: clock $C_OPEN, the film's colour $K_OPEN (red is about 200 40 40)"
+fresh_dump
+python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -o -E '[0-9]{2}:[0-9]{2}(\.[0-9]+)?' | head -3 | tr '\n' ' '; echo "<- the clock and the length"
+PLAY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "btn_play_pause" | head -1)
+[ -n "$PLAY" ] || { shot bp_no_play_button; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40; result "the play button is found" 0; finish; }
+set -- $PLAY; PX=$1; PY=$2
+set -- $K_OPEN; result "the film opens on the red clip (colour $K_OPEN)" "$(is "${1:--1} > 140 and ${3:--1} < 100")"
+
+# ── the first blend (a shader blend): pause inside it ─────────────────────────────────────────────────────────────
+T_PLAY=$(now)
+tap "$PX" "$PY"; settle 9.5                    # the blend runs from 6 to 14 s; the tap lands about 10 s in
+tap "$PX" "$PY"; T_PAUSE=$(now)
+shot bp1_paused                                # at once: before the fix the blend was still running here
+K1=$(colour bp1_paused)
+C1=$(clock)
+settle 10                                      # longer than what was left of the blend
+shot bp1_later
+K2=$(colour bp1_later)
+C2=$(clock)
+S1=$(secs "$C1"); S2=$(secs "$C2")
+set -- $K1; W1=$(way "${1:--1}" "${3:--1}"); set -- $K2; W2=$(way "${1:--1}" "${3:--1}")
+PACE=$(calc "max(0.5, min(1.5, $S1 / max(0.1, $T_PAUSE - $T_PLAY)))")
+echo "first pause: clock $C1 then $C2; colour $K1 then $K2; from red to blue $W1 then $W2; the film ran at $PACE of the wall clock"
+adb logcat -d | grep -o "Pause inside a blend: .*" | tail -1
+result "the film was paused inside the first blend (the clock read $C1; the blend is 00:06 to 00:14)" "$(is "6.0 <= $S1 < 14.0")"
+result "the picture is part-way through the blend, not one clip alone ($W1 of the way from red to blue)" "$(is "0.04 < $W1 < 0.96")"
+result "ten seconds later the picture has not moved on ($W1 then $W2; before the fix it ran on to the blue clip)" "$(is "$W1 >= 0 and abs($W2 - $W1) <= 0.04")"
+result "the clock stands still ($C1 then $C2; before the fix it hopped to the next clip)" "$([ -n "$C1" ] && [ "$C1" = "$C2" ] && echo 1 || echo 0)"
+result "the clock is on the blend moment the picture shows (clock $(calc "round(($S1 - 6.0) / 8.0, 2)") of the way, picture $W1)" \
+    "$(is "$W1 >= 0 and abs(($S1 - 6.0) / 8.0 - $W1) <= 0.10")"
+
+# ── play goes on from there ───────────────────────────────────────────────────────────────────────────────────────
+T_PLAY2=$(now)
+tap "$PX" "$PY"
+shot bp1_resumed                               # as soon as a picture can be taken
+K3=$(colour bp1_resumed); set -- $K3; W3=$(way "${1:--1}" "${3:--1}")
+echo "resumed: colour $K3, from red to blue $W3 (it rested at $W2)"
+result "after play the blend goes on from where it rested, it does not start over ($W2 then $W3)" "$(is "$W3 >= $W2 - 0.04")"
+
+# ── the second blend (an ordinary dissolve), 22 to 30 s: pause inside it ──────────────────────────────────────────
+WAIT2=$(calc "max(1.0, (26.0 - $S2) / $PACE - ($(now) - $T_PLAY2))")
+echo "waiting $WAIT2 s for the middle of the second blend"
+settle "$WAIT2"
+tap "$PX" "$PY"
+shot bp2_paused
+K4=$(colour bp2_paused)
+C3=$(clock)
+settle 8
+shot bp2_later
+K5=$(colour bp2_later)
+C4=$(clock)
+S3=$(secs "$C3")
+set -- $K4; W4=$(way "${3:--1}" "${2:--1}"); set -- $K5; W5=$(way "${3:--1}" "${2:--1}")
+echo "second pause: clock $C3 then $C4; colour $K4 then $K5; from blue to green $W4 then $W5"
+adb logcat -d | grep -o "Pause inside a blend: .*" | tail -1
+result "the film was paused inside the second blend (the clock read $C3; the blend is 00:22 to 00:30)" "$(is "22.0 <= $S3 < 30.0")"
+result "the picture is part-way through the dissolve ($W4 of the way from blue to green)" "$(is "0.04 < $W4 < 0.96")"
+result "eight seconds later the picture has not moved ($W4 then $W5)" "$(is "$W4 >= 0 and abs($W5 - $W4) <= 0.04")"
+result "the clock stands still ($C3 then $C4)" "$([ -n "$C3" ] && [ "$C3" = "$C4" ] && echo 1 || echo 0)"
+
+# The editor's own trace, one line per tick of the playhead: head = the playhead on the timeline, abs = the time the
+# clock text and everything timed to it were given (an app from before this fix does not print abs).
+adb logcat -d -s PreviewTiming:I > "$OUT/bp_timing_log.txt"
+python3 - "$OUT/bp_timing_log.txt" "$S3" <<'PY' | tee "$OUT/bp_timing_result.txt"
+import re, sys
+ticks = []
+for line in open(sys.argv[1], errors="replace"):
+    m = re.search(r"tick head=(-?\d+) sel=(\d+) blend=(\w+)(?: pos=(-?\d+))?(?: abs=(-?\d+))?", line)
+    if m: ticks.append((int(m.group(1)), int(m.group(2)), m.group(3) == "true", m.group(5)))
+second = [t for t in ticks if t[2] and t[1] == 1]
+print("ticks logged: %d, of them inside the second blend: %d" % (len(ticks), len(second)))
+shown = float(sys.argv[2])
+if second:
+    last = second[-1][0] / 1000.0
+    print("CLOCKVSHEAD %.1f %.1f" % (shown, last))
+with_abs = [t for t in second if t[3] is not None]
+if with_abs:
+    worst = max(abs(int(t[3]) - t[0]) for t in with_abs)
+    print("ABSVSHEAD %d %d" % (worst, len(with_abs)))
+PY
+CVH=$(grep CLOCKVSHEAD "$OUT/bp_timing_result.txt" | tail -1); AVH=$(grep ABSVSHEAD "$OUT/bp_timing_result.txt" | tail -1)
+set -- ${CVH:-x -1 -1}; TXT=$2; HEAD=$3
+result "paused inside the second blend, the clock text is the playhead's time, to within a second (text $TXT s, playhead $HEAD s; 6 s ahead before the fix)" \
+    "$(is "$HEAD >= 0 and abs($TXT - $HEAD) <= 1.0")"
+set -- ${AVH:-x -1 0}; WORST=$2; NABS=$3
+result "while the second blend plays, the clock's time stays with the playhead (worst $WORST ms apart over $NABS ticks; an app from before the fix does not say)" \
+    "$(is "$NABS >= 5 and 0 <= $WORST <= 60")"
+
+adb logcat -d | grep -E "GL live blend|Pause rests on the picture|Next clip without playing on" | tail -6
+N_FATAL=$(adb logcat -d | grep -c "FATAL EXCEPTION")
+result "no crash on the way" "$([ "$N_FATAL" = 0 ] && echo 1 || echo 0)"
+finish

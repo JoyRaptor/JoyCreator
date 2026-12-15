@@ -42,10 +42,26 @@ public enum ExportFailureCause {
      */
     PROCESS_DIED("The export stopped before it finished. Your project is safe, so you can try"
             + " again.", true),
+    /**
+     * STU-8j: the export service could not use the project file it was handed (none, missing,
+     * unreadable, or it held no project). The failure's message says which. The file is kept and a
+     * new go writes a fresh one, so another try is offered.
+     */
+    SNAPSHOT_UNREADABLE("The export could not start because it could not read your project."
+            + " Your project is safe, so you can try again.", true),
+    /**
+     * STU-8j: the export was started again after the app was closed, and the project file it was
+     * handed had already been used.
+     */
+    SNAPSHOT_INTERRUPTED("The export was interrupted when the app was closed. Your project is safe;"
+            + " start it again.", true),
     UNKNOWN("Export failed. Your project is safe — nothing was lost.", false);
 
     /** The error "class" the editor reports for a dead export process (no real exception exists). */
     public static final String PROCESS_DIED_CLASS = "ExportProcessDied";
+    /** STU-8j: the classes the service reports for the two project-file failures above. */
+    public static final String SNAPSHOT_UNREADABLE_CLASS = "ExportSnapshotUnreadable";
+    public static final String SNAPSHOT_INTERRUPTED_CLASS = "ExportSnapshotInterrupted";
 
     @NonNull public final String userMessage;
     public final boolean retryable;
@@ -131,6 +147,9 @@ public enum ExportFailureCause {
         String msg = message != null ? message : "";
         String lower = msg.toLowerCase(java.util.Locale.ROOT);
         if (PROCESS_DIED_CLASS.equals(className)) return PROCESS_DIED;
+        // STU-8j: by class first; the message carries a file's own error text that must not steer this.
+        if (SNAPSHOT_UNREADABLE_CLASS.equals(className)) return SNAPSHOT_UNREADABLE;
+        if (SNAPSHOT_INTERRUPTED_CLASS.equals(className)) return SNAPSHOT_INTERRUPTED;
         if (lower.contains("no output sample written")) return SEAM_STALL;
         if (lowerClass.contains("windowprobefailure") || lower.contains("could not be read at"))
             return PREFLIGHT_UNREADABLE;

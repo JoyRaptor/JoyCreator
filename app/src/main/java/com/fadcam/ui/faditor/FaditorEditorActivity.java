@@ -15013,13 +15013,25 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final long start = transitionPlaybackStartPositionMs;
         final long length = Math.max(1L, transitionPlaybackDurationMs);
         final float shown = glBlendShownProgress;   // what a shader blend last drew; a dissolve follows the clock
+        // STU-8z: a shader blend's picture stays up until the paused one is drawn over it, on the same surface.
+        // Taken down here and put up again by the paused picture, the preview was blank in between (emulator run
+        // 49648485350: the picture taken at the pause was all white).
+        final boolean keepUp = shown >= 0f && glTransitionPreviewView != null;
+        glTransitionHold = keepUp;
         hideTransitionPreview();                     // its animation, the second player, the picture output it borrowed
-        if (playerManager == null || project == null || editorTimeline == null) return;
+        glTransitionHold = false;
+        if (keepUp) glTransitionPreviewView.endLive();   // the still frames draw it now, not the two players
+        if (!restBlendPicture(seam, start, length, shown) && keepUp) glTransitionPreviewView.clear();
+    }
+
+    /** @return false when the film could not be rested inside this blend: nothing of the blend is left drawn */
+    private boolean restBlendPicture(int seam, long start, long length, float shown) {
+        if (playerManager == null || project == null || editorTimeline == null) return false;
         Timeline tl = project.getTimeline();
         Clip clip = seam >= 0 && seam < tl.getClipCount() ? tl.getClip(seam) : null;
         if (clip == null || seam != selectedClipIndex || clip.isImageClip() || clip.isGeneratedSlide()
                 || clip.hasLoopExtension() || !playerHoldsClip(clip) || getTransitionAtSeam(seam) == null) {
-            return;
+            return false;
         }
         // A dissolve draws the outgoing clip's own frames: it rests on the one on screen, as any pause (STU-8c).
         boolean onDrawnFrame = shown < 0f && playerManager.restOnDrawnFrame();
@@ -15039,6 +15051,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         seekAudioPlayersToPlayhead();
         FLog.d(TAG, "Pause inside a blend: seam=" + seam + " shown=" + shown + " clock=" + clock + "ms rest=" + rest
                 + "ms of " + start + "+" + length);
+        return true;
     }
 
     /** SPEC_20260829_AUDIO_SYNC_TRUTH §3.4: subtract output latency so drawn head meets speaker time. Only offset while playing. */
@@ -15175,12 +15188,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         if (transition.type == Transition.Type.CROSS_DISSOLVE) {
             transitionPreviewOverlay.renderColor(Color.TRANSPARENT, 0f);
+            // STU-8y: the incoming clip goes OVER the outgoing one at the blend's strength, and that is the whole
+            // mix. The outgoing clip was faded out as well, so part-way the picture was darker than the export's
+            // (half-way by a quarter; blue to green measured 31 122 60 playing against 42 137 105 paused). The frame
+            // is boxed onto the canvas's own shape (this layer is laid out to the canvas, as the player is), so
+            // where the incoming clip has bars the outgoing one dims under them as it does in the export.
+            int[] box = glTransitionFrameDims();
             Bitmap frame = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
-                    previewWidth(), previewHeight());
+                    box[0], box[1], true);
             if (frame != null) {
                 transitionPreviewOverlay.renderBitmap(frame, transition, progress);
             }
-            if (playerView != null) playerView.setAlpha(1f - progress);
+            if (playerView != null) playerView.setAlpha(1f);
             return;
         }
         transitionPreviewOverlay.renderColor(Color.TRANSPARENT, 0f);

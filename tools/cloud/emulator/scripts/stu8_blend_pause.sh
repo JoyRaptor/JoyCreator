@@ -44,9 +44,8 @@ now() { date +%s.%N; }
 last_shot() { ls "$OUT"/*_"$1".png 2>/dev/null | tail -1; }
 # colour <label>: the film's colour in a picture of the screen, "R G B" (the middle value of the coloured points of
 # the preview; the editor around it is black and grey).
-colour() {
-    python3 - "$(last_shot "$1")" <<'PY' 2>/dev/null
-import struct, sys, zlib
+cat > /tmp/bp_png.py <<'PY'
+import struct, zlib
 def load(p):
     d = open(p, "rb").read()
     w, h = struct.unpack(">II", d[16:24]); ct = d[25]
@@ -69,7 +68,13 @@ def load(p):
                 line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
         out += line; prev = line
     return w, h, bpp, out
+PY
+colour() {
+    python3 - "$(last_shot "$1")" <<'PY' 2>/dev/null
+import sys
+sys.path.insert(0, "/tmp")
 try:
+    from bp_png import load
     w, h, bpp, a = load(sys.argv[1])
 except Exception:
     print("-1 -1 -1"); sys.exit()
@@ -82,6 +87,26 @@ for y in range(int(h * 0.12), int(h * 0.62), 6):                 # the preview, 
 if len(rs) < 200: print("-1 -1 -1"); sys.exit()
 rs.sort(); gs.sort(); bs.sort(); m = len(rs) // 2
 print(rs[m], gs[m], bs[m])
+PY
+}
+# around <label>: how SOLID the window is beside the picture, 0 to 255 (the strip left of this upright film, where the
+# editor draws its dark hatching). A picture of the screen is see-through (0) where the window has a hole in it and
+# nothing lies behind; a picture viewer shows that white, a screen black. -1: the picture could not be read.
+around() {
+    python3 - "$(last_shot "$1")" <<'PY' 2>/dev/null
+import sys
+sys.path.insert(0, "/tmp")
+try:
+    from bp_png import load
+    w, h, bpp, a = load(sys.argv[1])
+except Exception:
+    print(-1); sys.exit()
+n = 0; total = 0
+for y in range(int(h * 0.15), int(h * 0.70), 8):
+    for x in range(int(w * 0.02), int(w * 0.09), 4):
+        i = (y * w + x) * bpp
+        total += a[i+3] if bpp == 4 else 255; n += 1
+print(total // n if n else -1)
 PY
 }
 # how far from the FIRST colour to the SECOND a picture is, 0 to 1: the two channels' difference, so that a darker or
@@ -131,7 +156,7 @@ adb shell am start -n "$EDITOR" --es faditor_project_id "$PID_BP" --ez stu5a_tim
 settle 14
 fresh_dump; if [ "$(n_of "Got it")" != 0 ]; then tap_text "Got it" >/dev/null; settle 2; fi
 shot bp_open
-C_OPEN=$(clock); K_OPEN=$(colour bp_open)
+C_OPEN=$(clock); K_OPEN=$(colour bp_open); A_OPEN=$(around bp_open)
 cp /tmp/ui.xml "$OUT/bp_open_ui.xml" 2>/dev/null; adb shell dumpsys SurfaceFlinger --list > "$OUT/bp_open_layers.txt" 2>/dev/null
 echo "opened: clock $C_OPEN, the film's colour $K_OPEN (red is about 200 40 40)"
 fresh_dump
@@ -146,10 +171,10 @@ T_PLAY=$(now)
 tap "$PX" "$PY"; settle 8                      # the blend runs from 6 to 14 s; the tap lands about 10 s in
 tap "$PX" "$PY"; T_PAUSE=$(now)
 shot bp1_atonce                                # the moment of the pause itself: for the record, not judged
-K0=$(colour bp1_atonce); set -- $K0; W0=$(way "${1:--1}" "${3:--1}")
+K0=$(colour bp1_atonce); set -- $K0; W0=$(way "${1:--1}" "${3:--1}"); A0=$(around bp1_atonce)
 settle 2                                       # the paused picture is drawn from the exact frames: give it its time
 shot bp1_paused
-K1=$(colour bp1_paused)
+K1=$(colour bp1_paused); A1=$(around bp1_paused)
 C1=$(clock)
 # For STU-8z (white around the picture while a shader blend shows): what is on screen and what is behind it.
 cp /tmp/ui.xml "$OUT/bp1_paused_ui.xml" 2>/dev/null; adb shell dumpsys SurfaceFlinger --list > "$OUT/bp1_paused_layers.txt" 2>/dev/null
@@ -171,6 +196,15 @@ result "the clock is on the blend moment the picture shows (clock $(calc "round(
     "$(is "$W1 >= 0 and abs(($S1 - 6.0) / 8.0 - $W1) <= 0.10")"
 # STU-8z: the paused blend is drawn on the surface the running blend drew on. Taken down and put up again at the
 # pause, the preview was blank in between (run 49648485350: the picture taken at the pause was all white).
+# The moment of the pause is part of the blend too: the running blend's picture stands until the paused one is drawn.
+# It was taken down first: the outgoing clip alone showed (run 49653769088: red, 0.00 of the way), or nothing at all
+# (run 49648485350: the whole preview white).
+result "at the moment of the pause the picture is still part-way through the blend ($W0 of the way; one clip alone or a blank before the fix)" \
+    "$(is "0.04 < $W0 < 0.96")"
+# And the preview AROUND the picture stays the editor's own: while a shader blend showed, the window had a hole
+# there too (run 49653769088: solid 255 when the film opened, 0 paused inside the blend).
+result "beside the picture the window is solid, not a hole, at the pause itself and paused (255 is solid: $A_OPEN when the film opened, then $A0 and $A1)" \
+    "$(is "$A_OPEN >= 250 and $A0 >= 250 and $A1 >= 250")"
 N_SURF=$(adb logcat -d | grep -c "transition surface up")
 result "the shader blend's drawing surface went up once and stayed up through the pause (it went up $N_SURF times; an app from before 12-15 does not say)" \
     "$([ "$N_SURF" = 1 ] && echo 1 || echo 0)"

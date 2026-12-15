@@ -2162,6 +2162,18 @@ public final class LayerRowRenderer {
             // rather than reserving a badge-width gutter it no longer needs.
             float leftBound = x0 + (kindBadgeVisible(x0, x1, payloadKindOf(item, rowKind))
                     ? KIND_BADGE_LABEL_INSET_DP * density : pad);
+            // STU-8s: the person's own name is cut with an ellipsis to the room this tape has
+            // (the clip above still guards the edge); a kind's own label is drawn as it always was.
+            String own = ownNameOf(item);
+            if (own != null) {
+                float room = x1 - pad - Math.max(leftBound, Float.isNaN(lastArtRightPx)
+                        ? Float.NEGATIVE_INFINITY : lastArtRightPx + pad);
+                int fit = Math.max(0, (int) (room / Math.max(1f, itemLabelPaint.measureText("n"))));
+                label = com.fadcam.ui.faditor.timeline.TapeLabel.show(own, label, fit);
+                while (fit > 0 && itemLabelPaint.measureText(label) > room) {
+                    label = com.fadcam.ui.faditor.timeline.TapeLabel.show(own, label, --fit);
+                }
+            }
             float labelW = itemLabelPaint.measureText(label);
             float viewLeft = lastHScrollOffsetPx + HEADER_WIDTH_DP * density;
             // Clear this item's head artwork, at rest AND while it is pinned to the viewport
@@ -4283,6 +4295,23 @@ public final class LayerRowRenderer {
         iconPaint.setStyle(prevStyle);
         iconPaint.setStrokeWidth(prevStroke);
         iconPaint.setColor(prevColor);
+    }
+
+    /** The person's own name for this object, or null when it has none (then the kind's label is drawn as before). */
+    @Nullable
+    private static String ownNameOf(@NonNull TimedItem item) {
+        if (item.getTextOverlay() != null) {
+            return item.getTextOverlay().isProxy() ? null
+                    : com.fadcam.ui.faditor.model.ItemLabel.clean(item.getTextOverlay().getName());
+        }
+        if (item.getAudioClip() != null) {
+            return com.fadcam.ui.faditor.model.ItemLabel.ownName(item.getAudioClip().getLabel(), "Audio");
+        }
+        if (item.getSprite() != null) return com.fadcam.ui.faditor.model.ItemLabel.clean(item.getSprite().getName());
+        if (item.getWaveform() != null) return com.fadcam.ui.faditor.model.ItemLabel.clean(item.getWaveform().getName());
+        if (item.getCaptionSpan() != null || item.getAdjustment() != null) return null;
+        if (item.getClip() != null) return com.fadcam.ui.faditor.model.ItemLabel.clean(item.getClip().getName());
+        return null;
     }
 
     @Nullable

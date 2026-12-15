@@ -204,6 +204,15 @@ function Open-Project([string]$Id, [int]$Settle) {
     $o = (& $Phone start $Door -e room studio -e project_id $Id --ez stu5a_timing_trace true 2>&1 | Out-String)
     $code = $LASTEXITCODE
     Add-Content -LiteralPath (Join-Path $Out "open-$Id.txt") -Value $o -Encoding utf8
+    if ($code -eq 7) {
+        # Once the door was not in front after 10 s and the home screen was (run 1067): one more start, said so.
+        Add-Detail "open $Id : the first start did not come to the front; started once more"
+        & $Phone key KEYCODE_HOME | Out-Null
+        Start-Sleep 5
+        $o = (& $Phone start $Door -e room studio -e project_id $Id --ez stu5a_timing_trace true 2>&1 | Out-String)
+        $code = $LASTEXITCODE
+        Add-Content -LiteralPath (Join-Path $Out "open-$Id.txt") -Value $o -Encoding utf8
+    }
     if ($code -ne 0) { Add-Detail "open $Id : phone.ps1 start exited $code ($o)"; return $null }
     Assert-NoPrompt
     $nodes = $null
@@ -666,7 +675,10 @@ try {
         if (-not $nodes) { Save-Shot 'er_no_editor' | Out-Null; Add-Result "FAIL export-setup: the editor did not open on the TEST project (open-$IdExport.txt)"; throw 'SKIP' }
         $pOpen = Save-Shot 'er_open'
         Add-Detail "export: CLOCK open: $(Read-Clock)"
-        $nodes = Get-Screen
+        # A fresh dump if one comes; when the phone's dump fails, the places Open-Project gave are kept (run 1067: they were
+        # thrown away for an empty dump and the play button was "not found").
+        $fresh = Get-Screen
+        if ($fresh -and (Find-Node $fresh 'btn_play_pause')) { $nodes = $fresh }
         $play = Find-Node $nodes 'btn_play_pause'
         $exp = Find-Node $nodes 'btn_export'
         if (-not $play) { Save-Shot 'er_no_play_button' | Out-Null; Add-Verdict 'export-play-button' $false 'the play button is found'; throw 'SKIP' }

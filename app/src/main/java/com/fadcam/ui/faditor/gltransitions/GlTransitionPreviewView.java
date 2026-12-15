@@ -83,6 +83,16 @@ public class GlTransitionPreviewView extends GLSurfaceView {
         return renderer.isLiveShowing();
     }
 
+    /**
+     * STU-8z: the two players stop feeding the blend, and the view STAYS UP on the still frames it was last given.
+     * For a pause inside a running blend: the paused picture is drawn next, on this same surface. {@link #clear}
+     * takes the surface down, and putting it up again left the preview blank in between.
+     */
+    public void endLive() {
+        queueEvent(renderer::releaseLiveObjects);
+        requestRender();
+    }
+
     public void clear() {
         renderer.clear();
         // Tear down the OES pipeline on the GL thread (context still alive while attached).

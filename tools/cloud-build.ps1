@@ -615,6 +615,20 @@ switch ($Cmd) {
         foreach ($c in $classes) { Get-Content $c | Where-Object { $_ -match '^FAIL ' } | ForEach-Object { Write-Host "  $_" } }
         if (-not $ok) { exit 1 }
     }
+    "motion-emu" {
+        # The Studio motion/order instrumented tests (.github/workflows/stu7-motion-emulator.yml): tests all, order, layer,
+        # footage, ...; fault none or one the workflow lists; device pixel_4 or pixel_tablet.
+        $script:Workflow = "stu7-motion-emulator.yml"
+        $x = @{ tests = $(if ($Rest.Count -ge 2) { $Rest[1] } else { "all" }); fault = $(if ($Rest.Count -ge 3) { $Rest[2] } else { "none" }) }
+        if ($Rest.Count -ge 4) { $x.device = $Rest[3] }
+        $id = Start-Build $Rest[0] "" "" $x
+        $ok = Wait-Build $id
+        try {
+            $arts = @((Api GET "/actions/runs/$id/artifacts").artifacts)
+            if ($arts.Count -eq 0) { Get-Build $id } else { foreach ($a in $arts) { Get-Build $id $a } }
+        } catch { Write-Host "no pictures to fetch: $($_.Exception.Message)" }
+        if (-not $ok) { exit 1 }
+    }
     default { Get-Content $PSCommandPath -TotalCount 25 | ForEach-Object { $_ -replace '^# ?', '' } }
 }
 } catch {

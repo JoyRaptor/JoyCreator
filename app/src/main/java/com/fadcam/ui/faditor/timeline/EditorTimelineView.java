@@ -788,6 +788,7 @@ public class EditorTimelineView extends View {
         @Override public void run() {
             masterHeaderLongPressArmed = false;
             if (liveTimeline == null) return;
+            holdTookGesture = true;
             performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
             if (trackHeaderLongPressListener != null) {
                 trackHeaderLongPressListener.onTrackHeaderLongPress(
@@ -1263,6 +1264,11 @@ public class EditorTimelineView extends View {
      * gesture branches.
      */
     private boolean gestureActive = false;
+    /**
+     * STU-8c: a hold took this touch (reorder armed, the film row's menu or the sound shelf's drawer opened), so no
+     * scrub and no fling follow it. Cleared on the next finger-down.
+     */
+    private boolean holdTookGesture;
     /** DIAGNOSTIC: branch-selecting flags captured at the last ACTION_UP/CANCEL. See onTouchEvent. */
     private String lastUpState = "none";
     /** FOLLOW-UP 2: true from onScaleEnd (a finger survived the pinch) until that
@@ -1467,6 +1473,7 @@ public class EditorTimelineView extends View {
                 // pausing to think — or holding steady for a precision horizontal move — put you
                 // in reorder mode uninvited. That is the exact complaint this closes.
                 longPressTriggered = true;
+                holdTookGesture = true;
                 dislodgeArmed = true;
                 dislodgeArmedSegIndex = downSegIndex;
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -1478,6 +1485,7 @@ public class EditorTimelineView extends View {
         if (listener != null && clipAudioShelfLongPressSegIndex >= 0) {
             int seg = clipAudioShelfLongPressSegIndex;
             clipAudioShelfLongPressSegIndex = -2;
+            holdTookGesture = true;
             listener.onClipAudioShelfLongPressed(seg);
             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         } else {
@@ -2403,6 +2411,12 @@ public class EditorTimelineView extends View {
         // Initialize gesture detectors
         scaleDetector = new ScaleGestureDetector(getContext(), new ScaleListener());
         gestureDetector = new GestureDetector(getContext(), new GestureListener());
+        // STU-8c: the detector's own long-press is OFF. It did nothing here but one thing: once a finger had rested
+        // 0.4 s without moving, the detector stopped reporting moves for the rest of that touch, so a finger that
+        // came down, paused, and then dragged slowly (aiming at a frame) scrubbed nothing at all. The holds that
+        // mean something keep their own timers (reorder, the film row's menu, the sound shelf) and say so through
+        // holdTookGesture, which keeps the scrub off after them exactly as before.
+        gestureDetector.setIsLongpressEnabled(false);
         flingScroller = new OverScroller(getContext());
         android.view.ViewConfiguration vc = android.view.ViewConfiguration.get(getContext());
         minFlingVelocityPx = vc.getScaledMinimumFlingVelocity();
@@ -8271,6 +8285,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 gestureActive = true;
+                holdTookGesture = false;
                 playheadCatch.reset();
                 // SPEC_U §2: the finger always wins over a reveal slide in flight.
                 cancelBandRevealAnim();
@@ -9701,6 +9716,9 @@ if (sd.clip.hasVolumeKeyframes()) {
                 dislodgeArmed = false;
                 dislodgeArmedSegIndex = -1;
                 longPressTriggered = false;
+                // STU-8c: and the sideways move is a scrub again. The arm was dropped here but the touch stayed
+                // dead (the detector had stopped reporting moves), so the precision move itself did nothing.
+                holdTookGesture = false;
                 invalidate();
             } else if (Math.abs(dy) > dislodgeThresholdPx && Math.abs(dy) > Math.abs(dx)) {
                 int seg = dislodgeArmedSegIndex;
@@ -11878,6 +11896,7 @@ if (sd.clip.hasVolumeKeyframes()) {
                 if (VLOG) FLog.d(TAG, "GestureListener.onScroll: ignoring, activeDrag=" + activeDrag);
                 return false;
             }
+            if (holdTookGesture) return false;   // STU-8c: a hold owns this touch, as the detector's long-press did
             
             // Horizontal drag on timeline = seek playhead (W1-P013: bookmarks catch it)
             scrubPlayheadBy(distanceX);
@@ -11890,7 +11909,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
             FLog.d(TAG, "GestureListener.onFling: velocityX=" + velocityX);
             // Only fling if not dragging handles or reordering
-            if (activeDrag != Drag.NONE) {
+            if (activeDrag != Drag.NONE || holdTookGesture) {
                 return false;
             }
             startPlayheadFling(velocityX);

@@ -1689,6 +1689,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (index < 0) {
             selectedClipIndex = -1;
             editorTimeline.setTimeline(project.getTimeline(), -1);
+            refreshToolRow();   // STU-8 A-2: nothing selected, so no tile keeps the last clip's values
             FLog.d(TAG, "Deselected all segments");
             return;
         }
@@ -1721,13 +1722,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         editorTimeline.setTrimFromClip(clip);
 
         // Sync toolbar tools to the selected segment's settings
-        updateVolumeUI(clip.getVolumeLevel(), clip.isAudioMuted());
-        updateOpacityUI();
-        updateSpeedUI(clip.getSpeedMultiplier());
-        updateRotateUI(clip.getRotationDegrees());
-        updateFlipUI(clip.isFlipHorizontal(), clip.isFlipVertical());
-        updateCropUI(clip.getCropPreset());
-        updateFilterUI(clip);
+        refreshToolRow();
         applyPreviewColorGrade(clip);
         updateSplitHealButton();
 
@@ -4141,12 +4136,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 
                 // Update toolbar UI to match the current segment
                 if (selectedClipIndex >= 0 && selectedClipIndex < tl.getClipCount()) {
-                    Clip clip = getSelectedClip();
-                    if (clip != null) {
-                        updateVolumeUI(clip.getVolumeLevel(), clip.isAudioMuted());
-                        updateOpacityUI();
-                        updateSpeedUI(clip.getSpeedMultiplier());
-                    }
+                    refreshToolRow();
                 }
 
                 // Frame-accurate settle: drag-scrubbing uses fast KEYFRAME seeking, so
@@ -5738,11 +5728,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // Reload the player if any clips changed
                 if (countMissingMedia() == 0 && project != null
                         && project.getTimeline().getClipCount() > 0) {
-                    selectedClipIndex = Math.min(selectedClipIndex,
-                            project.getTimeline().getClipCount() - 1);
-                    if (selectedClipIndex < 0) selectedClipIndex = 0;
+                    // Kept in a local: selectSegment(-1) sets the field to -1, so passing the field back in
+                    // deselected a second time and the relinked clip was never reloaded.
+                    final int back = Math.max(0, Math.min(selectedClipIndex,
+                            project.getTimeline().getClipCount() - 1));
                     selectSegment(-1);
-                    selectSegment(selectedClipIndex);
+                    selectSegment(back);
                     // Offer Consolidate so the same break cannot recur (spec 2.4)
                     if (!ProjectBundle.isConsolidated(FaditorEditorActivity.this, project)) {
                         StudioDialog.builder(FaditorEditorActivity.this).kind(DialogKind.YES_NO)
@@ -7615,13 +7606,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         editorTimeline.setTimeline(timeline, selectedClipIndex);
         editorTimeline.setTrimFromClip(nextClip);
-        updateVolumeUI(nextClip.getVolumeLevel(), nextClip.isAudioMuted());
-        updateOpacityUI();
-        updateSpeedUI(nextClip.getSpeedMultiplier());
-        updateRotateUI(nextClip.getRotationDegrees());
-        updateFlipUI(nextClip.isFlipHorizontal(), nextClip.isFlipVertical());
-        updateCropUI(nextClip.getCropPreset());
-        updateFilterUI(nextClip);
+        refreshToolRow();
         applyPreviewColorGrade(nextClip);
         // Per-clip volume + speed follow the new window (engine sets speed too, but keep the
         // UI + LoudnessEnhancer path here identical to advanceToSegment's non-player half).
@@ -8805,15 +8790,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         // Sync UI to existing clip state (e.g. reopened project)
         // (An audio-only project has no clip to sync from; its tools keep their defaults.)
-        Clip clip = getSelectedClip();
-        if (clip != null) {
-            updateVolumeUI(clip.getVolumeLevel(), clip.isAudioMuted());
-            updateOpacityUI();
-            updateSpeedUI(clip.getSpeedMultiplier());
-            updateRotateUI(clip.getRotationDegrees());
-            updateFlipUI(clip.isFlipHorizontal(), clip.isFlipVertical());
-            updateCropUI(clip.getCropPreset());
-        }
+        refreshToolRow();
         updateCanvasUI(project.getCanvasPreset());
 
         // Apply live preview transforms (delayed to ensure player view is laid out)
@@ -9550,14 +9527,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // (otherwise selecting/scrubbing would reset it to the plain volume icon).
         if (audioVolumeKeyframeMode
                 && editorTimeline != null && editorTimeline.getSelectedAudioIndex() >= 0) {
-            if (toolMuteIcon != null) {
-                toolMuteIcon.setText("timer");
-                toolMuteIcon.setTextColor(Studio.GO);
-            }
-            if (toolMuteLabel != null) {
-                toolMuteLabel.setText(R.string.studio_text_keyframe);
-                toolMuteLabel.setTextColor(Studio.GO);
-            }
+            if (toolMuteIcon != null) toolMuteIcon.setText("timer");
+            if (toolMuteLabel != null) toolMuteLabel.setText(R.string.studio_text_keyframe);
+            tintToolTile("mute", Studio.GO, toolMuteIcon, toolMuteLabel);
             return;
         }
         if (toolMuteIcon != null) {
@@ -9583,8 +9555,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
             } else {
                 color = Studio.GO; // green for modified
             }
-            toolMuteIcon.setTextColor(color);
-
             if (toolMuteLabel != null) {
                 if (muted) {
                     toolMuteLabel.setText(R.string.faditor_tool_muted);
@@ -9594,8 +9564,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             ? getString(R.string.faditor_tool_volume)
                             : pct + "%");
                 }
-                toolMuteLabel.setTextColor(color);
             }
+            tintToolTile("mute", color, toolMuteIcon, toolMuteLabel);
         }
     }
 
@@ -10495,28 +10465,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     private void updateOpacityUI() {
         if (clipOpacityKeyframeMode) {
-            if (toolOpacityIcon != null) {
-                toolOpacityIcon.setText("timer");
-                toolOpacityIcon.setTextColor(Studio.GO);
-            }
-            if (toolOpacityLabel != null) {
-                toolOpacityLabel.setText(R.string.studio_text_keyframe);
-                toolOpacityLabel.setTextColor(Studio.GO);
-            }
+            if (toolOpacityIcon != null) toolOpacityIcon.setText("timer");
+            if (toolOpacityLabel != null) toolOpacityLabel.setText(R.string.studio_text_keyframe);
+            tintToolTile("opacity", Studio.GO, toolOpacityIcon, toolOpacityLabel);
             return;
         }
         Clip clip = getSelectedClip();
         float opacity = clip != null && clip.hasOpacityKeyframes()
                 ? clip.opacityAtClipMs(lastPositionInSegmentMs) : 1f;
         int pct = Math.round(opacity * 100f);
-        if (toolOpacityIcon != null) {
-            toolOpacityIcon.setText("opacity");
-            toolOpacityIcon.setTextColor(pct < 100 ? Studio.GO : Studio.INK_FAINT);
-        }
+        if (toolOpacityIcon != null) toolOpacityIcon.setText("opacity");
         if (toolOpacityLabel != null) {
             toolOpacityLabel.setText(pct < 100 ? pct + "%" : getString(R.string.faditor_tool_opacity));
-            toolOpacityLabel.setTextColor(pct < 100 ? Studio.GO : Studio.INK_FAINT);
         }
+        tintToolTile("opacity", pct < 100 ? Studio.GO : Studio.INK_FAINT, toolOpacityIcon, toolOpacityLabel);
     }
 
     // ── Speed ────────────────────────────────────────────────────────
@@ -10654,24 +10616,64 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     /** Tint the Filter tool green when the selected clip has any active color/grade effect. */
-    private void updateFilterUI(@NonNull Clip clip) {
-        int color = clip.getEffectStack().isActive() ? Studio.GO : Studio.INK_FAINT;
+    private void updateFilterUI(@Nullable Clip clip) {
+        int color = clip != null && clip.getEffectStack().isActive() ? Studio.GO : Studio.INK_FAINT;
         View icon = findViewById(R.id.tool_filter_icon);
-        if (icon instanceof TextView) ((TextView) icon).setTextColor(color);
         View label = findViewById(R.id.tool_filter_label);
-        if (label instanceof TextView) ((TextView) label).setTextColor(color);
+        tintToolTile("filter", color, icon instanceof TextView ? (TextView) icon : null,
+                label instanceof TextView ? (TextView) label : null);
     }
 
     /**
-     * Re-read the Volume and Speed tiles and the open volume drawer from what is selected now.
-     * A layer selection change (song, PiP, back to nothing) used to refresh none of them, so they
-     * kept the previous object's speed and mute until something else happened to repaint them.
+     * STU-8 A-2: every tool tile re-read from what is selected NOW. The one place that does it.
+     *
+     * <p>This block used to be copied into six handlers (select a clip, a scrub ending on another clip, playback
+     * crossing a cut twice, opening, undo), each passing the film clip's values, and the layer handler refreshed
+     * only Volume and Speed. So the Filter, Opacity, Rotate, Flip and Crop tiles kept the last object's values after
+     * a tap on a picture-in-picture or a song, and no tile changed at all when the selection was cleared (owner
+     * 12-12: "it said 1.3x and Muted because those were the previous object's").</p>
+     *
+     * <p>Each tile shows the object its tool ACTS ON: Volume a selected sound, else a selected picture-in-picture,
+     * else the film clip; Speed and Filter a selected picture-in-picture, else the film clip; Opacity, Rotate, Flip
+     * and Crop the film clip. With nothing to act on a tile shows its resting look.</p>
      */
-    private void refreshSelectionReadouts() {
-        Clip main = getSelectedClip();
-        updateVolumeUI(main != null ? main.getVolumeLevel() : 1f, main != null && main.isAudioMuted());
-        updateSpeedUI(main != null ? main.getSpeedMultiplier() : 1f);
+    /**
+     * STU-8 A-2: a tool tile's VALUE colour, stated to the row instead of painted on the views. The row owns every
+     * tile's colour (the selected object's colour on the tools that act on it); a tile only states its exception:
+     * green when its value is not the resting one, red for muted or over 100 %. The updaters used to paint the
+     * views themselves, so whichever painted last won: a value colour was wiped by the next selection, and the
+     * selected object's colour by the next refresh.
+     */
+    private void tintToolTile(@NonNull String toolId, int color, @Nullable TextView icon, @Nullable TextView label) {
+        if (toolsAdapter != null) {
+            toolsAdapter.setCellOverride(toolId, color == Studio.INK_FAINT ? null : Integer.valueOf(color));
+            return;
+        }
+        if (icon != null) icon.setTextColor(color);
+        if (label != null) label.setTextColor(color);
+    }
+
+    private void refreshToolRow() {
+        refreshToolTiles();
         if (volumeDrawerOpen) refreshVolumeDrawer();
+    }
+
+    /**
+     * The tiles alone. This is also what every edit asks for once a frame (see requestGlPreviewResync), so a tile
+     * is right after an undo, a Joybot edit or a slider in a drawer without each of them remembering to say so.
+     * It leaves open drawers alone: a drawer being dragged must not be re-read under the finger.
+     */
+    private void refreshToolTiles() {
+        if (project == null) return;
+        Clip film = getSelectedClip();
+        updateVolumeUI(film != null ? film.getVolumeLevel() : 1f, film != null && film.isAudioMuted());
+        updateOpacityUI();
+        updateSpeedUI(film != null ? film.getSpeedMultiplier() : 1f);
+        updateRotateUI(film != null ? film.getRotationDegrees() : 0);
+        updateFlipUI(film != null && film.isFlipHorizontal(), film != null && film.isFlipVertical());
+        // In crop mode the tile shows the crop being drawn, which is not in the project until it is accepted.
+        if (!inCropMode) updateCropUI(film != null ? film.getCropPreset() : "none");
+        updateFilterUI(selectedTargetClip());
     }
 
     private void updateSpeedUI(float speed) {
@@ -10682,9 +10684,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (toolSpeedLabel != null) {
             toolSpeedLabel.setText(formatSpeed(speed));
             int color = Math.abs(speed - 1f) < 0.001f ? Studio.INK_FAINT : Studio.GO;
-            toolSpeedLabel.setTextColor(color);
-            TextView icon = findViewById(R.id.tool_speed_icon);
-            if (icon != null) icon.setTextColor(color);
+            tintToolTile("speed", color, findViewById(R.id.tool_speed_icon), toolSpeedLabel);
         }
     }
 
@@ -10697,6 +10697,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     private void rotateNext() {
         Clip clip = getSelectedClip();
+        if (clip == null) {   // nothing selected: say so, as Speed does (it crashed here)
+            JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
+            return;
+        }
         int oldDeg = clip.getRotationDegrees();
         int newDeg = (oldDeg + 90) % 360;
         undoManager.recordAction(new EditActions.RotateAction(clip, oldDeg, newDeg));
@@ -10710,20 +10714,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
         boolean active = degrees != 0;
         int color = active ? Studio.GO : Studio.INK_FAINT;
         if (toolRotateIcon != null) {
-            toolRotateIcon.setTextColor(color);
             // Visually rotate the icon to show current rotation
             toolRotateIcon.setRotation(degrees);
         }
         if (toolRotateLabel != null) {
             toolRotateLabel.setText(active ? (degrees + "\u00B0") : getString(R.string.faditor_tool_rotate));
-            toolRotateLabel.setTextColor(color);
         }
+        tintToolTile("rotate", color, toolRotateIcon, toolRotateLabel);
     }
 
     // ── Flip ─────────────────────────────────────────────────────────
 
     private void showFlipPicker() {
         Clip clip = getSelectedClip();
+        if (clip == null) {   // nothing selected: say so, as Speed does (it crashed here)
+            JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
+            return;
+        }
         boolean oldH = clip.isFlipHorizontal();
         boolean oldV = clip.isFlipVertical();
         FlipPickerBottomSheet sheet = FlipPickerBottomSheet.newInstance(
@@ -10750,7 +10757,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
         boolean active = flipH || flipV;
         int color = active ? Studio.GO : Studio.INK_FAINT;
         if (toolFlipIcon != null) {
-            toolFlipIcon.setTextColor(color);
             // Mirror the icon when horizontally flipped
             toolFlipIcon.setScaleX(flipH ? -1f : 1f);
             toolFlipIcon.setScaleY(flipV ? -1f : 1f);
@@ -10762,8 +10768,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             else if (flipV) label = "V";
             else label = getString(R.string.faditor_tool_flip);
             toolFlipLabel.setText(label);
-            toolFlipLabel.setTextColor(color);
         }
+        tintToolTile("flip", color, toolFlipIcon, toolFlipLabel);
     }
 
     // ── Crop ─────────────────────────────────────────────────────────
@@ -11383,9 +11389,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void updateCropUI(@NonNull String preset) {
         boolean active = !"none".equals(preset);
         int color = active ? Studio.GO : Studio.INK_FAINT;
-        if (toolCropIcon != null) {
-            toolCropIcon.setTextColor(color);
-        }
         if (toolCropLabel != null) {
             String label;
             if ("custom".equals(preset)) {
@@ -11396,8 +11399,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 label = getString(R.string.faditor_tool_crop);
             }
             toolCropLabel.setText(label);
-            toolCropLabel.setTextColor(color);
         }
+        tintToolTile("crop", color, toolCropIcon, toolCropLabel);
         if (cropSnapCenter != null) {
             cropSnapCenter.setTextColor(cropSnapToCenter ? Studio.GO : Studio.INK_FAINT);
             cropSnapCenter.setAlpha(cropSnapToCenter ? 1f : 0.55f);
@@ -15733,13 +15736,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         editorTimeline.setTrimFromClip(nextClip);
 
         // Sync toolbar to new segment
-        updateVolumeUI(nextClip.getVolumeLevel(), nextClip.isAudioMuted());
-        updateOpacityUI();
-        updateSpeedUI(nextClip.getSpeedMultiplier());
-        updateRotateUI(nextClip.getRotationDegrees());
-        updateFlipUI(nextClip.isFlipHorizontal(), nextClip.isFlipVertical());
-        updateCropUI(nextClip.getCropPreset());
-        updateFilterUI(nextClip);
+        refreshToolRow();
         applyPreviewColorGrade(nextClip);
 
         if (nextClip.isImageClip()) {
@@ -17863,13 +17860,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
 
         // Update toolbar UI
-        updateVolumeUI(clip.getVolumeLevel(), clip.isAudioMuted());
-        updateOpacityUI();
-        updateSpeedUI(clip.getSpeedMultiplier());
-        updateRotateUI(clip.getRotationDegrees());
-        updateFlipUI(clip.isFlipHorizontal(), clip.isFlipVertical());
-        updateCropUI(clip.getCropPreset());
-        updateFilterUI(clip);
+        refreshToolRow();
         applyPreviewColorGrade(clip);
         updateCanvasUI(project.getCanvasPreset());
         updateAudioToolUI();
@@ -21127,7 +21118,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         : com.fadcam.ui.faditor.layers.ObjectPalette.forItem(item, rowKind));
                 // Per-object readouts follow the selection THE MOMENT it changes (owner 12-13:
                 // a PiP said 1.3x and Muted because those were the previous object's values).
-                refreshSelectionReadouts();
+                refreshToolRow();
                 // G7 (contract §6/§7): first-ever selection teaches the invisible
                 // per-item gestures (double-tap / hold / drag) once.
                 if (item != null) maybeShowGestureCoachMark();
@@ -32496,6 +32487,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             editPulse.begin();
             try {
                 syncAdjustmentPreview(Math.max(0L, lastPlayheadAbsoluteMs));
+                refreshToolTiles();   // STU-8 A-2: the tiles follow every edit too
             } finally {
                 editPulse.end();
             }

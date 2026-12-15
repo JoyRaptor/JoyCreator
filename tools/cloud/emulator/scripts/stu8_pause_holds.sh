@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # STU-8 B-1 step 1 (owner, 12-03 to 12-13: "pause does not pause"): a pause must hold.
 #
-# A film with three sound lanes under it (play has to wait for the sound lanes to be ready: that wait is the window
-# the bug lived in). Two things are tried:
+# A film with eight sound lanes under it (play has to wait for the sound lanes to be ready: that wait is the window
+# the bug lived in, and more lanes make it longer; with three it was 2 to 310 ms on the emulator). Two things are tried:
 #   play, wait, pause            -> the clock stands still afterwards
 #   play and pause in one breath -> the clock stands still afterwards. Until 12-15 the second tap, arriving while
 #                                   play was still starting, was read as another "play" and the film ran on.
@@ -10,6 +10,7 @@
 # the other they arrive 1 to 4 seconds apart on the emulator, run 49577877372, and the window is at most 0.4 s).
 # Whether the second one really arrived inside the starting window is still up to the emulator; the editor says so
 # in its log ("Pause tap while play was still starting") and this check counts those lines. Six rounds.
+# On the app from before the fix the film ran on in 2 of 6 rounds (run 49580485355, the waits were 310 and 240 ms).
 # Prints RESULT lines and "STU8_PAUSE_HOLDS: n passed, m failed".
 . "$HERE_LIB/lib_app.sh"
 PASSN=0; FAILN=0
@@ -51,7 +52,7 @@ film = {"id": "ph-main-0000-4000-8000-000000000001", "name": "Film", "sourceUri"
         "rotationDegrees": 0, "flipHorizontal": False, "flipVertical": False, "cropPreset": "none", "cropLeft": 0.0,
         "cropTop": 0.0, "cropRight": 1.0, "cropBottom": 1.0}
 audio = [{"id": "ph-a%d" % i, "sourceUri": "project://a.wav", "sourceDurationMs": 60000, "inPointMs": 0,
-          "outPointMs": 60000, "offsetMs": 0, "volumeLevel": 0.2, "label": "Sound %d" % i} for i in range(3)]
+          "outPointMs": 60000, "offsetMs": 0, "volumeLevel": 0.1, "label": "Sound %d" % i} for i in range(8)]
 d = {"schemaVersion": 7, "id": "emu-pause-holds-0001", "name": "Pause holds", "createdAt": 1795889329454,
      "lastModified": 1795889706543,
      "timeline": {"clips": [film], "overlayClips": [], "rippleMode": "ripple", "audioClips": audio, "textOverlays": []},

@@ -4787,7 +4787,9 @@ public final class LayerRowRenderer {
         float bandShift = (lastTopPx - scrollOffsetPx) - lastAudioTopPx;
         for (RowLayout row : rows) {
             Track t = row.track;
-            if (t.isCollapsed() || t.isLocked() || t.isHidden()) continue;
+            // Collapsed rows count (owner 12-13: a box across every layer must catch the thin, folded
+            // sound rows too). Locked and hidden rows stay out on purpose.
+            if (t.isLocked() || t.isHidden()) continue;
             float rTop = contentRect.top, rBot = contentRect.bottom;
             if (!row.floatingBand) { rTop += bandShift; rBot += bandShift; }
             float top = row.bodyRect.top + 3f * density;

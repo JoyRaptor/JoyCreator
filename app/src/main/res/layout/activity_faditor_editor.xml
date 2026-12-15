@@ -2839,6 +2839,21 @@
                 android:textSize="28sp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/faditor_move_clip_end" />
+
+            <!-- Owner 12-13: the reorder window (every clip as a card, drag to rearrange) had only
+                 the hold-and-release gesture as a way in, which was hard to hit. -->
+            <TextView
+                android:id="@+id/move_clip_reorder_all"
+                android:layout_width="52dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="14dp"
+                android:gravity="center"
+                android:fontFamily="@font/materialicons"
+                android:text="view_carousel"
+                android:textColor="@color/s_ink_dim"
+                android:textSize="26sp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/studio_reorder_all_clips" />
         </LinearLayout>
 
         <!-- Layer up/down + target position input -->

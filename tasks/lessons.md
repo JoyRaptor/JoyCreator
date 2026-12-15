@@ -1436,3 +1436,9 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
   fetch had moved it, so the lease matched and the push forced over the new commit. Rule (orchestrator, 12-11): on
   joy-creator use only `git pull --rebase origin joy-creator && git push origin HEAD:joy-creator`; no `--force` and
   no `--force-with-lease`, ever. A refused push means rebase again, never force.
+- 2026-12-13 (timeline integrity): every add-clip path except one inserted after the HIGHLIGHTED clip and none of them
+  opened the ripple bracket, while undo always does. So an insert left layers at their old times, and undoing it then
+  shifted them back by an amount they had never moved: layers drifted off their footage with every add/undo pair.
+  Rule: any edit that changes where master clips start (insert, duplicate, move buttons, reorder, trim, speed) goes
+  through `beginStructuralEdit()` / `endStructuralEdit()`, and in-session undo/redo also restores the recorded layer
+  times (`RiderPositions`, `UndoManager.applyPendingPositionRestore()` after the bracket closes).

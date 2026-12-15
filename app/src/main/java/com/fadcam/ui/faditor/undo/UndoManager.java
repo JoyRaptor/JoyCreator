@@ -123,6 +123,17 @@ public class UndoManager {
         String snapshotAfter;
 
         /**
+         * Where every layer object sat in time before / after this step (in session only, never
+         * saved). Opaque to the manager: the editor's {@link PositionKeeper} makes and reads them.
+         * Restored after an in-session undo or redo so layers land exactly where they were
+         * (owner, 12-13: "undo didn't bring them back to the place they were originally at").
+         */
+        @Nullable
+        Object positionsBefore;
+        @Nullable
+        Object positionsAfter;
+
+        /**
          * True when this step was made by the AI assistant rather than by the user,
          * so the history list can colour it differently — "I did that, the AI did the
          * other thing" is the thing you want to see while scanning.
@@ -199,6 +210,41 @@ public class UndoManager {
          * the drag records first and the capture sees its finished result.</p>
          */
         void scheduleBaselineRefresh(@NonNull Runnable r, long delayMs);
+    }
+
+    /**
+     * Cheap record of where every layer object sits in time, taken after every edit (unlike the
+     * throttled full snapshot). See {@code model.RiderPositions}.
+     */
+    public interface PositionKeeper {
+        @Nullable Object capturePositions();
+        void restorePositions(@NonNull Object positions);
+    }
+
+    @Nullable private PositionKeeper positionKeeper;
+    /** Layer positions as of the last edit, the next recorded step's before-state. */
+    @Nullable private Object positionBaseline;
+    /** Set by an in-session undo/redo; applied by the editor once its own ripple pass has run. */
+    @Nullable private Object pendingPositionRestore;
+
+    public void setPositionKeeper(@Nullable PositionKeeper keeper) { this.positionKeeper = keeper; }
+
+    /**
+     * Put layers back where the last undo/redo step recorded them. The editor calls this AFTER its
+     * structural (ripple) bracket closes: restoring inside undo() would have that ripple shift them
+     * a second time. Returns true when a restore ran.
+     */
+    public boolean applyPendingPositionRestore() {
+        Object p = pendingPositionRestore;
+        pendingPositionRestore = null;
+        if (p == null || positionKeeper == null) return false;
+        positionKeeper.restorePositions(p);
+        positionBaseline = positionKeeper.capturePositions();
+        return true;
+    }
+
+    private void refreshPositionBaseline() {
+        if (positionKeeper != null) positionBaseline = positionKeeper.capturePositions();
     }
 
     // ── Construction ─────────────────────────────────────────────────
@@ -332,6 +378,7 @@ public class UndoManager {
         }
 
         HistoryEntry entry = new HistoryEntry(action, action.getDescription(), before);
+        entry.positionsBefore = positionBaseline;
         undoStack.push(entry);
         redoStack.clear();
         changedSinceOpen = true;
@@ -371,6 +418,7 @@ public class UndoManager {
      * the large-project impact is data rather than guesswork.</p>
      */
     public void resetBaseline() {
+        refreshPositionBaseline();
         if (snapshotRestorer == null) return;
         long t0 = clockNow();
         String snap = snapshotRestorer.captureSnapshot();
@@ -413,6 +461,8 @@ public class UndoManager {
     /** Deferred: capture the current project state as the baseline for the next edit. */
     private void refreshBaselineNow() {
         baselineRefreshScheduled = false;
+        // Layer positions are cheap: never throttled, so every step has its own exact before-state.
+        refreshPositionBaseline();
         boolean force = baselineRefreshForce;
         baselineRefreshForce = false;
         if (snapshotRestorer == null) return;
@@ -549,7 +599,11 @@ public class UndoManager {
                     && (entry.snapshotBefore != null || hasSnapshotOnlyEntryBelow())) {
                 entry.snapshotAfter = snapshotRestorer.captureSnapshot();
             }
+            if (entry.positionsAfter == null && positionKeeper != null) {
+                entry.positionsAfter = positionKeeper.capturePositions();
+            }
             entry.action.undo();
+            pendingPositionRestore = entry.positionsBefore;
             applied = true;
             FLog.d(TAG, "Undone (action): " + entry.description);
         } else if (entry.snapshotBefore != null && snapshotRestorer != null) {
@@ -557,6 +611,7 @@ public class UndoManager {
             // as "after" (for redo) BEFORE overwriting it.
             entry.snapshotAfter = snapshotRestorer.captureSnapshot();
             snapshotRestorer.restoreFromSnapshot(entry.snapshotBefore);
+            pendingPositionRestore = null;   // the snapshot already holds exact positions
             // The restore swapped in a fresh object graph, so every action still on EITHER
             // stack now closes over orphaned objects — replaying one would silently mutate a
             // detached model and report success. Drop those action refs; the snapshots restore
@@ -614,12 +669,14 @@ public class UndoManager {
         if (entry.action != null) {
             // In-session: precise action-based redo
             entry.action.execute();
+            pendingPositionRestore = entry.positionsAfter;
             applied = true;
             FLog.d(TAG, "Redone (action): " + entry.description);
         } else if (entry.snapshotAfter != null && snapshotRestorer != null) {
             // Loaded from disk: snapshot-based redo. Same orphan hazard as undo — the restore
             // swaps the object graph, so drop stale action refs on both stacks.
             snapshotRestorer.restoreFromSnapshot(entry.snapshotAfter);
+            pendingPositionRestore = null;
             invalidateActions(undoStack);
             invalidateActions(redoStack);
             baselineSnapshot = entry.snapshotAfter;

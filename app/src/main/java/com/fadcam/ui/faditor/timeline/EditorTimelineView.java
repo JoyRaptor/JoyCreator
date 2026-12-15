@@ -7919,6 +7919,18 @@ if (sd.clip.hasVolumeKeyframes()) {
         return n; // drop at end
     }
 
+    /**
+     * Open the reorder window from a button (owner 12-13: the hold-and-release gesture alone was
+     * hard to hit). {@code segIndex} is the clip to start on (the selected one). Returns false when
+     * there is nothing to reorder (fewer than two clips) or the window is already open.
+     */
+    public boolean openReorderWindow(int segIndex) {
+        if (isReorderMode || segments.size() < 2) return false;
+        downSegIndex = (segIndex >= 0 && segIndex < segments.size()) ? segIndex : 0;
+        enterReorderMode();
+        return true;
+    }
+
     public void enterReorderMode() {
         isReorderMode = true;
         reorderOrder.clear();

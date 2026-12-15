@@ -912,7 +912,9 @@ public class OverlayVideoPreviewView extends FrameLayout {
                 p.seekTo(want);
             }
         } else {
-            if (p.isPlaying()) p.pause();
+            // playWhenReady, not isPlaying(): a PiP caught buffering (its sped-up decode stalls
+            // more) reports !isPlaying, was left wanting to play, and ran on after the pause.
+            if (p.getPlayWhenReady()) p.pause();
             // Paused: the EXACT frame, as the export draws it. A keyframe seek here showed the GOP's
             // first frame (up to a second early) and, landing short of `want`, re-sought every tick
             // (STU-5j, 12-09). Media3 drops a seek a newer one supersedes, so a drag settles.
@@ -986,7 +988,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
     private void bindExtra(@NonNull ExtraLive el, @Nullable Clip clip, @Nullable Surface surface) {
         if (clip == null || surface == null || callback == null) {
             el.clip = null;
-            if (el.player != null && el.player.isPlaying()) el.player.pause();
+            if (el.player != null && el.player.getPlayWhenReady()) el.player.pause();
             return;
         }
         if (el.player == null) {

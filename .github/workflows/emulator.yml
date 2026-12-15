@@ -212,6 +212,10 @@ jobs:
           arch: x86_64
           profile: ${{ (matrix.profile == 'tablet' || matrix.profile == 'tablet33') && 'pixel_c' || 'pixel_3' }}
           ram-size: 4096M
+          # The app's own memory ceiling, said out loud. Left unsaid, some runs booted with Android's bare default
+          # of 16 MB (no dalvik.vm.heapsize) and the editor ran out of memory while opening a project (runs
+          # 49584957992 and 49586052266, 12-15); other runs the same hour did not. A real phone gives 256 to 512 MB.
+          heap-size: 512M
           disable-animations: true
           emulator-boot-timeout: 600
           # Capture checks (scripts named capture_*) get the emulator's own camera, whose test picture moves.

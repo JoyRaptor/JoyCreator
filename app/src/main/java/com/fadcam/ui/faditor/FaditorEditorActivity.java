@@ -14597,8 +14597,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // again, and the transition froze mid-blend without ever starting clip B (sandbox
         // repro 2026-07-18, 3200ms clip / seam == file end). isAtTrimEnd distinguishes a true
         // end from a user pause mid-transition (which should just hold).
-        // glTransitionAnimator == null: while the animator runs, it owns completion — A ending
-        // under a still-animating blend is NORMAL (the blend outlives A's last frame).
+        // glTransitionAnimator == null: while the shader blend's frames run they own completion
+        // (glBlendFrame hands over when the clock reaches the blend's end or A stops at its end).
         if (transitionPlaybackActive && !isPlaying && playerManager.isAtTrimEnd()
                 && glTransitionAnimator == null) {
             hideTransitionPreview();
@@ -14667,7 +14667,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 updateCurrentTimeDisplay(currentPos);
                 Transition activeTransition = getTransitionAtSeam(transitionPlaybackSeam);
                 if (activeTransition != null && activeTransition.isGlShader()) {
-                    // Animator-driven: rendering + completion belong to startGlTransitionAnimator.
+                    // Drawn on every display frame at the film's clock: rendering + completion belong to
+                    // glBlendFrame (STU-8d).
                     // The poll only supplies the hard-cut fallback for a decode that never landed
                     // within the window (A's live tail stayed on screen the whole time).
                     if (glTransitionAnimator == null && progress >= 1f) {
@@ -15451,13 +15452,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
     // THREAD on every 50ms poll tick — each decode costs 100-300ms, so on a 600ms
     // window nothing ever rendered: the "transition" was a black flash (sandbox
     // repro 2026-07-18). New flow: prefetch the two ENDPOINT frames off-main as the
-    // seam approaches, then run the shader off a 60fps ValueAnimator. The underlying
+    // seam approaches, then draw the shader on every display frame at the FILM'S OWN CLOCK
+    // (STU-8d: it ran off a wall-clock ValueAnimator, which a pause did not stop and which
+    // the phone's animation setting shortened, to nothing with animations off). The underlying
     // player keeps showing A's live tail until the frames are ready, so a slow decode
     // degrades to a shorter blend, never black.
 
     /** Seam whose endpoint frames were already prefetch-kicked (-1 = none). */
     private int glTransitionPrefetchSeam = -1;
-    @Nullable private android.animation.ValueAnimator glTransitionAnimator;
+    /** The running shader blend's frame pump. STU-8d: it was a wall-clock ValueAnimator (see player/FramePump). */
+    @Nullable private com.fadcam.ui.faditor.player.FramePump glTransitionAnimator;
     /** The progress the running shader blend last DREW (STU-8d: where a pause rests); NOT_SHOWN when none runs. */
     private float glBlendShownProgress = com.fadcam.ui.faditor.player.BlendRest.NOT_SHOWN;
     /** Serializes MediaMetadataRetriever use between the poll/scrub (main) and prefetch threads. */
@@ -15472,9 +15476,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void cancelGlTransitionAnimator() {
         glBlendShownProgress = com.fadcam.ui.faditor.player.BlendRest.NOT_SHOWN;
         if (glTransitionAnimator != null) {
-            android.animation.ValueAnimator va = glTransitionAnimator;
+            com.fadcam.ui.faditor.player.FramePump pump = glTransitionAnimator;
             glTransitionAnimator = null;
-            va.cancel();
+            pump.cancel();
         }
     }
 
@@ -15673,7 +15677,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /**
      * Decode the endpoint frames (cache-hit when prefetched), then blend A's last frame into
-     * B's first with the shader at animator rate. On finish, advance to the incoming clip —
+     * B's first with the shader at the film's own clock. On finish, advance to the incoming clip —
      * honoring a pause made mid-blend. The bitmaps are DEFENSIVE COPIES: the frame cache
      * recycles its entries on {@link #hideTransitionPreview}, which would otherwise yank them
      * out from under the GL renderer.
@@ -15707,101 +15711,101 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         || glTransitionPreviewView == null || from == null || to == null) {
                     return; // poll fallback (hard cut at progress>=1 / ENDED) covers it
                 }
-                // STU-8d: joined part-way, the animation starts where the film's own clock is and runs what is left
-                // (it started over from the first frame, so play inside a blend showed its first part twice).
-                final float joinAt = joined && playerManager != null
-                        ? com.fadcam.ui.faditor.player.BlendRest.clockProgress(playerManager.getCurrentPosition(),
-                                transitionPlaybackStartPositionMs, transitionPlaybackDurationMs)
-                        : 0f;
-                final long wholeMs = Math.max(100L, transition.durationMs);
-                if (joinAt > 0f && glTransitionNextPlayer != null && glTransitionNextPlayerSeam == seam) {
-                    glTransitionNextPlayer.seekTo(transitionNextSourceMs(transition, next, joinAt));   // the incoming clip too
+                // STU-8d: the blend follows the FILM'S OWN CLOCK, frame by frame (player/BlendRest.frame). It ran off
+                // a wall-clock animation: a pause did not stop it, a film waiting for data fell behind it, and with
+                // the phone's animations switched off it was over at its first frame, so the blend was never seen
+                // and the film jumped its whole length ahead (cloud emulator run 49615201396).
+                if (joined && playerManager != null && glTransitionNextPlayer != null
+                        && glTransitionNextPlayerSeam == seam) {
+                    // Joined part-way (play pressed inside the blend): the incoming clip starts there too.
+                    float joinAt = com.fadcam.ui.faditor.player.BlendRest.clockProgress(
+                            playerManager.getCurrentPosition(), transitionPlaybackStartPositionMs,
+                            transitionPlaybackDurationMs);
+                    if (joinAt > 0f) {
+                        glTransitionNextPlayer.seekTo(transitionNextSourceMs(transition, next, joinAt));
+                    }
                 }
-                android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(joinAt, 1f);
-                va.setDuration(com.fadcam.ui.faditor.player.BlendRest.remainingMs(wholeMs, joinAt));
-                va.setInterpolator(new android.view.animation.LinearInterpolator());
-                va.addUpdateListener(a -> {
-                    // STU-8d: the blend runs only while the film does. Whatever stopped the film without telling the
-                    // blend (a sheet, the app going to the back) left this running on to the next clip.
-                    if (!filmWantsToPlay()) {
-                        if (playheadHandler != null) playheadHandler.post(FaditorEditorActivity.this::restInsideBlend);
-                        return;
-                    }
-                    if (glTransitionPreviewView != null) {
-                        float p = (Float) a.getAnimatedValue();
-                        glTransitionPreviewView.render(from, to, transition, p);
-                        glBlendShownProgress = p;
-                    }
-                });
-                va.addListener(new android.animation.AnimatorListenerAdapter() {
-                    private boolean cancelled;
-                    @Override public void onAnimationCancel(android.animation.Animator a) {
-                        cancelled = true;
-                    }
-                    @Override public void onAnimationEnd(android.animation.Animator a) {
-                        if (glTransitionAnimator == va) glTransitionAnimator = null;
-                        if (cancelled) return;
-                        if (transitionPlaybackActive && transitionPlaybackSeam == seam) {
-                            // Resume only if the user didn't pause mid-blend. playWhenReady is that
-                            // intent: it stays on at ENDED / trim end and goes off on a pause. The old
-                            // `|| isAtTrimEnd()` resumed a PAUSED transport whenever the outgoing clip
-                            // had reached its end under the blend, which a sped-up clip does before the
-                            // wall-clock blend finishes, so pause restarted itself.
-                            boolean resume = filmWantsToPlay();
-                            if (!resume) {
-                                // STU-8d: stopped inside the blend. It rests there; it used to hop on to the next
-                                // clip, parked, while the playhead stood where the film was paused.
-                                restInsideBlend();
-                                return;
-                            }
-                            // Live tier: if B actually PLAYED its head inside the blend, the
-                            // handoff must continue B from where the blend left it — starting
-                            // at the in-point would visibly rewind B by the transition's
-                            // duration (and contradict the overlap timeline model, which
-                            // already subtracts the transition from the output duration).
-                            boolean liveRan = glTransitionPreviewView != null
-                                    && glTransitionPreviewView.isLiveShowing();
-                            // Hold the final blend frame (== B's first frame) over the canvas
-                            // while B prepares; released by onRenderedFirstFrame or the timeout.
-                            glTransitionHold = true;
-                            hideTransitionPreview();
-                            if (project.getTimeline().isClipsOverlapAtTransitions()) {
-                                // Clips overlap: B goes on from where the blend left it, live or not (one rule).
-                                continueAfterBlend(seam + 1, resume);
-                            } else {
-                                advanceToSegment(seam + 1, resume);
-                            }
-                            if (liveRan && playerManager != null
-                                    && !project.getTimeline().isClipsOverlapAtTransitions()) {
-                                long bOffsetMs = (long) (transition.durationMs
-                                        * Math.max(0.01f, next.getSpeedMultiplier()));
-                                // A transition can be LONGER than the clip it hands off to, in
-                                // which case this offset addresses a position past the end of B.
-                                // Measured on the Note 9: a 600ms blend into a 500ms clip
-                                // (SEEKRANGE "rel=600 window=500"), which parks B at its out
-                                // point with play still on — the same "wants to play, will never
-                                // play" park as LEDGER §2a, reached by a different road. Clamp to
-                                // B's own length, a frame short of the end so it still has
-                                // something to play.
-                                long bTrimmedMs = Math.max(0L, next.getTrimmedDurationMs());
-                                bOffsetMs = Math.min(bOffsetMs, Math.max(0L, bTrimmedMs - 40L));
-                                // Trim-relative; queued as a pending seek if B isn't READY yet.
-                                playerManager.seekInClip(next, bOffsetMs);
-                            }
-                            if (playheadHandler != null) {
-                                playheadHandler.postDelayed(
-                                        FaditorEditorActivity.this::releaseGlTransitionHold, 1500L);
-                            }
-                        }
-                    }
-                });
-                glTransitionAnimator = va;
-                va.start();
+                final com.fadcam.ui.faditor.player.FramePump[] self = new com.fadcam.ui.faditor.player.FramePump[1];
+                self[0] = new com.fadcam.ui.faditor.player.FramePump(() ->
+                        glTransitionAnimator == self[0] && glBlendFrame(seam, transition, next, from, to));
+                glTransitionAnimator = self[0];
+                // The first frame now: the GL view has to be up before the live tier is asked for.
+                if (!glBlendFrame(seam, transition, next, from, to)) return;
+                self[0].start();
                 // Upgrade the running static blend to LIVE motion (both legs' real decoders).
                 // Failure at any step leaves the static animator untouched — same floor as F13.
                 maybeStartLiveBlend(seam, prev, next, transition);
             });
         });
+    }
+
+    /**
+     * One display frame of a running shader blend (STU-8d): drawn at the film's own clock.
+     *
+     * @return false when the blend is over, resting or no longer this one: its frames stop
+     */
+    private boolean glBlendFrame(int seam, @NonNull Transition transition, @NonNull Clip next,
+                                 @NonNull Bitmap from, @NonNull Bitmap to) {
+        if (!transitionPlaybackActive || transitionPlaybackSeam != seam || playerManager == null) return false;
+        long clock = playerManager.getCurrentPosition();
+        switch (com.fadcam.ui.faditor.player.BlendRest.frame(filmWantsToPlay(),
+                !playerManager.isPlaying() && playerManager.isAtTrimEnd(), clock,
+                transitionPlaybackStartPositionMs, transitionPlaybackDurationMs)) {
+            case REST:
+                // Whatever stopped the film without telling the blend (a sheet, the app going to the back): the
+                // blend rests with it. After this frame, so that the pause's own work is done first.
+                if (playheadHandler != null) playheadHandler.post(this::restInsideBlend);
+                else restInsideBlend();
+                return false;
+            case OVER:
+                // The last frame is the incoming clip alone: it is held over the canvas while that clip loads.
+                if (glTransitionPreviewView != null) glTransitionPreviewView.render(from, to, transition, 1f);
+                finishGlBlend(seam, transition, next);
+                return false;
+            default:
+                if (glTransitionPreviewView != null) {
+                    float p = com.fadcam.ui.faditor.player.BlendRest.clockProgress(clock,
+                            transitionPlaybackStartPositionMs, transitionPlaybackDurationMs);
+                    glTransitionPreviewView.render(from, to, transition, p);
+                    glBlendShownProgress = p;
+                }
+                return true;
+        }
+    }
+
+    /** The shader blend has run to its end: the incoming clip takes the picture. */
+    private void finishGlBlend(int seam, @NonNull Transition transition, @NonNull Clip next) {
+        if (!transitionPlaybackActive || transitionPlaybackSeam != seam) return;
+        // Live tier: if B actually PLAYED its head inside the blend, the handoff must continue B from where the
+        // blend left it. Starting at the in-point would visibly rewind B by the transition's duration (and
+        // contradict the overlap timeline model, which already subtracts the transition from the output duration).
+        boolean liveRan = glTransitionPreviewView != null && glTransitionPreviewView.isLiveShowing();
+        // Hold the final blend frame (== B's first frame) over the canvas while B prepares; released by
+        // onRenderedFirstFrame or the timeout.
+        glTransitionHold = true;
+        hideTransitionPreview();
+        boolean overlap = project.getTimeline().isClipsOverlapAtTransitions();
+        if (overlap) {
+            // Clips overlap: B goes on from where the blend left it, live or not (one rule).
+            continueAfterBlend(seam + 1, true);
+        } else {
+            advanceToSegment(seam + 1, true);
+        }
+        if (liveRan && playerManager != null && !overlap) {
+            long bOffsetMs = (long) (transition.durationMs * Math.max(0.01f, next.getSpeedMultiplier()));
+            // A transition can be LONGER than the clip it hands off to, in which case this offset addresses a
+            // position past the end of B. Measured on the Note 9: a 600ms blend into a 500ms clip (SEEKRANGE
+            // "rel=600 window=500"), which parks B at its out point with play still on: the same "wants to play,
+            // will never play" park as LEDGER section 2a, reached by a different road. Clamp to B's own length, a
+            // frame short of the end so it still has something to play.
+            long bTrimmedMs = Math.max(0L, next.getTrimmedDurationMs());
+            bOffsetMs = Math.min(bOffsetMs, Math.max(0L, bTrimmedMs - 40L));
+            // Trim-relative; queued as a pending seek if B isn't READY yet.
+            playerManager.seekInClip(next, bOffsetMs);
+        }
+        if (playheadHandler != null) {
+            playheadHandler.postDelayed(this::releaseGlTransitionHold, 1500L);
+        }
     }
 
     private long transitionNextSourceMs(@NonNull Transition transition, @NonNull Clip next, float progress) {

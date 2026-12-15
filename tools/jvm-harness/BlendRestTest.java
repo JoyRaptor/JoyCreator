@@ -116,21 +116,46 @@ public class BlendRestTest {
                 BlendRest.startProgress(6075, 6000, 2000, 0.5f) == 0f && BlendRest.startProgress(6076, 6000, 2000, 0.5f) > 0f);
         check("before the blend there is no progress", BlendRest.startProgress(5000, 6000, 4000, 1f) == 0f);
 
-        // ── the part that is left ─────────────────────────────────────────────────────────────────────────────
-        boolean adds = true;
-        for (long whole : new long[] {100L, 600L, 1500L, 4000L, 10000L}) {
-            for (int k = 0; k <= 100; k++) {
-                float p = k / 100f;
-                long left = BlendRest.remainingMs(whole, p);
-                long played = Math.round(whole * (double) p);
-                if (left < 1 || Math.abs(left + played - whole) > 1 && left != 1) adds = false;
-            }
+        // ── a running shader blend follows the film's own clock ───────────────────────────────────────────────
+        // A film: an 8 s blend opening 6 s into the outgoing clip. Its clock is played frame by frame (16 ms) with
+        // whatever happens to it, and the blend's progress is compared with the film's own.
+        final long S = 6000, L = 8000;
+        check("animations off (scale 0), one frame in: the blend is 0.002 of the way, as the film is",
+                BlendRest.frame(true, false, S + 16, S, L) == BlendRest.Frame.DRAW
+                        && Math.abs(BlendRest.clockProgress(S + 16, S, L) - 0.002f) < 1e-6);
+        check("control, the old rule with animations off: the blend is over at its first frame, the whole 8 s unseen",
+                BlendRest.oldWallProgress(16, L, 0f) == 1f && BlendRest.oldWallProgress(0, L, 0f) == 1f);
+        check("control, the old rule with animations at half length: over half-way through the film's blend",
+                BlendRest.oldWallProgress(4000, L, 0.5f) == 1f && BlendRest.clockProgress(S + 4000, S, L) == 0.5f);
+        check("control, the old rule with normal animations and a film that never waits: the same as the clock",
+                Math.abs(BlendRest.oldWallProgress(2000, L, 1f) - BlendRest.clockProgress(S + 2000, S, L)) < 1e-6);
+
+        // the film waits 2 s for data, 3 s into the blend (its clock stands; the wall clock does not)
+        float worstNew = 0f, worstOld = 0f; int drawn = 0; boolean overEarly = false;
+        for (long wall = 0; wall <= 10000; wall += 16) {
+            long film = wall < 3000 ? wall : wall < 5000 ? 3000 : wall - 2000;     // ms into the blend
+            if (film >= L) break;
+            BlendRest.Frame f = BlendRest.frame(true, false, S + film, S, L);
+            if (f != BlendRest.Frame.DRAW) overEarly = true; else drawn++;
+            float truth = film / (float) L;
+            worstNew = Math.max(worstNew, Math.abs(BlendRest.clockProgress(S + film, S, L) - truth));
+            worstOld = Math.max(worstOld, Math.abs(BlendRest.oldWallProgress(wall, L, 1f) - truth));
         }
-        check("what was played and what is left make the whole blend (to 1 ms), and something is always left", adds);
-        check("the whole blend from its first frame", BlendRest.remainingMs(4000, 0f) == 4000);
-        check("a quarter left from three quarters in", BlendRest.remainingMs(4000, 0.75f) == 1000);
-        check("a progress outside 0 to 1 is taken as the nearer end",
-                BlendRest.remainingMs(4000, -3f) == 4000 && BlendRest.remainingMs(4000, 9f) == 1);
+        check("a film that waits 2 s inside the blend: the blend waits with it (" + drawn + " frames drawn, worst "
+                + worstNew + " apart)", !overEarly && drawn > 600 && worstNew < 1e-6);
+        check("control, the old rule: the blend ran " + Math.round(worstOld * L) + " ms ahead of the film",
+                Math.round(worstOld * L) == 2000);
+
+        check("the film was paused: the blend rests", BlendRest.frame(false, false, S + 3000, S, L) == BlendRest.Frame.REST);
+        check("paused at the very end: it rests, it does not hand over", BlendRest.frame(false, true, S + L, S, L) == BlendRest.Frame.REST);
+        check("one millisecond short of the end: still drawn", BlendRest.frame(true, false, S + L - 1, S, L) == BlendRest.Frame.DRAW);
+        check("the clock reaches the blend's end: over", BlendRest.frame(true, false, S + L, S, L) == BlendRest.Frame.OVER);
+        check("the outgoing clip stopped 60 ms early (its file is that much short): over, not stuck",
+                BlendRest.frame(true, true, S + L - 60, S, L) == BlendRest.Frame.OVER);
+        check("a blend of no length is over at once", BlendRest.frame(true, false, S, S, 0) == BlendRest.Frame.DRAW
+                && BlendRest.frame(true, false, S + 1, S, 0) == BlendRest.Frame.OVER);
+        check("a clip at double speed: the blend is 16 s of the clip, and half-way after 8 s of it",
+                BlendRest.clockProgress(S + 8000, S, 16000) == 0.5f && BlendRest.frame(true, false, S + 15999, S, 16000) == BlendRest.Frame.DRAW);
 
         // ── the clock's progress ──────────────────────────────────────────────────────────────────────────────
         check("the clock's progress runs 0 to 1 across the blend and stops at both ends",

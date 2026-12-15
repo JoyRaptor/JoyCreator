@@ -8,10 +8,13 @@ package com.fadcam.ui.faditor.player;
  * 12-13: "pause does not pause"). And a blend met part-way (play pressed inside it) started its animation over from
  * the first frame, so the part already seen played a second time.</p>
  *
- * <p>The rule now: the blend stops with the film and rests on the blend moment that was ON SCREEN
- * ({@link #restAt}); play from inside a blend starts its animation where the film's own clock is
- * ({@link #startProgress}) and runs only the part that is left ({@link #remainingMs}). A blend met at its opening
- * still plays whole from its first frame, as it always did.</p>
+ * <p>The rule now: a running shader blend takes its progress from the FILM'S OWN CLOCK on every display frame
+ * ({@link #frame}, {@link #clockProgress}), so it stops when the film stops, waits when the film waits and cannot
+ * run ahead of it. The wall-clock animation it used was also multiplied by the phone's animation setting: with
+ * animations switched off it was over at once, the blend was never seen and the film jumped the blend's whole
+ * length ahead ({@link #oldWallProgress}, cloud emulator run 49615201396). A film that stops inside a blend rests
+ * on the blend moment that was ON SCREEN ({@link #restAt}); play from inside a blend goes on from the clock's place
+ * ({@link #startProgress}).</p>
  *
  * <p>Pure arithmetic, no Android: {@code tools/jvm-harness/BlendRestTest.java} runs it against the old rule.</p>
  */
@@ -59,10 +62,38 @@ public final class BlendRest {
         return clockProgress(clockMs, startMs, lengthMs);
     }
 
-    /** How long the rest of a blend runs, of {@code wholeMs}, when it starts at {@code fromProgress}. */
-    public static long remainingMs(long wholeMs, float fromProgress) {
-        float left = 1f - Math.max(0f, Math.min(1f, fromProgress));
-        return Math.max(1L, Math.round(Math.max(0L, wholeMs) * (double) left));
+    /** What one display frame of a running shader blend does. */
+    public enum Frame {
+        /** Draw the blend at the clock's progress. */
+        DRAW,
+        /** The film was stopped: the blend rests where it is. */
+        REST,
+        /** The blend is over: the next clip takes the picture. */
+        OVER
+    }
+
+    /**
+     * One display frame of a running shader blend.
+     *
+     * @param filmWantsToPlay the transport is on (playing, waiting for data, or ended at the clip's end); off after
+     *                        any pause
+     * @param filmAtEnd       the outgoing clip has stopped at its end (a source that ends a little early never
+     *                        brings the clock to the blend's last millisecond)
+     */
+    public static Frame frame(boolean filmWantsToPlay, boolean filmAtEnd, long clockMs, long startMs, long lengthMs) {
+        if (!filmWantsToPlay) return Frame.REST;
+        if (filmAtEnd || clockMs - startMs >= Math.max(1L, lengthMs)) return Frame.OVER;
+        return Frame.DRAW;
+    }
+
+    /**
+     * The old rule, kept as the test's control: the blend's progress came from the wall clock, and its length was
+     * multiplied by the phone's animation setting (1 normally, 0.5 for "faster", 0 with animations off).
+     */
+    public static float oldWallProgress(long wallSinceStartMs, long wholeMs, float animationScale) {
+        double length = Math.max(0L, wholeMs) * (double) Math.max(0f, animationScale);
+        if (length <= 0d) return 1f;
+        return (float) Math.max(0d, Math.min(1d, wallSinceStartMs / length));
     }
 
     /** The old rule, kept as the test's control: after a pause the blend ran on to its end, the next clip. */

@@ -5,9 +5,14 @@
 # an 8 s ordinary dissolve between the last two. A plain colour makes the picture readable: half-way from red to blue
 # is purple, and how blue it is says how far the blend has run.
 #   red  0-14 s, the first blend 6-14 s; blue to 30 s, the second blend 22-30 s; green to 36 s.
-# The film is paused inside the first blend. Before the fix the shader blend ran on by itself to the blue clip (its
-# own animation and its second player were never told), and the clock hopped there. Now: the picture stands still
-# part-way, the clock stands still, and the clock is on the blend moment the picture shows. Play goes on from there.
+# The film is paused inside the first blend. Before the fix the shader blend ran off a wall-clock animation of its own:
+#   - with the phone's animations switched off (as this emulator runs, run.sh) it was over at its first frame, so the
+#     blend was never seen and the film jumped its whole length ahead (run 49615201396: paused "inside" it, the
+#     picture was the blue clip alone and the clock read 00:16);
+#   - with animations on (stu8_blend_pause_anim.sh runs this same check that way) a pause did not stop it: the picture
+#     ran on to the blue clip and the clock hopped there.
+# Now the blend follows the film's own clock: the picture stands still part-way, the clock stands still, and the
+# clock is on the blend moment the picture shows. Play goes on from there.
 # Then the same inside the second blend, where the clock text and everything timed to it used to run 6 s ahead (the
 # clip's own start counted twice) for as long as the blend played.
 # Prints RESULT lines and "STU8_BLEND_PAUSE: n passed, m failed".
@@ -137,9 +142,12 @@ set -- $K_OPEN; result "the film opens on the red clip (colour $K_OPEN)" "$(is "
 
 # ── the first blend (a shader blend): pause inside it ─────────────────────────────────────────────────────────────
 T_PLAY=$(now)
-tap "$PX" "$PY"; settle 9.5                    # the blend runs from 6 to 14 s; the tap lands about 10 s in
+tap "$PX" "$PY"; settle 8                      # the blend runs from 6 to 14 s; the tap lands about 10 s in
 tap "$PX" "$PY"; T_PAUSE=$(now)
-shot bp1_paused                                # at once: before the fix the blend was still running here
+shot bp1_atonce                                # the moment of the pause itself: for the record, not judged
+K0=$(colour bp1_atonce); set -- $K0; W0=$(way "${1:--1}" "${3:--1}")
+settle 2                                       # the paused picture is drawn from the exact frames: give it its time
+shot bp1_paused
 K1=$(colour bp1_paused)
 C1=$(clock)
 settle 10                                      # longer than what was left of the blend
@@ -150,6 +158,7 @@ S1=$(secs "$C1"); S2=$(secs "$C2")
 set -- $K1; W1=$(way "${1:--1}" "${3:--1}"); set -- $K2; W2=$(way "${1:--1}" "${3:--1}")
 PACE=$(calc "max(0.5, min(1.5, $S1 / max(0.1, $T_PAUSE - $T_PLAY)))")
 echo "first pause: clock $C1 then $C2; colour $K1 then $K2; from red to blue $W1 then $W2; the film ran at $PACE of the wall clock"
+echo "at the pause itself: colour $K0, from red to blue $W0"
 adb logcat -d | grep -o "Pause inside a blend: .*" | tail -1
 result "the film was paused inside the first blend (the clock read $C1; the blend is 00:06 to 00:14)" "$(is "6.0 <= $S1 < 14.0")"
 result "the picture is part-way through the blend, not one clip alone ($W1 of the way from red to blue)" "$(is "0.04 < $W1 < 0.96")"
@@ -171,6 +180,9 @@ WAIT2=$(calc "max(1.0, (26.0 - $S2) / $PACE - ($(now) - $T_PLAY2))")
 echo "waiting $WAIT2 s for the middle of the second blend"
 settle "$WAIT2"
 tap "$PX" "$PY"
+shot bp2_atonce                                # for the record, not judged: the dissolve as it PLAYED
+K40=$(colour bp2_atonce); set -- $K40; W40=$(way "${3:--1}" "${2:--1}")
+settle 2
 shot bp2_paused
 K4=$(colour bp2_paused)
 C3=$(clock)
@@ -181,6 +193,7 @@ C4=$(clock)
 S3=$(secs "$C3")
 set -- $K4; W4=$(way "${3:--1}" "${2:--1}"); set -- $K5; W5=$(way "${3:--1}" "${2:--1}")
 echo "second pause: clock $C3 then $C4; colour $K4 then $K5; from blue to green $W4 then $W5"
+echo "at the pause itself (the dissolve as it played): colour $K40, from blue to green $W40"
 adb logcat -d | grep -o "Pause inside a blend: .*" | tail -1
 result "the film was paused inside the second blend (the clock read $C3; the blend is 00:22 to 00:30)" "$(is "22.0 <= $S3 < 30.0")"
 result "the picture is part-way through the dissolve ($W4 of the way from blue to green)" "$(is "0.04 < $W4 < 0.96")"

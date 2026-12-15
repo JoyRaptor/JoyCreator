@@ -492,6 +492,16 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             return;
         }
         if (playerView == null) return;
+        // STU-8d (player/EngineHandover): when the engine is new, the old single-clip player was in charge until now.
+        // It was left playing under the engine (with its sound, and pause reached only the engine), and the engine sat
+        // at the film's start. Now it stops, and the engine goes on from its clip and moment, playing if it played.
+        boolean fromOldPlayer = gaplessEngine == null && player != null;
+        boolean oldPlaying = fromOldPlayer && player.getPlayWhenReady()
+                && player.getPlaybackState() != Player.STATE_ENDED;
+        String oldClipId = fromOldPlayer && currentClip != null ? currentClip.getId() : null;
+        long oldMs = fromOldPlayer ? getCurrentPosition() : 0L;   // read before the engine answers for the position
+        EngineHandover.Plan plan = EngineHandover.plan(fromOldPlayer, oldPlaying, oldClipId, oldMs,
+                resumeClipId, resumePos, wasPlaying);
         if (gaplessEngine == null) {
             gaplessEngine = new MasterPlaybackEngine(context, gaplessResolver, gaplessSeamListener);
         }
@@ -502,13 +512,19 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             return;
         }
         attachRegisteredListenersToEngine();
+        if (plan.stopOldPlayer && player != null) player.pause();
         gaplessEngine.seekInCurrentWindow(0L);
         // Only home if the target clip survived the edit — a stale id (e.g. the split's
         // now-replaced parent) leaves us at window 0 rather than seeking nowhere.
-        if (resumeClipId != null && gaplessEngine.windowForClipId(resumeClipId) >= 0) {
-            gaplessEngine.seekInClip(resumeClipId, resumePos);
+        if (plan.homeClipId != null && gaplessEngine.windowForClipId(plan.homeClipId) >= 0) {
+            gaplessEngine.seekInClip(plan.homeClipId, plan.homeMs);
         }
-        if (wasPlaying) gaplessEngine.play();
+        if (plan.play) gaplessEngine.play();
+        if (fromOldPlayer) {
+            FLog.i(TAG, "Engine switch: the old player stops (it was " + (oldPlaying ? "playing" : "paused")
+                    + "); the engine goes on at " + plan.homeClipId + " " + plan.homeMs + "ms, "
+                    + (plan.play ? "playing" : "paused"));
+        }
     }
 
     /**
@@ -730,6 +746,9 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     public void pause() {
         if (gapless()) {
             gaplessEngine.pause();
+            // STU-8d: pause reaches every player. An old single-clip player still meaning to play under the engine
+            // (an engine switch used to leave it so) stops too.
+            if (player != null && player.getPlayWhenReady()) player.pause();
             return;
         }
         if (player != null) {

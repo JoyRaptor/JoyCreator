@@ -131,7 +131,7 @@ adb shell input motionevent CANCEL 1 1 2>&1 | grep -qi "unknown command" && { re
 # 363 px to the left is about 3.7 s of film at the opening zoom: frame 110 or so, well between keyframes 90 and 120.
 adb shell "input motionevent DOWN 800 $BY; input motionevent MOVE 700 $BY; input motionevent MOVE 560 $BY; input motionevent MOVE 437 $BY; sleep 9; input motionevent UP 437 $BY" &
 GEST=$!
-settle 4
+settle 6                                       # the four events take about 3 s; the finger then stays down 9 s more
 shot sf_rest                                   # the finger is still down, and has been still for some seconds
 F_REST=$(frame sf_rest)
 wait $GEST
@@ -149,10 +149,15 @@ result "the frame shown while the finger rests is the frame shown after it lifts
 # 900 px in 16 s: about 0.57 s of film each second, 274 frames in all.
 adb shell input swipe 1000 "$BY" 100 "$BY" 16000 &
 GEST=$!
-settle 3; shot sf_slow_1; F1=$(frame sf_slow_1)
-settle 2; shot sf_slow_2; F2=$(frame sf_slow_2)
-settle 2; shot sf_slow_3; F3=$(frame sf_slow_3)
+# The three pictures first, their frame numbers after the drag: reading a number off a picture takes seconds here,
+# and read in between, the third picture was taken as the drag ended (run 49652884456).
+settle 3; shot sf_slow_1
+settle 2; shot sf_slow_2
+settle 2; shot sf_slow_3
+T_SHOT3=$(date +%s.%N)
 wait $GEST
+echo "the drag went on for $(python3 -c "import time; print(round(time.time() - $T_SHOT3, 1))") s after the third picture"
+F1=$(frame sf_slow_1); F2=$(frame sf_slow_2); F3=$(frame sf_slow_3)
 settle 3
 shot sf_slow_lifted
 F4=$(frame sf_slow_lifted)

@@ -619,7 +619,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     // Volume top-drawer (tap the Volume tool): scrub-tracking bar + keyframe stopwatch + carets.
     private View volumeDrawer;
     private com.fadcam.ui.faditor.VolumeBarView volumeBar;
-    private TextView volumeDrawerIcon, volumeDrawerValue, volumeDrawerKeyframe, volumeDrawerMute;
+    private TextView volumeDrawerIcon, volumeDrawerValue, volumeDrawerKeyframe;
     private boolean volumeDrawerOpen = false;
     private boolean volumeDrawerWired = false;
     // Opacity tool (mirrors the volume automation pattern for clip opacity keyframes).
@@ -3575,10 +3575,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (isWordSyncActive() || project == null) return;
                 Clip c = project.getTimeline().getClip(segmentIndex);
                 if (c == null || c.isImageClip()) return;
+                // Owner 2026-12-13: the top Volume drawer repeated what the Sound tab says, with a
+                // second mute icon. Double-tap now opens the clip's own drawer on its Sound tab (level,
+                // pan, mute, fades), muted or not, and the next double-tap closes it.
+                if (volumeDrawerOpen) hideVolumeDrawer();
                 if (open) {
-                    if (!volumeDrawerOpen) openVolumeDrawer();
-                } else if (volumeDrawerOpen) {
-                    hideVolumeDrawer();
+                    showMasterFxDrawer(c, true);
+                    masterSoundDoorClipId = c.getId();
+                } else if (objectDrawer != null && objectDrawer.isShowing()
+                        && c.getId().equals(masterSoundDoorClipId)) {
+                    objectDrawer.hide();
+                    masterSoundDoorClipId = null;
                 }
             }
 
@@ -4477,9 +4484,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         volumeDrawerKeyframe = findViewById(R.id.volume_drawer_keyframe);
         volumeDrawerKeyframe.setContentDescription(getString(R.string.desc_volume_keyframe));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(volumeDrawerKeyframe, getString(R.string.desc_volume_keyframe));
-        volumeDrawerMute = findViewById(R.id.volume_drawer_mute);
-        volumeDrawerMute.setContentDescription(getString(R.string.desc_volume_mute));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(volumeDrawerMute, getString(R.string.desc_volume_mute));
+        // ONE volume icon (owner 2026-12-13): the green speaker IS the mute button; the second
+        // greyed-out mute button beside the stopwatch is gone.
+        volumeDrawerIcon.setContentDescription(getString(R.string.desc_volume_mute));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(volumeDrawerIcon, getString(R.string.desc_volume_mute));
         toolOpacity = findViewById(R.id.tool_opacity);
         toolOpacityIcon = findViewById(R.id.tool_opacity_icon);
         toolOpacityLabel = findViewById(R.id.tool_opacity_label);
@@ -9170,9 +9178,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 refreshVolumeDrawer();
             });
         }
-        // Mute toggle.
-        if (volumeDrawerMute != null) {
-            volumeDrawerMute.setOnClickListener(v -> {
+        // Mute toggle: the one volume icon at the top left.
+        if (volumeDrawerIcon != null) {
+            volumeDrawerIcon.setOnClickListener(v -> {
                 volumeEditBefore = selectedVolumeState();
                 int audioIdx = editorTimeline.getSelectedAudioIndex();
                 if (audioIdx >= 0 && project.getTimeline().hasAudioClips()) {
@@ -9334,9 +9342,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         if (volumeDrawerKeyframe != null) {
             volumeDrawerKeyframe.setTextColor(audioVolumeKeyframeMode ? Studio.GO : Studio.INK_FAINT);
-        }
-        if (volumeDrawerMute != null) {
-            volumeDrawerMute.setTextColor(muted ? Studio.DANGER : Studio.INK_FAINT);
         }
     }
 
@@ -20774,11 +20779,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 } else if (item.getWaveform() != null) {
                     showVisualizerObjectDrawer(item.getWaveform());
                 } else if (item.getClip() != null && item.getClip().isOverlayClip()) {
-                    // ON THE TIMELINE, double-tap opens the overlay's SOUND STRIP, exactly as it
-                    // does on the main track (JoyRaptor, 2026-09-24: "double tap like how it works
-                    // on the spine, used to work on both"). Hold opens the drawer, and a
-                    // double-tap on the picture still does too.
-                    togglePipSoundStrip(item.getClip());
+                    // ON THE TIMELINE, double-tap opens BOTH doors (JoyRaptor, 2026-12-13): the
+                    // overlay's sound strip AND its object drawer, on the Sound tab, whatever the
+                    // mute state. The second double-tap closes both.
+                    toggleTimelinePipDoors(item.getClip());
                 } else if (item.getCaptionSpan() != null) {
                     // CAPTIONS: the caption drawer for the clip they belong to — the same drawer
                     // the Captions tool opens (gesture check 2026-09-25: this did nothing).
@@ -29851,6 +29855,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         assetImportExecutor.execute(() -> {
             Uri resolvedUri = srcUri;
             long durationMs = -1;
+            boolean sourceHasSound = false;
             try {
                 resolvedUri = copyUriToInternalStorage(srcUri, "videos");
                 try {
@@ -29860,12 +29865,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     FLog.w(TAG, "Could not take persistable URI permission", e);
                 }
                 durationMs = getVideoDuration(resolvedUri);
+                sourceHasSound = uriHasAudioTrack(resolvedUri);
             } catch (Exception e) {
                 FLog.e(TAG, "Failed to import overlay video (IO)", e);
             }
 
             final Uri videoUri = resolvedUri;
             final long finalDuration = durationMs;
+            final boolean finalHasSound = sourceHasSound;
             runOnUiThread(() -> {
                 hideRemuxProgress();
                 if (isFinishing() || isDestroyed() || project == null) return;
@@ -29879,7 +29886,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 overlay.setOverlayStartMs(Math.max(0, lastPlayheadAbsoluteMs));
                 assignOverlayClipToFreeLane(overlay, overlay.getOverlayStartMs(),
                         overlay.getOverlayStartMs() + Math.max(0, finalDuration));
-                overlay.setAudioMuted(true); // pixels only in preview AND export (M-EXPORT-1 rule)
+                // Owner 2026-12-13: a PiP must NOT arrive muted. It carries its own sound (included and
+                // unmuted) when the source has an audio track; only a silent source stays muted.
+                overlay.setOverlayAudioEnabled(finalHasSound);
+                overlay.setAudioMuted(!finalHasSound);
                 com.fadcam.ui.faditor.keyframe.KeyframeSet kf =
                         new com.fadcam.ui.faditor.keyframe.KeyframeSet();
                 // FIT, centred: scale 1.0 is the whole picture at the largest size that is not
@@ -30988,7 +30998,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 : pinned ? getString(R.string.pip_bend_off_pins) : null);
         v.setBendVisible(pipBends && clip.hasMesh());
         v.setOnDoubleTap(() -> doubleTapDrawer("pip:" + clip.getId(),
-                () -> showObjectMenuSheetForPipClip(clip)));   // the full drawer
+                () -> openPipDrawerOnSound(clip)));   // the full drawer, on its Sound tab
         v.bringToFront();
         v.refresh();
         // P010 stage 2: a PINNED video shows the marionette way in, as a rigged picture does
@@ -32530,7 +32540,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override public void onDoubleTapped() {
-                doubleTapDrawer("pip:" + c.getId(), () -> showObjectMenuSheetForPipClip(c));
+                doubleTapDrawer("pip:" + c.getId(), () -> openPipDrawerOnSound(c));
             }
 
             @Override
@@ -34367,6 +34377,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * same Sound page a sound clip has) and its Effects tab holds picture cards and sound cards,
      * each under its own heading; {@code openSound} opens it on the Sound tab (the shelf hold).
      */
+    /** The main-track clip whose double-tap opened its Sound-tab drawer, so the next double-tap closes it. */
+    @Nullable private String masterSoundDoorClipId;
+
     private void showMasterFxDrawer(@NonNull Clip c, boolean openSound) {
         // Any previous object's compositing session ends here — same reason showPipDrawer and
         // showAdjustmentDrawer both open with it: the drawer is one reused instance that show()
@@ -34383,7 +34396,25 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
         if (openSound && sound != null) ensureObjectDrawer().openOnTab(tabs.size() - 1);
-        ensureObjectDrawer().show(tabs, new java.util.ArrayList<>(), true);
+        // ONE volume icon here: green speaker when audible, red/struck when muted; tap = mute, one undo step.
+        java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> masterToggles = new java.util.ArrayList<>();
+        if (sound != null) {
+            masterToggles.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle(
+                    R.drawable.ic_volume_off_24, R.drawable.ic_volume_up_24,
+                    c::isAudioMuted,
+                    () -> {
+                        final boolean was = c.isAudioMuted();
+                        final Runnable redo = () -> { c.setAudioMuted(!was); sound.synth.setMuted(!was); applyClipVolumeLive(c); refreshClipSoundCards(c);
+                                if (editorTimeline != null) editorTimeline.invalidate(); };
+                        final Runnable undo = () -> { c.setAudioMuted(was); sound.synth.setMuted(was); applyClipVolumeLive(c); refreshClipSoundCards(c);
+                                if (editorTimeline != null) editorTimeline.invalidate(); };
+                        redo.run();
+                        undoManager.recordAction(new EditActions.LambdaAction(
+                                getString(R.string.desc_volume_mute), redo, undo));
+                        scheduleAutoSave();
+                    }, true, getString(R.string.desc_volume_mute)));
+        }
+        ensureObjectDrawer().show(tabs, masterToggles, true);
         offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
     }
 
@@ -34655,6 +34686,35 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @NonNull
     private static String pipLaneId(@NonNull Clip c) {
         return c.getLayerId() != null ? c.getLayerId() : "video";
+    }
+
+    /** The PiP whose timeline double-tap opened its drawer + sound strip, so the next one closes them. */
+    @Nullable private String pipDoorsClipId;
+
+    /**
+     * Open the PiP's object drawer straight onto its Sound tab. Never gated on mute: a muted PiP
+     * still opens (its Sound tab, when it has one, is where you unmute it). A PiP whose audio was
+     * never included has no Sound tab; the drawer opens on its first tab and its sound icon is the way in.
+     */
+    private void openPipDrawerOnSound(@NonNull Clip c) {
+        showObjectMenuSheetForPipClip(c);
+        com.fadcam.ui.faditor.tools.ObjectDrawer d = objectDrawer;
+        if (d != null && d.isShowing()) d.showTabTitled(getString(R.string.aud1_tab_sound));
+    }
+
+    /** Timeline double-tap on a PiP: drawer (Sound tab) + sound strip together, or close both. */
+    private void toggleTimelinePipDoors(@NonNull Clip c) {
+        boolean drawerUp = objectDrawer != null && objectDrawer.isShowing();
+        String lane = pipLaneId(c);
+        if (drawerUp && c.getId().equals(pipDoorsClipId)) {
+            objectDrawer.hide();
+            if (editorTimeline != null) editorTimeline.setLaneAudioDrawerOpen(lane, false);
+            pipDoorsClipId = null;
+            return;
+        }
+        openPipDrawerOnSound(c);
+        pipDoorsClipId = c.getId();
+        if (editorTimeline != null && c.isOverlayAudioEnabled()) editorTimeline.setLaneAudioDrawerOpen(lane, true);
     }
 
     /** Open or close a video overlay's sound strip on the timeline (its double-tap). */
@@ -52323,6 +52383,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * Get video duration using FFprobeKit (reliable for fragmented MP4),
      * with MediaMetadataRetriever as fallback.
      */
+    /** Whether the video at [uri] has an audio track (so a new PiP can come in with its sound). Call off the main thread. */
+    private boolean uriHasAudioTrack(@NonNull Uri uri) {
+        MediaMetadataRetriever r = null;
+        try {
+            r = new MediaMetadataRetriever();
+            if ("file".equals(uri.getScheme()) && uri.getPath() != null) r.setDataSource(uri.getPath());
+            else r.setDataSource(this, uri);
+            return "yes".equals(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO));
+        } catch (Exception e) {
+            FLog.w(TAG, "audio-track probe failed; treating the PiP as silent", e);
+            return false;
+        } finally {
+            if (r != null) try { r.release(); } catch (Exception ignored) { }
+        }
+    }
+
     private long getVideoDuration(@NonNull Uri videoUri) {
         // ── FFprobeKit (primary — reliable for fMP4) ────────────
         try {

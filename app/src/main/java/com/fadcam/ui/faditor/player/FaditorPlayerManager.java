@@ -732,9 +732,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             gaplessEngine.releasePlayer();
         }
         if (player != null) {
-            lastPosition = player.getCurrentPosition();
+            releasePlayer();   // saves where the picture was (lastPosition) and whether it was playing
+            // STU-8 B-1: an export never comes back playing. This line stood BEFORE releasePlayer(), which
+            // then overwrote it with what the player said: a film exported while it played started by itself
+            // when the export was over.
             playWhenReady = false;
-            releasePlayer();
         }
     }
 

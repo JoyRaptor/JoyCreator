@@ -169,7 +169,11 @@ public final class LanePlanTest {
 
         Timeline rigid = base();
         check(plan(rigid).supportsOrderedPreview(true, SHEETS), "plain title and rigid sprite can share the ordered plan");
-        rigid.getOverlayClips().get(0).setOverlayBlendMode("SCREEN");
+        // A KEYED PiP is still outside the ordered domain (a blend mode and a mask joined it on 12-13, LaneRoute.orderedPip;
+        // a blended PiP was this check's example before).
+        com.fadcam.ui.faditor.model.CompositingSpec key = new com.fadcam.ui.faditor.model.CompositingSpec();
+        key.keyEnabled = true;
+        rigid.getOverlayClips().get(0).setCompositing(key);
         boolean supported = mutant.equals("--ignore-preview-domain") || plan(rigid).supportsOrderedPreview(true, SHEETS);
         check(!supported, "unsupported producer forces whole-frame preview fallback");
     }

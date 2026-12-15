@@ -568,6 +568,13 @@ public class EditorTimelineView extends View {
     private final List<com.fadcam.ui.faditor.layers.Track> layerTracks = new ArrayList<>();
     private final List<com.fadcam.ui.faditor.layers.Track> audioLayerTracks = new ArrayList<>();
     private OnTrackHeaderActionListener trackHeaderActionListener;
+    // STU-8t: the lane touched last (an object selected or dragged, or a lane header tapped). Not saved anywhere: a
+    // fresh view has none. New objects go into it first; it wears a thin accent bar at its left edge.
+    @Nullable private String lastTouchedLaneId;
+    @Nullable private String lastSeenSelectedId;
+    @Nullable private String lastSeenSelectedLaneId;
+    private final Paint lastTouchedBarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF lastTouchedBarRect = new RectF();
     /** True while a drag that started inside the M6 row region is in progress (vertical scroll). */
     private boolean m6RowDragActive = false;
     private float m6RowLastY = 0f;
@@ -891,6 +898,55 @@ public class EditorTimelineView extends View {
         if (target != scrollOffsetPx) {
             scrollOffsetPx = target;
             invalidate();
+        }
+    }
+
+    /** STU-8t: the id of the floating lane holding the item with this id, or null (audio and master are not lanes here). */
+    @Nullable
+    private String floatingLaneIdOfItem(@NonNull String itemId) {
+        for (com.fadcam.ui.faditor.layers.Track t : layerTracks) {
+            for (com.fadcam.ui.faditor.layers.TimedItem item : t.getItems()) {
+                if (itemId.equals(item.getId())) return t.getId();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * STU-8t: a newly selected object, or a selected object dragged to another lane, makes its lane the last-touched
+     * one. Read from the selection each time it is asked, so every way of selecting or dragging counts, with no
+     * hook in each gesture; a lane header tap sets it directly and the selection does not undo that until it changes.
+     */
+    private void followSelectionForLastTouched() {
+        String sel = layerGestureController != null ? layerGestureController.getSelectedItemId() : null;
+        String lane = sel == null ? null : floatingLaneIdOfItem(sel);
+        boolean same = (sel == null ? lastSeenSelectedId == null : sel.equals(lastSeenSelectedId))
+                && (lane == null ? lastSeenSelectedLaneId == null : lane.equals(lastSeenSelectedLaneId));
+        if (same) return;
+        lastSeenSelectedId = sel;
+        lastSeenSelectedLaneId = lane;
+        if (lane != null) lastTouchedLaneId = lane;
+    }
+
+    /**
+     * STU-8t: the lane touched last ({@code Track.getId()}, e.g. "text", "video" or a lane's own id), or null when
+     * none was touched or it no longer exists. Not saved in the project.
+     */
+    @Nullable
+    public String getLastTouchedLaneId() {
+        followSelectionForLastTouched();
+        if (lastTouchedLaneId == null) return null;
+        for (com.fadcam.ui.faditor.layers.Track t : layerTracks) {
+            if (lastTouchedLaneId.equals(t.getId())) return lastTouchedLaneId;
+        }
+        return null;
+    }
+
+    /** STU-8t: a tap on a lane's header makes that lane the last-touched one. */
+    private void noteLaneHeaderTapped(@NonNull com.fadcam.ui.faditor.layers.Track track) {
+        followSelectionForLastTouched();   // take in any selection change first, so the tap wins over it
+        for (com.fadcam.ui.faditor.layers.Track t : layerTracks) {
+            if (t == track) { lastTouchedLaneId = t.getId(); invalidate(); return; }
         }
     }
 
@@ -3459,6 +3515,16 @@ public class EditorTimelineView extends View {
                 scrollOffsetPx, drawnSpanMs(), this::timeToX,
                 layerGestureController != null && layerGestureController.isMoveDragActive(),
                 layerGestureController != null ? layerGestureController.getSelectedItemId() : null);
+
+        // STU-8t: the lane touched last wears a thin accent bar at its left edge. Drawn over the header's edge, so
+        // nothing moves or resizes; the same accent as the selection ring, no new colour, no text.
+        String touchedLane = getLastTouchedLaneId();
+        if (touchedLane != null && layerRowRenderer.laneEdgeBar(touchedLane, getM6RowsTopPx(),
+                2.5f * density, lastTouchedBarRect)) {
+            lastTouchedBarPaint.setStyle(Paint.Style.FILL);
+            lastTouchedBarPaint.setColor(Studio.alpha(Studio.ARMED, 0xD0));
+            canvas.drawRect(lastTouchedBarRect, lastTouchedBarPaint);
+        }
 
         // Text-box timing carets — AFTER layout(), because layout() is what establishes the row
         // geometry itemBodyRect reads, and because they must paint over the item body rather than
@@ -9989,6 +10055,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             com.fadcam.ui.faditor.layers.LayerRowRenderer.HeaderHit hit = pendingHeaderHit;
             boolean fired = headerLongPressFired;
             cancelPendingHeaderTouch();
+            if (isUp && !fired) noteLaneHeaderTapped(hit.track);   // STU-8t
             if (isUp && !fired
                     && hit.zone != com.fadcam.ui.faditor.layers.LayerRowRenderer.HitZone.NONE
                     && trackHeaderActionListener != null) {

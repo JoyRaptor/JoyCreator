@@ -600,6 +600,24 @@ public final class LayerRowRenderer {
     }
 
     /**
+     * STU-8t: where the quiet "last touched" bar goes for a floating lane, as it was laid out on the last
+     * {@link #layout} call: the lane's left edge, in the same space the view draws in (content-x, screen-y), cut to
+     * the part of the lane that is on screen. Reads geometry only. False when the lane is not a floating row or is
+     * scrolled out of sight.
+     */
+    public boolean laneEdgeBar(@NonNull String trackId, float topPx, float widthPx, @NonNull RectF out) {
+        int i = floatingRowIndexOf(trackId);
+        if (i < 0) return false;
+        RowLayout row = rows.get(i);
+        float shift = topPx - scrollOffsetPx;
+        float top = Math.max(row.headerRect.top + shift, topPx);
+        float bottom = Math.min(row.headerRect.bottom + shift, topPx + viewportHeightPx);
+        if (bottom <= top) return false;
+        out.set(row.headerRect.left, top, row.headerRect.left + widthPx, bottom);
+        return true;
+    }
+
+    /**
      * Gap hit-test in screen-y (floating band only). {@code currentGap} is the
      * already-armed index (or -1) — it gets a 2x exit zone so the armed line is
      * sticky. Returns the armed gap index, or -1.

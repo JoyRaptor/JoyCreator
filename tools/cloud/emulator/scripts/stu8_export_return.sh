@@ -158,11 +158,11 @@ shot er_export_done
 adb logcat -d | grep -E "single-frame|Export (started|completed|failed)|ExportService" | tail -8
 result "the one-frame export finished (log)" "$DONE"
 
-# back to the editor: the export screen's Done when the screen can be read, else the phone's Back (on the export
-# screen Back closes a finished export back to the editor; it is not pressed when the editor is already in front)
+# back to the editor: the export screen's ARROW when the screen can be read, else the phone's Back (on the export
+# screen Back closes a finished export back to the editor; it is not pressed when the editor is already in front).
+# NOT the tick ("Done"): that saves and LEAVES the editor (run 49555846369 ended on the phone's home screen).
 if fresh_dump; then
-    if has "export_btn_done"; then tap_text "export_btn_done" >/dev/null 2>&1; echo "closed with Done"
-    elif has "export_btn_back"; then tap_text "export_btn_back" >/dev/null 2>&1; echo "closed with the export screen's arrow"
+    if has "export_btn_back"; then tap_text "export_btn_back" >/dev/null 2>&1; echo "closed with the export screen's arrow"
     elif has "btn_play_pause"; then echo "the editor is already in front"
     else key KEYCODE_BACK; echo "closed with Back (unknown screen)"; fi
 else

@@ -60,6 +60,7 @@ STUDIO_SUITES="$STUDIO_SUITES lanepick" # STU-8t: a new object goes into the lan
 STUDIO_SUITES="$STUDIO_SUITES editpulse" # STU-8a: every edit asks for one redraw of the picture; many edits in a frame give one, a redraw that edits does not loop (own line)
 STUDIO_SUITES="$STUDIO_SUITES pausedseek" # STU-8c: a paused picture-in-picture follows a one-frame move of the playhead; the old 40 ms band is the control (own line)
 STUDIO_SUITES="$STUDIO_SUITES drawerowner" # STU-8b: an open drawer belongs to what is selected, or it goes; the old rule (it stayed) is the control (own line)
+STUDIO_SUITES="$STUDIO_SUITES playintent" # STU-8 B-1: a pause tap while play is still starting pauses; no restart after the user's pause
 STUDIO_SUITES="$STUDIO_SUITES tapelabel" # STU-8s: a tape shows the object's own name, cut with an ellipsis to fit (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"

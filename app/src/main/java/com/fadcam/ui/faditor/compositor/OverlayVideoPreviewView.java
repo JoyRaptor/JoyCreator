@@ -79,8 +79,11 @@ public class OverlayVideoPreviewView extends FrameLayout {
 
     /** Playback drift beyond this re-syncs the overlay player to the master clock. */
     private static final long DRIFT_RESYNC_MS = 150;
-    /** Paused/scrub: re-seek when the shown frame is further off than this. */
-    private static final long SCRUB_RESEEK_MS = 40;
+    /**
+     * Paused/scrub: the time last asked of each overlay player while paused (STU-8 B-2, see {@link PausedSeek}).
+     * Weak, so a released player takes its entry with it.
+     */
+    private final java.util.WeakHashMap<ExoPlayer, Long> pausedAsked = new java.util.WeakHashMap<>();
 
     public interface Callback {
         /** Pixel rect of the visible video content inside this layer's bounds. */
@@ -911,6 +914,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
             } else if (Math.abs(pos - want) > DRIFT_RESYNC_MS) {
                 p.seekTo(want);
             }
+            pausedAsked.remove(p);   // it played on: the next pause asks for its exact frame afresh
         } else {
             // playWhenReady, not isPlaying(): a PiP caught buffering (its sped-up decode stalls
             // more) reports !isPlaying, was left wanting to play, and ran on after the pause.
@@ -921,8 +925,13 @@ public class OverlayVideoPreviewView extends FrameLayout {
             if (!SeekParameters.EXACT.equals(p.getSeekParameters())) {
                 p.setSeekParameters(SeekParameters.EXACT);
             }
-            if (Math.abs(pos - want) > SCRUB_RESEEK_MS) {
+            // Every move of the playhead is followed, however small (STU-8 B-2). The old test, "more than 40 ms
+            // off", let a one-frame step (33 ms) leave the picture-in-picture on the old frame: a slow scrub showed
+            // it catching up every second frame, and a pause left it up to 40 ms from the film under it.
+            Long asked = pausedAsked.get(p);
+            if (PausedSeek.shouldSeek(pos, want, asked == null ? PausedSeek.NEVER : asked)) {
                 p.seekTo(want);
+                pausedAsked.put(p, want);
             }
         }
     }
@@ -1044,6 +1053,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
             p.setMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.create(getContext()).createMediaSource(
                     com.fadcam.ui.faditor.audio.CleanSoundSource.mark(MediaItem.fromUri(callback.resolveSeekable(clip)), clip)));
             p.prepare();
+            pausedAsked.remove(p);   // a new file: nothing has been asked of it yet
             FLog.i(TAG, "extra overlay decoder " + el.slot + " bound to layer="
                     + clip.getLayerId() + " start=" + clip.getOverlayStartMs() + "ms");
         }
@@ -1469,6 +1479,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         player.setMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.create(getContext()).createMediaSource(
                 com.fadcam.ui.faditor.audio.CleanSoundSource.mark(MediaItem.fromUri(uri), clip)));
         player.prepare();
+        pausedAsked.remove(player);   // a new file: nothing has been asked of it yet
         active = clip;
         activeCleanSound = clip.getCleanSoundFile();
         if (activeAudio != null) activeAudio.bind(clip);

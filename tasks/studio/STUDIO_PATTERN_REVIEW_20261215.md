@@ -1,0 +1,296 @@
+# Studio pattern review, 2026-12-15
+
+Lead: Studio pattern review session (branch `claude/studio-patterns-9bd7ed`). Source: the owner's list in
+[../OWNER_GRIPES_20261215.md](../OWNER_GRIPES_20261215.md). Job card: [STU-8](../jobs/STU-8_studio_pattern_fixes.md).
+Checked against `joy-creator` at `9b79d0cbb`.
+
+How this was done: four read-only passes over the code, one per suspected family, each reporting file and line; the
+lead then re-read the lines behind every bug marked **read by lead** below. Nothing in this document was proven on a
+phone. "Built" means the code is on `joy-creator`; it does not mean the owner has it on his Note 20.
+
+## The short version
+
+The editor is one 56,000-line screen class (`FaditorEditorActivity.java`). Over time each feature added its own copy
+of four things that should exist once:
+
+| # | The thing that should exist once | What exists instead | Owner's symptom |
+|---|---|---|---|
+| A | A "something changed, redraw" signal | 220 hand-placed refresh calls; only the playhead tick refreshes everything | Stale speed/mute on a new object; a mask that shows only after the next move |
+| B | A play/pause owner and a "show this frame" routine | "Playing" is whatever one player reports that instant; four different "show frame at T" paths | Pause ignored; audio skipping; frames you cannot find; preview jumping after a cancelled frame export |
+| C | Cut / trim / move maths for "a thing on the timeline" | One copy per kind of object (film clip, picture-in-picture, sound, text, sprite), 296 hand-written undo steps | PiP cut loses a side; left trim eats the end; sound trim does not hold; a lane move onto another object; insert + undo misaligning layers |
+| D | "Which route draws this frame, and what if it cannot" | Five drawing routes; a route that cannot draw a layer skips it quietly | Lyric Flight thin in preview and missing in export; TextLab flashing plain text; the unexplained export failure |
+
+Audio "feeling second class" (E) is not a fifth cause: sound objects are a separate class that every one of A to D was
+written for *after* video, so they collect the bugs of all four.
+
+The 12-13 fixes (pause, stale Volume/Speed, mask refresh, audio skipping, insert/undo) each repaired one caller of
+these patterns. They are real fixes and stay; the patterns they came from are still there, which is why the same kind
+of bug keeps coming back somewhere else.
+
+## 1. Status of every Studio item on the list
+
+Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **partly** (one case fixed, the family not).
+
+| # | Date | Owner's item | Status | Evidence | Family |
+|---|---|---|---|---|---|
+| 1 | 12-05 | Audio clean-up filter "did nothing" on a reverb video | built, re-check | Studio Voice clean-up was broken on phones until `854657c41` (12-08, Note 9 proven); sound drawer `82fc5709d` (12-10). No de-reverb filter as such exists | E |
+| 2 | 12-12 | Top-left level bar does not react | built | `d679bb6cc` (reads the real signal, clip flash) | E |
+| 3 | 12-12 | Drawer meters with colour zones, L/R, upright pan | built | `d679bb6cc` (`tools/sound/LevelMeterView`, `VerticalPanSlider`) | E |
+| 4 | 12-12 | Pinch zooms the picture unless an object is selected | built | `9409e5aa0` | one-off |
+| 5 | 12-12 | Muted tapes greyscale | built | `7c8da1e4e` | E |
+| 6 | 12-12 | Volume key timing adjustable on the tape | built | `7c8da1e4e` | E |
+| 7 | 12-12 | Sound clip skips when the main clip is 1.5x | partly | `7fe489a95` fixed two unit mix-ups. Left: every buffering blip parks and re-seeks all sound lanes; sound-lane clips have no speed of their own | B, E |
+| 8 | 12-12 | Export sits at 100% with nothing said | open | `export/ExportManager.java:3332-3382`, `ExportService.java:724-761` | D |
+| 9 | 12-12 | Speed / mute readouts show the previous object | partly | `74be638c6` covers the Volume and Speed tiles. Nine other stale paths remain (section A) | A |
+| 10 | 12-12 | Mask does nothing until the PiP is moved | partly | `d637db279` covers the PiP drawer's mask/key/blend. Eight other edit paths never refresh the GL picture (section A) | A |
+| 11 | 12-12 | Pause ignored on sped-up video | partly | `397360013`. Five other ways to keep playing remain (section B) | B |
+| 12 | 12-12 | VisLab layers above or behind anything | open | fixed place by construction (`compositor/lane/LanePlan.java:73-81`, `ExportManager.java:8075-8082`) | D |
+| 13 | 12-12 | Export failed: "could not read your project" | open | `export/ExportService.java:545-558`; real error thrown away | D |
+| 14 | 12-12 | Double tap opens the sound drawer; PiP imports muted | built | `ab7e3e003` | one-off |
+| 15 | 12-12 | Clip added at the start landed after clip 1, layers shifted, undo did not restore | built | `d385fa768` + `ClipInsertUndoTest`. The protection is opt-in per caller; six length-changing edits still skip it (section C) | C |
+| 16 | 12-12 | Playhead line stops short of the toolbox | built | `7c8da1e4e` | one-off |
+| 17 | 12-13 | Dotted cut line does not mark the PiP | open | `timeline/EditorTimelineView.java:6514-6532` | one-off |
+| 18 | 12-13 | Cutting a PiP throws away everything after the playhead | open, **read by lead** | `FaditorEditorActivity.java:35353-35359` | C |
+| 19 | 12-13 | Left trim of a PiP eats the end | open, **read by lead** | `layers/LayerGestureController.java:2533-2544` | C |
+| 20 | 12-13 | A sound object's trim does not hold | open, **read by lead** | `layers/LayerGestureController.java:2492-2509` | C |
+| 21 | 12-13 | Video plays on after pause | partly | same as 11 | B |
+| 22 | 12-13 | Preview not exact on scrub; single frames cannot be found | open | `FaditorEditorActivity.java:3979-3992, 4076, 4162-4178`; `compositor/OverlayVideoPreviewView.java:83, 924` | B |
+| 23 | 12-13 | Audio is a second-class citizen | open | sections C, B, E | E |
+| 24 | 12-13 | Mark the last-touched lane; new objects go there first | open | new behaviour | one-off |
+| 25 | 12-13 | Lane move onto another object was allowed | open, **read by lead** | `FaditorEditorActivity.java:38108-38127` | C |
+| 26 | 12-13 | Move and Lanes drawers merged, with up/down/new-lane, trim-front/extend, align start/end/centre | open | new design | one-off (design) |
+| 27 | 12-13 | Objects cannot be named | partly | Naming exists: every object drawer's header is a name box (`FaditorEditorActivity.java:7330`, called from 12 drawers), and Joybot has `rename_item`. It is not findable. Fix is visibility | one-off |
+| 28 | 12-13 | Lyric Flight: good on scrub, thin playing, missing in export | open | section D | D |
+| 29 | 12-13 | TextLab text flashes a plain version | open | `overlay/TextBoxView.java:280-287, 328` | D |
+| 30 | 12-13 | After a cancelled one-frame export the preview shows frame 1 | open | `player/FaditorPlayerManager.java:530, 742, 1231-1234, 1321` | B |
+| 31 | 12-13 | Reorder window shows the same picture for every piece | open | `timeline/EditorTimelineView.java:7889, 9307` | one-off |
+
+Count: 31 Studio items. 9 built and waiting only for a phone look, 6 partly fixed, 16 open.
+
+## 2. The families
+
+### A. Nothing tells the screen that something changed (items 9, 10; feeds 11, 22)
+
+**Root cause.** There is no "selection changed" event and no "the project was edited" event. Each tile, drawer and
+preview tier is refreshed by hand at each call site. The playhead tick (`updateCurrentTimeDisplay`,
+`FaditorEditorActivity.java:13377`) is the only thing that refreshes everything, which is why scrubbing or nudging
+something "heals" the screen.
+
+Evidence:
+- Selection lives in two unrelated places: `selectedClipIndex` for the film (`:751`, a dozen raw writes plus 38
+  `selectSegment()` calls) and `LayerGestureController.selectedItemId` for everything else
+  (`layers/LayerGestureController.java:297`), each with its own handler (`:1682` and `:21050`). The film handler
+  refreshes seven tiles and no drawers; the layer handler refreshes drawers and, since 12-13, two tiles. The
+  seven-tile block is copy-pasted six times (`:1724, 4146, 7618, 8810, 15713, 17843`).
+- Each tool resolves "what am I acting on" its own way (`:1010, 1026, 1044`): Volume picks sound > PiP > film; Speed
+  and Filter pick PiP > film; Opacity, Rotate, Flip and Loop always pick the film, even with a PiP selected.
+- The picture has two tiers. The View tier is re-fed by `syncTimelineOverlays()` (`:18191`, 220 call sites). The GL
+  tier only rebuilds when `requestGlPreviewResync()` (`:32452`, 12 call sites) or `syncAdjustmentPreview` is called.
+  By a script count, 187 of the 220 edit sites never ask the GL tier to redraw.
+
+Still stale today:
+
+| What stays stale | Where |
+|---|---|
+| Open drawer stays on the previous PiP or sound when a film clip is tapped, or on deselect | `:21158` (only retargets when an item is selected); `:1682-1850` has no drawer code |
+| Film clip's Effects/Sound drawer (and its mute) stays on clip A after clip B is tapped or played into | `:34593`; no retarget in `:1682` or `:7594-7626` |
+| Filter, Opacity, Rotate, Flip tiles on a layer selection | `:10670` only does Volume and Speed |
+| Every tile on deselect | `:1689-1693` returns before any refresh |
+| Loop and Opacity drawers keep the object they opened on, but write to the current selection | `:9777, 8971, 9886` |
+| After a whole-project undo or a Joybot edit, open drawers hold objects of the replaced project | `:3194`, `:17779` (only the sound drawer rebinds) |
+| GL picture after: sprite or text Transform sliders, a timeline drag or trim of a PiP/picture/text/sprite, film opacity, PiP speed, lane eye, PiP delete, lane change | `:33471, 42813, 20896, 8970, 10551, 19446, 21813, 23464` |
+
+**The fix (two parts, one file).**
+1. **A-1, one "edited" pulse.** `scheduleAutoSave()` (`:52499`) is already called by 374 edit sites and already
+   carries two edit-wide invalidations. It gains one more: a coalesced, once-per-frame "paused tick" that re-runs the
+   overlay playheads, the GL plan, the open drawer's rows and the tool tiles. `saveProjectNow()` callers (88) get the
+   same pulse. This cures every row of the GL list above and makes the 12 + 27 spot calls redundant.
+2. **A-2, one selection funnel.** A single `onSelectionChanged()` called from both real funnels (`:1682`/`:7661` and
+   `:21050`) runs one `refreshToolRow()` (replacing the six copies), with one target rule per tool in a small pure
+   class (`ToolTargets`), and retargets or closes the open drawer for film and for "nothing" as well.
+
+**Risk.** Medium-low. The pulse does the same work a playback tick already does, once per frame at most. The danger is
+a refresh that itself calls `scheduleAutoSave()` (a loop); the pulse is guarded by a re-entry flag and the GL sync body
+(`:34228-34560`) does not save.
+
+**Proof.** JVM: `ToolTargetsTest` (which object each tool acts on, for every selection) and `EditPulseTest` (many
+edits in a frame give one refresh; a refresh that edits does not loop), both fail-first. A source lint
+(`check_edit_pulse.py`): no new direct `syncAdjustmentPreview` call outside the pulse. Emulator: select a 1.3x muted
+PiP then a plain one and read the tiles from the screen dump; add a mask while paused and compare two screenshots with
+no move in between. Phone: the owner's two reports, repeated.
+
+### B. Nobody is in charge of play, pause and "show this frame" (items 7, 11, 21, 22, 30)
+
+**Root cause.** Studio has no transport. "Is it playing" is asked of whichever player is at hand (29 `isPlaying()`
+and 10 `getPlayWhenReady()` reads, four different expressions: `:994, 1549, 8536, 12374`), and `isPlaying()` is false
+during every buffering blip. There are up to seven kinds of clock running (main player or gapless playlist, the
+transition's second player plus a wall-clock animator, PiP players, PiP sound, one player per sound clip, and
+wall-clock timers for pictures and loops). `play()` is called from 7 places and `pause()` from 35. "Show the frame at
+T" has four implementations.
+
+Still wrong today (after `397360013` and `7fe489a95`):
+
+| Symptom | Path | Where |
+|---|---|---|
+| Pause | During a GL transition the second player and the blend animator are never paused | `:15255, 15088`; pause branch `:8539-8546` |
+| Pause | A loop wrap restarts a paused player on the tick already queued | `:14202, 14269` |
+| Pause | Play is armed up to 400 ms behind the sound lanes; a tap in that window takes the play branch again | `:8639`; `audio/AudioLayerSync.java:143-213` |
+| Pause | Project turns gapless while the old player plays: pause reaches only the new one | `player/FaditorPlayerManager.java:461-488, 710-714` |
+| Skipping sound | Every buffering blip of the picture pauses and parks all sound lanes, and every resume hard re-seeks them | `:7491-7495, 12329-12366, 12410-12423` |
+| Skipping sound | PiP picture and sound re-seek on a fixed 150 ms of *source* drift, which is 100 ms at 1.5x | `compositor/OverlayVideoPreviewView.java:81, 908-912`; `compositor/PipSoundTier.java:106-111` |
+| Frames | While dragging, the player seeks to keyframes only (about 1 s apart); the exact frame comes only on lift, by a different formula, and only if a flag is still set | `:3979-3992, 4076, 4162-4178` |
+| Frames | A paused PiP ignores moves under 40 ms: more than one frame at 30 fps | `OverlayVideoPreviewView.java:83, 924` |
+| Frames | No frame snapping and no frame-step button for video; at full zoom a frame is 13 dp wide | `timeline/EditorTimelineView.java:62, 66` |
+| Export return | The player is prepared twice; the second prepare overwrites the saved position with the clip's start, and nothing re-seeks to the playhead | `FaditorPlayerManager.java:530, 742, 1231-1234, 1321` |
+| Units | About 45 hand-written speed multiplications or divisions in the editor, 28 files in all; `PreviewClock` and `TimeMap` exist but are used by 11 call sites | `:4133, 4174, 7111, 8627, 18028`; `compositor/MasterPlaybackEngine.java:856-861` |
+
+**The fix (three steps, in this order).**
+1. **B-2 first, one `showFrameAt(timelineMs)`.** Fast keyframe seeks while the finger moves fast, exact seeks when it
+   moves slowly or the timeline is zoomed in, and always an exact seek on the last position. PiPs and sound follow from
+   the same call. The return from export calls it too. The PiP dead band shrinks to under a frame when paused. Adds
+   frame snapping at high zoom and previous/next-frame buttons so a single frame is always reachable.
+2. **B-1, a transport.** A small pure class holds the user's intent (paused, arming, playing, scrubbing, held for
+   export) and the playhead. It is the only thing allowed to start a player; every other path asks it. Buffering
+   becomes a "stall": the clock holds and followers wait, nobody parks and re-seeks.
+3. **B-3, units.** Route the remaining hand speed maths through `PreviewClock`; a lint refuses new hand maths and new
+   direct `play()` calls.
+
+**Risk.** B-2 medium (touches the scrub path everyone uses; old behaviour stays selectable behind a debug switch for
+an A/B). B-1 high: about 70 call sites, cannot run on the JVM as a whole; staged so that step 1 only *adds* the intent
+check to the seven `play()` sites and the listeners that restart, before any follower is rewired.
+
+**Proof.** JVM with fake players: pause during arming, during a transition, during a stall, and at a loop wrap all end
+paused; export hold returns to T; the last scrub position ends exact. Emulator: play a 1.5x clip, tap pause at five
+moments, the clock text must not change afterwards. Phone (Note 9 floor): pause on sped-up clips; a 1.5x clip with a
+sound lane for skipping; finding one flash frame.
+
+### C. Every kind of object has its own cut, trim and move maths (items 15, 18, 19, 20, 25)
+
+**Root cause.** There is no single operation set for "a thing with a start, a length and a window into its source",
+and no single place an edit passes through. `layers/TimedItem.java` wraps all kinds but has no operations, so each
+handler re-derives the maths per kind and writes its own undo (296 `recordAction` sites, 229 of them hand-written
+pairs of "do" and "undo" closures). The correct version of each broken sum exists elsewhere in the same file.
+
+The bugs, read line by line:
+- **PiP cut loses the right half** (`FaditorEditorActivity.java:35353-35359`): the left half's end is cut *first*, and
+  the right half is then copied from the already-cut clip, so its end equals its start and it collapses to 1 ms. The
+  film (`model/Timeline.java:507-511`), sound (`:55666-55671`) and linked-pair (`:55596-55600`) cuts all copy first.
+  The right half also restarts the PiP's motion keys instead of carrying on (text and sprite cuts rebase them).
+- **PiP left trim eats the end** (`layers/LayerGestureController.java:2533-2544`): the start moves, the in-point never
+  does, and the length is taken off the out-point. Speed is ignored.
+- **Sound trim** (`LayerGestureController.java:2492-2509`): the finger's distance into the clip is stored as an
+  absolute source position and the clip's start never moves. Correct only while the in-point is 0: a first left trim
+  retracts the *end* and slides the sound earlier; a second touch of either handle on an already-trimmed clip jumps.
+  The right formula is in the "Start here / End here" buttons (`FaditorEditorActivity.java:33867-33900`).
+- **Lane move onto another object** (`:38108-38127`): no occupancy test at all. The overlap rule exists five times
+  (`LayerGestureController.java:2031`, `move/ObjectTimeMover.java:114`, `:28685`, `:28863`, `model/Timeline.java:1208`)
+  and the buttons use none of them.
+- **Insert and undo** (fixed for the reported case by `d385fa768`): the protection (`beginStructuralEdit` /
+  `endStructuralEdit`, `:8056/8124`) is something each caller must remember. Still unprotected: replace source
+  (`:6007`), slide re-render (`:54886`), word-strike and silence cuts (`:51314, 52137, 52163, 52192`).
+
+**The fix.**
+1. **C-1, `model/ItemOps`** (pure Java): `trimLeftTo`, `trimRightTo`, `splitAt` over one small timing record (start,
+   in, out, speed, source length), with adapters for PiP clips and sound clips first. The gesture, the buttons and the
+   cut all call it. Motion keys carry on across a PiP cut.
+2. **C-2, `model/LaneRules.canOccupy`**: one overlap rule; the lane buttons refuse (and grey out) a move that would
+   overlap, and offer the new-lane move instead.
+3. **C-3, one edit bracket**: capture every item's timing before an edit and after it, derive the undo step from the
+   difference, check the invariants (no overlap in a lane, no zero-length item), then refresh and save. New timing
+   edits need no hand-written undo; a lint refuses a spine length change outside the bracket.
+
+**Risk.** C-1 and C-2 low-medium: pure classes with exhaustive tests, swapped in at five call sites. C-3 medium-high
+(undo is where work gets lost): additive, migrated one edit kind at a time, each with a round-trip test.
+
+**Proof.** JVM, fail-first against today's code: `ItemOpsTest` (cut keeps both halves at any speed, halves add up,
+left trim keeps the end and advances the source, a second trim of a trimmed clip does not jump, 20,000 random cases
+against the invariants) and `LaneRulesTest`. Emulator: cut a PiP at the playhead, two tapes remain. Phone: the owner's
+three reports.
+
+### D. Five drawing routes, and a route that cannot draw says nothing (items 8, 12, 13, 28, 29)
+
+**Root cause.** The drawing code itself is mostly shared already. What differs is *which route* draws a frame (a View
+tier, two GL preview orders chosen per frame, two export orders chosen per piece), *how a route waits* for a picture
+that is made in the background (preview takes the newest it has; export blocks), and *what it does when it cannot
+draw* (skips, logs once, or draws a plain stand-in).
+
+- **Lyric Flight** (item 28): the look is not a function of time. Its particles advance at most 6 steps per *drawn*
+  frame and its trails fade per drawn frame (`vislab/gl/VisRenderer.java:617-667`), so scrub (many frames piled up),
+  playing (fewer frames) and export (a fresh, empty renderer: `vislab/studio/StudioVis.java:205, 468`) each look
+  different. Export also draws a visualiser only on the film clip that is its sound source
+  (`ExportManager.java:7385-7393`) while preview draws it across its whole range, and three export paths skip it with
+  only a log line (`ExportManager.java:6163-6168`, `export/CompositeExportOverlay.java:1214-1228, 1256-1262`).
+- **TextLab flash** (item 29): `overlay/TextBoxView.java:328` draws plain words whenever the look picture is not
+  ready or its size differs from the last by a hair (`:280-287`).
+- **VisLab order** (item 12): visualisers are not in the lane list (`model/Timeline.java:2455`); their place is
+  hard-wired in both hosts.
+- **After 100%** (item 8): "Finalizing…" replaces the percent, then loudness or clean-up (three passes), the copy into
+  the folder and cache clean-up all run unnamed, and "done" is sent only after the clean-up
+  (`ExportManager.java:3332-3382`, `ExportService.java:724-761`).
+- **"Could not read your project"** (item 13): raised at `ExportService.java:553-558` when the snapshot file is
+  missing, unreadable or fails to parse. The real error is only logged, the snapshot is deleted, and the cause is
+  sent as UNKNOWN, which hides Retry while the text says "try again".
+
+**The fix.** No single change cures this family; three rules and three repairs do.
+1. **D-1, no silent skip in export.** Every fallback and skip is collected and shown in the finished report; a
+   missing visualiser fails loudly.
+2. **D-2, the snapshot failure tells the truth**: carry the real error into the report, keep the file, offer Retry,
+   and read the snapshot back in the editor before the export starts.
+3. **D-3, name the finishing steps** ("Evening out the loudness", "Saving to your folder") and send "done" before
+   clean-up.
+4. **D-4, TextLab**: draw the last look picture scaled instead of plain words.
+5. **D-5, VisLab looks made repeatable**: pre-roll the simulation after a jump and at export start, step trails on a
+   fixed time grid, and draw a visualiser over its whole time range in export.
+6. **D-6, a visualiser is an ordinary lane** (old projects stay where they are).
+7. **D-7, widen the parity test** (`MotionOrderParityTest`, 18 paused cases today) with playing and seek sequences, a
+   TextLab title, a lyric look, a visualiser over two clips and one under a PiP.
+
+**Risk.** D-1 to D-4 low. D-5 medium (changes how every simulated look steps). D-6 medium-high (save format).
+
+**Proof.** JVM: export-report and snapshot tests, fail-first. Emulator: a one-frame export against a paused preview
+for the new parity cases. Phone: a Lyric Flight export looked at; a TextLab title scrubbed.
+
+### E. Audio as a second-class citizen (items 1-3, 5-7, 20, 23)
+
+Not a separate cause. A sound object is its own class (`model/AudioClip.java`) with its own player per clip, slaved to
+the playhead by re-seeking, and each of A to D was written for video first: its trim maths is the wrong copy (C), it
+is parked on every picture stall (B), its tiles were the stale ones (A). C-1 and B-1 make sound objects use the same
+operations and the same transport as pictures. One thing is genuinely missing:
+
+- **E-1, a sound clip has no speed.** With a sound clip selected the Speed tool falls through to the film clip
+  (`FaditorEditorActivity.java:1026-1036`). The owner sped up "the main clip and an audio clip with it" and the audio
+  could not follow. Needs a speed on `AudioClip`, pitch-kept playback in preview and the same rate in export.
+
+## 3. One-off items (no shared cause)
+
+| ID | Item | Where | Size |
+|---|---|---|---|
+| O-1 | Dotted cut line marks the object that will be cut (PiP, sound, text), in the same order the cut itself uses | `EditorTimelineView.java:6514-6532` vs `FaditorEditorActivity.java:55470-55486` | small |
+| O-2 | Reorder window and the carried-clip card show each piece's own first frame | `EditorTimelineView.java:7889, 9307` | small |
+| O-3 | Names are findable: the drawer header reads as a name box (pencil, "Name this" hint) and the name shows on the tape | `FaditorEditorActivity.java:7330`, `tools/ObjectDrawer` | small |
+| O-4 | Last-touched lane is marked, and a new object goes there first if it fits, else a lane above | new | medium |
+| O-5 | One Move drawer: lane up/down (greyed when blocked), up/down into a new lane, trim front here, extend to full, align start/end/centre to another object | design pick first (mix-and-match page), then build on C-1/C-2 | large |
+| O-6 | Phone look at the nine "built" rows of section 1 (items 2-6, 14-16 and item 1's re-check) | phone queue + owner | check |
+
+## 4. Build order and who builds it
+
+Big fixes are the lead's, one family at a time, each landed only with a fail-first test and green Studio suites:
+C-1 → C-2 → A-1 → A-2 → B-2 → B-1 (staged) → D-1/D-2. C goes first because it is where work is lost.
+
+Small, separate items go to cheaper helpers with a brief each and a diff review before landing: O-1 + O-2 (one helper,
+same file), O-3, D-3, D-4.
+
+Waiting on the owner: O-5's layout pick. (E-1 needs no pick: a sound clip at speed sounds as the film clip's own sound does at speed.)
+
+## 5. Not Studio: pointers for other lanes (not built here)
+
+| Owner's item | Lane |
+|---|---|
+| 12-03 Joybot's sprite suggestion button errored and did nothing (`author_sprite_animation` refused a four-cell list; no tool to place a sheet on the timeline) | Joybot |
+| 12-05 Joybot finds files in plain words (recent work, "a 50-minute video about security"), shows thumbnails, takes you there | Joybot + Library |
+| 12-05 Joybot pipelines across rooms (draw parts → puppet → sprites → music video); cut out a person and decorate; draw a vector logo; assess and rig art in plain words; a talking mouth from a 4x4 sheet | Joybot (with Avatar, JoyBrush) |
+| 12-04 Fill brush and all unibrushes are vector by default | JoyBrush |
+| 12-04 Drag up/down on the brush button scrubs size; past a sideways threshold it becomes the colour picker; long press opens settings | JoyBrush |
+| 12-04 Selection move/copy and the rest of Concepts parity on his Note 20 | JoyBrush (Select) |
+| 12-05 Library long-press: "Clean audio" on a video in the background, compare, then export, overwrite or keep a copy | Library + Studio Voice |
+| 12-05 UVR (Ultimate Vocal Remover) research: what it does that we cannot, and whether it can run cheaply on Android | research |

@@ -43,7 +43,7 @@ Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **part
 | 8 | 12-12 | Export sits at 100% with nothing said | built 12-15 (section 6) | `export/ExportManager.java:3332-3382`, `ExportService.java:724-761` | D |
 | 9 | 12-12 | Speed / mute readouts show the previous object | built 12-15 (section 7): the seven tiles and the open drawer follow the selection | `74be638c6` covers the Volume and Speed tiles. Nine other stale paths remain (section A) | A |
 | 10 | 12-12 | Mask does nothing until the PiP is moved | built 12-15 (sections 6 and 7): the picture, the tiles and the open drawer's numbers are in the edit pulse | `d637db279` covers the PiP drawer's mask/key/blend. Eight other edit paths never refresh the GL picture (section A) | A |
-| 11 | 12-12 | Pause ignored on sped-up video | partly | `397360013`. Five other ways to keep playing remain (section B) | B |
+| 11 | 12-12 | Pause ignored on sped-up video | partly: step 1 of the play/pause owner built 12-15 (section 8); a pause inside a blend is open | `397360013`. Five other ways to keep playing remain (section B) | B |
 | 12 | 12-12 | VisLab layers above or behind anything | partly: the export now says when it leaves a VisLab layer out (section 7); the fixed place in the stack is open | fixed place by construction (`compositor/lane/LanePlan.java:73-81`, `ExportManager.java:8075-8082`) | D |
 | 13 | 12-12 | Export failed: "could not read your project" | built 12-15 (section 6) | `export/ExportService.java:545-558`; real error thrown away | D |
 | 14 | 12-12 | Double tap opens the sound drawer; PiP imports muted | built | `ab7e3e003` | one-off |
@@ -53,7 +53,7 @@ Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **part
 | 18 | 12-13 | Cutting a PiP throws away everything after the playhead | built 12-15 (section 6) | `FaditorEditorActivity.java:35353-35359` | C |
 | 19 | 12-13 | Left trim of a PiP eats the end | built 12-15 (section 6) | `layers/LayerGestureController.java:2533-2544` | C |
 | 20 | 12-13 | A sound object's trim does not hold | built 12-15 (section 6) | `layers/LayerGestureController.java:2492-2509` | C |
-| 21 | 12-13 | Video plays on after pause | partly: a paused picture-in-picture follows small moves (section 7); the play/pause owner (B-1) is open | same as 11 | B |
+| 21 | 12-13 | Video plays on after pause | partly: step 1 of the play/pause owner built 12-15 (section 8); a paused picture-in-picture follows small moves (section 7) | same as 11 | B |
 | 22 | 12-13 | Preview not exact on scrub; single frames cannot be found | open | `FaditorEditorActivity.java:3979-3992, 4076, 4162-4178`; `compositor/OverlayVideoPreviewView.java:83, 924` | B |
 | 23 | 12-13 | Audio is a second-class citizen | open | sections C, B, E | E |
 | 24 | 12-13 | Mark the last-touched lane; new objects go there first | built 12-15 (section 7) | new behaviour | one-off |
@@ -348,3 +348,23 @@ and the "nothing selected" case is a tap on empty lane space.
 Next, in order: B-1 step 1 (the play/pause owner: a pause tap while play is still being armed, the loop wrap, the clip
 advance, the blend's second player and the engine switch all ask one intent before they start anything), the rest of
 B-2 (exact scrub landing, frame step), then C-3, D-5 to D-7, E-1.
+
+## 8. Built on 12-15 (third landing): the play/pause owner, step 1
+
+**B-1 step 1 (STU-8d)** `e8017713b`, `9129ad306`. Owner's items 11 and 21 ("pause does not pause").
+
+The editor had no record of what the user last asked for. "Is it playing" was asked of whichever player was at hand,
+and a player says "no" while it is still starting. `player/PlayIntent` is that record, and three places ask it:
+
+| Where | Before | Now |
+|---|---|---|
+| The play/pause button | Play waits up to 400 ms for the sound lanes. A second tap inside that wait found nothing rolling, was read as another "play", and the film ran on | A tap while play is still starting is a pause, and calls the start off |
+| The loop coming round, the step to the next clip, the start that was being armed | Ran on a tick that could already be queued at the moment of the pause tap, and called play unasked | Ask first; after the user's pause they do not start anything |
+| After an export | `releaseForExport` set "not playing", then `releasePlayer()` overwrote it with what the player said: a film exported while it played started by itself afterwards | An export never comes back playing |
+
+Proof: `run-playintent.sh` 23 checks with the old rule as control (three of six quick taps did the opposite). Emulator: that build compiles and runs; `stu8_pause_holds` 4 of 4 (runs 49577877372 and 49587508506: play, pause, and three quick play-pause pairs hold) and `stu8_export_return` 7 of 7 on the same build (run 49582524637). The tap inside the starting wait could not be staged on an emulator (two taps from a shell arrive a second apart, or merge into one), so that case rests on the rule test.
+Cloud: the Studio suites passed at `9129ad306` (run 49577967784, 378 passed, 0 failed). **Not seen on a phone, and the tap inside the starting wait has not been made by a finger.**
+
+Not in step 1: a pause in the middle of a blend lets the blend run to its end (its animator and second player are not
+paused; the film stays paused after it); the switch between the two playback engines; pauses that are not the button
+(a dialog, a scrub, the app going to the background); a buffering blip still parks every sound lane.

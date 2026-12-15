@@ -14,11 +14,13 @@ stops the next twenty reports, not only the last ten.
 - [ ] STATE.md rows for what changed for the user (cut/trim of PiP and sound, frame step, export report).
 
 ## Where it stands
-2026-12-15, two landings (see [the review](../studio/STUDIO_PATTERN_REVIEW_20261215.md) sections 6 and 7 for the
+2026-12-15, three landings (see [the review](../studio/STUDIO_PATTERN_REVIEW_20261215.md) sections 6, 7 and 8 for the
 tables). First: C-1 cut and trim, C-2 lane rule, A-1 the "edited" pulse, and five small fixes. Second: A-2 (the tool
 tiles and the open drawer follow what is selected), the rest of A-1, two parts of B-2 (a paused picture-in-picture
 follows small moves; the preview returns to the playhead after an export), D-1 (the finished screen lists what the
-export left out), names findable, new objects go to the lane touched last, blocked lane chips greyed.
+export left out), names findable, new objects go to the lane touched last, blocked lane chips greyed. Third: step 1
+of the play/pause owner (a pause tap while play is still starting pauses; no restart after the user's pause; an export
+never comes back playing).
 Each has a test that failed on the old code first; the Studio suites and a full compile ran on the cloud, and four
 emulator checks drive the real editor (`stu8_pip_cut`, `stu8_drawer_follow`, `stu8_export_return`,
 `stu5e_direct_equality`).
@@ -41,7 +43,9 @@ Order. Each lands only with a fail-first test and green Studio suites.
 - [ ] STU-8c B-2 one "show this frame": built so far, a paused PiP follows small moves (`e5909b7ce`) and the
       preview returns to the playhead's frame after an export (`372b9333f`). Open: a paused picture that lags the
       playhead on a slow decoder, exact scrub landing, frame snapping and frame-step buttons
-- [ ] STU-8d B-1 transport (staged)
+- [ ] STU-8d B-1 transport (staged): step 1 built (`e8017713b`, `9129ad306`, `player/PlayIntent`): a pause tap while
+      play is still starting pauses; no restart after the user's pause; an export never comes back playing.
+      Open: a pause inside a blend, the engine switch, pauses that are not the button, the buffering blip
 - [ ] STU-8e B-3 units through `PreviewClock`, lint
 - [ ] STU-8h C-3 one edit bracket
 - [x] STU-8i D-1 the finished screen lists what the export left out (`53a26541e`, `b2ac36429`; phone look owed)

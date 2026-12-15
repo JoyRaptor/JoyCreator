@@ -113,18 +113,24 @@ shot er_export_dialog
 tap 250 1591       # "Export single frame (image)": the box is at 106-140 x 1575-1608, the label to its right
 settle 3
 shot er_export_ticked
-TICK=$(python3 -c "$PNG_LIB
+# Ticking the box makes the dialog taller (Format and Frame time appear) and it re-centres, so the box is not where
+# it was tapped. Count ticked (cyan) boxes in the boxes' column before and after: "Keep screen on" is ticked already.
+cyan_boxes() {
+    python3 -c "$PNG_LIB
 w, h, bpp, A = load(sys.argv[1])
 n = 0
-for y in range(1560, 1625):
+for y in range(int(h * 0.15), int(h * 0.92)):
     for x in range(100, 146):
         i = (y * w + x) * bpp
         if A[i+2] > 170 and A[i] < 110 and A[i+1] > 120: n += 1
 print(n)
-" "$(last_shot er_export_ticked)" 2>/dev/null)
-echo "cyan pixels in the single-frame box: ${TICK:-none}"
-result "the 'Export single frame' box is ticked (seen in the picture)" "$([ "${TICK:-0}" -ge 150 ] && echo 1 || echo 0)"
-[ "${TICK:-0}" -ge 150 ] || finish
+" "$1" 2>/dev/null
+}
+T0=$(cyan_boxes "$(last_shot er_export_dialog)"); T1=$(cyan_boxes "$(last_shot er_export_ticked)")
+echo "cyan pixels in the tick-box column: ${T0:-none} before the tap, ${T1:-none} after"
+TICKED=0; [ -n "$T0" ] && [ -n "$T1" ] && [ "$T1" -ge $((T0 + 300)) ] && TICKED=1
+result "the 'Export single frame' box is ticked (one more ticked box in the picture)" "$TICKED"
+[ "$TICKED" = 1 ] || finish
 GO=$(python3 -c "$PNG_LIB
 w, h, bpp, A = load(sys.argv[1])
 xs = []; ys = []

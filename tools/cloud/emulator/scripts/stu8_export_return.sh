@@ -16,6 +16,42 @@ clock() {   # clock <label>: the transport clock's text (the first mm:ss text on
     python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -o -E '[0-9]{2}:[0-9]{2}(\.[0-9]+)?' | head -1
 }
 
+# fresh_dump: a screen dump that cannot hand back the PREVIOUS screen. The export dialog has an animated Joybot, the
+# dump then fails ("could not get idle state") and lib.sh's dump re-reads the file of the screen before.
+fresh_dump() {
+    adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+    grep -q "<hierarchy" /tmp/ui.xml
+}
+last_shot() { ls "$OUT"/*_"$1".png 2>/dev/null | tail -1; }
+PNG_LIB=$(cat <<'PY'
+import struct, sys, zlib
+def load(p):
+    d = open(p, "rb").read()
+    w, h = struct.unpack(">II", d[16:24]); ct = d[25]
+    i = 8; idat = b""
+    while i < len(d):
+        ln = struct.unpack(">I", d[i:i+4])[0]; t = d[i+4:i+8]
+        if t == b"IDAT": idat += d[i+8:i+8+ln]
+        i += 12 + ln
+    raw = zlib.decompress(idat); bpp = 4 if ct == 6 else 3; st = w * bpp
+    out = bytearray(); prev = bytearray(st); p = 0
+    for y in range(h):
+        f = raw[p]; p += 1; line = bytearray(raw[p:p+st]); p += st
+        for x in range(st):
+            a = line[x-bpp] if x >= bpp else 0; b = prev[x]; c = prev[x-bpp] if x >= bpp else 0
+            if f == 1: line[x] = (line[x] + a) & 255
+            elif f == 2: line[x] = (line[x] + b) & 255
+            elif f == 3: line[x] = (line[x] + (a + b) // 2) & 255
+            elif f == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        out += line; prev = line
+    return w, h, bpp, out
+PY
+)
+
 PID_ER=emu-export-return-0001
 EDITOR="$PKG/com.fadcam.ui.faditor.FaditorEditorActivity"
 P=files/faditor/projects/$PID_ER
@@ -55,28 +91,55 @@ shot er_open
 echo "CLOCK open: $(clock er_open)"
 
 # ── play some seconds, pause ──────────────────────────────────────────────────────────────────────────────────
-tap_text "btn_play_pause" >/dev/null 2>&1 || { shot er_no_play_button; result "the play button is found" 0; finish; }
-settle 3
-tap_text "btn_play_pause" >/dev/null 2>&1
+dump
+PLAY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "btn_play_pause" | head -1)
+EXPORT=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "btn_export" | head -1)
+[ -n "$PLAY" ] || { shot er_no_play_button; result "the play button is found" 0; finish; }
+[ -n "$EXPORT" ] || { shot er_no_export_button; result "the Export button is found" 0; finish; }
+tap $PLAY
+settle 4
+tap $PLAY          # by its place: a dump while the film plays takes ten seconds, and the film runs on meanwhile
 settle 5
 shot er_paused
 C1=$(clock er_paused)
 echo "CLOCK paused: $C1"
 
 # ── export one frame from the editor's own Export button ──────────────────────────────────────────────────────
-tap_text "btn_export" >/dev/null 2>&1 || { shot er_no_export_button; result "the Export button is found" 0; finish; }
+# The dialog cannot be dumped (animated Joybot), so: the box by its place on this emulator's 1080x2220 screen, checked
+# in a picture; "Export Now" by its colour, wherever the dialog put it after the box was ticked.
+tap $EXPORT
+settle 4
+shot er_export_dialog
+tap 250 1591       # "Export single frame (image)": the box is at 106-140 x 1575-1608, the label to its right
 settle 3
-dump er_export_sheet
-if ! tap_text "Export single frame" >/dev/null 2>&1; then
-    swipe 540 1700 540 900 600; settle 2
-    tap_text "Export single frame" >/dev/null 2>&1 || { shot er_no_single_frame; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60; result "the 'Export single frame' box is found" 0; finish; }
-fi
-settle 2
-shot er_export_ready
-if ! tap_text "Export Now" >/dev/null 2>&1; then
-    swipe 540 1700 540 900 600; settle 2
-    tap_text "Export Now" >/dev/null 2>&1 || { shot er_no_export_now; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60; result "'Export Now' is found" 0; finish; }
-fi
+shot er_export_ticked
+TICK=$(python3 -c "$PNG_LIB
+w, h, bpp, A = load(sys.argv[1])
+n = 0
+for y in range(1560, 1625):
+    for x in range(100, 146):
+        i = (y * w + x) * bpp
+        if A[i+2] > 170 and A[i] < 110 and A[i+1] > 120: n += 1
+print(n)
+" "$(last_shot er_export_ticked)" 2>/dev/null)
+echo "cyan pixels in the single-frame box: ${TICK:-none}"
+result "the 'Export single frame' box is ticked (seen in the picture)" "$([ "${TICK:-0}" -ge 150 ] && echo 1 || echo 0)"
+[ "${TICK:-0}" -ge 150 ] || finish
+GO=$(python3 -c "$PNG_LIB
+w, h, bpp, A = load(sys.argv[1])
+xs = []; ys = []
+for y in range(int(h * 0.30), int(h * 0.97), 2):
+    for x in range(0, w, 2):
+        i = (y * w + x) * bpp
+        r, g, b = A[i], A[i+1], A[i+2]
+        if g > 225 and r < 195 and b < 205 and g - r > 50: xs.append(x); ys.append(y)     # the mint-to-lime button
+if len(xs) < 400: print(''); sys.exit()
+xs.sort(); ys.sort()
+print(xs[len(xs) // 2], ys[len(ys) // 2])
+" "$(last_shot er_export_ticked)" 2>/dev/null)
+echo "'Export Now' by its colour: ${GO:-not found}"
+[ -n "$GO" ] || { result "'Export Now' is found (by its colour)" 0; finish; }
+tap $GO
 DONE=0
 for i in $(seq 1 45); do
     settle 2
@@ -87,45 +150,26 @@ shot er_export_done
 adb logcat -d | grep -E "single-frame|Export (started|completed|failed)|ExportService" | tail -8
 result "the one-frame export finished (log)" "$DONE"
 
-# back to the editor: the export screen's Done, else its back arrow, else the phone's Back
-dump er_after_export
-if has "export_btn_done"; then tap_text "export_btn_done" >/dev/null 2>&1
-elif has "export_btn_back"; then tap_text "export_btn_back" >/dev/null 2>&1
-else key KEYCODE_BACK; fi
+# back to the editor: the export screen's Done when the screen can be read, else the phone's Back (on the export
+# screen Back closes a finished export back to the editor; it is not pressed when the editor is already in front)
+if fresh_dump; then
+    if has "export_btn_done"; then tap_text "export_btn_done" >/dev/null 2>&1; echo "closed with Done"
+    elif has "export_btn_back"; then tap_text "export_btn_back" >/dev/null 2>&1; echo "closed with the export screen's arrow"
+    elif has "btn_play_pause"; then echo "the editor is already in front"
+    else key KEYCODE_BACK; echo "closed with Back (unknown screen)"; fi
+else
+    key KEYCODE_BACK; echo "closed with Back (the screen could not be read)"
+fi
 settle 8
-dump er_back
-if has "export_btn_done" || has "export_btn_back"; then key KEYCODE_BACK; settle 5; fi
 shot er_back
+fresh_dump && has "btn_play_pause" && ! has "export_btn_done"
+result "the editor is in front again" "$([ $? = 0 ] && echo 1 || echo 0)"
 C2=$(clock er_back)
 echo "CLOCK back in the editor: $C2"
 result "the clock reads the same before and after the export ($C1 / $C2)" "$([ -n "$C1" ] && [ "$C1" = "$C2" ] && echo 1 || echo 0)"
 
 # ── the same frame? ───────────────────────────────────────────────────────────────────────────────────────────
-last_shot() { ls "$OUT"/*_"$1".png 2>/dev/null | tail -1; }
-DIFF=$(python3 - "$(last_shot er_open)" "$(last_shot er_paused)" "$(last_shot er_back)" <<'PY'
-import struct, sys, zlib
-def load(p):
-    d = open(p, "rb").read()
-    w, h = struct.unpack(">II", d[16:24]); ct = d[25]
-    i = 8; idat = b""
-    while i < len(d):
-        ln = struct.unpack(">I", d[i:i+4])[0]; t = d[i+4:i+8]
-        if t == b"IDAT": idat += d[i+8:i+8+ln]
-        i += 12 + ln
-    raw = zlib.decompress(idat); bpp = 4 if ct == 6 else 3; st = w * bpp
-    out = bytearray(); prev = bytearray(st); p = 0
-    for y in range(h):
-        f = raw[p]; p += 1; line = bytearray(raw[p:p+st]); p += st
-        for x in range(st):
-            a = line[x-bpp] if x >= bpp else 0; b = prev[x]; c = prev[x-bpp] if x >= bpp else 0
-            if f == 1: line[x] = (line[x] + a) & 255
-            elif f == 2: line[x] = (line[x] + b) & 255
-            elif f == 3: line[x] = (line[x] + (a + b) // 2) & 255
-            elif f == 4:
-                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
-                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
-        out += line; prev = line
-    return w, h, bpp, out
+DIFF=$(python3 -c "$PNG_LIB
 def diff(A, B):
     # the middle of the preview only: clear of the top bar, Joybot, the timeline and any toast near the bottom
     w, h, bpp, a = A; w2, h2, bpp2, b = B
@@ -138,11 +182,10 @@ def diff(A, B):
     return s / max(1, n)
 try:
     O, P, B = load(sys.argv[1]), load(sys.argv[2]), load(sys.argv[3])
-    print("%.2f %.2f %.2f" % (diff(O, P), diff(P, B), diff(O, B)))
+    print('%.2f %.2f %.2f' % (diff(O, P), diff(P, B), diff(O, B)))
 except Exception as e:
-    print("")
-PY
-)
+    print('')
+" "$(last_shot er_open)" "$(last_shot er_paused)" "$(last_shot er_back)" 2>/dev/null)
 echo "picture differences (0 = same, per colour value): opening/paused, paused/after export, opening/after export: ${DIFF:-not measured}"
 [ -n "$DIFF" ] || { result "the three pictures can be compared" 0; finish; }
 set -- $DIFF; D_OP=$1; D_PB=$2; D_OB=$3

@@ -51,6 +51,7 @@ STUDIO_SUITES="$STUDIO_SUITES itemops" # STU-8f: one cut-and-trim rule for lane 
 STUDIO_SUITES="$STUDIO_SUITES itemopsbind" # STU-8f: the same rule on the real Clip and AudioClip: both pieces kept, curves follow, undo exact (own line)
 STUDIO_SUITES="$STUDIO_SUITES thumbpick" # STU-8r reorder pictures (own line)
 STUDIO_SUITES="$STUDIO_SUITES slicetarget" # STU-8q the cut line marks the object that will be cut (own line)
+STUDIO_SUITES="$STUDIO_SUITES lookstandin" # STU-8l TextLab stand-in picture (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

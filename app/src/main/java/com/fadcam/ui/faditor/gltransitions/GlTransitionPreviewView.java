@@ -102,6 +102,29 @@ public class GlTransitionPreviewView extends GLSurfaceView {
         requestRender();
     }
 
+    // STU-8z. A SurfaceView shows through a hole it cuts in the window that lies over it. Before Android 12 the
+    // hole is cut by clearing the canvas the view is handed, with whatever clip that canvas has, and this view's
+    // parents do not clip their children (a picture-in-picture dragged off stage must still draw): the hole was the
+    // WHOLE preview. For as long as a shader blend showed, the window was see-through around the picture as well (the
+    // hatching gone; a picture of the screen has no colour at all there, emulator runs 49648485350 and 49653769088),
+    // and while the surface was being put up the whole preview was a hole, picture and all: the blank moment at a
+    // pause inside a shader blend. The hole is this view's own rectangle.
+    @Override
+    protected void dispatchDraw(android.graphics.Canvas canvas) {
+        int saved = canvas.save();
+        canvas.clipRect(0, 0, getWidth(), getHeight());
+        super.dispatchDraw(canvas);
+        canvas.restoreToCount(saved);
+    }
+
+    @Override
+    public void draw(android.graphics.Canvas canvas) {
+        int saved = canvas.save();
+        canvas.clipRect(0, 0, getWidth(), getHeight());
+        super.draw(canvas);
+        canvas.restoreToCount(saved);
+    }
+
     @Override
     public void surfaceCreated(android.view.SurfaceHolder holder) {
         super.surfaceCreated(holder);

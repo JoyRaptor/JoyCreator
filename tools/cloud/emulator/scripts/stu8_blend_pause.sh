@@ -184,9 +184,15 @@ echo "resumed: colour $K3, from red to blue $W3 (it rested at $W2)"
 result "after play the blend goes on from where it rested, it does not start over ($W2 then $W3)" "$(is "$W3 >= $W2 - 0.04")"
 
 # ── the second blend (an ordinary dissolve), 22 to 30 s: pause inside it ──────────────────────────────────────────
-WAIT2=$(calc "max(1.0, (26.0 - $S2) / $PACE - ($(now) - $T_PLAY2))")
-echo "waiting $WAIT2 s for the middle of the second blend"
-settle "$WAIT2"
+# The wait is on the film's own playhead (the editor's trace, one line a tick), not on the wall clock: the pace
+# measured over the first stretch takes the start-up in and came out at 0.79 in run 49653769088, where this pause
+# then landed on the blend's last moment. 23 s on the playhead; the tap lands about a second after it is read.
+T_W=$(now); HEAD_NOW=""
+while [ "$(is "$(now) - $T_W < 45")" = 1 ]; do
+    HEAD_NOW=$(adb logcat -d -s PreviewTiming:I | grep -o -E "tick head=[0-9]+" | tail -1 | grep -o -E "[0-9]+$")
+    [ -n "$HEAD_NOW" ] && [ "$HEAD_NOW" -ge 23000 ] && break
+done
+echo "the playhead read ${HEAD_NOW:-nothing} ms when the pause was sent"
 tap "$PX" "$PY"
 shot bp2_atonce                                # for the record, not judged: the dissolve as it PLAYED
 K40=$(colour bp2_atonce); set -- $K40; W40=$(way "${3:--1}" "${2:--1}")

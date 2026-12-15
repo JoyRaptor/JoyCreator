@@ -3479,4 +3479,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="export_stems_desc">One .m4a per sound lane plus one for the film\'s own sound, each the whole film long, so they line up in any audio program. Loudness target and Clean Audio are left off so the stems add back up to the mix.</string>
     <string name="export_stems_tooltip">Export each sound lane as its own audio file</string>
     <string name="export_stems_film">Film sound</string>
+    <string name="drawer_name_empty">Name this</string>
+    <string name="drawer_name_pencil">Name this item</string>
 </resources>

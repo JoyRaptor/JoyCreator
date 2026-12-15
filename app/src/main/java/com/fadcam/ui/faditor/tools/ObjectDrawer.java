@@ -217,6 +217,8 @@ public final class ObjectDrawer extends LinearLayout {
 
     private final float density;
     private final TextView titleView;
+    /** The pencil beside a renamable header (STU-8s): says "this is a name box". Gone until setRename. */
+    private final TextView pencilView;
     private final LinearLayout iconRow;
     private final LinearLayout header;
     private final FrameLayout contentHost;
@@ -443,6 +445,17 @@ public final class ObjectDrawer extends LinearLayout {
         // 2026-09-23: "bring all the tabs back to the top line").
         titleView.setMaxWidth(dp(120));
         header.addView(titleView, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+
+        // STU-8s: a small pencil right after the name, so the header reads as a name box. Same size as the
+        // name, resting grey; it is shown (and made tappable) only when the drawer offers a rename.
+        pencilView = new TextView(ctx);
+        pencilView.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(ctx, com.fadcam.R.font.materialicons));
+        pencilView.setText("edit");
+        pencilView.setTextSize(12);
+        pencilView.setTextColor(TXT_DIM);
+        pencilView.setPadding(dp(3), 0, dp(3), 0);
+        pencilView.setVisibility(GONE);
+        header.addView(pencilView, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
 
         // ── .dt — the tabs, IN the header line ─────────────────────────────────────────────
         // They had their own 32dp row under the header, which cost a line of picture and put
@@ -777,7 +790,7 @@ public final class ObjectDrawer extends LinearLayout {
             mlp.rightMargin = dp(6);
             // Immediately after the title — indexOfChild again, since a leadingView (added
             // above) has shifted it; this keeps middleView before iconRow either way.
-            header.addView(middleView, header.indexOfChild(titleView) + 1, mlp);
+            header.addView(middleView, header.indexOfChild(pencilView) + 1, mlp);
         }
         buildIconRow();
         // A tab listener set for an earlier opening is not this drawer's.
@@ -805,10 +818,14 @@ public final class ObjectDrawer extends LinearLayout {
         // the object's own ("Video overlay", "Image", a layer's name), so it is the header's
         // for the whole visit — it no longer flips to "Mask" when the pill below already says so.
         titleView.setText(tabs.get(0).title);
+        titleView.setTextColor(TXT);
         // A new visit starts with no rename handle; the caller offers one right after show().
         titleView.setOnClickListener(null);
         titleView.setClickable(false);
         titleView.setContentDescription(null);
+        pencilView.setVisibility(GONE);
+        pencilView.setOnClickListener(null);
+        pencilView.setClickable(false);
         buildTabRow();
         refreshIcons();
         if (onTabChanged != null) onTabChanged.run();
@@ -859,12 +876,16 @@ public final class ObjectDrawer extends LinearLayout {
         if (tabs.isEmpty()) return;
         final String kind = tabs.get(0).title;
         final String[] now = {com.fadcam.ui.faditor.model.ItemLabel.clean(current)};
-        titleView.setText(com.fadcam.ui.faditor.model.ItemLabel.drawerTitle(now[0], kind));
-        titleView.setMaxWidth(dp(now[0] == null ? 120 : 170));
+        showRenameTitle(now[0], kind);
         titleView.setContentDescription(getContext().getString(com.fadcam.R.string.drawer_rename_hint));
         titleView.setClickable(true);
         // Holding the name renames too, like the project title.
         titleView.setOnLongClickListener(v -> { v.performClick(); return true; });
+        // The pencil does exactly what the header does (STU-8s).
+        pencilView.setVisibility(VISIBLE);
+        Kit.describe(pencilView, getContext().getString(com.fadcam.R.string.drawer_name_pencil));
+        pencilView.setClickable(true);
+        pencilView.setOnClickListener(v -> titleView.performClick());
         titleView.setOnClickListener(v -> {
             final android.widget.EditText input = new android.widget.EditText(getContext());
             input.setSingleLine(true);
@@ -882,12 +903,23 @@ public final class ObjectDrawer extends LinearLayout {
                     .setPositiveButton(com.fadcam.R.string.studio_ui_rename, (d, w) -> {
                         String shown = onRename.apply(input.getText().toString());
                         now[0] = com.fadcam.ui.faditor.model.ItemLabel.clean(shown);
-                        titleView.setText(com.fadcam.ui.faditor.model.ItemLabel.drawerTitle(now[0], kind));
-                        titleView.setMaxWidth(dp(now[0] == null ? 120 : 170));
+                        showRenameTitle(now[0], kind);
                     })
                     .setNegativeButton(com.fadcam.R.string.studio_ui_cancel, null)
                     .show();
         });
+    }
+
+    /** The renamable header: "Cat 1 · Image" in ink when named, a faint "Name this" hint when not (STU-8s). */
+    private void showRenameTitle(@Nullable String name, @NonNull String kind) {
+        if (name == null) {
+            titleView.setText(com.fadcam.R.string.drawer_name_empty);
+            titleView.setTextColor(TXT_DIM);
+        } else {
+            titleView.setText(com.fadcam.ui.faditor.model.ItemLabel.drawerTitle(name, kind));
+            titleView.setTextColor(TXT);
+        }
+        titleView.setMaxWidth(dp(name == null ? 120 : 170));
     }
 
     /** Open and not on its way out. */

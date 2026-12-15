@@ -174,6 +174,11 @@ public final class RoomDoorActivity extends Activity {
         if ("studio".equals(room) && asked != null) {
             // -e project_id <id>: exactly that project (a queue entry's own TEST project, e.g. PuppetFingerProbe's seed)
             i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, asked);
+            // --ez stu5a_timing_trace true: the editor logs its playhead a tick at a time (tag PreviewTiming), which a
+            // phone check times its pauses on (the editor itself is not exported, so a shell cannot hand it the extra).
+            if (getIntent().getBooleanExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_TIMING_TRACE, false)) {
+                i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_TIMING_TRACE, true);
+            }
         } else if ("studio".equals(room)) {
             // The editor needs a project (without one it closes back to the lobby): the one changed last, if any.
             // With --ez test_only true (the tablet: TEST projects only) only a project named TEST... counts, and

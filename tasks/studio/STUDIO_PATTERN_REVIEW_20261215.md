@@ -41,10 +41,10 @@ Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **part
 | 6 | 12-12 | Volume key timing adjustable on the tape | built | `7c8da1e4e` | E |
 | 7 | 12-12 | Sound clip skips when the main clip is 1.5x | partly | `7fe489a95` fixed two unit mix-ups. Left: every buffering blip parks and re-seeks all sound lanes; sound-lane clips have no speed of their own | B, E |
 | 8 | 12-12 | Export sits at 100% with nothing said | built 12-15 (section 6) | `export/ExportManager.java:3332-3382`, `ExportService.java:724-761` | D |
-| 9 | 12-12 | Speed / mute readouts show the previous object | partly | `74be638c6` covers the Volume and Speed tiles. Nine other stale paths remain (section A) | A |
-| 10 | 12-12 | Mask does nothing until the PiP is moved | built 12-15 for the picture (section 6); drawer rows and tiles still follow A-2 | `d637db279` covers the PiP drawer's mask/key/blend. Eight other edit paths never refresh the GL picture (section A) | A |
+| 9 | 12-12 | Speed / mute readouts show the previous object | built 12-15 (section 7): the seven tiles and the open drawer follow the selection | `74be638c6` covers the Volume and Speed tiles. Nine other stale paths remain (section A) | A |
+| 10 | 12-12 | Mask does nothing until the PiP is moved | built 12-15 (sections 6 and 7): the picture, the tiles and the open drawer's numbers are in the edit pulse | `d637db279` covers the PiP drawer's mask/key/blend. Eight other edit paths never refresh the GL picture (section A) | A |
 | 11 | 12-12 | Pause ignored on sped-up video | partly | `397360013`. Five other ways to keep playing remain (section B) | B |
-| 12 | 12-12 | VisLab layers above or behind anything | open | fixed place by construction (`compositor/lane/LanePlan.java:73-81`, `ExportManager.java:8075-8082`) | D |
+| 12 | 12-12 | VisLab layers above or behind anything | partly: the export now says when it leaves a VisLab layer out (section 7); the fixed place in the stack is open | fixed place by construction (`compositor/lane/LanePlan.java:73-81`, `ExportManager.java:8075-8082`) | D |
 | 13 | 12-12 | Export failed: "could not read your project" | built 12-15 (section 6) | `export/ExportService.java:545-558`; real error thrown away | D |
 | 14 | 12-12 | Double tap opens the sound drawer; PiP imports muted | built | `ab7e3e003` | one-off |
 | 15 | 12-12 | Clip added at the start landed after clip 1, layers shifted, undo did not restore | built | `d385fa768` + `ClipInsertUndoTest`. The protection is opt-in per caller; six length-changing edits still skip it (section C) | C |
@@ -53,16 +53,16 @@ Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **part
 | 18 | 12-13 | Cutting a PiP throws away everything after the playhead | built 12-15 (section 6) | `FaditorEditorActivity.java:35353-35359` | C |
 | 19 | 12-13 | Left trim of a PiP eats the end | built 12-15 (section 6) | `layers/LayerGestureController.java:2533-2544` | C |
 | 20 | 12-13 | A sound object's trim does not hold | built 12-15 (section 6) | `layers/LayerGestureController.java:2492-2509` | C |
-| 21 | 12-13 | Video plays on after pause | partly | same as 11 | B |
+| 21 | 12-13 | Video plays on after pause | partly: a paused picture-in-picture follows small moves (section 7); the play/pause owner (B-1) is open | same as 11 | B |
 | 22 | 12-13 | Preview not exact on scrub; single frames cannot be found | open | `FaditorEditorActivity.java:3979-3992, 4076, 4162-4178`; `compositor/OverlayVideoPreviewView.java:83, 924` | B |
 | 23 | 12-13 | Audio is a second-class citizen | open | sections C, B, E | E |
-| 24 | 12-13 | Mark the last-touched lane; new objects go there first | open | new behaviour | one-off |
-| 25 | 12-13 | Lane move onto another object was allowed | built 12-15 (section 6) | `FaditorEditorActivity.java:38108-38127` | C |
+| 24 | 12-13 | Mark the last-touched lane; new objects go there first | built 12-15 (section 7) | new behaviour | one-off |
+| 25 | 12-13 | Lane move onto another object was allowed | built 12-15 (sections 6 and 7: the Lanes tab's chips are faint when blocked) | `FaditorEditorActivity.java:38108-38127` | C |
 | 26 | 12-13 | Move and Lanes drawers merged, with up/down/new-lane, trim-front/extend, align start/end/centre | open | new design | one-off (design) |
-| 27 | 12-13 | Objects cannot be named | partly | Naming exists: every object drawer's header is a name box (`FaditorEditorActivity.java:7330`, called from 12 drawers), and Joybot has `rename_item`. It is not findable. Fix is visibility | one-off |
-| 28 | 12-13 | Lyric Flight: good on scrub, thin playing, missing in export | open | section D | D |
+| 27 | 12-13 | Objects cannot be named | built 12-15 (section 7): pencil and "Name this" on the header, the name on the tape | Naming exists: every object drawer's header is a name box (`FaditorEditorActivity.java:7330`, called from 12 drawers), and Joybot has `rename_item`. It is not findable. Fix is visibility | one-off |
+| 28 | 12-13 | Lyric Flight: good on scrub, thin playing, missing in export | partly: an export that leaves the look out says so (section 7); thin while playing is open (section D) | section D | D |
 | 29 | 12-13 | TextLab text flashes a plain version | partly, built 12-15 (section 6) | `overlay/TextBoxView.java:280-287, 328` | D |
-| 30 | 12-13 | After a cancelled one-frame export the preview shows frame 1 | open | `player/FaditorPlayerManager.java:530, 742, 1231-1234, 1321` | B |
+| 30 | 12-13 | After a cancelled one-frame export the preview shows frame 1 | built 12-15 (section 7): back on the playhead's frame; a cancelled export not tried | `player/FaditorPlayerManager.java:530, 742, 1231-1234, 1321` | B |
 | 31 | 12-13 | Reorder window shows the same picture for every piece | built 12-15 (section 6) | `timeline/EditorTimelineView.java:7889, 9307` | one-off |
 
 Count: 31 Studio items. 9 built and waiting only for a phone look, 6 partly fixed, 16 open.
@@ -317,6 +317,34 @@ The whole Studio suite ran green on the cloud with all of it in (372 passed, 0 f
 Built by the lead: C-1, C-2, A-1. Built by cheaper helpers from a brief each, diff read and re-tested by the lead before
 landing: O-1, O-2, D-2, D-3, D-4.
 
-Next, in order: A-2 (tiles and drawers follow the tapped object), B-2 (one "show this frame"; item 30's cause is one
-line, `player/FaditorPlayerManager.java` `reacquireAfterExport` reloads the clip at its start instead of where it was),
-B-1 (the play/pause owner), then D-1, D-5 to D-7, E-1 and the remaining one-offs.
+## 7. Built on 12-15 (second landing)
+
+Same meaning of "built" as section 6. Cloud: the Studio suites passed at `910ec672c` (run 49563852947, 377 passed, 0 failed) and that build ran on the emulator (run 49563624054).
+**None of it has been seen on a phone.**
+
+| Fix | Owner's items | What changed | Proof | Still owed |
+|---|---|---|---|---|
+| **A-2** tiles follow the selection (STU-8b) `bc629bd03` | 9 | One `refreshToolRow()` re-reads all seven tiles from both selection handlers and from the edit pulse; the tile row owns its colours and a tile only states an exception. Rotate and Flip no longer crash with nothing selected | Emulator: the Speed tile wears the selected object's colour like its neighbours (run 49553839478; it was grey in 49549794419) | Phone look |
+| **A-2** the drawer follows the selection (STU-8b) `6c475f466` | 9, "the drawer was still the last thing's" | `tools/DrawerOwner`: every drawer knows whose it is. Decided once, after the selection has settled: tap a film clip and the drawer shows that clip; tap, scrub onto or play into the next film clip and it moves on (not while a finger holds one of its controls); tap empty lane space and it closes; after a whole-project undo or a Joybot change it is aimed at the object the project holds now. A cut or an undo that swaps the selected object keeps the drawer; captions and the word list are left alone | `run-drawerowner.sh` 29 checks, the old rule ("it stays") as control. emulator `stu8_drawer_follow` 6 of 6 on the new build (run 49566616366); the three follow checks fail on the app from before the fix (run 49566683657) | The small Loop and Opacity drawers. The after-undo case is rule-tested only. Phone look |
+| **A-1** the rest (STU-8a) `2ade1213a` | 10 | The open drawer's numbers, slider thumbs and key diamonds are re-read in the edit pulse (they waited for a playhead tick) | Compiled; same call the playhead tick already makes | Phone look |
+| **B-2** paused PiP (STU-8c) `e5909b7ce` | 21 (partly) | A paused picture-in-picture follows a move of any size (it ignored moves under 40 ms, more than a frame) | `run-pausedseek.sh` 18 checks | Phone look |
+| **B-2** after an export (STU-8c) `372b9333f` | 30 | The preview comes back on the playhead after an export. It reloaded the clip at its start | emulator `stu8_export_return` 7 of 7 (run 49566760685): the film writes its own frame number, and after a one-frame export the preview showed frame 133, the playhead's own frame; it showed the first frame before the fix (run 49553234182) | Found on the way: a paused picture can be BEHIND the playhead when the decoder is slow (10 to 13 frames on the emulator); the one-frame export and this return both go by the playhead, so what was on screen at the pause is not what is exported. On pause the picture must be re-shown at the playhead (open, STU-8c). A cancelled one-frame export was not tried |
+| **D-1** export says what it left out (STU-8i) `53a26541e`, `b2ac36429` | 12, 28 | `export/ExportNotes`: a layer the export could not add, or drew more simply, is listed on the finished screen in plain words, and again when a minimised export finishes | `run-exportnotes.sh` 17 checks; both export routes still make the same film (run 49556651889, 7 of 7) | A missing visualiser is listed, it does not stop the export. A one-frame export carries no list. Nobody has seen the line |
+| O-3 names (STU-8s) `673f42093` | 27 | A pencil and a faint "Name this" on the drawer header; the object's own name on its tape, cut to fit (`timeline/TapeLabel`) | `run-tapelabel.sh` 21 checks; the header is on screen in the drawer check's pictures | Phone look |
+| O-4 the touched lane (STU-8t) `bbf75f011` | 24 | A new object goes into the lane touched last when it fits, else the nearest free lane above, else a new one (`model/LanePick`); that lane wears a thin accent bar | `run-lanepick.sh` 18 checks. the bar is on screen in the cut check's picture (emulator `stu8_pip_cut` 9 of 9, run 49566843057) | The toast still says "added as new layer" when a lane was reused. Phone look |
+| C-2 the rest (STU-8g) `e450cbc46`, `910ec672c` | 25 | The Lanes tab's Up / Down a lane chips are faint when the move would be refused, still say why when tapped, and are re-read after every edit | `run-lanerules.sh` 23 checks | The object-menu rows and the toolbar's lane buttons have no faint look. Phone look |
+
+Built by the lead: A-2 (both halves), A-1 rest, B-2. Built by cheaper helpers from a brief each, diff read, corrected and
+re-tested by the lead before landing: D-1, O-3, O-4, C-2 rest.
+
+Checks that were themselves wrong on the way and were corrected, not the app. The export check pressed the tick on
+the finished screen (it saves and leaves the editor; the arrow goes back); it judged "the same frame" by an average of
+colours (its film now writes its own frame number on every frame and the check reads the number back); and it
+compared with the paused picture, which lags on the emulator (it compares with the playhead's frame now, and prints
+the lag). The drawer check had a step "tap the selected film clip off": that tap also moves the playhead into the
+clip and the editor selects the clip under the playhead again, so there is no such state to test; the step is gone
+and the "nothing selected" case is a tap on empty lane space.
+
+Next, in order: B-1 step 1 (the play/pause owner: a pause tap while play is still being armed, the loop wrap, the clip
+advance, the blend's second player and the engine switch all ask one intent before they start anything), the rest of
+B-2 (exact scrub landing, frame step), then C-3, D-5 to D-7, E-1.

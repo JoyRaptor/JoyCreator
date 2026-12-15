@@ -277,18 +277,39 @@ public class TextBoxView extends FrameLayout {
         cc.joycreator.textlab.StudioTextLab.Frame f = cc.joycreator.textlab.StudioTextLab.get(getContext())
                 .previewFrame(cc.joycreator.textlab.StudioTextLab.previewKey(item.getId()), look, text,
                         item.lookTime(mediaMs), fontPx, this::invalidate);
+        boolean sameWords = lookWordsMatch(f, look.signature() + '\u0000' + text);
         if (f == null || f.bitmap.isRecycled()) return false;
         double fw = f.bitmap.getWidth() / f.em, fh = f.bitmap.getHeight() / f.em;
         if (Math.abs(fw - lookFieldW) > 1e-3 || Math.abs(fh - lookFieldH) > 1e-3) {
+            // STU-8l: a picture of the same words and look at a slightly different size (letter size, zoom, pixel
+            // rounding) is drawn scaled into the box as it is now, not swapped for plain words for one frame
+            int pick = LookStandIn.choose(true, false, sameWords, (float) lookFieldW, (float) fw);
             lookFieldW = fw;
             lookFieldH = fh;
             post(this::relayoutLook);
-            return false;   // the box is about to take the look's size; draw it then
+            if (pick == LookStandIn.DRAW_PLAIN) return false;   // the box is about to take the look's size; draw it then
         }
         if (lookPaint == null) lookPaint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
         lookPaint.setAlpha(Math.round(255 * Math.max(0f, Math.min(1f, objectAlpha))));
         canvas.drawBitmap(f.bitmap, null, into, lookPaint);
         return true;
+    }
+
+    @Nullable private String lookAskedSig, lookPictureSig;
+    private int lookPictureId;
+
+    /**
+     * STU-8l: whether the newest look picture was made for the words and look wanted now. The picture does not say, so
+     * a picture is credited with the words asked at the previous draw when that equals this draw's (or the first draw
+     * of this view); a picture that arrived while the words were changing stays unknown, which draws plain words.
+     */
+    private boolean lookWordsMatch(@Nullable cc.joycreator.textlab.StudioTextLab.Frame f, @NonNull String sig) {
+        if (f != null && System.identityHashCode(f.bitmap) != lookPictureId) {
+            lookPictureId = System.identityHashCode(f.bitmap);
+            lookPictureSig = (lookAskedSig == null || lookAskedSig.equals(sig)) ? sig : null;
+        }
+        lookAskedSig = sig;
+        return sig.equals(lookPictureSig);
     }
 
     private void relayoutLook() {

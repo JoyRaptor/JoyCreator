@@ -71,6 +71,7 @@ STUDIO_SUITES="$STUDIO_SUITES scrubseek" # STU-8c: a slow or resting finger gets
 STUDIO_SUITES="$STUDIO_SUITES blendrest" # STU-8d: a film stopped inside a blend rests on the blend moment on screen; play goes on from there (own line)
 STUDIO_SUITES="$STUDIO_SUITES pictureblend" # STU-5q: a picture plays through the blend that ends it; the next picture goes on from the head the blend showed (own line)
 STUDIO_SUITES="$STUDIO_SUITES tickplan" # STU-8m: a VisLab look's memory steps on the 60 Hz grid and pre-rolls after a jump; the old per-frame rule is the control (own line)
+STUDIO_SUITES="$STUDIO_SUITES enginehandover" # STU-8d: the gapless engine takes over and the old player stops (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

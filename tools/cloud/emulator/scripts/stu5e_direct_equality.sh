@@ -23,15 +23,18 @@ seed_project "TEST-stu5e-eq" "TEST stu5e equality" "$DUR" 3 none "TEST_stu5eq_cl
 export_once() {
     local label="$1"; shift
     adb logcat -c
+    # "logcat -c" does not always clear on the emulator, and the wait below then read the PREVIOUS export's
+    # "Export completed" and judged this one at 17 %. So: only lines from this export's start onward count.
+    local t0; t0=$(adb shell date +%s | tr -d '\r')
     adb shell am start -n "$EXPORT_DEBUG" -e project_id TEST-stu5e-eq --ez keep_awake true "$@" >/dev/null
     local end="" i
     for i in $(seq 1 150); do
         sleep 4
-        adb logcat -d -v epoch -s ExportService:* > /tmp/exp.txt
+        adb logcat -d -v epoch -s ExportService:* | awk -v t0="${t0:-0}" '$1 + 0 >= t0' > /tmp/exp.txt
         end=$(grep -m1 -E "Export completed|Export failed|Export cancelled" /tmp/exp.txt)
         [ -n "$end" ] && break
     done
-    adb logcat -d -v epoch > "$OUT/${label}_logcat.txt"
+    adb logcat -d -v epoch | awk -v t0="${t0:-0}" '$1 + 0 >= t0' > "$OUT/${label}_logcat.txt"
     grep -E "ExportService|ExportManager|ExportDebug|DirectFolderOutput" "$OUT/${label}_logcat.txt" | tail -120 > "$OUT/${label}_export_lines.txt"
     for i in $(seq 1 30); do
         adb shell dumpsys activity activities | grep -q "ExportDebugActivity" || break

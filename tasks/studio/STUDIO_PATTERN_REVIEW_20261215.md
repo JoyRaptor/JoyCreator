@@ -43,7 +43,7 @@ Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **part
 | 8 | 12-12 | Export sits at 100% with nothing said | built 12-15 (section 6) | `export/ExportManager.java:3332-3382`, `ExportService.java:724-761` | D |
 | 9 | 12-12 | Speed / mute readouts show the previous object | built 12-15 (section 7): the seven tiles and the open drawer follow the selection | `74be638c6` covers the Volume and Speed tiles. Nine other stale paths remain (section A) | A |
 | 10 | 12-12 | Mask does nothing until the PiP is moved | built 12-15 (sections 6 and 7): the picture, the tiles and the open drawer's numbers are in the edit pulse | `d637db279` covers the PiP drawer's mask/key/blend. Eight other edit paths never refresh the GL picture (section A) | A |
-| 11 | 12-12 | Pause ignored on sped-up video | partly: step 1 of the play/pause owner built 12-15 (section 8); a pause inside a blend is open | `397360013`. Five other ways to keep playing remain (section B) | B |
+| 11 | 12-12 | Pause ignored on sped-up video | partly: step 1 of the play/pause owner (section 8) and a pause inside a transition (section 10) built 12-15; the engine switch and the buffering blip are open | `397360013`. Five other ways to keep playing remain (section B) | B |
 | 12 | 12-12 | VisLab layers above or behind anything | partly: the export now says when it leaves a VisLab layer out (section 7); the fixed place in the stack is open | fixed place by construction (`compositor/lane/LanePlan.java:73-81`, `ExportManager.java:8075-8082`) | D |
 | 13 | 12-12 | Export failed: "could not read your project" | built 12-15 (section 6) | `export/ExportService.java:545-558`; real error thrown away | D |
 | 14 | 12-12 | Double tap opens the sound drawer; PiP imports muted | built | `ab7e3e003` | one-off |
@@ -53,7 +53,7 @@ Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **part
 | 18 | 12-13 | Cutting a PiP throws away everything after the playhead | built 12-15 (section 6) | `FaditorEditorActivity.java:35353-35359` | C |
 | 19 | 12-13 | Left trim of a PiP eats the end | built 12-15 (section 6) | `layers/LayerGestureController.java:2533-2544` | C |
 | 20 | 12-13 | A sound object's trim does not hold | built 12-15 (section 6) | `layers/LayerGestureController.java:2492-2509` | C |
-| 21 | 12-13 | Video plays on after pause | partly: step 1 of the play/pause owner built 12-15 (section 8); a paused picture-in-picture follows small moves (section 7) | same as 11 | B |
+| 21 | 12-13 | Video plays on after pause | partly: step 1 of the play/pause owner (section 8), a paused picture-in-picture follows small moves (section 7) and a pause inside a transition holds (section 10), built 12-15; the engine switch and the buffering blip are open | same as 11 | B |
 | 22 | 12-13 | Preview not exact on scrub; single frames cannot be found | partly: a paused film rests on the frame on screen and a one-frame export takes that frame, built 12-15 (section 9); exact scrub landing and frame-step buttons are open | `FaditorEditorActivity.java:3979-3992, 4076, 4162-4178`; `compositor/OverlayVideoPreviewView.java:83, 924` | B |
 | 23 | 12-13 | Audio is a second-class citizen | open | sections C, B, E | E |
 | 24 | 12-13 | Mark the last-touched lane; new objects go there first | built 12-15 (section 7) | new behaviour | one-off |
@@ -394,3 +394,36 @@ Cloud: the Studio suites passed at `18fd14d7d` (run 49611575481, 379 passed, 0 f
 
 Not in this landing: the playhead after a paused seek or scrub (it still stands on the asked time, not on the frame
 drawn); pauses that are not the button; a pause inside a blend (section 10 when it lands); previous/next-frame buttons.
+
+## 10. Built on 12-15 (fifth landing): a pause inside a transition
+
+**B-1, a pause inside a transition (STU-8d)** `65aa5d828`, `7b7040c9d`. Owner's items 11 and 21 ("pause does not pause", "video
+plays on after pause"), the part that happened inside transitions.
+
+A shader transition (Defocus, the zooms, every one from the transition shelf that is not a plain dissolve, wipe or
+fade) did not belong to the film while it played. It was a separate animation with its own stopwatch, over a second
+player for the incoming clip, and neither was told about a pause.
+
+| Where | Before | Now |
+|---|---|---|
+| A shader transition while it plays | Ran for its length by a wall-clock animation | Drawn on every display frame at the film's own clock (`player/FramePump`, `player/BlendRest.frame`): it cannot run ahead of the film or fall behind it |
+| A phone with animations switched off ("Remove animations", battery savers) | That animation was over at its first frame: the transition was never seen and the film jumped the transition's length ahead | Nothing in it depends on the animation setting |
+| Pause inside a shader transition | The picture finished the transition and landed on the next clip; the playhead stood still | The transition stops on the moment that was on screen and is redrawn there from the exact frames, as the export blends them (`restInsideBlend`) |
+| Anything else that stops the film inside a transition (a sheet, the app going to the back) | The same run-on | The transition's next frame finds the film stopped and rests the same way |
+| Play after that pause | The transition started over from its first frame | It goes on from where it rested (`BlendRest.startProgress`) |
+| The clock text inside any transition | Ran ahead by the clip's own start (6 s in the check), and by half the time on a clip at 2x; titles and captions timed to it ran ahead with it | The playhead's time |
+
+Proof: `run-blendrest.sh` 35 checks with the old rules as control (animations off, a film that waits for data, double
+speed, the edges of the transition). Emulator `stu8_blend_pause` (the phone's animations off) and `stu8_blend_pause_anim` (animations on) on the new build, run 49648485350: 14 of 14 each. Paused inside an 8 s shader transition the picture stood part-way (0.38 and 0.42 of the way) and was the same ten seconds later, the clock stood still on the moment the picture showed, and play went on from there; the same inside an ordinary dissolve, where the clock text now stays with the playhead (it ran 6 s ahead). On the app from before, run 49648548681: with animations off the transition was never drawn and the film jumped its whole length ahead (8 passed, 6 failed); with animations on the picture was part-way at the pause (0.59) and had run on to the next clip two seconds later (7 passed, 7 failed).
+Cloud: the Studio suites passed at `0fd96049c` (run 49655558660, 380 passed, 0 failed). **Not seen on a phone.**
+
+Found by the same check and booked as new rows, not fixed here:
+- **STU-8y** a plain dissolve is drawn too dark while it plays (`renderTransitionPreview`, the cross-dissolve branch:
+  the outgoing clip is faded out AND the incoming frame is faded in over it). Paused it is right.
+- **STU-8z** at a pause inside a shader transition the preview can be blank for a moment (one of two pictures taken at
+  the pause itself was all blank), and on Android before 12 the window has a hole around the picture while a shader
+  transition shows (the transition's drawing surface cuts its window hole as large as the whole preview: the backdrop
+  is gone and a picture of the screen is see-through there), on the app from before too.
+
+Still open in B-1: a project turning gapless while it plays (the engine switch) and the buffering blip that parks
+every sound lane.

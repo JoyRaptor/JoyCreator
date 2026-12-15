@@ -46,7 +46,10 @@ Order. Each lands only with a fail-first test and green Studio suites.
       scrub landing, pauses that are not the button, frame snapping and frame-step buttons
 - [ ] STU-8d B-1 transport (staged): step 1 built (`e8017713b`, `9129ad306`, `player/PlayIntent`): a pause tap while
       play is still starting pauses; no restart after the user's pause; an export never comes back playing.
-      Open: a pause inside a blend, the engine switch, pauses that are not the button, the buffering blip
+      A pause inside a transition built (`65aa5d828`, `7b7040c9d`, `player/BlendRest`, `player/FramePump`): a shader
+      transition follows the film's own clock and rests with the film. Open: the engine switch, the buffering blip
+- [ ] STU-8y a plain dissolve is drawn too dark while it plays (found by `stu8_blend_pause`)
+- [ ] STU-8z a blank moment at a pause inside a shader transition; a hole in the window around the picture on Android before 12
 - [ ] STU-8e B-3 units through `PreviewClock`, lint
 - [ ] STU-8h C-3 one edit bracket
 - [x] STU-8i D-1 the finished screen lists what the export left out (`53a26541e`, `b2ac36429`; phone look owed)

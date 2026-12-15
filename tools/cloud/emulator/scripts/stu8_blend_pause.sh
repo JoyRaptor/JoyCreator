@@ -42,15 +42,30 @@ calc() { python3 -c "print($1)" 2>/dev/null; }                    # calc "<pytho
 is() { python3 -c "import sys; sys.exit(0 if ($1) else 1)" 2>/dev/null && echo 1 || echo 0; }
 now() { date +%s.%N; }
 last_shot() { ls "$OUT"/*_"$1".png 2>/dev/null | tail -1; }
-# fast_shot <name>: shot, but the screen comes over raw and is made a PNG here. The phone's own PNG took about 4 s while
-# a shader blend played, and with the log reaching the check late a pause sent after a picture landed past the blend
-# (run 49668759668: the picture at 9.8 s, the pause 7.5 s later, after the film had moved on to the next clip).
+# fast_shot <name>: the screen captured ON the emulator, raw, into a file there; nothing is copied off yet. A picture
+# copied off before the pause put the pause past the blend: the phone's PNG took about 4 s (run 49668759668: the picture
+# at 9.8 s, the pause 7.5 s later), and sent raw the copy itself took 3.9 s (run 49671896678: the playhead at 7 s, the
+# pause at 14 s). pull_shots copies them off and makes the PNGs, numbered in the order they were taken.
+FAST_PENDING=""
 fast_shot() {
     SHOTN=$((SHOTN + 1))
-    local f
-    f=$(printf '%s/%02d_%s.png' "$OUT" "$SHOTN" "$1")
-    adb exec-out screencap > /tmp/bp_raw.bin
-    python3 - /tmp/bp_raw.bin "$f" <<'PY'
+    local name
+    name=$(printf '%02d_%s' "$SHOTN" "$1")
+    adb shell screencap "/data/local/tmp/bp_$name.raw"
+    FAST_PENDING="$FAST_PENDING $name"
+}
+pull_shots() {
+    local name
+    for name in $FAST_PENDING; do
+        adb exec-out cat "/data/local/tmp/bp_$name.raw" > /tmp/bp_raw.bin
+        adb shell rm -f "/data/local/tmp/bp_$name.raw"
+        to_png /tmp/bp_raw.bin "$OUT/$name.png"
+    done
+    FAST_PENDING=""
+}
+to_png() {
+    local f="$2"
+    python3 - "$1" "$f" <<'PY'
 import struct, sys, zlib
 d = open(sys.argv[1], "rb").read()
 w, h, fmt = struct.unpack("<III", d[:12])
@@ -62,8 +77,8 @@ def chunk(t, b): return struct.pack(">I", len(b)) + t + b + struct.pack(">I", zl
 open(sys.argv[2], "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
                               + chunk(b"IDAT", zlib.compress(rows, 1)) + chunk(b"IEND", b""))
 PY
-    echo "shot $f ($(stat -c %s "$f" 2>/dev/null || echo 0) bytes, sent raw)"
-    [ -s "$f" ] || { rm -f "$f"; dead_device "shot $1"; }
+    echo "shot $f ($(stat -c %s "$f" 2>/dev/null || echo 0) bytes, taken on the emulator)"
+    [ -s "$f" ] || { rm -f "$f"; dead_device "shot $f"; }
 }
 # wait_head <ms>: until the film's own playhead (the editor's trace, one line a tick) has reached that time. The wall
 # clock will not do: the runner's pace varies, and a pace measured over the first stretch takes the start-up in (0.79
@@ -217,6 +232,7 @@ wait_head 7000                                 # the blend runs from 6 to 14 s; 
 fast_shot bp1_playing                          # the shader blend as it PLAYS, judged below
 tap "$PX" "$PY"; T_PAUSE=$(now)                # the tap lands about 10 s in
 fast_shot bp1_atonce                           # the moment of the pause itself
+pull_shots
 K0=$(colour bp1_atonce); set -- $K0; W0=$(way "${1:--1}" "${3:--1}"); A0=$(around bp1_atonce)
 settle 2                                       # the paused picture is drawn from the exact frames: give it its time
 shot bp1_paused
@@ -278,6 +294,7 @@ fast_shot bp2_midplay
 echo "the playhead read ${HEAD_NOW:-nothing} ms when the playing dissolve was taken; the pause follows at once"
 tap "$PX" "$PY"                                # the tap lands about 26 s in
 fast_shot bp2_atonce                           # for the record, not judged: the dissolve as it PLAYED
+pull_shots
 K40=$(colour bp2_atonce); set -- $K40; W40=$(way "${3:--1}" "${2:--1}")
 settle 2
 shot bp2_paused

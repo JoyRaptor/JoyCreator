@@ -1,8 +1,9 @@
 # STU-8f: CUT A PICTURE-IN-PICTURE, on the emulator (sourced by run.sh).
-# A project with a black main video and a 12 s colour-bar picture-in-picture. The PiP is selected, the film plays a
-# few seconds and is paused (any playhead inside the PiP will do), Split is pressed, and the SAVED project is read
-# back: there must be two pieces that meet at the cut and together are as long as the PiP was. Until 12-15 the
-# right piece was one millisecond long and everything after the playhead was gone. Then Undo: one PiP again, whole.
+# A project with a black main video and a 40 s colour-bar picture-in-picture. The film plays some seconds and is
+# paused (any playhead well inside the PiP will do; the first run stopped near 12 s), the PiP is selected, Split is
+# pressed, and the SAVED project is read back: there must be two pieces that meet at the cut and together are as long
+# as the PiP was. Until 12-15 the right piece was one millisecond long and everything after the playhead was gone.
+# Then Undo: one PiP again, whole.
 # The verdict comes from the project file, not from the screen; every step leaves a picture.
 # Prints RESULT lines and "STU8_PIP_CUT: n passed, m failed".
 . "$HERE_LIB/lib_app.sh"
@@ -19,8 +20,8 @@ P=files/faditor/projects/$PID_PC
 which ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
 which ffmpeg >/dev/null || { sudo apt-get update -q >/dev/null 2>&1; sudo apt-get install -y -q ffmpeg >/dev/null 2>&1; }
 if ! command -v ffmpeg >/dev/null 2>&1; then result "ffmpeg on the runner (needed for the two videos)" 0; finish; fi
-ffmpeg -loglevel error -y -f lavfi -i color=c=black:s=720x1280:r=30:d=12 -c:v libx264 -pix_fmt yuv420p /tmp/pc_main.mp4 \
-  && ffmpeg -loglevel error -y -f lavfi -i smptebars=size=640x360:rate=30:duration=12 -c:v libx264 -pix_fmt yuv420p /tmp/pc_pip.mp4 \
+ffmpeg -loglevel error -y -f lavfi -i color=c=black:s=720x1280:r=30:d=40 -c:v libx264 -pix_fmt yuv420p /tmp/pc_main.mp4 \
+  && ffmpeg -loglevel error -y -f lavfi -i smptebars=size=640x360:rate=30:duration=40 -c:v libx264 -pix_fmt yuv420p /tmp/pc_pip.mp4 \
   || { result "make the two videos" 0; finish; }
 adb push /tmp/pc_main.mp4 /data/local/tmp/pc_main.mp4 >/dev/null
 adb push /tmp/pc_pip.mp4 /data/local/tmp/pc_pip.mp4 >/dev/null
@@ -29,7 +30,7 @@ adb shell chmod 644 /data/local/tmp/pc_main.mp4 /data/local/tmp/pc_pip.mp4
 python3 - /tmp/pc_project.json <<'PY'
 import json, sys
 def clip(cid, uri):
-    return {"id": cid, "sourceUri": uri, "inPointMs": 0, "outPointMs": 12000, "sourceDurationMs": 12000,
+    return {"id": cid, "sourceUri": uri, "inPointMs": 0, "outPointMs": 40000, "sourceDurationMs": 40000,
             "speedMultiplier": 1.0, "audioMuted": True, "volumeLevel": 1.0, "rotationDegrees": 0,
             "flipHorizontal": False, "flipVertical": False, "cropPreset": "none", "cropLeft": 0.0, "cropTop": 0.0,
             "cropRight": 1.0, "cropBottom": 1.0}
@@ -74,8 +75,8 @@ PY
 
 BEFORE=$(pips before)
 echo "PiPs before: $(echo "$BEFORE" | tr '\n' ';')"
-result "the project opens with one 12 s picture-in-picture" "$([ "$BEFORE" = "0 0 12000" ] && echo 1 || echo 0)"
-[ "$BEFORE" = "0 0 12000" ] || finish
+result "the project opens with one 40 s picture-in-picture" "$([ "$BEFORE" = "0 0 40000" ] && echo 1 || echo 0)"
+[ "$BEFORE" = "0 0 40000" ] || finish
 
 # ── where the PiP is: the bright test pattern in the preview ──────────────────────────────────────────────────
 last_shot() { ls "$OUT"/*_"$1".png 2>/dev/null | tail -1; }
@@ -148,9 +149,10 @@ if [ "$N" = 2 ]; then
     LLEN=$((LO - LI)); RLEN=$((RO - RI))
     echo "left: start $LS, $LLEN ms of film from $LI   right: start $RS, $RLEN ms of film from $RI"
     result "the left piece keeps its start and the film's first moment" "$([ "$LS" = 0 ] && [ "$LI" = 0 ] && echo 1 || echo 0)"
-    result "the right piece is more than a sliver (it was 1 ms long before the fix)" "$([ "$RLEN" -ge 500 ] && echo 1 || echo 0)"
+    result "the cut is well inside the PiP (2 s to 38 s), so the next lines mean something" "$([ "$LO" -ge 2000 ] && [ "$LO" -le 38000 ] && echo 1 || echo 0)"
+    result "the right piece is everything after the cut (it was 1 ms long before the fix)" "$([ "$RLEN" = "$((40000 - LO))" ] && [ "$RLEN" -ge 2000 ] && echo 1 || echo 0)"
     result "the right piece starts where the left one ends, in time and in the film" "$([ "$RS" = "$((LS + LLEN))" ] && [ "$RI" = "$LO" ] && echo 1 || echo 0)"
-    result "the right piece runs to the film's end; together they are the 12 s the PiP was" "$([ "$RO" = 12000 ] && [ "$((LLEN + RLEN))" = 12000 ] && echo 1 || echo 0)"
+    result "the right piece runs to the film's end; together they are the 40 s the PiP was" "$([ "$RO" = 40000 ] && [ "$((LLEN + RLEN))" = 40000 ] && echo 1 || echo 0)"
 fi
 
 # ── one Undo puts the whole PiP back ──────────────────────────────────────────────────────────────────────────
@@ -160,6 +162,6 @@ if [ "$N" = 2 ]; then
     shot cut_undone
     UNDONE=$(pips undone)
     echo "PiPs after Undo: $(echo "$UNDONE" | tr '\n' ';')"
-    result "one Undo: one whole 12 s picture-in-picture again" "$([ "$UNDONE" = "0 0 12000" ] && echo 1 || echo 0)"
+    result "one Undo: one whole 40 s picture-in-picture again" "$([ "$UNDONE" = "0 0 40000" ] && echo 1 || echo 0)"
 fi
 finish

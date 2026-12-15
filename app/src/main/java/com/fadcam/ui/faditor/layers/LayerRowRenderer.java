@@ -4977,7 +4977,6 @@ public final class LayerRowRenderer {
     public static final class MasterMeterView extends android.view.View {
 
         private static final int TRACK_COLOR = Studio.alpha(Studio.GROUND, 0x33);
-        private static final int FILL_COLOR = Studio.GO;
         private static final int CLIP_COLOR = Studio.DANGER;
         private static final float FULL_SCALE = 1.0f;
 
@@ -4991,6 +4990,10 @@ public final class LayerRowRenderer {
 
         /** Smoothed display level so the bar falls like a real PPM instead of flickering. */
         private float displayLevel = 0f;
+        /** Until when the clip flash shows (uptime ms); see {@link #CLIP_HOLD_MS}. */
+        private long clipUntilMs;
+        private static final long CLIP_HOLD_MS = 1500L;
+        private final android.graphics.Path clipPath = new android.graphics.Path();
 
         public MasterMeterView(@NonNull android.content.Context ctx) {
             super(ctx);
@@ -5051,10 +5054,10 @@ public final class LayerRowRenderer {
             float target = 0f;
             if (ph != Long.MIN_VALUE) {
                 if (floatingBand != null) {
-                    for (Track t : floatingBand) target += trackLevelAt(t, ph, true);
+                    for (Track t : floatingBand) target += trackSignalAt(t, ph);
                 }
                 if (audioBand != null) {
-                    for (Track t : audioBand) target += trackLevelAt(t, ph, true);
+                    for (Track t : audioBand) target += trackSignalAt(t, ph);
                 }
                 if (spineClips != null && spineStartsMs != null) {
                     int n = Math.min(spineClips.size(), spineStartsMs.length);
@@ -5062,22 +5065,63 @@ public final class LayerRowRenderer {
                         com.fadcam.ui.faditor.model.Clip c = spineClips.get(i);
                         // A still has no sound to contribute, whatever its gain says.
                         if (c == null || c.isImageClip()) continue;
-                        float g = clipContribution(c, spineStartsMs[i], ph);
-                        if (g > 0f && spineAmplitude != null) {
-                            // Source time, because that is the domain the spine's waveform cache
-                            // is keyed in — a trimmed clip reads from the middle of its own file.
-                            float amp = spineAmplitude.amplitudeAt(
-                                    c, c.getInPointMs() + (ph - spineStartsMs[i]));
-                            if (amp >= 0f) g *= amp;
-                        }
-                        target += g;
+                        // Only the clip the playhead is IN: a sped-up clip's trimmed length can
+                        // reach past its own slot, and summing it with its neighbour there
+                        // reported a clip that was not happening.
+                        long next = i + 1 < n ? spineStartsMs[i + 1] : Long.MAX_VALUE;
+                        if (ph >= next) continue;
+                        target += overlayOrSpineSignal(c, spineStartsMs[i], ph);
                     }
                 }
-                target = Math.max(0f, Math.min(1.2f, target));
+                target = Math.max(0f, Math.min(2f, target));
             }
+            // The SUM of the clips' peaks: the most the export's mix can reach at this moment.
+            // Above full scale it would clip, and the meter says so for a beat and a half.
+            long now = android.os.SystemClock.uptimeMillis();
+            if (target > FULL_SCALE + 0.0001f) clipUntilMs = now + CLIP_HOLD_MS;
             // Attack instant, release ~300ms at 60fps ticks — reads as a meter, not a strobe.
-            displayLevel = target > displayLevel ? target : displayLevel * 0.94f + target * 0.06f;
+            displayLevel = target > displayLevel ? target : displayLevel * 0.9f + target * 0.1f;
             invalidate();
+        }
+
+        /** A lane's export signal: its audio clips' peaks × gains, and its PiPs' too. */
+        private float trackSignalAt(@NonNull Track t, long ph) {
+            if (!isTrackAudible(t)) return 0f;
+            float sum = 0f;
+            for (TimedItem item : t.getItems()) {
+                com.fadcam.ui.faditor.model.AudioClip ac = item.getAudioClip();
+                if (ac != null) {
+                    float g = clipContribution(ac, item.getTimelineStartMs(), ph);
+                    if (g > 0f) {
+                        float amp = ac.amplitudeAt(ph - item.getTimelineStartMs());
+                        if (amp >= 0f) g *= amp;
+                    }
+                    sum += g;
+                    continue;
+                }
+                com.fadcam.ui.faditor.model.Clip c = item.getClip();
+                if (c != null && c.isOverlayClip() && c.isOverlayAudioEnabled()) {
+                    // A PiP's sound: gain alone used to stand in here, so the meter held flat
+                    // while the PiP played. It reads the same waveform cache as the spine now.
+                    sum += overlayOrSpineSignal(c, item.getTimelineStartMs(), ph);
+                }
+            }
+            return sum;
+        }
+
+        /** A video clip's gain × its source peak at the playhead (source time honours speed). */
+        private float overlayOrSpineSignal(@NonNull com.fadcam.ui.faditor.model.Clip c,
+                                           long startMs, long ph) {
+            float g = clipContribution(c, startMs, ph);
+            if (g > 0f && spineAmplitude != null) {
+                float sp = c.getSpeedMultiplier();
+                // Source time, because that is the domain the waveform cache is keyed in — a
+                // trimmed clip reads from the middle of its own file, a 2x clip twice as fast.
+                long src = c.getInPointMs() + (long) ((ph - startMs) * (sp > 0f ? sp : 1f));
+                float amp = spineAmplitude.amplitudeAt(c, src);
+                if (amp >= 0f) g *= amp;
+            }
+            return g;
         }
 
         @Override
@@ -5086,13 +5130,38 @@ public final class LayerRowRenderer {
             float h = getHeight();
             if (w < 2f || h < 2f) return;
             float r = w / 2f;
+            int save = canvas.save();
+            clipPath.reset();
+            clipPath.addRoundRect(0f, 0f, w, h, r, r, android.graphics.Path.Direction.CW);
+            canvas.clipPath(clipPath);
             trackPaint.setColor(TRACK_COLOR);
-            canvas.drawRoundRect(0f, 0f, w, h, r, r, trackPaint);
-            float frac = Math.max(0f, Math.min(1f, displayLevel / FULL_SCALE));
-            if (frac > 0.01f) {
-                fillPaint.setColor(displayLevel > FULL_SCALE ? CLIP_COLOR : FILL_COLOR);
-                canvas.drawRoundRect(0f, h - h * frac, w, h, r, r, fillPaint);
+            canvas.drawRect(0f, 0f, w, h, trackPaint);
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now < clipUntilMs) {
+                // The mix would clip: the whole bar flashes red while the hold lasts.
+                boolean bright = ((now / 125L) & 1L) == 0L;
+                fillPaint.setColor(Studio.alpha(CLIP_COLOR, bright ? 0xFF : 0x70));
+                canvas.drawRect(0f, 0f, w, h, fillPaint);
+                canvas.restoreToCount(save);
+                postInvalidateOnAnimation();   // keep flashing, and clear when the hold ends
+                return;
             }
+            // dBFS, bottom = -60, top = 0, in the drawer meters' colour zones — on a linear scale
+            // a speaking voice sat in the bottom few pixels and the bar looked dead.
+            float fillTop = h - h * com.fadcam.ui.faditor.tools.sound.LevelMeterView.LevelZones
+                    .fraction(displayLevel);
+            float[] edges = com.fadcam.ui.faditor.tools.sound.LevelMeterView.LevelZones.EDGES_DB;
+            int[] colours = com.fadcam.ui.faditor.tools.sound.LevelMeterView.LevelZones.COLOURS;
+            for (int i = 0; i < colours.length; i++) {
+                float zb = h - h * (i == 0 ? 0f : com.fadcam.ui.faditor.tools.sound.LevelMeterView
+                        .LevelZones.fractionOfDb(edges[i - 1]));
+                float zt = h - h * (i == edges.length ? 1f : com.fadcam.ui.faditor.tools.sound
+                        .LevelMeterView.LevelZones.fractionOfDb(edges[i]));
+                if (fillTop >= zb) break;
+                fillPaint.setColor(colours[i]);
+                canvas.drawRect(0f, Math.max(zt, fillTop), w, zb, fillPaint);
+            }
+            canvas.restoreToCount(save);
         }
     }
 }

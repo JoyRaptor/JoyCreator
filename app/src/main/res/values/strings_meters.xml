@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sound drawer level meters and the upright pan control (owner's notes 2026-12-13). -->
+    <string name="meters_left_hover">Left channel: how loud this sound is at the playhead. Blue nearly silent, mint quiet, green speaking voice, yellow shout, pink loud, flashing red clipping</string>
+    <string name="meters_right_hover">Right channel: how loud this sound is at the playhead. Blue nearly silent, mint quiet, green speaking voice, yellow shout, pink loud, flashing red clipping</string>
+    <string name="meters_left_short">L</string>
+    <string name="meters_right_short">R</string>
+    <string name="meters_pan_hover">Pan: drag up for left, down for right, middle for centre</string>
+    <string name="meters_master_hover">Whole mix level at the playhead. Flashing red means the mix would clip in the export</string>
+</resources>

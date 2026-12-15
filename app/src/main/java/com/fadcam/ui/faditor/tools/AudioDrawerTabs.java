@@ -99,6 +99,14 @@ public final class AudioDrawerTabs {
 
         /** D8: open the audio-reactive link sheet with this drawer's clip as the SOURCE. */
         default void onAudioReactiveLinkRequested() {}
+
+        /**
+         * Peak amplitude 0..1 of this drawer's sound at {@code clipLocalMs} on the clip's own
+         * clock, for the Level meters — or negative when the host has no analysed waveform for
+         * it (the meters then show the gain alone). An AudioClip with a stored waveform is read
+         * directly and never asks; a video's or picture-in-picture's sound asks here.
+         */
+        default float sourceAmplitudeAt(long clipLocalMs) { return -1f; }
     }
 
     /**
@@ -126,8 +134,38 @@ public final class AudioDrawerTabs {
                                 @NonNull Host host, boolean allowPan) {
         LinearLayout root = column(ctx);
         final RowRefreshers rows = new RowRefreshers();
-        rows.add(levelRow(ctx, root, clip, host));
-        if (allowPan) rows.add(panRow(ctx, root, clip, host));
+        // Owner's notes 2026-12-13: the level slider wears a LEFT channel meter above it and a
+        // RIGHT channel meter below it, and pan stands upright beside them (up = left,
+        // down = right), so turning either control shows at once how loud this slice is.
+        LinearLayout levelBlock = new LinearLayout(ctx);
+        levelBlock.setOrientation(LinearLayout.HORIZONTAL);
+        levelBlock.setGravity(Gravity.CENTER_VERTICAL);
+        root.addView(levelBlock);
+        LinearLayout levelCol = new LinearLayout(ctx);
+        levelCol.setOrientation(LinearLayout.VERTICAL);
+        levelBlock.addView(levelCol, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        com.fadcam.ui.faditor.tools.sound.LevelMeterView meterL =
+                new com.fadcam.ui.faditor.tools.sound.LevelMeterView(ctx);
+        com.fadcam.ui.faditor.tools.sound.LevelMeterView meterR =
+                new com.fadcam.ui.faditor.tools.sound.LevelMeterView(ctx);
+        hoverLabel(meterL, ctx.getString(R.string.meters_left_hover));
+        hoverLabel(meterR, ctx.getString(R.string.meters_right_hover));
+        // One frame loop drives both bars; it lives and dies with the left bar's view.
+        meterL.setOnFrame(() -> {
+            float[] lr = clipLevelsAtPlayhead(clip, host, allowPan);
+            meterL.setLevel(lr[0]);
+            meterR.setLevel(lr[1]);
+        });
+        rows.add(levelRow(ctx, levelCol, clip, host, meterL, meterR));
+        if (allowPan) {
+            LinearLayout panCol = new LinearLayout(ctx);
+            panCol.setOrientation(LinearLayout.HORIZONTAL);
+            panCol.setGravity(Gravity.CENTER_VERTICAL);
+            levelBlock.addView(panCol, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            rows.add(panRow(ctx, panCol, root, clip, host));
+        }
         rows.add(envelopeStateRow(ctx, root, clip, host));
         // A zero-length clip has nothing to fade — omit the rows rather than show dead ones.
         if (clip.getTrimmedDurationMs() > 0) {
@@ -163,7 +201,8 @@ public final class AudioDrawerTabs {
      */
     @NonNull
     private static Runnable levelRow(@NonNull Context ctx, @NonNull LinearLayout parent,
-                                     @NonNull AudioParams clip, @NonNull Host host) {
+                                     @NonNull AudioParams clip, @NonNull Host host,
+                                     @NonNull View meterL, @NonNull View meterR) {
         LinearLayout row = sliderRow(ctx);
         row.addView(PipDrawerTabs.rowIcon(ctx, "pipVolume"));   // the shared slider-row icon
         row.addView(inlineLabel(ctx, ctx.getString(R.string.lane_b_audio_level_slider), LABEL_W));
@@ -199,7 +238,18 @@ public final class AudioDrawerTabs {
             }
         });
 
-        row.addView(bar, sliderLp());
+        // The slider sits between its two channel meters, which line up with its track.
+        LinearLayout stack = new LinearLayout(ctx);
+        stack.setOrientation(LinearLayout.VERTICAL);
+        meterL.setPadding(bar.getPaddingLeft(), 0, bar.getPaddingRight(), 0);
+        meterR.setPadding(bar.getPaddingLeft(), 0, bar.getPaddingRight(), 0);
+        stack.addView(meterL, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(ctx, 10)));
+        stack.addView(bar, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        stack.addView(meterR, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(ctx, 10)));
+        row.addView(stack, sliderLp());
         row.addView(value);
         // TAP THE NUMBER TO TYPE IT — exact percentages are unreachable on a 1000-step
         // slider (same justification as PipDrawerTabs' Scale row). Underlined like the
@@ -229,44 +279,43 @@ public final class AudioDrawerTabs {
     }
 
     /**
-     * Row for stereo pan slider. Center (0) = true no-op. Uses the same
-     * equal-power law as VolumeAudioProcessor so preview and export match.
+     * The stereo pan control, upright beside the level slider (owner's notes 2026-12-13: "up is
+     * left and down is right"), with its tap-to-type value and its key diamond. Center (0) =
+     * true no-op. Uses the same equal-power law as VolumeAudioProcessor so preview and export
+     * match. The channel chips go on their own line below, in {@code parent}.
      */
     @NonNull
-    private static Runnable panRow(@NonNull Context ctx, @NonNull LinearLayout parent,
+    private static Runnable panRow(@NonNull Context ctx, @NonNull LinearLayout panHost,
+                                   @NonNull LinearLayout parent,
                                    @NonNull AudioParams clip, @NonNull Host host) {
-        LinearLayout row = sliderRow(ctx);
-        // A5.U BUGFIX 2026-08-24: this read parent.addView(label) — the label rendered as
-        // its own full-width LINE above a label-less slider row, breaking the one-line
-        // "Label · slider · value · diamond" idiom every other row in this file follows.
-        row.addView(PipDrawerTabs.rowIcon(ctx, "audio_pan"));
-        row.addView(inlineLabel(ctx, ctx.getString(R.string.lane_b_audio_pan_slider), LABEL_W));
-
-        FineSeekBar bar = slider(ctx, R.string.lane_b_audio_pan_slider);
+        com.fadcam.ui.faditor.tools.sound.VerticalPanSlider bar =
+                new com.fadcam.ui.faditor.tools.sound.VerticalPanSlider(ctx);
+        bar.setAccent(ObjectDrawer.Kit.accent());
+        hoverLabel(bar, ctx.getString(R.string.meters_pan_hover));
 
         TextView value = valuePill(ctx, VALUE_W, R.string.lane_b_audio_pan_value);
+        value.setGravity(Gravity.CENTER);
 
         final Runnable[] selfRefresh = new Runnable[1];
         final Runnable refreshAll = () -> {
             if (selfRefresh[0] != null) selfRefresh[0].run();
         };
 
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        bar.setListener(new com.fadcam.ui.faditor.tools.sound.VerticalPanSlider.Listener() {
             PanState beforePan;
 
-            @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                if (!fromUser && !bar.isFineDriving()) return;
-                writePan(clip, host, panOf(p));
+            @Override public void onPan(float pan) {
+                writePan(clip, host, pan);
                 value.setText(fmtPan(value.getContext(), panAt(clip, host)));
                 host.onChanged();
             }
-            @Override public void onStartTrackingTouch(SeekBar s) {
+            @Override public void onStart() {
                 // Captured HERE, not in undo: undo must restore the value the user had
                 // BEFORE the drag, not the neutral centre — an undo that recentres is not
                 // an undo, it is a second edit wearing its clothes.
                 beforePan = new PanState(clip);
             }
-            @Override public void onStopTrackingTouch(SeekBar s) {
+            @Override public void onStop() {
                 final PanState was = beforePan;
                 final PanState now = new PanState(clip);
                 if (was == null || was.same(now)) return;
@@ -277,15 +326,9 @@ public final class AudioDrawerTabs {
             }
         });
 
-        row.addView(bar, sliderLp());
-        row.addView(value);
         // TAP THE NUMBER TO TYPE IT — same as Level.
         value.setOnClickListener(v -> promptForPan(ctx, clip, host, refreshAll));
 
-        // Spacer for diamond position parity, at the diamond's width (PipDrawerTabs reserves
-        // the same 64dp). It had no LayoutParams, and a bare View at WRAP_CONTENT measures to
-        // ALL the space it is offered — so it swallowed the row and the weighted slider got
-        // zero width: Pan showed a value pill and no slider at all.
         // AUD-1 (E1): pan is keyable like level. The diamond adds a pan key at the playhead,
         // or removes the one under it; with keys, the slider writes the key under the playhead.
         TextView diamond = new TextView(ctx);
@@ -312,8 +355,15 @@ public final class AudioDrawerTabs {
             host.onChanged();
             refreshAll.run();
         });
-        row.addView(diamond, new LinearLayout.LayoutParams(dp(ctx, 64), dp(ctx, 40)));
-        parent.addView(row);
+        // Value over diamond, then the upright slider: the block stays about as tall as the
+        // level row with its two meters, so the drawer does not grow.
+        LinearLayout side = new LinearLayout(ctx);
+        side.setOrientation(LinearLayout.VERTICAL);
+        side.setGravity(Gravity.CENTER_HORIZONTAL);
+        side.addView(value);
+        side.addView(diamond, new LinearLayout.LayoutParams(dp(ctx, VALUE_W), dp(ctx, 32)));
+        panHost.addView(side);
+        panHost.addView(bar, new LinearLayout.LayoutParams(dp(ctx, 36), dp(ctx, 84)));
 
         // AUD-1 (E1): channel chips, one tap to fix a one-sided mic.
         LinearLayout chips = row(ctx);
@@ -350,7 +400,7 @@ public final class AudioDrawerTabs {
         selfRefresh[0] = () -> {
             float cur = panAt(clip, host);
             value.setText(fmtPan(value.getContext(), cur));
-            bar.setProgress(progressOfPan(cur));
+            bar.setPan(cur);
             Long near = panKeyNear(clip, panLocalMs(clip, host));
             diamond.setText(near != null ? "\u25C6" : "\u25C7");
             diamond.setTextColor(clip.hasPanKeys() ? Studio.ARMED : TXT);
@@ -1061,6 +1111,29 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
         return clip.gainAtClipMs(localMs);
     }
 
+    /**
+     * Left and right level of this clip at the playhead, linear (1 = full scale): its source
+     * peak there × its gain there × the export's equal-power pan gains. Zero when the playhead is
+     * off the clip or the clip is muted. Read every frame, so a slider drag shows at once.
+     */
+    @NonNull
+    private static float[] clipLevelsAtPlayhead(@NonNull AudioClip clip, @NonNull Host host,
+                                                boolean panned) {
+        float[] out = new float[2];
+        long local = localMs(clip, host.playheadMs());
+        if (clip.isMuted() || local < 0 || local > clip.getTrimmedDurationMs()) return out;
+        float gain = levelAt(clip, local);
+        if (gain <= 0f) return out;
+        float amp = clip.amplitudeAt(local);
+        if (amp < 0f) amp = host.sourceAmplitudeAt(local);
+        float pan = panned ? clip.panAtClipMs(local) : 0f;
+        out[0] = com.fadcam.ui.faditor.tools.sound.LevelMeterView.LevelZones
+                .channelLevel(amp, gain, pan, false);
+        out[1] = com.fadcam.ui.faditor.tools.sound.LevelMeterView.LevelZones
+                .channelLevel(amp, gain, pan, true);
+        return out;
+    }
+
     /** The current pan at a clip-local time (no envelope for pan yet). */
     /** The pan heard at the playhead: its keys when it has any, else the flat pan (AUD-1 E1). */
     private static float panAt(@NonNull AudioParams clip, @NonNull Host host) {
@@ -1157,13 +1230,6 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
         return Math.round(Math.max(0f, Math.min(2f, gain)) / 2f * SLIDER_STEPS);
     }
 
-    private static float panOf(int progress) {
-        return progress / (float) SLIDER_STEPS * 2f - 1f; // 0..1000 -> -1..1
-    }
-
-    private static int progressOfPan(float pan) {
-        return Math.round((pan + 1f) / 2f * SLIDER_STEPS);
-    }
 
     /**
      * Slider position to fade length, on a square curve: the range is half the clip, so on a long

@@ -12721,6 +12721,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void exportUiOnProgressDetailed(float progress, int itemIndex, int itemCount,
                                             long bytesWritten, long etaRemainingMs,
                                             @Nullable String phase) {
+                    // STU-8k: a step after the encoder (joining, loudness, saving) has its own plain
+                    // line instead of a frozen percent: see FinishingSteps.
+                    if (phase != null && com.fadcam.ui.faditor.export.FinishingSteps.isMark(itemCount)) {
+                        exportUiOnFinishingStep(phase);
+                        return;
+                    }
                     runOnUiThread(() -> {
                         float shown = progress;
                         if (lastUiProgress >= 0f) {
@@ -12782,6 +12788,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 exportEtaText.setVisibility(View.VISIBLE);
                             }
                         }
+                    });
+    }
+
+    /**
+     * STU-8k: one step after the encoder, in plain words ("Evening out the loudness (1 of 3)"): the
+     * line replaces the percent and the detail, the bar moves on its own, the ETA goes.
+     */
+    private void exportUiOnFinishingStep(@NonNull String line) {
+                    runOnUiThread(() -> {
+                        if (exportProgressText != null) exportProgressText.setText(line);
+                        if (exportProgressBar != null) exportProgressBar.setIndeterminate(true);
+                        if (exportEtaText != null) exportEtaText.setVisibility(View.GONE);
+                        if (exportInfoText != null) {
+                            exportInfoText.setText(line);
+                            exportInfoText.setVisibility(View.VISIBLE);
+                        }
+                        if (exportProgressStripe != null) exportProgressStripe.setProgress(1f);
                     });
     }
 

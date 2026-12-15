@@ -408,6 +408,9 @@ public class ExportService extends Service {
         createNotificationChannel();
     }
 
+    /** STU-8j: the start request being handled was delivered again by Android (see onStartCommand). */
+    private boolean startRedelivered = false;
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) {
@@ -441,6 +444,9 @@ public class ExportService extends Service {
             ExportManager.encPerfForTiming = intent.getStringExtra(EXTRA_DEBUG_ENC_PERF);
             String decRate = intent.getStringExtra(EXTRA_DEBUG_DEC_RATE);
             ExportManager.decRateForTiming = decRate == null ? null : "on".equals(decRate);
+            // STU-8j: Android handing the same start request again (the process died) is told apart
+            // from a first start when the project file turns out to be gone.
+            startRedelivered = (flags & (START_FLAG_REDELIVERY | START_FLAG_RETRY)) != 0;
             startExportInternal(intent.getStringExtra(EXTRA_PROJECT_SNAPSHOT_PATH),
                     intent.getBooleanExtra(EXTRA_AUDIO_ONLY, false), loudName,
                     singleFrame ? intent.getLongExtra(EXTRA_FRAME_TIME_MS, -1L) : null,
@@ -529,8 +535,15 @@ public class ExportService extends Service {
         // app-restart export already survives) and passed the path here. Reading it is the
         // ONLY way project data enters this process — there is no live reference to mutate.
         FaditorProject project = null;
+        // STU-8j: what happened to the snapshot is kept, so a failure can say which case it was.
+        File snapshotFile = null;
+        boolean snapshotThere = false;
+        String readErrClass = null, readErrMessage = null;
         if (snapshotPath != null) {
-            File snapshotFile = new File(snapshotPath);
+            snapshotFile = new File(snapshotPath);
+            snapshotThere = snapshotFile.isFile();
+        }
+        if (snapshotThere) {
             try {
                 byte[] bytes = new byte[(int) snapshotFile.length()];
                 try (java.io.FileInputStream in = new java.io.FileInputStream(snapshotFile)) {
@@ -544,22 +557,35 @@ public class ExportService extends Service {
                 project = storage.fromJson(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
             } catch (Exception e) {
                 FLog.e(TAG, "Failed to read export snapshot " + snapshotPath, e);
-            } finally {
-                //noinspection ResultOfMethodCallIgnored
-                snapshotFile.delete();
+                readErrClass = e.getClass().getName();
+                readErrMessage = e.getMessage();
             }
+        }
+        final SnapshotFailurePolicy.Decision snapshotVerdict = SnapshotFailurePolicy.decide(
+                snapshotPath == null, snapshotThere, readErrClass, readErrMessage,
+                snapshotThere && readErrClass == null && project == null, startRedelivered);
+        // Read and used: the file is done with. A failed read keeps it (evidence, and the editor's
+        // own sweep removes snapshots a day old when it writes its next one).
+        if (snapshotVerdict.deleteSnapshot && snapshotFile != null) {
+            //noinspection ResultOfMethodCallIgnored
+            snapshotFile.delete();
         }
 
         if (project == null) {
-            FLog.e(TAG, "No export snapshot (path=" + snapshotPath + ") — cannot export");
-            String msg = getString(R.string.faditor_export_snapshot_unreadable);
+            FLog.e(TAG, "Export snapshot unusable (path=" + snapshotPath + ", case="
+                    + snapshotVerdict.caseId + "): " + snapshotVerdict.detail + " — cannot export");
+            // The notice says it plainly; the failure carries the case and the real error class.
+            String msg = getString(SnapshotFailurePolicy.CAUSE_INTERRUPTED.equals(snapshotVerdict.causeId)
+                    ? R.string.faditor_export_snapshot_interrupted
+                    : R.string.faditor_export_snapshot_unreadable);
             Intent broadcast = new Intent(ACTION_EXPORT_ERROR);
-            broadcast.putExtra(EXTRA_ERROR_MESSAGE, msg);
+            broadcast.putExtra(EXTRA_ERROR_MESSAGE, snapshotVerdict.detail);
+            broadcast.putExtra(EXTRA_ERROR_CLASS, snapshotVerdict.errorClass);
             sendExportBroadcast(broadcast);
             // Never stop the service under an export that is still running (onDestroy
             // cancels it): only a bad SECOND request arrives while one runs.
             if (!isExporting && queue.isEmpty()) {
-                recordTerminalResult("error", null, msg, null);
+                recordTerminalResult("error", null, snapshotVerdict.detail, snapshotVerdict.errorClass);
                 stopForeground(STOP_FOREGROUND_REMOVE);
                 if (notificationManager != null) notificationManager.cancel(NOTIFICATION_ID);
                 showErrorNotification(msg);
@@ -721,6 +747,26 @@ public class ExportService extends Service {
             }
 
             @Override
+            public void onFinishingStep(@NonNull String stepId, int pass, int passes) {
+                if (terminal) return;
+                String line = finishingLine(stepId, pass, passes);
+                if (line == null) return;
+                // STU-8k: a finishing step has its own plain line, on the notice and on the progress
+                // broadcast that already exists (the other listeners read only the fraction: it stays
+                // at the last value, 100 percent once the encoder is done). The editor knows the
+                // step by its item count (FinishingSteps.ITEMS_MARK).
+                progressTextOverride = line;
+                notificationManager.notify(NOTIFICATION_ID, buildProgressNotification(100, true));
+                Intent broadcast = new Intent(ACTION_EXPORT_PROGRESS);
+                broadcast.putExtra(EXTRA_PROGRESS,
+                        FinishingSteps.JOIN.equals(stepId) ? lastNotifiedProgress : 1f);
+                broadcast.putExtra(EXTRA_PHASE, line);
+                broadcast.putExtra(EXTRA_PROGRESS_ITEM, pass);
+                broadcast.putExtra(EXTRA_PROGRESS_ITEMS, FinishingSteps.ITEMS_MARK);
+                sendExportBroadcast(broadcast);
+            }
+
+            @Override
             public void onExportCompleted(@NonNull String outputPath,
                                           @NonNull androidx.media3.transformer.ExportResult result) {
                 terminal = true;
@@ -738,17 +784,6 @@ public class ExportService extends Service {
                     getSharedPreferences("faditor_export", MODE_PRIVATE).edit()
                             .putBoolean("last_export_copy_failed", copyFailed).apply();
                 } catch (Exception ignored) { }
-                // FIX-1: post-export prune (30 days, 8 GB cap). The file just written is
-                // minutes fresh so the age rule can never take it; failures skip this so
-                // their helpers survive a retry.
-                try {
-                    new FragmentedMp4Remuxer(ExportService.this)
-                            .pruneStaleRemuxedFiles(30, 8L * 1024 * 1024 * 1024);
-                    new PreTrimCache(ExportService.this)
-                            .prunePreTrims(14, 6L * 1024 * 1024 * 1024);
-                } catch (Exception e) {
-                    FLog.w(TAG, "Post-export cache prune failed", e);
-                }
                 // Remove the ongoing 3001 (it doubles as the isRunning() truth) and re-post
                 // the completion under its own id.
                 leaveForegroundUnlessQueued();
@@ -759,6 +794,19 @@ public class ExportService extends Service {
                 broadcast.putExtra(EXTRA_AUDIO_ONLY, audioOnly);
                 broadcast.putExtra(EXTRA_COPY_TO_FOLDER_FAILED, copyFailed);
                 sendExportBroadcast(broadcast);
+                // STU-8k: "done" is told BEFORE the cache prune (it can take a while on a full
+                // cache, and the person was left at 100 percent). FIX-1: post-export prune (30
+                // days, 8 GB cap). The file just written is minutes fresh so the age rule can
+                // never take it; failures skip this so their helpers survive a retry. Anything it
+                // throws must not turn a finished export into a failure, nor stop the next one.
+                try {
+                    new FragmentedMp4Remuxer(ExportService.this)
+                            .pruneStaleRemuxedFiles(30, 8L * 1024 * 1024 * 1024);
+                    new PreTrimCache(ExportService.this)
+                            .prunePreTrims(14, 6L * 1024 * 1024 * 1024);
+                } catch (Throwable e) {
+                    FLog.w(TAG, "Post-export cache prune failed", e);
+                }
                 finishOrRunNext();
             }
 
@@ -979,6 +1027,23 @@ public class ExportService extends Service {
                 });
             }
         });
+    }
+
+    /** STU-8k: the plain line for a finishing step (see {@link FinishingSteps}), or null if unknown. */
+    @Nullable
+    private String finishingLine(@NonNull String stepId, int pass, int passes) {
+        switch (stepId) {
+            case FinishingSteps.JOIN:
+                return getString(R.string.faditor_export_step_join);
+            case FinishingSteps.LOUDNESS:
+                return getString(R.string.faditor_export_step_loudness, pass, passes);
+            case FinishingSteps.CLEAN:
+                return getString(R.string.faditor_export_step_clean, pass, passes);
+            case FinishingSteps.SAVE:
+                return getString(R.string.faditor_export_step_save);
+            default:
+                return null;
+        }
     }
 
     /**

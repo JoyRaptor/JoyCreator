@@ -42,6 +42,29 @@ calc() { python3 -c "print($1)" 2>/dev/null; }                    # calc "<pytho
 is() { python3 -c "import sys; sys.exit(0 if ($1) else 1)" 2>/dev/null && echo 1 || echo 0; }
 now() { date +%s.%N; }
 last_shot() { ls "$OUT"/*_"$1".png 2>/dev/null | tail -1; }
+# fast_shot <name>: shot, but the screen comes over raw and is made a PNG here. The phone's own PNG took about 4 s while
+# a shader blend played, and with the log reaching the check late a pause sent after a picture landed past the blend
+# (run 49668759668: the picture at 9.8 s, the pause 7.5 s later, after the film had moved on to the next clip).
+fast_shot() {
+    SHOTN=$((SHOTN + 1))
+    local f
+    f=$(printf '%s/%02d_%s.png' "$OUT" "$SHOTN" "$1")
+    adb exec-out screencap > /tmp/bp_raw.bin
+    python3 - /tmp/bp_raw.bin "$f" <<'PY'
+import struct, sys, zlib
+d = open(sys.argv[1], "rb").read()
+w, h, fmt = struct.unpack("<III", d[:12])
+hdr = 12 if len(d) - 12 == w * h * 4 else 16   # Android 11 and later add a colour space word
+px = d[hdr:hdr + w * h * 4]
+if w <= 0 or h <= 0 or len(px) != w * h * 4: sys.exit(0)
+rows = b"".join(b"\x00" + px[y * w * 4:(y + 1) * w * 4] for y in range(h))
+def chunk(t, b): return struct.pack(">I", len(b)) + t + b + struct.pack(">I", zlib.crc32(t + b) & 0xffffffff)
+open(sys.argv[2], "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+                              + chunk(b"IDAT", zlib.compress(rows, 1)) + chunk(b"IEND", b""))
+PY
+    echo "shot $f ($(stat -c %s "$f" 2>/dev/null || echo 0) bytes, sent raw)"
+    [ -s "$f" ] || { rm -f "$f"; dead_device "shot $1"; }
+}
 # wait_head <ms>: until the film's own playhead (the editor's trace, one line a tick) has reached that time. The wall
 # clock will not do: the runner's pace varies, and a pace measured over the first stretch takes the start-up in (0.79
 # in run 49653769088, where a pause timed that way landed on a blend's last moment). The trace is read AS IT IS
@@ -190,10 +213,10 @@ set -- $K_OPEN; result "the film opens on the red clip (colour $K_OPEN)" "$(is "
 # ── the first blend (a shader blend): pause inside it ─────────────────────────────────────────────────────────────
 T_PLAY=$(now)
 tap "$PX" "$PY"
-wait_head 9800                                 # the blend runs from 6 to 14 s
-shot bp1_playing                               # the shader blend as it PLAYS, judged below
-tap "$PX" "$PY"; T_PAUSE=$(now)                # the tap lands about 12 s in
-shot bp1_atonce                                # the moment of the pause itself: for the record, not judged
+wait_head 7000                                 # the blend runs from 6 to 14 s; the log reaches here a second or two late
+fast_shot bp1_playing                          # the shader blend as it PLAYS, judged below
+tap "$PX" "$PY"; T_PAUSE=$(now)                # the tap lands about 10 s in
+fast_shot bp1_atonce                           # the moment of the pause itself
 K0=$(colour bp1_atonce); set -- $K0; W0=$(way "${1:--1}" "${3:--1}"); A0=$(around bp1_atonce)
 settle 2                                       # the paused picture is drawn from the exact frames: give it its time
 shot bp1_paused
@@ -250,13 +273,11 @@ result "after play the blend goes on from where it rested, it does not start ove
 # ── the second blend (an ordinary dissolve), 22 to 30 s: pause inside it ──────────────────────────────────────────
 # STU-8y: the dissolve as it PLAYS, taken before any pause in it. Taken just after play went on from a pause, the
 # picture was still the paused one (right on any app: run 49665710708, on the app from before the fix, 243 of 240).
-wait_head 25200                                # 0.4 of the way, where the old drawing was darkest but for the middle
-shot bp2_midplay
-echo "the playhead read ${HEAD_NOW:-nothing} ms when the playing dissolve was taken"
-wait_head 26000                                # the tap lands about a second after the playhead is read
-echo "the playhead read ${HEAD_NOW:-nothing} ms when the pause was sent"
-tap "$PX" "$PY"
-shot bp2_atonce                                # for the record, not judged: the dissolve as it PLAYED
+wait_head 22500                                # the dissolve runs from 22 to 30 s; the picture is about a third of the way
+fast_shot bp2_midplay
+echo "the playhead read ${HEAD_NOW:-nothing} ms when the playing dissolve was taken; the pause follows at once"
+tap "$PX" "$PY"                                # the tap lands about 26 s in
+fast_shot bp2_atonce                           # for the record, not judged: the dissolve as it PLAYED
 K40=$(colour bp2_atonce); set -- $K40; W40=$(way "${3:--1}" "${2:--1}")
 settle 2
 shot bp2_paused
@@ -315,7 +336,9 @@ K6=$(colour bp2_midplay); set -- $K6; SUM6=$(calc "${2:--1} + ${3:--1}"); W6=$(w
 set -- $K4; SUM4=$(calc "${2:--1} + ${3:--1}")
 echo "the dissolve playing, before the pause: colour $K6, $W6 of the way; green + blue $SUM6 (paused it was $SUM4, playing on after the pause $SUM7; a true mix is 240)"
 result "the dissolve is part-way when the picture of it playing is taken ($W6 of the way from blue to green)" "$(is "0.10 < $W6 < 0.90")"
-result "a dissolve that plays is as bright as the export's mix (green + blue $SUM6 of 240; about 182 at this point before the fix)" \
+# The old drawing faded the outgoing clip out AND the incoming one in over it: green + blue was 240 (1 - p + p^2) at p
+# of the way (183 measured half-way, run 49668843407), under 222 from 0.08 to 0.92 of the way.
+result "a dissolve that plays is as bright as the export's mix (green + blue $SUM6 of 240; the old drawing gives $(calc "round(240 * (1 - $W6 + $W6 * $W6))") at $W6 of the way)" \
     "$(is "$SUM6 >= 222")"
 
 adb logcat -d | grep -E "GL live blend|Pause rests on the picture|Next clip without playing on" | tail -6

@@ -55,6 +55,7 @@ STUDIO_SUITES="$STUDIO_SUITES lookstandin" # STU-8l TextLab stand-in picture (ow
 STUDIO_SUITES="$STUDIO_SUITES snapshotfail" # STU-8j: "could not read your project" names its case, is retryable, keeps the file (own line)
 STUDIO_SUITES="$STUDIO_SUITES finishsteps" # STU-8k: each step after the encoder has its own line; done is told before the prune (own line)
 STUDIO_SUITES="$STUDIO_SUITES lanerules" # STU-8g: a lane button may not put an object on an occupied stretch of a lane (own line)
+STUDIO_SUITES="$STUDIO_SUITES lanepick" # STU-8t: a new object goes into the lane he touched last when it fits, else the nearest free lane above, else a new one on top (own line)
 STUDIO_SUITES="$STUDIO_SUITES editpulse" # STU-8a: every edit asks for one redraw of the picture; many edits in a frame give one, a redraw that edits does not loop (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"

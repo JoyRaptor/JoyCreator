@@ -28755,6 +28755,70 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     /**
+     * STU-8t: the time ranges (start, end) of everything on lane {@code trackId}, read the same way
+     * {@link #laneRangeOccupied} reads them, for {@link com.fadcam.ui.faditor.model.LanePick}. With
+     * {@code anySpriteBlocks} a lane holding a sprite counts as busy for all time: a lane never holds two sprites
+     * (the load-time {@code migrateSpriteLayers} would split them), so a new sprite may not share one.
+     */
+    private void collectLaneRanges(@NonNull Timeline tl, @Nullable String trackId, @Nullable String ignoreId,
+            boolean anySpriteBlocks, @NonNull java.util.List<long[]> out) {
+        String candKey = trackId == null ? "text" : trackId;
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
+            if (o.getId().equals(ignoreId)) continue;
+            if (!candKey.equals(o.getLayerId() == null ? "text" : o.getLayerId())) continue;
+            long e = o.getEndMs();
+            if (e == Long.MAX_VALUE || e <= o.getStartMs()) e = com.fadcam.ui.faditor.model.LaneRules.OPEN_END;
+            out.add(new long[] {o.getStartMs(), e});
+        }
+        for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem s : tl.getSpriteOverlays()) {
+            if (s.getId().equals(ignoreId)) continue;
+            if (!candKey.equals(s.getLayerId() == null ? "sprite" : s.getLayerId())) continue;
+            if (anySpriteBlocks) { out.add(new long[] {0L, com.fadcam.ui.faditor.model.LaneRules.OPEN_END}); continue; }
+            long e = s.getEndMs();
+            if (e == Long.MAX_VALUE || e <= s.getStartMs()) e = com.fadcam.ui.faditor.model.LaneRules.OPEN_END;
+            out.add(new long[] {s.getStartMs(), e});
+        }
+        for (com.fadcam.ui.faditor.model.Clip oc : tl.getOverlayClips()) {
+            if (oc.getId().equals(ignoreId)) continue;
+            if (!candKey.equals(oc.getLayerId() == null ? "video" : oc.getLayerId())) continue;
+            long s = oc.getOverlayStartMs();
+            long dur = oc.hasLoopExtension() ? oc.getVisualDurationMs() : oc.getTrimmedDurationMs();
+            if (dur > 0) out.add(new long[] {s, s + dur});
+        }
+        for (com.fadcam.ui.faditor.model.AdjustmentLayer a : tl.getAdjustmentLayers()) {
+            if (a.getId().equals(ignoreId)) continue;
+            if (!candKey.equals(a.getLayerId().isEmpty() ? "adjustment" : a.getLayerId())) continue;
+            long e = a.getDurationMs() <= 0L ? com.fadcam.ui.faditor.model.LaneRules.OPEN_END : a.getEndMs();
+            out.add(new long[] {a.getStartMs(), e});
+        }
+    }
+
+    /**
+     * STU-8t: which of {@code candidates} (lane ids, TOP lane first; null = the default text lane) a NEW object
+     * over {@code startMs..endMs} goes into: the lane touched last if it fits there, else the nearest free lane
+     * above it, else none ({@code -1}: the caller makes a new lane on top). With no lane touched, or one that is not
+     * among the candidates, the candidates are tried from the top, which is what every add path did before.
+     * Only for objects the user is adding now: a move, a paste, undo/redo and loading never come through here.
+     */
+    private int pickLaneIndexForNew(@NonNull Timeline tl, @NonNull java.util.List<String> candidates,
+            long startMs, long endMs, @Nullable String ignoreId, boolean anySpriteBlocks) {
+        final String touched = editorTimeline != null ? editorTimeline.getLastTouchedLaneId() : null;
+        final int n = candidates.size();
+        final long[][] starts = new long[n][], ends = new long[n][];
+        int last = com.fadcam.ui.faditor.model.LanePick.NONE;
+        for (int i = 0; i < n; i++) {
+            String id = candidates.get(i);
+            if (touched != null && touched.equals(id == null ? "text" : id)) last = i;
+            java.util.List<long[]> there = new java.util.ArrayList<>();
+            collectLaneRanges(tl, id, ignoreId, anySpriteBlocks, there);
+            starts[i] = new long[there.size()];
+            ends[i] = new long[there.size()];
+            for (int k = 0; k < there.size(); k++) { starts[i][k] = there.get(k)[0]; ends[i][k] = there.get(k)[1]; }
+        }
+        return com.fadcam.ui.faditor.model.LanePick.pick(last, startMs, endMs, starts, ends);
+    }
+
+    /**
      * SPEC W item 2 — route a not-yet-added adjustment layer onto the TOP-most lane
      * whose existing objects don't overlap the new layer's time range, creating a
      * fresh ADJUSTMENT lane (emitted above the PiPs, the After Effects reading)
@@ -28780,11 +28844,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // is the highest. The seeded lane is the FLOOR and is tried last.
         java.util.Collections.reverse(candidates);
         candidates.add("adjustment");
-        for (String laneId : candidates) {
-            if (!laneRangeOccupied(tl, laneId, startMs, endMs, layer.getId())) {
-                layer.setLayerId(laneId);
-                return;
-            }
+        // STU-8t: the lane touched last first, then the nearest free one above, else a new lane on top.
+        int pickedAt = pickLaneIndexForNew(tl, candidates, startMs, endMs, layer.getId(), false);
+        if (pickedAt >= 0) {
+            layer.setLayerId(candidates.get(pickedAt));
+            return;
         }
         String newId = tl.createLayerTrack(
                 com.fadcam.ui.faditor.layers.TrackKind.ADJUSTMENT,
@@ -28808,11 +28872,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         java.util.Collections.reverse(candidates);
         candidates.add("video");
-        for (String laneId : candidates) {
-            if (!laneRangeOccupied(tl, laneId, startMs, endMs, clip.getId())) {
-                clip.setLayerId(laneId);
-                return;
-            }
+        // STU-8t: the lane touched last first, then the nearest free one above, else a new lane on top.
+        int pickedAt = pickLaneIndexForNew(tl, candidates, startMs, endMs, clip.getId(), false);
+        if (pickedAt >= 0) {
+            clip.setLayerId(candidates.get(pickedAt));
+            return;
         }
         String newId = tl.createLayerTrack(
                 com.fadcam.ui.faditor.layers.TrackKind.VIDEO,
@@ -28840,18 +28904,42 @@ public class FaditorEditorActivity extends AppCompatActivity {
         candidates.add(null);
         long endMs = item.getEndMs();
         if (endMs == Long.MAX_VALUE || endMs <= item.getStartMs()) endMs = Long.MAX_VALUE;
-        for (String trackId : candidates) {
-            // SPEC W item 2: cross-type occupancy, not text-vs-text. A neutral lane can
-            // hold a PiP, sprite or adjustment inside this same time range — sharing it
-            // would stack two objects no matter their payload types.
-            if (!laneRangeOccupied(tl, trackId, item.getStartMs(), endMs, item.getId())) {
-                item.setLayerId(trackId);
-                return;
-            }
+        // SPEC W item 2: cross-type occupancy, not text-vs-text. A neutral lane can
+        // hold a PiP, sprite or adjustment inside this same time range — sharing it
+        // would stack two objects no matter their payload types.
+        // STU-8t: the lane touched last first, then the nearest free one above, else a new lane on top.
+        int pickedAt = pickLaneIndexForNew(tl, candidates, item.getStartMs(), endMs, item.getId(), false);
+        if (pickedAt >= 0) {
+            item.setLayerId(candidates.get(pickedAt));
+            return;
         }
         String newId = tl.createLayerTrack(
                 com.fadcam.ui.faditor.layers.TrackKind.LAYER, "Lane " + (textTrackCount + 1));
         item.setLayerId(newId);
+    }
+
+    /**
+     * STU-8t: lane for a NEW sprite (its time range already set). The lane touched last first if the sprite fits
+     * there, then the nearest free lane above, else the sprite's own new lane as before. A lane that already holds a
+     * sprite is never chosen: a lane holds one sprite (load-time {@code migrateSpriteLayers}), and the sprite's own
+     * lane ({@code spriteLayerIdFor}) is the default.
+     */
+    private void assignSpriteToFreeLane(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
+        Timeline tl = project.getTimeline();
+        java.util.List<String> candidates = new java.util.ArrayList<>();
+        for (com.fadcam.ui.faditor.layers.LayerTrackDef def : tl.getExtraLayerTracks()) {
+            if (def.getKind() == com.fadcam.ui.faditor.layers.TrackKind.AUDIO) continue;
+            candidates.add(def.getId());
+        }
+        java.util.Collections.reverse(candidates);   // top lane first
+        long endMs = item.getEndMs();
+        if (endMs == Long.MAX_VALUE || endMs <= item.getStartMs()) endMs = Long.MAX_VALUE;
+        // Sprites have always had a lane of their own; that stays unless a lane he touched is one they may share.
+        final String touched = editorTimeline != null ? editorTimeline.getLastTouchedLaneId() : null;
+        int pickedAt = touched != null && candidates.contains(touched)
+                ? pickLaneIndexForNew(tl, candidates, item.getStartMs(), endMs, item.getId(), true) : -1;
+        item.setLayerId(pickedAt >= 0 ? candidates.get(pickedAt)
+                : com.fadcam.ui.faditor.model.Timeline.spriteLayerIdFor(item));
     }
 
     /**
@@ -30325,34 +30413,56 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         final Timeline timeline = project.getTimeline();
 
-        // Create a new NEUTRAL lane ABOVE all existing layers (it holds this image now,
-        // but accepts any visual payload later — see tasks/SPEC_NEUTRAL_SUBSTRATE.md).
-        final String newTrackId = timeline.createLayerTrack(
-                com.fadcam.ui.faditor.layers.TrackKind.LAYER,
-                "Image " + (timeline.getLayers().size() + 1)); // TODO(strings)
-        final com.fadcam.ui.faditor.layers.LayerTrackDef createdDef =
-                timeline.getLayerTrackDef(newTrackId);
-        final int topZ = topLayerZIndex(timeline) + 1;
-        timeline.getOrCreateTrackFlags(newTrackId).zIndex = topZ;
-
         // Build the image payload at the current playhead, bounded window.
         final com.fadcam.ui.faditor.model.TextOverlayItem item =
                 com.fadcam.ui.faditor.model.TextOverlayItem.createImage(
                         storedUri.toString(), 0.5f, 0.5f, 0.30f);
-        item.setLayerId(newTrackId);
         placeNewOverlayAtPlayhead(item);
         fitNewImage(item);
 
+        // STU-8t: with a lane touched, the picture goes into it if it fits (else the nearest free lane above);
+        // only when none is free, or none was touched, does it get a new lane on top, as it always did.
+        String reuseLane = null;
+        boolean reuse = false;
+        final String touched = editorTimeline != null ? editorTimeline.getLastTouchedLaneId() : null;
+        if (touched != null) {
+            java.util.List<String> candidates = new java.util.ArrayList<>();
+            for (com.fadcam.ui.faditor.layers.LayerTrackDef def : timeline.getExtraLayerTracks()) {
+                if (def.getKind() == com.fadcam.ui.faditor.layers.TrackKind.AUDIO) continue;
+                candidates.add(def.getId());
+            }
+            java.util.Collections.reverse(candidates);   // top lane first
+            candidates.add(null);                        // the default text lane is the floor
+            int at = candidates.contains(touched.equals("text") ? null : touched)
+                    ? pickLaneIndexForNew(timeline, candidates, item.getStartMs(), item.getEndMs(), item.getId(), false)
+                    : -1;
+            if (at >= 0) { reuse = true; reuseLane = candidates.get(at); }
+        }
+        final boolean reusedLane = reuse;
+
+        // Create a new NEUTRAL lane ABOVE all existing layers (it holds this image now,
+        // but accepts any visual payload later — see tasks/SPEC_NEUTRAL_SUBSTRATE.md).
+        final String newTrackId = reusedLane ? null : timeline.createLayerTrack(
+                com.fadcam.ui.faditor.layers.TrackKind.LAYER,
+                "Image " + (timeline.getLayers().size() + 1)); // TODO(strings)
+        final com.fadcam.ui.faditor.layers.LayerTrackDef createdDef =
+                reusedLane ? null : timeline.getLayerTrackDef(newTrackId);
+        final int topZ = reusedLane ? 0 : topLayerZIndex(timeline) + 1;
+        if (!reusedLane) timeline.getOrCreateTrackFlags(newTrackId).zIndex = topZ;
+        item.setLayerId(reusedLane ? reuseLane : newTrackId);
+
         Runnable redo = () -> {
             if (createdDef != null) timeline.restoreLayerTrackDef(createdDef);
-            timeline.getOrCreateTrackFlags(newTrackId).zIndex = topZ;
+            if (!reusedLane) timeline.getOrCreateTrackFlags(newTrackId).zIndex = topZ;
             timeline.addTextOverlay(item);
             refreshAfterOverlayLayerChange();
         };
         Runnable undo = () -> {
             timeline.removeTextOverlay(item);
-            timeline.removeLayerTrackDef(newTrackId);
-            timeline.setTrackFlags(newTrackId, null);
+            if (!reusedLane) {
+                timeline.removeLayerTrackDef(newTrackId);
+                timeline.setTrackFlags(newTrackId, null);
+            }
             refreshAfterOverlayLayerChange();
         };
         redo.run();
@@ -48269,6 +48379,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     com.fadcam.ui.faditor.sprite.FrameTrack.Key.ofCell(0, firstEnabledCell(sheet)));
             item.setTimeRange(Math.max(0, lastPlayheadAbsoluteMs), Long.MAX_VALUE);
         }
+        assignSpriteToFreeLane(item);   // STU-8t
         project.getTimeline().addSpriteOverlay(item);
         syncTimelineOverlays();
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_place_sprite),
@@ -48548,6 +48659,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long span = com.fadcam.ui.faditor.sprite.SequenceTiming.totalMsForFps(
                 sheet.ensureSequencePreset().weights, frameUris.size(), fps);
         item.setTimeRange(start, start + span);
+        assignSpriteToFreeLane(item);   // STU-8t
         project.getTimeline().addSpriteOverlay(item);
         syncTimelineOverlays();
 
@@ -54426,6 +54538,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         if (i > 0) {
                             float offset = 0.04f * i;
                             it.setCenter(0.5f + offset, 0.5f + offset);
+                        }
+                        // STU-8t: with a lane touched, each picture goes by the same rule as a new title; with none
+                        // it lands where it always did.
+                        if (editorTimeline != null && editorTimeline.getLastTouchedLaneId() != null) {
+                            assignTextOverlayToFreeLane(it);
                         }
                         tl.addTextOverlay(it);
                         created.add(it);

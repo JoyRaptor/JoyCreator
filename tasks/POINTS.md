@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 567 points**
+**Total open: 556 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 110 |
+| Studio | 99 |
 | JoyBrush | 139 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **567** |
+| **Total** | **556** |
 
 **Owner (needs the owner): 88 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 400.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (110)
+## Studio (99)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -72,24 +72,24 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | UI-TOPBAR | Owner look: the top bar in the play row on the Note 9 held sideways (agents never turn the Note 9, orchestrator 12-11). Side drawers on a tablet proven 12-11 (emulator topbar_drawer, tablet33 both ways round + phone33 sideways: the drawer ends above the play row, all five controls outside it) | 1 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | owner |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| STU-8f | C-1 one set of cut and trim maths (`model/ItemOps`): cutting a picture-in-picture keeps both halves (it threw away everything after the playhead), its left trim takes from the front (it ate the end), a sound clip's trim holds (it slid and jumped). Fail-first `ItemOpsTest`; emulator cut; phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 5 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8g | C-2 one overlap rule (`model/LaneRules`): the lane up/down buttons refuse and grey out a move onto another object. Fail-first `LaneRulesTest`. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8f | C-1 one set of cut and trim maths (`model/ItemOps`): cutting a picture-in-picture keeps both halves (it threw away everything after the playhead), its left trim takes from the front (it ate the end), a sound clip's trim holds (it slid and jumped). Fail-first `ItemOpsTest`; emulator cut; phone look. **Built 12-15 `36e061a90`** (`run-itemops.sh` 51, `run-itemopsbind.sh` 23 on the real clip classes, three planted faults turn it red; cloud emulator `stu8_pip_cut` 9 of 9 on the fixed build (run 49549794419) and failing 3 lines on the build before it (run 49549938648)). Left: a phone look at the PiP cut, the PiP front trim and the sound front trim. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8g | C-2 one overlap rule (`model/LaneRules`): the lane up/down buttons refuse and grey out a move onto another object. Fail-first `LaneRulesTest`. **Built 12-15 `dda86f259`** (`run-lanerules.sh` 16; the drawer's lane buttons and the timeline's arrows both refuse, with a toast). Left: grey the button out when the lane is taken; phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8h | C-3 one edit bracket: timing before and after every edit, undo derived from the difference, invariants checked; the six length-changing edits that still skip the layer ripple (replace source, slide re-render, word-strike and silence cuts) go through it. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 5 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8a | A-1 one "edited" pulse: every edit asks for one coalesced redraw of the picture, the open drawer and the tiles (187 of 220 edit sites never refresh the GL picture: sprite/text Transform sliders, timeline drags, film opacity, PiP speed, lane eye, PiP delete, lane change). [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 5 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8a | A-1 one "edited" pulse: every edit asks for one coalesced redraw of the picture, the open drawer and the tiles (187 of 220 edit sites never refresh the GL picture: sprite/text Transform sliders, timeline drags, film opacity, PiP speed, lane eye, PiP delete, lane change). **Built 12-15 `77b91369e` for the picture** (every edit ends in `scheduleAutoSave` or `saveProjectNow`, both now ask for one redraw; `model/EditPulse`, `run-editpulse.sh` 10). Left: the open drawer's rows and the tiles join the pulse (with STU-8b); an emulator or phone look at a mask added while paused. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8b | A-2 one selection funnel: every tile and every open drawer follows the tapped object at once, film and "nothing" included (stale today: Filter/Opacity/Rotate/Flip tiles, the film clip's drawer and mute, Loop and Opacity drawers, drawers after a whole-project undo or a Joybot edit). [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 5 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8c | B-2 one "show this frame": the last scrub position always lands on the exact frame, a paused PiP follows moves under a frame, the preview returns to the playhead after an export or a cancelled one-frame export, frame snapping at high zoom and previous/next-frame buttons. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 5 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8d | B-1 a transport: one owner of play/pause that every player obeys (still able to play on after pause: a transition's second player, a loop wrap, the 400 ms arming window, a project turning gapless); a buffering blip holds the clock instead of parking and re-seeking every sound lane. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 8 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8e | B-3 speed maths through `PreviewClock` (about 45 hand-written conversions; `MasterPlaybackEngine` adds timeline ms to source ms for looped sped clips) and a lint against new hand maths and direct play() calls. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 3 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8i | D-1 no silent skip in export: every fallback or skipped layer is listed in the finished report; a missing visualiser fails loudly. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 3 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8j | D-2 "could not read your project": the real error reaches the report, the snapshot is kept, Retry is offered, and the editor reads the snapshot back before the export starts. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8k | D-3 after 100%: the finishing steps are named (loudness, saving to the folder, joining) and "done" is sent before clean-up. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8l | D-4 TextLab text no longer flashes plain words in the preview (draw the last look picture scaled). [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8j | D-2 "could not read your project": the real error reaches the report, the snapshot is kept, Retry is offered, and the editor reads the snapshot back before the export starts. **Built 12-15 `1cde2da5d` + `7b8b0acac`** (cause named, snapshot kept, Retry; `run-snapshotfail.sh` 33). Left: the editor reading the snapshot back before the export starts; phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8k | D-3 after 100%: the finishing steps are named (loudness, saving to the folder, joining) and "done" is sent before clean-up. **Built 12-15 `7b8b0acac`** (steps named, done sent before the cache clean-up; `run-finishsteps.sh` 8). Left: the chunked export still cleans up first; phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8l | D-4 TextLab text no longer flashes plain words in the preview (draw the last look picture scaled). **Partly built 12-15 `d2bd0f5ce`** (the last look picture stands in while a new size renders; `run-lookstandin.sh` 9). Left: a title shown for the first time can still flash once; phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8m | D-5 VisLab looks repeatable (Lyric Flight thin when playing, missing in export): pre-roll after a jump and at export start, trails on a fixed time grid, export draws a visualiser over its whole time range. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 5 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8n | D-6 a VisLab visualiser is an ordinary lane: above or behind anything, same order in preview and export; old projects stay as they are. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 5 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8o | D-7 parity test widened: playing and seek sequences, a TextLab title, a lyric look, a visualiser over two clips and one under a PiP. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 3 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8p | E-1 a sound clip has its own speed (the Speed tool fell through to the film clip), same in preview and export. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 5 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8q | O-1 the dotted cut line marks the object that will be cut (PiP, sound, text), in the order the cut itself uses. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8r | O-2 the reorder window and the carried-clip card show each piece's own first frame. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8q | O-1 the dotted cut line marks the object that will be cut (PiP, sound, text), in the order the cut itself uses. **Built 12-15 `ea7de468c`** (`run-slicetarget.sh` 6). Left: phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8r | O-2 the reorder window and the carried-clip card show each piece's own first frame. **Built 12-15 `ea7de468c`** (`run-thumbpick.sh` 9). Left: phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8s | O-3 names are findable: the drawer header reads as a name box and the name shows on the tape (naming was built 10-14; the owner could not find it). [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8t | O-4 the last-touched lane is marked and a new object goes there first if it fits, else a lane above or a new one. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 3 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8u | O-5 owner picks the merged Move drawer layout (lane up/down, into a new lane, trim front, extend full, align start/end/centre). [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
@@ -793,3 +793,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-11 W1-P051 1 -> 0 (row removed): status-bar fix (claude/p051-inset 49077cb7a + 96fe75c89) landed after the Fold fail-first `p051-inset-failfirst-fold`: landed build FAIL (title top 0 under the 82 px bar), fix PASS (title top 82) and the whole cut-out test passed. Orchestrator.
 - 2026-12-11 STU-5p -2 (row removed): phone run 48-stu4-stu5a-timing-trim-r2 PASS (the blend-into-0.5x fix 271606fe2 holds on a device). STU-5a's last point moves to the owner (snapping feel). Orchestrator.
 - 2026-12-15 STU-8 (Studio pattern review of the owner's 12-03..12-13 list): 24 rows STU-8a..8x, +81 (owner 2). Four shared causes (redraw signal, play/pause owner, cut/trim maths, drawing routes) and six one-offs; the 12-13 spot fixes get a phone-proof row (STU-8w/x). Studio pattern review session.
+- 2026-12-15 STU-8 first batch landed (cut/trim rule, lane rule, the "edited" pulse, cut line, reorder tiles, "could not read your project", the steps after 100%, TextLab flash partly): STU-8f 5 -> 1, 8g 2 -> 1, 8a 5 -> 2, 8j 2 -> 1, 8k 2 -> 1, 8l 2 -> 1 (-11); 8q and 8r stay 1. Built and host-tested, compiled on the cloud, cloud emulator `stu8_pip_cut` 9 of 9 on the fixed build (run 49549794419) and failing 3 lines on the build before it (run 49549938648); every row keeps its phone look. Studio pattern review session.

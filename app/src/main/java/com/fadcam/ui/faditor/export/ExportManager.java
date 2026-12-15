@@ -345,6 +345,7 @@ public class ExportManager {
     @NonNull
     private String commitStaging(@NonNull String stagingPath, @NonNull String finalPath) {
         currentStagingPath = null;
+        traceExportNotes();
         DirectFolderOutput direct = directOutput;
         if (direct != null && direct.isDirect() && direct.stagingPath().equals(stagingPath)) {
             // STU-5e: the bytes are already in the folder; finalize moves them into place.
@@ -4152,6 +4153,20 @@ public class ExportManager {
         }
     }
 
+    /** STU-8i: a note for the finished screen (the caller still logs its own line). */
+    private void addNote(@NonNull ExportNotes.Kind kind, int subjectRes) {
+        try {
+            ExportNotes.current().add(kind, context.getString(subjectRes));
+        } catch (Throwable ignored) {
+            // a courtesy line must never fail the export
+        }
+    }
+
+    /** STU-8i: what was left out or drawn simply goes into the export trace, so a report has it. */
+    private void traceExportNotes() {
+        for (String line : ExportNotes.current().plainLines()) trace("EXPORT_NOTE " + line);
+    }
+
     private void trace(@NonNull String line) {
         if (traceParent != null) {
             traceParent.trace(tracePrefix + line);
@@ -5845,6 +5860,7 @@ public class ExportManager {
         Uri stillUri = extractStillFrameForLoop(clip, isBefore);
         if (stillUri == null) {
             FLog.w(TAG, "STILL loop extension: failed to extract still frame; skipping");
+            addNote(ExportNotes.Kind.LEFT_OUT, com.fadcam.R.string.faditor_export_note_still);   // STU-8i
             return null;
         }
 
@@ -6187,7 +6203,12 @@ public class ExportManager {
                     else missingLooks.add(id);
                 }
                 String fallbackLine = com.fadcam.vislab.studio.LookFallback.exportLine(missingLooks);
-                if (fallbackLine != null) FLog.w(TAG, "buildWaveformSlots: " + woi.getId() + ": " + fallbackLine);
+                if (fallbackLine != null) {
+                    FLog.w(TAG, "buildWaveformSlots: " + woi.getId() + ": " + fallbackLine);
+                    // STU-8i: the look is gone, the classic style stands in: say so on the finished screen.
+                    ExportNotes.current().add(ExportNotes.Kind.SIMPLER,
+                            context.getString(com.fadcam.R.string.faditor_export_note_visualiser));
+                }
                 slot.visLooks = looks;
                 final int cancelsAtBuild = visCancels;
                 slot.visCancelled = () -> visCancels != cancelsAtBuild;
@@ -6686,6 +6707,7 @@ public class ExportManager {
         File silenceFile = getOrCreateSilenceFile();
         if (silenceFile == null) {
             FLog.e(TAG, "Failed to create silence file — skipping audio track");
+            addNote(ExportNotes.Kind.LEFT_OUT, com.fadcam.R.string.faditor_export_note_sound);   // STU-8i
             return Collections.emptyList();
         }
         Uri silenceUri = Uri.fromFile(silenceFile);
@@ -7035,6 +7057,7 @@ public class ExportManager {
         File silenceFile = getOrCreateSilenceFile();
         if (silenceFile == null) {
             FLog.e(TAG, "buildOverlayAudioSequence: no silence source — skipping PiP audio");
+            addNote(ExportNotes.Kind.LEFT_OUT, com.fadcam.R.string.faditor_export_note_pip_sound);   // STU-8i
             return Collections.emptyList();
         }
         Uri silenceUri = Uri.fromFile(silenceFile);

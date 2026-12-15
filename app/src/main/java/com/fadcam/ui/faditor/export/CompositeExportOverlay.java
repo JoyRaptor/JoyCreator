@@ -1088,6 +1088,15 @@ public class CompositeExportOverlay extends BitmapOverlay {
     private boolean loggedWaveformDrawError = false;
     private boolean loggedSpriteDrawError = false;
 
+    /** STU-8i: a layer that could not be drawn is told to the finished screen, not only logged. */
+    private void noteLeftOut(int subjectRes) {
+        try {
+            ExportNotes.current().add(ExportNotes.Kind.LEFT_OUT, context.getString(subjectRes));
+        } catch (Throwable ignored) {
+            // the note is a courtesy: it must never turn a skipped layer into a failed export
+        }
+    }
+
     @NonNull
     @Override
     public Bitmap getBitmap(long presentationTimeUs) throws VideoFrameProcessingException {
@@ -1221,6 +1230,10 @@ public class CompositeExportOverlay extends BitmapOverlay {
                     ws.instance.getFrequencyRangeHighHz(),
                     ws.instance.getBandCountOverride());
             if (wfBmp == null || wfBmp.isRecycled()) {
+                // (a clip with no sound has no buckets and draws nothing by design: not a loss)
+                if (visJson != null || ws.data.bucketCount() > 0) {
+                    noteLeftOut(com.fadcam.R.string.faditor_export_note_visualiser);
+                }
                 if (!loggedNullWaveformWarning) {
                     FLog.w(TAG, "WaveformStyleRenderer returned null/recycled bitmap; "
                             + "waveform overlay skipped (this warning is logged once)");
@@ -1255,6 +1268,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             throw new VideoFrameProcessingException(e);
         } catch (Throwable t) {
             canvas.restoreToCount(waveformSaveCount);
+            noteLeftOut(com.fadcam.R.string.faditor_export_note_visualiser);
             if (!loggedWaveformDrawError) {
                 FLog.w(TAG, "Waveform draw threw; waveforms skipped for this frame "
                         + "(this warning is logged once)", t);
@@ -1338,6 +1352,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             }
         } catch (Throwable t) {
             canvas.restoreToCount(spriteSaveCount);
+            noteLeftOut(com.fadcam.R.string.faditor_export_note_sprites);
             if (!loggedSpriteDrawError) {
                 FLog.w(TAG, "Sprite draw threw; sprites skipped for this frame "
                         + "(this warning is logged once)", t);
@@ -1395,6 +1410,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             throw new VideoFrameProcessingException(e);
         } catch (Throwable t) {
             canvas.restoreToCount(textSaveCount);
+            noteLeftOut(com.fadcam.R.string.faditor_export_note_text);
             if (!loggedTextDrawError) {
                 FLog.w(TAG, "Text overlay draw threw; text skipped for this frame "
                         + "(this warning is logged once)", t);
@@ -1418,6 +1434,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             }
         } catch (Throwable t) {
             canvas.restoreToCount(captionSaveCount);
+            noteLeftOut(com.fadcam.R.string.faditor_export_note_captions);
             if (!loggedCaptionDrawError) {
                 FLog.w(TAG, "Caption draw threw; captions skipped for this frame "
                         + "(this warning is logged once)", t);

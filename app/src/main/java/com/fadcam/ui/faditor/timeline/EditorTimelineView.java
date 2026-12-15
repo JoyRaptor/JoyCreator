@@ -894,6 +894,21 @@ public class EditorTimelineView extends View {
         }
     }
 
+    /** The fed row item with this id from either band (floating layers + audio), or null. */
+    @Nullable
+    private com.fadcam.ui.faditor.layers.TimedItem findLayerItemById(@Nullable String id) {
+        if (id == null) return null;
+        for (List<com.fadcam.ui.faditor.layers.Track> band
+                : java.util.Arrays.asList(layerTracks, audioLayerTracks)) {
+            for (com.fadcam.ui.faditor.layers.Track t : band) {
+                for (com.fadcam.ui.faditor.layers.TimedItem item : t.getItems()) {
+                    if (id.equals(item.getId())) return item;
+                }
+            }
+        }
+        return null;
+    }
+
     /** True if a fed row item with this id exists in either band (floating layers + audio). */
     private boolean layerItemIdExists(@NonNull String id) {
         for (List<com.fadcam.ui.faditor.layers.Track> band
@@ -1280,6 +1295,8 @@ public class EditorTimelineView extends View {
     private boolean carryFromLayer;
     private String carryLayerItemId;
     private String carryThumbKey;
+    /** The carried clip's in-point and source length, so its card shows its own first frame (STU-8r). */
+    private long carryInPointMs, carrySourceDurMs;
     /** Resolved destination, recomputed every move. */
     private int carryDropSeam = -1;
     private boolean carryOverLayerBand;
@@ -6513,7 +6530,23 @@ if (sd.clip.hasVolumeKeyframes()) {
      */
     private void drawSliceSpan(@NonNull Canvas canvas, float px, float tTop, float tBot) {
         float top, bot;
-        if (selectedIndex >= 0) {
+        // STU-8q: the order the Cut button resolves its target (a selected layer item first, the
+        // film clip only when none is selected). selectedIndex stays set as the film fallback
+        // even while a PiP or sound is selected, so testing it first marked the film band.
+        int mark = SliceTarget.NONE;
+        if (layerItemSelected()) {
+            com.fadcam.ui.faditor.layers.TimedItem sel =
+                    findLayerItemById(layerGestureController.getSelectedItemId());
+            if (sel != null) {
+                long itemStart = sel.getTimelineStartMs();
+                long itemEnd = itemStart + sel.getDisplayDurationMs(getTimelineEndMs());
+                mark = SliceTarget.mark(true, itemStart, itemEnd, drawnPlayheadMs(), selectedIndex);
+            }
+        } else {
+            mark = SliceTarget.mark(false, 0, 0, 0, selectedIndex);
+        }
+        if (mark == SliceTarget.NONE) return;
+        if (mark == SliceTarget.FILM) {
             // The MASTER band, from its own geometry — never the tTop/tBot handed in. Those
             // are the playhead's extent, and the playhead runs down to the bottom of the audio
             // band whenever there is audio (drawCenterPlayhead is called with audioBot). So a
@@ -7886,7 +7919,10 @@ if (sd.clip.hasVolumeKeyframes()) {
             loadThumbnailsForSegment(segIdx);
             return;
         }
-        Bitmap thumb = thumbs.get(0);
+        // STU-8r: the picture at this piece's own in-point, not source time 0 for every piece.
+        SegmentData pieceSd = segments.get(segIdx);
+        Bitmap thumb = thumbs.get(ThumbPick.indexFor(
+                pieceSd.inPointMs, pieceSd.sourceDurationMs, thumbs.size()));
         if (thumb == null || thumb.isRecycled()) return;
 
         canvas.save();
@@ -9153,6 +9189,8 @@ if (sd.clip.hasVolumeKeyframes()) {
         carryFromLayer = false;
         carryLayerItemId = null;
         carryThumbKey = segIndex < segments.size() ? segments.get(segIndex).thumbKey : null;
+        carryInPointMs = segIndex < segments.size() ? segments.get(segIndex).inPointMs : 0L;
+        carrySourceDurMs = segIndex < segments.size() ? segments.get(segIndex).sourceDurationMs : 0L;
         carryDropSeam = -1;
         carryOverLayerBand = false;
         getParent().requestDisallowInterceptTouchEvent(true);
@@ -9304,7 +9342,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (carryThumbKey == null) return;
         List<Bitmap> thumbs = thumbnailsCache.get(carryThumbKey);
         if (thumbs == null || thumbs.isEmpty()) return;
-        Bitmap thumb = thumbs.get(0);
+        Bitmap thumb = thumbs.get(ThumbPick.indexFor(carryInPointMs, carrySourceDurMs, thumbs.size()));
         if (thumb == null || thumb.isRecycled()) return;
         canvas.save();
         clipPath.reset();
@@ -9333,6 +9371,8 @@ if (sd.clip.hasVolumeKeyframes()) {
         carrySegIndex = -1;
         carryLayerItemId = item.getId();
         carryThumbKey = c.getSourceUri() != null ? (c.getSourceUri().hashCode() + "_src") : null;
+        carryInPointMs = c.getInPointMs();
+        carrySourceDurMs = c.getSourceDurationMs();
         float durMs = Math.max(1f, item.getDisplayDurationMs(totalEffectiveMs));
         carryCardW = Math.min((durMs / 1000f) * dpPerSecondPx, getWidth() * 0.55f);
         carryCardH = layerRowRenderer != null

@@ -176,7 +176,14 @@ public class OverlapClockTest {
         eq(com.fadcam.ui.faditor.model.PreviewClock.headMediaMs(clamp, 1), 1_460, "on: a blend as long as the clip stops a frame short");
         String act = read("app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java");
         int handoffs = act.split("continueAfterBlend\\(transitionPlaybackSeam \\+ 1", -1).length - 1;
-        eq(handoffs, 3, "preview: the three polled hand-overs go through continueAfterBlend");
+        eq(handoffs, 2, "preview: the two polled shader hand-overs go through continueAfterBlend");
+        // (STU-5q, 12-15: the polled end of an ordinary blend goes through finishOverlayBlend, which keeps a picture's
+        // last frame up across the hand-over and then calls continueAfterBlend itself.)
+        check(act.contains("finishOverlayBlend(transitionPlaybackSeam);"), "preview: the ordinary blend's polled end hands over too");
+        int fob = act.indexOf("private void finishOverlayBlend(int seam) {");
+        check(fob > 0 && act.indexOf("continueAfterBlend(seam + 1, true);", fob) > fob
+                && act.indexOf("continueAfterBlend(seam + 1, true);", fob) < act.indexOf("\n    }", fob + 40),
+                "preview: and that goes through continueAfterBlend");
         // (STU-8d, 12-15: the shader blend's frames follow the film's clock now; its end is finishGlBlend. Whether the
         // film plays on is decided where every hand-over ends, in advanceToSegment, by PlayIntent.)
         check(act.contains("continueAfterBlend(seam + 1, true)"), "preview: the animated hand-over does too when clips overlap");

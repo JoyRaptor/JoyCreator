@@ -27,9 +27,12 @@ $Helper   = Join-Path (Split-Path $Phone -Parent) 'phone-queue\entries\stu8_shot
 $Work     = Join-Path $env:TEMP 'TEST_stu8_note9_work'
 $DevTmp   = '/data/local/tmp'
 $ProjDir  = 'files/faditor/projects'
-$IdScrub  = 'TEST-stu8-scrub-0001'
-$IdBlend  = 'TEST-stu8-blend-0001'
-$IdExport = 'TEST-stu8-export-0001'
+# A new set of ids each run (hour and minute): the phone's delete guard refuses folders, so each run's project folders
+# stay on the phone (with only their project.json once the TEST media are gone) and a run never meets an older one's.
+$RunTag   = Get-Date -Format 'HHmm'
+$IdScrub  = "TEST-stu8-scrub-$RunTag"
+$IdBlend  = "TEST-stu8-blend-$RunTag"
+$IdExport = "TEST-stu8-export-$RunTag"
 $Stage    = "$DevTmp/TEST_stu8_stage"
 $MediaFiles = @('TEST_stu8_frames.mp4', 'TEST_stu8_red.mp4', 'TEST_stu8_blue.mp4', 'TEST_stu8_green.mp4')
 
@@ -264,13 +267,14 @@ function Test-NoCrash([string]$Check) {
     Add-Verdict $Check ($n -eq 0) 'no crash on the way'
 }
 
-# Put a TEST project on the phone: its json and its media into the app's own project folder (run-as), removing a leftover
-# of the same TEST id first.
+# Put a TEST project on the phone: its json and its media into the app's own project folder (run-as). The ids are new
+# each run, so there is no leftover to remove (and the phone's delete guard refuses a folder delete: run 1064's seeding
+# began with one, the whole command was refused and no project landed).
 function Seed-Project([string]$Id, [string]$Json, [string[]]$Media) {
     Assert-TestId $Id
     $d = "$ProjDir/$Id"
     & $Phone adb push $Json "$DevTmp/TEST_stu8_$Id.json" | Out-Null
-    $cmd = "run-as $Pkg rm -rf $d; run-as $Pkg mkdir -p $d && run-as $Pkg cp $DevTmp/TEST_stu8_$Id.json $d/project.json"
+    $cmd = "run-as $Pkg mkdir -p $d && run-as $Pkg cp $DevTmp/TEST_stu8_$Id.json $d/project.json"
     foreach ($m in $Media) { $cmd += " && run-as $Pkg cp $DevTmp/$m $d/$m" }
     & $Phone shell-write $cmd | Out-Null
     $ls = (& $Phone adb shell "run-as $Pkg ls $d" | Out-String)
@@ -286,14 +290,20 @@ function Remove-TestFiles {
     & $Phone key KEYCODE_HOME | Out-Null
     & $Phone shell-write am force-stop $Pkg | Out-Null
     Start-Sleep 2
-    foreach ($id in @($IdScrub, $IdBlend, $IdExport)) { Assert-TestId $id; & $Phone shell-write "run-as $Pkg rm -rf $ProjDir/$id" | Out-Null }
+    # The TEST media inside each project folder, by name (the guard allows only names with TEST in them, and no folders).
+    foreach ($id in @($IdScrub, $IdBlend, $IdExport)) {
+        Assert-TestId $id
+        $inside = @($MediaFiles | ForEach-Object { "$ProjDir/$id/$_" }) -join ' '
+        & $Phone shell-write "run-as $Pkg rm -f $inside" | Out-Null
+    }
     foreach ($id in @($IdScrub, $IdBlend, $IdExport)) { & $Phone shell-write rm -f "$DevTmp/TEST_stu8_$id.json" | Out-Null }
     foreach ($m in $MediaFiles) { & $Phone shell-write rm -f "$DevTmp/$m" | Out-Null }
     & $Phone shell-write rm -f $Stage "$DevTmp/TEST_stu8_exported.png" | Out-Null
     if ($script:ExportedOnSdcard -and ($script:ExportedOnSdcard -match 'TEST')) { & $Phone shell-write rm -f $script:ExportedOnSdcard | Out-Null }
-    $left = (& $Phone adb shell "run-as $Pkg ls $ProjDir" | Out-String)
-    if ($left -match 'TEST-stu8') { Add-Result "FAIL cleanup: a TEST-stu8 project folder is still in the app ($(($left -split '\s+' | Where-Object { $_ -match 'TEST-stu8' }) -join ' '))" }
-    else { Add-Result 'PASS cleanup: the three TEST-stu8 project folders and the TEST files in /data/local/tmp are gone' }
+    $left = ''
+    foreach ($id in @($IdScrub, $IdBlend, $IdExport)) { $left += ' ' + (& $Phone adb shell "run-as $Pkg ls $ProjDir/$id" 2>$null | Out-String) }
+    if ($left -match 'TEST_stu8_') { Add-Result "FAIL cleanup: TEST media are still in the project folders ($(($left -split '\s+' | Where-Object { $_ -match 'TEST_stu8_' }) -join ' '))" }
+    else { Add-Result "PASS cleanup: the TEST media and the TEST files in /data/local/tmp are gone (the three project folders $IdScrub, $IdBlend, $IdExport stay: the delete guard refuses folders)" }
     if ($script:ExportedNote) { Add-Result "INFO cleanup: $($script:ExportedNote)" }
     if (Test-Path -LiteralPath $Work) { Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue }
 }

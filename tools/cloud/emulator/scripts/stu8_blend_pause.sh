@@ -46,16 +46,21 @@ last_shot() { ls "$OUT"/*_"$1".png 2>/dev/null | tail -1; }
 # clock will not do: the runner's pace varies, and a pace measured over the first stretch takes the start-up in (0.79
 # in run 49653769088, where a pause timed that way landed on a blend's last moment). The trace is read AS IT IS
 # WRITTEN: reading the whole log again for every look took seconds a time (run 49656748216: asked for 23 s, the first
-# look that saw it read 29.8 s). Gives up after 45 s.
+# look that saw it read 29.8 s). The reader writes to a file that is looked at ten times a second: piped into the
+# look, the wait lasted until the reader itself quit, its whole 45 s (run 49660115613: both pauses landed at the film's
+# end). The first line is the log's last line from BEFORE the wait and is not read. Gives up after 45 s.
 wait_head() {
-    HEAD_NOW=$(timeout 45 adb logcat -T 1 -s PreviewTiming:I 2>/dev/null | python3 -u -c "
-import re, sys
-want = int(sys.argv[1])
-for line in sys.stdin:
-    m = re.search(r'tick head=(\d+)', line)
-    if m and int(m.group(1)) >= want:
-        print(m.group(1)); break
-" "$1")
+    local f="$OUT/head_follow.txt" n=0
+    : > "$f"
+    adb logcat -T 1 -s PreviewTiming:I > "$f" 2>/dev/null &
+    local reader=$!
+    HEAD_NOW=""
+    while [ $n -lt 450 ]; do
+        HEAD_NOW=$(grep -o 'tick head=[0-9]*' "$f" | tail -n +2 | cut -d= -f2 | awk -v w="$1" '$1 + 0 >= w + 0 { print; exit }')
+        [ -n "$HEAD_NOW" ] && break
+        sleep 0.1; n=$((n + 1))
+    done
+    kill "$reader" 2>/dev/null; wait "$reader" 2>/dev/null
     [ -n "$HEAD_NOW" ]
 }
 # colour <label>: the film's colour in a picture of the screen, "R G B" (the middle value of the coloured points of

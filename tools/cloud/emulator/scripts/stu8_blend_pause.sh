@@ -42,6 +42,17 @@ calc() { python3 -c "print($1)" 2>/dev/null; }                    # calc "<pytho
 is() { python3 -c "import sys; sys.exit(0 if ($1) else 1)" 2>/dev/null && echo 1 || echo 0; }
 now() { date +%s.%N; }
 last_shot() { ls "$OUT"/*_"$1".png 2>/dev/null | tail -1; }
+# wait_head <ms>: until the film's own playhead (the editor's trace, one line a tick) has reached that time. The wall
+# clock will not do: the runner's pace varies, and a pace measured over the first stretch takes the start-up in (0.79
+# in run 49653769088, where a pause timed that way landed on a blend's last moment). Gives up after 45 s.
+wait_head() {
+    local t0; t0=$(now); HEAD_NOW=""
+    while [ "$(is "$(now) - $t0 < 45")" = 1 ]; do
+        HEAD_NOW=$(adb logcat -d -s PreviewTiming:I | grep -o -E "tick head=[0-9]+" | tail -1 | grep -o -E "[0-9]+$")
+        [ -n "$HEAD_NOW" ] && [ "$HEAD_NOW" -ge "$1" ] && return 0
+    done
+    return 1
+}
 # colour <label>: the film's colour in a picture of the screen, "R G B" (the middle value of the coloured points of
 # the preview; the editor around it is black and grey).
 cat > /tmp/bp_png.py <<'PY'
@@ -168,8 +179,11 @@ set -- $K_OPEN; result "the film opens on the red clip (colour $K_OPEN)" "$(is "
 
 # ── the first blend (a shader blend): pause inside it ─────────────────────────────────────────────────────────────
 T_PLAY=$(now)
-tap "$PX" "$PY"; settle 8                      # the blend runs from 6 to 14 s; the tap lands about 10 s in
-tap "$PX" "$PY"; T_PAUSE=$(now)
+tap "$PX" "$PY"
+wait_head 9800                                 # the blend runs from 6 to 14 s
+shot bp1_playing                               # the shader blend as it PLAYS, judged below
+adb shell dumpsys activity top > "$OUT/bp1_playing_views.txt" 2>/dev/null   # every view of that moment, shown or not
+tap "$PX" "$PY"; T_PAUSE=$(now)                # the tap lands about 12 s in
 shot bp1_atonce                                # the moment of the pause itself: for the record, not judged
 K0=$(colour bp1_atonce); set -- $K0; W0=$(way "${1:--1}" "${3:--1}"); A0=$(around bp1_atonce)
 settle 2                                       # the paused picture is drawn from the exact frames: give it its time
@@ -187,6 +201,9 @@ set -- $K1; W1=$(way "${1:--1}" "${3:--1}"); set -- $K2; W2=$(way "${1:--1}" "${
 PACE=$(calc "max(0.5, min(1.5, $S1 / max(0.1, $T_PAUSE - $T_PLAY)))")
 echo "first pause: clock $C1 then $C2; colour $K1 then $K2; from red to blue $W1 then $W2; the film ran at $PACE of the wall clock"
 echo "at the pause itself: colour $K0, from red to blue $W0"
+KP=$(colour bp1_playing); set -- $KP; WP=$(way "${1:--1}" "${3:--1}"); AP=$(around bp1_playing)
+echo "while it played (the playhead read ${HEAD_NOW:-nothing} ms): colour $KP, from red to blue $WP; beside the picture the window is $AP solid"
+result "while the shader blend plays it is on screen: the picture is part-way from red to blue ($WP of the way)" "$(is "0.04 < $WP < 0.96")"
 adb logcat -d | grep -o "Pause inside a blend: .*" | tail -1
 result "the film was paused inside the first blend (the clock read $C1; the blend is 00:06 to 00:14)" "$(is "6.0 <= $S1 < 14.0")"
 result "the picture is part-way through the blend, not one clip alone ($W1 of the way from red to blue)" "$(is "0.04 < $W1 < 0.96")"
@@ -203,8 +220,8 @@ result "at the moment of the pause the picture is still part-way through the ble
     "$(is "0.04 < $W0 < 0.96")"
 # And the preview AROUND the picture stays the editor's own: while a shader blend showed, the window had a hole
 # there too (run 49653769088: solid 255 when the film opened, 0 paused inside the blend).
-result "beside the picture the window is solid, not a hole, at the pause itself and paused (255 is solid: $A_OPEN when the film opened, then $A0 and $A1)" \
-    "$(is "$A_OPEN >= 250 and $A0 >= 250 and $A1 >= 250")"
+result "beside the picture the window is solid, not a hole, while the blend plays, at the pause itself and paused (255 is solid: $A_OPEN when the film opened, then $AP, $A0 and $A1)" \
+    "$(is "$A_OPEN >= 250 and $AP >= 250 and $A0 >= 250 and $A1 >= 250")"
 N_SURF=$(adb logcat -d | grep -c "transition surface up")
 result "the shader blend's drawing surface went up once and stayed up through the pause (it went up $N_SURF times; an app from before 12-15 does not say)" \
     "$([ "$N_SURF" = 1 ] && echo 1 || echo 0)"
@@ -218,14 +235,7 @@ echo "resumed: colour $K3, from red to blue $W3 (it rested at $W2)"
 result "after play the blend goes on from where it rested, it does not start over ($W2 then $W3)" "$(is "$W3 >= $W2 - 0.04")"
 
 # ── the second blend (an ordinary dissolve), 22 to 30 s: pause inside it ──────────────────────────────────────────
-# The wait is on the film's own playhead (the editor's trace, one line a tick), not on the wall clock: the pace
-# measured over the first stretch takes the start-up in and came out at 0.79 in run 49653769088, where this pause
-# then landed on the blend's last moment. 23 s on the playhead; the tap lands about a second after it is read.
-T_W=$(now); HEAD_NOW=""
-while [ "$(is "$(now) - $T_W < 45")" = 1 ]; do
-    HEAD_NOW=$(adb logcat -d -s PreviewTiming:I | grep -o -E "tick head=[0-9]+" | tail -1 | grep -o -E "[0-9]+$")
-    [ -n "$HEAD_NOW" ] && [ "$HEAD_NOW" -ge 23000 ] && break
-done
+wait_head 23000                                # the tap lands about a second after the playhead is read
 echo "the playhead read ${HEAD_NOW:-nothing} ms when the pause was sent"
 tap "$PX" "$PY"
 shot bp2_atonce                                # for the record, not judged: the dissolve as it PLAYED

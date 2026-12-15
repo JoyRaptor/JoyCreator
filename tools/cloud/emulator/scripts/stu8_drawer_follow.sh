@@ -4,8 +4,11 @@
 # opened with the Adjust tool. Then:
 #   tap the first film clip   -> the drawer shows "First part" (until 12-15 it stayed on the PiP)
 #   tap the second film clip  -> the drawer shows "Second part" (it stayed on the first)
-#   tap that clip again (off) -> the drawer closes (it stayed)
-#   PiP + Adjust again, then a tap on empty lane space -> the drawer closes (it stayed)
+#   tap the PiP's tape         -> the drawer is the PiP's again (it always followed from object to object)
+#   tap empty lane space       -> the PiP is let go and the drawer closes (it stayed)
+# A tap on the film clip that is already selected is NOT a way to "nothing selected": the same tap moves the
+# playhead into that clip and the editor selects the clip under the playhead again (run 49563624054), so the
+# drawer rightly stays on it. That step was in this check once and is gone.
 # The verdict is read from the screen (the drawer's title and its tab names); every step leaves a picture.
 # Prints RESULT lines and "STU8_DRAWER_FOLLOW: n passed, m failed".
 . "$HERE_LIB/lib_app.sh"
@@ -62,7 +65,7 @@ def clip(cid, uri, a, b, name):
             "cropRight": 1.0, "cropBottom": 1.0}
 first = clip("df-main-0000-4000-8000-000000000001", "project://main.mp4", 0, 4000, "First part")
 second = clip("df-main-0000-4000-8000-000000000002", "project://main.mp4", 4000, 40000, "Second part")
-pip = clip("df-pip-0000-4000-8000-000000000003", "project://pip.mp4", 0, 40000, "Bars")
+pip = clip("df-pip-0000-4000-8000-000000000003", "project://pip.mp4", 0, 3000, "Bars")   # 3 s: the lane is empty after it
 key = lambda v: [{"t": 0, "v": v, "e": "LINEAR"}]
 pip.update({"layerId": "video", "overlayStartMs": 0,
             "overlayTransform": {"x": key(0.5), "y": key(0.45), "scale": key(0.7), "rotation": key(0.0)}})
@@ -94,8 +97,11 @@ sy() { echo $(( $1 * H / 2220 )); }
 LANE_Y=$(sy 1893); FILM_Y=$(sy 2015)
 X_FIRST=$(sx 700)     # about 1.6 s: inside "First part" (0-4 s), and inside the PiP's tape
 X_SECOND=$(sx 1010)   # about 4.7 s: inside "Second part"
-X_EMPTY=$(sx 200)     # left of the film's first moment: empty lane space
-echo "screen ${W}x${H}; lane y $LANE_Y, film y $FILM_Y; x first $X_FIRST, second $X_SECOND, empty $X_EMPTY"
+# Every tap on the film moves the playhead to the tapped moment, so the timeline slides left under the finger:
+# after the two film taps the playhead is at about 6.4 s and the PiP (0 to 3 s) lies from the left edge to x 206.
+X_PIP_LATER=$(sx 150)   # then: about 2.4 s, inside the PiP's tape
+X_EMPTY=$(sx 800)       # then: about 9 s, on the PiP's lane but past its end: empty lane space
+echo "screen ${W}x${H}; lane y $LANE_Y, film y $FILM_Y; x first $X_FIRST, second $X_SECOND, PiP later $X_PIP_LATER, empty $X_EMPTY"
 
 # open_pip_drawer: tap the PiP's tape, then the Adjust tool (which opens the selected PiP's own drawer)
 open_pip_drawer() {
@@ -123,29 +129,18 @@ look df_second_clip
 result "tap the next film clip: the drawer shows 'Second part', no longer 'First part'" \
     "$(both "$(seen "$SECOND")" "$(gone "$FIRST")")"
 
-# ── tap the selected clip again: it is let go, and the drawer has nothing to show ────────────────────────────────
-tap "$X_SECOND" "$FILM_Y"; settle 4
-look df_clip_off
-result "tap the selected clip off: the drawer closes" \
-    "$(both "$(both "$(gone "$SECOND")" "$(gone "$FIRST")")" "$(both "$(gone "$BARS")" "$(gone "$OPEN")")")"
+# ── tap the PiP's tape: the drawer goes from object to object, as it always did ──────────────────────────────────
+tap "$X_PIP_LATER" "$LANE_Y"; settle 4
+look df_pip_again
+AGAIN=$(both "$(seen "$BARS")" "$(seen "$TRANSFORM")")
+result "tap the picture-in-picture's tape: the drawer is the picture-in-picture's again" "$AGAIN"
 
-# ── the PiP's drawer again, then a tap on empty lane space ───────────────────────────────────────────────────────
-tap "$X_FIRST" "$LANE_Y"; settle 3
-look df_pip_selected_only
-result "selecting an object does not open a drawer nobody asked for" "$(both "$(gone "$OPEN")" "$(gone "$TRANSFORM")")"
-if tap_text "tool_adjustment" >/dev/null 2>&1; then
-    settle 3
-    look df_pip_drawer_again
-    AGAIN=$(both "$(seen "$BARS")" "$(seen "$TRANSFORM")")
-    result "the picture-in-picture's drawer opens again" "$AGAIN"
-    if [ "$AGAIN" = 1 ]; then
-        tap "$X_EMPTY" "$LANE_Y"; settle 4
-        look df_empty_space
-        result "tap empty lane space: the picture-in-picture is let go and its drawer closes" \
-            "$(both "$(gone "$OPEN")" "$(gone "$TRANSFORM")")"
-    fi
-else
-    result "the Adjust tool is found the second time" 0
+# ── tap empty lane space: nothing is selected, and the drawer has nothing to show ────────────────────────────────
+if [ "$AGAIN" = 1 ]; then
+    tap "$X_EMPTY" "$LANE_Y"; settle 4
+    look df_empty_space
+    result "tap empty lane space: the picture-in-picture is let go and its drawer closes" \
+        "$(both "$(gone "$OPEN")" "$(both "$(gone "$BARS")" "$(gone "$TRANSFORM")")")"
 fi
 
 echo "the editor's own account of it (log):"

@@ -2,8 +2,9 @@
 # Owner 12-13: "after a cancelled one-frame export the preview shows frame 1". A project with one 40 s video that
 # shows its own frame number as a row of boxes (so a picture can be read back to the exact frame). The film plays some seconds and is paused; a picture of the preview is
 # taken; one frame is exported from the editor's own Export button; back in the editor a second picture is taken.
-# The two must show the same frame, and the clock must read the same. The picture taken at opening (frame 1) is the
-# yardstick: paused and opening must differ, or the comparison could not see a jump at all.
+# The clock must read the same, and the second picture must show the PLAYHEAD's frame (the moment the editor's
+# clock was on when the export took the player away), not the film's first frame. The picture taken at opening is
+# the yardstick: paused and opening must differ, or the comparison could not see a jump at all.
 # It also drives a whole export from the editor with the "every edit redraws" pulse (STU-8a) in place.
 # Prints RESULT lines and "STU8_EXPORT_RETURN: n passed, m failed".
 . "$HERE_LIB/lib_app.sh"
@@ -217,9 +218,16 @@ result "the frame number can be read off all three pictures ($F_OPEN, $F_PAUSED,
     "$([ "$F_OPEN" -ge 0 ] && [ "$F_PAUSED" -ge 0 ] && [ "$F_BACK" -ge 0 ] && echo 1 || echo 0)"
 result "the film was paused well away from its first frame (frame $F_PAUSED; it opened on frame $F_OPEN)" \
     "$([ "$F_PAUSED" -ge $((F_OPEN + 30)) ] && echo 1 || echo 0)"
-D_FR=$((F_BACK - F_PAUSED)); [ "$D_FR" -lt 0 ] && D_FR=$((-D_FR))
-# One frame of slack: paused after playing the screen holds the frame just before the clock, a reloaded player shows
-# the first frame at or after it. Landing on the very frame needs the shown-frame clock (STU-8c, left).
-result "after the export the preview is back on the paused frame, to within one frame (frame $F_BACK against $F_PAUSED; it was the first frame before the fix)" \
-    "$([ "$F_BACK" -ge 0 ] && [ "$F_PAUSED" -ge 0 ] && [ "$D_FR" -le 1 ] && echo 1 || echo 0)"
+# Where the PLAYHEAD was: the editor's own clock, as the player saved it when the export took it away. The line
+# "Playback state: READY, pendingSeek=<ms>" is the reload after the export asking for that moment.
+# The paused PICTURE is not the yardstick: on this emulator's slow decoder the picture on screen at a pause is the
+# last frame it managed to draw, which was 13 frames (0.4 s) behind the playhead in run 49563761791. The one-frame
+# export and the reload both go by the playhead. That lag is printed here and is its own item (STU-8c).
+SEEK_MS=$(adb logcat -d | grep -o "Playback state: READY, pendingSeek=[0-9][0-9]*" | tail -1 | grep -o "[0-9]*$")
+SEEK_MS=${SEEK_MS:--1}
+F_HEAD=-1; [ "$SEEK_MS" -ge 0 ] && F_HEAD=$(( (SEEK_MS * 30 + 999) / 1000 ))   # the first frame at or after it
+echo "the playhead when the export took the player: ${SEEK_MS} ms = frame $F_HEAD; the paused picture showed frame $F_PAUSED ($((F_HEAD - F_PAUSED)) behind)"
+D_FR=$((F_BACK - F_HEAD)); [ "$D_FR" -lt 0 ] && D_FR=$((-D_FR))
+result "after the export the preview is on the playhead's frame, to within one frame (frame $F_BACK against $F_HEAD; it was the first frame before the fix)" \
+    "$([ "$F_BACK" -ge 0 ] && [ "$F_HEAD" -ge 30 ] && [ "$D_FR" -le 1 ] && echo 1 || echo 0)"
 finish

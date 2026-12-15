@@ -131,8 +131,11 @@ adb shell input motionevent CANCEL 1 1 2>&1 | grep -qi "unknown command" && { re
 # 363 px to the left is about 3.7 s of film at the opening zoom: frame 110 or so, well between keyframes 90 and 120.
 adb shell "input motionevent DOWN 800 $BY; input motionevent MOVE 700 $BY; input motionevent MOVE 560 $BY; input motionevent MOVE 437 $BY; sleep 9; input motionevent UP 437 $BY" &
 GEST=$!
-settle 6                                       # the four events take about 3 s; the finger then stays down 9 s more
-shot sf_rest                                   # the finger is still down, and has been still for some seconds
+# The four events take about 5 s here (the last move landed 5 s after the gesture began in run 49654015142), and the
+# exact frame of the last move was on screen 1.4 s after it: the picture taken at 6 s still showed the move before.
+# The finger stays down 9 s after its last move, so 9 s in it has been resting for some seconds and is still down.
+settle 9
+shot sf_rest
 F_REST=$(frame sf_rest)
 wait $GEST
 settle 3

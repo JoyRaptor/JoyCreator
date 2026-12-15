@@ -758,7 +758,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             releaseGaplessEngine();
         }
         if (player == null && currentClip != null) {
-            loadClip(currentClip);
+            // STU-8c (owner 12-13, "the preview was on frame 1 after an export, the playhead somewhere else"):
+            // this reloaded the clip at its START. releasePlayer() saved where the picture was (lastPosition,
+            // counted from the clip's in-point), so the clip comes back on that frame, as the gapless path
+            // above already does with exportResumePosMs.
+            loadClip(currentClip, lastPosition);
         }
     }
 

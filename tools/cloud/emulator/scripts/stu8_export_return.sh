@@ -147,9 +147,11 @@ echo "'Export Now' by its colour: ${GO:-not found}"
 [ -n "$GO" ] || { result "'Export Now' is found (by its colour)" 0; finish; }
 tap $GO
 DONE=0
-for i in $(seq 1 45); do
-    settle 2
-    adb logcat -d | grep -q -E "single-frame: .*(saved|wrote|done)|Export Complete|onExportComplete|Export completed" && { DONE=1; break; }
+# A one-frame export still renders the film up to that frame, and the emulator draws slowly (minutes for 6 s of
+# film). Wait for its end: closing early only minimises a running export, which is a different way back.
+for i in $(seq 1 120); do
+    settle 3
+    adb logcat -d | grep -q -E "ExportService.*Export (completed|failed|cancelled)" && { DONE=1; break; }
 done
 settle 3
 shot er_export_done
@@ -196,6 +198,6 @@ echo "picture differences (0 = same, per colour value): opening/paused, paused/a
 [ -n "$DIFF" ] || { result "the three pictures can be compared" 0; finish; }
 set -- $DIFF; D_OP=$1; D_PB=$2; D_OB=$3
 ok() { python3 -c "import sys; sys.exit(0 if ($1) else 1)" && echo 1 || echo 0; }
-result "the paused frame is not the opening frame (the yardstick: $D_OP)" "$(ok "$D_OP > 3.0")"
+result "the paused frame is not the opening frame (the yardstick: $D_OP)" "$(ok "$D_OP > 0.3")"   # the test film's counter digit is most of what differs between two moments
 result "after the export the preview shows the paused frame again ($D_PB, against $D_OP for a jump to frame 1)" "$(ok "$D_PB < 0.25 * $D_OP and $D_PB < $D_OB")"
 finish

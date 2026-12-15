@@ -3991,7 +3991,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     // THE REAL FIX is to stop onPlayheadDragFinished running for a gesture that
                     // was never a drag (it has no did-a-drag-happen guard), which removes two of
                     // the three decodes at the source. Do that before re-attempting any settle.
-                    playerManager.setExactSeek(!isDragging);
+                    // STU-8c (owner, 12-13: "single frames cannot be found"): a drag was keyframe seeks only, about
+                    // a second apart. A slow or resting finger, or a timeline zoomed in far enough to aim at a
+                    // frame, now gets the exact frame while it moves, one exact seek at a time (player/ScrubSeek).
+                    final com.fadcam.ui.faditor.player.ScrubSeek.Kind scrubKind = isDragging
+                            ? scrubSeek.onMove(editorTimeline.getPlayheadPositionMs(),
+                                    android.os.SystemClock.uptimeMillis(), scrubFrameDp(),
+                                    playerManager.frameDrawnSinceSeek())
+                            : com.fadcam.ui.faditor.player.ScrubSeek.Kind.EXACT;
                     // Pause FIRST so ExoPlayer renders the decoded frame to TextureView
                     // (frame only becomes visible when playWhenReady=false and seek completes)
                     playerManager.pause();
@@ -4004,7 +4011,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     // the wrong clip parked the player at its out point (LEDGER §2a). The load
                     // then happens once, on the clip the drag ends on, in
                     // onPlayheadDragFinished.
-                    playerManager.seekInClip(clip, seekPosition);
+                    if (scrubKind != com.fadcam.ui.faditor.player.ScrubSeek.Kind.WAIT) {
+                        playerManager.setExactSeek(scrubKind == com.fadcam.ui.faditor.player.ScrubSeek.Kind.EXACT);
+                        if (!playerManager.seekInClip(clip, seekPosition) && isDragging) scrubSeek.refused();
+                    }
+                    if (isDragging) {
+                        // The finger may stop here: after a short rest it is shown the exact frame (scrubRest).
+                        playheadHandler.removeCallbacks(scrubRestCheck);
+                        playheadHandler.postDelayed(scrubRestCheck, com.fadcam.ui.faditor.player.ScrubSeek.REST_MS);
+                    }
                     updatePreviewTransforms();
                     updateScrubTransitionPreview(clip, segmentIndex, seekPosition);
                 } else {
@@ -4169,26 +4184,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // again — so a tap that had ALREADY seeked exactly then paid for two MORE exact
                 // decodes. With keyframes ~1.0s apart that is most of the tap latency JoyRaptor
                 // reported on the Note 20. A tap needs no settle: its own seek was already exact.
-                if (!wasRealDrag) {
-                    seekAudioPlayersToPlayhead();
-                    return;
-                }
-                if (playerManager != null
-                        && selectedClipIndex >= 0 && selectedClipIndex < tl.getClipCount()) {
-                    Clip fc = tl.getClip(selectedClipIndex);
-                    if (fc != null && !fc.isImageClip() && !fc.isGeneratedSlide()
-                            && isSourceResolvable(fc.getSourceUri())) {
-                        long playheadMs = editorTimeline.getPlayheadPositionMs();
-                        long segStartMs = editorTimeline.getSegmentStartTimeMs(selectedClipIndex);
-                        long localMs = Math.max(0, playheadMs - segStartMs);
-                        long sourceMs = fc.getInPointMs() + (long) (localMs * fc.getSpeedMultiplier());
-                        long seekPos = Math.max(0, sourceMs - fc.getInPointMs());
-                        playerManager.setExactSeek(true);
-                        playerManager.pause();
-                        playerManager.seekInClip(fc, seekPos);
-                    }
-                }
+                //
+                // STU-8c: the LAST position of a drag is always shown exact. The settle hung on wasRealDrag, the
+                // userDragging flag, which trims and other paths clear while a finger is still down; then the
+                // picture stayed on a keyframe up to a second from the playhead. ScrubSeek counts the drag's own
+                // moves instead, and knows when the picture is the exact frame already (a finger that rested
+                // before it lifted), so nothing is decoded twice.
+                playheadHandler.removeCallbacks(scrubRestCheck);
+                if (scrubSeek.exactOwedOnLift()) seekExactAtPlayhead();
                 seekAudioPlayersToPlayhead();
+                if (!wasRealDrag) return;
 
                 // G5 — same re-resolve logic as onPlayheadSeeked
                 if (transcriptPanel != null && transcriptPanel.getVisibility() == View.VISIBLE
@@ -14937,6 +14942,51 @@ public class FaditorEditorActivity extends AppCompatActivity {
             overlayVideoLayer.setPlayheadMs(lastPlayheadAbsoluteMs, false);
         }
         seekAudioPlayersToPlayhead();
+    }
+
+    /** STU-8c: which kind of seek each move of the scrubbing finger gets. */
+    private final com.fadcam.ui.faditor.player.ScrubSeek scrubSeek = new com.fadcam.ui.faditor.player.ScrubSeek();
+    private final Runnable scrubRestCheck = this::scrubRest;
+
+    /** How wide one frame of the film is on the timeline, in dp: wide enough to aim at means exact seeks. */
+    private float scrubFrameDp() {
+        if (editorTimeline == null) return 0f;
+        double framePx = (1000.0 / Math.max(1f, projectFps())) / Math.max(0.0001, editorTimeline.getMsPerPixel());
+        return (float) (framePx / Math.max(0.5f, getResources().getDisplayMetrics().density));
+    }
+
+    /** STU-8c: the scrubbing finger has rested where it is: it is shown the exact frame. */
+    private void scrubRest() {
+        if (!scrubSeek.isDragging() || playerManager == null || isFinishing() || isDestroyed()) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (scrubSeek.restDue(now, playerManager.frameDrawnSinceSeek())) {
+            if (seekExactAtPlayhead()) scrubSeek.restSent(now);
+        } else if (scrubSeek.exactOwed()) {
+            playheadHandler.postDelayed(scrubRestCheck, 60L);   // an exact seek is still decoding: after it
+        }
+    }
+
+    /**
+     * STU-8c: show the exact frame under the playhead, in the clip the playhead is on. The one settle of a scrub:
+     * the resting finger and the lifted finger both end here, by the one seek formula
+     * ({@code PreviewClock.seekMediaMs}; the lift had its own arithmetic).
+     *
+     * @return true when the player took the seek
+     */
+    private boolean seekExactAtPlayhead() {
+        if (playerManager == null || project == null || editorTimeline == null) return false;
+        Timeline tl = project.getTimeline();
+        if (selectedClipIndex < 0 || selectedClipIndex >= tl.getClipCount()) return false;
+        Clip clip = tl.getClip(selectedClipIndex);
+        if (clip == null || clip.isImageClip() || clip.isGeneratedSlide()
+                || !isSourceResolvable(clip.getSourceUri())) {
+            return false;
+        }
+        long seekPos = com.fadcam.ui.faditor.model.PreviewClock.seekMediaMs(tl, selectedClipIndex,
+                editorTimeline.getPlayheadPositionMs());
+        playerManager.setExactSeek(true);
+        playerManager.pause();
+        return playerManager.seekInClip(clip, seekPos);
     }
 
     /** The transport's own intent: on while it plays or buffers or has ended under a blend, off after any pause. */

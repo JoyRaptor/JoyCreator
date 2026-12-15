@@ -718,6 +718,16 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     }
 
     /**
+     * STU-8c: a frame has been drawn since the last seek or jump. The scrubbing finger's exact seeks go out one at
+     * a time ({@link ScrubSeek}): a new one that cancels the one still decoding would leave the picture standing.
+     */
+    public boolean frameDrawnSinceSeek() {
+        ExoPlayer active = activeVideoPlayer();
+        if (active == null) return true;
+        return DrawnFrame.on(active).positionMs(active) != PausedFrame.UNKNOWN;
+    }
+
+    /**
      * STU-8c: the user has just paused; rest the player on the frame that is ON SCREEN.
      *
      * <p>A paused player keeps showing the last frame its decoder drew, while its position is its clock. On a

@@ -192,8 +192,10 @@ public class PictureBlendTest {
         check("a pause inside a picture's blend rests the blend", act.contains("if (transitionPlaybackActive) restInsideBlend();"));
         check("a shader blend out of a picture that runs to its end stops the picture's timer",
                 act.contains("if (pictureLeadsBlend(seam)) stopImagePlayback();"));
-        check("the picture timer keeps its place where it stops",
-                act.contains("if (imagePlaybackActive) imagePlaybackStartOffsetMs = getImagePlaybackPositionMs();"));
+        // The stop itself does not record the place: the pause button records it first, and a second record counted the
+        // time since play twice (emulator run 49667599595: paused at 10.6 s, the timer read 21.2 s).
+        check("the picture timer's stop does not record its place a second time",
+                !act.contains("if (imagePlaybackActive) imagePlaybackStartOffsetMs = getImagePlaybackPositionMs();"));
 
         System.out.println("PictureBlendTest: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);

@@ -14292,9 +14292,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * Stop image clip playback timer.
      */
     private void stopImagePlayback() {
-        // The timer keeps its place where it stops (STU-5q). Only the pause button recorded it, so anything else that
-        // stopped a picture (a sheet, a blend's own rest) left the place where play had last STARTED.
-        if (imagePlaybackActive) imagePlaybackStartOffsetMs = getImagePlaybackPositionMs();
         imagePlaybackActive = false;
         updatePlayPauseButton(false);
     }

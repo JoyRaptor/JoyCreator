@@ -177,7 +177,9 @@ public class OverlapClockTest {
         String act = read("app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java");
         int handoffs = act.split("continueAfterBlend\\(transitionPlaybackSeam \\+ 1", -1).length - 1;
         eq(handoffs, 3, "preview: the three polled hand-overs go through continueAfterBlend");
-        check(act.contains("continueAfterBlend(seam + 1, resume)"), "preview: the animated hand-over does too when clips overlap");
+        // (STU-8d, 12-15: the shader blend's frames follow the film's clock now; its end is finishGlBlend. Whether the
+        // film plays on is decided where every hand-over ends, in advanceToSegment, by PlayIntent.)
+        check(act.contains("continueAfterBlend(seam + 1, true)"), "preview: the animated hand-over does too when clips overlap");
 
         // 10. Step 6: moving a project onto the overlap clock keeps every layer over the same footage.
         Timeline mig = three(false);

@@ -5,12 +5,15 @@
 # The film writes its own frame number on every frame (a row of boxes, read back from a picture of the screen), and
 # has a keyframe every 30 frames. While a finger dragged the timeline the player only ever jumped to keyframes, so
 # every picture taken during a drag showed frame 0, 30, 60...; the exact frame came only after the finger lifted.
-#   1. A quick drag, then the finger RESTS on the timeline (still down): the picture must become the exact frame
-#      there, a frame between keyframes, and stay that frame when the finger lifts.
-#   2. A SLOW drag (about a quarter of a second of film each second): pictures taken while the finger moves must be
-#      frames between keyframes, each later than the one before.
-# Real touch events: input motionevent for the held finger (all in one shell, so the first move follows the touch
-# at once and no long-press starts), input swipe for the slow drag.
+#   1. A finger comes down, PAUSES, drags, then RESTS on the timeline (still down): the picture must become the
+#      exact frame there, a frame between keyframes, and stay that frame when the finger lifts. Before the fix the
+#      pause alone killed the drag: after 0.4 s without moving, no move of that touch scrubbed any more (run
+#      49649995144: the film stayed on frame 0), which is what a finger aiming slowly at a frame does.
+#   2. A SLOW drag (about half a second of film each second): pictures taken while the finger moves must be
+#      frames between keyframes, each later than the one before. Before, a drag showed keyframes only.
+# Real touch events: input motionevent for the held finger (each event is its own command here, so about a second
+# passes between the touch and its first move), input swipe for the slow drag (quick enough off the mark, 56 px a
+# second, to be a drag on the app from before too).
 # Prints RESULT lines and "STU8_SCRUB_FRAME: n passed, m failed".
 . "$HERE_LIB/lib_app.sh"
 PASSN=0; FAILN=0
@@ -124,7 +127,7 @@ result "the frame number can be read off the opening picture (frame $F_OPEN)" "$
 
 adb shell input motionevent CANCEL 1 1 2>&1 | grep -qi "unknown command" && { result "input motionevent on this emulator" 0; finish; }
 
-# ── 1. a quick drag, then the finger rests where it is ────────────────────────────────────────────────────────────
+# ── 1. the finger pauses, drags, then rests where it is ───────────────────────────────────────────────────────────
 # 363 px to the left is about 3.7 s of film at the opening zoom: frame 110 or so, well between keyframes 90 and 120.
 adb shell "input motionevent DOWN 800 $BY; input motionevent MOVE 700 $BY; input motionevent MOVE 560 $BY; input motionevent MOVE 437 $BY; sleep 9; input motionevent UP 437 $BY" &
 GEST=$!
@@ -135,16 +138,16 @@ wait $GEST
 settle 3
 shot sf_rest_lifted
 F_LIFT=$(frame sf_rest_lifted)
-echo "quick drag then rest: frame $F_REST with the finger resting, frame $F_LIFT after it lifted"
-result "the quick drag moved the film on, and its frame can be read (frame $F_REST)" "$(is "$F_REST >= 45 and $F_LIFT >= 45")"
+echo "pause, drag, rest: frame $F_REST with the finger resting, frame $F_LIFT after it lifted"
+result "a finger that paused on the film before it moved still scrubs (frame $F_REST; before the fix the film stayed on frame 0)" "$(is "$F_REST >= 45 and $F_LIFT >= 45")"
 result "with the finger resting on the timeline the picture is a frame between keyframes (frame $F_REST; every 30th is a keyframe)" \
     "$(is "$F_REST >= 45 and $F_REST % 30 != 0")"
 result "the frame shown while the finger rests is the frame shown after it lifts (frame $F_REST, then $F_LIFT)" \
     "$(is "$F_REST >= 45 and $F_REST == $F_LIFT")"
 
 # ── 2. a slow drag: pictures taken while the finger moves ─────────────────────────────────────────────────────────
-# 300 px in 16 s: about 0.19 s of film each second.
-adb shell input swipe 800 "$BY" 500 "$BY" 16000 &
+# 900 px in 16 s: about 0.57 s of film each second, 274 frames in all.
+adb shell input swipe 1000 "$BY" 100 "$BY" 16000 &
 GEST=$!
 settle 3; shot sf_slow_1; F1=$(frame sf_slow_1)
 settle 2; shot sf_slow_2; F2=$(frame sf_slow_2)
@@ -160,8 +163,8 @@ result "the frame number can be read off the three pictures taken during the slo
 result "while the finger moves slowly the picture is frames between keyframes (${BETWEEN:-0} of the three; before, a drag showed keyframes only)" \
     "$(is "${BETWEEN:-0} >= 2")"
 result "and the picture follows the finger: each is later than the one before ($F1, $F2, $F3)" "$(is "$F_LIFT <= $F1 < $F2 < $F3")"
-result "after the finger lifts the picture is where the drag ended (frame $F4: at or after frame $F3, less than 3 s on)" \
-    "$(is "$F3 <= $F4 <= $F3 + 90")"
+result "after the finger lifts the picture is where the drag ended (frame $F4: after frame $F3, and 200 to 340 frames on from frame $F_LIFT)" \
+    "$(is "$F3 <= $F4 and $F_LIFT + 200 <= $F4 <= $F_LIFT + 340")"
 
 adb logcat -d -s PreviewTiming:I > "$OUT/sf_timing_log.txt"
 echo "seeks the player was sent: $(grep -c 'discontinuity reason=1' "$OUT/sf_timing_log.txt")"

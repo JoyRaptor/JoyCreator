@@ -42,20 +42,26 @@ Order. Each lands only with a fail-first test and green Studio suites.
       and Opacity drawers, phone look
 - [ ] STU-8c B-2 one "show this frame": built so far, a paused PiP follows small moves (`e5909b7ce`), the
       preview returns to the playhead's frame after an export (`372b9333f`), and a paused film rests on the frame
-      on screen, which is the frame a one-frame export gives (`18fd14d7d`, `player/PausedFrame`). Open: exact
-      scrub landing, pauses that are not the button, frame snapping and frame-step buttons
+      on screen, which is the frame a one-frame export gives (`18fd14d7d`, `player/PausedFrame`), and a scrubbing
+      finger is shown the exact frame (`855ae5fb7`, `c77b5bdd1`, `player/ScrubSeek`). Open: pauses that are not the
+      button, frame snapping and frame-step buttons
 - [ ] STU-8d B-1 transport (staged): step 1 built (`e8017713b`, `9129ad306`, `player/PlayIntent`): a pause tap while
       play is still starting pauses; no restart after the user's pause; an export never comes back playing.
       A pause inside a transition built (`65aa5d828`, `7b7040c9d`, `player/BlendRest`, `player/FramePump`): a shader
       transition follows the film's own clock and rests with the film. Open: the engine switch, the buffering blip
-- [ ] STU-8y a plain dissolve is drawn too dark while it plays (found by `stu8_blend_pause`)
-- [ ] STU-8z a blank moment at a pause inside a shader transition; a hole in the window around the picture on Android before 12
+- [x] STU-8y a plain dissolve is drawn too dark while it plays (built `9c3bbbef1`; emulator 241 against 183, Note 9 248)
+- [x] STU-8z a blank moment at a pause inside a shader transition; a hole in the window around the picture on Android
+      before 12 (both built `9c3bbbef1`, `1ccec131e`; both proven against the app from before on the emulator, runs
+      49668759668 / 49674520827 against 49668843407 / 49674605316; Note 9 runs 1066-1068)
 - [ ] STU-8e B-3 units through `PreviewClock`, lint
 - [ ] STU-8h C-3 one edit bracket
 - [x] STU-8i D-1 the finished screen lists what the export left out (`53a26541e`, `b2ac36429`; phone look owed)
-- [ ] STU-8m to STU-8o D-5 to D-7
+- [ ] STU-8aa a shader transition starts drawing late (found by `stu8_blend_pause`, 12-15)
+- [ ] STU-8m to STU-8o D-5 to D-7 (STU-8n: recover `581ef2819` from `claude/vislab-stacking-20261213` first; the
+      masked PiPs' layer order is `8aa972aaf` on `claude/mask-blend-order-20261213`; review section 11)
 - [x] STU-8j D-2, STU-8k D-3 (built `1cde2da5d`, `7b8b0acac`; phone look owed), STU-8l D-4 (partly, `d2bd0f5ce`)
-- [ ] STU-8p E-1 speed on a sound clip (it follows what the film clip's own sound does at speed)
+- [ ] STU-8p E-1 speed on a sound clip (it follows what the film clip's own sound does at speed); start from the
+      unfinished `ccbe43951` on `claude/audio-clip-speed-wip-20261213`
 - [x] STU-8q O-1, STU-8r O-2 (built `ea7de468c`; phone look owed)
 - [x] STU-8s names findable (`673f42093`), STU-8t the touched lane (`bbf75f011`); phone look owed
 - [ ] STU-8u, STU-8v the merged Move drawer (waits for the owner's pick)

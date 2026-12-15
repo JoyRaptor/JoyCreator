@@ -279,4 +279,5 @@ Waits for the Note 9 (unreachable 12-08: no USB device, Wi-Fi times out). Phone 
 ## 12-11: paused blends out of a picture (STU-5l/5m, tablet queue 1035)
 - Tablet 1035: Wipe Left and Defocus between two pictures export correctly (one-frame and video agree), but the paused editor showed the bare outgoing picture at 00:02 (mid-blend). Cause: the paused seek (`onPlayheadSeeked`) called `updateScrubTransitionPreview` only for film and slide clips; pictures also sit above the transition layers in the layout.
 - Fix: the picture branch calls it, and the transition layers are lifted above `image_preview` as for a slide. Test `MotionOrderParityTest.aPausedBlendOutOfAPictureDrawsTheExportsTransition` (pictures-only project, read from `image_preview`'s box): without the fix 48898852362 dissolve/wipe/Defocus 100/50.31/100% off; with it 48898852617 0.07/0.69/4.65%. Shader limit 6% in the test; the Defocus residual is open in STU-5l.
-- Not done (wind-down): STU-5q, playing through a picture blend (the legacy picture timer has no blend step); a phone look of the paused picture blend.
+- Not done (wind-down): a phone look of the paused picture blend. STU-5q (playing through a picture blend) was built
+  and landed 12-15 by the Studio pattern review (`5ec158827`, `d6d6074a5`; see STU-8's review, section 11).

@@ -54,7 +54,7 @@ Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **part
 | 19 | 12-13 | Left trim of a PiP eats the end | built 12-15 (section 6) | `layers/LayerGestureController.java:2533-2544` | C |
 | 20 | 12-13 | A sound object's trim does not hold | built 12-15 (section 6) | `layers/LayerGestureController.java:2492-2509` | C |
 | 21 | 12-13 | Video plays on after pause | partly: step 1 of the play/pause owner (section 8), a paused picture-in-picture follows small moves (section 7) and a pause inside a transition holds (section 10), built 12-15; the engine switch and the buffering blip are open | same as 11 | B |
-| 22 | 12-13 | Preview not exact on scrub; single frames cannot be found | partly: a paused film rests on the frame on screen and a one-frame export takes that frame, built 12-15 (section 9); exact scrub landing and frame-step buttons are open | `FaditorEditorActivity.java:3979-3992, 4076, 4162-4178`; `compositor/OverlayVideoPreviewView.java:83, 924` | B |
+| 22 | 12-13 | Preview not exact on scrub; single frames cannot be found | partly: a paused film rests on the frame on screen and a one-frame export takes that frame (section 9), and a scrubbing finger is shown the exact frame (section 11), built 12-15; frame-step buttons are open | `FaditorEditorActivity.java:3979-3992, 4076, 4162-4178`; `compositor/OverlayVideoPreviewView.java:83, 924` | B |
 | 23 | 12-13 | Audio is a second-class citizen | open | sections C, B, E | E |
 | 24 | 12-13 | Mark the last-touched lane; new objects go there first | built 12-15 (section 7) | new behaviour | one-off |
 | 25 | 12-13 | Lane move onto another object was allowed | built 12-15 (sections 6 and 7: the Lanes tab's chips are faint when blocked) | `FaditorEditorActivity.java:38108-38127` | C |
@@ -427,3 +427,66 @@ Found by the same check and booked as new rows, not fixed here:
 
 Still open in B-1: a project turning gapless while it plays (the engine switch) and the buffering blip that parks
 every sound lane.
+
+## 11. Built on 12-15 (sixth landing): exact scrubbing, the playing dissolve, the window, pictures in blends
+
+**B-2, a scrubbing finger is shown the exact frame (STU-8c)** `855ae5fb7`, `c77b5bdd1`. Owner's item 22 ("preview not
+exact on scrub; single frames cannot be found"), the scrubbing half.
+
+| Where | Before | Now |
+|---|---|---|
+| A finger dragging the timeline slowly, or on a timeline zoomed in to aim at a frame | The player only ever jumped to keyframes, about a second apart | Exact frames, one seek at a time so the picture is never starved (`player/ScrubSeek`); a fast finger still gets the quick keyframe seeks |
+| A finger that rests | The exact frame came only on lifting, and only if a flag had survived the drag | The exact frame while it rests; the drag's last position is always exact, by the drag's own moves |
+| A finger that pauses on the film before it drags (how a finger aims) | Scrubbed nothing: the timeline's gesture detector stopped reporting moves after 0.4 s without movement | Scrubs; the holds that mean something (reorder, the film row's menu, the sound shelf) keep their own timers |
+
+Proof: `run-scrubseek.sh` 37 checks with the old rule as control. Emulator `stu8_scrub_frame` reads the film's own
+frame number: 9 of 9 on the new build (run 49656478577), 5 of 9 on the app from before (run 49654096637).
+
+**STU-8y, a playing dissolve as bright as the export** `9c3bbbef1`. The outgoing clip was faded out AND the incoming one
+faded in over it, so part-way the picture was darker than the export's mix (green + blue 240 (1 - p + p^2) at p of the
+way). Now the incoming frame goes over the outgoing clip at the blend's strength, on the canvas's own shape. Emulator
+(run 49668759668): 241 of 240 playing; the app from before (run 49668843407): 183 and 184. Note 9: 248.
+
+**STU-8z, the window around a shader transition** `9c3bbbef1`, `1ccec131e`. Before Android 12 the transition's drawing
+surface cut its window hole as large as the whole preview: the backdrop was gone around the picture. The view keeps
+the hole to its own rectangle, and the surface stays up through a pause inside the transition (it was taken down and
+put up again: a blank moment). Emulator: solid (255) beside the playing transition, a hole (0) on the app from before.
+Note 9: solid throughout, the surface up once. The blank moment, with the check's pictures taken on the emulator so
+the pause lands inside the transition: on the new build the picture at the moment of the pause is part-way and the
+surface went up once (run 49674520827); on the app from before it is blank or the outgoing clip alone, the window a
+hole, and the surface went up twice (runs 49674605316, 49676545935).
+
+**STU-5q, pictures blend while they play** `5ec158827`, `d6d6074a5`. A picture clip plays on a timer of its own, and
+that timer had no blend step: playing through a transition between two pictures showed no transition, the next
+picture started at its first moment (the playhead stepped back by the transition's length) and the film ran that
+much longer than the export. The timer now plays through the blend (`player/PictureBlend`), the next picture goes on
+from the moment the blend showed, and a pause inside it rests the way a film's does (section 10).
+
+| Where | Before | Now |
+|---|---|---|
+| Playing through a shader transition or a dissolve between two pictures | The outgoing picture alone, then a jump to the next | The transition, at the film's clock |
+| The playhead and the film's length | Stepped back by each transition's length; the film ran 16 s long in the check | Never steps back; the film is its length |
+| A pause inside such a transition | The outgoing picture alone | Rests part-way; play goes on from there |
+
+Proof: `run-pictureblend.sh` 30 checks with the old timer as control. Emulator `stu5q_picture_blend`: 16 of 16 on the
+new build (run 49669827308), 4 of 16 on the app from before (run 49668932861). Cloud: the Studio suites passed at `faa1f59a4` (run 49673737610, 382 passed, 0 failed).
+**Not seen on a phone** (scrubbing, pictures); the dissolve and the window are on the Note 9.
+
+Still open in B-1: a project turning gapless while it plays (the engine switch) and the buffering blip that parks
+every sound lane (built on the work branch, not landed). In B-2: pauses that are not the button, frame snapping and
+frame-step buttons.
+
+**Found 12-15: four pieces of the 12-13 cloud session that never landed** (in no doc until now). The session's other
+seven branches are in `joy-creator`, and section 1's evidence column cites them (`9409e5aa0`, `397360013`,
+`7fe489a95`, `d385fa768`, the sound meters and tapes): built on, not redone. To recover, not rebuild:
+- `581ef2819` (`claude/vislab-stacking-20261213`): VisLab visualisers in front of or behind other layers, with
+  tests. Applies cleanly. Item 12, STU-8n.
+- `8aa972aaf` (`claude/mask-blend-order-20261213`): masked and blended picture-in-pictures in true layer order, and
+  the picture-in-picture coming back when the GL preview lets go while paused, with tests. Applies cleanly.
+- `ccbe43951` (`claude/audio-clip-speed-wip-20261213`): a sound clip's own speed, marked unfinished. No longer
+  applies (the editor moved). Item 23, STU-8p.
+- `a345aca99` (`claude/text-edit-20261213`): an emulator check that a title box takes a caret and the keyboard.
+
+Found by the transition check and booked as a new row, not fixed here: **STU-8aa** a shader transition starts drawing
+late. Until its second player has decoded a frame the preview shows the outgoing clip alone, then jumps to where the
+film is (on the emulator it was first drawn 1.6 s into an 8 s transition); the export blends from the first moment.

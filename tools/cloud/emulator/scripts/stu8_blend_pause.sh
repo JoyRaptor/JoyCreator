@@ -44,14 +44,19 @@ now() { date +%s.%N; }
 last_shot() { ls "$OUT"/*_"$1".png 2>/dev/null | tail -1; }
 # wait_head <ms>: until the film's own playhead (the editor's trace, one line a tick) has reached that time. The wall
 # clock will not do: the runner's pace varies, and a pace measured over the first stretch takes the start-up in (0.79
-# in run 49653769088, where a pause timed that way landed on a blend's last moment). Gives up after 45 s.
+# in run 49653769088, where a pause timed that way landed on a blend's last moment). The trace is read AS IT IS
+# WRITTEN: reading the whole log again for every look took seconds a time (run 49656748216: asked for 23 s, the first
+# look that saw it read 29.8 s). Gives up after 45 s.
 wait_head() {
-    local t0; t0=$(now); HEAD_NOW=""
-    while [ "$(is "$(now) - $t0 < 45")" = 1 ]; do
-        HEAD_NOW=$(adb logcat -d -s PreviewTiming:I | grep -o -E "tick head=[0-9]+" | tail -1 | grep -o -E "[0-9]+$")
-        [ -n "$HEAD_NOW" ] && [ "$HEAD_NOW" -ge "$1" ] && return 0
-    done
-    return 1
+    HEAD_NOW=$(timeout 45 adb logcat -T 1 -s PreviewTiming:I 2>/dev/null | python3 -u -c "
+import re, sys
+want = int(sys.argv[1])
+for line in sys.stdin:
+    m = re.search(r'tick head=(\d+)', line)
+    if m and int(m.group(1)) >= want:
+        print(m.group(1)); break
+" "$1")
+    [ -n "$HEAD_NOW" ]
 }
 # colour <label>: the film's colour in a picture of the screen, "R G B" (the middle value of the coloured points of
 # the preview; the editor around it is black and grey).
@@ -209,8 +214,9 @@ result "the film was paused inside the first blend (the clock read $C1; the blen
 result "the picture is part-way through the blend, not one clip alone ($W1 of the way from red to blue)" "$(is "0.04 < $W1 < 0.96")"
 result "ten seconds later the picture has not moved on ($W1 then $W2; before the fix it ran on to the blue clip)" "$(is "$W1 >= 0 and abs($W2 - $W1) <= 0.04")"
 result "the clock stands still ($C1 then $C2; before the fix it hopped to the next clip)" "$([ -n "$C1" ] && [ "$C1" = "$C2" ] && echo 1 || echo 0)"
-result "the clock is on the blend moment the picture shows (clock $(calc "round(($S1 - 6.0) / 8.0, 2)") of the way, picture $W1)" \
-    "$(is "$W1 >= 0 and abs(($S1 - 6.0) / 8.0 - $W1) <= 0.10")"
+# The clock text is in whole seconds, rounded down: the picture may be up to a second (0.125 of this blend) on from it.
+result "the clock is on the blend moment the picture shows (clock $(calc "round(($S1 - 6.0) / 8.0, 2)") of the way and up to a second more, picture $W1)" \
+    "$(is "$W1 >= 0 and -0.06 <= $W1 - ($S1 - 6.0) / 8.0 <= 0.185")"
 # STU-8z: the paused blend is drawn on the surface the running blend drew on. Taken down and put up again at the
 # pause, the preview was blank in between (run 49648485350: the picture taken at the pause was all white).
 # The moment of the pause is part of the blend too: the running blend's picture stands until the paused one is drawn.

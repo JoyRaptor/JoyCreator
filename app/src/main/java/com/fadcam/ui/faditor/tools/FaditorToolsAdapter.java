@@ -1020,6 +1020,9 @@ public class FaditorToolsAdapter {
      * Now the adapter owns the button and a caller only states the exception.
      */
     public void setCellOverride(@NonNull String id, @androidx.annotation.Nullable Integer colour) {
+        // Unchanged: nothing to repaint. The editor now states every value tile's colour on each refresh
+        // (STU-8 A-2), which during a drag is once a frame.
+        if (java.util.Objects.equals(cellOverride.get(id), colour)) return;
         if (colour == null) cellOverride.remove(id); else cellOverride.put(id, colour);
         retintCells();
     }

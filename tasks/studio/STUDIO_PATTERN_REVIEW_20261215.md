@@ -40,32 +40,34 @@ Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **part
 | 5 | 12-12 | Muted tapes greyscale | built | `7c8da1e4e` | E |
 | 6 | 12-12 | Volume key timing adjustable on the tape | built | `7c8da1e4e` | E |
 | 7 | 12-12 | Sound clip skips when the main clip is 1.5x | partly | `7fe489a95` fixed two unit mix-ups. Left: every buffering blip parks and re-seeks all sound lanes; sound-lane clips have no speed of their own | B, E |
-| 8 | 12-12 | Export sits at 100% with nothing said | open | `export/ExportManager.java:3332-3382`, `ExportService.java:724-761` | D |
+| 8 | 12-12 | Export sits at 100% with nothing said | built 12-15 (section 6) | `export/ExportManager.java:3332-3382`, `ExportService.java:724-761` | D |
 | 9 | 12-12 | Speed / mute readouts show the previous object | partly | `74be638c6` covers the Volume and Speed tiles. Nine other stale paths remain (section A) | A |
-| 10 | 12-12 | Mask does nothing until the PiP is moved | partly | `d637db279` covers the PiP drawer's mask/key/blend. Eight other edit paths never refresh the GL picture (section A) | A |
+| 10 | 12-12 | Mask does nothing until the PiP is moved | built 12-15 for the picture (section 6); drawer rows and tiles still follow A-2 | `d637db279` covers the PiP drawer's mask/key/blend. Eight other edit paths never refresh the GL picture (section A) | A |
 | 11 | 12-12 | Pause ignored on sped-up video | partly | `397360013`. Five other ways to keep playing remain (section B) | B |
 | 12 | 12-12 | VisLab layers above or behind anything | open | fixed place by construction (`compositor/lane/LanePlan.java:73-81`, `ExportManager.java:8075-8082`) | D |
-| 13 | 12-12 | Export failed: "could not read your project" | open | `export/ExportService.java:545-558`; real error thrown away | D |
+| 13 | 12-12 | Export failed: "could not read your project" | built 12-15 (section 6) | `export/ExportService.java:545-558`; real error thrown away | D |
 | 14 | 12-12 | Double tap opens the sound drawer; PiP imports muted | built | `ab7e3e003` | one-off |
 | 15 | 12-12 | Clip added at the start landed after clip 1, layers shifted, undo did not restore | built | `d385fa768` + `ClipInsertUndoTest`. The protection is opt-in per caller; six length-changing edits still skip it (section C) | C |
 | 16 | 12-12 | Playhead line stops short of the toolbox | built | `7c8da1e4e` | one-off |
-| 17 | 12-13 | Dotted cut line does not mark the PiP | open | `timeline/EditorTimelineView.java:6514-6532` | one-off |
-| 18 | 12-13 | Cutting a PiP throws away everything after the playhead | open, **read by lead** | `FaditorEditorActivity.java:35353-35359` | C |
-| 19 | 12-13 | Left trim of a PiP eats the end | open, **read by lead** | `layers/LayerGestureController.java:2533-2544` | C |
-| 20 | 12-13 | A sound object's trim does not hold | open, **read by lead** | `layers/LayerGestureController.java:2492-2509` | C |
+| 17 | 12-13 | Dotted cut line does not mark the PiP | built 12-15 (section 6) | `timeline/EditorTimelineView.java:6514-6532` | one-off |
+| 18 | 12-13 | Cutting a PiP throws away everything after the playhead | built 12-15 (section 6) | `FaditorEditorActivity.java:35353-35359` | C |
+| 19 | 12-13 | Left trim of a PiP eats the end | built 12-15 (section 6) | `layers/LayerGestureController.java:2533-2544` | C |
+| 20 | 12-13 | A sound object's trim does not hold | built 12-15 (section 6) | `layers/LayerGestureController.java:2492-2509` | C |
 | 21 | 12-13 | Video plays on after pause | partly | same as 11 | B |
 | 22 | 12-13 | Preview not exact on scrub; single frames cannot be found | open | `FaditorEditorActivity.java:3979-3992, 4076, 4162-4178`; `compositor/OverlayVideoPreviewView.java:83, 924` | B |
 | 23 | 12-13 | Audio is a second-class citizen | open | sections C, B, E | E |
 | 24 | 12-13 | Mark the last-touched lane; new objects go there first | open | new behaviour | one-off |
-| 25 | 12-13 | Lane move onto another object was allowed | open, **read by lead** | `FaditorEditorActivity.java:38108-38127` | C |
+| 25 | 12-13 | Lane move onto another object was allowed | built 12-15 (section 6) | `FaditorEditorActivity.java:38108-38127` | C |
 | 26 | 12-13 | Move and Lanes drawers merged, with up/down/new-lane, trim-front/extend, align start/end/centre | open | new design | one-off (design) |
 | 27 | 12-13 | Objects cannot be named | partly | Naming exists: every object drawer's header is a name box (`FaditorEditorActivity.java:7330`, called from 12 drawers), and Joybot has `rename_item`. It is not findable. Fix is visibility | one-off |
 | 28 | 12-13 | Lyric Flight: good on scrub, thin playing, missing in export | open | section D | D |
-| 29 | 12-13 | TextLab text flashes a plain version | open | `overlay/TextBoxView.java:280-287, 328` | D |
+| 29 | 12-13 | TextLab text flashes a plain version | partly, built 12-15 (section 6) | `overlay/TextBoxView.java:280-287, 328` | D |
 | 30 | 12-13 | After a cancelled one-frame export the preview shows frame 1 | open | `player/FaditorPlayerManager.java:530, 742, 1231-1234, 1321` | B |
-| 31 | 12-13 | Reorder window shows the same picture for every piece | open | `timeline/EditorTimelineView.java:7889, 9307` | one-off |
+| 31 | 12-13 | Reorder window shows the same picture for every piece | built 12-15 (section 6) | `timeline/EditorTimelineView.java:7889, 9307` | one-off |
 
 Count: 31 Studio items. 9 built and waiting only for a phone look, 6 partly fixed, 16 open.
+
+After the 12-15 build (section 6): 18 built and waiting for a phone look, 6 partly fixed, 7 open.
 
 ## 2. The families
 
@@ -294,3 +296,27 @@ Waiting on the owner: O-5's layout pick. (E-1 needs no pick: a sound clip at spe
 | 12-04 Selection move/copy and the rest of Concepts parity on his Note 20 | JoyBrush (Select) |
 | 12-05 Library long-press: "Clean audio" on a video in the background, compare, then export, overwrite or keep a copy | Library + Studio Voice |
 | 12-05 UVR (Ultimate Vocal Remover) research: what it does that we cannot, and whether it can run cheaply on Android | research |
+
+## 6. Built on 12-15 (first batch)
+
+"Built" here means: on `joy-creator`, compiled on the cloud, its own test written to fail on the old code first.
+The whole Studio suite ran green on the cloud with all of it in (372 passed, 0 failed, run 49547986620).
+**None of it has been seen on a phone.** The phone looks are listed in the last column and in POINTS.
+
+| Fix | Owner's items | What changed | Proof | Still owed |
+|---|---|---|---|---|
+| **C-1** one cut-and-trim rule (STU-8f) `36e061a90` | 18, 19, 20 | `model/ItemOps` (the maths) and `model/ItemOpsBind` (reads and writes a real clip). Cutting a picture-in-picture keeps both pieces; its front handle takes from the front; a sound clip's front handle holds; Start here / End here and the sound cut use the same rule. Volume, opacity and pan keys travel with the piece they belong to. Every trim and cut undoes to the exact state before, in one press | `run-itemops.sh` 51 checks (the three old bugs reproduced as controls, 20,000 random cases); `run-itemopsbind.sh` 23 checks on the real clip classes; three planted faults each turn the suite red. Cloud emulator `stu8_pip_cut` (a real cut of a 40 s picture-in-picture, the saved project read back, one Undo): 9 of 9 on the fixed build (run 49549794419); on the build before the fix the same check fails 3 lines, the right piece 1 ms long (run 49549938648) | A phone look at each of the three; text, picture and sprite objects still use their own trim code (same maths, not yet the same call) |
+| **C-2** one overlap rule (STU-8g) `dda86f259` | 25 | `model/LaneRules`: the lane up/down buttons (the drawer's and the timeline's arrows) refuse a move onto another object, for every kind of object (the timeline's arrows only checked titles) | `run-lanerules.sh` 16 checks | The buttons say so in a toast; they are not greyed out yet. Phone look |
+| **A-1** one "edited" pulse (STU-8a) `77b91369e` | 10 (and every other "nothing happened until I moved the playhead") | Every edit already ends in one of two calls (`scheduleAutoSave`, 374 sites; `saveProjectNow`, 88). Both now ask for one redraw of the picture for the coming frame. `model/EditPulse` is the gate: many edits in a frame give one redraw; a redraw that edits cannot loop. This replaces the plan to visit 220 sites, and it needs no lint: an edit that saves, redraws | `run-editpulse.sh` 10 checks (the loop reproduced as the control) | The open drawer's rows and the tool tiles are not in the pulse yet (they go in with A-2). Emulator or phone: add a mask while paused |
+| O-1 cut line (STU-8q) `ea7de468c` | 17 | The dotted cut line marks the object the cut will hit, chosen in the same order the cut uses (`timeline/SliceTarget`) | `run-slicetarget.sh` 6 checks | Phone look |
+| O-2 reorder tiles (STU-8r) `ea7de468c` | 31 | The reorder window and the carried-clip card show each piece's own first frame (`timeline/ThumbPick`) | `run-thumbpick.sh` 9 checks | Phone look |
+| D-2 "could not read your project" (STU-8j) `1cde2da5d`, `7b8b0acac` | 13 | The real cause reaches the report (unreadable, or interrupted), the project snapshot is kept instead of deleted, and Retry is offered (`export/SnapshotFailurePolicy`) | `run-snapshotfail.sh` 33 checks | The editor does not yet read the snapshot back before the export starts. Phone look |
+| D-3 after 100% (STU-8k) `7b8b0acac` | 8 | The finishing steps are named on the export screen (joining, loudness, cleaning up, saving to your folder) and "done" is sent before the cache clean-up (`export/FinishingSteps`) | `run-finishsteps.sh` 8 checks | The chunked export still cleans up before it says done; "Saving to your folder" has no percentage. Phone look |
+| D-4 TextLab flash (STU-8l) `d2bd0f5ce` | 29 (partly) | While a title's look is re-rendered at a new size, the last look picture is drawn scaled instead of plain words (`overlay/LookStandIn`) | `run-lookstandin.sh` 9 checks | A title shown for the very first time still has no picture to stand in, so it can flash once. Phone look |
+
+Built by the lead: C-1, C-2, A-1. Built by cheaper helpers from a brief each, diff read and re-tested by the lead before
+landing: O-1, O-2, D-2, D-3, D-4.
+
+Next, in order: A-2 (tiles and drawers follow the tapped object), B-2 (one "show this frame"; item 30's cause is one
+line, `player/FaditorPlayerManager.java` `reacquireAfterExport` reloads the clip at its start instead of where it was),
+B-1 (the play/pause owner), then D-1, D-5 to D-7, E-1 and the remaining one-offs.

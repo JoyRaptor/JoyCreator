@@ -162,7 +162,7 @@ public final class AudioLayerSync {
             AudioClip ac = clipsRef.get(idx);
             AudioClipPreviewPlayer mp = safePlayer(idx);
             if (ac == null || mp == null) continue;
-            long seekPos = ac.getInPointMs() + (playheadMs - ac.getOffsetMs());
+            long seekPos = ac.timelineToSourceMs(playheadMs);
             seekPos = clampSeek(mp, ac, seekPos);
             if (seekPos < 0) continue;
             mp.parkAt(seekPos);
@@ -185,7 +185,7 @@ public final class AudioLayerSync {
                     AudioClip ac = clipsRef != null && idx < clipsRef.size() ? clipsRef.get(idx) : null;
                     AudioClipPreviewPlayer mp = safePlayer(idx);
                     if (ac == null || mp == null) continue;
-                    long seekPos = ac.getInPointMs() + (playheadMs - ac.getOffsetMs());
+                    long seekPos = ac.timelineToSourceMs(playheadMs);
                     seekPos = clampSeek(mp, ac, seekPos);
                     if (seekPos < 0) continue;
                     if (!mp.isParkedAt(seekPos)) { allParked = false; break; }
@@ -306,7 +306,7 @@ public final class AudioLayerSync {
                         // different answer: get sound out now, let the drift lock below pull it
                         // into place — which is what that lock is FOR. A layer entering a few
                         // tens of ms late and converging is strictly better than a silent one.
-                        long seekPos = ac.getInPointMs() + (playheadMs - start);
+                        long seekPos = ac.timelineToSourceMs(playheadMs);
                         seekPos = clampSeek(mp, ac, seekPos);
                         if (seekPos < 0) continue;
                         // Rate-limit: see START_RETRY_MS. Also refuse to restart a player that
@@ -356,7 +356,7 @@ public final class AudioLayerSync {
                         // few ticks, and call that zero. Real drift then shows up as movement
                         // away from it, which is the only thing worth correcting. Self-
                         // calibrating per device and per player; nothing is hardcoded.
-                        long expected = ac.getInPointMs() + (playheadMs - start);
+                        long expected = ac.timelineToSourceMs(playheadMs);
                         long actual = mp.getCurrentPosition();
                         long raw = actual - expected;
 
@@ -409,7 +409,7 @@ public final class AudioLayerSync {
                             mp.pause();
                             mp.setPlaybackSpeed(1f);
                             trimming.put(mp, false);
-                            long seekPos = ac.getInPointMs() + (playheadMs - start);
+                            long seekPos = ac.timelineToSourceMs(playheadMs);
                             seekPos = clampSeek(mp, ac, seekPos);
                             if (seekPos < 0) continue;
                             resetBaseline(mp);
@@ -478,7 +478,7 @@ public final class AudioLayerSync {
             long start = ac.getOffsetMs();
             long end = ac.getEndOnTimelineMs();
             if (playheadMs >= start && playheadMs < end) {
-                long seekPos = ac.getInPointMs() + (playheadMs - start);
+                long seekPos = ac.timelineToSourceMs(playheadMs);
                 seekPos = clampSeek(mp, ac, seekPos);
                 if (seekPos >= 0) mp.parkAt(seekPos);
             }

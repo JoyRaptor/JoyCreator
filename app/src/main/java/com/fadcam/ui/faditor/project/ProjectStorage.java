@@ -2980,6 +2980,11 @@ public class ProjectStorage {
                 // exist tomorrow. Found by diffing AudioClip's fields against this file's keys.
                 acJson.addProperty("pan", ac.getPan());
                 acJson.addProperty("muted", ac.isMuted());
+                // Per-clip speed. Omit-at-default: absent => 1.0, so every project saved
+                // before it stays byte-identical and loads unchanged.
+                if (ac.getSpeed() != 1.0f) {
+                    acJson.addProperty("speed", ac.getSpeed());
+                }
                 // Per-clip voice-chain opt-in. Omit-at-default: absent => false, so every
                 // project saved before it stays byte-identical. (A5's lesson above applies:
                 // a model field that is not added HERE simply does not exist tomorrow.)
@@ -4000,6 +4005,10 @@ public class ProjectStorage {
                         }
                         if (hasValue(acObj, "muted")) {
                             ac.setMuted(acObj.get("muted").getAsBoolean());
+                        }
+                        // Per-clip speed — tolerant absence = 1.0 (every older project).
+                        if (hasValue(acObj, "speed")) {
+                            ac.setSpeed(acObj.get("speed").getAsFloat());
                         }
                         // Per-clip voice-chain opt-in — tolerant absence = false.
                         if (hasValue(acObj, "voiceFx")) {

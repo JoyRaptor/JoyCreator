@@ -12286,7 +12286,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
             try {
                 if (playheadMs >= audioStartMs && playheadMs < audioEndMs) {
-                    long seekPos = ac.getInPointMs() + (playheadMs - audioStartMs);
+                    long seekPos = ac.timelineToSourceMs(playheadMs);
                     // Guard against seeking past the audio file's actual duration
                     long mediaDuration = mp.getDuration();
                     if (mediaDuration > 0 && seekPos >= mediaDuration) {
@@ -12462,7 +12462,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long audioEndMs = ac.getEndOnTimelineMs();
             try {
                 if (playheadMs >= audioStartMs && playheadMs < audioEndMs) {
-                    long seekPos = ac.getInPointMs() + (playheadMs - audioStartMs);
+                    long seekPos = ac.timelineToSourceMs(playheadMs);
                     long mediaDuration = mp.getDuration();
                     if (mediaDuration > 0 && seekPos >= mediaDuration) {
                         seekPos = Math.max(0, mediaDuration - 100);
@@ -13536,7 +13536,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     hideAudioCaptionOverlaysForTick();
                 }
                 if (activeAudio != null) {
-                    long audioLocalMs = absoluteMs - activeAudio.getOffsetMs() + activeAudio.getInPointMs();
+                    long audioLocalMs = activeAudio.timelineToSourceMs(absoluteMs);
                     // ⚠ THE DEAL-KILLER, fixed here. This branch used to drive the words and
                     // nothing else, while TWO other branches could set every audio caption view
                     // GONE (playhead outside the audio clip — which includes t=0 whenever the
@@ -13559,7 +13559,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     if (!activeAudio.getId().equals(audioCaptionClipId)) {
                         bindAudioCaptionData(activeAudio);
                     }
-                    long audioLocalMs = absoluteMs - activeAudio.getOffsetMs() + activeAudio.getInPointMs();
+                    long audioLocalMs = activeAudio.timelineToSourceMs(absoluteMs);
                     audioCaptionOverlay.setActiveSourceMs(audioLocalMs,
                             absoluteMs - activeAudio.getOffsetMs());
                     if (audioCaptionOverlay.getVisibility() != View.VISIBLE) audioCaptionOverlay.setVisibility(View.VISIBLE);
@@ -13616,7 +13616,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (host != null && absoluteMs >= host.getOffsetMs()
                     && absoluteMs < host.getEndOnTimelineMs()) {
                 // Timeline time -> this clip's SOURCE time, the space its word stamps live in.
-                long sourceMs = (absoluteMs - host.getOffsetMs()) + host.getInPointMs();
+                long sourceMs = host.timelineToSourceMs(absoluteMs);
                 if (transcriptView != null && transcriptPanel != null
                         && transcriptPanel.getVisibility() == View.VISIBLE) {
                     transcriptView.setActiveSourceMs(sourceMs);
@@ -55461,7 +55461,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
 
         // Minimum 500ms on each side
-        long splitInSource = ac.getInPointMs() + (playheadMs - audioStartOnTimeline);
+        long splitInSource = ac.timelineToSourceMs(playheadMs);
         if (splitInSource - ac.getInPointMs() < 500 || ac.getOutPointMs() - splitInSource < 500) {
             JoyToast.warn(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
             return;

@@ -36,7 +36,7 @@ public final class DocVisSound {
         for (AudioClip ac : tl.getAudioClips()) {
             if (ac == null || ac.getSourceUri() == null) continue;
             if (timelineMs < ac.getOffsetMs() || timelineMs >= ac.getEndOnTimelineMs()) continue;
-            return new Heard(ac.getSourceUri(), ac.getInPointMs() + (timelineMs - ac.getOffsetMs()));
+            return new Heard(ac.getSourceUri(), ac.timelineToSourceMs(timelineMs));
         }
         for (int i = 0; i < tl.getClipCount(); i++) {
             Clip c = tl.getClip(i);

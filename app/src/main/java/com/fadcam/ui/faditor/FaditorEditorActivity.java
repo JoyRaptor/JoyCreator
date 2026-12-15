@@ -302,6 +302,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 @Override public void onFinalizing() {
                     exportUiOnFinalizing();
                 }
+                @Override public void onCompletedNotes(@NonNull String notes) {
+                    pendingExportNotes = notes;   // STU-8i: shown by exportUiOnCompleted, just after
+                }
                 @Override public void onCompleted(@Nullable String outputPath, boolean audioOnly,
                                                   boolean copyToFolderFailed) {
                     exportStartedLocallyAtMs = 0;
@@ -2909,6 +2912,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 String name = path != null
                         ? new java.io.File(path).getName() : null;
                 final boolean copyFailed = prefs.getBoolean("last_export_copy_failed", false);
+                // STU-8i: the editor was away when the export finished: what it left out is still told.
+                final String lateNotes = exportNotesLine(prefs.getString("last_export_notes", null));
+                if (lateNotes != null) {
+                    JoyToast.makeText(this, lateNotes, Toast.LENGTH_LONG)
+                            .kind(com.fadcam.ui.dialogkit.JoyBanner.Kind.WARN).show();
+                }
                 JoyToast.makeText(this,
                         copyFailed
                                 ? getString(R.string.faditor_export_copy_failed_toast)
@@ -12838,6 +12847,36 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     });
     }
 
+    /** STU-8i: the notes the finished export sent (ExportNotes.write form); spent when shown. */
+    @Nullable
+    private String pendingExportNotes;
+
+    /** The plain-words lines for the finished screen, or null when the export had nothing to say. */
+    @Nullable
+    private String takeExportNotesLine() {
+        final String raw = pendingExportNotes;
+        pendingExportNotes = null;
+        return exportNotesLine(raw);
+    }
+
+    @Nullable
+    private String exportNotesLine(@Nullable String raw) {
+        com.fadcam.ui.faditor.export.ExportNotes notes = com.fadcam.ui.faditor.export.ExportNotes.fromString(raw);
+        if (notes.isEmpty()) return null;
+        StringBuilder sb = new StringBuilder();
+        java.util.List<String> left = notes.subjects(com.fadcam.ui.faditor.export.ExportNotes.Kind.LEFT_OUT);
+        java.util.List<String> simpler = notes.subjects(com.fadcam.ui.faditor.export.ExportNotes.Kind.SIMPLER);
+        if (!left.isEmpty()) {
+            sb.append(getString(R.string.faditor_export_notes_left_out, android.text.TextUtils.join(", ", left)));
+        }
+        if (!simpler.isEmpty()) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(getString(R.string.faditor_export_notes_simpler, android.text.TextUtils.join(", ", simpler)));
+        }
+        FLog.w(TAG, "Export notes: " + notes.plainLines());
+        return sb.toString();
+    }
+
     private void exportUiOnCompleted(@Nullable String outputPath, boolean audioOnly,
                                      boolean copyFailed) {
                     // E7: finished, but the copy into the person's folder failed: say where it is.
@@ -12859,7 +12898,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         exportHoldsScreen = false;
                         syncKeepScreenOn();
                         if (exportEtaText != null) exportEtaText.setVisibility(View.GONE);
-                        if (exportInfoText != null) exportInfoText.setVisibility(View.GONE);
+                        // STU-8i: what the export left out or drew simply is told here, in plain words;
+                        // an export with nothing to say hides the line exactly as before.
+                        final String notesLine = takeExportNotesLine();
+                        if (exportInfoText != null) {
+                            if (notesLine == null) {
+                                exportInfoText.setVisibility(View.GONE);
+                            } else {
+                                exportInfoText.setText(notesLine);
+                                exportInfoText.setVisibility(View.VISIBLE);
+                            }
+                        }
                         if (exportTitle != null) {
                             exportTitle.setText(R.string.faditor_export_complete_title);
                         }

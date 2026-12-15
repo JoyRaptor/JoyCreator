@@ -54,6 +54,7 @@ STUDIO_SUITES="$STUDIO_SUITES slicetarget" # STU-8q the cut line marks the objec
 STUDIO_SUITES="$STUDIO_SUITES lookstandin" # STU-8l TextLab stand-in picture (own line)
 STUDIO_SUITES="$STUDIO_SUITES snapshotfail" # STU-8j: "could not read your project" names its case, is retryable, keeps the file (own line)
 STUDIO_SUITES="$STUDIO_SUITES finishsteps" # STU-8k: each step after the encoder has its own line; done is told before the prune (own line)
+STUDIO_SUITES="$STUDIO_SUITES exportnotes" # STU-8i: an export that leaves something out or draws it simply says so; the notes cross the process as one String (own line)
 STUDIO_SUITES="$STUDIO_SUITES lanerules" # STU-8g: a lane button may not put an object on an occupied stretch of a lane (own line)
 STUDIO_SUITES="$STUDIO_SUITES editpulse" # STU-8a: every edit asks for one redraw of the picture; many edits in a frame give one, a redraw that edits does not loop (own line)
 SUITES="${*:-$STUDIO_SUITES}"

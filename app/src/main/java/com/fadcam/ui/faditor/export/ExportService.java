@@ -92,6 +92,8 @@ public class ExportService extends Service {
     public static final String EXTRA_PROGRESS_ETA_MS = "progress_eta_ms";
     /** Boolean on COMPLETED: the copy into the chosen folder failed; the file is in the app's exports folder. */
     public static final String EXTRA_COPY_TO_FOLDER_FAILED = "copy_to_folder_failed";
+    /** STU-8i: what this export left out or drew simply, as {@link ExportNotes#write} (absent = nothing). */
+    public static final String EXTRA_EXPORT_NOTES = "export_notes";
     public static final String EXTRA_ERROR_MESSAGE = "error_message";
     public static final String EXTRA_ERROR_CLASS = "error_class";
     /** Path of the serialized project snapshot the Activity wrote for this export job. */
@@ -777,12 +779,15 @@ public class ExportService extends Service {
                 // app's own exports folder and the person is told so, in plain words.
                 final boolean copyFailed = exportManager != null
                         && exportManager.copyToFolderFailed();
+                // STU-8i: what the export left out or drew simply; empty = nothing to say.
+                final String exportNotes = ExportNotes.current().write();
                 recordTerminalResult("completed", outputPath, null, null);
                 // HERO-1: the lobby hero plays a few moments of this project's newest export (zero rendering)
                 com.fadcam.ui.lobby.hero.HeroStudio.rememberExport(ExportService.this, runningProjectId, outputPath);
                 try {
                     getSharedPreferences("faditor_export", MODE_PRIVATE).edit()
-                            .putBoolean("last_export_copy_failed", copyFailed).apply();
+                            .putBoolean("last_export_copy_failed", copyFailed)
+                            .putString("last_export_notes", exportNotes).apply();
                 } catch (Exception ignored) { }
                 // Remove the ongoing 3001 (it doubles as the isRunning() truth) and re-post
                 // the completion under its own id.
@@ -793,6 +798,7 @@ public class ExportService extends Service {
                 broadcast.putExtra(EXTRA_OUTPUT_PATH, outputPath);
                 broadcast.putExtra(EXTRA_AUDIO_ONLY, audioOnly);
                 broadcast.putExtra(EXTRA_COPY_TO_FOLDER_FAILED, copyFailed);
+                if (!exportNotes.isEmpty()) broadcast.putExtra(EXTRA_EXPORT_NOTES, exportNotes);
                 sendExportBroadcast(broadcast);
                 // STU-8k: "done" is told BEFORE the cache prune (it can take a while on a full
                 // cache, and the person was left at 100 percent). FIX-1: post-export prune (30
@@ -830,6 +836,7 @@ public class ExportService extends Service {
 
         // Durable trace opens BEFORE warming so the remux/probe lines survive logcat
         // rotation on multi-hour exports (2026-09-22: a 2h run's PROBE lines were gone).
+        ExportNotes.current().clear();   // STU-8i: this export's notes start empty
         try {
             exportManager.openTrace(audioOnly ? "audio" : (frameTimeMs != null ? "frame" : "video"));
         } catch (Exception ignored) {}

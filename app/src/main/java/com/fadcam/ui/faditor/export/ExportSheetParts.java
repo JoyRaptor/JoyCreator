@@ -219,6 +219,9 @@ public final class ExportSheetParts {
 
         void onFinalizing();
 
+        /** STU-8i: told just before {@link #onCompleted}, only when the export left out or simplified something ({@link ExportNotes#write}). */
+        default void onCompletedNotes(@NonNull String notes) { }
+
         void onCompleted(@Nullable String outputPath, boolean audioOnly, boolean copyToFolderFailed);
 
         void onError(@Nullable String message, @Nullable String errorClass);
@@ -251,6 +254,8 @@ public final class ExportSheetParts {
                         e.onFinalizing();
                         break;
                     case ExportService.ACTION_EXPORT_COMPLETED:
+                        String notes = intent.getStringExtra(ExportService.EXTRA_EXPORT_NOTES);
+                        if (notes != null && !notes.isEmpty()) e.onCompletedNotes(notes);
                         e.onCompleted(intent.getStringExtra(ExportService.EXTRA_OUTPUT_PATH),
                                 intent.getBooleanExtra(ExportService.EXTRA_AUDIO_ONLY, false),
                                 intent.getBooleanExtra(ExportService.EXTRA_COPY_TO_FOLDER_FAILED, false));

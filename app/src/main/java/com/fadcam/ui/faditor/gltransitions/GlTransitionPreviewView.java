@@ -14,6 +14,7 @@ import android.view.Surface;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.fadcam.FLog;
 import com.fadcam.ui.faditor.model.Transition;
 
 import java.nio.ByteBuffer;
@@ -89,6 +90,14 @@ public class GlTransitionPreviewView extends GLSurfaceView {
         queueEvent(renderer::releaseLiveObjects);
         setVisibility(GONE);
         requestRender();
+    }
+
+    @Override
+    public void surfaceCreated(android.view.SurfaceHolder holder) {
+        super.surfaceCreated(holder);
+        // One line each time the drawing surface is put up: counted by the emulator check stu8_blend_pause, which
+        // wants one surface for one blend, a pause inside it included (STU-8z).
+        FLog.d("GlTransitionPreview", "transition surface up");
     }
 
     @Override

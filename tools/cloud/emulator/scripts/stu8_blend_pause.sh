@@ -132,6 +132,7 @@ settle 14
 fresh_dump; if [ "$(n_of "Got it")" != 0 ]; then tap_text "Got it" >/dev/null; settle 2; fi
 shot bp_open
 C_OPEN=$(clock); K_OPEN=$(colour bp_open)
+cp /tmp/ui.xml "$OUT/bp_open_ui.xml" 2>/dev/null; adb shell dumpsys SurfaceFlinger --list > "$OUT/bp_open_layers.txt" 2>/dev/null
 echo "opened: clock $C_OPEN, the film's colour $K_OPEN (red is about 200 40 40)"
 fresh_dump
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -o -E '[0-9]{2}:[0-9]{2}(\.[0-9]+)?' | head -3 | tr '\n' ' '; echo "<- the clock and the length"
@@ -150,6 +151,8 @@ settle 2                                       # the paused picture is drawn fro
 shot bp1_paused
 K1=$(colour bp1_paused)
 C1=$(clock)
+# For STU-8z (white around the picture while a shader blend shows): what is on screen and what is behind it.
+cp /tmp/ui.xml "$OUT/bp1_paused_ui.xml" 2>/dev/null; adb shell dumpsys SurfaceFlinger --list > "$OUT/bp1_paused_layers.txt" 2>/dev/null
 settle 10                                      # longer than what was left of the blend
 shot bp1_later
 K2=$(colour bp1_later)
@@ -166,6 +169,11 @@ result "ten seconds later the picture has not moved on ($W1 then $W2; before the
 result "the clock stands still ($C1 then $C2; before the fix it hopped to the next clip)" "$([ -n "$C1" ] && [ "$C1" = "$C2" ] && echo 1 || echo 0)"
 result "the clock is on the blend moment the picture shows (clock $(calc "round(($S1 - 6.0) / 8.0, 2)") of the way, picture $W1)" \
     "$(is "$W1 >= 0 and abs(($S1 - 6.0) / 8.0 - $W1) <= 0.10")"
+# STU-8z: the paused blend is drawn on the surface the running blend drew on. Taken down and put up again at the
+# pause, the preview was blank in between (run 49648485350: the picture taken at the pause was all white).
+N_SURF=$(adb logcat -d | grep -c "transition surface up")
+result "the shader blend's drawing surface went up once and stayed up through the pause (it went up $N_SURF times; an app from before 12-15 does not say)" \
+    "$([ "$N_SURF" = 1 ] && echo 1 || echo 0)"
 
 # ── play goes on from there ───────────────────────────────────────────────────────────────────────────────────────
 T_PLAY2=$(now)
@@ -227,6 +235,19 @@ result "paused inside the second blend, the clock text is the playhead's time, t
 set -- ${AVH:-x -1 0}; WORST=$2; NABS=$3
 result "while the second blend plays, the clock's time stays with the playhead (worst $WORST ms apart over $NABS ticks; an app from before the fix does not say)" \
     "$(is "$NABS >= 5 and 0 <= $WORST <= 60")"
+
+# ── STU-8y: the dissolve as it PLAYS ──────────────────────────────────────────────────────────────────────────────
+# Blue is 42 39 201 and green 41 200 40: green + blue is 240 for both, and for every true mix of the two. The playing
+# dissolve faded the outgoing clip out AND the incoming one in over it, so part-way it came out darker (about 180
+# half-way); the paused one was right.
+tap "$PX" "$PY"
+shot bp2_playing
+K6=$(colour bp2_playing); set -- $K6; SUM6=$(calc "${2:--1} + ${3:--1}"); W6=$(way "${3:--1}" "${2:--1}")
+set -- $K4; SUM4=$(calc "${2:--1} + ${3:--1}")
+echo "playing on through the dissolve: colour $K6, $W6 of the way; green + blue $SUM6 (paused it was $SUM4; a true mix is 240)"
+result "the dissolve is part-way when the picture of it playing is taken ($W6 of the way from blue to green)" "$(is "0.10 < $W6 < 0.90")"
+result "a dissolve that plays is as bright as the export's mix (green + blue $SUM6 of 240; about 180 half-way before the fix)" \
+    "$(is "$SUM6 >= 222")"
 
 adb logcat -d | grep -E "GL live blend|Pause rests on the picture|Next clip without playing on" | tail -6
 N_FATAL=$(adb logcat -d | grep -c "FATAL EXCEPTION")

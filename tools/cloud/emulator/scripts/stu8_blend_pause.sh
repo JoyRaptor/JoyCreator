@@ -192,12 +192,14 @@ T_PLAY=$(now)
 tap "$PX" "$PY"
 wait_head 9800                                 # the blend runs from 6 to 14 s
 shot bp1_playing                               # the shader blend as it PLAYS, judged below
-adb shell dumpsys activity top > "$OUT/bp1_playing_views.txt" 2>/dev/null   # every view of that moment, shown or not
 tap "$PX" "$PY"; T_PAUSE=$(now)                # the tap lands about 12 s in
 shot bp1_atonce                                # the moment of the pause itself: for the record, not judged
 K0=$(colour bp1_atonce); set -- $K0; W0=$(way "${1:--1}" "${3:--1}"); A0=$(around bp1_atonce)
 settle 2                                       # the paused picture is drawn from the exact frames: give it its time
 shot bp1_paused
+# every view of the paused moment, shown or not. Not before the pause: it takes seconds, and between the picture of the
+# blend playing and the pause it put the pause past the blend (run 49665710708: asked at 10 s, it landed at 18 s).
+adb shell dumpsys activity top > "$OUT/bp1_paused_views.txt" 2>/dev/null
 K1=$(colour bp1_paused); A1=$(around bp1_paused)
 C1=$(clock)
 # For STU-8z (white around the picture while a shader blend shows): what is on screen and what is behind it.
@@ -246,7 +248,12 @@ echo "resumed: colour $K3, from red to blue $W3 (it rested at $W2)"
 result "after play the blend goes on from where it rested, it does not start over ($W2 then $W3)" "$(is "$W3 >= $W2 - 0.04")"
 
 # ── the second blend (an ordinary dissolve), 22 to 30 s: pause inside it ──────────────────────────────────────────
-wait_head 23000                                # the tap lands about a second after the playhead is read
+# STU-8y: the dissolve as it PLAYS, taken before any pause in it. Taken just after play went on from a pause, the
+# picture was still the paused one (right on any app: run 49665710708, on the app from before the fix, 243 of 240).
+wait_head 25200                                # 0.4 of the way, where the old drawing was darkest but for the middle
+shot bp2_midplay
+echo "the playhead read ${HEAD_NOW:-nothing} ms when the playing dissolve was taken"
+wait_head 26000                                # the tap lands about a second after the playhead is read
 echo "the playhead read ${HEAD_NOW:-nothing} ms when the pause was sent"
 tap "$PX" "$PY"
 shot bp2_atonce                                # for the record, not judged: the dissolve as it PLAYED
@@ -297,17 +304,18 @@ set -- ${AVH:-x -1 0}; WORST=$2; NABS=$3
 result "while the second blend plays, the clock's time stays with the playhead (worst $WORST ms apart over $NABS ticks; an app from before the fix does not say)" \
     "$(is "$NABS >= 5 and 0 <= $WORST <= 60")"
 
-# ── STU-8y: the dissolve as it PLAYS ──────────────────────────────────────────────────────────────────────────────
+# ── STU-8y: the dissolve as it PLAYS (taken before the second pause) ──────────────────────────────────────────────────────────────────────────────
 # Blue is 42 39 201 and green 41 200 40: green + blue is 240 for both, and for every true mix of the two. The playing
 # dissolve faded the outgoing clip out AND the incoming one in over it, so part-way it came out darker (about 180
 # half-way); the paused one was right.
 tap "$PX" "$PY"
-shot bp2_playing
-K6=$(colour bp2_playing); set -- $K6; SUM6=$(calc "${2:--1} + ${3:--1}"); W6=$(way "${3:--1}" "${2:--1}")
+shot bp2_playing                               # after the pause, for the record
+K7=$(colour bp2_playing); set -- $K7; SUM7=$(calc "${2:--1} + ${3:--1}")
+K6=$(colour bp2_midplay); set -- $K6; SUM6=$(calc "${2:--1} + ${3:--1}"); W6=$(way "${3:--1}" "${2:--1}")
 set -- $K4; SUM4=$(calc "${2:--1} + ${3:--1}")
-echo "playing on through the dissolve: colour $K6, $W6 of the way; green + blue $SUM6 (paused it was $SUM4; a true mix is 240)"
+echo "the dissolve playing, before the pause: colour $K6, $W6 of the way; green + blue $SUM6 (paused it was $SUM4, playing on after the pause $SUM7; a true mix is 240)"
 result "the dissolve is part-way when the picture of it playing is taken ($W6 of the way from blue to green)" "$(is "0.10 < $W6 < 0.90")"
-result "a dissolve that plays is as bright as the export's mix (green + blue $SUM6 of 240; about 180 half-way before the fix)" \
+result "a dissolve that plays is as bright as the export's mix (green + blue $SUM6 of 240; about 182 at this point before the fix)" \
     "$(is "$SUM6 >= 222")"
 
 adb logcat -d | grep -E "GL live blend|Pause rests on the picture|Next clip without playing on" | tail -6

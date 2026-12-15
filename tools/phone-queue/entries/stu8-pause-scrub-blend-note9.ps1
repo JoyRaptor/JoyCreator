@@ -304,11 +304,13 @@ function Seed-Project([string]$Id, [string]$Json, [string[]]$Media) {
     & $Phone adb push $Json "$DevTmp/TEST_stu8_$Id.json" | Out-Null
     $cmd = "run-as $Pkg mkdir -p $d && run-as $Pkg cp $DevTmp/TEST_stu8_$Id.json $d/project.json"
     foreach ($m in $Media) { $cmd += " && run-as $Pkg cp $DevTmp/$m $d/$m" }
-    & $Phone shell-write $cmd | Out-Null
-    $ls = (& $Phone adb shell "run-as $Pkg ls $d" | Out-String)
+    $said = (& $Phone shell-write $cmd 2>&1 | Out-String)
+    $ls = (& $Phone adb shell "run-as $Pkg ls $d 2>&1" | Out-String)
     $ok = $ls -match 'project\.json'
     foreach ($m in $Media) { if ($ls -notmatch [regex]::Escape($m)) { $ok = $false } }
     Add-Detail "seed $Id : $(($ls -split '\s+' | Where-Object { $_ }) -join ' ')"
+    # Run 1066: the third project did not land and nothing said why. What the phone said is kept when it fails.
+    if (-not $ok) { Add-Detail "seed $Id did not land; the copy said: '$((($said -replace '\s+', ' ').Trim()))'" }
     return $ok
 }
 
@@ -419,14 +421,18 @@ try {
         # The usage text goes to the phone's error stream: merged there (run 1065 read nothing it could match through the wrapper).
         $usage = (& $Phone adb shell "input 2>&1" | Out-String)
         $usage | Out-File -LiteralPath (Join-Path $Out 'input-usage.txt') -Encoding utf8
-        if ($usage -notmatch 'motionevent') { Add-Verdict 'scrub-motionevent' $false 'input motionevent on this phone (input-usage.txt)'; throw 'SKIP' }
+        # The finger's own command: 'motionevent' on the emulator, 'event' on this Note 9 (run 1066's usage text:
+        # "event <DOWN|UP|MOVE> <x> <y>").
+        $Mv = if ($usage -match '\bmotionevent\b') { 'motionevent' } elseif ($usage -match '\bevent <DOWN\|UP\|MOVE>') { 'event' } else { '' }
+        if (-not $Mv) { Add-Verdict 'scrub-motionevent' $false 'a finger down, moved and up as separate commands on this phone (input-usage.txt)'; throw 'SKIP' }
+        Add-Detail "scrub: the finger's command is 'input $Mv'"
 
         # -- 1. the finger pauses, drags, then rests where it is ------------------------------------------------------------
         # The same places as the emulator, as fractions of the timeline's width: 800 / 700 / 560 / 437 of 1080. A second is waited
         # after the finger comes down (the emulator's separate commands left about that long; a quick phone would not, and the
         # check is about a finger that PAUSES before it moves).
         $xa = [int]($tl.L + 0.7407 * $TW); $xb = [int]($tl.L + 0.6481 * $TW); $xc = [int]($tl.L + 0.5185 * $TW); $xd = [int]($tl.L + 0.4046 * $TW)
-        $cmd = "input motionevent DOWN $xa $BY; sleep 1; input motionevent MOVE $xb $BY; input motionevent MOVE $xc $BY; input motionevent MOVE $xd $BY; echo 1 > $Stage; sleep 12; input motionevent UP $xd $BY"
+        $cmd = "input $Mv DOWN $xa $BY; sleep 1; input $Mv MOVE $xb $BY; input $Mv MOVE $xc $BY; input $Mv MOVE $xd $BY; echo 1 > $Stage; sleep 12; input $Mv UP $xd $BY"
         $job = Start-Gesture $cmd
         $got = Wait-Stage $job 45
         if (-not $got) { Add-Detail 'scrub: the stage file of the held finger never appeared; pictures are taken anyway' }
@@ -573,7 +579,12 @@ try {
         # -- the second blend (an ordinary dissolve), 22 to 30 s: pause inside it ------------------------------------------------
         # The emulator waited for clock 26.0 s. Here 25.0 s: the picture of the dissolve PLAYING is taken after the resume tap,
         # which costs a phone about 3 s (tap + screenshot), and from 26 s it could be taken after the dissolve's 30 s end.
-        $H2 = Wait-Head 23500 60
+        # STU-8y: the dissolve as it PLAYS, taken before any pause in it. Taken just after play went on from a pause, the
+        # picture was still the paused one, right on any app (emulator run 49665710708, the app from before: 243 of 240).
+        $HM = Wait-Head 23000 60
+        $pMid = Save-Shot 'bp2_midplay'
+        Add-Detail "blend: the playhead read $HM ms when the playing dissolve was taken (-1: no trace)"
+        $H2 = Wait-Head 24800 30
         if ($H2 -lt 0) {
             $WAIT2 = [math]::Max(1.0, (25.0 - $S2) / $PACE - ((Get-Now) - $T_PLAY2))
             Add-Detail "blend: no trace: waiting $([math]::Round($WAIT2, 1)) s of wall clock for the middle of the second blend"
@@ -630,13 +641,14 @@ try {
         # -- STU-8y: the dissolve as it PLAYS -----------------------------------------------------------------------------------
         # Blue is 42 39 201 and green 41 200 40: green + blue is 240 for both, and for every true mix of the two.
         Tap-At $PX $PY
-        $p = Save-Shot 'bp2_playing'
-        $K6 = Get-Colour $p
+        $p = Save-Shot 'bp2_playing'                        # after the pause, for the record
+        $K7 = Get-Colour $p; $SUM7 = $K7[1] + $K7[2]
+        $K6 = Get-Colour $pMid
         $SUM6 = $K6[1] + $K6[2]; $W6 = Get-Way $K6[2] $K6[1]
         $SUM4 = $K4[1] + $K4[2]
-        Add-Detail "blend: playing on through the dissolve: colour $($K6 -join ' '), $W6 of the way; green + blue $SUM6 (paused it was $SUM4; a true mix is 240)"
+        Add-Detail "blend: the dissolve playing, before the pause: colour $($K6 -join ' '), $W6 of the way; green + blue $SUM6 (paused it was $SUM4, playing on after the pause $SUM7; a true mix is 240)"
         Add-Verdict 'blend2-playing-part-way' ($W6 -gt 0.10 -and $W6 -lt 0.90) "the dissolve is part-way when the picture of it playing is taken ($W6 of the way from blue to green)"
-        Add-Verdict 'blend2-playing-bright' ($SUM6 -ge 222) "a dissolve that plays is as bright as the export's mix (green + blue $SUM6 of 240; about 180 half-way before the fix)"
+        Add-Verdict 'blend2-playing-bright' ($SUM6 -ge 222) "a dissolve that plays is as bright as the export's mix (green + blue $SUM6 of 240, before any pause in it; about 190 at a third of the way before the fix)"
 
         $more = [regex]::Matches((Get-Log), 'GL live blend.*|Pause rests on the picture.*|Next clip without playing on.*')
         foreach ($mm in ($more | Select-Object -Last 6)) { Add-Detail "blend: log: $($mm.Value)" }

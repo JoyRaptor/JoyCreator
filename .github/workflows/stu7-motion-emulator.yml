@@ -256,7 +256,8 @@ jobs:
           for core in "$RUNNER_TEMP"/core.*; do
             [ -f "$core" ] || continue
             { echo "core: $(basename "$core") $(du -m "$core" | cut -f1) MB"
-              command -v gdb > /dev/null || sudo apt-get install -y -qq gdb > /dev/null 2>&1
+              command -v gdb > /dev/null || { sudo apt-get update -qq > /dev/null 2>&1; sudo apt-get install -y -qq gdb 2>&1 | tail -3; }
+              echo "gdb: $(command -v gdb || echo missing)"
               EMUBIN=$(ls "$ANDROID_HOME"/emulator/qemu/linux-x86_64/qemu-system-x86_64* 2>/dev/null | head -1)
               timeout 300 gdb -batch -nx -ex 'set pagination off' -ex 'info signals SIGSEGV' -ex 'p $_siginfo' -ex 'bt 40' \
                 -ex 'info sharedlibrary' -ex 'thread apply all bt 6' "$EMUBIN" "$core" 2>&1 | head -1500

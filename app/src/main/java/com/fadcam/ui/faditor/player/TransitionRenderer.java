@@ -75,13 +75,13 @@ public final class TransitionRenderer {
         } else if (transition.isPush()) {
             if (!transition.squeeze) {
                 // STU-1m Slide: the outgoing picture moves out as the incoming one moves in, side by side
-                float w = rect.width(), h = rect.height(), q = progress;
+                float rw = rect.width(), rh = rect.height(), q = progress;
                 float ax = 0f, ay = 0f;
                 switch (transition.getDirection()) {
-                    case "left":  ax = -w * q; break;
-                    case "right": ax = w * q; break;
-                    case "up":    ay = -h * q; break;
-                    default:      ay = h * q; break;
+                    case "left":  ax = -rw * q; break;
+                    case "right": ax = rw * q; break;
+                    case "up":    ay = -rh * q; break;
+                    default:      ay = rh * q; break;
                 }
                 canvas.drawColor(Color.BLACK);
                 canvas.save();

@@ -63,14 +63,21 @@ final class FrameThumbs {
         final Context app = ctx.getApplicationContext();
         Runnable job = () -> {
             long t0 = System.currentTimeMillis();
-            List<Bitmap> got = FilmstripSweepExtractor.sweep(app, uri, targets, size);
-            com.fadcam.FLog.i("FrameThumbs", (got == null ? "could not take " : "took ") + targets.length
+            List<Bitmap> got;
+            try {
+                got = FilmstripSweepExtractor.sweep(app, uri, targets, size);
+            } catch (Throwable e) {   // a throw would leave this busy for good: nothing more would ever be asked
+                com.fadcam.FLog.w("FrameThumbs", "frame pictures threw: " + e);
+                got = null;
+            }
+            final List<Bitmap> result = got;
+            com.fadcam.FLog.i("FrameThumbs", (result == null ? "could not take " : "took ") + targets.length
                     + " frame pictures (" + size + " px) in " + (System.currentTimeMillis() - t0) + " ms");
             main.post(() -> {
-                if (got == null) failed.add(uri.toString());
+                if (result == null) failed.add(uri.toString());
                 else {
-                    for (int i = 0; i < targets.length && i < got.size(); i++) {
-                        if (got.get(i) != null) cache.put(key(uri, targets[i], size), got.get(i));
+                    for (int i = 0; i < targets.length && i < result.size(); i++) {
+                        if (result.get(i) != null) cache.put(key(uri, targets[i], size), result.get(i));
                     }
                 }
                 busy = false;

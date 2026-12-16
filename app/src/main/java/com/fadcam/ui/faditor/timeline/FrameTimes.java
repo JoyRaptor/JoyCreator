@@ -120,7 +120,7 @@ final class FrameTimes {
             FLog.i(TAG, "read " + pts.length + " frames (" + ns + " keyframes, seekable " + seekable + ") in "
                     + (System.currentTimeMillis() - t0) + " ms");
             return new Info(pts, seekable);
-        } catch (Exception e) {
+        } catch (Throwable e) {   // an Error too: else the film would stay "being read" for good
             FLog.w(TAG, "could not read the frames of " + uri + ": " + e.getMessage());
             return null;
         } finally {

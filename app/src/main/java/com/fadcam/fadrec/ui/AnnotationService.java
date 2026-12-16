@@ -84,6 +84,8 @@ import com.google.android.material.textfield.TextInputLayout;
  * auto-save.
  */
 public class AnnotationService extends Service {
+    /** True from onCreate to onDestroy: the Lobby's Overlay pill reads it (OverlayLauncher). */
+    public static volatile boolean isRunning = false;
     private static final String TAG = "AnnotationService";
     private static final String CHANNEL_ID = "AnnotationServiceChannel";
     private static final int NOTIFICATION_ID = 3003;
@@ -733,6 +735,7 @@ public class AnnotationService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        isRunning = true;
         FLog.d(TAG, "============ AnnotationService onCreate START ============");
 
         createNotificationChannel();
@@ -1711,7 +1714,14 @@ public class AnnotationService extends Service {
             performMenuToggle();
         }
         Runnable start = () -> {
-            Intent intent = new Intent(this, TransparentPermissionActivity.class);
+            // CAP-OVL: the take starts from the permission screen itself. It used to only broadcast the
+            // grant, and the classic Capture home was the one listener, so with the new Capture tab the
+            // record button did nothing. Sound follows the microphone permission, as Joybot's ask does.
+            boolean sound = androidx.core.content.ContextCompat.checkSelfPermission(this,
+                    android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            Intent intent = new Intent(this, TransparentPermissionActivity.class)
+                    .putExtra(TransparentPermissionActivity.EXTRA_START_HERE, true)
+                    .putExtra(com.fadcam.Constants.EXTRA_SCREEN_RECORDING_FORCE_NO_AUDIO, !sound);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             startActivity(intent);
             if (title != null) {
@@ -4786,6 +4796,7 @@ public class AnnotationService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        isRunning = false;
         com.fadcam.vislab.overlay.VisOverlayService.removeStateListener(visualiserStateListener);
         FLog.d(TAG, "AnnotationService destroyed");
 

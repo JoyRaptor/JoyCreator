@@ -3381,6 +3381,10 @@ For the smoothest playback experience, you can use an external player like VLC. 
          already a history project being shown." The hero's only control was Carry on, so
          the screen's most prominent offer was always to continue something. -->
     <string name="lobby_hero_new">New</string>
+    <!-- CAP-OVL: the Capture room's Overlay pill (the floating screen-recording bubble). -->
+    <string name="lobby_hero_overlay">Overlay</string>
+    <string name="lobby_a11y_overlay_off">Overlay: float the screen-recording bubble over other apps</string>
+    <string name="lobby_a11y_overlay_on">Overlay is on: tap to put the floating bubble away</string>
     <string name="lobby_new_recording">Recording</string>
     <string name="lobby_new_project">Project</string>
     <string name="lobby_new_character">Character</string>

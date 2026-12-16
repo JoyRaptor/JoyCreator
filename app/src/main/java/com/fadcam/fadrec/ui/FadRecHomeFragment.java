@@ -663,53 +663,7 @@ public class FadRecHomeFragment extends HomeFragment {
      * Shows an informative dialog before opening system settings.
      */
     private void requestOverlayPermission() {
-        // Show informative Material dialog with proper theming
-        androidx.appcompat.app.AlertDialog permissionDialog = com.fadcam.ui.faditor.StudioDialog.builder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.PERMISSION)
-            .setTitle(com.fadcam.R.string.floating_controls_permission_title)
-            .setMessage(com.fadcam.R.string.floating_controls_permission_message)
-            .setPositiveButton(com.fadcam.R.string.floating_controls_permission_grant, (dialog, which) -> {
-                try {
-                    // Check if overlayPermissionLauncher exists before using it
-                    if (overlayPermissionLauncher == null) {
-                        FLog.w(TAG, "overlayPermissionLauncher is null, opening settings directly");
-                        android.content.Intent settingsIntent = new android.content.Intent(
-                            android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            android.net.Uri.parse("package:" + requireContext().getPackageName())
-                        );
-                        startActivity(settingsIntent);
-                        return;
-                    }
-                    
-                    android.content.Intent intent = new android.content.Intent(
-                        android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        android.net.Uri.parse("package:" + requireContext().getPackageName())
-                    );
-                    overlayPermissionLauncher.launch(intent);
-                } catch (Exception e) {
-                    FLog.e(TAG, "Error requesting overlay permission: " + e.getMessage(), e);
-                    try {
-                        // Fallback: Try to open settings directly
-                        android.content.Intent settingsIntent = new android.content.Intent(
-                            android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            android.net.Uri.parse("package:" + requireContext().getPackageName())
-                        );
-                        startActivity(settingsIntent);
-                    } catch (Exception e2) {
-                        FLog.e(TAG, "Fallback also failed: " + e2.getMessage(), e2);
-                        com.fadcam.Utils.showQuickToast(
-                            requireContext(),
-                            com.fadcam.R.string.floating_controls_permission_needed
-                        );
-                    }
-                }
-            })
-            .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
-                dialog.dismiss();
-            })
-            .setCancelable(true)
-            .create();
-        
-        permissionDialog.show();
+        OverlayLauncher.explainThenAsk(requireContext(), overlayPermissionLauncher);
     }
     
     /**
@@ -730,15 +684,7 @@ public class FadRecHomeFragment extends HomeFragment {
                 loadingDialog.show();
             }
             
-            android.content.Intent intent = new android.content.Intent(
-                requireContext(),
-                AnnotationService.class
-            );
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                requireContext().startForegroundService(intent);
-            } else {
-                requireContext().startService(intent);
-            }
+            OverlayLauncher.start(requireContext());
             FLog.d(TAG, "Annotation service started");
         } catch (Exception e) {
             FLog.e(TAG, "Error starting annotation service", e);
@@ -753,11 +699,7 @@ public class FadRecHomeFragment extends HomeFragment {
      */
     private void stopAnnotationService() {
         try {
-            android.content.Intent intent = new android.content.Intent(
-                requireContext(),
-                AnnotationService.class
-            );
-            requireContext().stopService(intent);
+            OverlayLauncher.stop(requireContext());
             FLog.d(TAG, "Annotation service stopped");
         } catch (Exception e) {
             FLog.e(TAG, "Error stopping annotation service", e);
@@ -1495,7 +1437,11 @@ public class FadRecHomeFragment extends HomeFragment {
                         // Handle permission results from TransparentPermissionActivity
                         case Constants.ACTION_SCREEN_RECORDING_PERMISSION_GRANTED:
                             // FLog.d(TAG, "Received ACTION_SCREEN_RECORDING_PERMISSION_GRANTED");
-                            // Permission granted, start recording with the provided Intent
+                            // Permission granted, start recording with the provided Intent.
+                            // CAP-OVL: never a second take. The overlay now starts its own take
+                            // (EXTRA_START_HERE, no broadcast), so this only answers this screen's
+                            // own asks; a take already running wins over a stray grant.
+                            if (screenRecordingState != ScreenRecordingState.NONE) break;
                             Intent permissionData = intent.getParcelableExtra("data");
                             if (permissionData == null) {
                                 permissionData = intent.getParcelableExtra("mediaProjectionData");

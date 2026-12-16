@@ -302,6 +302,11 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         heroNew.setBackground(strokePill(Studio.alpha(Studio.INK, 0x33), dp(999)));
         Motion.press(heroNew);
         heroNew.setOnClickListener(b -> startNewInRoom());
+        // CAP-OVL: the floating screen-recording overlay, beside New in the Capture room.
+        View heroOverlay = v.findViewById(R.id.lobby_hero_overlay);
+        Type.display((TextView) v.findViewById(R.id.lobby_hero_overlay_label), Type.SEMIBOLD);
+        Motion.press(heroOverlay);
+        heroOverlay.setOnClickListener(b -> toggleOverlay());
         statIcon   = v.findViewById(R.id.lobby_stat_icon);
         statText   = v.findViewById(R.id.lobby_stat_text);
         // SHELL-03 (11-13): the line looked tappable and did nothing. Every number it cycles
@@ -1328,6 +1333,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         // from it — which room, which item, what pressing it does — now has words.
         View heroNewView = getView() == null ? null : getView().findViewById(R.id.lobby_hero_new);
         if (heroNewView != null) androidx.appcompat.widget.TooltipCompat.setTooltipText(heroNewView, getString(R.string.hover_lobby_hero_new, r.title));
+        paintOverlayPill();
         hero.setContentDescription(hasContent
                 ? getString(R.string.lobby_a11y_hero, tag, name, r.action)
                 : getString(R.string.lobby_a11y_hero_empty, r.title));
@@ -1409,6 +1415,67 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private void startNewVisual() {
         startActivity(new Intent(requireContext(), com.fadcam.vislab.room.VisLabActivity.class)
                 .putExtra(com.fadcam.vislab.room.VisLabActivity.EXTRA_NEW_LOOK, true));
+    }
+
+    // ── CAP-OVL: the floating screen-recording overlay ─────────────────────────────────
+    // The owner's favourite early feature, the bubble that records the screen over any app
+    // (AnnotationService), had one switch left: the classic Capture home, which the new
+    // Capture tab replaced. It lives here now, beside New, in the Capture room only. A tap
+    // starts it (asking for "Display over other apps" first if needed); a tap while it is
+    // running puts it away, the same as the old Menu switch going off.
+
+    /** Back from Android's overlay page: start if it was allowed. */
+    private final androidx.activity.result.ActivityResultLauncher<Intent> overlayPermission =
+            registerForActivityResult(
+                    new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+                    result -> {
+                        if (!isAdded()) return;
+                        com.fadcam.fadrec.ui.OverlayLauncher.onPermissionResult(requireContext());
+                        paintOverlaySoon();
+                    });
+
+    private void toggleOverlay() {
+        com.fadcam.fadrec.ui.OverlayLauncher.Step step =
+                com.fadcam.fadrec.ui.OverlayLauncher.toggle(requireContext(), overlayPermission);
+        if (step != com.fadcam.fadrec.ui.OverlayLauncher.Step.ASK_PERMISSION) {
+            paintOverlayPill(step == com.fadcam.fadrec.ui.OverlayLauncher.Step.START);
+        }
+        paintOverlaySoon();
+    }
+
+    /** The service starts and stops a moment after the call: paint again once it has. */
+    private void paintOverlaySoon() {
+        View root = getView();
+        if (root != null) root.postDelayed(() -> { if (isAdded()) paintOverlayPill(); }, 900);
+    }
+
+    private void paintOverlayPill() {
+        paintOverlayPill(com.fadcam.fadrec.ui.OverlayLauncher.isRunning());
+    }
+
+    /** Shown in the Capture room only. Off: a quiet outline. On: solid cyan, icon and word cut out of it. */
+    private void paintOverlayPill(boolean on) {
+        View root = getView();
+        if (root == null || rooms.isEmpty()) return;
+        View pill = root.findViewById(R.id.lobby_hero_overlay);
+        if (pill == null) return;
+        boolean show = room().id == ROOM_CAPTURE;
+        pill.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show) return;
+        int ink = on ? Studio.GROUND : Studio.INK_FAINT;
+        ((TextView) root.findViewById(R.id.lobby_hero_overlay_icon)).setTextColor(ink);
+        ((TextView) root.findViewById(R.id.lobby_hero_overlay_label)).setTextColor(ink);
+        if (on) {
+            android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+            d.setCornerRadius(dp(999));
+            d.setColor(Studio.ARMED);
+            pill.setBackground(d);
+        } else {
+            pill.setBackground(strokePill(Studio.alpha(Studio.INK, 0x33), dp(999)));
+        }
+        String says = getString(on ? R.string.lobby_a11y_overlay_on : R.string.lobby_a11y_overlay_off);
+        pill.setContentDescription(says);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(pill, says);
     }
 
     /** A pill that is only an outline — available, and clearly not the primary. */

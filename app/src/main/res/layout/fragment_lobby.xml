@@ -334,6 +334,44 @@
                 android:maxLines="1"
                 android:singleLine="true" />
 
+            <!-- CAP-OVL: the floating screen-recording overlay, Capture room only (LobbyFragment.paintOverlayPill). -->
+            <LinearLayout
+                android:id="@+id/lobby_hero_overlay"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:paddingStart="11dp"
+                android:paddingEnd="13dp"
+                android:layout_marginEnd="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/lobby_a11y_overlay_off"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/lobby_hero_overlay_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="touch_app"
+                    android:fontFamily="@font/materialicons"
+                    android:textSize="16sp"
+                    android:textColor="@color/s_ink_faint"
+                    android:importantForAccessibility="no"
+                    android:layout_marginEnd="4dp" />
+
+                <TextView
+                    android:id="@+id/lobby_hero_overlay_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/lobby_hero_overlay"
+                    android:textColor="@color/s_ink_faint"
+                    android:textSize="12.5sp"
+                    android:importantForAccessibility="no"
+                    android:maxLines="1"
+                    android:singleLine="true" />
+            </LinearLayout>
+
             <TextView
                 android:id="@+id/lobby_hero_action"
                 android:layout_width="wrap_content"

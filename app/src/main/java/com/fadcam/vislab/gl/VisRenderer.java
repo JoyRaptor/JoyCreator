@@ -178,7 +178,8 @@ public final class VisRenderer {
      */
     private double frameTime;
     private long lastTick = Long.MIN_VALUE;
-    // STU-8m: once a second, how the grid ran (frames, jumps, ticks stepped, buffer resizes, ms in the steps).
+    // STU-8m: each jump (a pre-roll), and a second's frames, jumps, ticks, resizes and stepping time when it had a jump or
+    // spent over 20 ms stepping: what a pre-roll costs on the phone.
     private long logAt;
     private int logFrames, logJumps, logTicks, logResizes;
     private long logStepNs;
@@ -685,7 +686,8 @@ public final class VisRenderer {
         logStepNs += System.nanoTime() - stepStart;
         long nowMs = SystemClock.uptimeMillis();
         if (nowMs - logAt >= 1000) {
-            if (logAt != 0) {
+            // Only a second with a jump or slow stepping (a pre-roll's cost on the phone): quiet while playing.
+            if (logAt != 0 && (logJumps > 0 || logStepNs > 20_000_000L)) {
                 Log.d("VisTick", String.format(java.util.Locale.ROOT,
                         Integer.toHexString(System.identityHashCode(this)) + " %d frames, %d jumps, %d ticks, %d resizes, %.1f ms stepping, last tick %d, %dx%d",
                         logFrames, logJumps, logTicks, logResizes, logStepNs / 1e6, tick, w, h));

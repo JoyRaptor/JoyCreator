@@ -4,11 +4,12 @@ param([string]$Out)
 # STU-8m (the owner's report): the VisLab look "Lyric Flight" looked great while scrubbing in Studio, thin while playing,
 # and was missing from the exported film. The fix makes the look step on a fixed time grid and the export draw it over its
 # whole range. This is a LOOK check for a person, plus a few numbers.
-# One TEST project: a black 720x1280 film in two pieces (0..3 s and 3..6 s), a 220 Hz song on a sound lane, and one
-# visualizer (joy_retro_grid, look lyric-flight) over the whole 6 s. Steps: open it; play it (pictures at about 1.5 s, 3 s,
-# 4.5 s and at the end); jump the playhead back and let the preview rest (it must not get brighter by itself); export it
-# through the debug export door; pull the film; on the PC cut frames at 0.05, 1.0, 2.9, 3.5 and 5.8 s and count the lit
-# pixels (the film is black, so what is lit is the look). Verdicts: export-look-everywhere, export-first-frame,
+# One TEST project: a black 720x1280 film in two pieces (0..6 s and 6..12 s), a 220 Hz song on a sound lane (from 2 s
+# in), and one visualizer (joy_retro_grid, look lyric-flight) over the whole 12 s. Steps: open it; play it (pictures at
+# about 2, 4.5 and 7 s, while it plays, and at the end); jump the playhead back and let the preview rest (it must not get
+# brighter by itself); export it through the debug export door; pull the film from the Joy Creator folder; on the PC cut
+# frames at 0.05, 1.0, 5.9, 6.5 and 11.8 s and count the lit pixels above grey 8 (the film is black, so what is lit is
+# the look; above grey 40 is printed too: the streaks' brightness follows the song). Verdicts: export-look-everywhere, export-first-frame,
 # export-second-clip, look-drew, no crash. The preview pictures are listed for a person to look at.
 # Method as stu8-sound-lane-note9.ps1 (whose helpers this copies): the TEST project is written into the app's own files
 # through run-as and opened through the debug door; only TEST files are put on the phone and only those are removed.
@@ -42,6 +43,8 @@ $script:ScreenW = 0
 $script:ScreenH = 0
 $script:Pushed = $false
 $script:ExportPath = ''
+$script:ExportRoot = ''
+$script:Bright = @{}
 $script:Shots = @()
 
 function Add-Result([string]$s) { Add-Content -LiteralPath $Res -Value $s -Encoding utf8; Write-Host $s }
@@ -71,7 +74,9 @@ function Get-LitShare([string]$Video, [string]$T) {
     $bytes = [IO.File]::ReadAllBytes($gray)
     if ($bytes.Length -lt 1000) { return -1.0 }
     $lit = 0
-    foreach ($b in $bytes) { if ($b -gt 40) { $lit++ } }
+    $bright = 0
+    foreach ($b in $bytes) { if ($b -gt 8) { $lit++ }; if ($b -gt 40) { $bright++ } }
+    $script:Bright[$T] = [math]::Round(100.0 * $bright / $bytes.Length, 3)
     return [math]::Round(100.0 * $lit / $bytes.Length, 3)
 }
 
@@ -251,6 +256,14 @@ function Remove-TestFiles {
         else { Add-Result "INFO cleanup-export: the exported TEST film may still be on the phone ($ep)" }
     }
     elseif ($ep) { Add-Result "INFO cleanup-export: the exported file was left (its path has no TEST in it: $ep)" }
+    # The 12-16 run (queue 1080) left its film at the folder's top: it read the name as a path. TEST-named, so it goes.
+    $old = "$(if ($script:ExportRoot) { $script:ExportRoot } else { '/storage/emulated/0/Joy Creator' })/TEST stu8m Lyric Flight.mp4"
+    if ($old -ne $ep) {
+        & $Phone shell-write rm -f "`"$old`"" | Out-Null
+        $chk = (& $Phone adb shell "ls `"$old`" 2>&1" | Out-String)
+        if ($chk -match 'No such file') { Add-Result "PASS cleanup-old: the 12-16 run's TEST film is not on the phone ($old)" }
+        else { Add-Result "INFO cleanup-old: the 12-16 run's TEST film may still be on the phone ($old)" }
+    }
     else { Add-Result 'INFO cleanup-export: no exported file to remove' }
     if (Test-Path -LiteralPath $Work) { Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue }
 }
@@ -258,17 +271,17 @@ function Remove-TestFiles {
 # The project: a black film in two pieces under a song, with one visualizer (Lyric Flight) over the whole film.
 function Write-VisProject([string]$ProjId, [string]$Path) {
     $clipA = [ordered]@{ id = 'stu8m-clip-0000-4000-8000-000000000001'; name = 'film A'; sourceUri = 'project://TEST_stu8m_black.mp4'
-        inPointMs = 0; outPointMs = 3000; sourceDurationMs = 6000; speedMultiplier = 1.0; audioMuted = $true
+        inPointMs = 0; outPointMs = 6000; sourceDurationMs = 12000; speedMultiplier = 1.0; audioMuted = $true
         volumeLevel = 1.0; rotationDegrees = 0; flipHorizontal = $false; flipVertical = $false
         cropPreset = 'none'; cropLeft = 0.0; cropTop = 0.0; cropRight = 1.0; cropBottom = 1.0 }
     $clipB = [ordered]@{ id = 'stu8m-clip-0000-4000-8000-000000000002'; name = 'film B'; sourceUri = 'project://TEST_stu8m_black.mp4'
-        inPointMs = 3000; outPointMs = 6000; sourceDurationMs = 6000; speedMultiplier = 1.0; audioMuted = $true
+        inPointMs = 6000; outPointMs = 12000; sourceDurationMs = 12000; speedMultiplier = 1.0; audioMuted = $true
         volumeLevel = 1.0; rotationDegrees = 0; flipHorizontal = $false; flipVertical = $false
         cropPreset = 'none'; cropLeft = 0.0; cropTop = 0.0; cropRight = 1.0; cropBottom = 1.0 }
     $song = [ordered]@{ id = 'stu8m-song-0000-4000-8000-000000000009'; label = 'Song'; sourceUri = 'project://TEST_stu8m_song.m4a'
-        sourceDurationMs = 10000; inPointMs = 2000; outPointMs = 8000; offsetMs = 0; volumeLevel = 1.0; pan = 0.0; muted = $false }
+        sourceDurationMs = 16000; inPointMs = 2000; outPointMs = 14000; offsetMs = 0; volumeLevel = 1.0; pan = 0.0; muted = $false }
     $viz = [ordered]@{ id = 'stu8m-viz-0000-4000-8000-000000000001'; styleId = 'joy_retro_grid'
-        audioSourceRef = 'stu8m-song-0000-4000-8000-000000000009'; startMs = 0; endMs = 6000
+        audioSourceRef = 'stu8m-song-0000-4000-8000-000000000009'; startMs = 0; endMs = 12000
         centerX = 0.5; centerY = 0.5; widthFraction = 0.9; heightFraction = 0.6; visLook = 'lyric-flight' }
     $p = [ordered]@{
         schemaVersion = 7; id = $ProjId; name = 'TEST stu8m Lyric Flight'; createdAt = 1795889329454; lastModified = 1795889706543
@@ -316,9 +329,9 @@ try {
 
     # --- 1. TEST media on the PC and the project on the phone ----------------------------------------------------------
     New-Item -ItemType Directory -Force $Work | Out-Null
-    & ffmpeg -loglevel error -y -f lavfi -i 'color=c=black:s=720x1280:r=30:d=6' -c:v libx264 -pix_fmt yuv420p `
+    & ffmpeg -loglevel error -y -f lavfi -i 'color=c=black:s=720x1280:r=30:d=12' -c:v libx264 -pix_fmt yuv420p `
         (Join-Path $Work 'TEST_stu8m_black.mp4') | Out-Null
-    & ffmpeg -loglevel error -y -f lavfi -i 'sine=frequency=220:sample_rate=44100:duration=10' -c:a aac -b:a 128k `
+    & ffmpeg -loglevel error -y -f lavfi -i 'sine=frequency=220:sample_rate=44100:duration=16' -c:a aac -b:a 128k `
         (Join-Path $Work 'TEST_stu8m_song.m4a') | Out-Null
     foreach ($m in $MediaFiles) {
         if (-not (Test-Path -LiteralPath (Join-Path $Work $m)) -or (Get-Item -LiteralPath (Join-Path $Work $m)).Length -lt 1000) {
@@ -348,10 +361,10 @@ try {
     Write-Temp 'before play'
     $sw = [Diagnostics.Stopwatch]::StartNew()
     Tap-At $play.X $play.Y
-    Shot-At $sw 1.5 'playing_1'
-    Shot-At $sw 3.0 'playing_2'
-    Shot-At $sw 4.5 'playing_3'
-    while ($sw.Elapsed.TotalSeconds -lt 8.0) { Start-Sleep -Milliseconds 200 }
+    Shot-At $sw 2.0 'playing_1'
+    Shot-At $sw 4.5 'playing_2'
+    Shot-At $sw 7.0 'playing_3'
+    while ($sw.Elapsed.TotalSeconds -lt 14.0) { Start-Sleep -Milliseconds 200 }
     Save-Shot 'ended' | Out-Null
     Write-Temp 'after play'
 
@@ -412,6 +425,15 @@ try {
         $line = ($elog -split "`n" | Where-Object { $_ -match 'Export completed: ' } | Select-Object -Last 1)
         $path = ''
         if ($line -match 'Export completed: (.+)$') { $path = $Matches[1].Trim() }
+        # Into the Joy Creator folder the app logs only the name; the folder is where its index lives.
+        $into = ($elog -split "`n" | Where-Object { $_ -match 'Exported into the Joy Creator folder: ' } | Select-Object -Last 1)
+        if ($into -match 'Exported into the Joy Creator folder: (.+)$') {
+            $root = '/storage/emulated/0/Joy Creator'
+            $idx = ($elog -split "`n" | Where-Object { $_ -match 'file://(/storage/[^ ]+?)/\.joycreator/' } | Select-Object -Last 1)
+            if ($idx -match 'file://(/storage/[^ ]+?)/\.joycreator/') { $root = $Matches[1] }
+            $script:ExportRoot = $root
+            if ($into -match 'Exported into the Joy Creator folder: (.+)$') { $path = "$root/$($Matches[1].Trim())" }
+        }
         $script:ExportPath = $path
         Add-Result "INFO export-path: the app says the export completed: $path"
         if ($path) {
@@ -431,19 +453,19 @@ try {
 
     # --- 7. frames of the film, on the PC ------------------------------------------------------------------------------------
     if (Test-Path -LiteralPath $video) {
-        $times = @('0.05', '1.0', '2.9', '3.5', '5.8')
+        $times = @('0.05', '1.0', '5.9', '6.5', '11.8')
         $lit = @{}
         foreach ($t in $times) {
             $lit[$t] = Get-LitShare $video $t
-            Add-Result "INFO frame ${t}s: $($lit[$t]) % of the pixels are lit (frame_${t}s.png)"
+            Add-Result "INFO frame ${t}s: $($lit[$t]) % of the pixels are lit, $($script:Bright[$t]) % bright (frame_${t}s.png)"
         }
         $everywhere = $true
         foreach ($t in $times) { if ($lit[$t] -le 0.5) { $everywhere = $false } }
-        Add-Verdict 'export-look-everywhere' $everywhere "every sampled frame (0.05, 1.0, 2.9, 3.5, 5.8 s) has more than 0.5% lit pixels ($(($times | ForEach-Object { "$_ s: $($lit[$_])%" }) -join ', '))"
+        Add-Verdict 'export-look-everywhere' $everywhere "every sampled frame (0.05, 1.0, 5.9, 6.5, 11.8 s) has more than 0.5% lit pixels ($(($times | ForEach-Object { "$_ s: $($lit[$_])%" }) -join ', '))"
         $first = ($lit['0.05'] -gt 0.5 -and $lit['0.05'] -ge 0.5 * $lit['1.0'])
         Add-Verdict 'export-first-frame' $first "the 0.05 s frame is lit as much as half the 1.0 s frame and above 0.5% ($($lit['0.05'])% against $($lit['1.0'])%)"
-        $second = ($lit['3.5'] -gt 0.5 -and $lit['5.8'] -gt 0.5)
-        Add-Verdict 'export-second-clip' $second "the second piece of the film shows the look (3.5 s: $($lit['3.5'])%, 5.8 s: $($lit['5.8'])%)"
+        $second = ($lit['6.5'] -gt 0.5 -and $lit['11.8'] -gt 0.5)
+        Add-Verdict 'export-second-clip' $second "the second piece of the film shows the look (6.5 s: $($lit['6.5'])%, 11.8 s: $($lit['11.8'])%)"
     }
     else {
         Add-Result 'FAIL export-look-everywhere: there is no exported film to look at'
@@ -459,7 +481,7 @@ try {
     # --- 9. for a person ----------------------------------------------------------------------------------------------------
     Add-Result "INFO look-preview: for a person to look at, in order: $(($script:Shots | ForEach-Object { Split-Path $_ -Leaf }) -join ', ')"
     Add-Result 'INFO look-preview: playing_1/2/3 and ended should show the Lyric Flight look as full as the resting pictures; seek_rest and seek_rest_2 should be alike (a resting preview must not get brighter by itself)'
-    Add-Result 'INFO look-export: for a person: frame_0.05s.png, frame_1.0s.png, frame_2.9s.png, frame_3.5s.png, frame_5.8s.png beside the preview pictures'
+    Add-Result 'INFO look-export: for a person: frame_0.05s.png, frame_1.0s.png, frame_5.9s.png, frame_6.5s.png, frame_11.8s.png beside the preview pictures'
 }
 catch {
     if ("$_" -ne 'STOP') { Add-Result "FAIL the script stopped: $_" }

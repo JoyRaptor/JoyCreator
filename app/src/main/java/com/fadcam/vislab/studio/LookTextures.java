@@ -33,7 +33,7 @@ final class LookTextures {
         long f = consumed.getAndSet(slot, 0);
         if (f != 0) {
             GLES30.glWaitSync(f, 0, GLES30.GL_TIMEOUT_IGNORED);
-            GLES30.glDeleteSync(f);
+            deleteSync(f);
         }
         return slot;
     }
@@ -67,6 +67,19 @@ final class LookTextures {
         next = 0;
     }
 
+    /**
+     * Deletes a fence, only on a thread with a current context: a delete on one with none crashes the emulator's
+     * GL (12-16, "glDeleteSync error null ctx" as its last line). Skipped there, the fence is only a small leak.
+     */
+    static void deleteSync(long f) {
+        if (f == 0) return;
+        if (android.opengl.EGL14.eglGetCurrentContext() == android.opengl.EGL14.EGL_NO_CONTEXT) {
+            android.util.Log.w("LookTextures", "a fence left undeleted: no GL context on " + Thread.currentThread().getName());
+            return;
+        }
+        GLES30.glDeleteSync(f);
+    }
+
     /** GL thread: lets go of both textures (the share group frees them once no draw uses them). */
     void release() {
         if (tex[0] != 0) {
@@ -76,7 +89,7 @@ final class LookTextures {
         }
         for (int i = 0; i < 2; i++) {
             long f = consumed.getAndSet(i, 0);
-            if (f != 0) GLES30.glDeleteSync(f);
+            deleteSync(f);
         }
     }
 }

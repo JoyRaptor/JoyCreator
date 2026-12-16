@@ -1,0 +1,446 @@
+param([string]$Out)
+# DEVICE: note9
+# STALL-MIN: 10
+# STU-8d / gripe 7 ("the sound clip skips when the main clip is 1.5x") on the Note 9: a heavy film (1080p, 60 frames a
+# second, every frame different) under a steady tone on a sound lane, played once at 1.5x and once at 1x. Counted from
+# the log: the sound lane's drift re-parks ("drift desync ... -> repark": the lane is paused, seeked and started again, a
+# skip heard on its own), its calibrations ("drift baseline") and the picture's stalls ("state BUFFERING"). On the
+# emulator the 2x film re-parked the lane every ~4.5 s on every build (runs 49674319935, 49672984401), which could be the
+# emulator's own sound output; this asks a real phone. A re-park at 1.5x and none at 1x points at the speed.
+# Method as stu8-pause-scrub-blend-note9.ps1 (whose helpers this copies): TEST projects written into the app's own files
+# through run-as, opened through the debug door with the timing trace on; only TEST files are put on the phone and only
+# those are removed. Nothing is uninstalled or cleared, no setting is changed, no monkey, no rotation.
+# Result lines: "PASS <check>: ...", "FAIL <check>: ...", "INFO <check>: ...".
+
+$ErrorActionPreference = 'Continue'
+[System.Threading.Thread]::CurrentThread.CurrentCulture = [System.Globalization.CultureInfo]::InvariantCulture
+
+$Apk   = 'C:\Temp\phone-queue\apk\PLACEHOLDER\app-default-arm64-v8a-debug.apk'
+$Phone = 'C:\+Projects\JoyCreator\.claude\worktrees\studio-patterns-9bd7ed\tools\phone.ps1'
+
+$Pkg      = 'com.fadcam.beta'
+$Door     = "$Pkg/com.fadcam.ui.RoomDoorActivity"
+$Helper   = Join-Path (Split-Path $Phone -Parent) 'phone-queue\entries\stu8_shotmath.py'
+$Work     = Join-Path $env:TEMP 'TEST_stu8_sound_work'
+$DevTmp   = '/data/local/tmp'
+$ProjDir  = 'files/faditor/projects'
+$RunTag   = Get-Date -Format 'HHmm'
+$IdFast   = "TEST-stu8-soundfast-$RunTag"
+$IdPlain  = "TEST-stu8-soundplain-$RunTag"
+$Stage    = "$DevTmp/TEST_stu8_stage"
+$MediaFiles = @('TEST_stu8_heavy.mp4', 'TEST_stu8_tone.m4a')
+
+New-Item -ItemType Directory -Force $Out | Out-Null
+$Res = Join-Path $Out 'result.txt'
+$Det = Join-Path $Out 'details.txt'
+Set-Content -LiteralPath $Res -Value @() -Encoding utf8
+Set-Content -LiteralPath $Det -Value @() -Encoding utf8
+$script:ShotN = 0
+$script:ScreenW = 0
+$script:ScreenH = 0
+$script:Pushed = $false
+
+function Add-Result([string]$s) { Add-Content -LiteralPath $Res -Value $s -Encoding utf8; Write-Host $s }
+function Add-Detail([string]$s) { Add-Content -LiteralPath $Det -Value $s -Encoding utf8; Write-Host $s }
+function Add-Verdict([string]$Check, [bool]$Ok, [string]$Text) {
+    $tag = if ($Ok) { 'PASS' } else { 'FAIL' }
+    Add-Result "${tag} ${Check}: $Text"
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# PC side
+# ---------------------------------------------------------------------------------------------------------------------
+function Invoke-Math { return (& $script:PyExe $Helper @args | Out-String).Trim() }
+
+function Get-Colour([string]$png) {
+    if (-not $png -or -not (Test-Path -LiteralPath $png)) { return @(-1, -1, -1) }
+    $p = @((Invoke-Math 'colour' $png) -split '\s+')
+    if ($p.Count -ge 3 -and $p[0] -match '^-?\d+$') { return @([int]$p[0], [int]$p[1], [int]$p[2]) }
+    return @(-1, -1, -1)
+}
+function Get-FrameNo([string]$png) {
+    if (-not $png -or -not (Test-Path -LiteralPath $png)) { return -1 }
+    $o = Invoke-Math 'frame' $png
+    if ($o -match '^-?\d+$') { return [int]$o }
+    return -1
+}
+# how far from the FIRST colour to the SECOND a picture is, 0 to 1 (the two channels' difference): as way() in the emulator script
+function Get-Way([int]$a, [int]$b) {
+    if ($a -lt 0 -or $b -lt 0) { return -1.0 }
+    return [math]::Round([math]::Max(0.0, [math]::Min(1.0, (160.0 - ($a - $b)) / 320.0)), 2)
+}
+function Get-Secs([string]$t) {
+    if ($t -match '^(\d+):(\d+(\.\d+)?)$') { return [double]$Matches[1] * 60 + [double]$Matches[2] }
+    return -1.0
+}
+function Get-Now { return [DateTime]::UtcNow.Ticks / 1e7 }
+# beside the picture: @(mean alpha, hatching per thousand), see around() in the helper
+function Get-Around([string]$png) {
+    if (-not $png -or -not (Test-Path -LiteralPath $png)) { return @(-1, -1) }
+    $p = @((Invoke-Math 'around' $png) -split '\s+')
+    if ($p.Count -ge 2 -and $p[0] -match '^-?\d+$' -and $p[1] -match '^-?\d+$') { return @([int]$p[0], [int]$p[1]) }
+    return @(-1, -1)
+}
+# Every delete on the phone names one of this entry's own three ids, checked here: an empty or foreign id would otherwise
+# name the app's whole projects folder.
+function Assert-TestId([string]$Id) {
+    if ($Id -notmatch '^TEST-stu8-[a-z]+-\d{4}$') { throw "not one of this entry's TEST ids: '$Id'" }
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Phone side (everything goes through phone.ps1)
+# ---------------------------------------------------------------------------------------------------------------------
+function Write-Temp([string]$when) {
+    try {
+        $t = (& $Phone adb shell dumpsys battery | Out-String)
+        $m = [regex]::Match($t, 'temperature:\s*(-?\d+)')
+        $c = if ($m.Success) { [math]::Round([int]$m.Groups[1].Value / 10.0, 1) } else { 'unknown' }
+        Add-Content -LiteralPath (Join-Path $Out 'temps.txt') -Value "$when : battery temperature $c C" -Encoding utf8
+    } catch { Add-Content -LiteralPath (Join-Path $Out 'temps.txt') -Value "$when : battery temperature not read ($_)" -Encoding utf8 }
+}
+
+function Assert-NoPrompt {
+    $f = (& $Phone adb shell "dumpsys window | grep mCurrentFocus" | Out-String)
+    if ($f -match 'com\.google|gms|permissioncontroller|com\.android\.systemui') {
+        Add-Result 'FAIL setup: a system prompt is on screen'
+        throw 'STOP'
+    }
+}
+
+function Save-Shot([string]$label) {
+    $script:ShotN++
+    $p = Join-Path $Out ('{0:00}_{1}.png' -f $script:ShotN, $label)
+    & $Phone shot $p | Out-Null
+    if (-not (Test-Path -LiteralPath $p)) { Start-Sleep 2; & $Phone shot $p | Out-Null }
+    return $p
+}
+
+# The screen as a list of nodes (resource id, text, description, bounds), straight over adb with no device file, so a failed
+# dump can never hand back the screen before. $null when no dump could be read in four tries.
+$script:DumpErrors = @{}
+function Get-Screen {
+    for ($i = 0; $i -lt 4; $i++) {
+        $raw = (& $Phone adb exec-out uiautomator dump /dev/tty 2>&1 | Out-String)
+        if ($raw.IndexOf('</hierarchy>') -lt 0) {
+            # Run 1065: no dump for 60 s on the 2nd and 3rd projects while the editor was up. Keep what the phone said, and try
+            # the emulator's way (a file, then read it back).
+            $said = ($raw -replace '\s+', ' ').Trim(); if ($said.Length -gt 200) { $said = $said.Substring(0, 200) }
+            if (-not $script:DumpErrors.ContainsKey($said)) { $script:DumpErrors[$said] = 1; Add-Detail "screen dump to the terminal failed: '$said'" }
+            $f = (& $Phone adb shell "uiautomator dump $DevTmp/TEST_stu8_ui.xml 2>&1" | Out-String)
+            $raw = (& $Phone adb exec-out cat "$DevTmp/TEST_stu8_ui.xml" 2>&1 | Out-String)
+            if ($raw.IndexOf('</hierarchy>') -lt 0) {
+                $said2 = ($f -replace '\s+', ' ').Trim(); if ($said2.Length -gt 200) { $said2 = $said2.Substring(0, 200) }
+                if (-not $script:DumpErrors.ContainsKey("file: $said2")) { $script:DumpErrors["file: $said2"] = 1; Add-Detail "screen dump to a file failed too: '$said2'" }
+            }
+        }
+        $a = $raw.IndexOf('<?xml'); $b = $raw.LastIndexOf('</hierarchy>')
+        if ($a -ge 0 -and $b -gt $a) {
+            try {
+                $x = [xml]($raw.Substring($a, $b + 12 - $a))
+                $list = New-Object System.Collections.ArrayList
+                foreach ($n in $x.SelectNodes('//node')) {
+                    if ($n.bounds -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]') {
+                        $l = [int]$Matches[1]; $t = [int]$Matches[2]; $r = [int]$Matches[3]; $bt = [int]$Matches[4]
+                        [void]$list.Add([pscustomobject]@{ Id = "$($n.'resource-id')"; Text = "$($n.text)"; Desc = "$($n.'content-desc')"
+                            L = $l; T = $t; R = $r; B = $bt; X = [int](($l + $r) / 2); Y = [int](($t + $bt) / 2) })
+                    }
+                }
+                if ($list.Count -gt 0) {
+                    $script:ScreenW = ($list | Measure-Object -Property R -Maximum).Maximum
+                    $script:ScreenH = ($list | Measure-Object -Property B -Maximum).Maximum
+                    return , @($list.ToArray())
+                }
+            } catch { }
+        }
+        Start-Sleep -Seconds 2
+    }
+    return $null
+}
+function Find-Node($nodes, [string]$needle) {
+    if (-not $nodes) { return $null }
+    $hit = $nodes | Where-Object { $_.Id -like "*/$needle" } | Select-Object -First 1
+    if (-not $hit) { $hit = $nodes | Where-Object { $_.Id -like "*$needle*" } | Select-Object -First 1 }
+    return $hit
+}
+function Find-Words($nodes, [string]$pattern) {
+    if (-not $nodes) { return $null }
+    return ($nodes | Where-Object { $_.Text -match $pattern -or $_.Desc -match $pattern } | Select-Object -First 1)
+}
+function Save-Nodes($nodes, [string]$tag) {
+    if (-not $nodes) { return }
+    ($nodes | Where-Object { $_.Text -or $_.Desc -or $_.Id } | ForEach-Object { "$($_.X),$($_.Y)  [$($_.Id)]  $($_.Text)|$($_.Desc)  ($($_.L),$($_.T),$($_.R),$($_.B))" }) | Out-File -LiteralPath (Join-Path $Out "$tag.txt") -Encoding utf8
+}
+# the transport clock's text: the first mm:ss (or mm:ss.s) text or description on a fresh dump
+function Read-Clock {
+    $n = Get-Screen
+    if (-not $n) { Start-Sleep 1; $n = Get-Screen }
+    if (-not $n) { return '' }
+    foreach ($x in $n) {
+        foreach ($t in @($x.Text, $x.Desc)) {
+            if ($t -match '\d{2}:\d{2}(\.\d+)?') { return $Matches[0] }
+        }
+    }
+    return ''
+}
+function Get-Density {
+    $o = (& $Phone adb shell wm density | Out-String)
+    if ($o -match '(\d+)\s*$') { return [int]$Matches[1] }
+    return 0
+}
+function Tap-At([int]$x, [int]$y) { & $Phone tap $x $y | Out-Null }
+
+# Open one of our TEST projects through the debug door and wait for the editor. Returns the screen (nodes) or $null.
+function Open-Project([string]$Id, [int]$Settle) {
+    & $Phone key KEYCODE_HOME | Out-Null
+    & $Phone shell-write am force-stop $Pkg | Out-Null
+    Start-Sleep 3
+    & $Phone adb logcat -c | Out-Null
+    $o = (& $Phone start $Door -e room studio -e project_id $Id --ez stu5a_timing_trace true 2>&1 | Out-String)
+    $code = $LASTEXITCODE
+    Add-Content -LiteralPath (Join-Path $Out "open-$Id.txt") -Value $o -Encoding utf8
+    if ($code -eq 7) {
+        # Once the door was not in front after 10 s and the home screen was (run 1067): one more start, said so.
+        Add-Detail "open $Id : the first start did not come to the front; started once more"
+        & $Phone key KEYCODE_HOME | Out-Null
+        Start-Sleep 5
+        $o = (& $Phone start $Door -e room studio -e project_id $Id --ez stu5a_timing_trace true 2>&1 | Out-String)
+        $code = $LASTEXITCODE
+        Add-Content -LiteralPath (Join-Path $Out "open-$Id.txt") -Value $o -Encoding utf8
+    }
+    if ($code -ne 0) { Add-Detail "open $Id : phone.ps1 start exited $code ($o)"; return $null }
+    Assert-NoPrompt
+    $nodes = $null
+    $deadline = (Get-Date).AddSeconds(60)
+    while ((Get-Date) -lt $deadline) {
+        $nodes = Get-Screen
+        if ($nodes -and (Find-Node $nodes 'btn_play_pause') -and (Find-Node $nodes 'editor_timeline_view')) { break }
+        $nodes = $null
+        Start-Sleep 3
+    }
+    if ($nodes) { $script:EditorNodes = $nodes }
+    if (-not $nodes) {
+        # The same editor on the same phone puts its controls in the same places: when no dump comes but the window list says the
+        # editor is in front, the places an earlier dump of this run found are used (and said so).
+        $focus = (& $Phone adb shell "dumpsys window | grep mCurrentFocus" | Out-String)
+        if ($focus -match 'FaditorEditorActivity' -and $script:EditorNodes) {
+            Add-Detail "open $Id : no screen dump in 60 s; the window list has the editor in front, so the play button and the timeline are taken from the first project's dump"
+            Start-Sleep $Settle
+            return $script:EditorNodes
+        }
+        Add-Detail "open $Id : no screen dump in 60 s; in front: $(($focus -replace '\s+', ' ').Trim())"
+        return $null
+    }
+    $script:EditorNodes = $nodes
+    Start-Sleep $Settle
+    Assert-NoPrompt
+    for ($k = 0; $k -lt 2; $k++) {
+        $nodes = Get-Screen
+        $g = $null
+        if ($nodes) { $g = $nodes | Where-Object { $_.Text -ieq 'Got it' -or $_.Desc -ieq 'Got it' } | Select-Object -First 1 }
+        if (-not $g) { break }
+        Tap-At $g.X $g.Y
+        Start-Sleep 2
+    }
+    $after = Get-Screen
+    if ($after -and (Find-Node $after 'btn_play_pause')) { return $after }
+    return $nodes
+}
+
+# A gesture that must run WHILE this script takes pictures: a device shell command in a background job (still through
+# phone.ps1). The command writes the TEST stage file when its held part begins; Wait-Stage polls for it.
+function Start-Gesture([string]$cmd) {
+    & $Phone shell-write rm -f $Stage | Out-Null
+    return (Start-Job -ScriptBlock { param($p, $c) (& $p adb shell $c 2>&1 | Out-String) } -ArgumentList $Phone, $cmd)
+}
+function Wait-Stage($job, [int]$maxSec) {
+    $t0 = Get-Date
+    while (((Get-Date) - $t0).TotalSeconds -lt $maxSec) {
+        $o = (& $Phone adb shell ls $Stage | Out-String)
+        if ($o -match 'TEST_stu8_stage' -and $o -notmatch 'No such file') { return $true }
+        if ($job.State -ne 'Running') { return $false }
+        Start-Sleep -Milliseconds 700
+    }
+    return $false
+}
+function Finish-Gesture($job, [int]$maxSec, [string]$tag) {
+    $null = Wait-Job $job -Timeout $maxSec
+    if ($job.State -eq 'Running') { Stop-Job $job; Add-Detail "$tag : the gesture job had to be stopped after $maxSec s" }
+    $o = (Receive-Job $job | Out-String)
+    Remove-Job $job -Force
+    Add-Content -LiteralPath (Join-Path $Out "gesture-$tag.txt") -Value $o -Encoding utf8
+}
+
+function Get-Log { return (& $Phone adb logcat -d | Out-String) }
+# The film's own playhead in ms, from the editor's trace (one "tick head=<ms>" line a tick while it plays); -1: no tick yet.
+function Get-Head {
+    $t = (& $Phone adb logcat -d -s PreviewTiming:I | Out-String)
+    $m = [regex]::Matches($t, 'tick head=(\d+)')
+    if ($m.Count -eq 0) { return -1 }
+    return [long]$m[$m.Count - 1].Groups[1].Value
+}
+# Wait until the playhead has reached $ms. The wall clock will not do: how long a film takes to start is the phone's own
+# business (the emulator ran at 0.8 of the wall clock over its first stretch). Returns the playhead read, or -1 when the
+# trace is silent (no tick at all in 8 s: an app whose door does not pass the trace on) or $maxSec is over.
+function Wait-Head([long]$ms, [int]$maxSec) {
+    $t0 = Get-Date; $seen = $false
+    while (((Get-Date) - $t0).TotalSeconds -lt $maxSec) {
+        $h = Get-Head
+        if ($h -ge 0) { $seen = $true }
+        if ($h -ge $ms) { return $h }
+        if (-not $seen -and ((Get-Date) - $t0).TotalSeconds -gt 8) { return -1 }
+        Start-Sleep -Milliseconds 150
+    }
+    return -1
+}
+function Test-NoCrash([string]$Check) {
+    $log = Get-Log
+    $n = ([regex]::Matches($log, 'FATAL EXCEPTION')).Count
+    Add-Verdict $Check ($n -eq 0) 'no crash on the way'
+}
+
+# Put a TEST project on the phone: its json and its media into the app's own project folder (run-as). The ids are new
+# each run, so there is no leftover to remove (and the phone's delete guard refuses a folder delete: run 1064's seeding
+# began with one, the whole command was refused and no project landed).
+function Seed-Project([string]$Id, [string]$Json, [string[]]$Media) {
+    Assert-TestId $Id
+    $d = "$ProjDir/$Id"
+    & $Phone adb push $Json "$DevTmp/TEST_stu8_$Id.json" | Out-Null
+    $cmd = "run-as $Pkg mkdir -p $d && run-as $Pkg cp $DevTmp/TEST_stu8_$Id.json $d/project.json"
+    foreach ($m in $Media) { $cmd += " && run-as $Pkg cp $DevTmp/$m $d/$m" }
+    $said = (& $Phone shell-write $cmd 2>&1 | Out-String)
+    $ls = (& $Phone adb shell "run-as $Pkg ls $d 2>&1" | Out-String)
+    $ok = $ls -match 'project\.json'
+    foreach ($m in $Media) { if ($ls -notmatch [regex]::Escape($m)) { $ok = $false } }
+    Add-Detail "seed $Id : $(($ls -split '\s+' | Where-Object { $_ }) -join ' ')"
+    # Run 1066: the third project did not land and nothing said why. What the phone said is kept when it fails.
+    if (-not $ok) { Add-Detail "seed $Id did not land; the copy said: '$((($said -replace '\s+', ' ').Trim()))'" }
+    return $ok
+}
+
+
+function Remove-TestFiles {
+    # ONLY names with TEST in them: the TEST media inside our two project folders and our files in /data/local/tmp.
+    & $Phone key KEYCODE_HOME | Out-Null
+    & $Phone shell-write am force-stop $Pkg | Out-Null
+    Start-Sleep 2
+    foreach ($id in @($IdFast, $IdPlain)) {
+        Assert-TestId $id
+        $inside = @($MediaFiles | ForEach-Object { "$ProjDir/$id/$_" }) -join ' '
+        & $Phone shell-write "run-as $Pkg rm -f $inside" | Out-Null
+        & $Phone shell-write rm -f "$DevTmp/TEST_stu8_$id.json" | Out-Null
+    }
+    foreach ($m in $MediaFiles) { & $Phone shell-write rm -f "$DevTmp/$m" | Out-Null }
+    $left = ''
+    foreach ($id in @($IdFast, $IdPlain)) { $left += ' ' + (& $Phone adb shell "run-as $Pkg ls $ProjDir/$id" 2>$null | Out-String) }
+    if ($left -match 'TEST_stu8_') { Add-Result "FAIL cleanup: TEST media are still in the project folders ($(($left -split '\s+' | Where-Object { $_ -match 'TEST_stu8_' }) -join ' '))" }
+    else { Add-Result "PASS cleanup: the TEST media and the TEST files in /data/local/tmp are gone (the project folders $IdFast, $IdPlain stay: the delete guard refuses folders)" }
+    if (Test-Path -LiteralPath $Work) { Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+# The project: the heavy film at the given speed (its own sound off) and the tone on a sound lane as long as the film is.
+function Write-SoundProject([string]$Id, [double]$Speed, [string]$Path) {
+    $len = [int][math]::Round(30000 / $Speed)
+    $p = [ordered]@{
+        schemaVersion = 7; id = $Id; name = $Id; createdAt = 1795889329454; lastModified = 1795889706543
+        timeline = [ordered]@{
+            clips = @([ordered]@{ id = 'ss-clip-0000-4000-8000-000000000001'; name = 'film'; sourceUri = 'project://TEST_stu8_heavy.mp4'
+                inPointMs = 0; outPointMs = 30000; sourceDurationMs = 30000; speedMultiplier = $Speed; audioMuted = $true
+                volumeLevel = 1.0; rotationDegrees = 0; flipHorizontal = $false; flipVertical = $false
+                cropPreset = 'none'; cropLeft = 0.0; cropTop = 0.0; cropRight = 1.0; cropBottom = 1.0 })
+            overlayClips = @(); rippleMode = 'ripple'; textOverlays = @()
+            audioClips = @([ordered]@{ id = 'ss-tone-0000-4000-8000-000000000009'; label = 'Tone'; sourceUri = 'project://TEST_stu8_tone.m4a'
+                sourceDurationMs = 30000; inPointMs = 0; outPointMs = $len; offsetMs = 0; volumeLevel = 1.0; pan = 0.0; muted = $false })
+        }
+        canvasPreset = 'original'
+        exportSettings = [ordered]@{ resolution = 'ORIGINAL'; quality = 'HIGH'; format = 'MP4'; cleanAudio = $false }
+    }
+    [IO.File]::WriteAllText($Path, ($p | ConvertTo-Json -Depth 8 -Compress))
+    return $len
+}
+
+# Play one project through once and count what the sound lane did.
+function Measure-Sound([string]$Id, [string]$Tag, [double]$Speed, [int]$LenMs) {
+    if (-not (Seed-Project $Id (Join-Path $Work "$Tag.json") $MediaFiles)) { Add-Result "FAIL $Tag-setup: the TEST project did not land in the app (details.txt)"; return }
+    $nodes = Open-Project $Id 6
+    if (-not $nodes) { Save-Shot "${Tag}_no_editor" | Out-Null; Add-Result "FAIL $Tag-setup: the editor did not open on the TEST project (open-$Id.txt)"; return }
+    $play = Find-Node $nodes 'btn_play_pause'
+    if (-not $play) { Save-Shot "${Tag}_no_play" | Out-Null; Add-Verdict "$Tag-play-button" $false 'the play button is found'; return }
+    Save-Shot "${Tag}_open" | Out-Null
+    & $Phone adb logcat -c | Out-Null
+    Write-Temp "$Tag before play"
+    Tap-At $play.X $play.Y
+    Start-Sleep -Seconds ([int][math]::Ceiling($LenMs / 1000.0) + 5)
+    Write-Temp "$Tag after play"
+    Save-Shot "${Tag}_after" | Out-Null
+    $log = Get-Log
+    [IO.File]::WriteAllText((Join-Path $Out "${Tag}_logcat.txt"), $log)
+    $desync = ([regex]::Matches($log, 'drift desync \[0\]')).Count
+    $base = ([regex]::Matches($log, 'drift baseline \[0\]')).Count
+    $lock = ([regex]::Matches($log, 'drift lock \[0\]')).Count
+    $stall = ([regex]::Matches($log, 'PreviewTiming.*state BUFFERING')).Count
+    $heads = @([regex]::Matches($log, 'tick head=(-?\d+)') | ForEach-Object { [long]$_.Groups[1].Value })
+    $maxHead = if ($heads.Count -gt 0) { ($heads | Measure-Object -Maximum).Maximum } else { -1 }
+    $errs = @([regex]::Matches($log, 'drift desync \[0\] err=(-?\d+)') | ForEach-Object { $_.Groups[1].Value }) -join ', '
+    $drops = ([regex]::Matches($log, 'Dropped frames|droppedFrames|dropped \d+ frames')).Count
+    Add-Detail "${Tag}: speed $Speed, film $LenMs ms; playhead reached $maxHead ms over $($heads.Count) ticks; picture waits (the start included) $stall; sound calibrations $base, drift-lock trims ended $lock, re-parks $desync (errors $errs); dropped-frame lines $drops"
+    ($log -split "`n" | Where-Object { $_ -match 'AudioLayerSync|state BUFFERING' } | Select-Object -First 40) | ForEach-Object { Add-Detail "${Tag}: log: $($_.Trim())" }
+    Add-Verdict "$Tag-played" ($maxHead -ge ($LenMs - 3000)) "the film played through (the playhead reached $maxHead ms of $LenMs)"
+    Add-Verdict "$Tag-sound-measured" ($base -ge 1) "the sound lane played and was measured ($base calibrations)"
+    Add-Verdict "$Tag-no-repark" ($base -ge 1 -and $desync -eq 0) "the sound lane was never re-parked while the film played at ${Speed}x ($desync re-parks, errors $errs; each is a skip heard on its own)"
+    Test-NoCrash "$Tag-no-crash"
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Setup
+# ---------------------------------------------------------------------------------------------------------------------
+$ffmpegCmd = Get-Command ffmpeg -ErrorAction SilentlyContinue
+if (-not $ffmpegCmd) { Add-Result 'FAIL setup: ffmpeg missing'; exit 0 }
+$pyCmd = Get-Command python -ErrorAction SilentlyContinue
+if (-not $pyCmd) { Add-Result 'FAIL setup: python missing'; exit 0 }
+$script:PyExe = $pyCmd.Source
+if ((& $script:PyExe -c 'import sys; print(sys.version_info[0])' | Out-String).Trim() -ne '3') { Add-Result 'FAIL setup: python missing (python on PATH is not Python 3)'; exit 0 }
+if (-not (Test-Path -LiteralPath $Helper)) { Add-Result "FAIL setup: stu8_shotmath.py missing at $Helper"; exit 0 }
+if (-not (Test-Path -LiteralPath $Phone)) { Add-Result "FAIL setup: phone.ps1 missing at $Phone"; exit 0 }
+if (-not (Test-Path -LiteralPath $Apk)) { Add-Result "FAIL setup: APK missing at $Apk"; exit 0 }
+
+& $Phone holds *> (Join-Path $Out 'holds.txt')
+if ($LASTEXITCODE -ne 0) { Add-Result 'FAIL setup: the queue does not hold the phone (holds.txt)'; exit 0 }
+
+try {
+    Write-Temp 'start'
+    Assert-NoPrompt
+    & $Phone key KEYCODE_HOME | Out-Null          # Home first: an install ends the app, and Home saves an open drawing
+    Start-Sleep 2
+    & $Phone install $Apk *> (Join-Path $Out 'install.txt')
+    $inst = Get-Content -LiteralPath (Join-Path $Out 'install.txt') -Raw
+    if ($inst -notmatch 'Success|install skipped') { Add-Result 'FAIL setup: install did not report Success (install.txt)'; throw 'STOP' }
+    Add-Result 'PASS install: the APK is on the phone (an update over the installed app)'
+
+    New-Item -ItemType Directory -Force $Work | Out-Null
+    & ffmpeg -loglevel error -y -f lavfi -i 'testsrc2=size=1920x1080:rate=60:duration=30' -c:v libx264 -preset veryfast -crf 20 `
+        -pix_fmt yuv420p -g 60 (Join-Path $Work 'TEST_stu8_heavy.mp4') | Out-Null
+    & ffmpeg -loglevel error -y -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=30' -c:a aac -b:a 128k `
+        (Join-Path $Work 'TEST_stu8_tone.m4a') | Out-Null
+    foreach ($m in $MediaFiles) {
+        if (-not (Test-Path -LiteralPath (Join-Path $Work $m)) -or (Get-Item -LiteralPath (Join-Path $Work $m)).Length -lt 1000) {
+            Add-Result 'FAIL setup: ffmpeg could not make the TEST film and tone'; throw 'STOP' }
+    }
+    $lenFast = Write-SoundProject $IdFast 1.5 (Join-Path $Work 'soundfast.json')
+    $lenPlain = Write-SoundProject $IdPlain 1.0 (Join-Path $Work 'soundplain.json')
+    foreach ($m in $MediaFiles) { & $Phone adb push (Join-Path $Work $m) "$DevTmp/$m" | Out-Null }
+    $script:Pushed = $true
+    $chmodArgs = @('shell-write', 'chmod', '644') + @($MediaFiles | ForEach-Object { "$DevTmp/$_" })
+    & $Phone @chmodArgs | Out-Null
+
+    Measure-Sound $IdFast 'soundfast' 1.5 $lenFast
+    Measure-Sound $IdPlain 'soundplain' 1.0 $lenPlain
+}
+catch {
+    if ("$_" -ne 'STOP') { Add-Result "FAIL the script stopped: $_" }
+}
+finally {
+    try { if ($script:Pushed) { Remove-TestFiles } } catch { Add-Result "INFO cleanup did not finish: $_" }
+    try { Write-Temp 'end' } catch { }
+    try { & $Phone key KEYCODE_HOME | Out-Null } catch { }
+}
+exit 0

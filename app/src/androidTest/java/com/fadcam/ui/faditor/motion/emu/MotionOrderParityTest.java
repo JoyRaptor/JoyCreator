@@ -1186,7 +1186,7 @@ public final class MotionOrderParityTest {
         // counted); a steady tone, because the stars' speed and streaks follow the music.
         File black = new File(app.getCacheDir(), "motion-emu-lyric-black.png");
         File song = new File(app.getCacheDir(), "motion-emu-lyric-tone.wav");
-        solid(black, Color.BLACK);
+        solid(black, Color.BLACK, 320, 180);   // 16:9, the shape the preview grab expects
         tone(song, 6);
         File dir = MotionEmu.dir(name);
         FaditorProject p = lyricProject(black, song, true);
@@ -1474,7 +1474,11 @@ public final class MotionOrderParityTest {
     }
 
     private static void solid(File out, int colour) throws Exception {
-        Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+        solid(out, colour, 128, 128);
+    }
+
+    private static void solid(File out, int colour, int w, int h) throws Exception {
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         new Canvas(b).drawColor(colour);
         try (FileOutputStream s = new FileOutputStream(out)) {
             b.compress(Bitmap.CompressFormat.PNG, 100, s);

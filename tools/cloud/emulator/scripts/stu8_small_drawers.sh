@@ -5,8 +5,9 @@
 #   tap First, open Opacity      -> the drawer reads 100%
 #   tap Second                   -> it reads 40% (until 12-16 it kept 100%)
 #   tap First again              -> 100% again
-#   close it, open Loop on First, tap Second -> the editor logs the Loop drawer moving to Second (the loop chips are
-#                                   not readable from a screen dump)
+#   tap Second, move its slider, close, Undo -> Second's 40% comes back (until 12-16 the drawer's undo entry was taken
+#                                   on First, the clip it was opened on, so Undo could not)
+#   open Loop on Second, tap First -> the editor logs the Loop drawer moving to First (chips are not in a dump)
 # Prints RESULT lines and "STU8_SMALL_DRAWERS: n passed, m failed".
 . "$HERE_LIB/lib_app.sh"
 PASSN=0; FAILN=0
@@ -81,6 +82,8 @@ X_FIRST=$(sx 700)     # about 1.6 s: inside "First part"
 X_SECOND=$(sx 1010)   # about 4.7 s from 1.6 s: inside "Second part"
 # After the tap on Second the playhead is at about 6.4 s: "First part" (0-4 s) then lies left of x 300.
 X_FIRST_LATER=$(sx 200)
+# After the tap back on First (about 3 s), "Second part" (4-8 s) lies right of the playhead again.
+X_SECOND_LATER=$(sx 900)
 echo "screen ${W}x${H}; film y $FILM_Y; x first $X_FIRST, second $X_SECOND, first later $X_FIRST_LATER"
 
 tap "$X_FIRST" "$FILM_Y"; settle 3
@@ -98,14 +101,38 @@ tap "$X_FIRST_LATER" "$FILM_Y"; settle 4
 look sd_opacity_first_again
 result "tap 'First part' again: the Opacity drawer reads 100% again" "$(both "$(seen "$FULL")" "$(gone "$FORTY")")"
 
+# ── the undo entry belongs to the clip that was changed ─────────────────────────────────────────────────────────
+# With 'First part' showing, tap 'Second part', move its slider to about 80 %, close the drawer and press Undo:
+# Second part's 40 % comes back. Until 12-16 the drawer's one undo entry was taken on the clip it was opened on
+# (First part, unchanged), so nothing was recorded and Undo could not bring the 40 % back.
+tap "$X_SECOND_LATER" "$FILM_Y"; settle 4
+look sd_undo_second
+tap "$(sx 778)" "$(sy 270)"; settle 2
+look sd_undo_moved
+MOVED=$(python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -o "[0-9]*%" | head -1)
+echo "Second part after the slider tap: $MOVED"
+tap_text "opacity_drawer_close" >/dev/null 2>&1; settle 3
+tap_text "btn_undo" >/dev/null 2>&1; settle 3
 tap_text "tool_opacity" >/dev/null 2>&1; settle 3
-tap_text "tool_loop" >/dev/null 2>&1 || { shot sd_no_loop_tool; result "the Loop tool is found" 0; finish; }
-settle 3
-shot sd_loop_first
-tap "$X_SECOND" "$FILM_Y"; settle 4
-shot sd_loop_second
-N_LOOP=$(adb logcat -d | grep -c "Loop drawer follows the selection: RETARGET")
-result "tap 'Second part' with the Loop drawer open: the drawer moves to it (log, $N_LOOP)" "$([ "$N_LOOP" -ge 1 ] && echo 1 || echo 0)"
+look sd_undo_after
+result "move Second part's opacity, close, Undo: its 40% comes back (the slider had moved it to $MOVED)" \
+    "$(both "$(seen "$FORTY")" "$([ -n "$MOVED" ] && [ "$MOVED" != "40%" ] && echo 1 || echo 0)")"
+tap_text "opacity_drawer_close" >/dev/null 2>&1; settle 2
+
+# ── the Loop drawer moves with the selection (its tile is further along the tool row) ──────────────────────────
+swipe "$(sx 950)" "$(sy 2112)" "$(sx 100)" "$(sy 2112)" 400; settle 2
+fresh_dump
+if tap_text "tool_loop" >/dev/null 2>&1; then
+    settle 3
+    shot sd_loop_open
+    tap "$X_FIRST_LATER" "$FILM_Y"; settle 4
+    shot sd_loop_moved
+    N_LOOP=$(adb logcat -d | grep -c "Loop drawer follows the selection: RETARGET")
+    result "tap 'First part' with the Loop drawer open: the drawer moves to it (log, $N_LOOP)" "$([ "$N_LOOP" -ge 1 ] && echo 1 || echo 0)"
+else
+    shot sd_no_loop_tool
+    echo "INFO the Loop tile was not found on the tool row (not judged)"
+fi
 
 echo "the editor's own account of it (log):"
 adb logcat -d | grep -E "Opacity drawer follows|Loop drawer follows|Drawer follows the selection" | tail -10

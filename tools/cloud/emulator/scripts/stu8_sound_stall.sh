@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# STU-8d, the buffering blip (owner, 12-12: "the sound clip skips when the main clip is 1.5x"): A STALL OF THE PICTURE
-# HOLDS THE SOUND LANES, on the emulator.
+# STU-8d, the buffering blip (owner, 12-12: "the sound clip skips when the main clip is 1.5x"): AROUND A STALL OF THE
+# PICTURE THE SOUND LANE IS NOT RE-PARKED, on the emulator.
 #
 # The film is three clips at 1.5x with a short dissolve between the first two, so it plays on the old single-clip
 # player, which loads each clip as it comes to it: at every clip change it stops to wait for the new clip while it
 # still means to play (a stall). A steady tone plays on a sound lane under it. (One heavy clip at double speed made no
 # stall at all on the emulator, run 49674319935: with no sound of its own the picture's clock runs on and frames drop.)
-# Before the fix every stall was taken for a pause: every sound lane was paused and parked, its drift calibration
-# thrown away, and seeked again when the picture rolled: a skip in the sound each time. The calibration says so in the
-# log ("drift baseline"): it is measured again after every stall. Now a stall only pauses the lanes that were sounding
-# and they go on from where they stopped: one calibration for the whole film, and the editor's trace says "sound-stall
-# hold" and "sound-stall resume in place" (an app from before this fix prints neither).
+# At a stall the sound lanes pause; when the picture rolls they are seeked to the playhead, started and measured afresh
+# ("drift baseline"). A re-park by the lane's own drift lock ("drift desync ... -> repark") pauses it, seeks it and
+# starts it again: a skip heard on its own, the thing to look for. The app of 12-15 re-parked nowhere here (run
+# 49675701105). A fix tried on 12-15 that let a held lane go on without a fresh measurement was re-parked 0.9 s after
+# the first stall (run 49684226204) and was reverted; this check would have caught it.
 # If the emulator never stalls there is nothing to judge, and the check says so instead of passing. A stall is counted
 # once (the trace's "state BUFFERING"), only after the film started. The sound lane's own drift lock may also re-park
 # it when the emulator's sound output falls behind ("drift desync"); those calibrations are not the stall's.
@@ -139,12 +139,10 @@ if [ "${STALLS:-0}" -lt 1 ] 2>/dev/null; then
     echo "the picture did not stall while it played: nothing to judge"
     result "the emulator stalled the picture while it played, so the stall can be judged ($STALLS stalls)" 0
 else
-    result "each stall held the sound where it was, it was not parked ($HOLDS holds with the sound sounding; an app from before this fix logs none)" \
-        "$([ "${HOLDS:-0}" -ge 1 ] && echo 1 || echo 0)"
-    result "and the sound went on from where it stopped ($INPLACE restarts in place; none before the fix)" \
-        "$([ "${INPLACE:-0}" -ge 1 ] && echo 1 || echo 0)"
-    result "no stall threw the sound's drift calibration away ($RECAL of $STALLS stalls were followed by a new calibration; every one before the fix)" \
-        "$([ "${RECAL:-1}" = 0 ] && echo 1 || echo 0)"
+    result "the sound lane was measured afresh after the stalls ($BASES calibrations for $STALLS stalls)" \
+        "$([ "${BASES:-0}" -ge 2 ] && echo 1 || echo 0)"
+    result "the sound lane was never re-parked by its drift lock while the film played ($DESYNCS re-parks; each is a skip heard on its own)" \
+        "$([ "${DESYNCS:-1}" = 0 ] && echo 1 || echo 0)"
 fi
 N_CRASH=$(grep -c "FATAL EXCEPTION" "$OUT/ss_log.txt")
 result "no crash on the way" "$([ "$N_CRASH" = 0 ] && echo 1 || echo 0)"

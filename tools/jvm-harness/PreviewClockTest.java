@@ -204,6 +204,31 @@ public class PreviewClockTest {
         Timeline plainTl = timeline(new Clip[]{clip(10_000, 1f)}, new long[0][]);
         check("a clip without a loop still stops at its own end",
                 PreviewClock.seekMediaMs(plainTl, 0, 12_000L) == 10_000L);
+        // STU-8ab: a still loop holds its first frame before the clip and its last frame after it.
+        Clip still = clip(2_000, 1f);
+        still.setLoopMode(Clip.LOOP_MODE_STILL);
+        still.setLoopAfterMs(1_900);
+        Timeline stillTl = timeline(new Clip[]{still}, new long[0][]);
+        check("still loop: inside the after-hold the seek holds the last frame (1999), got "
+                + PreviewClock.seekMediaMs(stillTl, 0, 2_900L), PreviewClock.seekMediaMs(stillTl, 0, 2_900L) == 1_999L);
+        check("still loop: at the very end of the hold, still the last frame",
+                PreviewClock.seekMediaMs(stillTl, 0, 3_900L) == 1_999L);
+        check("still loop: inside the clip's own pass, the pass's own time",
+                PreviewClock.seekMediaMs(stillTl, 0, 700L) == 700L);
+        Clip stillBefore = clip(2_000, 2f);
+        stillBefore.setLoopMode(Clip.LOOP_MODE_STILL);
+        stillBefore.setLoopBeforeMs(1_000);
+        stillBefore.setLoopAfterMs(1_000);
+        Timeline sbTl = timeline(new Clip[]{stillBefore}, new long[0][]);
+        check("still loop: inside the before-hold, the first frame (0)", PreviewClock.seekMediaMs(sbTl, 0, 600L) == 0L);
+        check("still loop at 2x: 0.5 s into the pass (after a 1 s hold) is 1000 media ms, got "
+                + PreviewClock.seekMediaMs(sbTl, 0, 1_500L), PreviewClock.seekMediaMs(sbTl, 0, 1_500L) == 1_000L);
+        check("still loop at 2x: the after-hold holds 1999", PreviewClock.seekMediaMs(sbTl, 0, 2_500L) == 1_999L);
+        Clip normalSame = clip(2_000, 1f);
+        normalSame.setLoopMode(Clip.LOOP_MODE_NORMAL);
+        normalSame.setLoopAfterMs(1_900);
+        check("a NORMAL loop is unchanged: 2.9 s goes 2900 along its visual length",
+                PreviewClock.seekMediaMs(timeline(new Clip[]{normalSame}, new long[0][]), 0, 2_900L) == 2_900L);
         check("the timeline seek uses it, and does not write a clamped fraction back over the playhead",
                 act.contains("PreviewClock.seekMediaMs(") && act.contains("if (!isDragging && !clip.hasLoopExtension()) {"));
 

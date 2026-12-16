@@ -615,6 +615,25 @@ switch ($Cmd) {
         foreach ($c in $classes) { Get-Content $c | Where-Object { $_ -match '^FAIL ' } | ForEach-Object { Write-Host "  $_" } }
         if (-not $ok) { exit 1 }
     }
+    "logs" {
+        # The log of every failed job of a run (default: the last run started here), saved to build\cloud\logs-<run>-<job>.txt,
+        # with its last lines and every error line printed. The storage link the API redirects to gets no login.
+        $id = if ($Rest.Count -ge 1) { $Rest[0] } else { Get-RunId }
+        $jobs = Api GET "/actions/runs/$id/jobs"
+        foreach ($j in @($jobs.jobs | Where-Object { $_.conclusion -eq "failure" })) {
+            $res = Api GET "/actions/jobs/$($j.id)/logs"
+            $url = if ($res -is [System.Net.Http.HttpResponseMessage]) { $res.Headers.Location } else { $null }
+            if (-not $url) { Write-Host "job $($j.name): no log link"; continue }
+            $plain = New-Client $null
+            $text = $plain.GetStringAsync($url).GetAwaiter().GetResult()
+            $file = Join-Path $outDir ("logs-$id-" + ($j.name -replace '[^A-Za-z0-9]+', '-') + ".txt")
+            [IO.File]::WriteAllText($file, $text)
+            $lines = $text -split "`n"
+            Write-Host "== job $($j.name): $($lines.Count) lines in $file"
+            $lines | Where-Object { $_ -match '(?i)\berror\b|FAILED|What went wrong|Exception' } | Select-Object -First 40 | ForEach-Object { Write-Host "  ! $_" }
+            $lines | Select-Object -Last 40 | ForEach-Object { Write-Host "  $_" }
+        }
+    }
     "motion-emu" {
         # The Studio motion/order instrumented tests (.github/workflows/stu7-motion-emulator.yml): tests all, order, layer,
         # footage, ...; fault none or one the workflow lists; device pixel_4 or pixel_tablet.

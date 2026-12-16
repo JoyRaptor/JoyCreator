@@ -359,15 +359,24 @@ function Get-Players {
     return @($all | Where-Object { $_ -match "u/pid:$($script:AppUid)/" } |
         ForEach-Object { ($_ -replace 'attr:.*', '').Trim() })
 }
+# Why the app is not in front: its start, death or refusal in the system log (runs 1076/1077 ended on Home).
+function Save-WhyLog([string]$Name) {
+    $lines = (& $Phone adb logcat -d -v time 2>&1 | Out-String) -split "`n" |
+        Where-Object { $_ -match 'fadcam|AndroidRuntime|ActivityManager|ActivityTaskManager|lowmemorykiller|DEBUG' } |
+        Select-Object -Last 400
+    Set-Content -LiteralPath (Join-Path $Out "$Name-log.txt") -Value $lines -Encoding utf8
+    $crash = (& $Phone adb logcat -b crash -d 2>&1 | Out-String)
+    Add-Content -LiteralPath (Join-Path $Out "$Name-log.txt") -Value "--- crash buffer ---`n$crash" -Encoding utf8
+}
 function Get-Started { return @(Get-Players | Where-Object { $_ -match 'state:started' }).Count }
 
 function Measure-Switch {
     if (-not (Seed-Project $IdSwitch (Join-Path $Work 'switch.json') $MediaFiles)) { Add-Result 'FAIL setup: the TEST project did not land in the app (details.txt)'; return }
     & $Phone adb logcat -c | Out-Null
     $nodes = Open-Project $IdSwitch 1
-    if (-not $nodes) { Save-Shot 'switch_no_editor' | Out-Null; Add-Result "FAIL setup: the editor did not open on the TEST project (open-$IdSwitch.txt)"; return }
+    if (-not $nodes) { Save-Shot 'switch_no_editor' | Out-Null; Save-WhyLog 'switch_no_editor'; Add-Result "FAIL setup: the editor did not open on the TEST project (open-$IdSwitch.txt)"; return }
     $play = Find-Node $nodes 'btn_play_pause'
-    if (-not $play) { Save-Shot 'switch_no_play' | Out-Null; Add-Verdict 'switch-play-button' $false 'the play button is found'; return }
+    if (-not $play) { Save-Shot 'switch_no_play' | Out-Null; Save-WhyLog 'switch_no_play'; Add-Verdict 'switch-play-button' $false 'the play button is found'; return }
     if ((Get-Log) -match 'rebuilding gapless playlist for TRUE ping-pong') {
         Add-Result 'FAIL switch-staged: the bake landed before play (the switch must come while the film plays); try again'; return }
     Start-Sleep 1

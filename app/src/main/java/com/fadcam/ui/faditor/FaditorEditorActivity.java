@@ -14798,7 +14798,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // STU-8aa: the lead is long enough for a slow decoder (the endpoints took over a second on an emulator,
                 // and the blend waited for them with the outgoing clip alone on screen).
                 if (seamTransition.isGlShader() && glTransitionPrefetchSeam != selectedClipIndex
-                        && blendOpensAt != Long.MAX_VALUE && currentPos >= blendOpensAt - 1200) {
+                        && blendOpensAt != Long.MAX_VALUE && currentPos >= blendOpensAt - GL_BLEND_WARM_MS) {
                     glTransitionPrefetchSeam = selectedClipIndex;
                     prefetchGlTransitionEndpoints(selectedClipIndex);
                     // Live tier: warm a muted player on B so the blend can composite B's real
@@ -15929,6 +15929,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // blend opened, and started from its in-point it ran behind the film's clock for the whole blend.
             float engageAt = com.fadcam.ui.faditor.player.BlendRest.clockProgress(
                     playerManager.getCurrentPosition(), transitionPlaybackStartPositionMs, transitionPlaybackDurationMs);
+            if (engageAt > 0f) b.seekTo(transitionNextSourceMs(transition, next, engageAt));
             b.play();
             FLog.i(TAG, "GL live blend ENGAGED seam=" + seam);
         });

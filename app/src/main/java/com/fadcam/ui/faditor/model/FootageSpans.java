@@ -32,15 +32,18 @@ public final class FootageSpans {
 
     private FootageSpans() {}
 
-    /** Which pass of a clip a span is: its own, or a repeat of a NORMAL loop before or after it. */
+    /** Which pass of a clip a span is: its own, or a loop repeat (a leg) before or after it. */
     public enum Pass { MAIN, BEFORE, AFTER }
 
     /**
      * One continuous run of source frames that may blur, and its place on the editor clock.
      * {@code rep} numbers a loop repeat in the order the export lays them (0 for the main pass).
+     * {@code reversed}: a ping-pong loop's backward leg. Its source times are then in the clip's
+     * baked reversed copy ({@link PingPongLeg}), the file that leg plays, where they run forward
+     * like any other: the copy's earlier frames are the clip's later ones.
      */
     public record Span(int clipIndex, Pass pass, int rep, long sourceStartUs, long sourceEndUs,
-                       long sourceOriginUs, long editorOriginUs, double speed) {
+                       long sourceOriginUs, long editorOriginUs, double speed, boolean reversed) {
 
         /** The editor (timeline) time of source time {@code sourceUs}. */
         public long editorUs(long sourceUs) {
@@ -78,12 +81,14 @@ public final class FootageSpans {
      *
      * <p><b>Loops</b>: a NORMAL loop blurs inside every pass and stays sharp across each loop
      * seam, which is a cut (the source jumps from its out-point back to its in-point). A
-     * ping-pong loop plays its backward legs from a separate baked file and a still loop holds
-     * one frame, so those stay sharp.</p>
+     * ping-pong loop blurs inside every leg too, its backward legs on their own file (STU-7o,
+     * 12-16): each leg is a continuous run of one file and every turn is a fence. A still loop
+     * holds one frame, so it stays sharp.</p>
      */
     public static boolean eligible(@Nullable Clip clip) {
         if (clip == null || clip.isImageClip() || !clip.blurOn()
-                || (clip.hasLoopExtension() && clip.getLoopMode() != Clip.LOOP_MODE_NORMAL)
+                || (clip.hasLoopExtension() && clip.getLoopMode() != Clip.LOOP_MODE_NORMAL
+                        && clip.getLoopMode() != Clip.LOOP_MODE_PING_PONG)
                 || clip.hasMesh() || clip.hasCornerPin() || placementMoves(clip)) {
             return false;
         }
@@ -125,18 +130,28 @@ public final class FootageSpans {
         if (endMs <= startMs) return null;
         long editorOriginMs = map.clipEditorStartMs(index) + mainPassOffsetMs(clip);
         return new Span(index, Pass.MAIN, 0, startMs * 1000L, endMs * 1000L, inMs * 1000L,
-                editorOriginMs * 1000L, speed);
+                editorOriginMs * 1000L, speed, false);
+    }
+
+    /** {@link #loopPass(Timeline, int, boolean, int, boolean)} with no reversed copy at hand. */
+    @Nullable
+    public static Span loopPass(@NonNull Timeline timeline, int index, boolean before, int rep) {
+        return loopPass(timeline, index, before, rep, false);
     }
 
     /**
-     * Repeat {@code rep} of a NORMAL loop's extension before ({@code before}) or after the clip's
-     * own pass, or null. The repeats are the export's ({@code ExportManager.buildLoopExtensionItem})
+     * Repeat {@code rep} of a loop's extension before ({@code before}) or after the clip's own
+     * pass, or null. The repeats are the export's ({@code ExportManager.buildLoopExtensionItem})
      * and the gapless preview's ({@code MasterPlaybackEngine.addLoopReps}): {@code ceil(extension
-     * / pass)} of them, laid in order, each playing the clip from its in-point for
-     * {@code min(pass, extension - rep * pass)} ms, the last one cut short.
+     * / pass)} of them, laid in order, each {@code min(pass, extension - rep * pass)} ms, the last
+     * one cut short. Which file and window each plays is {@link PingPongLeg}'s, the rule both
+     * use: a NORMAL loop replays from the in-point; a ping-pong loop whose reversed copy exists
+     * ({@code reversedReady}, as the caller found it) alternates backward and forward legs, and
+     * without the copy replays forward as a NORMAL loop does.
      */
     @Nullable
-    public static Span loopPass(@NonNull Timeline timeline, int index, boolean before, int rep) {
+    public static Span loopPass(@NonNull Timeline timeline, int index, boolean before, int rep,
+                                boolean reversedReady) {
         Span main = body(timeline, index);
         if (main == null || rep < 0) return null;
         Clip clip = timeline.getClip(index);
@@ -149,18 +164,23 @@ public final class FootageSpans {
         long playedMs = Math.min(passMs, extensionMs - (long) rep * passMs);
         if (playedMs <= 0) return null;
         float speed = clip.getSpeedMultiplier();
-        long inMs = clip.getInPointMs();
         long spanMs = Math.max(1L, (long) (playedMs * speed));
-        long endMs = Math.min(clip.getOutPointMs(), inMs + spanMs);
+        boolean pingPong = !Clip.PING_PONG_PARKED && reversedReady
+                && clip.getLoopMode() == Clip.LOOP_MODE_PING_PONG;
+        PingPongLeg leg = PingPongLeg.of(before, reps, rep, clip.getInPointMs(), clip.getOutPointMs(),
+                spanMs, pingPong);
+        long startMs = leg.startMs;
+        long endMs = leg.endMs;
         long sourceMs = clip.getSourceDurationMs();
-        if (sourceMs > 0) endMs = Math.min(endMs, sourceMs);
-        if (endMs <= inMs) return null;
+        // A forward leg never reads past the end of the file; the reversed copy is the trim's own length.
+        if (!leg.reverse && sourceMs > 0) endMs = Math.min(endMs, sourceMs);
+        if (endMs <= startMs) return null;
         long clipStartMs = TimeMap.of(timeline).clipEditorStartMs(index);
         long passStartMs = before
                 ? clipStartMs + Math.min((long) rep * passMs, clip.getLoopBeforeMs())
                 : clipStartMs + clip.getLoopBeforeMs() + passMs + (long) rep * passMs;
-        return new Span(index, before ? Pass.BEFORE : Pass.AFTER, rep, inMs * 1000L, endMs * 1000L,
-                inMs * 1000L, passStartMs * 1000L, speed);
+        return new Span(index, before ? Pass.BEFORE : Pass.AFTER, rep, startMs * 1000L, endMs * 1000L,
+                startMs * 1000L, passStartMs * 1000L, speed, leg.reverse);
     }
 
     /**

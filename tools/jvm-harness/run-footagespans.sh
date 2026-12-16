@@ -45,4 +45,6 @@ expect_failure --old-project-rule
 expect_failure --old-clip-rules
 # ...and kept every loop sharp.
 expect_failure --old-loop-rule
+# ...and (STU-7o) kept a ping-pong loop sharp in every leg.
+expect_failure --old-pingpong-rule
 java @"$RUNARGS" FootageSpansTest

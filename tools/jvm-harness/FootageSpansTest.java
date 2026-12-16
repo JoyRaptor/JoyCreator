@@ -46,12 +46,15 @@ public class FootageSpansTest {
 
     /** The clip gate, or (planted) the pre-11-28 one: any crop or armed transform stayed sharp. */
     static boolean eligible(Clip c) {
+        if (oldPingPongRule && c.hasLoopExtension() && c.getLoopMode() == Clip.LOOP_MODE_PING_PONG) return false;
         if (oldClipRules && (c.effectiveCropFractions() != null
                 || (c.isSpineTransformArmed() && c.hasSpineTransform()))) return false;
         return FootageSpans.eligible(c);
     }
 
     static boolean oldLoopRule;
+    /** Planted: the pre-12-16 rule kept a ping-pong loop sharp, every leg (STU-7o). */
+    static boolean oldPingPongRule;
 
     /** The spans of a looped clip, or (planted) none: the pre-11-28 rule kept every loop sharp. */
     static FootageSpans.Span loopBody(Timeline tl, int i) {
@@ -60,6 +63,12 @@ public class FootageSpansTest {
 
     static FootageSpans.Span loopPass(Timeline tl, int i, boolean before, int rep) {
         return oldLoopRule ? null : FootageSpans.loopPass(tl, i, before, rep);
+    }
+
+    static FootageSpans.Span loopPass(Timeline tl, int i, boolean before, int rep, boolean reversedReady) {
+        if (oldLoopRule) return null;
+        if (oldPingPongRule && tl.getClip(i).getLoopMode() == Clip.LOOP_MODE_PING_PONG) return null;
+        return FootageSpans.loopPass(tl, i, before, rep, reversedReady);
     }
 
     static Clip loop(Clip c, int mode, long beforeMs, long afterMs) {
@@ -122,6 +131,7 @@ public class FootageSpansTest {
             if (a.equals("--old-project-rule")) oldProjectRule = true;
             if (a.equals("--old-clip-rules")) oldClipRules = true;
             if (a.equals("--old-loop-rule")) oldLoopRule = true;
+            if (a.equals("--old-pingpong-rule")) oldPingPongRule = true;
         }
 
         // ── Step 2: crop and an armed placement (owner plan 11-28) ─────────────────────────
@@ -178,8 +188,71 @@ public class FootageSpansTest {
                     "legacy: one wrap is loop-after 0");
             check(FootageSpans.passStartingAt(lt, 1, 5000) == null, "legacy: no pass starts mid-pass");
         }
-        check(!eligible(loop(clip(0, 2000, 1f), Clip.LOOP_MODE_PING_PONG, 0, 1000)),
-                "ping-pong: backward legs come from another file, stays sharp");
+        // ── STU-7o: a ping-pong loop blurs in every leg, its backward legs on the reversed copy ─
+        Clip pp = loop(clip(1000, 3000, 1f), Clip.LOOP_MODE_PING_PONG, 2500, 1000);
+        Timeline pt = timeline(new Clip[]{clip(0, 2000, 1f), pp, clip(0, 2000, 1f)}, new long[][]{});
+        check(eligible(pp), "ping-pong: a ping-pong loop blurs");
+        FootageSpans.Span pm = body(pt, 1);
+        check(pm != null && !pm.reversed(), "ping-pong: its own pass blurs forward on the clip's file");
+        FootageSpans.Span pb0 = loopPass(pt, 1, true, 0, true), pb1 = loopPass(pt, 1, true, 1, true),
+                pa0 = loopPass(pt, 1, false, 0, true);
+        check(pb0 != null && pb1 != null && pa0 != null, "ping-pong: every leg has a span");
+        if (pb0 != null && pb1 != null && pa0 != null && pm != null) {
+            // Before the clip: [b0 forward 2 s][b1 backward 0.5 s][own pass][a0 backward 1 s].
+            check(!pb0.reversed() && pb1.reversed() && pa0.reversed(),
+                    "ping-pong: the legs next to the own pass play backward, and they alternate");
+            eq(pb1.sourceStartUs(), 1_500_000, "backward leg before: the reversed copy's last 0.5 s");
+            eq(pb1.sourceEndUs(), 2_000_000, "backward leg before: ends at the copy's end (the clip's start)");
+            eq(pb1.editorStartUs(), 4_000_000, "backward leg before: starts one leg after the clip");
+            eq(pb1.editorEndUs(), 4_500_000, "backward leg before: meets the own pass");
+            eq(pb0.sourceStartUs(), 1_000_000, "forward leg before it: [out - span, out] of the source");
+            eq(pb0.sourceEndUs(), 3_000_000, "forward leg before it: ends at the out-point");
+            eq(pa0.sourceStartUs(), 0, "backward leg after: the reversed copy from its start (the clip's end)");
+            eq(pa0.sourceEndUs(), 1_000_000, "backward leg after: 1 s of it");
+            eq(pa0.editorStartUs(), 6_500_000, "backward leg after: starts where the own pass ends");
+            FootageSpans.Span[] order = {pb0, pb1, pm, pa0};
+            boolean turnsFenced = true;
+            for (int k = 1; k < order.length; k++) {
+                if (order[k - 1].editorEndUs() > order[k].editorStartUs()) turnsFenced = false;
+            }
+            check(turnsFenced, "ping-pong: every turn is a fence (legs never overlap)");
+        }
+        FootageSpans.Span nb1 = loopPass(pt, 1, true, 1, false);
+        check(nb1 != null && !nb1.reversed() && nb1.sourceStartUs() == 1_000_000 && nb1.sourceEndUs() == 1_500_000,
+                "ping-pong without its reversed copy: the leg replays forward from the in-point, as both routes play it");
+        check(FootageSpans.loopPass(pt, 1, true, 1).equals(nb1), "loopPass with no copy at hand = without the copy");
+        // Every leg is the export's and the engine's (PingPongLeg, the rule both lay their legs by).
+        Random pr = new Random(12_16L);
+        int ppOk = 0, ppSeen = 0;
+        for (int round = 0; round < 300; round++) {
+            long in = pr.nextInt(3000);
+            float sp = new float[]{0.5f, 1f, 2f}[pr.nextInt(3)];
+            Clip lc = loop(clip(in, in + 300 + pr.nextInt(3000), sp), Clip.LOOP_MODE_PING_PONG,
+                    pr.nextInt(5000), pr.nextInt(5000));
+            if (!lc.hasLoopExtension()) continue;
+            boolean ready = pr.nextBoolean();
+            Timeline tl = timeline(new Clip[]{clip(0, 1000 + pr.nextInt(2000), 1f), lc}, new long[][]{});
+            long passMs = lc.getTrimmedDurationMs();
+            long cursor = TimeMap.of(tl).clipEditorStartMs(1);
+            for (int side = 0; side < 2; side++) {
+                boolean before = side == 0;
+                long ext = before ? lc.getLoopBeforeMs() : lc.getLoopAfterMs();
+                if (ext <= 0) continue;
+                int reps = (int) Math.ceil(ext / (double) passMs);
+                for (int r = 0; r < reps; r++) {
+                    ppSeen++;
+                    long played = Math.min(passMs, ext - (long) r * passMs);
+                    long span = Math.max(1L, (long) (played * sp));
+                    PingPongLeg leg = PingPongLeg.of(before, reps, r, lc.getInPointMs(), lc.getOutPointMs(), span, ready);
+                    long editorStart = before ? cursor + Math.min((long) r * passMs, lc.getLoopBeforeMs())
+                            : cursor + lc.getLoopBeforeMs() + passMs + (long) r * passMs;
+                    FootageSpans.Span s = loopPass(tl, 1, before, r, ready);
+                    if (s != null && s.reversed() == leg.reverse && s.covers(leg.startMs * 1000, leg.endMs * 1000)
+                            && s.editorUs(leg.startMs * 1000) == editorStart * 1000) ppOk++;
+                }
+            }
+        }
+        eq(ppOk, ppSeen, "random ping-pong loops: span == the leg both routes play, on the timeline's clock");
         check(!eligible(loop(clip(0, 2000, 1f), Clip.LOOP_MODE_STILL, 0, 1000)), "still loop: stays sharp");
         Timeline lx = timeline(new Clip[]{loop(clip(0, 2000, 1f), Clip.LOOP_MODE_NORMAL, 0, 1000),
                 clip(0, 2000, 1f)}, new long[][]{{0, 300}});

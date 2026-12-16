@@ -836,8 +836,13 @@ public final class FxLivePreviewController {
         // Relinking preserves the clip ID. Also fence a rebased trim or speed change between
         // the decoder callback and the GL thread's settings snapshot. The clip's own start, not
         // the pass's, so a loop's next pass keeps its decoder index instead of opening it again.
+        // A ping-pong loop's backward leg plays the clip's reversed copy: its blur reads that file.
+        android.net.Uri footageUri = span != null && span.reversed()
+                && motionWindow.mediaItem.localConfiguration != null
+                ? motionWindow.mediaItem.localConfiguration.uri : clip.getSourceUri();
+        if (span != null && span.reversed() && footageUri.equals(clip.getSourceUri())) span = null;
         String footageSourceKey = span != null
-                ? clip.getId() + "\n" + clip.getSourceUri() + "\n" + originUs + ":"
+                ? clip.getId() + "\n" + footageUri + "\n" + originUs + ":"
                         + map.clipEditorStartMs(index) + ":" + span.sourceStartUs() + ":"
                         + span.sourceEndUs() + ":" + speed
                 : null;
@@ -847,7 +852,7 @@ public final class FxLivePreviewController {
         view.setFastFootageInput(footageSourceKey == null ? null
                 : new FxPreviewTextureView.FastFootageInput(footageSourceKey, span.editorStartUs(),
                         span.editorEndUs(), speed, clip.blurShutter(), clip.blurKeys(),
-                        clip.getSourceUri(), span.sourceStartUs(), span.sourceEndUs()));
+                        footageUri, span.sourceStartUs(), span.sourceEndUs()));
         view.setMotionClockActive(motionClock.anchor() != null);
         view.setMotionPlaying(player.isPlaying());
     }
@@ -867,7 +872,7 @@ public final class FxLivePreviewController {
             if (!before && !rep.startsWith("AFTER")) return null;
             try {
                 int r = Integer.parseInt(rep.substring(before ? 6 : 5));
-                return FootageSpans.loopPass(timeline, index, before, r);
+                return FootageSpans.loopPass(timeline, index, before, r, playsReversedCopy(clip));
             } catch (NumberFormatException e) {
                 return null;
             }
@@ -876,6 +881,30 @@ public final class FxLivePreviewController {
         if (offsetMs < 0) return null;
         long passStartMs = TimeMap.of(timeline).clipEditorStartMs(index) + clip.getLoopBeforeMs() + offsetMs;
         return FootageSpans.passStartingAt(timeline, index, passStartMs);
+    }
+
+    /**
+     * Does the gapless playlist play {@code clip}'s ping-pong legs from its reversed copy? Then
+     * some leg's file is not the clip's own pass's file (MasterPlaybackEngine.addLoopReps). The
+     * playlist is what plays, so it is asked rather than the cache, which can change under it.
+     */
+    private boolean playsReversedCopy(@NonNull Clip clip) {
+        ExoPlayer player = host.activeVideoPlayer();
+        if (clip.getLoopMode() != Clip.LOOP_MODE_PING_PONG || player == null) return false;
+        androidx.media3.common.Timeline tl = player.getCurrentTimeline();
+        androidx.media3.common.Timeline.Window w = new androidx.media3.common.Timeline.Window();
+        android.net.Uri main = null;
+        java.util.List<android.net.Uri> legs = new java.util.ArrayList<>();
+        for (int i = 0; i < tl.getWindowCount(); i++) {
+            tl.getWindow(i, w);
+            String id = w.mediaItem.mediaId;
+            if (w.mediaItem.localConfiguration == null || id == null) continue;
+            if (id.equals(clip.getId())) main = w.mediaItem.localConfiguration.uri;
+            else if (id.startsWith(clip.getId() + "#")) legs.add(w.mediaItem.localConfiguration.uri);
+        }
+        if (main == null) return false;
+        for (android.net.Uri u : legs) if (!main.equals(u)) return true;
+        return false;
     }
 
     private static boolean eligibleFastFootage(Clip clip) {

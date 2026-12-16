@@ -565,3 +565,38 @@ record. Pictures are taken at each frame's exact time (`FrameThumbs`, the strip'
 can be jumped into, so a long fragmented recording is never decoded from its start for them; the lines still show
 there. Looped clips and pictures keep the old strip. Tests: `run-framegrid.sh` 17 (fails 2 with the old zoom ceiling); Studio suites 384 passed, 0 failed at c55ef1747; emulator `StudioFrameZoomTest` OK (motion-emu framezoom, e4552e258): a slow drag zoomed all the way in stopped at 600, 634, 667, 700 ms, each a real frame start read from the file, and the paused preview was the export's frame (0.0% apart; the frame before differs 2.9%).
 
+## 15. Built on 12-16 (tenth landing): one edit bracket
+
+**STU-8h (C-3).** Every edit that changes a clip's length now goes through one bracket. The bracket notes the
+timing before the edit and checks it after: every clip still has a length, every anchored text sits at its
+clip's start plus its offset, and every other layer has moved exactly as the ripple rule says (with ripple off,
+it hasn't moved at all). A broken rule is logged as an `EDITBRACKET[where] ... problems=N` line. For an edit
+with no undo step of its own, the undo step is worked out from the difference: one press, one step.
+
+What the review's "six edits" turned out to be, read against the code:
+
+| Edit | Before | Now |
+|---|---|---|
+| Replace a clip's file (`applyRelink`) | the clip's length changed and every layer after it stayed put, off its footage | bracketed: the layers move with their footage; undo and redo put them back exactly |
+| Re-render a slide (`applySlideCodeEdit`) | the same | bracketed the same way |
+| Strike words, Clean, edit a word | **not a desync.** Since STU-B3 (owner, 11-15) a removed span is a jump: clip starts never change, and playback and export jump the cut together | bracketed anyway (`wordCut`), so the check covers them |
+| Tap a silence to cut or keep it | not a desync, for the same reason | bracketed, and its undo is now worked out from the difference (`SilenceTap`, `timingEdit`) |
+| Remove detected silences | already bracketed | unchanged; now checked |
+| Insert (black, colour, still) | already bracketed (d385fa768) | unchanged; now checked, and it offers the one-tap ripple line like every other length change |
+
+A lint (`bracket_lint.py`) refuses any new editor method that adds or removes clips outside the bracket. Eight
+existing callers are allowed with a reason (project start, building linked pairs, a gap delete that keeps
+lengths); on the editor from before this change it refuses exactly `applyRelink` and `applySlideCodeEdit`.
+
+Built on `EditBracket` (timing snapshot, check, derived undo step), `SilenceTap`, and the existing
+`Timeline.beginStructural` / `applyAnchorShift` / `RiderPositions`.
+
+Tests: `run-editbracket.sh` 5040 passed (real `Timeline`, `UndoManager`, `RiderPositions`; 3,000 random presses
+in ripple and gap). Four planted faults each turn it red: a check blind to the ripple rule (926 fail), a derived
+undo that puts back the after state (2), a Timeline that skips the ripple (466), a check that ignores anchors (2).
+`run-bracket-lint.sh` passes (with its own self-test). Studio suites 385 passed, 0 failed at d839ce78f
+(run 49737085397). Emulator `StudioEditBracketTest` (motion-emu editbracket): `StudioEditBracketTest` (motion-emu editbracket) OK 3 of 3 at 128e98205 (run 49748259621): replacing the first clip's file with a 1.5 s one moved the three layers over the second clip from 4000/3500/4500 to 2600/2100/3100 ms, Undo put them back exactly and Redo moved them again; insert + Undo and the silence tap and silence removal + Undo kept them on their footage; all 11 `EDITBRACKET` lines problems=0. Against the app from before (3b0082772, run 49748259440) the relink check fails with the layers left at 4000/3500/4500; insert and silence pass there too (they were already right).
+
+Not covered: a slide re-render on the emulator (the ffmpeg renderer dies under ARM translation; JVM only). A phone
+look is queued (1090-stu8h-edit-bracket-any). Follow-up: a near-contiguous heal (`healAtPlayhead`) changes length
+by up to `HEAL_NEAR_MS` outside the bracket.

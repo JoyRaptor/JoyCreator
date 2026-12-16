@@ -242,7 +242,7 @@ public final class MotionOrderParityTest {
     /**
      * STU-5g (orchestrator decided 12-16; owner can change): while clips overlap, the outgoing clip's captions fade out
      * across the blend (the default) or end at the cut. The film twice, overlapping by a 400 ms dissolve (the blend is
-     * 1500..1900 ms), the first clip carrying captions in the middle of the picture. At 1800 ms the fade leaves them at
+     * 1500..1900 ms), the first clip carrying captions low in the picture, a small picture at the left. At 1800 ms the fade leaves them at
      * a quarter: the export differs from the same project without captions; with "end at the cut" it matches it. At
      * 1300 ms, before the blend, both choices draw the same full captions. Paused at 1800 ms with the fade, the preview
      * draws the export's frame.
@@ -255,13 +255,15 @@ public final class MotionOrderParityTest {
         File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
         MotionFootageTransitionTest.film(film);
         File dir = MotionEmu.dir("order-parity-caption-fade");
-        Bitmap fade = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, true, false), 1800));
-        Bitmap cut = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, true, true), 1800));
-        Bitmap none = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, false, false), 1800));
-        Bitmap fadeBefore = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, true, false), 1300));
-        Bitmap cutBefore = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, true, true), 1300));
-        Bitmap noneBefore = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, false, false), 1300));
-        Bitmap preview = pausedPreview(app, captionOverlapProject(film, true, false), 1800);
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        solid(green, Color.rgb(40, 220, 60));
+        Bitmap fade = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, green, true, false), 1800));
+        Bitmap cut = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, green, true, true), 1800));
+        Bitmap none = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, green, false, false), 1800));
+        Bitmap fadeBefore = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, green, true, false), 1300));
+        Bitmap cutBefore = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, green, true, true), 1300));
+        Bitmap noneBefore = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, green, false, false), 1300));
+        Bitmap preview = pausedPreview(app, captionOverlapProject(film, green, true, false), 1800);
         MotionEmu.save(fade, new File(dir, "fade-1800-export.png"));
         MotionEmu.save(cut, new File(dir, "cut-1800-export.png"));
         MotionEmu.save(none, new File(dir, "none-1800-export.png"));
@@ -285,7 +287,7 @@ public final class MotionOrderParityTest {
     }
 
     /** The film twice, overlapping by a 400 ms dissolve; the first clip carries words, captioned when {@code captions}. */
-    private static FaditorProject captionOverlapProject(File film, boolean captions, boolean endAtCut) {
+    private static FaditorProject captionOverlapProject(File film, File green, boolean captions, boolean endAtCut) {
         FaditorProject p = new FaditorProject("motion-emu-caption-fade" + (captions ? (endAtCut ? "-cut" : "-fade") : "-none"));
         p.getTimeline().setClipsOverlapAtTransitions(true);
         p.getTimeline().setCaptionsEndAtCut(endAtCut);
@@ -303,10 +305,12 @@ public final class MotionOrderParityTest {
             }
             com.fadcam.ui.faditor.transcript.NamedTranscript nt = c.addTranscript(
                     new com.fadcam.ui.faditor.transcript.NamedTranscript("test words", "vosk", t));
-            c.addCaptionBinding(new Clip.CaptionBinding(nt.id, "pop", true, 0.5f, 0.5f, 0.15f, "Captions"));
+            c.addCaptionBinding(new Clip.CaptionBinding(nt.id, "pop", true, 0.5f, 0.85f, 0.15f, "Captions"));
             c.setCaptionsEnabled(true);
         }
         p.getTimeline().addTransition(new Transition(Transition.Type.CROSS_DISSOLVE, 400, 0));
+        // A picture at the left, in every variant: it switches the GL preview on (the paused preview is read off it)
+        p.getTimeline().addTextOverlay(picture(green, 0.12f, "above", 3400));
         p.setTrueLayerOrder(true);
         return p;
     }

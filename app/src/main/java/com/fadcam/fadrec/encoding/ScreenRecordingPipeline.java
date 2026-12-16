@@ -874,8 +874,21 @@ public class ScreenRecordingPipeline {
             }
         };
         dm.registerDisplayListener(turnListener, glRenderHandler);
-        glRenderHandler.post(() -> followScreenShape(dm));
+        // The change notice can come while the screen still reads upright, with none after it (emulator run of
+        // 941a41904): a look every half second as well, which costs one small read when nothing changed.
+        final Handler h = glRenderHandler;
+        turnPoll = new Runnable() {
+            @Override public void run() {
+                if (turnPoll != this) return;
+                followScreenShape(dm);
+                h.postDelayed(this, TURN_POLL_MS);
+            }
+        };
+        h.post(turnPoll);
     }
+
+    private static final long TURN_POLL_MS = 500L;
+    @Nullable private volatile Runnable turnPoll;   // set on the recording thread, read on the GL thread
 
     /** On the GL thread: match the capture to the screen's current shape. */
     private void followScreenShape(DisplayManager dm) {
@@ -885,8 +898,6 @@ public class ScreenRecordingPipeline {
         android.util.DisplayMetrics m = new android.util.DisplayMetrics();
         d.getRealMetrics(m);
         boolean sideways = com.fadcam.fadrec.TurnedScreen.sideways(screenWidth, screenHeight, m.widthPixels, m.heightPixels);
-        FLog.i(TAG, "Turned screen: look: screen " + m.widthPixels + "x" + m.heightPixels + " turn " + d.getRotation()
-                + " file " + screenWidth + "x" + screenHeight + " sideways " + sideways + " was " + screenSideways);
         if (screenSideways != null && screenSideways == sideways) return;
         boolean first = screenSideways == null;
         screenSideways = sideways;
@@ -904,6 +915,8 @@ public class ScreenRecordingPipeline {
     }
 
     private void stopFollowingTurns() {
+        if (turnPoll != null && glRenderHandler != null) glRenderHandler.removeCallbacks(turnPoll);
+        turnPoll = null;
         if (turnListener == null) return;
         DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
         if (dm != null) dm.unregisterDisplayListener(turnListener);

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 525 points**
+**Total open: 526 points**
 
 | Wing | Points |
 |---|---|
@@ -29,12 +29,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 23 |
 | Joybot | 45 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 51 |
+| FadCam freedom | 52 |
 | Library/files/safety | 21 |
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **525** |
+| **Total** | **526** |
 
 **Owner (needs the owner): 88 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 400.
@@ -242,10 +242,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (51)
+## FadCam freedom (52)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | worker |
 | FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE; REB-TRASH store rewritten 12-10; Capture and the player landed 12-10; Note 9 looks owed; left: REB-REMOTE, engine split) | 6 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
@@ -810,3 +811,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 STU-8h phone proof passed on the Note 9 (queue 1090: the text moved with its clip on an insert and came back exactly on Undo, read from the saved project; bracket check clean): 1 -> 0 (-1), row closed
 - 2026-12-16 STU-8aa a shader transition draws from its first moment built (end pictures decoded early and kept through a pause; the incoming clip starts where the blend is; emulator first frame 1266 ms -> 4 to 93 ms); left: a Note 9 look: 0
 - 2026-12-16 STU-8ab a still loop's paused hold shows the last frame, as the export (emulator preview vs export 8.4% -> 1.82%): 2 -> 1 (-1); left: the lighter exported hold, a phone look
+- 2026-12-16 REC-TURN new (owner: a screen turned mid-recording shrank between black bars): built the same day (full-size sideways capture, play-turned tag; emulator fixed OK twice, control FAIL); left: a phone look: +1

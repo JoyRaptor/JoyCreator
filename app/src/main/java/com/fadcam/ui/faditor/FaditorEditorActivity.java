@@ -14533,8 +14533,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     break;
                 default:
                     // Warm a shader blend's two end pictures off the main thread before it opens.
+                    // STU-8aa: as soon as the picture plays (a slow decoder took 3.5 s on an emulator).
                     if (pictureTransition != null && pictureTransition.isGlShader()
-                            && glTransitionPrefetchSeam != pictureSeam && positionMs >= pictureBlendStart - 1200) {
+                            && glTransitionPrefetchSeam != pictureSeam && positionMs < pictureBlendStart) {
                         glTransitionPrefetchSeam = pictureSeam;
                         prefetchGlTransitionEndpoints(pictureSeam);
                     }
@@ -14862,12 +14863,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         selectedClipIndex, clip.getLoopBeforeMs() + loopVisualOffsetMs);
                 // Warm the GL endpoint frames off-main BEFORE the window opens, so the
                 // blend can start on its first frame instead of eating decode latency.
-                // STU-8aa: the lead is long enough for a slow decoder (the endpoints took over a second on an emulator,
-                // and the blend waited for them with the outgoing clip alone on screen).
+                // STU-8aa: the end pictures as soon as the clip plays, whatever is left of it: they took 1 to 3.5 s on
+                // an emulator, and the blend waited for them with the outgoing clip alone on screen. The incoming
+                // clip's player is held back to a few seconds ahead: a phone has few video decoders to spare.
+                if (seamTransition.isGlShader() && glEndsPrefetchSeam != selectedClipIndex
+                        && blendOpensAt != Long.MAX_VALUE && currentPos < blendOpensAt) {
+                    glEndsPrefetchSeam = selectedClipIndex;
+                    prefetchGlTransitionEndpoints(selectedClipIndex);
+                }
                 if (seamTransition.isGlShader() && glTransitionPrefetchSeam != selectedClipIndex
                         && blendOpensAt != Long.MAX_VALUE && currentPos >= blendOpensAt - GL_BLEND_WARM_MS) {
                     glTransitionPrefetchSeam = selectedClipIndex;
-                    prefetchGlTransitionEndpoints(selectedClipIndex);
                     // Live tier: warm a muted player on B so the blend can composite B's real
                     // MOTION (not a frozen endpoint). Prepared here so it's READY at the seam.
                     prepareGlTransitionNextPlayer(selectedClipIndex);
@@ -15667,6 +15673,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         transitionPlaybackActive = false;
         cancelGlTransitionAnimator();
         glTransitionPrefetchSeam = -1;
+        glEndsPrefetchSeam = -1;
         // Live tier teardown: give the legacy player its PlayerView surface back (leg A was
         // diverted into the blend's SurfaceTexture) and drop B's warm-up player. Both are
         // no-ops when live never engaged. Runs BEFORE any loadClipForPlayback re-prepare so
@@ -15805,6 +15812,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** Seam whose endpoint frames were already prefetch-kicked (-1 = none). */
     private int glTransitionPrefetchSeam = -1;
+    /** STU-8aa: the seam whose end pictures were last asked for early (at the clip's start). */
+    private int glEndsPrefetchSeam = -1;
     /** The running shader blend's frame pump. STU-8d: it was a wall-clock ValueAnimator (see player/FramePump). */
     @Nullable private com.fadcam.ui.faditor.player.FramePump glTransitionAnimator;
     /** The progress the running shader blend last DREW (STU-8d: where a pause rests); NOT_SHOWN when none runs. */
@@ -15861,6 +15870,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final Clip prev = tl.getClip(seam);
         final Clip next = tl.getClip(seam + 1);
         final int[] dims = glTransitionFrameDims();
+        if (keptGlEnds(glEndsKey(prev, next, transition, dims[0], dims[1])) != null) return;   // made already
         final long askedAt = android.os.SystemClock.uptimeMillis();
         transitionDecodeExecutor.execute(() -> {
             long t0 = android.os.SystemClock.uptimeMillis();

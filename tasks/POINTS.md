@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 492 points**
+**Total open: 491 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 139 |
+| JoyBrush | 138 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **492** |
+| **Total** | **491** |
 
 **Owner (needs the owner): 92 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (139)
+## JoyBrush (138)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -96,7 +96,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | PAP-c | Phone decode of grey JPEG heights; final ids; brush and save/export checks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | DRG-a | Owner try of brush-button drag with finger and S Pen | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | owner |
-| DRG-e | Editing a very large soft line is refused: one 300 px Soft airbrush wash = 749 unit + 408 composed tiles (~289 MB) over the 192 MB `LineEditBudget` (Note 9 queue 75, 12-09); edit it in batches or a smaller footprint (engine). **Built 12-10, landed 507e5bbbc:** the lines under an edit are drawn batch by batch, each kept only on the batch's tiles (LineTileClip, LineTileClipTest); Fold queue 83 PASS (52 tiles); Note 9 queue 84 (204 tiles) FAIL "Recorded replay returned borrowed or aliased source names": a single-line edit, so the batches never run; an older ownership fault the size refusal hid. Diagnostic naming the holder owed on the Note 9 (queue 89), then the fix **12-11:** queue 89 (Note 9) refused one step earlier, in the composer: "Recorded composition scratch aliases a borrowed owner" (glGen reissued a name an owner list still holds). Not reproduced on the host (3 driver orders, softair, paper, chunked dabs); landed 9841d0de7: the composer now logs which owner holds the name. Note 9 queue 343 owed; the fix targets the owner it names. **12-11 queue 343:** the bench started and logged nothing more for 12 min (no row, no alias report): inconclusive. **6c274535f:** 343 was silent because the home screen came to front and the bench waited forever for a surface; it now gives up in 60 s with a row and logs the screen's state. Fixed one real stale owner (thumbTex kept a deleted name when new storage was refused); not shown to be the 89 cause. Note 9 queue 344 owed. **344/v4:** 344 died ~4 s into the live 300 px stroke with an Adreno KGSL fault (errno 35), not in the edit; host finds no deleted-name or feedback draw. 9adb9d7b5: debug-bench checkpoints (flush + GL error + JoyBrushTiles line) per stroke pass, commit and edit batch. Note 9 queue 345 owed to place the fault. **345:** the fault followed a live stroke pass of 13,646 tile dabs sent in one GPU submit after a stall. **bace1cef7** (fail-first 5910087d6, StrokePassSubmitBudgetTest): a stroke pass flushes at least every 1,024 tile dabs, per-tile order unchanged. **Note 9 queue 350:** no errno 35 in either run; mirror-off lineParity PASS (largest pass 18,284 dabs); guide-on run (largest pass 64,939 dabs, GL ok, 3 s fence waits) cut short by the script misreading the earlier force-stop as a death. Queue 351 (v6, pid-scoped death check) owed: PASS GPU on both runs and a bigline row closes the row. | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
 | DRG-d | Slice / Smudge on touched line sections (K25 smudge split, SLICE-SMUDGE) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BUI-a | Owner tries the one brush editor with the S Pen | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | BUI-b | Hover outline and picture-tip stroke with a real pen; find "pattern has to be set" refusal | 2 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
@@ -819,3 +818,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 STU-8c: the cancelled one-frame export proven on the Note 9 (same frame after Cancel); deep-zoom look needs two fingers (not scriptable). STU-8c, 8g, 8w, 4b handed to owner (hands needed). Points unchanged
 - 2026-12-16 STU-8ag fixed: picture passes leave no external texture bound (the composite, a new external texture, a Surface latch), so the export's next step reads its input as a 2D texture (e90e3f90e). Cloud emulator TextLab title case passes (run 49852359489: look vs plain 15.56%, preview vs export 0.84%, was 76.37%). Note 9 (queue 1170, the app before the fix): the bug never showed there (look title, older route, film inverted like the plain control); queue 1171 with the fix: the same: -3
 - 2026-12-16 STU-8o the TextLab title parity case passes on the cloud emulator (run 49852359489) and its export is checked on the Note 9 (queue 1170/1171); every case of the widened parity test now passes: -1
+- 2026-12-16 jb-checks DRG-e closed: the 300 px Soft airbrush wash edit on the Note 9 with the current debug build (queue 361, results/361-jbchecks-note9-drge-v7b): both runs (symmetry off, guide on) kept as a line, 54 tiles, recolour x2 + move + undo/redo all pass, parity true, no errno 35, largest pass 18,284 dabs flushed in 1,024s: -1

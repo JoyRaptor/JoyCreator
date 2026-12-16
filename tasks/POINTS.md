@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 523 points**
+**Total open: 527 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 62 |
+| Studio | 66 |
 | JoyBrush | 139 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **523** |
+| **Total** | **527** |
 
 **Owner (needs the owner): 88 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 400.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (62)
+## Studio (66)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -66,7 +66,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | STU-7c | Motion blur blind A/B: owner rates the 32-shot packet (built and audited 12-11; see the STU-7 card) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
-| STU-7o | A ping-pong loop's backward leg gets no footage blur (found by STU-7c, entry 360) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | UI-TOPBAR | Owner look: the top bar in the play row on the Note 9 held sideways (agents never turn the Note 9, orchestrator 12-11). Side drawers on a tablet proven 12-11 (emulator topbar_drawer, tablet33 both ways round + phone33 sideways: the drawer ends above the play row, all five controls outside it) | 1 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | owner |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -95,6 +94,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8aa | A shader transition started drawing late: the preview showed the outgoing clip alone, then jumped to where the film was. **Built 12-16:** its two end pictures are decoded as soon as the clip before it plays and kept apart from the frame cache (a pause clears that), and the incoming clip starts where the blend is. Emulator `stu8_blend_pause` (judged): first frame 1266 ms after opening on the app before, 4 to 93 ms after (and 1 ms when play goes on inside the blend; 1.7 s before). Left: a Note 9 look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8ab | A clip that holds its last frame (still loop): paused inside the hold, the preview shows the clip's FIRST frame, while the export holds the last; the export's held frame is also lighter than the clip itself (149 against 165 grey in the check), a visible brighten where the hold starts. Older than 12-15 (listed as a flaky test on 12-11); `MotionOrderParityTest.aStillLoopDrawsTrueOrderInItsRepeat` fails the same on `joy-creator` (runs 49683798340, 49690246844). The preview is routed to the player and is never redrawn after the seek to the clip's end. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **12-16 the paused hold built:** the preview holds the clip's last frame (the seek aims one frame before the end, where an exact seek finds it); emulator MotionOrderParityTest preview vs export 8.4% -> 1.82%, all 20 pass. Left: the export's lighter held frame (its JPEG still, `ExportManager.extractStillFrameForLoop`) and a phone look. | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8ac | The cloud emulator's GL dies in some full `vislook` runs, always in a one-frame export of Lyric Flight right after its first GPU frame (14 s of SwiftShader pre-roll; last line `glDeleteSync error null ctx`); each case passes in other runs and the Note 9 never crashed (queue 1081, 1095, 1097). Find the trigger or make the case cheap enough for the emulator | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8ad | A ping-pong loop's reversed copy holds EVERY frame of the clip in memory while it is made (ffmpeg's `reverse` filter, `ReversedSegmentCache`): a 28 s 1080p60 clip is about 5 GB, more than a Note 9 has; Note 9 queue 1081 (12-16): the phone killed Google's services, then the editor. The 30 s limit does not look at the picture size. Fix: reverse in short pieces and join them, or a limit by frames x size | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8ae | The reversed-copy cache knows a clip only by its `project://` name and trim, not its file: two projects whose films share a name and trim share one reversed copy (Note 9 queue 1110/1111, 12-16: a test film of the same name took an earlier run's copy at once). Fix: key it by the file's size and date too | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8af | A one-frame export from a LATER pass of a sped-up loop writes the wrong frame: emulator runs 49791594475/49791780694 (12-16, both the fix and joy-creator) paused on frames 64 and 122 in a 2x clip's later passes and exported frames 1 and 10; the preview came back right | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 
 ## JoyBrush (139)
 
@@ -816,3 +818,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 STU-8m VisLab looks repeatable built and Note 9 checked (playing as full as at rest, every exported frame lit); left: the owner's look: 5 -> 1 (-4). STU-8o parity cases built (fail first on the app before); left: the TextLab title case: 3 -> 1 (-2). New: STU-8ac the emulator's GL dies in some Lyric Flight one-frame exports: +2
 - 2026-12-16 STU-8n visualiser as an ordinary lane passed on the Note 9 (queue 1106: a visualiser moved above a picture-in-picture shows over it in preview and export, an old project keeps it hidden under it in both; both exports through the lane compositor): 1 -> 0 (-1), row closed. STU-8k the chunked export sends done before its cache prune (Note 9 queue 1104, 0.125 s apart) and STU-8l a first-time title never flashes plain words built; each keeps 1 for a phone look: 0
 - 2026-12-16 DUMP-1 screen dumps on the Note 9 (handoff C2): the lobby never went quiet for accessibility (its hero drift reported a change every 100 ms; "could not get idle state" 4 of 4, 56 events in 6 s) and the editor showed a stock system toast while opening; both fixed and Note 9-proven against the app from before (queue 1112/1116 control: lobby no-idle 4 of 4; 1113 fixed: lobby reads 4 of 4, 2 events in 6 s, the opening notice is a banner); playback unchanged (651 frames, 5.5% janky, against 654, 6.4%): +2 new, -2 proven. New row DUMP-1a, the editor's intermittent null root (trigger not found): +2. Total 521 -> 523 (points_totals.py).
+- 2026-12-16 STU-7o a ping-pong loop's footage blurs in every leg, its backward legs on the reversed copy (export and playing preview): Note 9 queue 1112 passed (backward leg one frame vs sharp 2.57%, trail vs one frame 8.12%, preview vs trail export 0.0%), control 1113 (test only) failed on it (0.0%): closed (-1)
+- 2026-12-16 STU-8ad / STU-8ae / STU-8af new (found by studio-patterns while proving STU-8d and STU-8e): +5

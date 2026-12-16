@@ -1139,8 +1139,8 @@ public final class MotionOrderParityTest {
 
     /**
      * STU-8o, a lyric look after a SEEK sequence (owner 12-15: Lyric Flight "great while scrubbing, thin playing,
-     * missing in the export"): the film with Lyric Flight (8000 stars with zoom trails, the clip's words flying in)
-     * over the whole clip. The editor is moved to 1.6 s, then back to 1.0 s, and rests there; a one-frame export at
+     * missing in the export"): a black picture, a song (a steady tone) and Lyric Flight hearing it (8000 stars with
+     * zoom trails, the song's words flying in) over the whole film. The editor is moved to 1.6 s, then back to 1.0 s, and rests there; a one-frame export at
      * 1.0 s must show the look (stars, trails and words: its pixels differ from the project without it) as strongly
      * as the paused preview does.
      *
@@ -1182,16 +1182,20 @@ public final class MotionOrderParityTest {
     private static void lyricParity(String name, java.util.function.Consumer<FaditorEditorActivity> steps, long ms)
             throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
-        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
-        MotionFootageTransitionTest.film(film);
+        // Black, so every lit pixel is the look (on the striped film its additive stars vanish and only the words
+        // counted); a steady tone, because the stars' speed and streaks follow the music.
+        File black = new File(app.getCacheDir(), "motion-emu-lyric-black.png");
+        File song = new File(app.getCacheDir(), "motion-emu-lyric-tone.wav");
+        solid(black, Color.BLACK);
+        tone(song, 6);
         File dir = MotionEmu.dir(name);
-        FaditorProject p = lyricProject(film, true);
+        FaditorProject p = lyricProject(black, song, true);
         long[] rest = new long[1];
         Bitmap preview = within(name + ": preview", () -> previewAfter(app, p, steps, rest));
         long at = ms >= 0 ? ms : rest[0];
         Bitmap export = small(within(name + ": export", () -> MotionFootageTransitionTest.render(app, p, at)));
         Bitmap bare = small(within(name + ": export without the look",
-                () -> MotionFootageTransitionTest.render(app, lyricProject(film, false), at)));
+                () -> MotionFootageTransitionTest.render(app, lyricProject(black, song, false), at)));
         MotionEmu.save(preview, new File(dir, "preview.png"));
         MotionEmu.save(export, new File(dir, "export.png"));
         MotionEmu.save(bare, new File(dir, "export-without.png"));
@@ -1272,22 +1276,46 @@ public final class MotionOrderParityTest {
         return p;
     }
 
-    /** The film with its words (a word every 250 ms) and, when {@code look}, Lyric Flight over the whole clip. */
-    private static FaditorProject lyricProject(File film, boolean look) {
+    /**
+     * A black picture (1900 ms) and a song, a steady tone used from 2.5 s in (the look hears 2.2 s before a jump, all
+     * tone), with its words (one every 250 ms on the song's own clock) and, when {@code look}, Lyric Flight over the
+     * whole film hearing the song.
+     */
+    private static FaditorProject lyricProject(File black, File song, boolean look) {
         FaditorProject p = new FaditorProject("motion-emu-lyric" + (look ? "" : "-without"));
-        Clip c = new Clip(Uri.fromFile(film), 2000);
-        c.setOutPointMs(1900);
+        Clip c = new Clip(Uri.fromFile(black), 1900);
+        c.setSourceDurationMs(60_000L);
+        c.setImageClip(true);
         c.setAudioMuted(true);
+        p.getTimeline().addClip(c);
+        com.fadcam.ui.faditor.model.AudioClip a = new com.fadcam.ui.faditor.model.AudioClip(Uri.fromFile(song), 6000);
+        a.setSourceDurationMs(6000);
+        a.setInPointMs(2500);
+        a.setOutPointMs(4400);
+        a.setOffsetMs(0);
         com.fadcam.ui.faditor.transcript.Transcript t = new com.fadcam.ui.faditor.transcript.Transcript();
         String[] words = {"LIGHT", "YEARS", "AWAY", "WE", "FLY", "PAST", "THE", "STARS"};
-        for (int i = 0; i < words.length; i++) {
-            t.words.add(new com.fadcam.ui.faditor.transcript.TranscriptWord(words[i], i * 250L, i * 250L + 240));
+        for (int i = 0; i < 24; i++) {
+            t.words.add(new com.fadcam.ui.faditor.transcript.TranscriptWord(words[i % words.length], i * 250L,
+                    i * 250L + 240));
         }
-        c.addTranscript(new com.fadcam.ui.faditor.transcript.NamedTranscript("test words", "vosk", t));
-        p.getTimeline().addClip(c);
-        if (look) p.getTimeline().addWaveformOverlay(vizOn(c.getId(), 1900, "lyric-flight"));
+        a.addTranscript(new com.fadcam.ui.faditor.transcript.NamedTranscript("test words", "vosk", t));
+        p.getTimeline().addAudioClip(a);
+        if (look) p.getTimeline().addWaveformOverlay(vizOn(a.getId(), 1900, "lyric-flight"));
         p.setTrueLayerOrder(true);
         return p;
+    }
+
+    /** A plain 16-bit mono 48 kHz 440 Hz tone, {@code seconds} long. */
+    private static void tone(File f, int seconds) throws Exception {
+        int rate = 48000, n = rate * seconds;
+        java.nio.ByteBuffer o = java.nio.ByteBuffer.allocate(44 + n * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        o.put("RIFF".getBytes("US-ASCII")).putInt(36 + n * 2).put("WAVE".getBytes("US-ASCII"));
+        o.put("fmt ".getBytes("US-ASCII")).putInt(16).putShort((short) 1).putShort((short) 1)
+                .putInt(rate).putInt(rate * 2).putShort((short) 2).putShort((short) 16);
+        o.put("data".getBytes("US-ASCII")).putInt(n * 2);
+        for (int i = 0; i < n; i++) o.putShort((short) (12000 * Math.sin(2 * Math.PI * 440 * i / rate)));
+        try (FileOutputStream s = new FileOutputStream(f)) { s.write(o.array()); }
     }
 
     private static com.fadcam.ui.faditor.model.WaveformOverlayInstance vizOn(String clipId, long endMs, String look) {

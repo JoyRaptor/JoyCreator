@@ -13,7 +13,6 @@ import android.media.MediaMetadataRetriever;
 import android.os.ParcelFileDescriptor;
 import android.system.Os;
 
-import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.fadrec.MediaProjectionHelper;
@@ -47,19 +46,18 @@ public class ScreenTurnRecordingTest {
         sh(ui, "pm grant " + pkg + " android.permission.RECORD_AUDIO");
         long t0 = System.currentTimeMillis();
         MediaProjectionHelper helper = new MediaProjectionHelper(app);
-        Intent consent = helper.createScreenCaptureIntent();
-        Intent data;
-        try (ActivityScenario<Activity> s = ActivityScenario.launchActivityForResult(consent)) {
-            android.app.Instrumentation.ActivityResult r = s.getResult();
-            assertTrue("the screen-capture consent was not given (" + r.getResultCode() + ")",
-                    r.getResultCode() == Activity.RESULT_OK && r.getResultData() != null);
-            data = r.getResultData();
-        }
         try {
             ui.setRotation(UiAutomation.ROTATION_FREEZE_0);
             sh(ui, "am start -a android.settings.SETTINGS");
             Thread.sleep(2000);
-            helper.startScreenRecording(Activity.RESULT_OK, data, true);
+            // The app's own consent screen (transparent), told to start the recording itself once allowed; with the
+            // PROJECT_MEDIA permission set it is allowed without a dialog, and Settings stays on screen behind it.
+            Intent ask = new Intent(app, com.fadcam.fadrec.ui.TransparentPermissionActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra(com.fadcam.fadrec.ui.TransparentPermissionActivity.EXTRA_START_HERE, true)
+                    .putExtra(com.fadcam.Constants.EXTRA_SCREEN_RECORDING_FORCE_NO_AUDIO, true);
+            app.startActivity(ask);
+            Thread.sleep(2500);                                  // consent, service start, first frames
             Thread.sleep(3000);                                  // upright
             ui.setRotation(UiAutomation.ROTATION_FREEZE_90);     // the screen turns sideways
             Thread.sleep(2500);

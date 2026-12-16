@@ -86,7 +86,10 @@ public class PipFadeExportTest {
         String gain = body(vp, "private float gainAtMs(long ms)");
         check(gain.contains("FadeRamp.factorAt("), "the per-frame gain multiplies in the fade ramp");
         check(gain.contains("VolumeEnvelope.gainAt("), "the keyframe curve still applies (multiplied)");
-        check(gain.contains("envelopeStartMs + streamOriginMs + ms"),
+        // STU-8p: the clock moved into clipMsAt (a sped-up sound clip's preview scales it); the same sum is in there.
+        String clock = body(vp, "private long clipMsAt(long streamMs)");
+        check(gain.contains("clipMsAt(ms)") && clock.contains("envelopeStartMs")
+                        && clock.contains("streamOriginMs + streamMs"),
                 "the fade reads the same clip-local clock as the curve (cut pieces)");
         String queue = body(vp, "public void queueInput(ByteBuffer inputBuffer)");
         int env = queue.indexOf("boolean enveloped =");

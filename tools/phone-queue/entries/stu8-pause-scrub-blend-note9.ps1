@@ -862,9 +862,9 @@ try {
         $seek = -1
         $sm = [regex]::Matches($log, 'Playback state: READY, pendingSeek=(\d+)')
         if ($sm.Count -gt 0) { $seek = [long]$sm[$sm.Count - 1].Groups[1].Value }
-        # Builds from 12-16 reload with pendingSeek=-1 (the gapless engine keeps its place): the playhead is then where the
-        # pause put it, the "rest=<ms>" of the pause line.
-        if ($seek -lt 0) { $rm = [regex]::Matches($log, 'Pause rests on the picture: clock=\d+ms drawn=\d+ms rest=(\d+)ms'); if ($rm.Count -gt 0) { $seek = [long]$rm[$rm.Count - 1].Groups[1].Value } }
+        # Builds from 12-16 reload with pendingSeek -1 or 0 (the gapless engine keeps its place; runs studiopat-stu8c-touch and
+        # -touch2): the playhead is then where the pause put it, the "rest=<ms>" of the pause line.
+        if ($seek -le 0) { $rm = [regex]::Matches($log, 'Pause rests on the picture: clock=\d+ms drawn=\d+ms rest=(\d+)ms'); if ($rm.Count -gt 0) { $seek = [long]$rm[$rm.Count - 1].Groups[1].Value } }
         $F_HEAD = -1; if ($seek -ge 0) { $F_HEAD = [int][math]::Floor(($seek * 30 + 999) / 1000) }   # the first frame at or after it
         Add-Detail "export: the playhead when the export took the player: $seek ms = frame $F_HEAD; the paused picture showed frame $F_PAUSED ($($F_HEAD - $F_PAUSED) behind)"
         $D_FR = [math]::Abs($F_BACK - $F_HEAD)

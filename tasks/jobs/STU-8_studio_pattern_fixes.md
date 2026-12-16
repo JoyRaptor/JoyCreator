@@ -55,7 +55,7 @@ Order. Each lands only with a fail-first test and green Studio suites.
       49668759668 / 49674520827 against 49668843407 / 49674605316; Note 9 runs 1066-1068)
 - [ ] STU-8e B-3 units through `PreviewClock`, lint
 - [x] STU-8h C-3 one edit bracket (built 12-16 `554cec040`, `db26608ee`, `0f7a22f70`; JVM 5040 with four planted faults,
-      emulator `StudioEditBracketTest` against the app from before; phone look owed, queue 1090; review section 15)
+      emulator `StudioEditBracketTest` against the app from before; Note 9 queue 1090 passed; review section 15)
 - [x] STU-8i D-1 the finished screen lists what the export left out (`53a26541e`, `b2ac36429`; phone look owed)
 - [ ] STU-8aa a shader transition starts drawing late (found by `stu8_blend_pause`, 12-15)
 - [x] STU-8n D-6 a visualiser is an ordinary lane, and masked/blended PiPs in true order (recovered and landed 12-15,

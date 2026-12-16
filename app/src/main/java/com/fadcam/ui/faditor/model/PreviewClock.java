@@ -60,6 +60,10 @@ public final class PreviewClock {
      * backward rep). Clamped to that length. The seek used to be clamped to the trimmed source, so Jump to time 0:19 on an
      * 18 s clip ping-ponged to 22 s landed on 18.021 (STU-F7, Note 9, 11-28).
      */
+    /** STU-8ab: how far before a clip's end a still loop's after-hold seeks: one frame at 30 fps, so an exact seek lands
+     *  on the last frame (or, at 60 fps, the one before it). */
+    static final long STILL_HOLD_BACK_MS = 34L;
+
     public static long seekMediaMs(@NonNull Timeline tl, int idx, long editorMs) {
         if (idx < 0 || idx >= tl.getClipCount()) return Math.max(0L, editorMs);
         Clip c = tl.getClip(idx);
@@ -71,12 +75,14 @@ public final class PreviewClock {
             // STU-8ab: a still loop holds the clip's first frame before it and its last frame after it, and the player
             // holds only the clip's own pass (the engine adds no windows for the holds). The seek was measured along the
             // whole held length: inside the after-hold it ran past the clip's end and the paused preview showed the
-            // clip's FIRST frame, and the before-hold shifted the pass. The export holds outPoint - 1 ms (its still
-            // frame), so the preview seeks there too.
+            // clip's FIRST frame, and the before-hold shifted the pass. The export holds the frame closest to
+            // outPoint - 1 ms (its still frame). The player seeks exactly, to the first frame AT OR AFTER the time, and
+            // there is none at outPoint - 1 (the last frame starts a frame earlier): nothing was drawn and the opening
+            // frame stayed up (emulator run of d7b389a48). So the hold aims one frame (at 30 fps) before the end.
             long pass = local - c.getLoopBeforeMs();
             if (pass <= 0L) return 0L;
             long m = speed > 0f ? (long) (pass * speed) : pass;
-            return Math.min(m, Math.max(0L, mediaLen - 1L));
+            return Math.min(m, Math.max(0L, mediaLen - STILL_HOLD_BACK_MS));
         }
         long media = speed > 0f ? (long) (local * speed) : local;
         return c.hasLoopExtension() ? media : Math.min(media, mediaLen);

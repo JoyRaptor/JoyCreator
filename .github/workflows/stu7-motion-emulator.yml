@@ -171,9 +171,15 @@ jobs:
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name motion \
             --package "$IMAGE" --device "$DEVICE"
           printf 'hw.ramSize=3072\nvm.heapSize=512\ndisk.dataPartition.size=4G\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/motion.avd/config.ini"
-          "$ANDROID_HOME/emulator/emulator" -avd motion -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu swiftshader -accel on > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          # STU-8ac: the emulator itself crashes (Ubuntu's crash handler apport was always running after a death, the
+          # process gone, nothing in the kernel log). Keep its core for a backtrace and write down how it ended.
+          ulimit -c unlimited
+          sudo sysctl -q -w kernel.core_pattern="$RUNNER_TEMP/core.%e.%p.sig%s" || true
+          ( set +e; "$ANDROID_HOME/emulator/emulator" -avd motion -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader -accel on; echo "EMULATOR EXITED: status $? (128+n = signal n) at $(date +%T)" ) > "$RUNNER_TEMP/emulator.log" 2>&1 &
           emu_pid=$!
+          # its memory every 5 s, to see whether it grows before a crash
+          ( while sleep 5; do echo "$(date +%T) rss/vsz KB $(ps -o rss=,vsz= -p "$(pgrep -f qemu-system | head -1)" 2>/dev/null) | $(free -m | awk '/Mem:/{print "used "$3" MB, avail "$7" MB"}')"; done ) > "$RUNNER_TEMP/host-mem.txt" 2>&1 &
           for attempt in $(seq 1 120); do
             if adb -e get-state 2>/dev/null | grep -qx device; then break; fi
             if ! kill -0 "$emu_pid" 2>/dev/null; then cat "$RUNNER_TEMP/emulator.log"; exit 1; fi
@@ -242,7 +248,19 @@ jobs:
             || echo "INSTRUMENT ENDED early (exit $?): the emulator may have died; see emulator.log, host.txt" | tee -a emu-out/instrument.txt
           # What the runner saw (an emulator killed for memory shows in the kernel log).
           { free -m; echo; ps -eo pid,rss,etime,comm --sort=-rss | head -12; echo; sudo dmesg 2>/dev/null | tail -40; } > emu-out/host.txt 2>&1 || true
-          cp "$RUNNER_TEMP/emulator.log" emu-out/ 2>/dev/null || true
+          cp "$RUNNER_TEMP/emulator.log" "$RUNNER_TEMP/host-mem.txt" emu-out/ 2>/dev/null || true
+          # STU-8ac: the crashed emulator's stack (core kept by the boot step), then the core is deleted (it is GBs)
+          for core in "$RUNNER_TEMP"/core.*; do
+            [ -f "$core" ] || continue
+            { echo "core: $(basename "$core") $(du -m "$core" | cut -f1) MB"
+              command -v gdb > /dev/null || sudo apt-get install -y -qq gdb > /dev/null 2>&1
+              EMUBIN=$(ls "$ANDROID_HOME"/emulator/qemu/linux-x86_64/qemu-system-x86_64* 2>/dev/null | head -1)
+              timeout 300 gdb -batch -nx -ex 'set pagination off' -ex 'info signals SIGSEGV' -ex 'p $_siginfo' -ex 'bt 40' \
+                -ex 'info sharedlibrary' -ex 'thread apply all bt 6' "$EMUBIN" "$core" 2>&1 | head -1500
+            } > emu-out/crash.txt 2>&1 || true
+            sudo rm -f "$core"
+          done
+          { echo; echo "apport:"; sudo tail -20 /var/log/apport.log 2>/dev/null; } >> emu-out/host.txt 2>&1 || true
           timeout 60 adb -e logcat -d > emu-out/logcat.txt || true
           timeout 60 adb -e logcat -d -s MotionEmu:V TestRunner:V AndroidRuntime:E > emu-out/motion-log.txt || true
           # the pictures the tests saved in the app's own files

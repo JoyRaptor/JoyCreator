@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 493 points**
+**Total open: 492 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 32 |
+| Studio | 31 |
 | JoyBrush | 139 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **493** |
+| **Total** | **492** |
 
 **Owner (needs the owner): 92 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (32)
+## Studio (31)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -71,7 +71,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8v | O-5 build the merged Move drawer after the pick (on C-1/C-2). [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 5 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
-| STU-8af | A one-frame export from a LATER pass of a sped-up loop writes the wrong frame: emulator runs 49791594475/49791780694 (12-16, both the fix and joy-creator) paused on frames 64 and 122 in a 2x clip's later passes and exported frames 1 and 10; the preview came back right **12-16 built:** each loop pass's editor span is one pass, not the rest of the loop (`FrameExportDirective.loopRepEditorLenMs`; `run-frameclamp.sh` 45, the old span rejected), and with STU-8e the export takes the playhead's time. Emulator run 49823052294: the exported image is frame 58 for frame 60 on screen (joy-creator: frame 6 for 66, run 49808813770). Left: those two film frames (one output frame at 2x): the plan is right (item 11 from 44000 ms, target 45000), so the miss is in how media3 times a sped item's frames or in the frame pick (`ExportManager.extractFrame`). | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 
 ## JoyBrush (139)
 
@@ -795,6 +794,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 DUMP-1 screen dumps on the Note 9 (handoff C2): the lobby never went quiet for accessibility (its hero drift reported a change every 100 ms; "could not get idle state" 4 of 4, 56 events in 6 s) and the editor showed a stock system toast while opening; both fixed and Note 9-proven against the app from before (queue 1112/1116 control: lobby no-idle 4 of 4; 1113 fixed: lobby reads 4 of 4, 2 events in 6 s, the opening notice is a banner); playback unchanged (651 frames, 5.5% janky, against 654, 6.4%): +2 new, -2 proven. New row DUMP-1a, the editor's intermittent null root (trigger not found): +2. Total 521 -> 523 (points_totals.py).
 - 2026-12-16 STU-7o a ping-pong loop's footage blurs in every leg, its backward legs on the reversed copy (export and playing preview): Note 9 queue 1112 passed (backward leg one frame vs sharp 2.57%, trail vs one frame 8.12%, preview vs trail export 0.0%), control 1113 (test only) failed on it (0.0%): closed (-1)
 - 2026-12-16 STU-8ad / STU-8ae / STU-8af new (found by studio-patterns while proving STU-8d and STU-8e): +5
+- 2026-12-17 STU-8af closed: a sped-up clip's one-frame export is the frame the preview shows. New emulator `SpeedFrameTimingTest` (case `speedframe`): 1x, 2x and 2x in a later loop pass, mid-frame and at exact frame starts, all 6 right (the first run's 'one frame late' was the test asking at an exact tie between two frames, now asked off the tie). Field check `stu8_export_return_loop` on today's code: paused on frame 153, exported image frame 153, pick at 42550 ms exact (run 49886645072); the 12-16 'two frames early' no longer happens once the loop-pass span fix (STU-8e, 496773a02) and PreviewClock spans landed. ExportManager now logs the pick time against the temp video's length. 1 -> 0 (-1). Studio pattern review session.
 - 2026-12-17 STU-8ab closed at the source: every export keeps a picture's own values (media3 `WORKING_COLOR_SPACE_ORIGINAL`; its default read a picture as sRGB and wrote it on video's curve). Photos: emulator `PictureShadeTest` worst 19 levels dark on joy-creator (mid grey 107 -> 90, run 49862809642), 3 with the fix (run 49862809720). The held frame no longer needs the inverse-curve still (`StillFrameShade` removed; stills cached as v3): emulator 0 levels, Note 9 bands 47/106/173 held as 43/106/173 (queue studiopat-stu8ab-shade-orig). Studio suites 392 passed. 1 -> 0 (-1). Studio pattern review session.
 - 2026-12-17 STU-8b closed: the small Loop and Opacity drawers follow the selected film clip once a tap settles, and after an undo or a Joybot change (`DrawerOwner.smallFilmDrawer`, `run-drawerowner.sh` 35 with the old rule as control). On the emulator (`stu8_small_drawers`): on joy-creator the Opacity readout already followed the clip, but with keyframes on, an edit to the second clip was recorded on the first, so Undo kept it (82% stayed, run 49862622372); with the fix Undo brings its 40% back, 5 of 5 (run 49866050377). Studio suites 393 passed. The Loop tile sits past the edge of the emulator's tool row, so Loop's move is checked by the rule only. 1 -> 0 (-1). Studio pattern review session.
 - 2026-12-17 STU-8e closed: every hand speed conversion goes through `PreviewClock` / `model/SpeedSpan` (75 lines in 23 files; the helpers give exactly the hand lines' results, PreviewClockTest at 13 speeds from -50 ms to 1 h), a transition's incoming player starts through `playerManager.playAlongside` (plays only while the film is meant to), and `tools/check_speed_maths.py` is at 0 with its time authorities and play owners named: 1 -> 0 (-1). Studio suites 393 passed (run 49861074862); emulator `stu8_blend_pause` 22 of 22 (run 49857373829). Studio pattern review session.

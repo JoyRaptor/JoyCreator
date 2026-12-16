@@ -6,6 +6,7 @@ import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -99,10 +100,58 @@ public final class JoyToast {
         if (Looper.myLooper() != Looper.getMainLooper()) { MAIN.post(this::show); return; }
         Activity a = JoyDialog.activity(context);
         if (a == null) a = resumed.get();
-        if (a != null && !a.isFinishing() && a.getWindow() != null && a.getWindow().getDecorView().isAttachedToWindow()) {
-            JoyBanner.show(a, words, kind, duration == LENGTH_LONG ? JoyBanner.LONG_MS : JoyBanner.SHORT_MS, action, onAction);
+        if (a != null && !a.isFinishing() && a.getWindow() != null) {
+            View decor = a.getWindow().getDecorView();
+            if (decor.isAttachedToWindow()) { banner(a); return; }
+            showOnceOpen(a, decor);
             return;
         }
+        stock();
+    }
+
+    /** How long a screen that is still opening may take before the words go to a stock toast instead. */
+    static final long OPENING_WAIT_MS = 3000L;
+
+    /**
+     * DUMP-1 (12-16): a toast asked for while its screen is still opening (from {@code onCreate}: the editor tells an
+     * export that finished while it was away) waits for the screen's window and shows as the usual banner. It used to
+     * become a stock system toast: a window of its own that appeared just as the opening screen took the focus. On the
+     * Note 9 (Android 10) accessibility then kept that toast as the active window after it had gone, so the editor
+     * could not be read at all ("null root node" for every screen dump, and nothing for a screen reader) until some
+     * other window came and went (Note 9 queue 1108: 22 of 22 dumps failed; with no toast at the opening, 1109-1111,
+     * all read). If the screen never gets a window (it closes while opening), the stock toast still says it.
+     */
+    private void showOnceOpen(@NonNull Activity a, @NonNull View decor) {
+        final boolean[] done = {false};
+        final View.OnAttachStateChangeListener[] watch = new View.OnAttachStateChangeListener[1];
+        final Runnable late = () -> {
+            if (done[0]) return;
+            done[0] = true;
+            decor.removeOnAttachStateChangeListener(watch[0]);
+            if (!a.isFinishing() && !a.isDestroyed() && decor.isAttachedToWindow()) banner(a); else stock();
+        };
+        watch[0] = new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(@NonNull View v) {
+                v.removeOnAttachStateChangeListener(this);
+                // after this frame: the content view the banner goes into is laid out
+                v.post(() -> {
+                    if (done[0]) return;
+                    done[0] = true;
+                    MAIN.removeCallbacks(late);
+                    if (!a.isFinishing() && !a.isDestroyed()) banner(a); else stock();
+                });
+            }
+            @Override public void onViewDetachedFromWindow(@NonNull View v) { }
+        };
+        decor.addOnAttachStateChangeListener(watch[0]);
+        MAIN.postDelayed(late, OPENING_WAIT_MS);
+    }
+
+    private void banner(@NonNull Activity a) {
+        JoyBanner.show(a, words, kind, duration == LENGTH_LONG ? JoyBanner.LONG_MS : JoyBanner.SHORT_MS, action, onAction);
+    }
+
+    private void stock() {
         fallback = Toast.makeText(context.getApplicationContext(), words, duration);
         fallback.show();
     }

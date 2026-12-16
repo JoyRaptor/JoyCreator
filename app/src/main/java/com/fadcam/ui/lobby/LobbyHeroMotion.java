@@ -61,6 +61,9 @@ final class LobbyHeroMotion {
     LobbyHeroMotion(@NonNull FrameLayout hero, @NonNull ImageView art) {
         this.art = art;
         this.clip = new HeroClipPlayer(hero, art);
+        // DUMP-1: the drift moves the picture on every frame; its "content changed" reports stop at the card, so the
+        // lobby can go quiet for accessibility and screen readers (the drift itself is unchanged).
+        com.fadcam.ui.a11y.QuietMotion.hush(hero, art);
     }
 
     /** True when the person asked the phone for no animations. */

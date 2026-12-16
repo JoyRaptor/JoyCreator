@@ -113,6 +113,37 @@ public final class MotionFootageTrailTest {
         previewParity(app, dir, "loop ", film, loop, 1_900 + 300, passUs);
     }
 
+    /**
+     * STU-7o: a PING-PONG loop after the clip. Its leg after the clip plays the clip's reversed
+     * copy (the block slides back), and 1.2 s into that leg the trail reaches its eight frames
+     * on that copy, in the preview as in the export. Before 12-16 every leg of a ping-pong loop
+     * stayed sharp, so the export check fails on that code (trail and one frame both sharp).
+     */
+    @Test public void aPingPongBackwardLegTrailMatchesItsExport() throws Exception {
+        org.junit.Assume.assumeFalse("reverse bakes need an arm64 device",
+                android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-trail-slide.mp4");
+        MotionFootageTransitionTest.film(film);
+        File dir = MotionEmu.dir("footage-trail-pingpong");
+        java.util.function.Consumer<Clip> pingPong = c -> {
+            c.setLoopMode(Clip.LOOP_MODE_PING_PONG);
+            c.setLoopAfterMs(1900);
+        };
+        Clip c = project(film, TRAIL, true, pingPong).getTimeline().getClips().get(0);
+        assertNotNull("the reversed copy bakes", new com.fadcam.ui.faditor.export.ReversedSegmentCache(app)
+                .bakeSync(c.getSourceUri(), film, c.getInPointMs(), c.getOutPointMs()));
+        long legUs = 1_900_000 + CAPTURE_US;   // 1.2 s into the backward leg
+        Bitmap sharp = MotionFootageTransitionTest.render(app, project(film, 360, false, pingPong), legUs / 1000 + 1);
+        Bitmap one = MotionFootageTransitionTest.render(app, project(film, 360, true, pingPong), legUs / 1000 + 1);
+        double oneVsSharp = MotionFootageTransitionTest.differs(one, sharp);
+        MotionEmu.log("footage-trail-pingpong export at " + (legUs / 1000 + 1) + " ms: one frame vs sharp " + pct(oneVsSharp) + "%");
+        assertTrue("the backward leg's export blurs at all: one frame vs sharp " + pct(oneVsSharp) + "%",
+                oneVsSharp > 0.005);
+        exportHasTrail(app, dir, film, pingPong, legUs / 1000 + 1);
+        previewParity(app, dir, "ping-pong ", film, pingPong, 1_900 + 300, legUs);
+    }
+
     /** The export of {@code variant} at {@code ms} has a trail longer than one frame. */
     private static void exportHasTrail(Context app, File dir, File film, java.util.function.Consumer<Clip> variant,
                                        long ms) throws Exception {

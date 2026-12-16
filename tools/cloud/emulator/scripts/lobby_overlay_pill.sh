@@ -39,16 +39,26 @@ if [ "$found" = "1" ]; then
     if [ "$(svc AnnotationService)" != "0" ]; then ok "tapping the pill started the overlay service"; else bad "the overlay service is not running after the tap"; fi
     dump
     if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "overlay is on" | grep -qv '^0$'; then ok "the pill says the overlay is on"; else bad "the pill's description did not change to on"; fi
+else
+    # No pill (an older build): start the overlay the way the app does, so the record check below still runs.
+    adb shell am start-foreground-service -n "$PKG/com.fadcam.fadrec.ui.AnnotationService" >/dev/null 2>&1; settle 8
+fi
 
-    # The record button in the overlay, with no classic Capture home anywhere (tab 0 is the new Capture screen).
-    key KEYCODE_HOME; settle 3
-    adb shell input tap 1064 1155; settle 3
-    shot helper_open
-    adb shell input tap 597 1410; settle 14
-    shot helper_after_record
-    if adb logcat -d 2>/dev/null | grep -q "Starting recording from overlay"; then say "INFO the tap reached the helper's start handler"; fi
-    if [ "$(svc ScreenRecordingService)" != "0" ]; then ok "the overlay's record button started a take with no classic home open"; else bad "no recording service after the overlay's record button"; fi
-    adb shell am startservice -n "$PKG/com.fadcam.fadrec.services.ScreenRecordingService" -a com.fadcam.ACTION_STOP_SCREEN_RECORDING >/dev/null 2>&1; settle 8
+# The record button in the overlay, with no classic Capture home anywhere (tab 0 is the new Capture screen).
+# The emulator has no video encoder for the take (MediaCodec 0x80001001), so the verdict is the recorder's own
+# start line: the take was handed to ScreenRecordingService, exactly once.
+key KEYCODE_HOME; settle 3
+adb shell input tap 1064 1155; settle 3
+shot helper_open
+adb shell input tap 597 1410; settle 14
+shot helper_after_record
+if adb logcat -d 2>/dev/null | grep -q "Starting recording from overlay"; then say "INFO the tap reached the helper's start handler"; fi
+starts=$(adb logcat -d 2>/dev/null | grep -c "handleStartRecording: Starting screen recording")
+say "INFO recorder start lines: $starts"
+if [ "$starts" = "1" ]; then ok "the overlay's record button started one take with no classic home open"; else bad "the overlay's record button started $starts takes (want 1)"; fi
+adb shell am startservice -n "$PKG/com.fadcam.fadrec.services.ScreenRecordingService" -a com.fadcam.ACTION_STOP_SCREEN_RECORDING >/dev/null 2>&1; settle 8
+
+if [ "$found" = "1" ]; then
 
     # Back to the lobby: a second tap puts the overlay away.
     adb shell am start -n "$PKG/com.fadcam.MainActivity" >/dev/null 2>&1; settle 5
@@ -56,6 +66,8 @@ if [ "$found" = "1" ]; then
     tap_text "lobby_hero_overlay" >/dev/null; settle 6
     shot after_stop
     if [ "$(svc AnnotationService)" = "0" ]; then ok "a second tap stopped the overlay"; else bad "the overlay service is still running after the second tap"; fi
+else
+    adb shell am stopservice -n "$PKG/com.fadcam.fadrec.ui.AnnotationService" >/dev/null 2>&1
 fi
 if adb logcat -d 2>/dev/null | grep -A2 "FATAL EXCEPTION" | grep -q "$PKG"; then bad "a crash (logcat)"; else ok "no crash"; fi
 adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW deny

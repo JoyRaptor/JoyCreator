@@ -278,7 +278,17 @@ public class TextBoxView extends FrameLayout {
                 .previewFrame(cc.joycreator.textlab.StudioTextLab.previewKey(item.getId()), look, text,
                         item.lookTime(mediaMs), fontPx, this::invalidate);
         boolean sameWords = lookWordsMatch(f, look.signature() + '\u0000' + text);
-        if (f == null || f.bitmap.isRecycled()) return false;
+        if (f == null) {
+            // STU-8l: no picture yet (a title shown for the first time): blank for a moment rather than its plain
+            // words; the words only if TextLab never gives one (a look that cannot draw still shows its title).
+            long now = android.os.SystemClock.uptimeMillis();
+            if (firstLookAskAt == 0L) {
+                firstLookAskAt = now;
+                postInvalidateDelayed(LookStandIn.FIRST_WAIT_MS + 50L);
+            }
+            return LookStandIn.beforeFirst(now - firstLookAskAt) == LookStandIn.DRAW_NOTHING;
+        }
+        if (f.bitmap.isRecycled()) return false;
         double fw = f.bitmap.getWidth() / f.em, fh = f.bitmap.getHeight() / f.em;
         if (Math.abs(fw - lookFieldW) > 1e-3 || Math.abs(fh - lookFieldH) > 1e-3) {
             // STU-8l: a picture of the same words and look at a slightly different size (letter size, zoom, pixel
@@ -288,6 +298,11 @@ public class TextBoxView extends FrameLayout {
             lookFieldH = fh;
             post(this::relayoutLook);
             if (pick == LookStandIn.DRAW_PLAIN) return false;   // the box is about to take the look's size; draw it then
+            if (pick == LookStandIn.DRAW_FIRST && (into.width() <= 0f || into.height() <= 0f)) {
+                // STU-8l: the first picture of a fresh view, at the size the box takes next (not its plain words)
+                into.right = into.left + (float) (fw * fontPx);
+                into.bottom = into.top + (float) (fh * fontPx);
+            }
         }
         if (lookPaint == null) lookPaint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
         lookPaint.setAlpha(Math.round(255 * Math.max(0f, Math.min(1f, objectAlpha))));
@@ -295,6 +310,8 @@ public class TextBoxView extends FrameLayout {
         return true;
     }
 
+    /** When this view first asked for a look picture and had none (0: not yet asked), for {@link LookStandIn#beforeFirst}. */
+    private long firstLookAskAt;
     @Nullable private String lookAskedSig, lookPictureSig;
     private int lookPictureId;
 

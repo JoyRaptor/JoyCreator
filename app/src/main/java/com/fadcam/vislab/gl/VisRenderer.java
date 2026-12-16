@@ -646,11 +646,20 @@ public final class VisRenderer {
         // Trails lost with their buffer (a new size) grow back by pre-rolling, never from black.
         if (echoFresh && e != null) lastTick = Long.MIN_VALUE;
         long tick = TickPlan.tickOf(timeSec);
+        long lastTickBefore = lastTick;
         TickPlan plan = TickPlan.of(lastTick, tick, preroll(echoWindow));
         long stepStart = System.nanoTime();
         logFrames++;
         logTicks += plan.ticks;
-        if (plan.jump) logJumps++;
+        if (plan.jump) {
+            logJumps++;
+            if (logJumps <= 8) {
+                Log.d("VisTick", String.format(java.util.Locale.ROOT, "jump %s: tick %s -> %d, %d ticks, %dx%d, echo %d",
+                        Integer.toHexString(System.identityHashCode(this)),
+                        lastTickBefore == Long.MIN_VALUE ? "none" : Long.toString(lastTickBefore), tick, plan.ticks, w,
+                        h, echoWindow));
+            }
+        }
         lastTick = tick;
         if (plan.jump) {
             for (LivingLayers.State st : living.values()) st.restart();
@@ -678,7 +687,7 @@ public final class VisRenderer {
         if (nowMs - logAt >= 1000) {
             if (logAt != 0) {
                 Log.d("VisTick", String.format(java.util.Locale.ROOT,
-                        "%d frames, %d jumps, %d ticks, %d resizes, %.1f ms stepping, last tick %d, %dx%d",
+                        Integer.toHexString(System.identityHashCode(this)) + " %d frames, %d jumps, %d ticks, %d resizes, %.1f ms stepping, last tick %d, %dx%d",
                         logFrames, logJumps, logTicks, logResizes, logStepNs / 1e6, tick, w, h));
             }
             logAt = nowMs;

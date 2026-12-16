@@ -8038,10 +8038,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // homeMs is where the move landed; pass it through as the clip-local resume position so
         // the playhead follows the clip instead of snapping to its head. (It was computed at both
         // call sites and then discarded — adversarial review 2026-08-03.)
+        // STU-8e: the resume position is the engine's unit, film ms (PreviewClock.clipMediaMs). The timeline offset was
+        // passed as it was, so on a sped-up clip the film came back at the wrong moment (half-way at 2x).
         long localMs = 0L;
         if (home != null && selectedClipIndex >= 0) {
-            localMs = Math.max(0L,
-                    homeMs - project.getTimeline().getClipStartMs(selectedClipIndex));
+            localMs = com.fadcam.ui.faditor.model.PreviewClock.clipMediaMs(project.getTimeline(), selectedClipIndex, homeMs);
         }
         resyncGaplessAfterStructuralEdit(home != null ? home.getId() : null, localMs, false);
         syncTimelineOverlays();

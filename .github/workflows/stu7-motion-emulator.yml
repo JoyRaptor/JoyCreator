@@ -99,11 +99,15 @@ jobs:
           java-version: "17"
 
       - name: Android SDK parts (platform 36, NDK, CMake, emulator, API 30 image)
+        # The screen recorder test boots Android 13: Android 11's emulator has only the old software encoder, which
+        # refuses the recorder's every setting (run of 8145da380). Every other test stays on Android 11.
+        env:
+          IMAGE: ${{ inputs.tests == 'screenturn' && 'system-images;android-33;google_apis;x86_64' || 'system-images;android-30;google_apis;x86_64' }}
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" --install "platforms;android-36" "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}" \
-            emulator platform-tools "system-images;android-30;google_apis;x86_64" > /dev/null
+            emulator platform-tools "$IMAGE" > /dev/null
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
       - name: Outside sources (whisper.cpp, patched Media3)
@@ -148,6 +152,7 @@ jobs:
       - name: Boot the emulator (API 30, x86_64, SwiftShader)
         env:
           DEVICE: ${{ inputs.device || 'pixel_4' }}
+          IMAGE: ${{ inputs.tests == 'screenturn' && 'system-images;android-33;google_apis;x86_64' || 'system-images;android-30;google_apis;x86_64' }}
         run: |
           set -euo pipefail
           sudo chmod a+rw /dev/kvm
@@ -157,7 +162,7 @@ jobs:
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name motion \
-            --package 'system-images;android-30;google_apis;x86_64' --device "$DEVICE"
+            --package "$IMAGE" --device "$DEVICE"
           printf 'hw.ramSize=3072\nvm.heapSize=512\ndisk.dataPartition.size=4G\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/motion.avd/config.ini"
           "$ANDROID_HOME/emulator/emulator" -avd motion -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader -accel on > "$RUNNER_TEMP/emulator.log" 2>&1 &

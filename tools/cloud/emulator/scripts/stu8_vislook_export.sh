@@ -1,7 +1,8 @@
 # STU-8m (D-5): A VISLAB LOOK IS IN THE EXPORTED FILM, from its first frame to its last, on the emulator (sourced by run.sh).
 # Owner 12-15: Lyric Flight "looks great while scrubbing, thin while playing, and is missing from the exported film".
 # A project as he makes one: two plain black film clips (3 s each, their own sound off), a song on the sound track
-# (a 6 s tone), and a Lyric Flight visualizer hearing the SONG over the whole 6 s. The film is exported whole
+# (a steady tone, used from 2 s in so its loudness is steady from the film's first frame: the stars' speed and
+# streaks follow the music, and a song's first moments rise from silence), and a Lyric Flight visualizer hearing the SONG over the whole 6 s. The film is exported whole
 # (ExportDebugActivity, no taps) and frames are read back from the MP4 at 0.05 s (the first frame: not an empty sky),
 # 1 s, 2.9 s (the end of clip 1), 3.5 s and 5.8 s (clip 2). The film is black, so every lit pixel is the look.
 # Before the fix the export drew a visualizer only on the film clip it hears, and this one hears a sound clip, so the
@@ -24,7 +25,7 @@ fi
 command -v ffmpeg >/dev/null 2>&1 || { add_result "CHECK ffmpeg on the runner: FAIL"; cat "$RESULT"; return 0 2>/dev/null || exit 0; }
 ffmpeg -loglevel error -y -f lavfi -i "color=c=black:size=720x1280:rate=30:duration=6" -c:v libx264 -preset ultrafast \
     -g 30 -pix_fmt yuv420p /tmp/TEST_stu8m_black.mp4
-ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=220:sample_rate=44100:duration=6" -af "volume=0.8" \
+ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=220:sample_rate=44100:duration=10" -af "volume=0.8" \
     -c:a aac -b:a 128k /tmp/TEST_stu8m_song.m4a
 python3 - "$PID" <<'PY'
 import json, sys
@@ -34,8 +35,8 @@ def piece(n, a, b):
             "sourceDurationMs": 6000, "speedMultiplier": 1.0, "audioMuted": True, "volumeLevel": 1.0, "rotationDegrees": 0,
             "flipHorizontal": False, "flipVertical": False, "cropPreset": "none", "cropLeft": 0.0, "cropTop": 0.0,
             "cropRight": 1.0, "cropBottom": 1.0}
-song = {"id": "%s-song" % pid, "label": "Song", "sourceUri": "project://TEST_stu8m_song.m4a", "sourceDurationMs": 6000,
-        "inPointMs": 0, "outPointMs": 6000, "offsetMs": 0, "volumeLevel": 1.0, "pan": 0.0, "muted": False}
+song = {"id": "%s-song" % pid, "label": "Song", "sourceUri": "project://TEST_stu8m_song.m4a", "sourceDurationMs": 10000,
+        "inPointMs": 2000, "outPointMs": 8000, "offsetMs": 0, "volumeLevel": 1.0, "pan": 0.0, "muted": False}
 viz = {"id": "%s-viz" % pid, "styleId": "joy_retro_grid", "audioSourceRef": song["id"], "startMs": 0, "endMs": 6000,
        "centerX": 0.5, "centerY": 0.5, "widthFraction": 0.9, "heightFraction": 0.6, "visLook": "lyric-flight"}
 tl = {"clips": [piece(1, 0, 3000), piece(2, 3000, 6000)], "overlayClips": [], "rippleMode": "ripple",

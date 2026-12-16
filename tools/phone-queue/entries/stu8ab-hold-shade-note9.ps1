@@ -10,7 +10,7 @@ param([string]$Out)
 
 . 'C:\Temp\phone-queue\lib\looks-lib.ps1'
 $Apk = 'C:\Temp\phone-queue\apk\PLACEHOLDER\app-default-arm64-v8a-debug.apk'
-$IdA = "TEST-stu8ab-shade-$RunTag"
+$IdA = "TEST-looks-stu8abshade-$RunTag"   # the shape looks-lib's guard accepts
 $Media = @('TEST_stu8ab_bands.mp4')
 
 function Remove-TestFilesA {

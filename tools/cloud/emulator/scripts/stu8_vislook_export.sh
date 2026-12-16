@@ -5,6 +5,9 @@
 # streaks follow the music, and a song's first moments rise from silence), and a Lyric Flight visualizer hearing the SONG over the whole 6 s. The film is exported whole
 # (ExportDebugActivity, no taps) and frames are read back from the MP4 at 0.05 s (the first frame: not an empty sky),
 # 1 s, 2.9 s (the end of clip 1), 3.5 s and 5.8 s (clip 2). The film is black, so every lit pixel is the look.
+# "Lit" is above grey 8 (the stars and their glow: is the look there); above grey 40 (bright streaks) is printed too,
+# for reading only: the streaks' brightness follows the song, which the look hears for 2.2 s before the first frame,
+# in preview as in export, so a first frame after a quiet stretch is a full sky, dimmer.
 # Before the fix the export drew a visualizer only on the film clip it hears, and this one hears a sound clip, so the
 # whole film came out black; the first frame of a look also showed one tick of stars (a fresh renderer).
 # Prints CHECK lines; result.txt holds them.
@@ -81,8 +84,10 @@ if [ -n "$NAME" ] && adb pull "$FOLDER/$NAME" "$OUT/export.mp4" >/dev/null 2>&1;
         S=$(python3 -c "
 import sys
 d = open('/tmp/f.gray', 'rb').read()
-print('%.2f' % (100.0 * sum(1 for v in d if v > 40) / max(1, len(d))))")
-        echo "frame at ${t} s: ${S}% of the picture lit"
+n = max(1, len(d))
+print('%.2f %.2f' % (100.0 * sum(1 for v in d if v > 8) / n, 100.0 * sum(1 for v in d if v > 40) / n))")
+        B=${S#* }; S=${S% *}
+        echo "frame at ${t} s: ${S}% of the picture lit, ${B}% bright"
         LIT="$LIT $t:$S"
     done
     python3 - $LIT <<'PY' | tee -a "$RESULT"

@@ -3540,9 +3540,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // STU-8 A-2: this is the user's own tap (the editor's passing selectSegment calls do not
                 // come through here). On a clip: an open drawer shows that clip. Off the selected clip:
                 // he let go of it, and an open drawer has nothing to show.
-                // STU-8b: the small Loop and Opacity drawers follow this tap at once (they are not the big drawer,
-                // whose sync below only runs while it is up).
-                if (opacityDrawerOpen || loopDrawerOpen) syncSmallFilmDrawers(false, index < 0);
+                // STU-8b: the small Loop and Opacity drawers follow this tap once it has settled (a tap on another
+                // clip comes as "let go" and then the new clip); the big drawer's sync below only runs while it is up.
+                if (opacityDrawerOpen || loopDrawerOpen) {
+                    if (index < 0) smallDrawerLetGo = true;
+                    editorTimeline.post(FaditorEditorActivity.this::syncSmallFilmDrawersSettled);
+                }
                 if (index < 0) {
                     noteSelectionLetGo();
                 } else if (objectDrawer != null && objectDrawer.isShowing()) {
@@ -10941,6 +10944,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * @param projectSwapped the project's objects were replaced (undo of a snapshot, a Joybot change): the old clip
      *                       is no longer saved, so its opacity session is dropped rather than recorded
      */
+    /** STU-8b: a film tap let go of the selection since the small drawers last followed it. */
+    private boolean smallDrawerLetGo;
+
+    private void syncSmallFilmDrawersSettled() {
+        final boolean letGo = smallDrawerLetGo;
+        smallDrawerLetGo = false;
+        if (project == null || isFinishing() || isDestroyed()) return;
+        syncSmallFilmDrawers(false, letGo);
+    }
+
     private void syncSmallFilmDrawers(boolean projectSwapped, boolean letGo) {
         final Clip now = getSelectedClip();
         if (loopDrawerOpen) {

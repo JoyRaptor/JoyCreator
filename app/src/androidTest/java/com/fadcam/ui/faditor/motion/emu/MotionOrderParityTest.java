@@ -1395,6 +1395,50 @@ public final class MotionOrderParityTest {
         return p;
     }
 
+    /**
+     * STU-8o, a TextLab title: the order project plus "Hi" wearing the built-in TextLab look "candy" (no particles, so
+     * nothing random), on the lane beneath the Invert layer. The export must draw the look (it differs from the same
+     * title in plain words) and the paused preview must draw what the export draws, whichever route the title takes.
+     */
+    @Test public void aTextLabTitleShowsAsInItsExport() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-textlab-title");
+        String lookJson;
+        try (java.io.InputStream in = app.getAssets().open("textlab/looks/candy.text.json")) {
+            lookJson = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        FaditorProject p = textLabTitleProject(film, green, magenta, lookJson);
+        Bitmap export = small(MotionFootageTransitionTest.render(app, p, MS));
+        Bitmap plain = small(MotionFootageTransitionTest.render(app, textLabTitleProject(film, green, magenta, null), MS));
+        Bitmap preview = pausedPreview(app, p, MS);
+        MotionEmu.save(export, new File(dir, "export-look.png"));
+        MotionEmu.save(plain, new File(dir, "export-plain.png"));
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        double drew = MotionFootageTransitionTest.differs(export, plain);
+        double off = MotionFootageTransitionTest.differs(preview, export);
+        String line = "order-parity-textlab-title at " + MS + " ms: look vs plain export differ on " + pct(drew)
+                + "%; preview vs export " + pct(off) + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("a TextLab title: the export draws the look (it differs from plain words): " + line, drew > 0.003);
+        assertTrue("a TextLab title: the paused preview draws the export: " + line, off < 0.03);
+    }
+
+    /** The order project plus a big "Hi" on the lane beneath the Invert layer, in a TextLab look (null: plain words). */
+    private static FaditorProject textLabTitleProject(File film, File green, File magenta, String lookJson) {
+        FaditorProject p = project(film, green, magenta, true, 1f, false);
+        p.setName("motion-emu-order-textlab-title-" + (lookJson != null ? "look" : "plain"));
+        TextOverlayItem title = new TextOverlayItem("Hi", Color.WHITE, 0.5f, 0.5f, 0.3f, 0f);
+        title.setLayerId("below");
+        title.setTimeRange(0, 1900);
+        if (lookJson != null) title.setTextLook(cc.joycreator.textlab.TitleLook.of("asset:candy", "candy", lookJson));
+        p.getTimeline().addTextOverlay(title);
+        return p;
+    }
+
     private static FaditorProject styledTitleProject(File film, File green, File magenta, boolean trueOrder) {
         FaditorProject p = project(film, green, magenta, trueOrder, 1f, false);
         p.setName("motion-emu-order-styled-title-" + (trueOrder ? "true" : "old"));

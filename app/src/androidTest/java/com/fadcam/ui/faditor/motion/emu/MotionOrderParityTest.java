@@ -1541,6 +1541,14 @@ public final class MotionOrderParityTest {
         MotionEmu.save(export, new File(dir, "export-look.png"));
         MotionEmu.save(plain, new File(dir, "export-plain.png"));
         MotionEmu.save(preview, new File(dir, "preview.png"));
+        // Diagnostic (STU-8o, 12-16): the same look title with no Invert layer, so a lost video frame (black) and an
+        // opaque cover over the film tell themselves apart; and the look title alone, no pictures
+        FaditorProject bare = textLabTitleProject(film, green, magenta, lookJson);
+        for (com.fadcam.ui.faditor.model.AdjustmentLayer l
+                : new java.util.ArrayList<>(bare.getTimeline().getAdjustmentLayers())) {
+            bare.getTimeline().removeAdjustmentLayer(l);
+        }
+        MotionEmu.save(small(MotionFootageTransitionTest.render(app, bare, MS)), new File(dir, "export-look-no-invert.png"));
         double drew = MotionFootageTransitionTest.differs(export, plain);
         double off = MotionFootageTransitionTest.differs(preview, export);
         String line = "order-parity-textlab-title at " + MS + " ms: look vs plain export differ on " + pct(drew)

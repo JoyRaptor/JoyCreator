@@ -123,6 +123,9 @@ settle 5
 shot er_paused
 C1=$(clock er_paused)
 echo "CLOCK paused: $C1"
+# STU-8e: where the editor's playhead rests after the pause (its own log line), read before anything else moves it.
+TL_PAUSED=$(adb logcat -d | grep -o "Loop playhead (gapless): pos=[0-9]* vPos=[0-9]* clipStart=[0-9]* tlMs=[0-9]*" | tail -1 | grep -o "tlMs=[0-9]*" | cut -d= -f2)
+echo "the playhead after the pause: ${TL_PAUSED:-not logged} ms"
 
 if [ "${ER_MODE:-export}" = home ]; then
 # STU-8e (ER_MODE=home): leave the app with Home and come back to the SAME editor (brought to the front, not opened
@@ -265,6 +268,17 @@ D_FR=$((F_BACK - F_HEAD)); [ "$D_FR" -lt 0 ] && D_FR=$((-D_FR))
 [ "$ER_LOOP_AFTER" -gt 0 ] && echo "INFO (looped clip: the playhead-frame check is the plain film's; the clock check above judges where it went back to)" || \
 result "after the export the preview is on the playhead's frame, to within one frame (frame $F_BACK against $F_HEAD; it was the first frame before the fix)" \
     "$([ "$F_BACK" -ge 0 ] && [ "$F_HEAD" -ge 30 ] && [ "$D_FR" -le 1 ] && echo 1 || echo 0)"
+# STU-8e: in a sped-up loop's later pass the playhead stands where the paused picture is: its place in its pass is the
+# picture's film time over the speed. Before the fix it added the film time unscaled (2 s ahead at 2x, run 49791780694:
+# 44066 ms against frame 122, whose place is 42033).
+if [ "$ER_LOOP_AFTER" -gt 0 ]; then
+    HEAD_OFF=$(awk -v tl="${TL_PAUSED:--1}" -v f="$F_PAUSED" -v sp="$ER_SPEED" -v out="$ER_OUT" 'BEGIN {
+        if (tl < 0 || f < 0) { print -1; exit }
+        rep = out / sp; local = (tl - rep) % rep; want = f * 1000 / 30 / sp; d = local - want
+        if (d > rep / 2) d -= rep; if (d < -rep / 2) d += rep; if (d < 0) d = -d; printf "%d", d }')
+    result "the playhead after the pause stands at the paused picture's place in its pass (${TL_PAUSED:-?} ms against frame $F_PAUSED: ${HEAD_OFF} ms off)" \
+        "$([ "$HEAD_OFF" -ge 0 ] && [ "$HEAD_OFF" -le 50 ] && echo 1 || echo 0)"
+fi
 # STU-8c: the three pictures are one frame, to the frame.
 result "after the export the preview shows the very frame the film was paused on (frame $F_BACK against $F_PAUSED; 17 frames on, before the fix)" \
     "$([ "$F_PAUSED" -ge 30 ] && [ "$F_BACK" = "$F_PAUSED" ] && echo 1 || echo 0)"

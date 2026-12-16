@@ -1,6 +1,6 @@
 package com.fadcam.ui.faditor.puppet;
 
-import com.fadcam.ui.faditor.model.PreviewClock;
+import com.fadcam.ui.faditor.model.SpeedSpan;
 
 import com.fadcam.ui.faditor.transform.mesh.MeshPoseTrack;
 import com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec;
@@ -175,7 +175,7 @@ public final class PuppetVoiceDrive {
         int n = (int) ((toMs - fromMs + STEP_MS - 1) / STEP_MS) + 1;
         float[] peak = new float[n];
         for (int i = 0; i < n; i++) {
-            long source = s.sourceInMs + PreviewClock.mediaSpanRound(s.speed, fromMs + i * STEP_MS - s.timelineStartMs);
+            long source = s.sourceInMs + SpeedSpan.mediaRound(s.speed, fromMs + i * STEP_MS - s.timelineStartMs);
             long a = Math.floorDiv(source - s.firstBucketMs, s.bucketMs);
             long b = Math.floorDiv(source + STEP_MS - 1 - s.firstBucketMs, s.bucketMs);
             for (long k = Math.max(0, a); k <= b && k < s.amplitudes.length; k++) {

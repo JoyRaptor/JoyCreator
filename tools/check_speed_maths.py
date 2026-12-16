@@ -32,7 +32,8 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 BASE = os.path.join(ROOT, "tools", "speed_maths_baseline.json")
 ROOM = "app/src/main/java/com/fadcam/ui/faditor"
-HOME = {"app/src/main/java/com/fadcam/ui/faditor/model/PreviewClock.java"}
+HOME = {"app/src/main/java/com/fadcam/ui/faditor/model/PreviewClock.java",
+        "app/src/main/java/com/fadcam/ui/faditor/model/SpeedSpan.java"}
 F = "app/src/main/java/com/fadcam/ui/faditor/"
 # Time authorities: the speed maths of these classes IS the definition every other line must call.
 AUTHORITY = {

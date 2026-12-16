@@ -210,6 +210,7 @@ jobs:
             undo) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioUndoPreviewTest ;;
             drawertoggle) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioDrawerToggleUndoTest ;;
             soundspeed) CLASSES=com.fadcam.ui.faditor.motion.emu.SoundSpeedExportTest ;;
+            screenturn) CLASSES=com.fadcam.ui.faditor.motion.emu.ScreenTurnRecordingTest ;;
             framezoom) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFrameZoomTest ;;
             editbracket) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioEditBracketTest ;;
             *)     CLASSES=com.fadcam.ui.faditor.motion.emu.MotionTrailGlTest,com.fadcam.ui.faditor.motion.emu.MotionCardScreenshotTest,com.fadcam.ui.faditor.motion.emu.MotionGalleryTest,com.fadcam.ui.faditor.motion.emu.MotionTimingTest,com.fadcam.ui.faditor.motion.emu.MotionCharacterBlurTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest,com.fadcam.ui.faditor.motion.emu.MotionLayerBlurTest,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTrailTest ;;

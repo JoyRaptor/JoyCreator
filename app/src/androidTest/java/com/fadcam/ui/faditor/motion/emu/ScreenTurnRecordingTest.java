@@ -46,6 +46,9 @@ public class ScreenTurnRecordingTest {
         sh(ui, "pm grant " + pkg + " android.permission.RECORD_AUDIO");
         long t0 = System.currentTimeMillis();
         MediaProjectionHelper helper = new MediaProjectionHelper(app);
+        // A real phone's own rotation settings are put back exactly as they were (never left on auto-rotate).
+        String savedAuto = out(ui, "settings get system accelerometer_rotation").trim();
+        String savedUser = out(ui, "settings get system user_rotation").trim();
         try {
             ui.setRotation(UiAutomation.ROTATION_FREEZE_0);
             sh(ui, "am start -a android.settings.SETTINGS");
@@ -68,12 +71,31 @@ public class ScreenTurnRecordingTest {
             Thread.sleep(4000);                                  // the file is finished and tagged
         } finally {
             ui.setRotation(UiAutomation.ROTATION_FREEZE_0);
-            ui.setRotation(UiAutomation.ROTATION_UNFREEZE);
+            if (savedAuto.matches("[01]") && savedUser.matches("[0-3]")) {
+                sh(ui, "settings put system user_rotation " + savedUser);
+                sh(ui, "settings put system accelerometer_rotation " + savedAuto);
+            } else {
+                ui.setRotation(UiAutomation.ROTATION_UNFREEZE);   // an emulator with nothing saved
+            }
             sh(ui, "input keyevent KEYCODE_HOME");
         }
 
         File f = newestVideo(app, t0);
-        assertTrue("no screen recording was saved", f != null);
+        String shared = null;
+        if (f == null) {
+            // A real phone saves into the person's chosen folder: find this run's file there and read it through the shell.
+            shared = new String(script(ui, "find /sdcard/ /storage/ -name 'Screen recording*.mp4' -mmin -2 2>/dev/null | tail -1"),
+                    java.nio.charset.StandardCharsets.UTF_8).trim();
+            if (!shared.isEmpty()) {
+                f = new File(app.getCacheDir(), "screen-turn-copy.mp4");
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+                    o.write(script(ui, "cat '" + shared + "'"));
+                }
+                log.append("shared file ").append(shared).append("; ");
+                script(ui, "rm '" + shared + "'");                     // this run's own recording only
+            }
+        }
+        assertTrue("no screen recording was saved", f != null && f.length() > 0);
         log.append("file ").append(f.getName()).append(' ').append(f.length() / 1024).append(" KB; ");
 
         MediaExtractor ex = new MediaExtractor();
@@ -146,6 +168,30 @@ public class ScreenTurnRecordingTest {
     }
 
     /** A shell command through the test's own automation, waited for. */
+    /** Runs a line in a real shell (fed on its input, so quotes and spaces work) and returns what it printed. */
+    private static byte[] script(UiAutomation ui, String line) throws Exception {
+        ParcelFileDescriptor[] io = ui.executeShellCommandRw("sh");
+        try (java.io.OutputStream w = new ParcelFileDescriptor.AutoCloseOutputStream(io[1])) {
+            w.write((line + "\nexit\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+        try (java.io.InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(io[0])) {
+            byte[] buf = new byte[1 << 16]; int n;
+            while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+        }
+        return b.toByteArray();
+    }
+
+    private static String out(UiAutomation ui, String cmd) throws Exception {
+        StringBuilder b = new StringBuilder();
+        try (ParcelFileDescriptor pfd = ui.executeShellCommand(cmd);
+             java.io.InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(pfd)) {
+            byte[] buf = new byte[4096]; int n;
+            while ((n = in.read(buf)) > 0) b.append(new String(buf, 0, n, java.nio.charset.StandardCharsets.UTF_8));
+        }
+        return b.toString();
+    }
+
     private static void sh(UiAutomation ui, String cmd) throws Exception {
         try (ParcelFileDescriptor out = ui.executeShellCommand(cmd);
              java.io.InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(out)) {

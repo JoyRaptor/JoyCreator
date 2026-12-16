@@ -56,6 +56,14 @@ public class Transition {
     @Nullable public java.util.Map<String, Float> paramOverrides;
 
     /**
+     * Push and Wipe only (STU-1m, 12-16): true squeezes the whole picture into the moving strip (the original shaders,
+     * "sampled to fill"); false slides the pictures (Push) or reveals the new one (Wipe) in place, at full size. A new
+     * transition slides; a project saved before this choice existed loads with squeeze on, so it looks as it did
+     * ({@code ProjectStorage}: no "squeeze" key means true). Selectable either way in the transition inspector.
+     */
+    public boolean squeeze = false;
+
+    /**
      * Duration clamp: 50ms (a few frames) to 10s. The old 2s ceiling here silently
      * clobbered longer durations on every load round-trip — the "handles snap back"
      * bug (JoyRaptor 2026-07-16). Keep in sync with Timeline.setTransitionDuration.
@@ -87,6 +95,7 @@ public class Transition {
     public Transition copy() {
         Transition t = new Transition(type, durationMs, clipIndex, fuzziness);
         t.glTransitionId = glTransitionId;
+        t.squeeze = squeeze;
         if (paramOverrides != null) t.paramOverrides = new java.util.HashMap<>(paramOverrides);
         return t;
     }
@@ -132,6 +141,16 @@ public class Transition {
         return type == Transition.Type.TV_CHANNEL;
     }
 
+    /**
+     * Whether the editor draws this transition with the export's own shader (the live two-picture blend, the paused
+     * shader view, the GL chain), as it does every GL Transitions.org pick. Push and Wipe too since STU-1m (12-16): a
+     * slide moves the outgoing picture as well, which the one-picture overlay painter cannot draw, and the squeeze it
+     * painted never matched the export's either.
+     */
+    public boolean drawsWithShader() {
+        return isGlShader() || isDirectional();
+    }
+
     /** True if this transition uses a GL Transitions.org shader. */
     public boolean isGlShader() {
         return type == Transition.Type.GL_SHADER;
@@ -147,6 +166,32 @@ public class Transition {
      */
     @Nullable
     public String resolveGlTransitionId() {
+        return inPlace(baseGlTransitionId(), squeeze);
+    }
+
+    /** Whether this transition is a Push or a Wipe, so its Slide / Squeeze choice means something. */
+    public boolean hasSqueezeChoice() {
+        String base = baseGlTransitionId();
+        return base != null && !base.equals(inPlace(base, false));
+    }
+
+    /**
+     * The in-place shader for a Push or Wipe id when {@code squeeze} is off: "PushLeft" becomes "PushLeftSlide",
+     * "WipeUp" becomes "WipeUpReveal". Every other id (and every id while squeezing) is returned as it is.
+     */
+    @Nullable
+    public static String inPlace(@Nullable String id, boolean squeeze) {
+        if (id == null || squeeze) return id;
+        switch (id) {
+            case "PushLeft": case "PushRight": case "PushUp": case "PushDown": return id + "Slide";
+            case "WipeLeft": case "WipeRight": case "WipeUp": case "WipeDown": return id + "Reveal";
+            default: return id;
+        }
+    }
+
+    /** The shader id before the Slide / Squeeze choice (the squeeze shader for a Push or Wipe). */
+    @Nullable
+    public String baseGlTransitionId() {
         if (glTransitionId != null) return glTransitionId;
         switch (type) {
             case PUSH_LEFT:  return "PushLeft";

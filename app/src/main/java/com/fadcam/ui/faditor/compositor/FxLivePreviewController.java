@@ -2472,10 +2472,10 @@ public final class FxLivePreviewController {
         // wipe, a push...) arrives already painted by the editor's own transition painter and
         // goes over the picture; a dissolve mixes in.
         var t = dissolveCopy == null ? null : host.dissolveTransition();
-        boolean painted = t != null && !t.isGlShader()
+        boolean painted = t != null && !t.drawsWithShader()
                 && t.type != com.fadcam.ui.faditor.model.Transition.Type.CROSS_DISSOLVE;
         view.setDissolveOver(painted);
-        view.setTransitionShader(t != null && t.isGlShader() ? transitionShader(t) : null);
+        view.setTransitionShader(t != null && t.drawsWithShader() ? transitionShader(t) : null);
     }
 
     @Nullable private FxPreviewTextureView.TransitionShader lastShader;

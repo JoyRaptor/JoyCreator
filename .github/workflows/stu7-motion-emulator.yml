@@ -234,6 +234,7 @@ jobs:
             editbracket) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioEditBracketTest ;;
             stillshade) CLASSES=com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;
             # STU-8o: the order class's visualizer cases only (two clips, under a PiP, Lyric Flight after a seek and after play)
+            pushslide) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aSlidingPushShowsAsInItsExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#otherTransitionsUnderALayerDrawTheExportsBlend ;;
             textlabtitle) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aTextLabTitleShowsAsInItsExport ;;
             vislookplay) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterPlayingShowsAsInItsExport ;;
             vislook) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aVisualizerOverTwoClipsDrawsInTheSecond,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aVisualizerUnderAPipDrawsInTheExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterASeekShowsAsInItsExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterPlayingShowsAsInItsExport ;;

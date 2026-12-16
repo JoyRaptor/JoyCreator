@@ -14535,7 +14535,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 default:
                     // Warm a shader blend's two end pictures off the main thread before it opens.
                     // STU-8aa: as soon as the picture plays (a slow decoder took 3.5 s on an emulator).
-                    if (pictureTransition != null && pictureTransition.isGlShader()
+                    if (pictureTransition != null && pictureTransition.drawsWithShader()
                             && glTransitionPrefetchSeam != pictureSeam && positionMs < pictureBlendStart) {
                         glTransitionPrefetchSeam = pictureSeam;
                         prefetchGlTransitionEndpoints(pictureSeam);
@@ -14835,7 +14835,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // time on a clip at 2x), and came back at the blend's end (STU-8d).
                 updateCurrentTimeDisplay(currentPos);
                 Transition activeTransition = getTransitionAtSeam(transitionPlaybackSeam);
-                if (activeTransition != null && activeTransition.isGlShader()) {
+                if (activeTransition != null && activeTransition.drawsWithShader()) {
                     // Drawn on every display frame at the film's clock: rendering + completion belong to
                     // glBlendFrame (STU-8d).
                     // The poll only supplies the hard-cut fallback for a decode that never landed
@@ -14867,12 +14867,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // STU-8aa: the end pictures as soon as the clip plays, whatever is left of it: they took 1 to 3.5 s on
                 // an emulator, and the blend waited for them with the outgoing clip alone on screen. The incoming
                 // clip's player is held back to a few seconds ahead: a phone has few video decoders to spare.
-                if (seamTransition.isGlShader() && glEndsPrefetchSeam != selectedClipIndex
+                if (seamTransition.drawsWithShader() && glEndsPrefetchSeam != selectedClipIndex
                         && blendOpensAt != Long.MAX_VALUE && currentPos < blendOpensAt) {
                     glEndsPrefetchSeam = selectedClipIndex;
                     prefetchGlTransitionEndpoints(selectedClipIndex);
                 }
-                if (seamTransition.isGlShader() && glTransitionPrefetchSeam != selectedClipIndex
+                if (seamTransition.drawsWithShader() && glTransitionPrefetchSeam != selectedClipIndex
                         && blendOpensAt != Long.MAX_VALUE && currentPos >= blendOpensAt - GL_BLEND_WARM_MS) {
                     glTransitionPrefetchSeam = selectedClipIndex;
                     // Live tier: warm a muted player on B so the blend can composite B's real
@@ -14897,7 +14897,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         // it down here showed the outgoing clip bare for a moment in the middle of the blend.
                         glTransitionHold = false;
                         blendOverlayHold = false;
-                        if (seamTransition.isGlShader()) {
+                        if (seamTransition.drawsWithShader()) {
                             clearDissolveFrame();
                             startGlTransitionAnimator(selectedClipIndex, true);
                         } else {
@@ -14911,7 +14911,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     blendOverlayHold = false;
                     if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
                     if (playerView != null) playerView.setAlpha(1f);
-                    if (seamTransition.isGlShader()) {
+                    if (seamTransition.drawsWithShader()) {
                         startGlTransitionAnimator(selectedClipIndex);
                     }
                     return;
@@ -15327,13 +15327,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 || transition.type == Transition.Type.FADE_OUT_TO_BLACK
                 || transition.type == Transition.Type.FADE_OUT_TO_WHITE;
         if (fxLivePreview != null && fxLivePreview.isRouted() && !colourFade
-                && (!transition.isGlShader() || transitionExactFrames)) {
+                && (!transition.drawsWithShader() || transitionExactFrames)) {
             transitionPreviewOverlay.setVisibility(View.GONE);
             if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
             if (playerView != null) playerView.setAlpha(1f);
             Bitmap incoming = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
                     previewWidth(), previewHeight());
-            boolean painted = !transition.isGlShader() && transition.type != Transition.Type.CROSS_DISSOLVE;
+            boolean painted = !transition.drawsWithShader() && transition.type != Transition.Type.CROSS_DISSOLVE;
             // A wipe, push, radial...: the editor's own painter draws it (it matches the export),
             // into a layer the chain lays over the picture. A shader transition or a dissolve
             // hands over the frame itself.
@@ -15347,7 +15347,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         clearDissolveFrame();
         int color = transitionColor(transition);
-        if (transition.isGlShader()) {
+        if (transition.drawsWithShader()) {
             transitionPreviewOverlay.setVisibility(View.GONE);
             if (playerView != null) playerView.setAlpha(1f);
             // currentPos is already the trim-relative SOURCE position inside A —
@@ -15775,15 +15775,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
             blendOverlayHold = false;
             if (joined) {
                 // The paused picture of this blend stays up until the running one draws over it.
-                if (transition.isGlShader()) clearDissolveFrame();
+                if (transition.drawsWithShader()) clearDissolveFrame();
             } else {
                 if (transitionPreviewOverlay != null) transitionPreviewOverlay.setVisibility(View.GONE);
                 if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
             }
-            if (transition.isGlShader()) startGlTransitionAnimator(seam, joined);
+            if (transition.drawsWithShader()) startGlTransitionAnimator(seam, joined);
         }
         // A shader blend is drawn on every display frame at the timer's own position (glBlendFrame); the others here.
-        if (!transition.isGlShader()) {
+        if (!transition.drawsWithShader()) {
             renderTransitionPreview(com.fadcam.ui.faditor.player.BlendRest.clockProgress(positionMs, start, length),
                     positionMs);
         }
@@ -15792,12 +15792,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** STU-5q: a picture's timer has reached the clip's end, with a blend at the seam: the next clip takes the picture. */
     private void pictureBlendOver(int seam, @NonNull Transition transition, long positionMs, long clipDuration) {
         final boolean running = transitionPlaybackActive && transitionPlaybackSeam == seam;
-        if (running && transition.isGlShader() && glTransitionAnimator != null && positionMs < clipDuration + 250L) {
+        if (running && transition.drawsWithShader() && glTransitionAnimator != null && positionMs < clipDuration + 250L) {
             // A running shader blend draws its own last frame and hands over (glBlendFrame, a display frame from now).
             return;
         }
         stopImagePlayback();
-        if (running && !transition.isGlShader()) {
+        if (running && !transition.drawsWithShader()) {
             renderTransitionPreview(1f, clipDuration);   // the incoming clip alone: the picture the hold keeps
             finishOverlayBlend(seam);
             return;
@@ -16069,7 +16069,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void startGlTransitionAnimator(final int seam, final boolean joined) {
         Timeline tl = project.getTimeline();
         final Transition transition = getTransitionAtSeam(seam);
-        if (transition == null || !transition.isGlShader() || seam + 1 >= tl.getClipCount()) return;
+        if (transition == null || !transition.drawsWithShader() || seam + 1 >= tl.getClipCount()) return;
         final Clip prev = tl.getClip(seam);
         final Clip next = tl.getClip(seam + 1);
         cancelGlTransitionAnimator();
@@ -48559,6 +48559,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     : t.type.name().replace('_', ' ')) + " ▾");
             typeView.setOnClickListener(v -> showTransitionTypePicker(t, index));
         }
+        TextView motionView = findViewById(R.id.transition_inspector_motion);
+        if (motionView != null) {
+            // STU-1m: a Push or Wipe slides / reveals in place or squeezes into its strip (the older look); both stay
+            boolean choice = t.hasSqueezeChoice();
+            motionView.setVisibility(choice ? View.VISIBLE : View.GONE);
+            if (choice) {
+                motionView.setText(getString(t.squeeze ? R.string.studio_transition_squeeze : R.string.studio_transition_slide) + " ▾");
+                motionView.setTooltipText(getString(R.string.studio_transition_motion_title));
+                motionView.setOnClickListener(v -> showTransitionMotionPicker(t, index));
+            }
+        }
         if (durationView != null) {
             durationView.setText(TimeFormatter.formatAuto(t.durationMs) + " ▾");
             durationView.setOnClickListener(v -> showTransitionDurationPicker(t, index));
@@ -48589,6 +48600,28 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     saveProjectNow();
                     recordTransitionChange(transition, index, before,
                             getString(R.string.faditor_transition_duration_title));
+                    showTransitionInspector(index);
+                    dialog.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** STU-1m: Slide (in place, full size) or Squeeze (the older look) for a Push or Wipe; one undo step. */
+    private void showTransitionMotionPicker(@NonNull Transition transition, int index) {
+        final CharSequence[] labels = {getString(R.string.studio_transition_slide_hint),
+                getString(R.string.studio_transition_squeeze_hint)};
+        StudioDialog.builder(this).kind(DialogKind.SETTING_LIST)
+                .setTitle(R.string.studio_transition_motion_title)
+                .setSingleChoiceItems(labels, transition.squeeze ? 1 : 0, (dialog, which) -> {
+                    final TransitionLook before = new TransitionLook(transition);
+                    transition.squeeze = which == 1;
+                    if (editorTimeline != null) {
+                        editorTimeline.setTransitions(project.getTimeline().getTransitions());
+                    }
+                    saveProjectNow();
+                    recordTransitionChange(transition, index, before,
+                            getString(R.string.studio_transition_motion_title));
                     showTransitionInspector(index);
                     dialog.dismiss();
                 })
@@ -48736,21 +48769,24 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final long durationMs;
         final Transition.Type type;
         @Nullable final String glId;
+        final boolean squeeze;
 
         TransitionLook(@NonNull Transition t) {
             durationMs = t.durationMs;
             type = t.type;
             glId = t.glTransitionId;
+            squeeze = t.squeeze;
         }
 
         void applyTo(@NonNull Transition t) {
             t.durationMs = durationMs;
             t.type = type;
             t.glTransitionId = glId;
+            t.squeeze = squeeze;
         }
 
         boolean same(@NonNull TransitionLook o) {
-            return durationMs == o.durationMs && type == o.type
+            return durationMs == o.durationMs && type == o.type && squeeze == o.squeeze
                     && (glId == null ? o.glId == null : glId.equals(o.glId));
         }
     }

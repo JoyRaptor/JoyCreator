@@ -3641,6 +3641,8 @@ public class ProjectStorage {
                     tj.addProperty("durationMs", t.durationMs);
                     tj.addProperty("clipIndex", t.clipIndex);
                     if (t.fuzziness > 0) tj.addProperty("fuzziness", t.fuzziness);
+                    // STU-1m: no key means squeeze (every project saved before the choice existed)
+                    if (!t.squeeze) tj.addProperty("squeeze", false);
                     if (t.type == com.fadcam.ui.faditor.model.Transition.Type.GL_SHADER) {
                         if (t.glTransitionId != null) tj.addProperty("glTransitionId", t.glTransitionId);
                         if (t.paramOverrides != null && !t.paramOverrides.isEmpty()) {
@@ -4874,6 +4876,8 @@ public class ProjectStorage {
                             float fuzz = hasValue(tj, "fuzziness") ? tj.get("fuzziness").getAsFloat() : 0f;
                             com.fadcam.ui.faditor.model.Transition transition =
                                     new com.fadcam.ui.faditor.model.Transition(type, dur, clipIdx, fuzz);
+                            // STU-1m: a Push / Wipe saved before Slide existed keeps its squeeze
+                            transition.squeeze = !hasValue(tj, "squeeze") || tj.get("squeeze").getAsBoolean();
                             if (type == com.fadcam.ui.faditor.model.Transition.Type.GL_SHADER) {
                                 transition.glTransitionId = hasValue(tj, "glTransitionId")
                                         ? tj.get("glTransitionId").getAsString() : "CrossZoom";

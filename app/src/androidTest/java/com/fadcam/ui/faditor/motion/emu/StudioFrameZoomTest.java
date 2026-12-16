@@ -67,7 +67,7 @@ public final class StudioFrameZoomTest {
             AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
             sc.onActivity(ed::set);
             Thread.sleep(4000);
-            MotionOrderParityTest.seek(ed.get(), 600);
+            MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), 600));
             Thread.sleep(1500);
             EditorTimelineView tl = ed.get().findViewById(R.id.editor_timeline_view);
             float maxZoom = (float) staticField(EditorTimelineView.class, "MAX_ZOOM");

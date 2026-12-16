@@ -89,4 +89,6 @@ Order. Each lands only with a fail-first test and green Studio suites.
 - Keys on a clip (volume, opacity, pan) are on the clip's own clock; a PiP's place and size keys are on the project
   clock. A cut or a front trim must shift the first kind and leave the second alone (`ItemOpsBind`).
 - 12-15 eighth landing: STU-8p, a sound clip's own speed (4a583c6ad, 8e8b6a5fa). Review section 13. Left: a phone listen.
+- 12-15 ninth landing: STU-8c frames by deep zoom (c55ef1747, d5fcea30a, 2fa35d01b, 8914d2b44, e4552e258). Review section 14. Frame-step buttons dropped by
+  the owner. Left: a phone look.
 

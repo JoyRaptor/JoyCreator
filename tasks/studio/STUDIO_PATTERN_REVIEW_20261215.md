@@ -54,7 +54,7 @@ Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **part
 | 19 | 12-13 | Left trim of a PiP eats the end | built 12-15 (section 6) | `layers/LayerGestureController.java:2533-2544` | C |
 | 20 | 12-13 | A sound object's trim does not hold | built 12-15 (section 6) | `layers/LayerGestureController.java:2492-2509` | C |
 | 21 | 12-13 | Video plays on after pause | partly: step 1 of the play/pause owner (section 8), a paused picture-in-picture follows small moves (section 7) and a pause inside a transition holds (section 10), built 12-15; the engine switch and the buffering blip are open | same as 11 | B |
-| 22 | 12-13 | Preview not exact on scrub; single frames cannot be found | partly: a paused film rests on the frame on screen and a one-frame export takes that frame (section 9), and a scrubbing finger is shown the exact frame (section 11), built 12-15; frame-step buttons are open | `FaditorEditorActivity.java:3979-3992, 4076, 4162-4178`; `compositor/OverlayVideoPreviewView.java:83, 924` | B |
+| 22 | 12-13 | Preview not exact on scrub; single frames cannot be found | built: a paused film rests on the frame on screen and a one-frame export takes it (section 9), a scrubbing finger is shown the exact frame (section 11), and zoomed in far enough the timeline shows single frames and the playhead lands on them (section 14; the owner chose this over frame-step buttons, 12-15). Left: a phone look | `timeline/FrameGrid.java`, `FrameTimes`, `FrameThumbs` | B |
 | 23 | 12-13 | Audio is a second-class citizen | partly: a sound clip takes the Speed tool, cuts and trims at speed (STU-8p, section 13); the sound lane keeps step with a sped-up film (item 7). Left: the rest of sections C and B | E |
 | 24 | 12-13 | Mark the last-touched lane; new objects go there first | built 12-15 (section 7) | new behaviour | one-off |
 | 25 | 12-13 | Lane move onto another object was allowed | built 12-15 (sections 6 and 7: the Lanes tab's chips are faint when blocked) | `FaditorEditorActivity.java:38108-38127` | C |
@@ -548,4 +548,20 @@ Tests: `SoundSpeedTest` 20 of 20 (fails 5 with the old 1x cut rule); Studio suit
 wings): Avatar `ActingRun`, VisLab `StudioEars` still read a sound clip at 1x. Found, not fixed: the cloud emulator's
 x86 build has no FFmpeg and a ping-pong reverse bake crashes the app there (`ReversedSegmentCache.bakeSync` catches
 Exception, not Error); phones have FFmpeg.
+## 14. Built on 12-15 (ninth landing): frames by deep zoom
+
+**STU-8c, the last part** (owner's item 22). The owner, 12-15: no frame-step buttons, the portrait screen is crowded;
+"would be just as useful if zoom could zoom into the timeline so that you could see individual frames and that they
+would be frame accurate at that zoom". The film strip already reads as frames; now it is honest.
+
+| Where | Before | Now |
+|---|---|---|
+| Zoom | stopped at 8 (400 dp a second: a 60 fps frame 6.7 dp) | goes to 60 (3000 dp a second: a 60 fps frame 50 dp, a 30 fps frame 100 dp) |
+| Film strip, zoomed in | the same few pictures repeated | a line at each of the film's real frames (read from the file, not a guessed rate); once a frame is 24 dp wide, each frame's own picture |
+| Scrubbing there | the playhead stopped anywhere | it lands on the start of the frame on screen, through the editor's own seek sum; a slow drag walks frame by frame |
+
+Frame times come from the file's index, read once in the background (`FrameTimes`); phone films change rate as they
+record. Pictures are taken at each frame's exact time (`FrameThumbs`, the strip's own exact sweep) only in files that
+can be jumped into, so a long fragmented recording is never decoded from its start for them; the lines still show
+there. Looped clips and pictures keep the old strip. Tests: `run-framegrid.sh` 17 (fails 2 with the old zoom ceiling); Studio suites 384 passed, 0 failed at c55ef1747; emulator `StudioFrameZoomTest` OK (motion-emu framezoom, e4552e258): a slow drag zoomed all the way in stopped at 600, 634, 667, 700 ms, each a real frame start read from the file, and the paused preview was the export's frame (0.0% apart; the frame before differs 2.9%).
 

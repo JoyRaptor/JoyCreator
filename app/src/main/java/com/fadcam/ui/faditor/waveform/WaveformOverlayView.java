@@ -207,7 +207,6 @@ public class WaveformOverlayView extends View {
      */
     @Nullable private Runnable onGlFrame;
     private boolean glFramePosted;
-    private int diagLines;
 
     public void setOnGlFrame(@Nullable Runnable r) {
         onGlFrame = r;
@@ -329,12 +328,6 @@ public class WaveformOverlayView extends View {
             if (glOwned.contains(o.getId())) {
                 // Drawn by the GL composite with its blend mode: keep the frame, paint nothing.
                 Bitmap src = visJson != null ? vis : bmp;
-                if (diagLines < 150) {   // STU-8m diagnosis (temporary): what the composite gets after play
-                    diagLines++;
-                    com.fadcam.FLog.d("VisGlDiag", "draw " + o.getId() + " at " + playheadMs + " ms: frame "
-                            + (src == null ? "none" : (src == glSources.get(o.getId()) ? "same" : "new"))
-                            + ", raster " + (glRasters.containsKey(o.getId()) ? "kept" : "none"));
-                }
                 if (src != null && !src.isRecycled()) {
                     // A VisLab frame is a new Bitmap per picture: copy only a new one. A classic
                     // frame reuses one Bitmap, so its pixels must be copied every time.

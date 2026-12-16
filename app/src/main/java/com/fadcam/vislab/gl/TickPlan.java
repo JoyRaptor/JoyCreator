@@ -11,17 +11,23 @@ package com.fadcam.vislab.gl;
  * 60 fps preview; past {@link #STAMPS} ticks in one frame (below 20 fps) they are stamped on that many ticks spread
  * evenly, the rest still step and fade.</p>
  *
- * <p>A JUMP (the first frame, a step back, or more than {@link #MAX_STEP} ticks forward: a seek, a scrub back, the
- * export's first frame) forgets everything and PRE-ROLLS: it runs the ticks just before this one, each layer only for
+ * <p>A JUMP (the first frame or a step back: a seek or scrub back, the export's first frame) forgets everything and
+ * PRE-ROLLS: it runs the ticks just before this one, each layer only for
  * the last stretch it needs (particles their life, capped at {@link #PARTICLE_CAP}; the costly slime and
  * reaction-diffusion {@link #HEAVY}; the echo until its trail has faded to 2%, capped at {@link #ECHO_CAP}). Every
  * route makes the same plan for the same moment, so a paused preview and a one-frame export agree, and a film's first
- * frame is not an empty sky. Plain Java (no GL): {@code tools/jvm-harness/TickPlanTest.java}.</p>
+ * frame is not an empty sky.</p>
+ *
+ * <p>More than {@link #MAX_STEP} ticks FORWARD (a seek ahead, or a device too slow to draw a look frame in a third of a
+ * second) is not a jump: the look carries on and runs only the last {@link #MAX_STEP} ticks, so a frame never costs
+ * more than that. A full sky stays a full sky. Pre-rolling there instead made the emulator's every frame a pre-roll
+ * that took seconds, and every next frame further away again (12-16, cloud runs). Plain Java (no GL):
+ * {@code tools/jvm-harness/TickPlanTest.java}.</p>
  */
 public final class TickPlan {
     /** Ticks per second of the look's clock. */
     public static final int HZ = 60;
-    /** The most ticks one frame runs before it counts as a jump (3 frames a second). */
+    /** The most ticks one continuing frame runs (3 frames a second); a longer gap forward runs only the last ones. */
     public static final int MAX_STEP = 20;
     /** The most ticks one frame stamps under-echo layers on (every tick at 20 fps and up). */
     public static final int STAMPS = 3;
@@ -55,10 +61,10 @@ public final class TickPlan {
      * ({@link Long#MIN_VALUE}: none, or memory was lost), pre-rolling {@code preroll} ticks if it is a jump.
      */
     public static TickPlan of(long lastTick, long tick, int preroll) {
-        if (lastTick == Long.MIN_VALUE || tick < lastTick || tick - lastTick > MAX_STEP) {
+        if (lastTick == Long.MIN_VALUE || tick < lastTick) {
             return new TickPlan(true, Math.max(1, preroll), tick);
         }
-        return new TickPlan(false, (int) (tick - lastTick), tick);
+        return new TickPlan(false, (int) Math.min(MAX_STEP, tick - lastTick), tick);
     }
 
     /** The tick that run {@code j} (0 = oldest) is on. */

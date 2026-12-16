@@ -9,7 +9,7 @@ param([string]$Out)
 # whole 8 s in the middle of the frame. Only the layer order differs:
 #   Project A, "TEST stu8n moved": the visualiser has been moved to the top (layer order recorded, visualiser above the picture).
 #   Project B, "TEST stu8n old":   the visualiser was never moved (no visualiser layer recorded: an old project).
-# Per project: seed it and open it; tap the timeline (as stu8m's seek_rest) to rest at about 2 s; wait 3 s, take <A|B>_rest and,
+# Per project: seed it and open it; rest at 0 s (the editor opens there); wait 3 s, take <A|B>_rest and,
 # 2 s later, <A|B>_rest_2; export it through the debug export door; pull the film from the Joy Creator folder; on the PC cut
 # frames at 1.0 and 4.0 s.
 # The app places a picture-in-picture as a box at the top right by default (about 0.55-0.90 across, 0.05-0.40 down; the
@@ -355,16 +355,13 @@ function Invoke-Case([string]$Key, [string]$ProjId, [string]$Name, [bool]$Moved)
     # --- open ----------------------------------------------------------------------------------------------------------
     Write-Temp "before open $Key"
     $nodes = Open-Project $ProjId 6
-    if (-not $nodes) { Save-Shot "${Key}_no_editor" | Out-Null; Add-Result "FAIL setup: the editor did not open on TEST project $Key (open-$ProjId.txt)"; return $false }
-    $tl = Find-Node $nodes 'editor_timeline_view'
-    if (-not (Find-Node $nodes 'btn_play_pause')) { Save-Shot "${Key}_no_play" | Out-Null; Add-Verdict "play-button-$Key" $false 'the play button (btn_play_pause) is found'; return $false }
-    if (-not $tl) { Save-Shot "${Key}_no_timeline" | Out-Null; Add-Verdict "timeline-node-$Key" $false 'the timeline (editor_timeline_view) is found'; return $false }
+    # The screen dump is not needed (the export goes through the export door by id); on 12-16 it failed on an open editor
+    # ('null root node') and stopped the case for nothing. The pictures are taken resting at 0 s, both projects alike.
+    if (-not $nodes) { Add-Result "INFO open ${Key}: no screen dump of the editor (open-$ProjId.txt); going on"; Start-Sleep 8 }
     Save-Shot "${Key}_open" | Out-Null
 
-    # --- seek to about 2 s and rest ------------------------------------------------------------------------------------
+    # --- rest ------------------------------------------------------------------------------------------------------------
     & $Phone adb logcat -c | Out-Null
-    $sx = [int]($tl.L + 0.35 * ($tl.R - $tl.L))
-    Tap-At $sx $tl.Y
     Start-Sleep 3
     $s1 = Save-Shot "${Key}_rest"
     Start-Sleep 2

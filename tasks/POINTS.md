@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 526 points**
+**Total open: 525 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 68 |
+| Studio | 67 |
 | JoyBrush | 139 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **526** |
+| **Total** | **525** |
 
 **Owner (needs the owner): 88 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 400.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (68)
+## Studio (67)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -94,7 +94,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8aa | A shader transition started drawing late: the preview showed the outgoing clip alone, then jumped to where the film was. **Built 12-16:** its two end pictures are decoded as soon as the clip before it plays and kept apart from the frame cache (a pause clears that), and the incoming clip starts where the blend is. Emulator `stu8_blend_pause` (judged): first frame 1266 ms after opening on the app before, 4 to 93 ms after (and 1 ms when play goes on inside the blend; 1.7 s before). Left: a Note 9 look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8ab | A clip that holds its last frame (still loop): paused inside the hold, the preview shows the clip's FIRST frame, while the export holds the last; the export's held frame is also lighter than the clip itself (149 against 165 grey in the check), a visible brighten where the hold starts. Older than 12-15 (listed as a flaky test on 12-11); `MotionOrderParityTest.aStillLoopDrawsTrueOrderInItsRepeat` fails the same on `joy-creator` (runs 49683798340, 49690246844). The preview is routed to the player and is never redrawn after the seek to the clip's end. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8ab | A clip that holds its last frame (still loop): paused inside the hold, the preview shows the clip's FIRST frame, while the export holds the last; the export's held frame is also lighter than the clip itself (149 against 165 grey in the check), a visible brighten where the hold starts. Older than 12-15 (listed as a flaky test on 12-11); `MotionOrderParityTest.aStillLoopDrawsTrueOrderInItsRepeat` fails the same on `joy-creator` (runs 49683798340, 49690246844). The preview is routed to the player and is never redrawn after the seek to the clip's end. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **12-16 the paused hold built:** the preview holds the clip's last frame (the seek aims one frame before the end, where an exact seek finds it); emulator MotionOrderParityTest preview vs export 8.4% -> 1.82%, all 20 pass. Left: the export's lighter held frame (its JPEG still, `ExportManager.extractStillFrameForLoop`) and a phone look. | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 
 ## JoyBrush (139)
 
@@ -809,3 +809,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 STU-8h one edit bracket built (replace source and slide re-render move the layers with their footage; every length change checked; derived undo for the silence tap; a lint keeps new clip-list edits inside the bracket); left: a phone look: 5 -> 1 (-4)
 - 2026-12-16 STU-8h phone proof passed on the Note 9 (queue 1090: the text moved with its clip on an insert and came back exactly on Undo, read from the saved project; bracket check clean): 1 -> 0 (-1), row closed
 - 2026-12-16 STU-8aa a shader transition draws from its first moment built (end pictures decoded early and kept through a pause; the incoming clip starts where the blend is; emulator first frame 1266 ms -> 4 to 93 ms); left: a Note 9 look: 0
+- 2026-12-16 STU-8ab a still loop's paused hold shows the last frame, as the export (emulator preview vs export 8.4% -> 1.82%): 2 -> 1 (-1); left: the lighter exported hold, a phone look

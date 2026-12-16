@@ -124,6 +124,13 @@ shot er_paused
 C1=$(clock er_paused)
 echo "CLOCK paused: $C1"
 
+if [ "${ER_MODE:-export}" = home ]; then
+# STU-8e (ER_MODE=home): leave the app with Home and come back to the SAME editor (brought to the front, not opened
+# again): the player is released when the editor stops and the engine seeks back to the position it saved.
+key KEYCODE_HOME
+settle 6
+adb shell am start -n "$EDITOR" -f 0x20000 >/dev/null
+else
 # ── export one frame from the editor's own Export button ──────────────────────────────────────────────────────
 # The dialog cannot be dumped (animated Joybot), so: the box by its place on this emulator's 1080x2220 screen, checked
 # in a picture; "Export Now" by its colour, wherever the dialog put it after the box was ticked.
@@ -203,6 +210,7 @@ if fresh_dump; then
 else
     key KEYCODE_BACK; echo "closed with Back (the screen could not be read)"
 fi
+fi
 settle 8
 shot er_back
 fresh_dump && has "btn_play_pause" && ! has "export_btn_done"
@@ -260,6 +268,7 @@ result "after the export the preview is on the playhead's frame, to within one f
 # STU-8c: the three pictures are one frame, to the frame.
 result "after the export the preview shows the very frame the film was paused on (frame $F_BACK against $F_PAUSED; 17 frames on, before the fix)" \
     "$([ "$F_PAUSED" -ge 30 ] && [ "$F_BACK" = "$F_PAUSED" ] && echo 1 || echo 0)"
+[ "${ER_MODE:-export}" = home ] && finish
 result "the exported image can be read (frame $F_IMG)" "$([ "$F_IMG" -ge 0 ] && echo 1 || echo 0)"
 result "the exported image is the frame that was on screen (frame $F_IMG against $F_PAUSED; 14 frames on, before the fix)" \
     "$([ "$F_PAUSED" -ge 30 ] && [ "$F_IMG" = "$F_PAUSED" ] && echo 1 || echo 0)"

@@ -329,7 +329,7 @@ public class WaveformOverlayView extends View {
             if (glOwned.contains(o.getId())) {
                 // Drawn by the GL composite with its blend mode: keep the frame, paint nothing.
                 Bitmap src = visJson != null ? vis : bmp;
-                if (diagLines < 40) {   // STU-8m diagnosis (temporary): what the composite gets after play
+                if (diagLines < 150) {   // STU-8m diagnosis (temporary): what the composite gets after play
                     diagLines++;
                     com.fadcam.FLog.d("VisGlDiag", "draw " + o.getId() + " at " + playheadMs + " ms: frame "
                             + (src == null ? "none" : (src == glSources.get(o.getId()) ? "same" : "new"))

@@ -6,7 +6,7 @@ param([string]$Out)
 # whole range. This is a LOOK check for a person, plus a few numbers.
 # One TEST project: a black 720x1280 film in two pieces (0..6 s and 6..12 s), a 220 Hz song on a sound lane (from 2 s
 # in), and one visualizer (joy_retro_grid, look lyric-flight) over the whole 12 s. Steps: open it; play it (pictures at
-# about 2, 4.5 and 7 s, while it plays, and at the end); jump the playhead back and let the preview rest (it must not get
+# about 2, 4.5 and 7 s, while it plays; paused at 8 s, two pictures; then played to the end); jump the playhead back and let the preview rest (it must not get
 # brighter by itself); export it through the debug export door; pull the film from the Joy Creator folder; on the PC cut
 # frames at 0.05, 1.0, 5.9, 6.5 and 11.8 s and count the lit pixels above grey 8 (the film is black, so what is lit is
 # the look; above grey 40 is printed too: the streaks' brightness follows the song). Verdicts: export-look-everywhere, export-first-frame,
@@ -364,7 +364,15 @@ try {
     Shot-At $sw 2.0 'playing_1'
     Shot-At $sw 4.5 'playing_2'
     Shot-At $sw 7.0 'playing_3'
-    while ($sw.Elapsed.TotalSeconds -lt 14.0) { Start-Sleep -Milliseconds 200 }
+    # Paused in the middle (the emulator showed a paused preview after play without the look, 12-16): it must show it.
+    while ($sw.Elapsed.TotalSeconds -lt 8.0) { Start-Sleep -Milliseconds 100 }
+    Tap-At $play.X $play.Y
+    Start-Sleep 3
+    Save-Shot 'paused' | Out-Null
+    Start-Sleep 2
+    Save-Shot 'paused_2' | Out-Null
+    Tap-At $play.X $play.Y
+    Start-Sleep 7
     Save-Shot 'ended' | Out-Null
     Write-Temp 'after play'
 
@@ -480,7 +488,7 @@ try {
 
     # --- 9. for a person ----------------------------------------------------------------------------------------------------
     Add-Result "INFO look-preview: for a person to look at, in order: $(($script:Shots | ForEach-Object { Split-Path $_ -Leaf }) -join ', ')"
-    Add-Result 'INFO look-preview: playing_1/2/3 and ended should show the Lyric Flight look as full as the resting pictures; seek_rest and seek_rest_2 should be alike (a resting preview must not get brighter by itself)'
+    Add-Result 'INFO look-preview: playing_1/2/3, paused, paused_2 and ended should show the Lyric Flight look as full as the resting pictures (paused after play is where the emulator showed none); seek_rest and seek_rest_2 should be alike (a resting preview must not get brighter by itself)'
     Add-Result 'INFO look-export: for a person: frame_0.05s.png, frame_1.0s.png, frame_5.9s.png, frame_6.5s.png, frame_11.8s.png beside the preview pictures'
 }
 catch {

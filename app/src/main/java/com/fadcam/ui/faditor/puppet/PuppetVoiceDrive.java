@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.puppet;
 
+import com.fadcam.ui.faditor.model.PreviewClock;
+
 import com.fadcam.ui.faditor.transform.mesh.MeshPoseTrack;
 import com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec;
 

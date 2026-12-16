@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.layers;
 
+import com.fadcam.ui.faditor.model.PreviewClock;
+
 import com.fadcam.ui.faditor.Studio;
 
 import android.graphics.Canvas;

@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.export;
 
+import com.fadcam.ui.faditor.model.PreviewClock;
+
 import com.fadcam.ui.faditor.Studio;
 
 import com.fadcam.Log;

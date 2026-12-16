@@ -55,6 +55,8 @@ Order. Each lands only with a fail-first test and green Studio suites.
       before 12 (both built `9c3bbbef1`, `1ccec131e`; both proven against the app from before on the emulator, runs
       49668759668 / 49674520827 against 49668843407 / 49674605316; Note 9 runs 1066-1068)
 - [ ] STU-8e B-3 units through `PreviewClock`, lint
+      (12-16: sped loops' playhead, clock, stored time and layer-move resume in film time; ratchet lint `tools/check_speed_maths.py`,
+      113 lines left to move; STU-8af loop pass span; a 2x one-frame export still 2 film frames early)
 - [x] STU-8h C-3 one edit bracket (built 12-16 `554cec040`, `db26608ee`, `0f7a22f70`; JVM 5040 with four planted faults,
       emulator `StudioEditBracketTest` against the app from before; Note 9 queue 1090 passed; review section 15)
 - [x] STU-8i D-1 the finished screen lists what the export left out (`53a26541e`, `b2ac36429`; phone look owed)

@@ -864,9 +864,7 @@ public class ExportService extends Service {
         // (PcmSidecar) first, or the first seconds would draw deaf (VISLAB_SPEC section 7).
         final boolean needsVisLab = !audioOnly && com.fadcam.vislab.studio.StudioVisExport
                 .needsWarm(this, exportProject.getTimeline());
-        // STU-8o: titles wearing a TextLab look draw their first picture before the frame clock runs (TitleLookWarm)
-        final boolean needsTitleLooks = !audioOnly && TitleLookWarm.needed(exportProject.getTimeline());
-        if (!audioOnly && frameTimeMs == null && !needsVisLab && !needsTitleLooks
+        if (!audioOnly && frameTimeMs == null && !needsVisLab
                 && needsRemux.isEmpty() && needsReverse.isEmpty() && needsPreTrim.isEmpty()) {
             // Common case: nothing to warm — behave exactly as before. (Video exports
             // always warm: the decode probe is cheap insurance even with zero bakes.)
@@ -959,10 +957,6 @@ public class ExportService extends Service {
                 } catch (RuntimeException e) {
                     FLog.w(TAG, "VisLab warm-up threw (its looks may start deaf)", e);
                 }
-            }
-            if (needsTitleLooks) {
-                // 1080: the cost is the look's shader compile, not the picture's size
-                TitleLookWarm.warm(ExportService.this, exportProject.getTimeline(), 1080);
             }
             // FIX-3: cold-baseline decode probe on the same background thread, AFTER
             // the remuxes it reads are in place. Minutes here save a 74-minute stall.

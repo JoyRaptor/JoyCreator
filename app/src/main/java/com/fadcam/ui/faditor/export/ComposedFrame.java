@@ -113,7 +113,5 @@ public final class ComposedFrame {
         } catch (RuntimeException e) {
             FLog.w(TAG, "VisLab warm-up threw (its looks may draw deaf)", e);
         }
-        // STU-8o: TextLab look titles draw their first picture before the frame clock runs, as the export service does
-        if (TitleLookWarm.needed(project.getTimeline())) TitleLookWarm.warm(app, project.getTimeline(), 1080);
     }
 }

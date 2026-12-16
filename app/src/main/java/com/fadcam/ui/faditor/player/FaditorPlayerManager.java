@@ -467,7 +467,8 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
      *
      * @param homeClipId  id of a clip that EXISTS in the post-edit timeline, or null to home to
      *                    the playlist start.
-     * @param clipLocalMs 0-based VISUAL position within {@code homeClipId}.
+     * @param clipLocalMs 0-based position within {@code homeClipId} in FILM ms from its in-point (the unit
+     *                    {@code seekInClip} takes: timeline ms x speed, {@code PreviewClock.clipMediaMs}).
      * @param playAfter   resume playback after the rebuild (false parks paused at the position).
      */
     public void rebuildGaplessResumingAt(@Nullable String homeClipId, long clipLocalMs,

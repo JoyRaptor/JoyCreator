@@ -6105,21 +6105,28 @@ public class ExportManager {
             }
             if (outW <= 0 || outH <= 0) {
                 FLog.w(TAG, "buildWaveformSlots: cannot infer dimensions; no slots");
+                // STU-8m: a visualizer the export cannot draw is named on the finished screen, never dropped quietly.
+                if (!LayerPreviewController.visibleWaveformOverlays(timeline).isEmpty()) {
+                    ExportNotes.current().add(ExportNotes.Kind.LEFT_OUT,
+                            context.getString(com.fadcam.R.string.faditor_export_note_visualiser));
+                }
                 return slots;
             }
         }
 
         for (WaveformOverlayInstance woi : LayerPreviewController.visibleWaveformOverlays(timeline)) { // §4.5 per-object eye
             String clipId = woi.getAudioSourceRef();
-            if (clipId == null) {
-                FLog.w(TAG, "buildWaveformSlots: waveform overlay " + woi.getId()
-                        + " has null audioSourceRef — skipping");
-                continue;
-            }
-            Clip srcClip = findClipById(timeline, clipId);
-            AudioClip srcAudioClip = srcClip == null ? findAudioClipById(timeline, clipId) : null;
+            Clip srcClip = clipId == null ? null : findClipById(timeline, clipId);
+            AudioClip srcAudioClip = srcClip == null && clipId != null ? findAudioClipById(timeline, clipId) : null;
             android.net.Uri wfUri;
-            if (srcClip != null) {
+            if (clipId == null) {
+                // STU-8m: no sound chosen. It used to be left out of the film with a log line while the preview drew
+                // it; now it draws on silence, as the preview does (a VisLab look on its own clock, a classic style
+                // its silent frame).
+                FLog.w(TAG, "buildWaveformSlots: waveform overlay " + woi.getId()
+                        + " has no sound source; drawing it on silence");
+                wfUri = null;
+            } else if (srcClip != null) {
                 wfUri = srcClip.getSourceUri();
             } else if (srcAudioClip != null) {
                 wfUri = srcAudioClip.getSourceUri();
@@ -6138,14 +6145,18 @@ public class ExportManager {
                         break;
                     }
                 }
-                if (fallback == null) continue;
-                srcClip = fallback;
-                woi.setAudioSourceRef(fallback.getId());
-                wfUri = fallback.getSourceUri();
-                FLog.w(TAG, "buildWaveformSlots: using fallback clip "
-                        + fallback.getId() + " uri=" + wfUri);
+                if (fallback == null) {
+                    // STU-8m: no clip with sound at all: drawn on silence, never left out quietly.
+                    wfUri = null;
+                } else {
+                    srcClip = fallback;
+                    woi.setAudioSourceRef(fallback.getId());
+                    wfUri = fallback.getSourceUri();
+                    FLog.w(TAG, "buildWaveformSlots: using fallback clip "
+                            + fallback.getId() + " uri=" + wfUri);
+                }
             }
-            WaveformData data = waveformCache.get(wfUri.toString());
+            WaveformData data = wfUri == null ? null : waveformCache.get(wfUri.toString());
             if (data == null) {
                 // A clip with no sound data (a silent screen recording) is silence, for every
                 // look: a VisLab look draws from its own sound clock, a classic look draws its
@@ -7421,22 +7432,17 @@ public class ExportManager {
                 : (isLoopBeforeItem ? 0L : headTransitionMsFor(project.getTimeline(), clip));
         boolean isVideo = !clip.isImageClip();
 
-        // Per-clip waveform slot filter: a visualizer's audioSourceRef points to
-        // ONE specific clip, so the slot should only be drawn on that clip's
-        // overlay — not on every clip in the timeline. Without this, the
-        // visualizer appears on every frame of the export (the user sees it
-        // "stuck" across transitions and into clips that don't have a
-        // visualizer). Slots whose audioSourceRef doesn't match any clip (the
-        // orphan-fallback case from buildWaveformSlots) are still drawn on the
-        // first matching non-image clip encountered, so this filter is a
-        // refinement, not a hard exclusion.
+        // STU-8m (D-5): every visualizer whose time range touches this piece, whatever clip it hears and whatever
+        // the piece is (a film, a picture, a blend). It used to ride only the pieces of the film clip its sound came
+        // from, while the preview draws it across its whole range: a visualizer longer than its clip, or one on a
+        // song (a sound clip), went missing from the film. Each drawing pass still gates it on its own start and end.
+        final long pieceEditorFromMs = timelineCursorMs
+                + editorTimeOffsetForChunk(project.getTimeline(), clip, timelineCursorMs);
         List<CompositeExportOverlay.WaveformSlot> clipWaveformSlots = new ArrayList<>();
-        if (isVideo && !isTransitionItem) {
-            for (CompositeExportOverlay.WaveformSlot slot : allWaveformSlots) {
-                String ref = slot.instance.getAudioSourceRef();
-                if (ref == null || ref.equals(clip.getId())) {
-                    clipWaveformSlots.add(slot);
-                }
+        for (CompositeExportOverlay.WaveformSlot slot : allWaveformSlots) {
+            if (VisualizerSpan.onPiece(slot.instance.getStartMs(), slot.instance.getEndMs(),
+                    pieceEditorFromMs, pieceDurationMs)) {
+                clipWaveformSlots.add(slot);
             }
         }
         // A visualizer that chose a BLEND MODE leaves the Canvas overlay pass: that bitmap can only
@@ -7719,21 +7725,12 @@ public class ExportManager {
         // kept them on screen; the file now does too. The clip's OWN picture effects above
         // (FxStack, placement, opacity and fade) stay off for the blend, as before.
         if (overlayW > 0 && overlayH > 0) {
-            // The overlay is added when EITHER the project has text overlays, OR
-            // this clip has captions enabled, OR this clip's URI is referenced by
-            // any waveform overlay in the project (even if slot building failed
-            // for that waveform). The last case is what carries visualizers on
-            // clips whose waveform slot couldn't be built (e.g. because the
-            // audioSourceRef clip ID didn't match any clip). Without this, clips
-            // with a misconfigured visualizer end up with no overlay at all.
+            // The overlay is added when the project has text overlays, this clip has captions, or a
+            // visualizer rides this piece.
+            // STU-8m: true when a plain (not blended) visualizer rides this piece (the slots chosen above).
             boolean clipHasWaveformRef = false;
-            for (com.fadcam.ui.faditor.model.WaveformOverlayInstance woi
-                    : project.getTimeline().getWaveformOverlays()) {
-                // A blended visualizer rides its own GPU pass, not this one: counting it would
-                // add a full-frame Canvas pass that has nothing left to draw.
-                if (woi.wantsExportBlend()) continue;
-                String ref = woi.getAudioSourceRef();
-                if (ref != null && ref.equals(clip.getId())) {
+            for (CompositeExportOverlay.WaveformSlot slot : clipWaveformSlots) {
+                if (!slot.instance.wantsExportBlend()) {
                     clipHasWaveformRef = true;
                     break;
                 }

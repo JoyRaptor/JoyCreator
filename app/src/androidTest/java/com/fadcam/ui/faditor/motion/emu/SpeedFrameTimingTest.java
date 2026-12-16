@@ -27,26 +27,30 @@ import java.io.File;
 @RunWith(AndroidJUnit4.class)
 public final class SpeedFrameTimingTest {
 
-    private static final int WANT = 40;
-
     @Test public void aSpedUpClipExportsTheFilmFrameThePreviewShows() throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
         File film = new File(app.getCacheDir(), "motion-emu-speed-frame.mp4");
         MotionFootageTransitionTest.film(film, 640, 360, 60);
         File dir = MotionEmu.dir("speed-frame");
-        StringBuilder line = new StringBuilder("speed-frame (film frame " + WANT + " wanted):");
+        StringBuilder line = new StringBuilder("speed-frame:");
         boolean ok = true;
         // name, speed, loop passes after, editor ms of film 1340 ms
+        // name, speed, loop passes after, editor ms, film frame wanted. The last three are EXACT frame starts (film
+        // 1200 ms = frame 36): the preview shows that frame there; the field case (STU-8af, 12-16) paused on one.
         Object[][] cases = {
-                {"1x", 1.0f, 0, 1340L},
-                {"2x", 2.0f, 0, 670L},
-                {"2x-loop-pass6", 2.0f, 6, 5L * 900L + 670L},
+                {"1x", 1.0f, 0, 1340L, 40},
+                {"2x", 2.0f, 0, 670L, 40},
+                {"2x-loop-pass6", 2.0f, 6, 5L * 900L + 670L, 40},
+                {"1x-frame-start", 1.0f, 0, 1200L, 36},
+                {"2x-frame-start", 2.0f, 0, 600L, 36},
+                {"2x-loop-pass6-frame-start", 2.0f, 6, 5L * 900L + 600L, 36},
         };
         for (Object[] k : cases) {
             String name = (String) k[0];
             float speed = (Float) k[1];
             int passes = (Integer) k[2];
             long at = (Long) k[3];
+            int want = (Integer) k[4];
             FaditorProject p = new FaditorProject("motion-emu-speed-frame-" + name);
             Clip c = new Clip(Uri.fromFile(film), 2000);
             c.setOutPointMs(1800);
@@ -60,11 +64,12 @@ public final class SpeedFrameTimingTest {
             Bitmap b = MotionFootageTransitionTest.render(app, p, at);
             MotionEmu.save(b, new File(dir, name + ".png"));
             int got = frameOf(b);
-            line.append(' ').append(name).append(" at ").append(at).append(" ms: frame ").append(got).append(';');
-            ok &= got == WANT;
+            line.append(' ').append(name).append(" at ").append(at).append(" ms: frame ").append(got)
+                    .append(got == want ? "" : " (wanted " + want + ")").append(';');
+            ok &= got == want;
         }
         MotionEmu.log(line.toString());
-        assertTrue("each case exports film frame " + WANT + ": " + line, ok);
+        assertTrue("each case exports the film frame the preview shows: " + line, ok);
     }
 
     /** The film frame from the block's left edge (x = 20 + 8 frame at 640 wide), -1 if not found. */

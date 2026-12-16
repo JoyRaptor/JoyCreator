@@ -1445,6 +1445,8 @@ public class ExportManager {
             }
             long atMs = targetCompMs;
             if (durMs > 0) atMs = Math.min(atMs, Math.max(0L, durMs - 5L));
+            FLog.i(TAG, "single-frame: pick at " + atMs + "ms of a " + durMs + "ms temp video (target "
+                    + targetCompMs + "ms)");
             frame = mmr.getFrameAtTime(atMs * 1000L,
                     android.media.MediaMetadataRetriever.OPTION_CLOSEST);
             if (frame == null) {

@@ -93,6 +93,10 @@ public final class StudioFrameZoomTest {
                 invoke(l, "onPlayheadDragFinished", new Class<?>[0]);
             });
             long rest = (long) field(tl, "playheadPositionMs");
+            Thread.sleep(6000);                         // the frames' own pictures come in the background
+            MotionEmu.ins().runOnMainSync(tl::invalidate);
+            Thread.sleep(800);
+            MotionEmu.save(viewShot(tl), new File(dir, "timeline-pictures.png"));
             log.append("zoom ").append(maxZoom).append(", stops ").append(stops).append(", off a frame start ").append(off)
                     .append('\n');
             MotionEmu.save(viewShot(tl), new File(dir, "timeline-after-drag.png"));
@@ -100,7 +104,7 @@ public final class StudioFrameZoomTest {
             Bitmap preview = null, last = null;
             for (int i = 0; i < 8 && preview == null; i++) {
                 Thread.sleep(1200);
-                Bitmap now = MotionOrderParityTest.small(viewShot(ed.get().findViewById(R.id.fx_preview_view)));
+                Bitmap now = MotionOrderParityTest.small(previewShot(ed.get()));
                 if (last != null && MotionFootageTransitionTest.differs(now, last) < 0.002) preview = now;
                 last = now;
             }
@@ -155,6 +159,30 @@ public final class StudioFrameZoomTest {
         } catch (ReflectiveOperationException e) {
             throw new AssertionError("could not zoom the timeline", e);
         }
+    }
+
+    /**
+     * The paused picture: the GL preview when it draws (effects on), else the player's own view under it. A plain clip
+     * with no effects shows through the player, and the GL view is then empty.
+     */
+    private static Bitmap previewShot(FaditorEditorActivity a) {
+        Bitmap fx = viewShot(a.findViewById(R.id.fx_preview_view));
+        Bitmap pv = viewShot(a.findViewById(R.id.player_view));
+        return spread(fx) >= spread(pv) ? fx : pv;
+    }
+
+    /** How much a picture varies (0 for a flat one). */
+    private static double spread(Bitmap b) {
+        Bitmap s = Bitmap.createScaledBitmap(b, 64, 36, true);
+        double sum = 0, sq = 0;
+        int n = 0;
+        for (int y = 0; y < 36; y++) for (int x = 0; x < 64; x++) {
+            int v = s.getPixel(x, y);
+            double l = ((v >> 16) & 255) + ((v >> 8) & 255) + (v & 255);
+            sum += l; sq += l * l; n++;
+        }
+        double m = sum / n;
+        return sq / n - m * m;
     }
 
     private static Bitmap viewShot(View v) {

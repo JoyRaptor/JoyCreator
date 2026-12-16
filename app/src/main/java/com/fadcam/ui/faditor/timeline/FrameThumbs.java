@@ -62,7 +62,10 @@ final class FrameThumbs {
         final long[] targets = java.util.Arrays.copyOf(missing, n);
         final Context app = ctx.getApplicationContext();
         Runnable job = () -> {
+            long t0 = System.currentTimeMillis();
             List<Bitmap> got = FilmstripSweepExtractor.sweep(app, uri, targets, size);
+            com.fadcam.FLog.i("FrameThumbs", (got == null ? "could not take " : "took ") + targets.length
+                    + " frame pictures (" + size + " px) in " + (System.currentTimeMillis() - t0) + " ms");
             main.post(() -> {
                 if (got == null) failed.add(uri.toString());
                 else {

@@ -14986,14 +14986,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // the clip's start from the one rule (STU-5: earlier by the blends when clips overlap)
             long clipStartMs = selectedClipIndex > 0 && selectedClipIndex < tl.getClipCount()
                     ? tl.getClipStartMs(selectedClipIndex) : 0L;
-            long visualPosMs = Math.min(
-                    com.fadcam.ui.faditor.model.PreviewClock.editorMs(tl, selectedClipIndex, position) - clipStartMs,
-                    clip.getVisualDurationMs());
+            long rawVisualPosMs =
+                    com.fadcam.ui.faditor.model.PreviewClock.editorMs(tl, selectedClipIndex, position) - clipStartMs;
+            long visualPosMs = Math.min(rawVisualPosMs, clip.getVisualDurationMs());
             long timelineMs = clipStartMs + visualPosMs;
             FLog.d(TAG, "Loop playhead (gapless): pos=" + position + " vPos=" + visualPosMs
                     + " clipStart=" + clipStartMs + " tlMs=" + timelineMs);
             editorTimeline.setPlayheadPositionMs(timelineMs);
-            displayTimeMs = visualPosMs;
+            // STU-8e: updateCurrentTimeDisplay takes the FILM position (PreviewClock.editorMs divides by the speed).
+            // Handed visualPosMs, already divided, a 2x loop's stored time was half the playhead: a one-frame export
+            // from a later pass took 20516 ms for a playhead at 41033 (emulator run 49808668150, frame 31 for 62).
+            displayTimeMs = rawVisualPosMs > visualPosMs
+                    ? com.fadcam.ui.faditor.model.PreviewClock.clipMediaMs(tl, selectedClipIndex, timelineMs)
+                    : position;
         } else if (clip.hasLoopExtension()) {
             // Legacy (gapless flag OFF) looped-clip playhead: NORMAL and (now forward-tail)
             // PING_PONG both advance the playhead as loopBefore + accumulated-rep-offset +

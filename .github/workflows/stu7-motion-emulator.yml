@@ -166,7 +166,9 @@ jobs:
           # STU-8ac: "<tests>+swangle" boots on ANGLE over SwiftShader Vulkan instead of SwiftShader GL (the GL one
           # segfaults in its own worker threads in some Lyric Flight exports)
           GPU=swiftshader
-          case "$TESTS_IN" in *+swangle) GPU=swangle_indirect ;; esac
+          # vislook always: on SwiftShader GL it died in 5 runs (run 49821235311: core RenderThread sig11); on SwANGLE
+          # its 4 cases pass (run 49825979280)
+          case "$TESTS_IN" in *+swangle|vislook) GPU=swangle_indirect ;; esac
           echo "emulator gpu: $GPU"
           sudo chmod a+rw /dev/kvm
           export ANDROID_USER_HOME="$RUNNER_TEMP/android-home"

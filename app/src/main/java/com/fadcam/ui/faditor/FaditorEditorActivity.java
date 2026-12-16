@@ -14976,16 +14976,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // L1: the gapless engine's getCurrentPosition() ALREADY reports a position
             // that's continuous across the whole looped clip (loop-before start = 0, main
             // pass, loop-after end = getVisualDurationMs()) — see
-            // MasterPlaybackEngine#getCurrentPositionInWindow(). So `position` here IS
-            // visualPosMs already; the legacy reconstruction below
-            // (loopBeforeMs + loopVisualOffsetMs + position) would DOUBLE-COUNT loopBeforeMs,
-            // since loopVisualOffsetMs never advances in gapless mode (the poll-based wrap
-            // block that increments it is bypassed — see the isAtEnd branch above).
-            long visualPosMs = Math.min(position, clip.getVisualDurationMs());
+            // MasterPlaybackEngine#getCurrentPositionInWindow(), in SOURCE ms (STU-8e: the unit
+            // seekInClip takes). The legacy reconstruction below (loopBeforeMs +
+            // loopVisualOffsetMs + position) would DOUBLE-COUNT loopBeforeMs, since
+            // loopVisualOffsetMs never advances in gapless mode (the poll-based wrap block that
+            // increments it is bypassed — see the isAtEnd branch above). It was read as timeline
+            // ms: a looped clip at 2x drew its playhead at twice the speed. PreviewClock divides.
             Timeline tl = project.getTimeline();
             // the clip's start from the one rule (STU-5: earlier by the blends when clips overlap)
             long clipStartMs = selectedClipIndex > 0 && selectedClipIndex < tl.getClipCount()
                     ? tl.getClipStartMs(selectedClipIndex) : 0L;
+            long visualPosMs = Math.min(
+                    com.fadcam.ui.faditor.model.PreviewClock.editorMs(tl, selectedClipIndex, position) - clipStartMs,
+                    clip.getVisualDurationMs());
             long timelineMs = clipStartMs + visualPosMs;
             FLog.d(TAG, "Loop playhead (gapless): pos=" + position + " vPos=" + visualPosMs
                     + " clipStart=" + clipStartMs + " tlMs=" + timelineMs);

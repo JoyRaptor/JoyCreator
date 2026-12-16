@@ -79,12 +79,18 @@ ffmpeg -loglevel error -y -f lavfi -i color=c=0x808080:size=720x1280:rate=30:dur
 adb push /tmp/er_main.mp4 /data/local/tmp/er_main.mp4 >/dev/null
 adb shell chmod 644 /data/local/tmp/er_main.mp4
 
-python3 - /tmp/er_project.json <<'PY'
+# STU-8e: stu8_export_return_loop.sh sets ER_SPEED, ER_OUT and ER_LOOP_AFTER (a sped-up clip with a NORMAL loop after it,
+# paused in a later pass). Unset, the project is the plain 40 s film this check was written for.
+ER_SPEED=${ER_SPEED:-1.0}; ER_OUT=${ER_OUT:-40000}; ER_LOOP_AFTER=${ER_LOOP_AFTER:-0}
+python3 - /tmp/er_project.json "$ER_SPEED" "$ER_OUT" "$ER_LOOP_AFTER" <<'PY'
 import json, sys
+speed, out, loop_after = float(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
 main = {"id": "er-main-0000-4000-8000-000000000001", "sourceUri": "project://main.mp4", "inPointMs": 0,
-        "outPointMs": 40000, "sourceDurationMs": 40000, "speedMultiplier": 1.0, "audioMuted": True, "volumeLevel": 1.0,
+        "outPointMs": out, "sourceDurationMs": 40000, "speedMultiplier": speed, "audioMuted": True, "volumeLevel": 1.0,
         "rotationDegrees": 0, "flipHorizontal": False, "flipVertical": False, "cropPreset": "none", "cropLeft": 0.0,
         "cropTop": 0.0, "cropRight": 1.0, "cropBottom": 1.0}
+if loop_after > 0:
+    main.update({"loopMode": 1, "loopBeforeMs": 0, "loopAfterMs": loop_after})
 d = {"schemaVersion": 7, "id": "emu-export-return-0001", "name": "Export return", "createdAt": 1795889329454,
      "lastModified": 1795889706543,
      "timeline": {"clips": [main], "overlayClips": [], "rippleMode": "ripple", "audioClips": [], "textOverlays": []},
@@ -247,6 +253,8 @@ SEEK_MS=${SEEK_MS:--1}
 F_HEAD=-1; [ "$SEEK_MS" -ge 0 ] && F_HEAD=$(( (SEEK_MS * 30 + 999) / 1000 ))   # the first frame at or after it
 echo "the playhead when the export took the player: ${SEEK_MS} ms = frame $F_HEAD; the paused picture showed frame $F_PAUSED ($((F_HEAD - F_PAUSED)) behind)"
 D_FR=$((F_BACK - F_HEAD)); [ "$D_FR" -lt 0 ] && D_FR=$((-D_FR))
+# The pendingSeek is the seek's own unit (source ms across a loop's passes): read as a frame only for the plain film.
+[ "$ER_LOOP_AFTER" -gt 0 ] && echo "INFO (looped clip: the playhead-frame check is the plain film's; the clock check above judges where it went back to)" || \
 result "after the export the preview is on the playhead's frame, to within one frame (frame $F_BACK against $F_HEAD; it was the first frame before the fix)" \
     "$([ "$F_BACK" -ge 0 ] && [ "$F_HEAD" -ge 30 ] && [ "$D_FR" -le 1 ] && echo 1 || echo 0)"
 # STU-8c: the three pictures are one frame, to the frame.

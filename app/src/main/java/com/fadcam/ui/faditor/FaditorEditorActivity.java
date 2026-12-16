@@ -14795,6 +14795,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         selectedClipIndex, clip.getLoopBeforeMs() + loopVisualOffsetMs);
                 // Warm the GL endpoint frames off-main BEFORE the window opens, so the
                 // blend can start on its first frame instead of eating decode latency.
+                // STU-8aa: the lead is long enough for a slow decoder (the endpoints took over a second on an emulator,
+                // and the blend waited for them with the outgoing clip alone on screen).
                 if (seamTransition.isGlShader() && glTransitionPrefetchSeam != selectedClipIndex
                         && blendOpensAt != Long.MAX_VALUE && currentPos >= blendOpensAt - 1200) {
                     glTransitionPrefetchSeam = selectedClipIndex;
@@ -14808,6 +14810,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     FLog.i(TIMING_TAG, "blend-open seam=" + selectedClipIndex
                             + " editorMs=" + getOutputPositionForCurrentPlayback(currentPos)
                             + " modelMs=" + project.getTimeline().getClipStartMs(selectedClipIndex + 1));
+                    blendOpenedAtUptimeMs = android.os.SystemClock.uptimeMillis();
                     transitionPlaybackActive = true;
                     transitionPlaybackSeam = selectedClipIndex;
                     transitionPlaybackStartPositionMs = blendOpensAt;
@@ -15807,6 +15810,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
     // invariant). Transition projects are always on the LEGACY player (gapless-ineligible),
     // which is what makes the leg-A surface divert safe.
 
+    /** STU-8aa: how far ahead of a shader blend its end pictures and the incoming clip's player are made ready. */
+    private static final long GL_BLEND_WARM_MS = 3000L;
+    /** When the last blend opened (uptime), for the first-frame timing line. */
+    private long blendOpenedAtUptimeMs;
+
     /** Muted warm-up player on the incoming clip; alive from prefetch to blend end. */
     @Nullable private androidx.media3.exoplayer.ExoPlayer glTransitionNextPlayer;
     private int glTransitionNextPlayerSeam = -1;
@@ -15917,6 +15925,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             playerManager.retargetVideoOutput(fromSurface);
             glTransitionLiveRetargeted = true;
             b.setVideoSurface(toSurface);
+            // STU-8aa: the incoming clip starts where the blend is, not at its head: it is engaged a moment after the
+            // blend opened, and started from its in-point it ran behind the film's clock for the whole blend.
+            float engageAt = com.fadcam.ui.faditor.player.BlendRest.clockProgress(
+                    playerManager.getCurrentPosition(), transitionPlaybackStartPositionMs, transitionPlaybackDurationMs);
             b.play();
             FLog.i(TAG, "GL live blend ENGAGED seam=" + seam);
         });
@@ -16006,6 +16018,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 glTransitionAnimator = self[0];
                 // The first frame now: the GL view has to be up before the live tier is asked for.
                 if (!glBlendFrame(seam, transition, next, from, to)) return;
+                // STU-8aa: one line per blend, read by the timing checks (emulator stu8_blend_pause, phone).
+                FLog.i(TIMING_TAG, "blend-first-frame seam=" + seam + " lateMs="
+                        + (android.os.SystemClock.uptimeMillis() - blendOpenedAtUptimeMs));
                 self[0].start();
                 // Upgrade the running static blend to LIVE motion (both legs' real decoders).
                 // Failure at any step leaves the static animator untouched — same floor as F13.

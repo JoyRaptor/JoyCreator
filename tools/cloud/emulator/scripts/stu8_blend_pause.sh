@@ -276,8 +276,11 @@ result "at the moment of the pause the picture is still part-way through the ble
 result "beside the picture the window is solid, not a hole, before the pause, at the pause itself and paused (255 is solid: $A_OPEN when the film opened, then $AP, $A0 and $A1)" \
     "$(is "$A_OPEN >= 250 and $AP >= 250 and $A0 >= 250 and $A1 >= 250")"
 N_SURF=$(adb logcat -d | grep -c "transition surface up")
-# For the record, not judged (STU-8aa): how long after the shader blend opened it was first drawn. Until then the
-# preview shows the outgoing clip alone; the export blends from the first moment.
+# STU-8aa: how long after the shader blend opened its first frame was drawn (the app's own line), judged; and, for the
+# record, when both clips started moving in it. Until the first frame the preview showed the outgoing clip alone; the
+# export blends from the first moment.
+LATE=$(adb logcat -d -s PreviewTiming:I | grep -o "blend-first-frame seam=0 lateMs=[0-9]*" | head -1 | grep -o "[0-9]*$")
+echo "the shader blend's first frame was drawn ${LATE:-?} ms after it opened (STU-8aa)"
 adb logcat -d | python3 -c '
 import re, sys
 t = {}
@@ -287,9 +290,11 @@ for l in sys.stdin:
     s = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
     if "blend-open seam=0" in l and "open" not in t: t["open"] = s
     if "GL live blend ENGAGED seam=0" in l and "drawn" not in t: t["drawn"] = s
-if len(t) == 2: print("the shader blend was first drawn %.1f s after it opened (STU-8aa; the export blends at once)" % (t["drawn"] - t["open"]))
-else: print("the shader blend opening or first drawing is not in the log")
+if len(t) == 2: print("both clips moved in the blend %.1f s after it opened (for the record)" % (t["drawn"] - t["open"]))
+else: print("the shader blend opening or its moving start is not in the log")
 '
+result "the shader blend's first frame is drawn within 300 ms of it opening (${LATE:-not logged} ms)" \
+    "$([ -n "$LATE" ] && [ "$LATE" -le 300 ] && echo 1 || echo 0)"
 result "the shader blend's drawing surface went up once and stayed up through the pause (it went up $N_SURF times; an app from before 12-15 does not say)" \
     "$([ "$N_SURF" = 1 ] && echo 1 || echo 0)"
 

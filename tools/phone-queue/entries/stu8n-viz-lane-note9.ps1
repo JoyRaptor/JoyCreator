@@ -381,7 +381,10 @@ function Invoke-Case([string]$Key, [string]$ProjId, [string]$Name, [bool]$Moved)
     Start-Sleep 3
     & $Phone adb logcat -c | Out-Null
     $exportSw = [Diagnostics.Stopwatch]::StartNew()
-    $so = (& $Phone start $ExportDoor -e project_id $ProjId --ez keep_awake true 2>&1 | Out-String)
+    # motion_lane_project_order: the door then asks the export to honour the project's layer order, as the editor's export
+    # always does (FaditorEditorActivity puts EXTRA_DEBUG_PROJECT_LANE_ORDER on every export). Without it (12-16 run 1105)
+    # both projects took the legacy route, which draws every visualiser above the picture-in-picture.
+    $so = (& $Phone start $ExportDoor -e project_id $ProjId --ez keep_awake true --ez motion_lane_project_order true 2>&1 | Out-String)
     $scode = $LASTEXITCODE
     Add-Content -LiteralPath (Join-Path $Out "export-start-$Key.txt") -Value $so -Encoding utf8
     if ($scode -ne 0) { Add-Result "FAIL export-${Key}: the export door did not start (export-start-$Key.txt, exit $scode)"; return $false }

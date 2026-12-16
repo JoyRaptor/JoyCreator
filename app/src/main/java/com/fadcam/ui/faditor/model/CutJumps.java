@@ -68,8 +68,8 @@ public final class CutJumps {
                 long a = Math.max(c.getInPointMs(), s[0]);
                 long b = Math.min(c.getOutPointMs(), s[1]);
                 if (b <= a) continue;
-                long ea = mainStart + Math.round((a - c.getInPointMs()) / (double) speed);
-                long eb = mainStart + Math.round((b - c.getInPointMs()) / (double) speed);
+                long ea = mainStart + PreviewClock.editorSpanRound(speed, a - c.getInPointMs());
+                long eb = mainStart + PreviewClock.editorSpanRound(speed, b - c.getInPointMs());
                 raw.add(new long[]{Math.max(mainStart, ea), Math.min(mainEnd, eb)});
             }
         }

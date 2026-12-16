@@ -232,6 +232,22 @@ public class PreviewClockTest {
         check("the timeline seek uses it, and does not write a clamped fraction back over the playhead",
                 act.contains("PreviewClock.seekMediaMs(") && act.contains("if (!isDragging && !clip.hasLoopExtension()) {"));
 
+        // ── STU-8e: the span helpers give exactly what the hand-written lines gave ──────────────────────────────────────
+        boolean same = true;
+        float[] speeds = {0.25f, 0.5f, 0.75f, 1f, 1.1f, 1.25f, 1.5f, 1.75f, 2f, 3f, 4f, 0.3333f, 2.7f};
+        for (float sp : speeds) {
+            for (long ms = -50; ms < 3_700_000L; ms += (ms < 2_000 ? 1 : 997)) {
+                same &= PreviewClock.mediaSpan(sp, ms) == (long) (ms * sp);
+                same &= PreviewClock.editorSpan(sp, ms) == (long) (ms / sp);
+                same &= PreviewClock.mediaSpanRound(sp, ms) == Math.round(ms * (double) sp);
+                same &= PreviewClock.editorSpanRound(sp, ms) == Math.round(ms / (double) sp);
+            }
+        }
+        check("span helpers: identical to the hand-written float and double lines at 13 speeds, -50 ms to 1 h", same);
+        check("span helpers: a speed of 0 leaves the span alone (the hand lines divided by zero)",
+                PreviewClock.editorSpan(0f, 500L) == 500L && PreviewClock.mediaSpan(0f, 500L) == 500L
+                        && PreviewClock.editorSpanRound(0d, 500L) == 500L);
+
         System.out.println("PreviewClockTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

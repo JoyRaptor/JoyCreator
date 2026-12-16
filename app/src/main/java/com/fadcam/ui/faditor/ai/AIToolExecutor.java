@@ -2984,7 +2984,7 @@ public class AIToolExecutor {
                     if (c.hasLoopExtension()) {
                         return "Error: this video loops, so it can't be lengthened by its end time; change its loop instead.";
                     }
-                    long more = (long) ((want - have) * c.getSpeedMultiplier());
+                    long more = PreviewClock.mediaSpan(c.getSpeedMultiplier(), (want - have));
                     long room = c.getSourceDurationMs() - c.getOutPointMs();
                     if (more > room) {
                         return "Error: the video's footage runs out; from " + clock(start) + " it can last at most "
@@ -3008,7 +3008,7 @@ public class AIToolExecutor {
             com.fadcam.ui.faditor.model.AudioClip a = (com.fadcam.ui.faditor.model.AudioClip) it.obj;
             // Its length is the FINAL end minus the FINAL start (it used the old start, audit J11).
             long newStart = hasStart ? start : a.getOffsetMs();
-            if (hasEnd && end != Long.MAX_VALUE) a.setOutPointMs(a.getInPointMs() + Math.round(Math.max(50, end - newStart) * (double) a.getSpeed()));   // STU-8p: timeline length at its speed
+            if (hasEnd && end != Long.MAX_VALUE) a.setOutPointMs(a.getInPointMs() + PreviewClock.mediaSpanRound(a.getSpeed(), Math.max(50, end - newStart)));   // STU-8p: timeline length at its speed
             if (hasStart) a.setOffsetMs(start);
         } else {
             return "Error: can't retime a " + it.kind;

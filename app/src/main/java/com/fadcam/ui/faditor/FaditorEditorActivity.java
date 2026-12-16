@@ -1748,7 +1748,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long segStartMs = editorTimeline.getSegmentStartTimeMs(index);
             long effectiveMs = clip.getOutPointMs() - clip.getInPointMs();
             if (clip.getSpeedMultiplier() > 0) {
-                effectiveMs = (long)(effectiveMs / clip.getSpeedMultiplier());
+                effectiveMs = PreviewClock.editorSpan(clip.getSpeedMultiplier(), effectiveMs);
             }
             long localMs = Math.max(0, Math.min(currentPlayheadMs - segStartMs, effectiveMs));
             // Nudge 1ms before trim end to prevent boundary ambiguity
@@ -1757,7 +1757,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 localMs = effectiveMs - 1;
             }
             // Convert local (effective) ms to source position
-            long sourcePositionMs = clip.getInPointMs() + (long)(localMs * clip.getSpeedMultiplier());
+            long sourcePositionMs = clip.getInPointMs() + PreviewClock.mediaSpan(clip.getSpeedMultiplier(), localMs);
             sourcePositionMs = Math.max(clip.getInPointMs(), Math.min(sourcePositionMs, clip.getOutPointMs()));
             // MISSING source: show MISSING overlay instead of loading preview
             if (!clip.isGeneratedSlide() && !isSourceResolvable(clip.getSourceUri())) {
@@ -3662,7 +3662,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 long trimLocalEffMs = Math.max(0,
                         editorTimeline.getPlayheadPositionMs() - trimSegStartMs);
                 long trimSrcOffMs = clockClip.getSpeedMultiplier() > 0
-                        ? (long) (trimLocalEffMs * clockClip.getSpeedMultiplier())
+                        ? PreviewClock.mediaSpan(clockClip.getSpeedMultiplier(), trimLocalEffMs)
                         : trimLocalEffMs;
                 trimSrcOffMs = Math.max(0, Math.min(trimSrcOffMs,
                         clockClip.getOutPointMs() - clockClip.getInPointMs()));
@@ -4161,7 +4161,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 long segStartMs = editorTimeline.getSegmentStartTimeMs(segmentAtPlayhead);
                                 long localMs = Math.max(0, playheadMs - segStartMs);
                                 long sourceMs = clip.getInPointMs()
-                                        + (long)(localMs * clip.getSpeedMultiplier());
+                                        + PreviewClock.mediaSpan(clip.getSpeedMultiplier(), localMs);
                                 long seekPos = Math.max(0, sourceMs - clip.getInPointMs());
                                 playerManager.seekInClip(clip, seekPos);
                                 updatePreviewTransforms();
@@ -7133,7 +7133,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             } else {
                 if (clip != null && clip.isGeneratedSlide()) { hideSlidePreview(); loadClipForPlayback(clip); }
                 if (playerManager == null) { markerPlaybackRequested = false; return; }
-                if (clip != null) playerManager.seekInClip(clip, (long) (local * clip.getSpeedMultiplier()));
+                if (clip != null) playerManager.seekInClip(clip, PreviewClock.mediaSpan(clip.getSpeedMultiplier(), local));
                 resume = () -> {
                     if (!markerPlaybackRequested || isFinishing() || isDestroyed()) return;
                     playerManager.play(); updatePlayPauseButton(true);
@@ -8726,7 +8726,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         long segmentStartMs = editorTimeline.getSegmentStartTimeMs(selectedClipIndex);
                         long relativePlayheadMs = Math.max(0, playheadMs - segmentStartMs);
                         if (playClip != null && playClip.getSpeedMultiplier() > 0) {
-                            relativePlayheadMs = (long)(relativePlayheadMs * playClip.getSpeedMultiplier());
+                            relativePlayheadMs = PreviewClock.mediaSpan(playClip.getSpeedMultiplier(), relativePlayheadMs);
                         }
                         if (playClip != null && playClip.isImageClip() && playerManager.isGapless()) {
                             playerManager.loadClip(playClip);
@@ -10566,7 +10566,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (best >= 0) {
             long segStart = editorTimeline.getSegmentStartTimeMs(selectedClipIndex);
             float speed = cc.getSpeedMultiplier();
-            long bestTimelineMs = (speed > 0) ? (long) (best / speed) : best;
+            long bestTimelineMs = (speed > 0) ? PreviewClock.editorSpan(speed, best) : best;
             editorTimeline.seekToTimelineMs(segStart + bestTimelineMs);
             refreshCaptionKeyframeDrawer();
         }
@@ -12778,7 +12778,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long mainStart = clipStart + loopBefore;
         long mainEnd = mainStart + clip.getTrimmedDurationMs();
         long editorMs = visualClock ? clipStart + position
-                : mainStart + Math.round(position / speed);
+                : mainStart + PreviewClock.editorSpanRound(speed, position);
         // A player can report a few ms past its clip's end before the seam. That moment belongs
         // to the NEXT clip, which meets its own jumps itself; read here it seeked back (Note 9,
         // 11-15: the picture held ~0.7 s at the end of a clip before one that is all cut).
@@ -12793,7 +12793,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         long landing = Math.min(jumps.endMs(j), mainEnd);
         long target = visualClock ? landing - clipStart
-                : Math.round((landing - mainStart) * speed);
+                : PreviewClock.mediaSpanRound(speed, landing - mainStart);
         if (landing >= mainEnd) {
             // To the end of this clip's main pass; a hair short so the player still has a frame.
             long endTarget = visualClock ? mainEnd - clipStart
@@ -13641,7 +13641,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         long timelineOffset = Math.max(0L, absoluteMs);
         float speed = clip.getSpeedMultiplier();
-        return speed > 0 ? (long) (timelineOffset * speed) : timelineOffset;
+        return speed > 0 ? PreviewClock.mediaSpan(speed, timelineOffset) : timelineOffset;
     }
 
     /**
@@ -13669,7 +13669,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** The same position on the TIMELINE's clock, local to the clip: what a caption's fade is timed against. */
     private static long captionSpanLocalMs(@NonNull Clip clip, long sourcePositionInClipMs) {
         float speed = clip.getSpeedMultiplier();
-        return speed > 0f ? (long) (sourcePositionInClipMs / speed) : sourcePositionInClipMs;
+        return speed > 0f ? PreviewClock.editorSpan(speed, sourcePositionInClipMs) : sourcePositionInClipMs;
     }
 
     private long getAbsolutePlayheadMs(long positionInCurrentSegmentMs) {
@@ -13697,7 +13697,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (clip != null) {
             float speed = clip.getSpeedMultiplier();
             if (speed > 0) {
-                absoluteMs += (long) (positionInCurrentSegmentMs / speed);
+                absoluteMs += PreviewClock.editorSpan(speed, positionInCurrentSegmentMs);
             } else {
                 absoluteMs += positionInCurrentSegmentMs;
             }
@@ -13727,7 +13727,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (clip == null) return 1f;
         float speed = clip.getSpeedMultiplier();
         long localMs = (speed > 0)
-                ? (long) (positionInCurrentSegmentMs / speed)
+                ? PreviewClock.editorSpan(speed, positionInCurrentSegmentMs)
                 : positionInCurrentSegmentMs;
         float opacity = 1f;
         if (clip.hasOpacityKeyframes()) {
@@ -13753,7 +13753,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (clip == null || !clip.hasSpineTransform()) return false;
         float speed = clip.getSpeedMultiplier();
         long localMs = (speed > 0)
-                ? (long) (positionInCurrentSegmentMs / speed)
+                ? PreviewClock.editorSpan(speed, positionInCurrentSegmentMs)
                 : positionInCurrentSegmentMs;
         clip.spinePoseAt(localMs, out);
         return true;
@@ -13825,7 +13825,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         syncAdjustmentPreview(absoluteMs);
         Clip currentClip = clipUnderPlayhead();
         float currentSpeed = currentClip != null ? currentClip.getSpeedMultiplier() : 1f;
-        long timelineLocalMs = (currentSpeed > 0) ? (long) (positionInCurrentSegmentMs / currentSpeed) : positionInCurrentSegmentMs;
+        long timelineLocalMs = (currentSpeed > 0) ? PreviewClock.editorSpan(currentSpeed, positionInCurrentSegmentMs) : positionInCurrentSegmentMs;
         lastPositionInSegmentMs = timelineLocalMs;
         lastSourcePositionInSegmentMs = positionInCurrentSegmentMs;
         timeCurrent.setText(TimeFormatter.formatAuto(absoluteMs));
@@ -14114,7 +14114,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
                 if (clip.getId().equals(transcriptClipId)) {
                     long sourceMs = clip.getInPointMs()
-                            + (long) (positionInCurrentSegmentMs * clip.getSpeedMultiplier());
+                            + PreviewClock.mediaSpan(clip.getSpeedMultiplier(), positionInCurrentSegmentMs);
                     if (transcriptView != null && transcriptPanel != null
                             && transcriptPanel.getVisibility() == View.VISIBLE) {
                         transcriptView.setActiveSourceMs(sourceMs);
@@ -15090,7 +15090,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // window, and the audio lanes chasing that playhead re-parked over and over — the
             // music skipped while the video played on.
             float posSpeed = clip.getSpeedMultiplier();
-            long posVisualMs = posSpeed > 0f ? (long) (position / posSpeed) : position;
+            long posVisualMs = posSpeed > 0f ? PreviewClock.editorSpan(posSpeed, position) : position;
             if (clip.getTrimmedDurationMs() > 0 && posVisualMs >= clip.getTrimmedDurationMs() + 150
                     && !clip.hasLoopExtension()) {
                 Timeline timeline = tl;
@@ -16036,7 +16036,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             float engageAt = com.fadcam.ui.faditor.player.BlendRest.clockProgress(
                     playerManager.getCurrentPosition(), transitionPlaybackStartPositionMs, transitionPlaybackDurationMs);
             if (engageAt > 0f) b.seekTo(transitionNextSourceMs(transition, next, engageAt));
-            b.play();
+            // STU-8e: through the player manager, so it plays only while the film is meant to (a pause owns it too).
+            playerManager.playAlongside(b);
             FLog.i(TAG, "GL live blend ENGAGED seam=" + seam);
         });
     }
@@ -18936,7 +18937,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         hideImagePreview();
         loadClipForPlayback(clip);
         if (playerManager != null) {
-            playerManager.seekInClip(clip, (long) (localMs * clip.getSpeedMultiplier()));
+            playerManager.seekInClip(clip, PreviewClock.mediaSpan(clip.getSpeedMultiplier(), localMs));
         }
         updatePreviewTransforms();
     }
@@ -22855,14 +22856,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final Runnable refreshTs = () -> {
             com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(index);
             if (w == null) return;
-            long absMs = segStart + (long) ((w.startMs - clipIn) / speed);
+            long absMs = segStart + PreviewClock.editorSpan(speed, (w.startMs - clipIn));
             tsBox.setText(formatTsMs(Math.max(0, absMs)));
         };
         refreshTs.run();
 
         // Apply a new ABSOLUTE start to the word (live: updates the panel + inline timeline + caption).
         final java.util.function.LongConsumer applyAbs = absMs -> {
-            long srcStart = clipIn + (long) (Math.max(0, absMs) * speed) - (long) (segStart * speed);
+            long srcStart = clipIn + PreviewClock.mediaSpan(speed, Math.max(0, absMs)) - PreviewClock.mediaSpan(speed, segStart);
             transcriptView.setWordStart(index, Math.max(0, srcStart));
             refreshTs.run();
             syncTimelineTranscript();
@@ -22875,7 +22876,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         prev.setOnClickListener(v -> {
             com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(index);
             if (w == null) return;
-            long absMs = segStart + (long) ((w.startMs - clipIn) / speed);
+            long absMs = segStart + PreviewClock.editorSpan(speed, (w.startMs - clipIn));
             applyAbs.accept(absMs - frameMs);
         });
         next.setContentDescription(getString(R.string.desc_word_later));
@@ -22883,7 +22884,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         next.setOnClickListener(v -> {
             com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(index);
             if (w == null) return;
-            long absMs = segStart + (long) ((w.startMs - clipIn) / speed);
+            long absMs = segStart + PreviewClock.editorSpan(speed, (w.startMs - clipIn));
             applyAbs.accept(absMs + frameMs);
         });
         // Tap the timestamp box → type an exact value
@@ -22891,7 +22892,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         tsBox.setOnClickListener(v -> {
             com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(index);
             if (w == null) return;
-            long curAbs = segStart + (long) ((w.startMs - clipIn) / speed);
+            long curAbs = segStart + PreviewClock.editorSpan(speed, (w.startMs - clipIn));
             showExactTimeDialog(curAbs, applyAbs);
         });
 
@@ -23045,7 +23046,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long segStart = editorTimeline.getSegmentStartTimeMs(selectedClipIndex);
         float speed = Math.max(0.01f, clip.getSpeedMultiplier());
         long clipIn = clip.getInPointMs();
-        return segStart + (long) ((w.startMs - clipIn) / speed);
+        return segStart + PreviewClock.editorSpan(speed, (w.startMs - clipIn));
     }
 
     /** Apply a new ABSOLUTE timeline start to the word at {@code index} (live update). */
@@ -23057,7 +23058,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long segStart = editorTimeline.getSegmentStartTimeMs(selectedClipIndex);
         float speed = Math.max(0.01f, clip.getSpeedMultiplier());
         long clipIn = clip.getInPointMs();
-        long srcStart = clipIn + (long) (Math.max(0, absMs) * speed) - (long) (segStart * speed);
+        long srcStart = clipIn + PreviewClock.mediaSpan(speed, Math.max(0, absMs)) - PreviewClock.mediaSpan(speed, segStart);
         transcriptView.setWordStart(index, Math.max(0, srcStart));
         refreshWordScrubChrome();
         syncTimelineTranscript();
@@ -23209,7 +23210,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         for (int i = 0; i < t.words.size(); i++) before[i] = t.words.get(i).startMs;
         if (isWordSyncActive() && wordSyncMode != null && t.words.size() > wordScrubCurrentIndex && wordScrubCurrentIndex >= 0) {
             // Use ripple engine for the delta — one-shot via WordSyncRipple.apply (§6)
-            long desired = before[wordScrubCurrentIndex] + (long) (deltaMs * speed);
+            long desired = before[wordScrubCurrentIndex] + PreviewClock.mediaSpan(speed, deltaMs);
             updateWordSyncMagnet(desired);
             // Snap when SNAP on (§6) — stickiness-scaled tolerance (feel knob)
             if (isWordSyncActive() && wordSyncMode != null && wordSyncMode.isSnapEnabled()) {
@@ -23240,7 +23241,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 int idx = wordScrubCurrentIndex + i;
                 if (idx < 0 || idx >= t.words.size()) continue;
                 com.fadcam.ui.faditor.transcript.TranscriptWord w = t.words.get(idx);
-                long srcStart = w.startMs + (long) (deltaMs * speed);
+                long srcStart = w.startMs + PreviewClock.mediaSpan(speed, deltaMs);
                 t.words.set(idx, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, Math.max(0, srcStart), Math.max(0, srcStart) + Math.max(0, w.endMs - w.startMs), w.struck, w.forceLineBreakAfter, w.bold));
             }
             long[] after = new long[t.words.size()];
@@ -23531,7 +23532,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     if (modelT2 != null && modelT2 != t) { transcriptView.setTranscript(modelT2); t = modelT2; currentTranscript = modelT2; }
                     Clip clip = getSelectedClip();
                     float speed = Math.max(0.01f, clip != null ? clip.getSpeedMultiplier() : 1f);
-                    long desired = wordSyncShuttleBeforeStarts[wordSyncShuttleDragIndex] + (long)(wordSyncShuttleTotalDeltaMs * speed);
+                    long desired = wordSyncShuttleBeforeStarts[wordSyncShuttleDragIndex] + PreviewClock.mediaSpan(speed, wordSyncShuttleTotalDeltaMs);
                     updateWordSyncMagnet(desired);
                     if (wordSyncMode.isSnapEnabled()) {
                         android.net.Uri uri = getWordSyncSourceUri();
@@ -32378,7 +32379,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long inSegment = segmentRelativeForAbsolute(
                 Math.max(0L, overlayClockMs(lastPlayheadAbsoluteMs)));
         float speed = clip.getSpeedMultiplier();
-        return speed > 0 ? (long) (inSegment / speed) : inSegment;
+        return speed > 0 ? PreviewClock.editorSpan(speed, inSegment) : inSegment;
     }
 
     private void enterSpineTransformMode(@NonNull Clip clip) {
@@ -37886,7 +37887,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             for (int i=0;i<tickSamples;i++) tickBuf[i]=(short)(Math.sin(2*Math.PI*1000*i/sr)*12000);
             int bufSize = sr / 2;
             android.media.AudioTrack at = new android.media.AudioTrack(android.media.AudioManager.STREAM_MUSIC, sr, android.media.AudioFormat.CHANNEL_OUT_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, bufSize*2, android.media.AudioTrack.MODE_STREAM);
-            trackHolder[0]=at; at.play();
+            trackHolder[0]=at; at.play();   // lint: own clock (the count-in tick's own sound, not the film's)
             ticker[0] = new Runnable() {
                 int count=0;
                 @Override public void run() {
@@ -46305,7 +46306,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                         }
                                         long segStart = phIdx >= 0 ? editorTimeline.getSegmentStartTimeMs(phIdx) : 0;
                                         float speed = Math.max(0.1f, phClip.getSpeedMultiplier());
-                                        srcPlayhead = phClip.getInPointMs() + (long)((playheadMs - segStart) * speed);
+                                        srcPlayhead = phClip.getInPointMs() + PreviewClock.mediaSpan(speed, (playheadMs - segStart));
                                     } catch (Exception ignored) {}
                                 } else if (phClip != null) {
                                     srcPlayhead = phClip.getInPointMs();
@@ -46386,8 +46387,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 long srcMs = Math.max(clip.getInPointMs(),
                         Math.min(sourceMs, clip.getOutPointMs()));
                 long segStart = editorTimeline.getSegmentStartTimeMs(idx);
-                long timelineMs = segStart + (long)
-                        ((srcMs - clip.getInPointMs()) / clip.getSpeedMultiplier());
+                long timelineMs = segStart + PreviewClock.editorSpan(clip, srcMs - clip.getInPointMs());
                 playerManager.pause();
                 editorTimeline.seekToTimelineMs(timelineMs);
             }
@@ -48614,7 +48614,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (localMs >= effectiveMs - 350) {
             return Math.max(0, Math.min(seg, maxSeam));      // boundary after clip seg = seam seg
         }
-        long sourceSplitMs = clip.getInPointMs() + (long)(localMs * clip.getSpeedMultiplier());
+        long sourceSplitMs = clip.getInPointMs() + PreviewClock.mediaSpan(clip.getSpeedMultiplier(), localMs);
         if (sourceSplitMs <= clip.getInPointMs() + 250 || sourceSplitMs >= clip.getOutPointMs() - 250) {
             return Math.max(0, Math.min(seg, maxSeam));
         }
@@ -53197,7 +53197,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             return;
                         }
                         long before = target.getOffsetMs();
-                        long after = before + Math.round(res.offsetMs / (double) target.getSpeed());   // source lag on the timeline
+                        long after = before + PreviewClock.editorSpanRound(target.getSpeed(), res.offsetMs);   // source lag on the timeline
                         target.setOffsetMs(after);
                         undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
                                 "Align clips",
@@ -54668,7 +54668,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     // Only split if playhead is strictly inside the clip (not at edges)
                     if (localMs > 200 && localMs < segEffective - 200) {
                         long sourceSplitMs = currentClip.getInPointMs()
-                                + (long)(localMs * currentClip.getSpeedMultiplier());
+                                + PreviewClock.mediaSpan(currentClip.getSpeedMultiplier(), localMs);
                         splitIndex = playheadIdx;
                         splitOriginal = currentClip;
                         tl.splitAt(playheadIdx, sourceSplitMs);
@@ -56596,7 +56596,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long segStartMs = editorTimeline.getSegmentStartTimeMs(playheadIdx);
             long localEffectiveMs = Math.max(0, playheadMs - segStartMs);
             long playheadSourceMs = clip.getInPointMs()
-                    + (long)(localEffectiveMs * clip.getSpeedMultiplier());
+                    + PreviewClock.mediaSpan(clip.getSpeedMultiplier(), localEffectiveMs);
             playheadSourceMs = Math.max(clip.getInPointMs(),
                     Math.min(playheadSourceMs, clip.getOutPointMs()));
 
@@ -56681,7 +56681,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long localEffectiveMs = Math.max(0, playheadMs - segStartMs);
             // Convert effective (timeline) time → absolute source position (accounts for speed)
             long absoluteSplitMs = clip.getInPointMs()
-                    + (long)(localEffectiveMs * clip.getSpeedMultiplier());
+                    + PreviewClock.mediaSpan(clip.getSpeedMultiplier(), localEffectiveMs);
             absoluteSplitMs = Math.max(clip.getInPointMs(),
                     Math.min(absoluteSplitMs, clip.getOutPointMs()));
 

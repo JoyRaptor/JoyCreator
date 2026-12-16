@@ -2156,7 +2156,7 @@ public final class FxLivePreviewController {
         // Find clip start to derive sourceMs
         long clipStart = clipStartMs(timeline, clip);
         long localMs = Math.max(0, playheadMs - clipStart);
-        long clipLocalMs = (long)(localMs * clip.getSpeedMultiplier());
+        long clipLocalMs = PreviewClock.mediaSpan(clip.getSpeedMultiplier(), localMs);
         long sourceMs = clip.getInPointMs() + clipLocalMs;
         // STU-5g: the outgoing clip's captions inside an overlapping blend (fade, or gone after the cut): the rule the
         // Canvas captions and the export ask too. An alpha-0 quad is kept, so the Canvas copy stays handed over.

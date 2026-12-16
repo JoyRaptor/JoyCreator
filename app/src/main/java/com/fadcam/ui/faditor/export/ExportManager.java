@@ -3552,7 +3552,7 @@ public class ExportManager {
                 // so a clip's own sound ran ahead of its own picture for the rest of the export.
                 // Same seam, two different lengths. (Adversarial review 2026-08-03.)
                 long effMs = effectiveTransitionMs(timeline, prevTrans, ci - 1);
-                long overlapSourceMs = Math.round(effMs * clip.getSpeedMultiplier());
+                long overlapSourceMs = PreviewClock.mediaSpanRoundF(clip.getSpeedMultiplier(), effMs);
                 clipInMs = Math.min(clipOutMs, clipInMs + overlapSourceMs);
             }
 
@@ -4346,8 +4346,8 @@ public class ExportManager {
             if (!eligibleHighFootage(clip)) continue;
             // Keep the exact next decoder frame when a slow clip stretches its source interval.
             // One extra source millisecond covers the composition builder's integer trim.
-            long needed = (long) Math.ceil((1 + com.fadcam.ui.faditor.motion.flow.IndexedFootageMedia.MAX_GAP_US
-                    / 1000d) / clip.getSpeedMultiplier());
+            long needed = PreviewClock.editorSpanCeil(clip.getSpeedMultiplier(),
+                    1 + com.fadcam.ui.faditor.motion.flow.IndexedFootageMedia.MAX_GAP_US / 1000d);
             lookaheadMs = Math.max(lookaheadMs, needed);
         }
         return lookaheadMs;
@@ -4490,7 +4490,7 @@ public class ExportManager {
             // transition can never claim more of this (the incoming) clip than it has.
             if (hasHeadTransition) {
                 long headTransMs = effectiveTransitionMs(timeline, prevTrans, ci - 1);
-                long overlapSourceMs = Math.round(headTransMs * clip.getSpeedMultiplier());
+                long overlapSourceMs = PreviewClock.mediaSpanRoundF(clip.getSpeedMultiplier(), headTransMs);
                 clipInMs = Math.min(clipOutMs, clipInMs + overlapSourceMs);
             }
 
@@ -4499,7 +4499,7 @@ public class ExportManager {
             long mainOutMs = clipOutMs;
             if (hasTailTransition) {
                 long tailTransMs = effectiveTransitionMs(timeline, trans, ci);
-                long overlapSourceMs = Math.round(tailTransMs * clip.getSpeedMultiplier());
+                long overlapSourceMs = PreviewClock.mediaSpanRoundF(clip.getSpeedMultiplier(), tailTransMs);
                 mainOutMs = Math.max(clipInMs, clipOutMs - overlapSourceMs);
             }
 
@@ -4511,7 +4511,7 @@ public class ExportManager {
             // this, so an ordinary standalone short clip keeps its exact prior behaviour.
             float clipSpeed = Math.max(0.1f, clip.getSpeedMultiplier());
             boolean touchesTransition = hasHeadTransition || hasTailTransition;
-            long mainBodyTimelineMs = (long) ((mainOutMs - clipInMs) / clipSpeed);
+            long mainBodyTimelineMs = PreviewClock.editorSpan(clipSpeed, (mainOutMs - clipInMs));
             boolean mainBodyDegenerate = touchesTransition
                     && mainBodyTimelineMs < MIN_EXPORT_SEGMENT_MS;
             // SPEC_C_SINGLE_FRAME: the seam transitions' TIMELINE lengths, used only for the
@@ -4584,7 +4584,7 @@ public class ExportManager {
             // and the degenerate guard is bypassed (a deliberately short item is the point).
             boolean mainSiteEmits = mainOutMs > clipInMs && !mainBodyDegenerate;
             long mainEditorStartMs = editorCursorMs + clipLoopBeforeMs + effHeadTimelineMs;
-            long mainEditorLenMs = Math.max(1L, (long) ((mainOutMs - clipInMs) / clipSpeed));
+            long mainEditorLenMs = Math.max(1L, PreviewClock.editorSpan(clipSpeed, (mainOutMs - clipInMs)));
             if (frameDirective != null && frameDirective.isClampPass()) {
                 if (!mainSiteEmits) {
                     // Pass 1 emitted nothing here either — keep the ordinal untouched.
@@ -4595,7 +4595,7 @@ public class ExportManager {
                     long clampedWinMs = Math.min(frameDirective.coveringNaturalCompMs,
                             frameDirective.clampLocalMs);
                     mainOutMs = Math.min(mainOutMs,
-                            clipInMs + Math.max(1L, Math.round(clampedWinMs * clipSpeed)));
+                            clipInMs + Math.max(1L, PreviewClock.mediaSpanRoundF(clipSpeed, clampedWinMs)));
                 }
             }
             // STU-B3: the body less every jump inside it, as editor ranges. When nothing is
@@ -4609,10 +4609,10 @@ public class ExportManager {
             if (mainSiteEmits && bodyIsCut) {
                 for (long[] kr : keptBody) {
                     long pieceIn = Math.min(mainOutMs, clipInMs
-                            + Math.round((kr[0] - mainEditorStartMs) * (double) clipSpeed));
+                            + PreviewClock.mediaSpanRound(clipSpeed, kr[0] - mainEditorStartMs));
                     long pieceOut = Math.min(mainOutMs, clipInMs
-                            + Math.round((kr[1] - mainEditorStartMs) * (double) clipSpeed));
-                    if ((long) ((pieceOut - pieceIn) / clipSpeed) < MIN_EXPORT_SEGMENT_MS) continue;
+                            + PreviewClock.mediaSpanRound(clipSpeed, kr[1] - mainEditorStartMs));
+                    if (PreviewClock.editorSpan(clipSpeed, (pieceOut - pieceIn)) < MIN_EXPORT_SEGMENT_MS) continue;
                     pieceCutShiftMs = cuts.cutBeforeMs(kr[0]);
                     buildingCutPiece = kr[0] > mainEditorStartMs;
                     EditedMediaItem piece;
@@ -4657,7 +4657,7 @@ public class ExportManager {
                 Clip nextClip = timeline.getClip(ci + 1);
                 long transInMs = mainOutMs;
                 long transOutMs = clipOutMs;
-                long transTimelineMs = (long) ((transOutMs - transInMs) / clipSpeed);
+                long transTimelineMs = PreviewClock.editorSpan(clipSpeed, (transOutMs - transInMs));
                 // SPEC_C_SINGLE_FRAME: emits iff the guard below holds (same every pass).
                 boolean transSiteEmits = transOutMs > transInMs
                         && transTimelineMs >= MIN_EXPORT_SEGMENT_MS;
@@ -5747,7 +5747,7 @@ public class ExportManager {
         float speed = clip.getSpeedMultiplier();
         long inPointMs = clip.getInPointMs();
         long outPointMs = clip.getOutPointMs();
-        long sourceSpanMs = Math.max(1L, (long) (playedMs * speed));
+        long sourceSpanMs = Math.max(1L, PreviewClock.mediaSpan(speed, playedMs));
 
         // L2: a reverse leg plays the SAME baked-reversed file the preview engine uses, mapped with
         // the identical coordinates → preview==export by construction. Baked-file time t ↔ source

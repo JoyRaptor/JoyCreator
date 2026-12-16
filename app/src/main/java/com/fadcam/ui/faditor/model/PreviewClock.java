@@ -153,4 +153,48 @@ public final class PreviewClock {
         long passMedia = Math.round(Math.max(0L, remainingVisual) * (double) Math.max(0.1f, a.getSpeedMultiplier()));
         return Math.max(0L, passMedia - blendMediaMs(tl, seam));
     }
+    // ── STU-8e: the one home for a span converted at a clip's speed ─────────────────────────────────────────────────
+    // A FILM (media) span runs at the clip's speed; the same span on the TIMELINE is it divided by the speed. These
+    // do exactly what the hand-written lines did (float maths and truncation, or double maths and rounding), so moving
+    // a line here changes no result; a speed of 0 or less leaves the span as it is (the hand lines divided by zero).
+
+    /** Film ms of a timeline span at {@code speed}: {@code (long) (timelineMs * speed)}. */
+    public static long mediaSpan(float speed, long timelineMs) {
+        return speed > 0f ? (long) (timelineMs * speed) : timelineMs;
+    }
+
+    /** Timeline ms of a film span at {@code speed}: {@code (long) (mediaMs / speed)}. */
+    public static long editorSpan(float speed, long mediaMs) {
+        return speed > 0f ? (long) (mediaMs / speed) : mediaMs;
+    }
+
+    /** As {@link #mediaSpan}, rounded in double maths: {@code Math.round(timelineMs * (double) speed)}. */
+    public static long mediaSpanRound(double speed, double timelineMs) {
+        return speed > 0d ? Math.round(timelineMs * speed) : Math.round(timelineMs);
+    }
+
+    /** As {@link #editorSpan}, rounded in double maths: {@code Math.round(mediaMs / (double) speed)}. */
+    public static long editorSpanRound(double speed, double mediaMs) {
+        return speed > 0d ? Math.round(mediaMs / speed) : Math.round(mediaMs);
+    }
+
+    /** As {@link #mediaSpan}, rounded in FLOAT maths: {@code Math.round(timelineMs * speed)} with a float speed. */
+    public static long mediaSpanRoundF(float speed, long timelineMs) {
+        return speed > 0f ? Math.round(timelineMs * speed) : timelineMs;
+    }
+
+    /** Timeline ms of a film span, rounded UP: {@code (long) Math.ceil(mediaMs / speed)} (enough timeline for it). */
+    public static long editorSpanCeil(double speed, double mediaMs) {
+        return speed > 0d ? (long) Math.ceil(mediaMs / speed) : (long) Math.ceil(mediaMs);
+    }
+
+    /** {@link #mediaSpan} at a clip's own speed. */
+    public static long mediaSpan(@NonNull Clip c, long timelineMs) {
+        return mediaSpan(c.getSpeedMultiplier(), timelineMs);
+    }
+
+    /** {@link #editorSpan} at a clip's own speed. */
+    public static long editorSpan(@NonNull Clip c, long mediaMs) {
+        return editorSpan(c.getSpeedMultiplier(), mediaMs);
+    }
 }

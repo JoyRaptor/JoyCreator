@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.compositor;
 
+import com.fadcam.ui.faditor.model.PreviewClock;
+
 import android.view.Surface;
 import android.view.View;
 

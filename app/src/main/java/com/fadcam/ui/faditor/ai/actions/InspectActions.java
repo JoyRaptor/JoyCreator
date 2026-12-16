@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.ai.actions;
 
+import com.fadcam.ui.faditor.model.PreviewClock;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 

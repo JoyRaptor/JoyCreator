@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.export;
 
+import com.fadcam.ui.faditor.model.PreviewClock;
+
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;

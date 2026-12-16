@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.doc;
 
+import com.fadcam.ui.faditor.model.PreviewClock;
+
 import android.net.Uri;
 
 import androidx.annotation.NonNull;

@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.ai;
 
+import com.fadcam.ui.faditor.model.PreviewClock;
+
 import com.fadcam.ui.faditor.Studio;
 
 import android.content.Context;

@@ -6,7 +6,7 @@ param([string]$Out)
 # while the film plays, the editor switches to the gapless engine. Before the fix the old player was left playing under
 # the engine, with its sound, and pause reached only the engine. (The cloud emulator cannot stage this: its x86 build
 # has no FFmpeg, so the bake fails there, run 49692313969.)
-# Here: a TEST film (1280x720 at 30 fps, 28 s; 12-16: the 1080p60 copy of runs 1074-1081 ran the PHONE out of memory,
+# Here: a TEST film (960x540 at 60 fps, 28 s; 1680 frames to reverse, about 1.3 GB held; 12-16: the 1080p60 copy of runs 1074-1081 ran the PHONE out of memory,
 # ffmpeg's reverse filter holds every frame of the clip at once, about 5 GB there, so the bake never landed or the system
 # killed the app; 720p30 is about 1.2 GB. under the 30 s reverse limit, ReversedSegmentCache.MAX_REVERSE_SPAN_MS;
 # heavy enough that its reversed copy is not ready before play (runs 1070/1071: the 25 s 720p copy was; run 1075: a
@@ -32,7 +32,10 @@ $DevTmp   = '/data/local/tmp'
 $ProjDir  = 'files/faditor/projects'
 $RunTag   = Get-Date -Format 'HHmm'
 $IdSwitch = "TEST-stu8-engineswitch-$RunTag"
-$MediaFiles = @('TEST_stu8_pingpong.mp4')
+# A new film name every run (12-16, run 1110): the app's reversed-copy cache knows a clip by its project:// name and
+# trim, so an earlier run's copy of TEST_stu8_pingpong.mp4 was taken at once and the switch came before play.
+$Film = "TEST_stu8_pingpong_$RunTag.mp4"
+$MediaFiles = @($Film)
 
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Res = Join-Path $Out 'result.txt'
@@ -108,6 +111,8 @@ function Write-Temp([string]$when) {
 function Write-Mem([string]$when) {
     try {
         $mi = (& $Phone adb shell dumpsys meminfo $Pkg | Out-String)
+        $raw = Join-Path $Out 'mem-raw.txt'
+        if (-not (Test-Path -LiteralPath $raw)) { Set-Content -LiteralPath $raw -Value "$when`n$mi" -Encoding utf8 }
         $pss = [regex]::Match($mi, 'TOTAL(?: PSS)?:?\s+(\d+)')
         $app = if ($pss.Success) { "{0:N0} MB" -f ([int]$pss.Groups[1].Value / 1024) } else { 'not running' }
         $pm = (& $Phone adb shell cat /proc/meminfo | Out-String)
@@ -386,7 +391,7 @@ function Write-SwitchProject([string]$Id, [string]$Path) {
     $p = [ordered]@{
         schemaVersion = 7; id = $Id; name = $Id; createdAt = 1795889329454; lastModified = 1795889706543
         timeline = [ordered]@{
-            clips = @([ordered]@{ id = 'es-clip-0000-4000-8000-000000000001'; name = 'film'; sourceUri = 'project://TEST_stu8_pingpong.mp4'
+            clips = @([ordered]@{ id = 'es-clip-0000-4000-8000-000000000001'; name = 'film'; sourceUri = "project://$Film"
                 inPointMs = 0; outPointMs = 28000; sourceDurationMs = 28000; speedMultiplier = 1.0; audioMuted = $false
                 volumeLevel = 1.0; rotationDegrees = 0; flipHorizontal = $false; flipVertical = $false
                 cropPreset = 'none'; cropLeft = 0.0; cropTop = 0.0; cropRight = 1.0; cropBottom = 1.0
@@ -514,9 +519,9 @@ try {
     if (-not $script:AppUid) { Add-Result "FAIL setup: the app's user id was not found (for its sound players)"; throw 'STOP' }
 
     New-Item -ItemType Directory -Force $Work | Out-Null
-    & ffmpeg -loglevel error -y -f lavfi -i 'testsrc2=size=1280x720:rate=30:duration=28' -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=28' `
-        -c:v libx264 -preset veryfast -g 30 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest (Join-Path $Work 'TEST_stu8_pingpong.mp4') | Out-Null
-    if (-not (Test-Path -LiteralPath (Join-Path $Work 'TEST_stu8_pingpong.mp4'))) { Add-Result 'FAIL setup: ffmpeg could not make the TEST film'; throw 'STOP' }
+    & ffmpeg -loglevel error -y -f lavfi -i 'testsrc2=size=960x540:rate=60:duration=28' -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=28' `
+        -c:v libx264 -preset veryfast -g 60 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest (Join-Path $Work $Film) | Out-Null
+    if (-not (Test-Path -LiteralPath (Join-Path $Work $Film))) { Add-Result 'FAIL setup: ffmpeg could not make the TEST film'; throw 'STOP' }
     Write-SwitchProject $IdSwitch (Join-Path $Work 'switch.json')
     foreach ($m in $MediaFiles) { & $Phone adb push (Join-Path $Work $m) "$DevTmp/$m" | Out-Null }
     $script:Pushed = $true

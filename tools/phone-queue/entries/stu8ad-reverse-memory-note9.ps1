@@ -421,7 +421,8 @@ function Get-Started { return @(Get-Players | Where-Object { $_ -match 'state:st
 
 function Get-AppMB {
     $mi = (& $Phone adb shell dumpsys meminfo $Pkg | Out-String)
-    $m = [regex]::Match($mi, 'TOTAL(?: PSS)?:?\s+([\d,]+)')
+    $m = [regex]::Match($mi, '([\d,]+)K: com\.fadcam\.beta \(')
+    if (-not $m.Success) { $m = [regex]::Match($mi, 'TOTAL(?: PSS)?:?\s+([\d,]+)') }
     if (-not $m.Success) { return -1 }
     return [int][math]::Round([int]($m.Groups[1].Value -replace ',', '') / 1024)
 }
@@ -437,7 +438,7 @@ function Measure-Bake {
         $n++
         Add-Content -LiteralPath (Join-Path $Out 'mem.txt') -Value ("{0,5:N1} s : app {1} MB" -f ((Get-Now) - $t0), $mb) -Encoding utf8
         if ($mb -gt $peak) { $peak = $mb }
-        $log = Get-Log
+        $log = (& $Phone adb logcat -d -s ReversedSegCache | Out-String)
         if ($log -match 'Reverse bake OK') { $done = $true; break }
         if ($log -match 'Reverse bake FAILED') { $failed = $true; break }
         $appPid = (& $Phone adb shell "pidof $Pkg" | Out-String).Trim()
@@ -503,3 +504,4 @@ finally {
     try { & $Phone key KEYCODE_HOME | Out-Null } catch { }
 }
 exit 0
+

@@ -57,9 +57,13 @@ Order. Each lands only with a fail-first test and green Studio suites.
 - [ ] STU-8h C-3 one edit bracket
 - [x] STU-8i D-1 the finished screen lists what the export left out (`53a26541e`, `b2ac36429`; phone look owed)
 - [ ] STU-8aa a shader transition starts drawing late (found by `stu8_blend_pause`, 12-15)
-- [ ] STU-8m to STU-8o D-5 to D-7 (STU-8n: recover `581ef2819` from `claude/vislab-stacking-20261213` first; the
-      masked PiPs' layer order is `8aa972aaf` on `claude/mask-blend-order-20261213`; review section 11)
+- [x] STU-8n D-6 a visualiser is an ordinary lane, and masked/blended PiPs in true order (recovered and landed 12-15,
+      `b6f5f1731`, `917268dd9`, `8e99e718c`, `5df664c2a`; emulator run 49690169079; phone look owed; review section 12)
+- [ ] STU-8ab a still loop's paused hold shows the clip's first frame; its exported hold is lighter (found 12-15)
+- [ ] STU-8m D-5 VisLab looks repeatable, STU-8o D-7 the parity test widened
 - [x] STU-8j D-2, STU-8k D-3 (built `1cde2da5d`, `7b8b0acac`; phone look owed), STU-8l D-4 (partly, `d2bd0f5ce`)
+- [ ] STU-8d the buffering blip: measured, not a fault (emulator run 49675701105, Note 9 queue 1069); the engine
+      switch built on the work branch (`d54aeccad`), device proof owed
 - [ ] STU-8p E-1 speed on a sound clip (it follows what the film clip's own sound does at speed); start from the
       unfinished `ccbe43951` on `claude/audio-clip-speed-wip-20261213`
 - [x] STU-8q O-1, STU-8r O-2 (built `ea7de468c`; phone look owed)

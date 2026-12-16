@@ -39,12 +39,12 @@ Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **part
 | 4 | 12-12 | Pinch zooms the picture unless an object is selected | built | `9409e5aa0` | one-off |
 | 5 | 12-12 | Muted tapes greyscale | built | `7c8da1e4e` | E |
 | 6 | 12-12 | Volume key timing adjustable on the tape | built | `7c8da1e4e` | E |
-| 7 | 12-12 | Sound clip skips when the main clip is 1.5x | partly | `7fe489a95` fixed two unit mix-ups. Left: every buffering blip parks and re-seeks all sound lanes; sound-lane clips have no speed of their own | B, E |
+| 7 | 12-12 | Sound clip skips when the main clip is 1.5x | partly: the skipping is gone (`7fe489a95`'s unit fix; on the Note 9 a heavy film at 1.5x kept its sound lane in step, no skip, section 12). Left: a sound clip's own speed, so it sounds faster and gets shorter (STU-8p) | B, E |
 | 8 | 12-12 | Export sits at 100% with nothing said | built 12-15 (section 6) | `export/ExportManager.java:3332-3382`, `ExportService.java:724-761` | D |
 | 9 | 12-12 | Speed / mute readouts show the previous object | built 12-15 (section 7): the seven tiles and the open drawer follow the selection | `74be638c6` covers the Volume and Speed tiles. Nine other stale paths remain (section A) | A |
 | 10 | 12-12 | Mask does nothing until the PiP is moved | built 12-15 (sections 6 and 7): the picture, the tiles and the open drawer's numbers are in the edit pulse | `d637db279` covers the PiP drawer's mask/key/blend. Eight other edit paths never refresh the GL picture (section A) | A |
 | 11 | 12-12 | Pause ignored on sped-up video | partly: step 1 of the play/pause owner (section 8) and a pause inside a transition (section 10) built 12-15; the engine switch and the buffering blip are open | `397360013`. Five other ways to keep playing remain (section B) | B |
-| 12 | 12-12 | VisLab layers above or behind anything | partly: the export now says when it leaves a VisLab layer out (section 7); the fixed place in the stack is open | fixed place by construction (`compositor/lane/LanePlan.java:73-81`, `ExportManager.java:8075-8082`) | D |
+| 12 | 12-12 | VisLab layers above or behind anything | built 12-15: a visualiser's row moves like any lane, same order in preview and export (section 12); the export also says when it leaves one out (section 7) | fixed place by construction (`compositor/lane/LanePlan.java:73-81`, `ExportManager.java:8075-8082`) | D |
 | 13 | 12-12 | Export failed: "could not read your project" | built 12-15 (section 6) | `export/ExportService.java:545-558`; real error thrown away | D |
 | 14 | 12-12 | Double tap opens the sound drawer; PiP imports muted | built | `ab7e3e003` | one-off |
 | 15 | 12-12 | Clip added at the start landed after clip 1, layers shifted, undo did not restore | built | `d385fa768` + `ClipInsertUndoTest`. The protection is opt-in per caller; six length-changing edits still skip it (section C) | C |
@@ -490,3 +490,44 @@ seven branches are in `joy-creator`, and section 1's evidence column cites them 
 Found by the transition check and booked as a new row, not fixed here: **STU-8aa** a shader transition starts drawing
 late. Until its second player has decoded a frame the preview shows the outgoing clip alone, then jumps to where the
 film is (on the emulator it was first drawn 1.6 s into an 8 s transition); the export blends from the first moment.
+
+## 12. Built on 12-15 (seventh landing): the cloud session's two recovered fixes
+
+Recovered from the 12-13 cloud session (section 11), not rebuilt: cherry-picked, rebased, tested again.
+
+**STU-8n, a VisLab visualiser is an ordinary lane** `b6f5f1731` (from `581ef2819`). Owner's item 12.
+
+| Where | Before | Now |
+|---|---|---|
+| Move up / Move down on a visualiser's row | "Already at the top", nothing moved: the move searched only the lanes | The row moves like any lane, one undo step |
+| The draw list both the preview and the export walk | Every visualiser at the very bottom, whatever its row said | Its row's place: in front of or behind anything |
+| Saving the project | A visualiser row's place was never saved | Saved and read back; a row never moved keeps the old place at the bottom, so old projects look the same |
+
+**Masked and blended picture-in-pictures in true layer order** `917268dd9` (from `8aa972aaf`). A PiP with a mask or a
+blend mode fell back to the old order (the "drawn in the old order" line showed for it); both previews already draw
+them, so they now take their place in the stack. When the GL preview lets go while paused, the PiP and the film come
+back with their frame (they stayed empty until play). Key, matte, PiP effects, loops and cuts still fall back.
+
+Proof: `run-lane.sh` (`LanePlanTest` with `--viz-always-bottom` as control, `LaneOrderPinsTest` save and load,
+`LaneRouteTest` with `--refuse-masked-pips` as control). Emulator `MotionOrderParityTest` 19 of 20 (run 49690169079): the new
+case moves a visualiser above the Invert layer and asks that the export differ from the row at the bottom and that
+the paused preview match the export; the masked and blended PiPs match too. On `joy-creator` with only the new case
+17 of 19 (run 49690246844). Cloud: the Studio suites passed at `5df664c2a` (run 49692355224, 382 passed, 0 failed). **Not seen on a phone.**
+
+Found while proving it and booked, not fixed here: **STU-8ab** a still loop's paused hold. The one case failing in both
+runs is older than this work (on the 12-11 hand-over's flaky list): paused inside the hold of a clip that freezes on
+its last frame, the preview shows the clip's first frame while the export holds the last, and the export's held frame
+is lighter than the clip. The preview is routed to the player and is never redrawn after the seek to the clip's end.
+
+**Item 7, the sound clip skipping at 1.5x, measured.** On the Note 9 (queue 1069) a 1080p 60 film under a steady tone
+on a sound lane, at 1.5x and at 1x: the playhead ran through, the lane was calibrated once and only trimmed (errors
+within 8 ms), no re-park, no stall. The skipping the owner heard was the playhead flapping between clips on a sped-up
+film, fixed by the 12-13 cloud session's `7fe489a95`. The buffering blip is not a fault either: the emulator made
+real stalls (`stu8_sound_stall`, three clips at 1.5x): today's app re-seeks the lanes and measures them afresh, no
+re-park (run 49675701105); a version that held them instead re-parked one 0.9 s later (run 49684226204), and was
+reverted. What is left of item 7 is the other half of the owner's words, the sound sounding faster and getting
+shorter: STU-8p, a sound clip's own speed.
+
+Checks landed with this: `stu8_sound_stall` (re-parks around stalls), `stu8_blend_pause` (pictures taken on the
+device, the playing blend judged after the resume), the Note 9 entries `stu8-sound-lane-note9.ps1` and the finger
+command probe, and `tools/cloud-build.ps1 motion-emu` and `logs`.

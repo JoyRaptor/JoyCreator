@@ -103,6 +103,10 @@ public final class MotionFootageTransitionTest {
 
     /** One composed frame through the export's own single-frame route. */
     static Bitmap render(Context app, FaditorProject p, long ms) throws Exception {
+        // As the export service (and ComposedFrame) warm before an export: TextLab look titles' first pictures (STU-8o)
+        if (com.fadcam.ui.faditor.export.TitleLookWarm.needed(p.getTimeline())) {
+            com.fadcam.ui.faditor.export.TitleLookWarm.warm(app, p.getTimeline(), 1080);
+        }
         HandlerThread thread = new HandlerThread("motion-emu-export");
         thread.start();
         CountDownLatch done = new CountDownLatch(1);

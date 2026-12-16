@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 526 points**
+**Total open: 522 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 67 |
+| Studio | 63 |
 | JoyBrush | 139 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **526** |
+| **Total** | **522** |
 
 **Owner (needs the owner): 88 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 400.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (67)
+## Studio (63)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -82,9 +82,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8j | D-2 "could not read your project": the real error reaches the report, the snapshot is kept, Retry is offered, and the editor reads the snapshot back before the export starts. **Built 12-15 `1cde2da5d` + `7b8b0acac`** (cause named, snapshot kept, Retry; `run-snapshotfail.sh` 33). Left: the editor reading the snapshot back before the export starts; phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8k | D-3 after 100%: the finishing steps are named (loudness, saving to the folder, joining) and "done" is sent before clean-up. **Built 12-15 `7b8b0acac`** (steps named, done sent before the cache clean-up; `run-finishsteps.sh` 8). Left: the chunked export still cleans up first; phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8l | D-4 TextLab text no longer flashes plain words in the preview (draw the last look picture scaled). **Partly built 12-15 `d2bd0f5ce`** (the last look picture stands in while a new size renders; `run-lookstandin.sh` 9). Left: a title shown for the first time can still flash once; phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8m | D-5 VisLab looks repeatable (Lyric Flight thin when playing, missing in export): pre-roll after a jump and at export start, trails on a fixed time grid, export draws a visualiser over its whole time range. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 5 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8m | D-5 VisLab looks repeatable (Lyric Flight thin when playing, missing in export): pre-roll after a jump and at export start, trails on a fixed time grid, export draws a visualiser over its whole time range. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Built 12-16** (`01f71550b`, `e6072643e`, `a91216032`; review section 16): looks step every tick on one 60 Hz grid and pre-roll after a jump, the export draws a visualiser over its whole range. Note 9 queue 1097: playing as full as at rest (10.0-11.1% against 10.2-11.7% lit), every exported frame lit (20.7-21.8%), resting preview steady; film-export emulator check 5/5 (run 49766752855, the app before 0.00%). Left: the owner's look on his phone | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8n | D-6 a VisLab visualiser is an ordinary lane: above or behind anything, same order in preview and export; old projects stay as they are. **Built 12-15 `b6f5f1731`, `917268dd9`, `8e99e718c`, `5df664c2a`** (recovered from the 12-13 cloud session's `581ef2819`; masked and blended PiPs in true order from its `8aa972aaf`; emulator `MotionOrderParityTest`, run 49690169079). Left: phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8o | D-7 parity test widened: playing and seek sequences, a TextLab title, a lyric look, a visualiser over two clips and one under a PiP. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 3 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8o | D-7 parity test widened: playing and seek sequences, a TextLab title, a lyric look, a visualiser over two clips and one under a PiP. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Built 12-16** (`8ebe34982` and after): Lyric Flight after a seek and after play, a visualiser over two clips and under a PiP; fails first on the app from before (3 of 4, run 49737796706). Left: the TextLab title case | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8p | E-1 a sound clip has its own speed: built 12-15 (4a583c6ad, 8e8b6a5fa), preview and export agree on the emulator. Left: phone listen (a sound clip at 1.5x sounds faster and ends sooner, the Speed tool on a sound clip). [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8r | O-2 the reorder window and the carried-clip card show each piece's own first frame. **Built 12-15 `ea7de468c`** (`run-thumbpick.sh` 9). Left: phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8s | O-3 names are findable: the drawer header reads as a name box and the name shows on the tape (naming was built 10-14; the owner could not find it). **Built 12-15 `673f42093`** (pencil and a faint "Name this" on the drawer header; the object's own name cut to fit on its tape, `timeline/TapeLabel`, `run-tapelabel.sh` 21). Left: phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 (1092, 1093):** the names First part, Second part, Bars and Tone are written on their tapes. Left: the drawer header's name pencil was not reached (the Filter drawer covers the timeline). | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
@@ -95,6 +95,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8aa | A shader transition started drawing late: the preview showed the outgoing clip alone, then jumped to where the film was. **Built 12-16:** its two end pictures are decoded as soon as the clip before it plays and kept apart from the frame cache (a pause clears that), and the incoming clip starts where the blend is. Emulator `stu8_blend_pause` (judged): first frame 1266 ms after opening on the app before, 4 to 93 ms after (and 1 ms when play goes on inside the blend; 1.7 s before). Left: a Note 9 look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8ab | A clip that holds its last frame (still loop): paused inside the hold, the preview shows the clip's FIRST frame, while the export holds the last; the export's held frame is also lighter than the clip itself (149 against 165 grey in the check), a visible brighten where the hold starts. Older than 12-15 (listed as a flaky test on 12-11); `MotionOrderParityTest.aStillLoopDrawsTrueOrderInItsRepeat` fails the same on `joy-creator` (runs 49683798340, 49690246844). The preview is routed to the player and is never redrawn after the seek to the clip's end. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **12-16 the paused hold built:** the preview holds the clip's last frame (the seek aims one frame before the end, where an exact seek finds it); emulator MotionOrderParityTest preview vs export 8.4% -> 1.82%, all 20 pass. Left: the export's lighter held frame (its JPEG still, `ExportManager.extractStillFrameForLoop`) and a phone look. | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8ac | The cloud emulator's GL dies in some full `vislook` runs, always in a one-frame export of Lyric Flight right after its first GPU frame (14 s of SwiftShader pre-roll; last line `glDeleteSync error null ctx`); each case passes in other runs and the Note 9 never crashed (queue 1081, 1095, 1097). Find the trigger or make the case cheap enough for the emulator | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 
 ## JoyBrush (139)
 
@@ -812,3 +813,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 STU-8aa a shader transition draws from its first moment built (end pictures decoded early and kept through a pause; the incoming clip starts where the blend is; emulator first frame 1266 ms -> 4 to 93 ms); left: a Note 9 look: 0
 - 2026-12-16 STU-8ab a still loop's paused hold shows the last frame, as the export (emulator preview vs export 8.4% -> 1.82%): 2 -> 1 (-1); left: the lighter exported hold, a phone look
 - 2026-12-16 REC-TURN new (owner: a screen turned mid-recording shrank between black bars): built the same day (full-size sideways capture, play-turned tag; emulator fixed OK twice, control FAIL); left: a phone look: +1
+- 2026-12-16 STU-8m VisLab looks repeatable built and Note 9 checked (playing as full as at rest, every exported frame lit); left: the owner's look: 5 -> 1 (-4). STU-8o parity cases built (fail first on the app before); left: the TextLab title case: 3 -> 1 (-2). New: STU-8ac the emulator's GL dies in some Lyric Flight one-frame exports: +2

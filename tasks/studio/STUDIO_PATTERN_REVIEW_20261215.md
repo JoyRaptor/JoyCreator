@@ -599,3 +599,52 @@ undo that puts back the after state (2), a Timeline that skips the ripple (466),
 
 Not covered: a slide re-render on the emulator (the ffmpeg renderer dies under ARM translation; JVM only). Note 9 (queue 1090, 12-16 01:51): Add a black clip moved the text 8000 -> 13000 ms with its clip (read from the saved project), one Undo put it back at 8000 exactly, both EDITBRACKET lines problems=0, no crash; its screenshots do not frame the text lane (only the overview bar's mark), so the owner's eye is still owed. Follow-up: a near-contiguous heal (`healAtPlayhead`) changes length
 by up to `HEAL_NEAR_MS` outside the bracket.
+
+## 16. Built on 12-16 (eleventh landing): VisLab looks repeatable
+
+**STU-8m (D-5).** The owner's report: Lyric Flight looked great while scrubbing, thin while playing, and was
+missing from the exported film. Three causes, read against the code:
+
+| Cause | Before | Now |
+|---|---|---|
+| Looks stepped per drawn frame | particles moved up to 6 steps a frame and the echo trail faded and stamped once per drawn frame, so a paused preview that redrew piled the trail up brighter and brighter (the "great while scrubbing"), playing at 15 fps laid half the trail of 60 fps, and a fresh export renderer showed 1 tick of stars | everything that remembers (particles, slime, reaction-diffusion, the echo) steps on one absolute 60 Hz grid of the look's clock (`TickPlan`): a frame runs every tick since the last, so a slow device shows what 60 fps would; a frame on the same tick runs none; the trail is laid from its own last ticks (older has faded under 2%), so no frame costs more than 20 trail passes |
+| No pre-roll | the first frame after a seek or an export's start was an empty sky | a jump (first frame, step back) forgets and pre-rolls each layer only as far as it needs: particles their life (capped at 6 s), slime and RD 0.2 s, the echo until 2% is left (capped at 20 ticks). A gap forward no longer than the pre-roll catches up (costs no more); a longer one is a jump. A long pre-roll hands its work to the GPU every 30 ticks (one queue of 290 ticks was the emulator's last act before it died) |
+| Export skipped the visualiser | export drew a visualiser only on pieces of the clip whose id was its sound source, so one that hears a sound clip, or covers a second clip, was never drawn | `VisualizerSpan` covers the visualiser's whole time range on every piece; one export cannot draw goes in the export notes (LEFT_OUT), never silently |
+
+Also: the export's GPU route deletes its fences only on a thread with a GL context (`LookTextures.deleteSync`);
+the renderer logs jumps and slow seconds (`VisTick`). 31 of the 44 built-in looks are simulated and all go
+through the grid.
+
+**STU-8o (D-7).** `MotionOrderParityTest` gained four cases: Lyric Flight after a seek, Lyric Flight after play
+(both on a black 16:9 picture with a steady tone, the lyric transcript on the sound clip), a visualiser over two
+clips, and one under a PiP. A TextLab title case is not added.
+
+Tests:
+- JVM `run-tickplan.sh` ALL PASS: scrub back and rest, play at 60 and 30 fps, a film export and a one-frame
+  export give the same sky and trail at 2.5 s; the rule from before fails the same checks; two look frames a
+  second, then pausing, gives the same sky and trail too (it failed first under a "last 20 ticks" shortcut tried
+  on the way: trail 1.187 against 3.846). Studio suites 387 passed, 0 failed (the cloud test run at 0549e63c6;
+  its only red suite is `joybot-language`, three JoyBrush help topics untranslated, from 07aa4fd04, not this).
+- Fail first, motion-emu vislook on the app from before (run 49737796706): 3 of 4 fail (export 0.0% where the
+  preview shows 2.6% and 4.65%; the second clip 0.0%); under a PiP passed.
+- On the fix: seek, two clips and under a PiP pass (runs 49740684331 and 49763370262: export 3.42% vs preview
+  4.9%; two clips 33.25%; under a PiP 30.81%). Play passed at f69718be7 (export 13.62%, paused preview 11.63%) and
+  failed at 0549e63c6 (paused preview 0.0% against 3.36%), which found the "last 20 ticks" shortcut, replaced by
+  catching up (f1b42898d). At f1b42898d the emulator died in the first case (STU-8ac), so the play case has not
+  passed on the emulator at the final code; the Note 9 below covers it.
+- Film export, `stu8_vislook_export` emulator: on the app from before 0.00% in every frame (run 49735337114);
+  on the fix all five checks pass (run 49766752855 at f1b42898d: first frame 22.00% lit against 20.52% at 1 s;
+  second clip 20.36% and 20.55%).
+- Note 9, queue 1081, 1095 and 1097 (12 s film over two clips, the song from 2 s in): no crash, the look drew,
+  every exported frame lit (1097 at f1b42898d: 20.7, 21.3, 21.1, 21.6, 21.8% at 0.05, 1, 5.9, 6.5, 11.8 s); a
+  resting preview stays the same (seek_rest and seek_rest_2 pixel-identical). Playing is as full as resting:
+  10.0 to 11.1% of the picture lit while playing against 10.2 to 11.7% at rest (1095, before catching up: about
+  80%). About 14 look frames a second while playing, 22 to 30 ms of stepping each; the export took 27 s.
+
+Not covered: the owner's look on his phone. The emulator's GL dies in some full `vislook` runs on the fix,
+always in a one-frame export right after the first GPU frame (STU-8ac; never on the Note 9). The TextLab title
+parity case. A chunked export's part boundary pre-rolls again. The web pilot's `vislab-engine.js` keeps the old
+stepping.
+
+Landed as `8ebe34982` (the parity cases) to `a91216032`; the test runs above name the branch builds they ran
+(`claude/vislab-repeatable-70d7fb`, `claude/vislab-repeatable-rebased-1216`).

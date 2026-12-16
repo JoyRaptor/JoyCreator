@@ -650,7 +650,7 @@ public class ScreenRecordingService extends Service {
 
                                     android.net.Uri safUri = videoFile.getUri();
                                     android.os.ParcelFileDescriptor pfd =
-                                            getContentResolver().openFileDescriptor(safUri, "w");
+                                            getContentResolver().openFileDescriptor(safUri, "rw");   // rw: a mostly-sideways segment is tagged in place
 
                                     if (pfd == null) {
                                         FLog.e(TAG, "Failed to open PFD for SAF segment: " + safUri);
@@ -1552,7 +1552,7 @@ public class ScreenRecordingService extends Service {
                             // Fall through to internal storage
                         } else {
                             // Open ParcelFileDescriptor for the SAF file
-                            safRecordingPfd = getContentResolver().openFileDescriptor(videoFile.getUri(), "w");
+                            safRecordingPfd = getContentResolver().openFileDescriptor(videoFile.getUri(), "rw");   // rw: see TurnedScreen
                             if (safRecordingPfd == null) {
                                 FLog.e(TAG, "Failed to open ParcelFileDescriptor for SAF URI");
                                 JoyToast.error(this, getString(R.string.toast_failed_open_file), Toast.LENGTH_LONG).show();

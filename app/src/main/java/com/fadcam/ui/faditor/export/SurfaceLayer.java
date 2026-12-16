@@ -89,6 +89,7 @@ final class SurfaceLayer {
             arrived = available != before;
         }
         st.updateTexImage();
+        PipGl.unbindExternal();   // STU-8ag: the latch binds the external texture; the next GL step must not see it
         return arrived;
     }
 

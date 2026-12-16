@@ -219,8 +219,22 @@ public final class PipGl {
         int m = GLES20.glGetUniformLocation(program, "uPipTexMatrix");
         if (m >= 0) GLES20.glUniformMatrix4fv(m, 1, false, texMatrix, 0);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        unbindExternal();
         return true;
+    }
+
+    /**
+     * STU-8ag: leaves no external (OES) texture bound on the units the picture passes use, and unit 0 active. The
+     * export's next step samples its input and its original as 2D textures on units 0 and 1; an external texture left
+     * bound beside them (by this draw, or by a SurfaceTexture latch) made the emulator's GL read the Invert layer's
+     * input as empty, so a TextLab-look title (drawn through a Surface every frame) turned the film beneath it white.
+     */
+    public static void unbindExternal() {
+        int oes = android.opengl.GLES11Ext.GL_TEXTURE_EXTERNAL_OES;
+        for (int unit = 3; unit >= 0; unit--) {
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + unit);
+            GLES20.glBindTexture(oes, 0);
+        }
     }
 
     /** An external (OES) texture for a SurfaceTexture: linear, clamped. */
@@ -233,6 +247,7 @@ public final class PipGl {
         GLES20.glTexParameteri(t, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(t, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
         GLES20.glTexParameteri(t, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glBindTexture(t, 0);   // STU-8ag: never left bound (see unbindExternal)
         return ids[0];
     }
 

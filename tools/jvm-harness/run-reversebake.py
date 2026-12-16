@@ -2,7 +2,14 @@
 baked reversed ("Cannot bake reverse - input file missing/unreadable"), so every leg played forward, in the preview and
 the export. Runs the production ReversedSegmentCache on the host against stand-ins for Android and FFmpegKit: a
 content:// source with no file must still bake, reading it through a SAF parameter, a fresh one for each attempt
-(FFmpegKit closes a SAF descriptor when its session ends)."""
+(FFmpegKit closes a SAF descriptor when its session ends).
+
+STU-8ad (12-16): the copy is made in pieces (ReversePieces), so memory stays small: no ffmpeg run reverses more than
+a piece's frames. With ffmpeg on the machine, real films (60 fps, 30 fps starting late, uneven frame times) are baked
+by the production class through real ffmpeg (the fallback encoder made lossless for the comparison) and compared frame
+for frame with an exact reverse: the frames inside the trim, chosen by their own times.
+Usage: python -B tools/jvm-harness/run-reversebake.py [--old]   (--old: the one-pass bake from joy-creator 12-16,
+which must fail the piece checks)"""
 from pathlib import Path
 import shutil
 import subprocess
@@ -11,6 +18,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "app/src/main/java/com/fadcam/ui/faditor/export/ReversedSegmentCache.java"
+PIECES = ROOT / "app/src/main/java/com/fadcam/ui/faditor/export/ReversePieces.java"
+OLD_REV = "cefc728d4"   # joy-creator before STU-8ad: one pass over the whole trim
 
 STUBS = {
     "androidx.annotation.NonNull": "public @interface NonNull {}",
@@ -28,7 +37,7 @@ STUBS = {
         public String toString(){return s;}
     }""",
     "com.fadcam.FLog": "public class FLog {" + "".join(
-        "public static void %s(String a,String b){} public static void %s(String a,String b,Throwable t){}" % (a, a)
+        "public static void %s(String a,String b){ if (com.arthenica.ffmpegkit.FFmpegKit.real && \"we\".indexOf(\"%s\") >= 0) System.err.println(b); } public static void %s(String a,String b,Throwable t){ %s(a,b); }" % (a, a, a, a)
         for a in "wied") + "}",
     "android.media.MediaMetadataRetriever": """public class MediaMetadataRetriever {
         public static final int METADATA_KEY_VIDEO_WIDTH = 18, METADATA_KEY_VIDEO_HEIGHT = 19, METADATA_KEY_VIDEO_ROTATION = 24;
@@ -56,10 +65,31 @@ STUBS = {
         }
         public void release(){}
     }""",
+    "com.fadcam.utils.SafPaths": """public class SafPaths {
+        public static java.io.File fileOf(android.net.Uri u){ return u != null && "file".equals(u.getScheme()) ? new java.io.File(u.getPath()) : null; }
+    }""",
     "com.arthenica.ffmpegkit.ReturnCode": "public class ReturnCode { public static boolean isSuccess(Object o){return Integer.valueOf(0).equals(o);} }",
     "com.arthenica.ffmpegkit.FFmpegSession": """public class FFmpegSession {
-        public final Integer code; public FFmpegSession(int c){code=c;}
-        public Integer getReturnCode(){return code;} public String getOutput(){return "";}
+        public final Integer code; public final String out; public FFmpegSession(int c){this(c, "");}
+        public FFmpegSession(int c, String o){code=c; out=o;}
+        public Integer getReturnCode(){return code;} public String getOutput(){return out;}
+    }""",
+    "com.arthenica.ffmpegkit.FFprobeSession": """public class FFprobeSession {
+        public final Integer code; public final String out; public FFprobeSession(int c, String o){code=c; out=o;}
+        public Integer getReturnCode(){return code;} public String getOutput(){return out;}
+    }""",
+    "com.arthenica.ffmpegkit.FFprobeKit": """public class FFprobeKit {
+        /** The probe's answer in fake mode: frame times of a 640x360 30 fps clip, 20 s. */
+        public static String fake = fakeClip(640, 360, 30, 20);
+        public static String fakeClip(int w, int h, int fps, int sec){
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < fps * sec; i++) b.append("pts_time=").append(String.format(java.util.Locale.US, "%.6f", i / (double) fps)).append('\\n');
+            return b.append("width=").append(w).append("\\nheight=").append(h).append("\\nstart_time=0.000000\\n").toString();
+        }
+        public static FFprobeSession executeWithArguments(String[] args){
+            if (FFmpegKit.real) { String[] r = FFmpegKit.host("ffprobe", args); return new FFprobeSession(Integer.parseInt(r[0]), r[1]); }
+            return new FFprobeSession(0, fake);
+        }
     }""",
     "com.arthenica.ffmpegkit.FFmpegKitConfig": """public class FFmpegKitConfig {
         public static int next = 0;
@@ -71,8 +101,34 @@ STUBS = {
     "com.arthenica.ffmpegkit.Log": "public class Log { public String getMessage(){return \"\";} }",
     "com.arthenica.ffmpegkit.Statistics": "public class Statistics {}",
     "com.arthenica.ffmpegkit.FFmpegKit": """public class FFmpegKit {
+        /** execute(String) runs: the padding crops. */
         public static java.util.List<String> commands = new java.util.ArrayList<>();
-        public static int failFirst = 0;
+        /** executeWithArguments runs: the pieces, the join, the sound. */
+        public static java.util.List<String[]> runs = new java.util.ArrayList<>();
+        public static int failFirst = 0, failRuns = 0;
+        /** Real mode: run the host's ffmpeg; the fallback encoder lossless so frames can be compared exactly. */
+        public static boolean real = false;
+        public static String[] host(String tool, String[] args){
+            java.util.List<String> cmd = new java.util.ArrayList<>(); cmd.add(tool); if (tool.equals("ffmpeg")) cmd.add("-nostdin");
+            for (int i = 0; i < args.length; i++) {
+                if (real && "-crf".equals(args[i]) && i + 1 < args.length) { cmd.add("-qp"); cmd.add("0"); i++; continue; }
+                if (real && ("-maxrate".equals(args[i]) || "-bufsize".equals(args[i]) || "-level".equals(args[i]) || "-profile:v".equals(args[i]))) { i++; continue; }
+                cmd.add(args[i]);
+            }
+            try {
+                Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();   // one stream: no pipe can fill unread
+                byte[] out = p.getInputStream().readAllBytes();
+                int c = p.waitFor();
+                return new String[] {String.valueOf(c), new String(out)};
+            } catch (Exception e) { return new String[] {"1", e.toString()}; }
+        }
+        public static FFmpegSession executeWithArguments(String[] args) {
+            runs.add(args);
+            if (real) { String[] r = host("ffmpeg", args); return new FFmpegSession(Integer.parseInt(r[0]), r[1]); }
+            if (runs.size() <= failRuns) return new FFmpegSession(1);
+            try { java.nio.file.Files.write(java.nio.file.Path.of(args[args.length - 1]), new byte[4096]); } catch (Exception e) { throw new RuntimeException(e); }
+            return new FFmpegSession(0);
+        }
         public static FFmpegSession execute(String cmd) {
             commands.add(cmd);
             if (commands.size() <= failFirst) return new FFmpegSession(1);
@@ -101,25 +157,67 @@ public class ReverseBakeTest {
         ReversedSegmentCache cache = new ReversedSegmentCache(new Context());
         Uri download = new Uri("content://com.android.providers.downloads.documents/document/msf%3A133588");
 
+        if (a.length > 1 && a[1].equals("real")) { real(cache, a); return; }
         File baked = cache.bakeSync(download, null, 0L, 18_000L);
         check(baked != null && baked.isFile(), "a content:// clip with no file is baked reversed");
-        check(!FFmpegKit.commands.isEmpty() && FFmpegKit.commands.get(0).contains("-i \"saf:"), "it is read through a SAF parameter");
+        java.util.List<String> inputs = new java.util.ArrayList<>();
+        for (String[] r : FFmpegKit.runs) for (int i = 0; i + 1 < r.length; i++) if (r[i].equals("-i") && r[i + 1].startsWith("saf:")) inputs.add(r[i + 1]);
+        check(!inputs.isEmpty(), "it is read through a SAF parameter");
+        check(new java.util.HashSet<>(inputs).size() == inputs.size(), "every ffmpeg run reads through its own SAF parameter (" + inputs.size() + " runs)");
         check(cache.isCached(download, 0L, 18_000L), "and the preview and export find it");
 
-        // The first encoder refuses: the next attempt gets a fresh SAF parameter, not the closed one.
-        FFmpegKit.commands.clear(); FFmpegKit.failFirst = 1;
+        // STU-8ad: no ffmpeg run reverses more than a piece; the pieces cover the trim, joined last-first.
+        int most = 0, reversing = 0;
+        for (String[] r : FFmpegKit.runs) for (int i = 0; i + 1 < r.length; i++) if (r[i].equals("-vf") && r[i + 1].contains("reverse")) {
+            reversing++;
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("between\\(t,(-?[0-9.]+),(-?[0-9.]+)\\)").matcher(r[i + 1]);
+            if (m.find()) most = Math.max(most, (int) Math.round((Double.parseDouble(m.group(2)) - Double.parseDouble(m.group(1))) * 30) + 1);
+            else most = Integer.MAX_VALUE;
+        }
+        check(reversing >= 2 && most <= 388, "a 640x360 30 fps trim of 18 s is reversed in pieces of at most 388 frames ("
+                + reversing + " runs, largest " + most + ")");
+
+        // The first encoder refuses: the next attempt reads through fresh SAF parameters, not the closed one.
+        FFmpegKit.runs.clear(); FFmpegKit.failRuns = 1;
         Uri other = new Uri("content://com.android.externalstorage.documents/document/primary%3AJoy%20Creator%2Fclip.mp4");
         File second = cache.bakeSync(other, null, 1_000L, 9_000L);
         check(second != null, "a second encoder bakes it when the first refuses");
-        String in1 = FFmpegKit.commands.get(0).replaceAll(".*-i \"(saf:[^\"]+)\".*", "$1");
-        String in2 = FFmpegKit.commands.get(1).replaceAll(".*-i \"(saf:[^\"]+)\".*", "$1");
-        check(!in1.equals(in2), "each attempt reads through its own SAF parameter (" + in1 + ", " + in2 + ")");
+        check(String.join(" ", FFmpegKit.runs.get(0)).contains("hevc_mediacodec -pix_fmt nv12")
+                && String.join(" ", FFmpegKit.runs.get(1)).contains("hevc_mediacodec -pix_fmt yuv420p"), "the next encoder takes over");
+        inputs.clear();
+        for (String[] r : FFmpegKit.runs) for (int i = 0; i + 1 < r.length; i++) if (r[i].equals("-i") && r[i + 1].startsWith("saf:")) inputs.add(r[i + 1]);
+        check(new java.util.HashSet<>(inputs).size() == inputs.size(), "each attempt reads through its own SAF parameters " + inputs);
 
         // A file:// clip that exists is still read as a file.
-        FFmpegKit.commands.clear(); FFmpegKit.failFirst = 0;
+        FFmpegKit.runs.clear(); FFmpegKit.failRuns = 0;
         File src = new File(a[0], "clip.mp4"); java.nio.file.Files.write(src.toPath(), new byte[10]);
         cache.bakeSync(new Uri("file://" + src.getPath()), src, 0L, 5_000L);
-        check(FFmpegKit.commands.get(0).contains("-i \"" + src.getAbsolutePath() + "\""), "a clip on disk is read from its file");
+        check(java.util.Arrays.asList(FFmpegKit.runs.get(0)).contains(src.getAbsolutePath()), "a clip on disk is read from its file");
+
+        // STU-8ae: the key carries the source file's size and date. The same file finds its copy; another file at the
+        // same path (a project made again under its old name, a film of the same name) gets its own.
+        File same = new File(a[0], "same.mp4"); java.nio.file.Files.write(same.toPath(), new byte[100]);
+        Uri sameUri = new Uri("file://" + same.getPath());
+        File first = cache.fileFor(sameUri, 0L, 5_000L);
+        check(first.equals(cache.fileFor(sameUri, 0L, 5_000L)), "the same file finds the same copy");
+        java.nio.file.Files.write(same.toPath(), new byte[200]);
+        same.setLastModified(same.lastModified() + 5_000L);
+        check(!first.equals(cache.fileFor(sameUri, 0L, 5_000L)), "another file at the same path gets its own copy");
+        check(cache.fileFor(download, 0L, 18_000L).isFile(), "a SAF clip with no file keeps its copy (path and trim alone)");
+
+        // A 28 s 1080p60 trim (queue 1081: about 5 GB in one pass) is reversed 43 frames at a time.
+        FFmpegKit.runs.clear();
+        com.arthenica.ffmpegkit.FFprobeKit.fake = com.arthenica.ffmpegkit.FFprobeKit.fakeClip(1920, 1080, 60, 30);
+        File big = new File(a[0], "big.mp4"); java.nio.file.Files.write(big.toPath(), new byte[10]);
+        cache.bakeSync(new Uri("file://" + big.getPath()), big, 1_000L, 29_000L);
+        most = 0; reversing = 0;
+        for (String[] r : FFmpegKit.runs) for (int i = 0; i + 1 < r.length; i++) if (r[i].equals("-vf") && r[i + 1].contains("reverse")) {
+            reversing++;
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("between\\(t,(-?[0-9.]+),(-?[0-9.]+)\\)").matcher(r[i + 1]);
+            most = Math.max(most, m.find() ? (int) Math.round((Double.parseDouble(m.group(2)) - Double.parseDouble(m.group(1))) * 60) + 1 : Integer.MAX_VALUE);
+        }
+        check(most <= 43 && reversing >= 39, "a 28 s 1080p60 trim is reversed at most 43 frames at a time (" + reversing + " pieces, largest " + most + ")");
+        com.arthenica.ffmpegkit.FFprobeKit.fake = com.arthenica.ffmpegkit.FFprobeKit.fakeClip(640, 360, 30, 20);
         // STU-5o: the Note 9's HEVC encoder padded 640x360 to 640x376. The copy is cropped back to its clip's size
         // with a stream copy, so the preview and export show the clip's own picture.
         FFmpegKit.commands.clear();
@@ -128,8 +226,8 @@ public class ReverseBakeTest {
         android.media.MediaMetadataRetriever.sizes.put("rev-", new int[] {640, 376, 0});
         File padded = cache.bakeSync(new Uri("file://" + tall.getPath()), tall, 0L, 1_900L);
         check(padded != null && padded.isFile(), "a padded copy is still baked");
-        check(FFmpegKit.commands.size() == 2 && FFmpegKit.commands.get(1).contains("hevc_metadata=crop_right=0:crop_bottom=16")
-                && FFmpegKit.commands.get(1).contains("-c copy"), "its padding is cropped off with a stream copy: " + FFmpegKit.commands);
+        check(FFmpegKit.commands.size() == 1 && FFmpegKit.commands.get(0).contains("hevc_metadata=crop_right=0:crop_bottom=16")
+                && FFmpegKit.commands.get(0).contains("-c copy"), "its padding is cropped off with a stream copy: " + FFmpegKit.commands);
         // A rotated clip: ffmpeg turns the picture upright, so the copy is compared turned.
         FFmpegKit.commands.clear();
         File upright = new File(a[0], "upright.mp4"); java.nio.file.Files.write(upright.toPath(), new byte[10]);
@@ -137,7 +235,7 @@ public class ReverseBakeTest {
         android.media.MediaMetadataRetriever.sizes.put("upright.mp4", new int[] {640, 360, 90});
         android.media.MediaMetadataRetriever.sizes.put("rev-", new int[] {368, 640, 0});
         cache.bakeSync(new Uri("file://" + upright.getPath()), upright, 0L, 1_900L);
-        check(FFmpegKit.commands.size() == 2 && FFmpegKit.commands.get(1).contains("crop_right=8:crop_bottom=0"),
+        check(FFmpegKit.commands.size() == 1 && FFmpegKit.commands.get(0).contains("crop_right=8:crop_bottom=0"),
                 "a turned clip is compared turned: " + FFmpegKit.commands);
         // The encoder already crops part of its padding (the Note 9: shown 376, coded taller still): the first crop
         // leaves 368, so the crop, counted from the coded picture, grows by what is left.
@@ -148,13 +246,13 @@ public class ReverseBakeTest {
         android.media.MediaMetadataRetriever.reads.put("rev-", new java.util.ArrayDeque<>(java.util.List.of(
                 new int[] {640, 376, 0}, new int[] {640, 368, 0}, new int[] {640, 360, 0})));
         cache.bakeSync(new Uri("file://" + coded.getPath()), coded, 0L, 1_900L);
-        check(FFmpegKit.commands.size() == 4 && FFmpegKit.commands.get(1).contains("crop_bottom=16")
-                && FFmpegKit.commands.get(2).contains("crop_right=0:crop_bottom=24"),
+        check(FFmpegKit.commands.size() == 3 && FFmpegKit.commands.get(0).contains("crop_bottom=16")
+                && FFmpegKit.commands.get(1).contains("crop_right=0:crop_bottom=24"),
                 "a crop that leaves padding is grown from the coded picture: " + FFmpegKit.commands);
         // A stream copy writes the file's header from the size its input showed (one rewrite behind; the export
         // sizes the picture by it), so a last plain copy brings the header to the cropped size.
-        check(FFmpegKit.commands.size() == 4 && FFmpegKit.commands.get(3).contains("-c copy")
-                && !FFmpegKit.commands.get(3).contains("-bsf"), "then a plain copy brings the header along: " + FFmpegKit.commands);
+        check(FFmpegKit.commands.size() == 3 && FFmpegKit.commands.get(2).contains("-c copy")
+                && !FFmpegKit.commands.get(2).contains("-bsf"), "then a plain copy brings the header along: " + FFmpegKit.commands);
         android.media.MediaMetadataRetriever.reads.clear();
         // The copy already the clip's size: nothing more runs.
         FFmpegKit.commands.clear();
@@ -163,9 +261,20 @@ public class ReverseBakeTest {
         android.media.MediaMetadataRetriever.sizes.put("exact.mp4", new int[] {640, 360, 0});
         android.media.MediaMetadataRetriever.sizes.put("rev-", new int[] {640, 360, 0});
         cache.bakeSync(new Uri("file://" + exact.getPath()), exact, 0L, 1_900L);
-        check(FFmpegKit.commands.size() == 1, "a copy the clip's size is left as it is: " + FFmpegKit.commands);
+        check(FFmpegKit.commands.isEmpty(), "a copy the clip's size is left as it is: " + FFmpegKit.commands);
         System.out.println("ReverseBake: " + (ran - failed) + " passed, " + failed + " failed");
         System.exit(failed == 0 ? 0 : 1);
+    }
+
+    /** Real ffmpeg: bake each "film|inMs|outMs" and print where the copy went. */
+    static void real(ReversedSegmentCache cache, String[] a) {
+        FFmpegKit.real = true;
+        for (int i = 2; i < a.length; i++) {
+            String[] f = a[i].split("\\|");
+            File film = new File(f[0]);
+            File out = cache.bakeSync(new Uri("file://" + film.getPath()), film, Long.parseLong(f[1]), Long.parseLong(f[2]));
+            System.out.println("BAKED " + a[i] + " -> " + out);
+        }
     }
 }
 '''
@@ -182,7 +291,13 @@ def main() -> int:
             (d / f"{cls}.java").write_text(f"package {pkg};\n{body}\n", encoding="utf-8")
         prod = src / "com/fadcam/ui/faditor/export"
         prod.mkdir(parents=True, exist_ok=True)
-        shutil.copy(SRC, prod / SRC.name)
+        if "--old" in sys.argv:
+            old = subprocess.run(["git", "-C", str(ROOT), "show", f"{OLD_REV}:{SRC.relative_to(ROOT).as_posix()}"],
+                                 capture_output=True, text=True, encoding="utf-8").stdout
+            (prod / SRC.name).write_text(old, encoding="utf-8")
+        else:
+            shutil.copy(SRC, prod / SRC.name)
+        shutil.copy(PIECES, prod / PIECES.name)
         (work / "ReverseBakeTest.java").write_text(TEST, encoding="utf-8")
         out = work / "out"
         out.mkdir()
@@ -195,7 +310,90 @@ def main() -> int:
         cache.mkdir()
         r = subprocess.run(["java", "-cp", str(out), "ReverseBakeTest", str(cache)], capture_output=True, text=True)
         print(r.stdout + r.stderr)
-        return r.returncode
+        fake_rc = r.returncode
+        if "--old" in sys.argv:
+            return fake_rc
+        if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+            print("SKIP real films: no ffmpeg on this machine")
+            return fake_rc
+        return max(fake_rc, real_films(work, out, cache))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def ff(*args):
+    r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", *args], capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(r.stderr[-600:])
+
+
+def frames(path):
+    r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(path), "-map", "0:v", "-fps_mode", "passthrough",
+                        "-f", "framemd5", "-"], capture_output=True, text=True)
+    sums = [l.split(",")[5].strip() for l in r.stdout.splitlines() if l and not l.startswith("#")]
+    # the frames' own times from the file (framemd5 re-times them onto its own grid, 1/60 s here)
+    t = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time",
+                        "-of", "csv=p=0", str(path)], capture_output=True, text=True).stdout.split()
+    times = sorted(float(x.strip(",")) for x in t if x.strip(",") not in ("", "N/A"))
+    return list(zip(times, sums))
+
+
+def real_films(work, out, cache):
+    films = work / "films"
+    films.mkdir()
+    ff("-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=60", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+       "-t", "8", "-c:v", "libx264", "-bf", "3", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(films / "steady60.mp4"))
+    ff("-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30", "-f", "lavfi", "-i", "sine=frequency=300:sample_rate=44100",
+       "-t", "8", "-c:v", "libx264", "-bf", "2", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest",
+       "-output_ts_offset", "1.5", str(films / "late30.mp4"))
+    ff("-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=60", "-t", "8", "-vf", "setpts='PTS+0.004*sin(N)/TB'",
+       "-fps_mode", "vfr", "-c:v", "libx264", "-bf", "3", "-pix_fmt", "yuv420p", str(films / "uneven.mp4"))
+    cases = [(f, i, o) for f in (sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else ("steady60", "late30", "uneven")) for (i, o) in ((1000, 7000), (370, 5110), (2500, 3100))]
+    args = [f"{films / f}.mp4|{i}|{o}" for f, i, o in cases]
+    r = subprocess.run(["java", "-cp", str(out), "ReverseBakeTest", str(cache), "real", *args], capture_output=True, text=True)
+    baked = dict(l[6:].split(" -> ") for l in r.stdout.splitlines() if l.startswith("BAKED "))
+    failed = 0
+    for (f, i, o), key in zip(cases, args):
+        got = baked.get(key, "null")
+        if got == "null":
+            print(f"FAIL {f} [{i},{o}] ms: no copy made\n{r.stdout[-800:]}{r.stderr[-800:]}")
+            failed += 1
+            continue
+        src = films / f"{f}.mp4"
+        start = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=start_time", "-of", "csv=p=0",
+                                      str(src)], capture_output=True, text=True).stdout.strip() or 0)
+        a, b = start + i / 1000 - 1e-6, start + o / 1000 - 1e-6
+        ref = work / "ref.mp4"
+        ff("-copyts", "-i", str(src), "-an", "-vf", f"select='gte(t,{a})*lt(t,{b})',reverse,setpts=PTS-STARTPTS",
+           "-c:v", "libx264", "-qp", "0", "-bf", "0", "-pix_fmt", "yuv420p", "-fps_mode", "passthrough", str(ref))
+        want, have = frames(ref), frames(got)
+        times = sorted(float(x) for x in subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                       "packet=pts_time", "-of", "csv=p=0", str(src)], capture_output=True, text=True).stdout.split() if x != "N/A")
+        inside = sum(1 for t in times if a <= t < b)
+        same = sum(1 for x, y in zip(want, have) if x[1] == y[1])
+        drift = max((abs(x[0] - y[0]) for x, y in zip(want, have)), default=0)
+        # ffmpeg's reverse gives the backward frames the FORWARD pattern of the gaps it is handed (one pass: the whole
+        # trim's; pieces: each piece's), so where a film dropped a frame, one frame may show one frame-time early or
+        # late against the one-pass copy. Steady films are exact; elsewhere the bound is one frame time.
+        gaps = sorted(y - x for x, y in zip(times, times[1:]))
+        period = gaps[len(gaps) // 2] if gaps else 1 / 30
+        steady = gaps and gaps[-1] - gaps[0] < 1e-4
+        bound = 0.002 if steady else period + 0.001
+        ok = len(have) == inside and same >= min(len(want), len(have)) and (len(want) == inside or len(want) == inside - 1) and drift < bound
+        print(f"{'PASS' if ok else 'FAIL'} {f} [{i},{o}] ms: {len(have)} frames (the trim holds {inside}), "
+              f"{same} of {min(len(want), len(have))} the very frames of an exact reverse, times within {drift * 1000:.2f} ms "
+              f"({'steady film: within 2 ms' if steady else f'frames dropped in the film: within one frame time, {period * 1000:.2f} ms'})")
+        if not ok:
+            print("   times off at", [(k, round(x[0] * 1000, 2), round(y[0] * 1000, 2)) for k, (x, y) in enumerate(zip(want, have))
+                                     if abs(x[0] - y[0]) >= 0.002][:8])
+        failed += 0 if ok else 1
+    print(f"ReverseBake real films: {len(cases) - failed} passed, {failed} failed")
+    return 1 if failed else 0
+
+
+def _unused():
+    try:
+        pass
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

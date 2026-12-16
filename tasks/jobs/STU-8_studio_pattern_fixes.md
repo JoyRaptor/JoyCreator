@@ -68,6 +68,8 @@ Order. Each lands only with a fail-first test and green Studio suites.
       review section 16)
 - [x] STU-8o D-7 the parity test widened: four VisLab cases (fail first 3 of 4, run 49737796706); the TextLab title case
       is still owed
+- [x] STU-8ad a ping-pong loop's reversed copy made in pieces (landed 12-16, `ReversePieces`; Note 9 540p 347 MB against
+      1591 MB on the old code, 1080p60 made at 545 MB with no crash); STU-8ae the copy cache knows the file (size and date)
 - [ ] STU-8ac the emulator's GL dies in some Lyric Flight one-frame exports (`vislook`); never on the Note 9 (found 12-16)
 - [x] STU-8j D-2, STU-8k D-3 (built `1cde2da5d`, `7b8b0acac`; the chunked route `10ad7d3f3`, Note 9 queue 1104; a look
       at the named steps owed), STU-8l D-4 (`d2bd0f5ce`; first showing `e60123034`; phone look owed; review section 17)

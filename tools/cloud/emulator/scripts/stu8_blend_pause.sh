@@ -228,7 +228,8 @@ set -- $K_OPEN; result "the film opens on the red clip (colour $K_OPEN)" "$(is "
 # ── the first blend (a shader blend): pause inside it ─────────────────────────────────────────────────────────────
 T_PLAY=$(now)
 tap "$PX" "$PY"
-wait_head 7000                                 # the blend runs from 6 to 14 s; the log reaches here a second or two late
+wait_head 6200                                 # the blend runs from 6 to 14 s; from 7000 the slow picture below put the
+                                               # pause past it (00:14 in runs 49742369060 and 49739481634, both builds)
 fast_shot bp1_playing                          # for the record: the shader blend may not be drawn yet (STU-8aa)
 tap "$PX" "$PY"; T_PAUSE=$(now)                # the tap lands about 10 s in (run 49674520827: 00:10 and 00:11)
 fast_shot bp1_atonce                           # the moment of the pause itself

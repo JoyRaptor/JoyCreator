@@ -355,7 +355,7 @@ function Write-SwitchProject([string]$Id, [string]$Path) {
 # The app's sound players in Android's own list, and how many are playing.
 function Get-Players {
     $all = (& $Phone adb shell dumpsys audio | Out-String) -split "`n"
-    return @($all | Where-Object { $_ -match 'AudioPlaybackConfiguration' -and $_ -match "u/pid:$($script:AppUid)/" } |
+    return @($all | Where-Object { $_ -match "u/pid:$($script:AppUid)/" } |
         ForEach-Object { ($_ -replace 'attr:.*', '').Trim() })
 }
 function Get-Started { return @(Get-Players | Where-Object { $_ -match 'state:started' }).Count }
@@ -375,11 +375,20 @@ function Measure-Switch {
     Start-Sleep 3
     $headOld = Get-Head
     Add-Detail "3 s after play: playhead $headOld ms; app sound players: $((Get-Players) -join ' | ')"
+    # Run 1072 listed no player while the film played: keep Android's raw lines (uid $($script:AppUid)) to see why.
+    $rawAudio = @((& $Phone adb shell dumpsys audio | Out-String) -split "`n" | Where-Object { $_ -match 'AudioPlaybackConfiguration|u/pid' } | Select-Object -First 12)
+    foreach ($l in $rawAudio) { Add-Detail "audio raw: $(($l -replace 'attr:.*', '').Trim())" }
     Save-Shot 'switch_playing' | Out-Null
+    # Wait by the wall clock (run 1072: 300 full log reads took over 10 min and the runner cut the entry), with a line
+    # every 30 s so the runner sees it is alive.
     $switched = $false
-    for ($i = 0; $i -lt 300; $i++) {
+    $tWait = Get-Now
+    $nextBeat = 30
+    while (((Get-Now) - $tWait) -lt 300) {
         if ((Get-Log) -match 'rebuilding gapless playlist for TRUE ping-pong') { $switched = $true; break }
-        Start-Sleep 1
+        $since = (Get-Now) - $tWait
+        if ($since -ge $nextBeat) { Add-Detail "waiting for the switch: $([math]::Round($since)) s, playhead $(Get-Head) ms"; $nextBeat += 30 }
+        Start-Sleep 2
     }
     $log = Get-Log
     ($log -split "`n" | Where-Object { $_ -match 'Reverse bake|rebuilding gapless|Engine switch|no longer gapless|ReversedSegCache.*(Baked|failed)' } | Select-Object -Last 8) |

@@ -117,7 +117,7 @@ EXPORT=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "btn_export" | head -1)
 [ -n "$PLAY" ] || { shot er_no_play_button; result "the play button is found" 0; finish; }
 [ -n "$EXPORT" ] || { shot er_no_export_button; result "the Export button is found" 0; finish; }
 tap $PLAY
-settle 4
+settle ${ER_PLAY_S:-4}
 tap $PLAY          # by its place: a dump while the film plays takes ten seconds, and the film runs on meanwhile
 settle 5
 shot er_paused

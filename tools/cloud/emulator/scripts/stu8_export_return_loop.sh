@@ -5,5 +5,7 @@
 # old sum (8000 + local) went back 4 s early, into the second pass, which shows the SAME picture (every pass replays
 # the film from its start) but the clock reads 4 s less. So the clock is the judge: stu8_export_return's
 # "the clock reads the same before and after the export".
-ER_SPEED=2.0; ER_OUT=8000; ER_LOOP_AFTER=8000
+# The emulator plays at about a quarter of real time (run 49787401437 paused at 00:02 after 9 s, still in the first
+# pass), so it plays 40 s to get past the first pass's 4 s.
+ER_SPEED=2.0; ER_OUT=8000; ER_LOOP_AFTER=8000; ER_PLAY_S=40
 . "$HERE_LIB/scripts/stu8_export_return.sh"

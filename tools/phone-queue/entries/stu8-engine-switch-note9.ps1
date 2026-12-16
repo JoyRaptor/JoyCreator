@@ -34,8 +34,14 @@ $RunTag   = Get-Date -Format 'HHmm'
 $IdSwitch = "TEST-stu8-engineswitch-$RunTag"
 # A new film name every run (12-16, run 1110): the app's reversed-copy cache knows a clip by its project:// name and
 # trim, so an earlier run's copy of TEST_stu8_pingpong.mp4 was taken at once and the switch came before play.
+# Three ping-pong clips, each its own copy of the film (run 1114, 12-16: one 540p60 copy was reversed before the editor
+# was even in front). The app makes the reversed copies one at a time and switches to the engine only when all three
+# are made, so the switch comes about three bakes in, while the first clip plays.
 $Film = "TEST_stu8_pingpong_$RunTag.mp4"
-$MediaFiles = @($Film)
+$Clips = 3
+$MediaFiles = @(1..$Clips | ForEach-Object { "TEST_stu8_pingpong_${RunTag}_$_.mp4" })
+$Rebuild = 'rebuilding gapless playlist for TRUE ping-pong'
+function Get-Bakes { return ([regex]::Matches((Get-Log), [regex]::Escape($Rebuild))).Count }
 
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Res = Join-Path $Out 'result.txt'
@@ -113,8 +119,9 @@ function Write-Mem([string]$when) {
         $mi = (& $Phone adb shell dumpsys meminfo $Pkg | Out-String)
         $raw = Join-Path $Out 'mem-raw.txt'
         if (-not (Test-Path -LiteralPath $raw)) { Set-Content -LiteralPath $raw -Value "$when`n$mi" -Encoding utf8 }
-        $pss = [regex]::Match($mi, 'TOTAL(?: PSS)?:?\s+(\d+)')
-        $app = if ($pss.Success) { "{0:N0} MB" -f ([int]$pss.Groups[1].Value / 1024) } else { 'not running' }
+        $pss = [regex]::Match($mi, '([\d,]+)K: com\.fadcam\.beta ')
+        if (-not $pss.Success) { $pss = [regex]::Match($mi, 'TOTAL(?: PSS)?:?\s+(\d+)') }
+        $app = if ($pss.Success) { "{0:N0} MB" -f ([int]($pss.Groups[1].Value -replace ',', '') / 1024) } else { 'not running' }
         $pm = (& $Phone adb shell cat /proc/meminfo | Out-String)
         $av = [regex]::Match($pm, 'MemAvailable:\s+(\d+)')
         $free = if ($av.Success) { "{0:N0} MB" -f ([int]$av.Groups[1].Value / 1024) } else { 'unknown' }
@@ -391,11 +398,12 @@ function Write-SwitchProject([string]$Id, [string]$Path) {
     $p = [ordered]@{
         schemaVersion = 7; id = $Id; name = $Id; createdAt = 1795889329454; lastModified = 1795889706543
         timeline = [ordered]@{
-            clips = @([ordered]@{ id = 'es-clip-0000-4000-8000-000000000001'; name = 'film'; sourceUri = "project://$Film"
+            clips = @(1..$Clips | ForEach-Object { [ordered]@{ id = "es-clip-0000-4000-8000-00000000000$_"; name = "film $_"
+                sourceUri = "project://$($MediaFiles[$_ - 1])"
                 inPointMs = 0; outPointMs = 28000; sourceDurationMs = 28000; speedMultiplier = 1.0; audioMuted = $false
                 volumeLevel = 1.0; rotationDegrees = 0; flipHorizontal = $false; flipVertical = $false
                 cropPreset = 'none'; cropLeft = 0.0; cropTop = 0.0; cropRight = 1.0; cropBottom = 1.0
-                loopMode = 2; loopBeforeMs = 0; loopAfterMs = 252000 })
+                loopMode = 2; loopBeforeMs = 0; loopAfterMs = 28000 } })
             overlayClips = @(); rippleMode = 'ripple'; textOverlays = @(); audioClips = @()
         }
         canvasPreset = 'original'
@@ -427,8 +435,11 @@ function Measure-Switch {
     if (-not (Open-EditorFast $IdSwitch)) { Save-Shot 'switch_no_editor' | Out-Null; Save-WhyLog 'switch_no_editor'; Write-Mem 'no editor'; Add-Result "FAIL setup: the editor did not come to the front on the TEST project (open-$IdSwitch.txt)"; return }
     Write-Mem 'editor in front'
     $play = [pscustomobject]@{ X = $PlayX; Y = $PlayY }
-    if ((Get-Log) -match 'rebuilding gapless playlist for TRUE ping-pong') {
-        Add-Result 'FAIL switch-staged: the bake landed before play (the switch must come while the film plays); try again'; return }
+    $before = Get-Bakes
+    Add-Detail "reversed copies made before play: $before of $Clips"
+    if ($before -ge $Clips) {
+        ((Get-Log) -split "`n" | Where-Object { $_ -match 'Reverse bake OK|Baking reversed' } | Select-Object -Last 6) | ForEach-Object { Add-Detail "log: $($_.Trim())" }
+        Add-Result 'FAIL switch-staged: every reversed copy was made before play (the switch must come while the film plays); try again'; return }
     Tap-At $play.X $play.Y
     $t0 = Get-Now
     Start-Sleep 3
@@ -450,8 +461,8 @@ function Measure-Switch {
     $switched = $false
     $tWait = Get-Now
     $nextBeat = 30
-    while (((Get-Now) - $tWait) -lt 170) {   # the film with its loop is 3:00 long
-        if ((Get-Log) -match 'rebuilding gapless playlist for TRUE ping-pong') { $switched = $true; break }
+    while (((Get-Now) - $tWait) -lt 170) {   # three clips of 28 s, each with a 28 s backward leg: 2:48
+        if ((Get-Bakes) -ge $Clips) { $switched = $true; break }
         $since = (Get-Now) - $tWait
         if ($since -ge $nextBeat) {
             Add-Detail "waiting for the switch: $([math]::Round($since)) s, playhead $(Get-Head) ms"; Write-Mem "waiting $([math]::Round($since)) s"; $nextBeat += 30
@@ -522,6 +533,7 @@ try {
     & ffmpeg -loglevel error -y -f lavfi -i 'testsrc2=size=960x540:rate=60:duration=28' -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=28' `
         -c:v libx264 -preset veryfast -g 60 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest (Join-Path $Work $Film) | Out-Null
     if (-not (Test-Path -LiteralPath (Join-Path $Work $Film))) { Add-Result 'FAIL setup: ffmpeg could not make the TEST film'; throw 'STOP' }
+    foreach ($m in $MediaFiles) { Copy-Item -LiteralPath (Join-Path $Work $Film) -Destination (Join-Path $Work $m) -Force }
     Write-SwitchProject $IdSwitch (Join-Path $Work 'switch.json')
     foreach ($m in $MediaFiles) { & $Phone adb push (Join-Path $Work $m) "$DevTmp/$m" | Out-Null }
     $script:Pushed = $true

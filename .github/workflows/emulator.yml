@@ -168,7 +168,8 @@ jobs:
     needs: [build, plan]
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    # 12-16: 55 (was 35) with the step's 40: a one-frame export 41 s into a film takes about 20 min on this emulator (STU-8e/8af)
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -201,7 +202,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Boot the ${{ matrix.profile }} emulator and run the script
-        timeout-minutes: 20
+        timeout-minutes: 40
         uses: reactivecircus/android-emulator-runner@v2.34.0
         env:
           EMU_PROFILE: ${{ matrix.profile }}

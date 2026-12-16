@@ -35,4 +35,15 @@ public final class GaplessSeekMap {
         }
         return new int[]{last, 0};
     }
+
+    /**
+     * The inverse of {@link #resolve}: window {@code w}'s local source position {@code local} as the clip-relative
+     * SOURCE position {@code seekInClip} takes back. Its start is measured in source time as {@code resolve} measures
+     * it. STU-8e (12-16): the engine added the window's TIMELINE start to the source local, so a resume inside the
+     * second or later pass of a sped-up loop (after an export, an engine rebuild) went back to the wrong place: at 2x,
+     * half a pass early.
+     */
+    public static long positionOf(long visualStart, float speed, long local) {
+        return Math.round(visualStart * factor(speed)) + Math.max(0L, local);
+    }
 }

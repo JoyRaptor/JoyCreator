@@ -6,6 +6,8 @@ param([string]$Out)
 #   blend : stu8_blend_pause.sh    a pause inside a shader blend and inside a dissolve holds (animations are ON on a phone
 #                                  already: stu8_blend_pause_anim.sh only turned them on, so no setting is changed here)
 #   export: stu8_export_return.sh  the paused frame: picture at the pause, picture after a one-frame export, exported image
+#   tap   : stu8_pause_holds.sh    a pause tap inside play's starting wait pauses (STU-8d; the emulator cannot stage it:
+#                                  its shell taps land a second apart; here raw touches 0.15 s apart, by sendevent)
 # Method: three TEST projects (ids TEST-stu8-*) are written into the app's own files\faditor\projects through run-as and
 # opened through the debug door (RoomDoorActivity, -e project_id, --ez stu5a_timing_trace true: the editor then logs its
 # playhead a tick at a time, which the pauses are timed on; the door passes that on from 12-15, an older app says nothing
@@ -33,6 +35,7 @@ $RunTag   = Get-Date -Format 'HHmm'
 $IdScrub  = "TEST-stu8-scrub-$RunTag"
 $IdBlend  = "TEST-stu8-blend-$RunTag"
 $IdExport = "TEST-stu8-export-$RunTag"
+$IdTap    = "TEST-stu8-tap-$RunTag"
 $Stage    = "$DevTmp/TEST_stu8_stage"
 $MediaFiles = @('TEST_stu8_frames.mp4', 'TEST_stu8_red.mp4', 'TEST_stu8_blue.mp4', 'TEST_stu8_green.mp4')
 
@@ -386,19 +389,19 @@ function Remove-TestFiles {
     & $Phone shell-write am force-stop $Pkg | Out-Null
     Start-Sleep 2
     # The TEST media inside each project folder, by name (the guard allows only names with TEST in them, and no folders).
-    foreach ($id in @($IdScrub, $IdBlend, $IdExport)) {
+    foreach ($id in @($IdScrub, $IdBlend, $IdExport, $IdTap)) {
         Assert-TestId $id
         $inside = @($MediaFiles | ForEach-Object { "$ProjDir/$id/$_" }) -join ' '
         & $Phone shell-write "run-as $Pkg rm -f $inside" | Out-Null
     }
-    foreach ($id in @($IdScrub, $IdBlend, $IdExport)) { & $Phone shell-write rm -f "$DevTmp/TEST_stu8_$id.json" | Out-Null }
+    foreach ($id in @($IdScrub, $IdBlend, $IdExport, $IdTap)) { & $Phone shell-write rm -f "$DevTmp/TEST_stu8_$id.json" | Out-Null }
     foreach ($m in $MediaFiles) { & $Phone shell-write rm -f "$DevTmp/$m" | Out-Null }
     & $Phone shell-write rm -f $Stage "$DevTmp/TEST_stu8_exported.png" "$DevTmp/TEST_stu8_ui.xml" | Out-Null
     if ($script:ExportedOnSdcard -and ($script:ExportedOnSdcard -match 'TEST')) { & $Phone shell-write rm -f $script:ExportedOnSdcard | Out-Null }
     $left = ''
-    foreach ($id in @($IdScrub, $IdBlend, $IdExport)) { $left += ' ' + (& $Phone adb shell "run-as $Pkg ls $ProjDir/$id" 2>$null | Out-String) }
+    foreach ($id in @($IdScrub, $IdBlend, $IdExport, $IdTap)) { $left += ' ' + (& $Phone adb shell "run-as $Pkg ls $ProjDir/$id" 2>$null | Out-String) }
     if ($left -match 'TEST_stu8_') { Add-Result "FAIL cleanup: TEST media are still in the project folders ($(($left -split '\s+' | Where-Object { $_ -match 'TEST_stu8_' }) -join ' '))" }
-    else { Add-Result "PASS cleanup: the TEST media and the TEST files in /data/local/tmp are gone (the three project folders $IdScrub, $IdBlend, $IdExport stay: the delete guard refuses folders)" }
+    else { Add-Result "PASS cleanup: the TEST media and the TEST files in /data/local/tmp are gone (the project folders $IdScrub, $IdBlend, $IdExport, $IdTap stay: the delete guard refuses folders)" }
     if ($script:ExportedNote) { Add-Result "INFO cleanup: $($script:ExportedNote)" }
     if (Test-Path -LiteralPath $Work) { Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue }
 }
@@ -455,6 +458,7 @@ try {
     & $script:PyExe $Helper project scrub $IdScrub (Join-Path $Work 'scrub.json')
     & $script:PyExe $Helper project blend $IdBlend (Join-Path $Work 'blend.json')
     & $script:PyExe $Helper project export $IdExport (Join-Path $Work 'export.json')
+    & $script:PyExe $Helper project export $IdTap (Join-Path $Work 'tap.json')
 
     foreach ($m in $MediaFiles) { & $Phone adb push (Join-Path $Work $m) "$DevTmp/$m" | Out-Null }
     $script:Pushed = $true
@@ -869,6 +873,48 @@ try {
         Add-Verdict 'export-image-readable' ($F_IMG -ge 0) "the exported image can be read (frame $F_IMG)"
         Add-Verdict 'export-image-is-paused-frame' ($F_PAUSED -ge 30 -and $F_IMG -eq $F_PAUSED) "the exported image is the frame that was on screen (frame $F_IMG against $F_PAUSED; 14 frames on, before the fix)"
         Test-NoCrash 'export-no-crash'
+    } catch {
+        if ("$_" -ne 'SKIP') { throw }
+    }
+
+    # =================================================================================================================
+    # 4. TAP: a pause tap that lands while play is still starting pauses  (stu8_pause_holds.sh, STU-8d step 1)
+    # =================================================================================================================
+    # Play waits for the sound lanes before the film moves (2 to 310 ms on the emulator); a second tap inside that wait was
+    # read as another "play" and the film ran on. The editor logs "Pause tap while play was still starting" when a tap
+    # lands there, so the case is known to be reached. "input" taps are too slow for it (each starts a program, about half
+    # a second); the touches go straight to the touchscreen (Get-TouchPanel), 0.15 s apart.
+    try {
+        $tp = Get-TouchPanel
+        if (-not $tp) { Add-Result 'INFO tap-starting-wait: not run: no touchscreen this shell may write (touch-panel.txt)'; throw 'SKIP' }
+        if (-not (Seed-Project $IdTap (Join-Path $Work 'tap.json') @('TEST_stu8_frames.mp4'))) { Add-Result 'FAIL tap-setup: the TEST project did not land in the app (details.txt)'; throw 'SKIP' }
+        $nodes = Open-Project $IdTap 8
+        if (-not $nodes) { Save-Shot 'tp_no_editor' | Out-Null; Add-Result "FAIL tap-setup: the editor did not open on the TEST project (open-$IdTap.txt)"; throw 'SKIP' }
+        $play = Find-Node $nodes 'btn_play_pause'
+        if (-not $play) { Save-Shot 'tp_no_play_button' | Out-Null; Add-Verdict 'tap-play-button' $false 'the play button is found'; throw 'SKIP' }
+        $PX = $play.X; $PY = $play.Y
+        $saved = $script:Touch; $script:Touch = $tp
+        $one = "$(Get-TouchCmd DOWN $PX $PY); sleep 0.05; $(Get-TouchCmd UP $PX $PY)"
+        $script:Touch = $saved
+        $hits0 = ([regex]::Matches((Get-Log), 'Pause tap while play was still starting')).Count
+        $ranOn = 0; $moved = 0
+        for ($r = 1; $r -le 3; $r++) {
+            $c0 = Read-Clock
+            & $Phone adb shell "$one; sleep 0.15; $one" | Out-Null
+            Start-Sleep 3
+            $ca = Read-Clock
+            Start-Sleep 3
+            $cb = Read-Clock
+            Save-Shot "tp_round$r" | Out-Null
+            Add-Detail "tap: round ${r}: clock $c0 before, $ca and $cb after the two touches"
+            if ($ca -and $cb -and $ca -ne $cb) { $ranOn++; Tap-At $PX $PY; Start-Sleep 3 }   # it ran on: stop it for the next round
+            if ($ca -and $c0 -and $ca -ne $c0) { $moved++ }
+        }
+        $hits = ([regex]::Matches((Get-Log), 'Pause tap while play was still starting')).Count - $hits0
+        Add-Detail "tap: second touches that landed while play was still starting, by the editor's log: $hits of 3; the clock moved in $moved rounds"
+        Add-Verdict 'tap-inside-starting-wait' ($hits -ge 1) "a pause tap landed while play was still starting, by the editor's own log ($hits of 3 rounds; without one this case was not reached)"
+        Add-Verdict 'tap-pause-holds' ($ranOn -eq 0) "play and pause 0.15 s apart, three times: the film stands still after every pair (it ran on $ranOn times; before 12-15 a pause in the starting wait was read as play)"
+        Test-NoCrash 'tap-no-crash'
     } catch {
         if ("$_" -ne 'SKIP') { throw }
     }

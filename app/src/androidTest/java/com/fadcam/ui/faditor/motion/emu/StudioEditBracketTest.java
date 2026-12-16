@@ -108,6 +108,7 @@ public final class StudioEditBracketTest {
         try (ActivityScenario<FaditorEditorActivity> sc = open(f)) {
             FaditorEditorActivity a = activity(sc);
             Thread.sleep(4000);
+            mark(a);                                // what the silence finder leaves on the clip (not saved)
             // A tap on a yellow candidate: a jump. The clip keeps its length and no layer moves.
             onMain(() -> invoke(a, "convertSilenceCandidate", new Class<?>[]{int.class, long.class, long.class},
                     0, 1000L, 1500L));
@@ -128,6 +129,7 @@ public final class StudioEditBracketTest {
             // Remove the detected silences: the clip is cut into shorter pieces; the layers after it move earlier.
             onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, 0));
             Thread.sleep(800);
+            mark(a);
             onMain(() -> invoke(a, "removeDetectedGaps", new Class<?>[0]));
             Thread.sleep(2000);
             shot(f, "1-silences-removed");
@@ -148,7 +150,7 @@ public final class StudioEditBracketTest {
         String floatingId, anchoredId, gradeId;
     }
 
-    /** Two 3 s TEST clips (2.9 s used), a 0.5 s silence mark on the first; three layers over the second clip. */
+    /** Two 3 s TEST clips (2.9 s used); three layers over the second clip. */
     private static Fixture fixture(String name) throws Exception {
         Fixture f = new Fixture();
         f.app = MotionEmu.ins().getTargetContext();
@@ -162,9 +164,6 @@ public final class StudioEditBracketTest {
             c.setAudioMuted(true);
             tl.addClip(c);
         }
-        List<long[]> marks = new ArrayList<>();
-        marks.add(new long[]{1000, 1500});
-        tl.getClip(0).setSilenceCandidates(marks);
         TextOverlayItem floating = new TextOverlayItem("TEST over the second clip", 0xFFFFFFFF, 0.5f, 0.3f, 0.06f, 0f);
         floating.setTimeRange(4000, 5000);
         TextOverlayItem anchored = new TextOverlayItem("TEST anchored", 0xFFFFFF00, 0.5f, 0.6f, 0.06f, 0f);
@@ -210,6 +209,16 @@ public final class StudioEditBracketTest {
                 + " (want " + anchored + "), adjustment layer " + got[2] + " (want " + grade + ")";
         android.util.Log.i("MotionEmu", "STU8H " + line);
         assertTrue(line, got[0] == floating && got[1] == anchored && got[2] == grade);
+    }
+
+    /** A 0.5 s silence mark at 1.0 s on the editor's first clip. Marks are transient (never saved with the project),
+     *  so they go on the open editor's clip, where the silence finder puts them. */
+    private static void mark(FaditorEditorActivity a) {
+        onMain(() -> {
+            List<long[]> marks = new ArrayList<>();
+            marks.add(new long[]{1000, 1500});
+            project(a).getTimeline().getClip(0).setSilenceCandidates(marks);
+        });
     }
 
     private static long clipStart(FaditorEditorActivity a, int i) {

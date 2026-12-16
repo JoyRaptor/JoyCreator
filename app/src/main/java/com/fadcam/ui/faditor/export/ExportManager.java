@@ -1094,8 +1094,13 @@ public class ExportManager {
         boolean highFootage = highFootageExportEnabled(project)
                 && project.getTimeline().getClips().stream().anyMatch(ExportManager::eligibleHighFootage);
         boolean recordedAvatar = recordedAvatarExportEnabled(project);
+        // STU-8ab: pictures keep their own values. media3's default reads a picture as sRGB and writes it on video's
+        // curve (smpte170mOetf(srgbEotf(x))), so every photo and held frame came out darker in its mid-greys than the
+        // preview, which draws the picture's pixels as they are. ORIGINAL copies a picture's values straight through;
+        // a film's frames are untouched either way (that sampler only changes pictures).
+        var factory = new DefaultVideoFrameProcessor.Factory.Builder()
+                .setSdrWorkingColorSpace(DefaultVideoFrameProcessor.WORKING_COLOR_SPACE_ORIGINAL);
         if (highFootage || recordedAvatar) {
-            var factory = new DefaultVideoFrameProcessor.Factory.Builder();
             if (recordedAvatar) {
                 // The live stage uses the decoder's SurfaceTexture crop and linear sampling.
                 // Media3 otherwise removes the crop inset and samples with nearest filtering.
@@ -1103,6 +1108,8 @@ public class ExportManager {
             }
             var processor = factory.build();
             builder.setVideoFrameProcessorFactory(FootageFrameProcessor.factory(processor));
+        } else {
+            builder.setVideoFrameProcessorFactory(factory.build());
         }
         return builder;
     }
@@ -5935,7 +5942,7 @@ public class ExportManager {
         // found and held instead (code review 2026-11-11).
         File frameFile = new File(cacheDir, "loop_still_" + clip.getId()
                 + (isBefore ? "_first_" : "_last_") + sourceMs + "_"
-                + Integer.toHexString(clip.getSourceUri().toString().hashCode()) + "_v2.png");
+                + Integer.toHexString(clip.getSourceUri().toString().hashCode()) + "_v3.png");
         if (frameFile.exists() && frameFile.length() > 0) {
             return Uri.fromFile(frameFile);
         }
@@ -5959,18 +5966,11 @@ public class ExportManager {
                         + sourceMs + "ms");
                 return null;
             }
-            // STU-8ab: written through StillFrameShade's inverse curve, so the export's picture step (which reads a
-            // picture as sRGB) gives back the film's own values: the held frame was 10 to 16 levels darker than the clip.
-            // PNG, not JPEG, so nothing else moves the values (the name says v2: older JPEG stills are not reused).
-            int w = frame.getWidth(), h = frame.getHeight();
-            int[] px = new int[w * h];
-            frame.getPixels(px, 0, w, 0, 0, w, h);
-            StillFrameShade.apply(px);
-            Bitmap shaded = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+            // STU-8ab: written as it is, as a PNG (nothing moves the values); the export keeps a picture's own values
+            // (WORKING_COLOR_SPACE_ORIGINAL), so the hold is the film's own shade. The name says v3: older JPEG stills
+            // and the 12-16 stills written through an inverse curve are not reused.
             try (FileOutputStream fos = new FileOutputStream(frameFile)) {
-                shaded.compress(Bitmap.CompressFormat.PNG, 100, fos);
-            } finally {
-                shaded.recycle();
+                frame.compress(Bitmap.CompressFormat.PNG, 100, fos);
             }
             return Uri.fromFile(frameFile);
         } catch (Exception e) {

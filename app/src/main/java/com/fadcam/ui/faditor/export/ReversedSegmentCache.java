@@ -9,10 +9,15 @@ import androidx.annotation.Nullable;
 import com.arthenica.ffmpegkit.FFmpegKit;
 import com.arthenica.ffmpegkit.FFmpegKitConfig;
 import com.arthenica.ffmpegkit.FFmpegSession;
+import com.arthenica.ffmpegkit.FFprobeKit;
+import com.arthenica.ffmpegkit.FFprobeSession;
 import com.arthenica.ffmpegkit.ReturnCode;
 import com.fadcam.FLog;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -28,13 +33,14 @@ import java.util.Locale;
  * bake. A TRIM change (different in/out) yields a different key → a cache miss → a re-bake; the stale
  * file simply ages out of the cache dir (see {@link #cleanupCache}).
  *
- * <h3>Bake command</h3>
- * Fast-seek {@code -ss <in> -to <out>} placed BEFORE {@code -i} (so ffmpeg only decodes the trimmed
- * span), then {@code -vf reverse,setpts=PTS-STARTPTS -af areverse,asetpts=PTS-STARTPTS}. The video
- * {@code reverse} filter buffers the WHOLE decoded segment in memory, so we GUARD against long spans
- * ({@link #MAX_REVERSE_SPAN_MS}): a segment longer than that is NOT baked — callers fall back to the
- * legacy forward-tail and show a one-time toast. Output is written {@code +faststart} so the reversed
- * file is itself seekable for preview windowing.
+ * <h3>Bake</h3>
+ * STU-8ad (12-16): in pieces ({@link ReversePieces}). The clip's frame times are read off the file, the
+ * trim's frames reversed a few dozen at a time (ffmpeg's {@code reverse} holds every frame it reverses
+ * in memory: one pass over a 28 s 1080p60 clip held about 5 GB and the Note 9 killed the editor), the
+ * pieces joined last-first with a stream copy, then the trim's sound reversed in one go and added.
+ * Spans over {@link #MAX_REVERSE_SPAN_MS} are still not baked (callers fall back to the forward-tail
+ * and show a one-time toast). Output is written {@code +faststart} so the reversed file is itself
+ * seekable for preview windowing.
  *
  * <h3>Reversed-file coordinates</h3>
  * The baked file spans the source range {@code [inPointMs, outPointMs]} played BACKWARD, so its own
@@ -58,9 +64,9 @@ public class ReversedSegmentCache {
     private static final String CACHE_DIR = "reversed";
 
     /**
-     * Max trimmed-span length (ms) we will bake. The ffmpeg {@code reverse} filter holds the whole
-     * decoded segment in RAM, so long spans risk OOM — above this, callers keep the forward-tail
-     * fallback + a one-time toast. ~30s per PLAN_LOOP_PINGPONG.md L2.
+     * Max trimmed-span length (ms) we will bake: above this, callers keep the forward-tail fallback +
+     * a one-time toast. ~30s per PLAN_LOOP_PINGPONG.md L2. (It guarded memory when the whole span was
+     * reversed in one pass; since STU-8ad the pieces keep memory small, and it bounds the bake's time.)
      */
     public static final long MAX_REVERSE_SPAN_MS = 30_000L;
 
@@ -86,8 +92,10 @@ public class ReversedSegmentCache {
      * the single-codec HEVC-first chain (hevc_mediacodec → hardened libx264 fallback). v3 = the
      * HEVC copy cropped back to the source's size (STU-5o: the Note 9 encoder padded 640x360 to
      * 640x376, and the padding showed as a strip in the export and a sideways shift in the preview).
+     * v4 = made in pieces (STU-8ad), every frame of the trim kept at its own time (the one-pass HEVC
+     * copies left the frame rate to the encoder's default).
      */
-    private static final String KEY_VERSION = "v3";
+    private static final String KEY_VERSION = "v4";
 
     /**
      * The baked-file location for a key (may not exist yet). Filename embeds a hash of the full key
@@ -99,10 +107,24 @@ public class ReversedSegmentCache {
     public File fileFor(@NonNull Uri sourceUri, long inPointMs, long outPointMs) {
         File cacheDir = new File(context.getCacheDir(), CACHE_DIR);
         if (!cacheDir.exists()) cacheDir.mkdirs();
-        String key = keyFor(sourceUri, inPointMs, outPointMs) + "|" + KEY_VERSION;
+        String key = keyFor(sourceUri, inPointMs, outPointMs) + "|" + KEY_VERSION + stampOf(sourceUri);
         String hash = String.valueOf(Math.abs(key.hashCode() % 100000));
         return new File(cacheDir, "rev-" + KEY_VERSION + "-" + inPointMs + "-" + outPointMs
                 + "-" + hash + ".mp4");
+    }
+
+    /**
+     * STU-8ae (12-16): the source file's size and date, so a different file at the same path (a project deleted and
+     * made again under its old name, with another film of the same name) gets its own copy instead of the old one's.
+     * Empty when the source is no file this side can see (a SAF document outside shared storage): such a key is the
+     * path and trim alone, as before. The path itself is already a project's own (a clip's project:// source is
+     * resolved into its project folder when the project loads), so two projects never shared a copy.
+     */
+    @NonNull
+    static String stampOf(@NonNull Uri sourceUri) {
+        File f = com.fadcam.utils.SafPaths.fileOf(sourceUri);
+        if (f == null || !f.isFile()) return "";
+        return "|" + f.length() + "@" + f.lastModified();
     }
 
     /** Whether the trimmed span is short enough to bake (see {@link #MAX_REVERSE_SPAN_MS}). */
@@ -165,22 +187,28 @@ public class ReversedSegmentCache {
         // of that clip played the cut-off piece. The name keeps its ending so ffmpeg knows the format.
         final File finalOut = out;
         out = new File(finalOut.getParentFile(), "part-" + finalOut.getName());
-        final String[] attempts = attemptsFor(sourceUri, inputFile, out, inPointMs, outPointMs);
-        if (attempts == null) {
+        if (inputFor(sourceUri, inputFile) == null) {
             FLog.w(TAG, "Cannot bake reverse — input file missing/unreadable for "
                     + sourceUri);
             return null;
         }
         long t0 = System.currentTimeMillis();
-        for (int attempt = 0; attempt < attempts.length; attempt++) {
-            String cmd = attempts[attempt];
+        ReversePieces.Probe probe = probe(sourceUri, inputFile);
+        List<ReversePieces.Piece> pieces = probe == null ? new ArrayList<>()
+                : ReversePieces.plan(probe, inPointMs / 1000.0, outPointMs / 1000.0,
+                        ReversePieces.framesPerPiece(probe.width, probe.height));
+        if (pieces.isEmpty()) {
+            FLog.w(TAG, "Cannot bake reverse — no frame times read inside [" + inPointMs + "," + outPointMs
+                    + "]ms of " + sourceUri);
+            return null;
+        }
+        for (int attempt = 0; attempt < CODECS.length; attempt++) {
             if (out.exists()) out.delete();
-            FLog.d(TAG, "Reverse bake attempt " + (attempt + 1) + "/" + attempts.length
-                    + " (" + ATTEMPT_NAMES[attempt] + "): ffmpeg " + cmd);
+            FLog.d(TAG, "Reverse bake attempt " + (attempt + 1) + "/" + CODECS.length
+                    + " (" + ATTEMPT_NAMES[attempt] + "): " + pieces.size() + " pieces of at most "
+                    + ReversePieces.largest(pieces) + " frames");
             try {
-                FFmpegSession session = FFmpegKit.execute(cmd);
-                if (ReturnCode.isSuccess(session.getReturnCode())
-                        && out.exists() && out.length() >= 1024) {
+                if (bakeInPieces(sourceUri, inputFile, probe, pieces, attempt, inPointMs, outPointMs, out)) {
                     if (attempt < 2) cropToSource(out, inputFile, sourceUri);   // the HEVC attempts
                     if (finalOut.exists()) finalOut.delete();
                     if (!out.renameTo(finalOut)) {
@@ -190,22 +218,91 @@ public class ReversedSegmentCache {
                     }
                     FLog.i(TAG, "Reverse bake OK via attempt " + (attempt + 1) + " ("
                             + ATTEMPT_NAMES[attempt] + "): " + finalOut.getName() + " ("
-                            + (finalOut.length() / 1024) + " KB) in "
+                            + (finalOut.length() / 1024) + " KB, " + pieces.size() + " pieces of at most "
+                            + ReversePieces.largest(pieces) + " frames) in "
                             + (System.currentTimeMillis() - t0) + "ms");
                     return finalOut;
                 }
-                FLog.w(TAG, "Reverse bake attempt " + (attempt + 1) + " ("
-                        + ATTEMPT_NAMES[attempt] + ") FAILED rc=" + session.getReturnCode()
-                        + " — " + (attempt + 1 < attempts.length ? "trying next codec" : "no more attempts")
-                        + "; ffmpeg tail: " + tail(session.getOutput()));
             } catch (Exception e) {
                 FLog.w(TAG, "Reverse bake attempt " + (attempt + 1) + " ("
                         + ATTEMPT_NAMES[attempt] + ") threw: " + e.getMessage());
             }
         }
-        FLog.e(TAG, "Reverse bake FAILED after " + attempts.length + " attempts for " + out.getName());
+        FLog.e(TAG, "Reverse bake FAILED after " + CODECS.length + " attempts for " + out.getName());
         if (out.exists()) out.delete();
         return null;
+    }
+
+    /**
+     * One attempt in pieces ({@link ReversePieces}): each piece reversed with this attempt's encoder, the pieces
+     * joined last-first, the sound added. True when {@code out} is made; the pieces are removed either way.
+     */
+    private boolean bakeInPieces(@NonNull Uri sourceUri, @Nullable File inputFile, @NonNull ReversePieces.Probe probe,
+                                 @NonNull List<ReversePieces.Piece> pieces, int attempt, long inPointMs,
+                                 long outPointMs, @NonNull File out) throws java.io.IOException {
+        File dir = new File(out.getParentFile(), "pieces-" + out.getName());
+        deleteTree(dir);
+        if (!dir.mkdirs()) return false;
+        try {
+            List<String> files = new ArrayList<>();
+            for (int k = 0; k < pieces.size(); k++) {
+                File piece = new File(dir, String.format(Locale.US, "p%04d.mp4", k));
+                String input = inputFor(sourceUri, inputFile);
+                if (input == null) return false;
+                FFmpegSession s = FFmpegKit.executeWithArguments(ReversePieces.pieceArgs(
+                        input, probe.startTime, pieces.get(k), CODECS[attempt], piece.getAbsolutePath()));
+                if (!ReturnCode.isSuccess(s.getReturnCode()) || !piece.isFile() || piece.length() == 0) {
+                    FLog.w(TAG, "Reverse bake attempt " + (attempt + 1) + " (" + ATTEMPT_NAMES[attempt]
+                            + ") FAILED on piece " + (k + 1) + "/" + pieces.size() + " rc=" + s.getReturnCode()
+                            + "; ffmpeg tail: " + tail(s.getOutput()));
+                    return false;
+                }
+                files.add(piece.getAbsolutePath());
+            }
+            File list = new File(dir, "pieces.txt");
+            java.nio.file.Files.write(list.toPath(),
+                    ReversePieces.joinList(pieces, files).getBytes(StandardCharsets.UTF_8));
+            File joined = new File(dir, "joined.mp4");
+            FFmpegSession j = FFmpegKit.executeWithArguments(
+                    ReversePieces.joinArgs(list.getAbsolutePath(), joined.getAbsolutePath()));
+            if (!ReturnCode.isSuccess(j.getReturnCode()) || !joined.isFile()) {
+                FLog.w(TAG, "Reverse bake: joining the pieces FAILED rc=" + j.getReturnCode()
+                        + "; ffmpeg tail: " + tail(j.getOutput()));
+                return false;
+            }
+            String input = inputFor(sourceUri, inputFile);
+            if (input == null) return false;
+            FFmpegSession f = FFmpegKit.executeWithArguments(ReversePieces.finishArgs(joined.getAbsolutePath(),
+                    input, inPointMs / 1000.0, outPointMs / 1000.0, attempt < 2, out.getAbsolutePath()));
+            if (!ReturnCode.isSuccess(f.getReturnCode()) || !out.isFile() || out.length() < 1024) {
+                FLog.w(TAG, "Reverse bake: adding the sound FAILED rc=" + f.getReturnCode()
+                        + "; ffmpeg tail: " + tail(f.getOutput()));
+                return false;
+            }
+            return true;
+        } finally {
+            deleteTree(dir);
+        }
+    }
+
+    private static void deleteTree(@NonNull File f) {
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) deleteTree(k);
+        if (f.exists()) f.delete();
+    }
+
+    /** The clip's frame times, start time and picture size, read with ffprobe (no decoding); null if unreadable. */
+    @Nullable
+    private ReversePieces.Probe probe(@NonNull Uri sourceUri, @Nullable File inputFile) {
+        String input = inputFor(sourceUri, inputFile);
+        if (input == null) return null;
+        FFprobeSession s = FFprobeKit.executeWithArguments(ReversePieces.probeArgs(input));
+        ReversePieces.Probe p = ReturnCode.isSuccess(s.getReturnCode()) ? ReversePieces.parseProbe(s.getOutput()) : null;
+        if (p == null) {
+            FLog.w(TAG, "Reverse bake: the frame times could not be read rc=" + s.getReturnCode()
+                    + "; ffprobe tail: " + tail(s.getOutput()));
+        }
+        return p;
     }
 
     /**
@@ -220,139 +317,60 @@ public class ReversedSegmentCache {
                     (outPointMs - inPointMs) > MAX_REVERSE_SPAN_MS);
             return;
         }
-        File out = fileFor(sourceUri, inPointMs, outPointMs);
-        if (isCached(sourceUri, inPointMs, outPointMs)) {
-            callback.onBakeComplete(true, out, false);
-            return;
-        }
-        final String[] attempts = attemptsFor(sourceUri, inputFile, out, inPointMs, outPointMs);
-        if (attempts == null) {
-            callback.onBakeComplete(false, null, false);
-            return;
-        }
-        if (out.exists()) out.delete();
-        FLog.i(TAG, "Async baking reversed segment [" + inPointMs + "," + outPointMs + "]ms -> "
-                + out.getName());
-        runAsyncAttempt(attempts, 0, out, System.currentTimeMillis(), callback);
+        new Thread(() -> {
+            File out = bakeSync(sourceUri, inputFile, inPointMs, outPointMs);
+            callback.onBakeComplete(out != null, out, false);
+        }, "reverse-bake").start();
     }
 
     /**
-     * Run one attempt of the async bake chain; on ReturnCode failure, recurse to the next attempt.
-     * When all attempts are exhausted, report failure (caller falls back to the forward-tail).
-     */
-    private void runAsyncAttempt(@NonNull String[] attempts, int attempt, @NonNull File out,
-                                 long t0, @NonNull BakeCallback callback) {
-        if (attempt >= attempts.length) {
-            FLog.e(TAG, "Async reverse bake FAILED after " + attempts.length + " attempts: "
-                    + out.getName());
-            if (out.exists()) out.delete();
-            callback.onBakeComplete(false, null, false);
-            return;
-        }
-        if (out.exists()) out.delete();
-        final int attemptIdx = attempt;
-        FLog.d(TAG, "Async reverse bake attempt " + (attemptIdx + 1) + "/" + attempts.length
-                + " (" + ATTEMPT_NAMES[attemptIdx] + ")");
-        FFmpegKit.executeAsync(attempts[attemptIdx], session -> {
-            boolean ok = ReturnCode.isSuccess(session.getReturnCode())
-                    && out.exists() && out.length() >= 1024;
-            if (ok) {
-                FLog.i(TAG, "Async reverse bake OK via attempt " + (attemptIdx + 1) + " ("
-                        + ATTEMPT_NAMES[attemptIdx] + "): " + out.getName() + " in "
-                        + (System.currentTimeMillis() - t0) + "ms");
-                callback.onBakeComplete(true, out, false);
-            } else {
-                FLog.w(TAG, "Async reverse bake attempt " + (attemptIdx + 1) + " ("
-                        + ATTEMPT_NAMES[attemptIdx] + ") FAILED rc=" + session.getReturnCode()
-                        + (attemptIdx + 1 < attempts.length ? " — trying next codec" : ""));
-                runAsyncAttempt(attempts, attemptIdx + 1, out, t0, callback);
-            }
-        }, log -> { /* ffmpeg logs — muted to avoid spam */ }, stats -> { /* progress unused */ });
-    }
-
-    /**
-     * The bake's commands, one per attempt, each reading the clip its own way (STU-F7, 11-28): its file when there is one
-     * on disk; otherwise, for a {@code content://} clip (Downloads, the Joy Creator folder), a SAF read parameter, a fresh
-     * one for every attempt, because FFmpegKit closes a SAF descriptor when its session ends. Such a clip was never baked
-     * before, so every ping-pong leg of it played forward. Null when the clip cannot be read either way.
+     * The clip as ffmpeg reads it, fresh for every ffmpeg run (STU-F7, 11-28): its file when there is one on disk;
+     * otherwise, for a {@code content://} clip (Downloads, the Joy Creator folder), a new SAF read parameter, because
+     * FFmpegKit closes a SAF descriptor when its session ends. Such a clip was never baked before, so every ping-pong
+     * leg of it played forward. Null when the clip cannot be read either way.
      */
     @Nullable
-    private String[] attemptsFor(@NonNull Uri sourceUri, @Nullable File inputFile, @NonNull File out,
-                                 long inPointMs, long outPointMs) {
-        String[] attempts = new String[ATTEMPT_NAMES.length];
-        for (int i = 0; i < attempts.length; i++) {
-            String input;
-            if (inputFile != null && inputFile.exists() && inputFile.canRead()) {
-                input = inputFile.getAbsolutePath();
-            } else if ("content".equals(sourceUri.getScheme())) {
-                try {
-                    input = FFmpegKitConfig.getSafParameterForRead(context, sourceUri);
-                } catch (Exception e) {
-                    FLog.w(TAG, "SAF parameter failed for " + sourceUri + ": " + e.getMessage());
-                    return null;
-                }
-                if (input == null) return null;
-            } else {
-                return null;
-            }
-            attempts[i] = buildCommandChain(input, out.getAbsolutePath(), inPointMs, outPointMs)[i];
+    private String inputFor(@NonNull Uri sourceUri, @Nullable File inputFile) {
+        if (inputFile != null && inputFile.exists() && inputFile.canRead()) return inputFile.getAbsolutePath();
+        if (!"content".equals(sourceUri.getScheme())) return null;
+        try {
+            return FFmpegKitConfig.getSafParameterForRead(context, sourceUri);
+        } catch (Exception e) {
+            FLog.w(TAG, "SAF parameter failed for " + sourceUri + ": " + e.getMessage());
+            return null;
         }
-        return attempts;
     }
 
-    /** Human-readable names for each attempt in {@link #buildCommandChain}, for logging. */
+    /** Human-readable names for each attempt in {@link #CODECS}, for logging. */
     private static final String[] ATTEMPT_NAMES = {
             "hevc_mediacodec/nv12", "hevc_mediacodec/yuv420p", "libx264-hardened"
     };
 
     /**
-     * Builds the ReturnCode-checked reverse-bake command CHAIN (attempted in order until one
-     * succeeds). Rank-2 single-codec strategy: bake the reversed leg as HEVC so the preview playlist
-     * stays hvc1 end-to-end (no mid-playlist HEVC→AVC decoder swap on the shared player's surface —
-     * the leading blackout trigger), keeping ONE cache file shared by preview and export.
-     *
-     * <p>Common to every attempt: fast-seek {@code -ss}/{@code -to} BEFORE {@code -i} (decode only
-     * the trimmed span); {@code reverse}/{@code areverse} flip the buffered frames; {@code
-     * setpts/asetpts} re-base timestamps to 0; audio re-encoded AAC 192k; {@code +faststart} makes
-     * the result seekable for preview windowing. Audio path is UNCHANGED from the pre-unpark bake.</p>
-     *
+     * The encoders, tried in order until one makes every piece. Rank-2 single-codec strategy: bake the
+     * reversed leg as HEVC so the preview playlist stays hvc1 end-to-end (no mid-playlist HEVC→AVC
+     * decoder swap on the shared player's surface — the leading blackout trigger), keeping ONE cache
+     * file shared by preview and export.
      * <ol>
      *   <li><b>hevc_mediacodec / nv12</b> — HW HEVC encode, explicit {@code -b:v 10M}, {@code -g 30},
      *       {@code -tag:v hvc1}. NO {@code -profile}/{@code -level} flags (the suspected 0xffffffff
      *       configure trigger in the AVC sibling). nv12 is the MediaCodec-native input layout.</li>
      *   <li><b>hevc_mediacodec / yuv420p</b> — same, but {@code -pix_fmt yuv420p} in case the encoder
      *       rejects nv12 for these sources.</li>
-     *   <li><b>hardened libx264</b> — the in-code fallback (hevc_mediacodec is binary-present but
-     *       device-UNPROVEN, and its AVC sibling failed configure). Pins the stream INSIDE H.264
-     *       Level 4.0: {@code -preset veryfast -crf 23 -profile:v high -level 4.0 -maxrate 12M
-     *       -bufsize 24M -pix_fmt yuv420p -g 30 -fps_mode passthrough}. This fixes the pre-unpark
-     *       ~40Mbps/L4.0-violating, VFR-collapsing command that could render silent-black on the
-     *       Note-9-class AVC decoder.</li>
+     *   <li><b>hardened libx264</b> — the in-code fallback. Pins the stream INSIDE H.264 Level 4.0
+     *       ({@code -preset veryfast -crf 23 -profile:v high -level 4.0 -maxrate 12M -bufsize 24M
+     *       -pix_fmt yuv420p -g 30}) so it never renders silent-black on the Note-9-class AVC decoder;
+     *       no B-frames ({@code -bf 0}), so each piece's frames are stored in the order they show and
+     *       the pieces join end to end.</li>
      * </ol>
+     * Every piece keeps its frames' own times ({@code -fps_mode passthrough}, see {@link ReversePieces#pieceArgs}).
      */
-    @NonNull
-    private String[] buildCommandChain(@NonNull String inputPath, @NonNull String outputPath,
-                                       long inPointMs, long outPointMs) {
-        double inSec = inPointMs / 1000.0;
-        double outSec = outPointMs / 1000.0;
-        String seekIn = String.format(Locale.US,
-                "-ss %.3f -to %.3f -i \"%s\" "
-                        + "-vf reverse,setpts=PTS-STARTPTS "
-                        + "-af areverse,asetpts=PTS-STARTPTS ", inSec, outSec, inputPath);
-        String audioTail = "-c:a aac -b:a 192k -movflags +faststart -y \"" + outputPath + "\"";
-
-        String hevcNv12 = seekIn
-                + "-c:v hevc_mediacodec -pix_fmt nv12 -b:v 10M -g 30 -tag:v hvc1 "
-                + audioTail;
-        String hevcYuv = seekIn
-                + "-c:v hevc_mediacodec -pix_fmt yuv420p -b:v 10M -g 30 -tag:v hvc1 "
-                + audioTail;
-        String libx264 = seekIn
-                + "-c:v libx264 -preset veryfast -crf 23 -profile:v high -level 4.0 "
-                + "-maxrate 12M -bufsize 24M -pix_fmt yuv420p -g 30 -fps_mode passthrough "
-                + audioTail;
-        return new String[]{ hevcNv12, hevcYuv, libx264 };
-    }
+    private static final String[][] CODECS = {
+            {"-c:v", "hevc_mediacodec", "-pix_fmt", "nv12", "-b:v", "10M", "-g", "30", "-tag:v", "hvc1"},
+            {"-c:v", "hevc_mediacodec", "-pix_fmt", "yuv420p", "-b:v", "10M", "-g", "30", "-tag:v", "hvc1"},
+            {"-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-profile:v", "high", "-level", "4.0",
+                    "-maxrate", "12M", "-bufsize", "24M", "-pix_fmt", "yuv420p", "-g", "30", "-bf", "0"},
+    };
 
     /** Last ~400 chars of an ffmpeg session log (for failure diagnostics without spamming). */
     @NonNull

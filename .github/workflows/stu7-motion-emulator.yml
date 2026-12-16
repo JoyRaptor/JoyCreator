@@ -223,7 +223,11 @@ jobs:
           adb -e logcat -c
           # A live copy that survives the emulator dying mid-test (STU-8m: the play case lost its log twice).
           adb -e logcat -v time > emu-out/logcat-live.txt 2>/dev/null &
-          timeout 6900 adb -e shell am instrument -w -r "${ARGS[@]}" "$PKG.test/$RUNNER_CLASS" | tee emu-out/instrument.txt
+          timeout 6900 adb -e shell am instrument -w -r "${ARGS[@]}" "$PKG.test/$RUNNER_CLASS" | tee emu-out/instrument.txt \
+            || echo "INSTRUMENT ENDED early (exit $?): the emulator may have died; see emulator.log, host.txt" | tee -a emu-out/instrument.txt
+          # What the runner saw (an emulator killed for memory shows in the kernel log).
+          { free -m; echo; ps -eo pid,rss,etime,comm --sort=-rss | head -12; echo; sudo dmesg 2>/dev/null | tail -40; } > emu-out/host.txt 2>&1 || true
+          cp "$RUNNER_TEMP/emulator.log" emu-out/ 2>/dev/null || true
           adb -e logcat -d > emu-out/logcat.txt || true
           adb -e logcat -d -s MotionEmu:V TestRunner:V AndroidRuntime:E > emu-out/motion-log.txt || true
           # the pictures the tests saved in the app's own files

@@ -62,6 +62,7 @@ Ordered by value. Each row: what, where, how to prove it.
   Joybot animating for users (owner rule: Joybot always animates), for example a debug-only flag that pauses
   the surface during a dump, or reading the chat text through the app's debug probe. Reproduce on an emulator
   first. Files: Joybot room chat (`app/.../joybot`), `C:\Temp\phone-queue\lib\mine-lib.ps1` `Get-Nodes` (PC only).
+  **12-16 DUMP-1:** the room that failed was the lobby, and it was not Joybot (BOT2-e had quietened him): the lobby hero's drift reported an accessibility change every 100 ms. Fixed (`QuietMotion`), Note 9 queue 1113 against control 1112. Joybot's chat in the editor reads on both builds. The Studio editor's separate, occasional "null root node" is POINTS DUMP-1a (not reproduced on demand; cure: a window coming and going).
 - **C3. Edge-to-edge emulator.** Add an API 35+ image option to `avatar-emulator.yml` (and `emulator.yml`),
   so status-bar bugs show in the cloud (the Avatar cutter's one was only caught on the Fold).
 - **C4. Watch for emulator flakes in Studio's order suite.** `MotionOrderParityTest` once failed 15 of 17

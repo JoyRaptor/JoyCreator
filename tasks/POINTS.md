@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 521 points**
+**Total open: 523 points**
 
 | Wing | Points |
 |---|---|
@@ -31,10 +31,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 52 |
 | Library/files/safety | 21 |
-| App-wide UI | 26 |
+| App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **521** |
+| **Total** | **523** |
 
 **Owner (needs the owner): 88 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 400.
@@ -290,11 +290,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (26)
+## App-wide UI (28)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
+| DUMP-1a | The Studio editor sometimes reads "null root node" for every `uiautomator dump` on the Note 9 until another window comes and goes (queue 1108: 22 of 22 dumps failed; opening and closing Joybot's chat cured it). Not reproduced on demand: 0 of 20 later opens stayed broken, with or without dumps running through the opening and a stock toast at it (1109-1111, 1112, 1116). The stock toast at the opening is gone (12-16, DUMP-1); the trigger is still unknown. Workaround for queue scripts: on two null-root answers in a row, open and close Joybot's chat or the notification shade, then dump again | 2 | [handoff C2](CLOUD_ORCHESTRATOR_HANDOFF_20261211.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -814,3 +815,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 REC-TURN new (owner: a screen turned mid-recording shrank between black bars): built the same day (full-size sideways capture, play-turned tag; emulator fixed OK twice, control FAIL); left: a phone look: +1
 - 2026-12-16 STU-8m VisLab looks repeatable built and Note 9 checked (playing as full as at rest, every exported frame lit); left: the owner's look: 5 -> 1 (-4). STU-8o parity cases built (fail first on the app before); left: the TextLab title case: 3 -> 1 (-2). New: STU-8ac the emulator's GL dies in some Lyric Flight one-frame exports: +2
 - 2026-12-16 STU-8n visualiser as an ordinary lane passed on the Note 9 (queue 1106: a visualiser moved above a picture-in-picture shows over it in preview and export, an old project keeps it hidden under it in both; both exports through the lane compositor): 1 -> 0 (-1), row closed. STU-8k the chunked export sends done before its cache prune (Note 9 queue 1104, 0.125 s apart) and STU-8l a first-time title never flashes plain words built; each keeps 1 for a phone look: 0
+- 2026-12-16 DUMP-1 screen dumps on the Note 9 (handoff C2): the lobby never went quiet for accessibility (its hero drift reported a change every 100 ms; "could not get idle state" 4 of 4, 56 events in 6 s) and the editor showed a stock system toast while opening; both fixed and Note 9-proven against the app from before (queue 1112/1116 control: lobby no-idle 4 of 4; 1113 fixed: lobby reads 4 of 4, 2 events in 6 s, the opening notice is a banner); playback unchanged (651 frames, 5.5% janky, against 654, 6.4%): +2 new, -2 proven. New row DUMP-1a, the editor's intermittent null root (trigger not found): +2. Total 521 -> 523 (points_totals.py).

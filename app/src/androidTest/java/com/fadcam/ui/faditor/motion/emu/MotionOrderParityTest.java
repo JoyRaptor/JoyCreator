@@ -1151,9 +1151,9 @@ public final class MotionOrderParityTest {
      */
     @Test public void aLyricLookAfterASeekShowsAsInItsExport() throws Exception {
         lyricParity("order-parity-lyric-seek", ed -> {
-            seek(ed, 1600);
+            MotionEmu.ins().runOnMainSync(() -> seek(ed, 1600));
             sleepQuietly(1500);
-            seek(ed, MS);
+            MotionEmu.ins().runOnMainSync(() -> seek(ed, MS));
         }, MS);
     }
 
@@ -1167,7 +1167,7 @@ public final class MotionOrderParityTest {
      */
     @Test public void aLyricLookAfterPlayingShowsAsInItsExport() throws Exception {
         lyricParity("order-parity-lyric-play", ed -> {
-            seek(ed, 300);
+            MotionEmu.ins().runOnMainSync(() -> seek(ed, 300));
             sleepQuietly(2000);
             MotionEmu.ins().runOnMainSync(() -> ed.findViewById(R.id.btn_play_pause).performClick());
             sleepQuietly(1100);

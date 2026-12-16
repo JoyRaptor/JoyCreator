@@ -30,6 +30,23 @@ public class LookStandInTest {
         check("no picture yet, just asked", LookStandIn.beforeFirst(0L), LookStandIn.DRAW_NOTHING);
         check("no picture yet, 1 s", LookStandIn.beforeFirst(1000L), LookStandIn.DRAW_NOTHING);
         check("no picture after " + LookStandIn.FIRST_WAIT_MS + " ms: the words", LookStandIn.beforeFirst(LookStandIn.FIRST_WAIT_MS + 1), P);
+        // The view: while a look picture exists, a size change or a recycled picture never draws the plain words
+        // (Note 9 queue 1168, 12-16: 2 frames of plain words as a title first showed while playing)
+        try {
+            String v = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+                    "app/src/main/java/com/fadcam/ui/faditor/overlay/TextBoxView.java")), "UTF-8");
+            int into = v.indexOf("protected boolean drawLookInto(");
+            int end = v.indexOf("canvas.drawBitmap(f.bitmap, null, into, lookPaint);", into);
+            String body = into > 0 && end > into ? v.substring(into, end) : "";
+            check("view: a recycled picture waits as no picture does", body.contains("if (f == null || f.bitmap.isRecycled()) {") ? 1 : 0, 1);
+            check("view: a size change draws nothing for its frame, not the plain words",
+                    body.contains("if (pick == LookStandIn.DRAW_PLAIN) return true;") ? 1 : 0, 1);
+            int falses = 0;
+            for (int i = body.indexOf("return false;"); i >= 0; i = body.indexOf("return false;", i + 1)) falses++;
+            check("view: the only plain-words exit left is a title with no look", falses, 1);
+        } catch (java.io.IOException e) {
+            check("view source readable", 0, 1);
+        }
         total++;
         if (LookStandIn.scale(0f, 48f) == 1f && Math.abs(LookStandIn.scale(40f, 50f) - 1.25f) < 1e-6f) passed++;
         else System.out.println("FAIL scale");

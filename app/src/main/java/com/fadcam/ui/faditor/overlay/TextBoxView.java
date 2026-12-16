@@ -278,9 +278,10 @@ public class TextBoxView extends FrameLayout {
                 .previewFrame(cc.joycreator.textlab.StudioTextLab.previewKey(item.getId()), look, text,
                         item.lookTime(mediaMs), fontPx, this::invalidate);
         boolean sameWords = lookWordsMatch(f, look.signature() + '\u0000' + text);
-        if (f == null) {
+        if (f == null || f.bitmap.isRecycled()) {
             // STU-8l: no picture yet (a title shown for the first time): blank for a moment rather than its plain
             // words; the words only if TextLab never gives one (a look that cannot draw still shows its title).
+            // A recycled picture counts as none (12-16: it used to fall through to the plain words).
             long now = android.os.SystemClock.uptimeMillis();
             if (firstLookAskAt == 0L) {
                 firstLookAskAt = now;
@@ -288,7 +289,6 @@ public class TextBoxView extends FrameLayout {
             }
             return LookStandIn.beforeFirst(now - firstLookAskAt) == LookStandIn.DRAW_NOTHING;
         }
-        if (f.bitmap.isRecycled()) return false;
         double fw = f.bitmap.getWidth() / f.em, fh = f.bitmap.getHeight() / f.em;
         if (Math.abs(fw - lookFieldW) > 1e-3 || Math.abs(fh - lookFieldH) > 1e-3) {
             // STU-8l: a picture of the same words and look at a slightly different size (letter size, zoom, pixel
@@ -297,7 +297,9 @@ public class TextBoxView extends FrameLayout {
             lookFieldW = fw;
             lookFieldH = fh;
             post(this::relayoutLook);
-            if (pick == LookStandIn.DRAW_PLAIN) return false;   // the box is about to take the look's size; draw it then
+            // The box is about to take the look's size: nothing this one frame, never the plain words (Note 9 queue
+            // 1168, 12-16: returning false here drew the plain words for 2 frames as a title first showed while playing)
+            if (pick == LookStandIn.DRAW_PLAIN) return true;
             if (pick == LookStandIn.DRAW_FIRST && (into.width() <= 0f || into.height() <= 0f)) {
                 // STU-8l: the first picture of a fresh view, at the size the box takes next (not its plain words)
                 into.right = into.left + (float) (fw * fontPx);

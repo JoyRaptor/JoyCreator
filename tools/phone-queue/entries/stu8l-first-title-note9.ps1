@@ -597,16 +597,21 @@ try {
     $ao = $script:Analysis['A_open']; $bo = $script:Analysis['B_open']
     function Has-Frames($x) { return ($null -ne $x -and $x.Frames -gt 0) }
 
-    $ctlOk = (Has-Frames $bp) -and (Has-Frames $bo) -and $bp.Flash -gt 0 -and $bo.Flash -gt 0
-    $ctlTxt = "the plain (no look) title shows as green words in the recordings, so the counting can see them (play: $(if ($bp) { $bp.Flash } else { 'n/a' }) flash frames, open: $(if ($bo) { $bo.Flash } else { 'n/a' }) flash frames)"
+    # The play pass is the proof; the open pass counts only when its own control saw the plain words (queue 1168:
+    # its timeline taps never landed inside the title, the control saw no green, so that pass proved nothing)
+    $ctlOk = (Has-Frames $bp) -and $bp.Flash -gt 0
+    $ctlTxt = "the plain (no look) title shows as green words in the play recording, so the counting can see them ($(if ($bp) { $bp.Flash } else { 'n/a' }) flash frames)"
     Add-Verdict 'control-sees-green' $ctlOk $ctlTxt
+    $openValid = (Has-Frames $bo) -and $bo.Flash -gt 0
 
-    $lookOk = (Has-Frames $ap) -and (Has-Frames $ao) -and $ap.Look -gt 0 -and $ao.Look -gt 0
+    $lookOk = (Has-Frames $ap) -and $ap.Look -gt 0
     $lookTxt = "the look title is drawn in the recordings (play: $(if ($ap) { $ap.Look } else { 'n/a' }) look frames, first at $(if ($ap) { $ap.FirstLook } else { 'n/a' }); open: $(if ($ao) { $ao.Look } else { 'n/a' }) look frames, first at $(if ($ao) { $ao.FirstLook } else { 'n/a' }))"
     Add-Verdict 'look-drew' $lookOk $lookTxt
 
     Add-Verdict 'no-flash-play' ((Has-Frames $ap) -and $ap.Flash -eq 0) "the look title shown for the first time by playing never flashes its plain words ($(if ($ap) { "$($ap.Flash) flash frames of $($ap.Frames)" } else { 'no recording read' }); if more than 0 see A_play_flash_*.png and frames_A_play.csv)"
-    Add-Verdict 'no-flash-open' ((Has-Frames $ao) -and $ao.Flash -eq 0) "the look title shown for the first time by opening on it never flashes its plain words ($(if ($ao) { "$($ao.Flash) flash frames of $($ao.Frames)" } else { 'no recording read' }); if more than 0 see A_open_flash_*.png and frames_A_open.csv)"
+    if (-not $openValid) {
+        Add-Result "INFO no-flash-open: not judged: the plain control of the open pass showed no green ($(if ($bo) { $bo.Flash } else { 'n/a' }) flash frames), so the taps did not land inside the title"
+    } else { Add-Verdict 'no-flash-open' ((Has-Frames $ao) -and $ao.Flash -eq 0) "the look title shown for the first time by opening on it never flashes its plain words ($(if ($ao) { "$($ao.Flash) flash frames of $($ao.Frames)" } else { 'no recording read' }); if more than 0 see A_open_flash_*.png and frames_A_open.csv)" }
 
     Add-Verdict 'no-crash' ($script:CrashLines -eq 0) 'no crash on the way'
     Add-Result 'INFO look: for a person: rec_A_play.mp4 and rec_A_open.mp4 (the look title coming in), the kept *_look_f*.png pictures, and the *_flash_f*.png pictures if any'

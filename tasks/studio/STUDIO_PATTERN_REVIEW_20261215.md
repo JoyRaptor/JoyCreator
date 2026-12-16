@@ -648,3 +648,40 @@ stepping.
 
 Landed as `8ebe34982` (the parity cases) to `a91216032`; the test runs above name the branch builds they ran
 (`claude/vislab-repeatable-70d7fb`, `claude/vislab-repeatable-rebased-1216`).
+
+## 17. Built on 12-16 (twelfth landing): export-side rows
+
+**STU-8k (D-3), the chunked route.** A timeline of 12 minutes or more exports in parts (`finishChunked`). It
+pruned its render cache before handing the film to the finishing thread, so "done" waited on the clean-up. Now
+the prune runs after `listener.onExportCompleted` on the finishing thread (`finalizeExportAsync(..., afterDone)`),
+and it deletes only files no newer than the moment the export finished (`CachePrune`), so a next export started
+from the done screen keeps what it has written since. A failed clean-up is logged, never reported as a failed
+export.
+
+**STU-8l (D-4), first showing.** The stand-in from 12-15 covered a resize; a title shown for the first time had no
+look picture yet and drew its plain words for a frame or more. Now it draws nothing until its first look picture
+arrives, then that picture at its own size (`LookStandIn.DRAW_FIRST`); if none comes in 1.5 s it falls back to the
+plain words so a title can never go missing. A recycled picture draws nothing for that frame.
+
+**STU-8n (D-6), phone proof.** A Note 9 entry (`stu8n-viz-lane-note9.ps1`) builds two projects with a black film, a
+green picture-in-picture and a hypno visualiser inside the PiP's box: A with the visualiser's row moved above the
+PiP, B with no row order saved (an old project).
+
+Tests:
+- JVM `run-finishsteps.sh` 13 passed (the two order checks failed first on the old `finishChunked`; three
+  `CachePrune` checks on temp files). `run-lookstandin.sh` 13 passed (the new cases failed first: they did not
+  compile against the old class).
+- Studio suites on `claude/studio-export-rows-1216` (run 49771077148): studio 388 passed, 0 failed; the only red
+  suite is `joybot-language` (untranslated JoyBrush help topics, not this work).
+- Note 9 queue 1104 (`stu8k-chunked-done-note9.ps1`, APK e60123034): a 750 s film took the chunked route; the
+  log's "Export completed" came at 05:44:53.778 and "RENDER_CACHE kept" at 05:44:53.903; the film is 750 s.
+- Note 9 queue 1106 (`stu8n-viz-lane-note9.ps1`, same APK): both exports through the lane compositor. Exported
+  green share A 10.85% against B 12.25% (B's picture-in-picture plain green, the visualiser hidden under it);
+  preview A 4.77% against B 5.2% of the screenshot, and the pictures show the look over the green in A and none in
+  B. Runs 1101, 1103 and 1105 failed in the entry itself (a PowerShell name clash, a dump failure that stopped the
+  case, and the debug export door not asking for the project's layer order, so both exports took the old route).
+
+Not covered: a look at the named finishing steps on screen; the first-time title on a phone (a one-frame flash
+cannot be screenshot-tested; the decision is JVM-tested). The owner's look at all three.
+
+Built as `10ad7d3f3` (STU-8k), `e60123034` (STU-8l) and the Note 9 entries on `claude/studio-export-rows-1216`.

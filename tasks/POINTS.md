@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 522 points**
+**Total open: 521 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 63 |
+| Studio | 62 |
 | JoyBrush | 139 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **522** |
+| **Total** | **521** |
 
 **Owner (needs the owner): 88 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 400.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (63)
+## Studio (62)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -80,10 +80,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8e | B-3 speed maths through `PreviewClock` (about 45 hand-written conversions; `MasterPlaybackEngine` adds timeline ms to source ms for looped sped clips) and a lint against new hand maths and direct play() calls. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 3 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8i | D-1 no silent skip in export: every fallback or skipped layer is listed in the finished report; a missing visualiser fails loudly. **Built 12-15 `53a26541e`, `b2ac36429`** (`export/ExportNotes`, `run-exportnotes.sh` 17): the finished screen lists what was left out or drawn more simply (a missing visualiser look, a still, a silence, a PiP's sound, a visualiser / sprite / title / caption layer that failed to draw); the export still makes the same film (two routes, 116 frames and all sound identical, run 49556651889). Left: a missing visualiser is listed, it does not stop the export; a one-frame export carries no list; nobody has seen the line on a screen. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8j | D-2 "could not read your project": the real error reaches the report, the snapshot is kept, Retry is offered, and the editor reads the snapshot back before the export starts. **Built 12-15 `1cde2da5d` + `7b8b0acac`** (cause named, snapshot kept, Retry; `run-snapshotfail.sh` 33). Left: the editor reading the snapshot back before the export starts; phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8k | D-3 after 100%: the finishing steps are named (loudness, saving to the folder, joining) and "done" is sent before clean-up. **Built 12-15 `7b8b0acac`** (steps named, done sent before the cache clean-up; `run-finishsteps.sh` 8). Left: the chunked export still cleans up first; phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8l | D-4 TextLab text no longer flashes plain words in the preview (draw the last look picture scaled). **Partly built 12-15 `d2bd0f5ce`** (the last look picture stands in while a new size renders; `run-lookstandin.sh` 9). Left: a title shown for the first time can still flash once; phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8k | D-3 after 100%: the finishing steps are named (loudness, saving to the folder, joining) and "done" is sent before clean-up. **Built 12-15 `7b8b0acac`; chunked route 12-16 `10ad7d3f3`** (the chunked export now sends done, then prunes its render cache, never touching files a next export wrote since; `run-finishsteps.sh` 13, two fail first on the old order). Note 9 queue 1104: a 12.5 min film took the chunked route, "Export completed" came 0.125 s before the cache prune, film 750 s. Left: a look at the named steps on screen. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8l | D-4 TextLab text no longer flashes plain words in the preview (draw the last look picture scaled). **Built 12-15 `d2bd0f5ce`; first showing 12-16 `e60123034`** (a title shown for the first time draws nothing until its first look picture, at that picture's own size; plain words only if none comes in 1.5 s; `run-lookstandin.sh` 13, new cases fail first). Left: a phone look (a one-frame flash cannot be screenshot-tested). [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8m | D-5 VisLab looks repeatable (Lyric Flight thin when playing, missing in export): pre-roll after a jump and at export start, trails on a fixed time grid, export draws a visualiser over its whole time range. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Built 12-16** (`01f71550b`, `e6072643e`, `a91216032`; review section 16): looks step every tick on one 60 Hz grid and pre-roll after a jump, the export draws a visualiser over its whole range. Note 9 queue 1097: playing as full as at rest (10.0-11.1% against 10.2-11.7% lit), every exported frame lit (20.7-21.8%), resting preview steady; film-export emulator check 5/5 (run 49766752855, the app before 0.00%). Left: the owner's look on his phone | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8n | D-6 a VisLab visualiser is an ordinary lane: above or behind anything, same order in preview and export; old projects stay as they are. **Built 12-15 `b6f5f1731`, `917268dd9`, `8e99e718c`, `5df664c2a`** (recovered from the 12-13 cloud session's `581ef2819`; masked and blended PiPs in true order from its `8aa972aaf`; emulator `MotionOrderParityTest`, run 49690169079). Left: phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8o | D-7 parity test widened: playing and seek sequences, a TextLab title, a lyric look, a visualiser over two clips and one under a PiP. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Built 12-16** (`8ebe34982` and after): Lyric Flight after a seek and after play, a visualiser over two clips and under a PiP; fails first on the app from before (3 of 4, run 49737796706). Left: the TextLab title case | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8p | E-1 a sound clip has its own speed: built 12-15 (4a583c6ad, 8e8b6a5fa), preview and export agree on the emulator. Left: phone listen (a sound clip at 1.5x sounds faster and ends sooner, the Speed tool on a sound clip). [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8r | O-2 the reorder window and the carried-clip card show each piece's own first frame. **Built 12-15 `ea7de468c`** (`run-thumbpick.sh` 9). Left: phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
@@ -814,3 +813,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 STU-8ab a still loop's paused hold shows the last frame, as the export (emulator preview vs export 8.4% -> 1.82%): 2 -> 1 (-1); left: the lighter exported hold, a phone look
 - 2026-12-16 REC-TURN new (owner: a screen turned mid-recording shrank between black bars): built the same day (full-size sideways capture, play-turned tag; emulator fixed OK twice, control FAIL); left: a phone look: +1
 - 2026-12-16 STU-8m VisLab looks repeatable built and Note 9 checked (playing as full as at rest, every exported frame lit); left: the owner's look: 5 -> 1 (-4). STU-8o parity cases built (fail first on the app before); left: the TextLab title case: 3 -> 1 (-2). New: STU-8ac the emulator's GL dies in some Lyric Flight one-frame exports: +2
+- 2026-12-16 STU-8n visualiser as an ordinary lane passed on the Note 9 (queue 1106: a visualiser moved above a picture-in-picture shows over it in preview and export, an old project keeps it hidden under it in both; both exports through the lane compositor): 1 -> 0 (-1), row closed. STU-8k the chunked export sends done before its cache prune (Note 9 queue 1104, 0.125 s apart) and STU-8l a first-time title never flashes plain words built; each keeps 1 for a phone look: 0

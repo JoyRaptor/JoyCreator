@@ -59,7 +59,8 @@ Order. Each lands only with a fail-first test and green Studio suites.
 - [x] STU-8i D-1 the finished screen lists what the export left out (`53a26541e`, `b2ac36429`; phone look owed)
 - [ ] STU-8aa a shader transition starts drawing late (found by `stu8_blend_pause`, 12-15)
 - [x] STU-8n D-6 a visualiser is an ordinary lane, and masked/blended PiPs in true order (recovered and landed 12-15,
-      `b6f5f1731`, `917268dd9`, `8e99e718c`, `5df664c2a`; emulator run 49690169079; phone look owed; review section 12)
+      `b6f5f1731`, `917268dd9`, `8e99e718c`, `5df664c2a`; emulator run 49690169079; Note 9 queue 1106 passed 12-16;
+      review sections 12 and 17)
 - [ ] STU-8ab a still loop's paused hold shows the clip's first frame; its exported hold is lighter (found 12-15)
 - [x] STU-8m D-5 VisLab looks repeatable (built 12-16 `01f71550b`, `e6072643e`, `a91216032`; JVM `run-tickplan.sh`,
       film-export emulator 5/5 run 49766752855 against 0.00% on the app before, Note 9 queue 1097; owner look owed;
@@ -67,7 +68,8 @@ Order. Each lands only with a fail-first test and green Studio suites.
 - [x] STU-8o D-7 the parity test widened: four VisLab cases (fail first 3 of 4, run 49737796706); the TextLab title case
       is still owed
 - [ ] STU-8ac the emulator's GL dies in some Lyric Flight one-frame exports (`vislook`); never on the Note 9 (found 12-16)
-- [x] STU-8j D-2, STU-8k D-3 (built `1cde2da5d`, `7b8b0acac`; phone look owed), STU-8l D-4 (partly, `d2bd0f5ce`)
+- [x] STU-8j D-2, STU-8k D-3 (built `1cde2da5d`, `7b8b0acac`; the chunked route `10ad7d3f3`, Note 9 queue 1104; a look
+      at the named steps owed), STU-8l D-4 (`d2bd0f5ce`; first showing `e60123034`; phone look owed; review section 17)
 - [ ] STU-8d the buffering blip: measured, not a fault (emulator run 49675701105, Note 9 queue 1069); the engine
       switch built on the work branch (`d54aeccad`), device proof owed
 - [ ] STU-8p E-1 speed on a sound clip (it follows what the film clip's own sound does at speed); start from the

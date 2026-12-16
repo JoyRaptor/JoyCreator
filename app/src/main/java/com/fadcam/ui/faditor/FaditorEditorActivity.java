@@ -3497,8 +3497,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
             waveformOverlayView.setOnGlFrame(() -> {
                 boolean playing = (playerManager != null && playerManager.isPlaying())
                         || imagePlaybackActive || audioTailActive;
-                com.fadcam.FLog.d("VisGlDiag", "new look frame: playing=" + playing + " (image " + imagePlaybackActive
-                        + ", tail " + audioTailActive + "), at " + lastPlayheadAbsoluteMs + " ms");   // STU-8m, temporary
                 if (!playing) syncGlAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
             });
         }

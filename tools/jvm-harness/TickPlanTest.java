@@ -155,7 +155,11 @@ public final class TickPlanTest {
         TickPlan back = TickPlan.of(150, 149, 241);
         check(back.jump, "a step back is a jump");
         TickPlan far = TickPlan.of(150, 150 + TickPlan.MAX_STEP + 1, 241);
-        check(far.jump, "more than " + TickPlan.MAX_STEP + " ticks forward is a jump");
+        check(!far.jump && far.ticks == TickPlan.MAX_STEP && far.tickAt(far.ticks - 1) == far.tick,
+                "more than " + TickPlan.MAX_STEP + " ticks forward carries on and runs only the last " + TickPlan.MAX_STEP
+                        + " (a slow device never pre-rolls every frame)");
+        TickPlan ahead = TickPlan.of(150, 150 + 600, 241);
+        check(!ahead.jump && ahead.ticks == TickPlan.MAX_STEP, "a seek 10 s ahead costs " + TickPlan.MAX_STEP + " ticks, not a pre-roll");
         TickPlan two = TickPlan.of(150, 152, 241);
         check(!two.jump && two.ticks == 2 && two.stamp(0, 13) && two.stamp(1, 13), "30 fps: two ticks, both stamped");
         TickPlan slow = TickPlan.of(150, 160, 241);
@@ -174,6 +178,20 @@ public final class TickPlanTest {
             if (first.echo(j, ew)) jumpEchoes++;
         }
         check(jumpStamps == ew && jumpEchoes == ew, "a jump stamps and fades only in the echo's own window (" + jumpStamps + ")");
+
+        // A device that draws the look only twice a second (the cloud emulator, 12-16): every frame stays cheap and
+        // nothing after the first pre-rolls; what it pays is a thinner sky (the skipped ticks emit nothing).
+        long last = Long.MIN_VALUE, ran = 0, most = 0, jumps = 0;
+        for (double t = 0; t <= 10.0 + 1e-9; t += 0.5) {
+            TickPlan p = TickPlan.of(last, TickPlan.tickOf(t), 241);
+            if (p.jump) jumps++;
+            else { ran += p.ticks; most = Math.max(most, p.ticks); }
+            last = p.tick;
+        }
+        check(jumps == 1 && most <= TickPlan.MAX_STEP, "2 look frames a second: one pre-roll (the first frame), then at most "
+                + TickPlan.MAX_STEP + " ticks a frame (" + jumps + " jumps, most " + most + ")");
+        System.out.println(String.format("  INFO 2 look frames a second step %d of %d ticks: the sky is about %.0f%% as full",
+                ran, 600, 100.0 * ran / 600));
 
         // Every route to the same moment, fixed rule.
         check(routesAgree(false, true), "STU-8m: scrub, play, film export and one-frame export give the same look at " + AT + " s");

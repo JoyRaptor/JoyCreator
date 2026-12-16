@@ -31,7 +31,7 @@ public final class LookTexture {
     public void waitReady() {
         if (ready == 0) return;
         GLES30.glWaitSync(ready, 0, GLES30.GL_TIMEOUT_IGNORED);
-        GLES30.glDeleteSync(ready);
+        LookTextures.deleteSync(ready);
         ready = 0;
     }
 
@@ -40,13 +40,13 @@ public final class LookTexture {
         long f = GLES30.glFenceSync(GLES30.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
         GLES30.glFlush();
         long old = owner.consumed.getAndSet(slot, f);
-        if (old != 0) GLES30.glDeleteSync(old);
+        LookTextures.deleteSync(old);
     }
 
     /** A frame the export gave up on: its fence is not waited on by anyone. Any thread with a share-group context. */
     void drop() {
         if (ready != 0) {
-            GLES30.glDeleteSync(ready);
+            LookTextures.deleteSync(ready);
             ready = 0;
         }
     }

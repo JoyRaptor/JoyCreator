@@ -276,6 +276,62 @@ function Finish-Gesture($job, [int]$maxSec, [string]$tag) {
     Add-Content -LiteralPath (Join-Path $Out "gesture-$tag.txt") -Value $o -Encoding utf8
 }
 
+# A held finger without "input motionevent": the touchscreen from getevent (the device with direct input and multi-touch
+# positions), written with sendevent in the slot protocol. Screen pixels (the current resolution, which the screen dumps use)
+# are scaled to the panel's own range. $null, with the reason in touch-panel.txt, when there is no such device, the shell may
+# not write it, or the screen is turned (the scaling assumes upright).
+function Get-TouchPanel {
+    $log = Join-Path $Out 'touch-panel.txt'
+    $ge = (& $Phone adb shell "getevent -pl 2>/dev/null" | Out-String)
+    $ge | Out-File -LiteralPath $log -Encoding utf8
+    $panel = $null
+    foreach ($blk in ($ge -split 'add device')) {
+        if ($blk -notmatch 'ABS_MT_POSITION_X' -or $blk -notmatch '(/dev/input/event\d+)') { continue }
+        $dev = $Matches[1]
+        if ($blk -notmatch 'INPUT_PROP_DIRECT' -and $blk -notmatch '(?i)touch') { continue }
+        $mx = [regex]::Match($blk, 'ABS_MT_POSITION_X\s*:.*?max (\d+)'); $my = [regex]::Match($blk, 'ABS_MT_POSITION_Y\s*:.*?max (\d+)')
+        if (-not $mx.Success -or -not $my.Success) { continue }
+        $panel = @{ Kind = 'sendevent'; Dev = $dev; MaxX = [int]$mx.Groups[1].Value; MaxY = [int]$my.Groups[1].Value
+                    Pressure = ($blk -match 'ABS_MT_PRESSURE'); Major = ($blk -match 'ABS_MT_TOUCH_MAJOR'); Tool = ($blk -match 'BTN_TOOL_FINGER') }
+        break
+    }
+    if (-not $panel) { Add-Content -LiteralPath $log -Value 'NO touchscreen with multi-touch positions found' -Encoding utf8; return $null }
+    $w = (& $Phone adb shell "[ -w $($panel.Dev) ] && echo WRITABLE || echo READONLY" | Out-String)
+    if ($w -notmatch 'WRITABLE') { Add-Content -LiteralPath $log -Value "NO: the shell may not write $($panel.Dev)" -Encoding utf8; return $null }
+    $sizes = [regex]::Matches((& $Phone adb shell wm size | Out-String), '(\d+)x(\d+)')
+    if ($sizes.Count -eq 0) { Add-Content -LiteralPath $log -Value 'NO: the screen size could not be read' -Encoding utf8; return $null }
+    $last = $sizes[$sizes.Count - 1]                      # "Override size" when there is one: the resolution the dumps use
+    $panel.W = [int]$last.Groups[1].Value; $panel.H = [int]$last.Groups[2].Value
+    $rot = [regex]::Match((& $Phone adb shell "dumpsys input | grep -m1 SurfaceOrientation" | Out-String), 'SurfaceOrientation:\s*(\d)')
+    if ($rot.Success -and $rot.Groups[1].Value -ne '0') { Add-Content -LiteralPath $log -Value "NO: the screen is turned ($($rot.Groups[1].Value))" -Encoding utf8; return $null }
+    Add-Content -LiteralPath $log -Value "USED $($panel.Dev): panel $($panel.MaxX)x$($panel.MaxY), screen $($panel.W)x$($panel.H)" -Encoding utf8
+    return $panel
+}
+# One step of the held finger as phone shell text: DOWN, MOVE or UP at screen pixels.
+function Get-TouchCmd([string]$kind, [int]$x, [int]$y) {
+    $t = $script:Touch
+    if ($t.Kind -eq 'motionevent') { return "input motionevent $kind $x $y" }
+    $d = $t.Dev
+    $tx = [int][math]::Min($t.MaxX, [math]::Round($x * ($t.MaxX + 1.0) / $t.W))
+    $ty = [int][math]::Min($t.MaxY, [math]::Round($y * ($t.MaxY + 1.0) / $t.H))
+    switch ($kind) {
+        'DOWN' {
+            $c = "sendevent $d 3 47 0; sendevent $d 3 57 7; sendevent $d 3 53 $tx; sendevent $d 3 54 $ty; "
+            if ($t.Pressure) { $c += "sendevent $d 3 58 40; " }
+            if ($t.Major) { $c += "sendevent $d 3 48 6; " }
+            $c += "sendevent $d 1 330 1; "
+            if ($t.Tool) { $c += "sendevent $d 1 325 1; " }
+            return $c + "sendevent $d 0 0 0"
+        }
+        'MOVE' { return "sendevent $d 3 53 $tx; sendevent $d 3 54 $ty; sendevent $d 0 0 0" }
+        default {
+            $c = "sendevent $d 3 57 -1; sendevent $d 1 330 0; "
+            if ($t.Tool) { $c += "sendevent $d 1 325 0; " }
+            return $c + "sendevent $d 0 0 0"
+        }
+    }
+}
+
 function Get-Log { return (& $Phone adb logcat -d | Out-String) }
 # The film's own playhead in ms, from the editor's trace (one "tick head=<ms>" line a tick while it plays); -1: no tick yet.
 function Get-Head {
@@ -430,24 +486,25 @@ try {
         # The usage text goes to the phone's error stream: merged there (run 1065 read nothing it could match through the wrapper).
         $usage = (& $Phone adb shell "input 2>&1" | Out-String)
         $usage | Out-File -LiteralPath (Join-Path $Out 'input-usage.txt') -Encoding utf8
-        # The finger's own command. The Note 9's usage text lists "event <DOWN|UP|MOVE> <x> <y>", but it answers
-        # "Unknown command: event" (run 1068), so each name is asked with no arguments, which sends no touch: the one the
-        # phone knows answers with an argument error, not "Unknown command".
-        $Mv = ''
-        foreach ($c in @('motionevent', 'event')) {
-            $probe = (& $Phone adb shell "input $c 2>&1" | Out-String)
-            $probe | Out-File -LiteralPath (Join-Path $Out "input-probe-$c.txt") -Encoding utf8
-            if ($probe -notmatch 'Unknown command') { $Mv = $c; break }
-        }
-        if (-not $Mv) { Add-Verdict 'scrub-motionevent' $false 'a finger down, moved and up as separate commands on this phone (input-usage.txt)'; throw 'SKIP' }
-        Add-Detail "scrub: the finger's command is 'input $Mv'"
+        # The finger's own command. The Note 9's usage text lists "event <DOWN|UP|MOVE> <x> <y>", and "input event" asked
+        # with no arguments gives no "Unknown command", but "input event DOWN x y" does (runs 1068 and 1142, gesture-scrub-hold.txt):
+        # the held finger never touched the film and the three held-finger checks read frame 0, which was taken for an app bug.
+        # So "input motionevent" is used only where the phone knows it; otherwise the touch is written straight to the
+        # touchscreen with sendevent (Get-TouchPanel), which the shell may do on this phone.
+        $script:Touch = $null
+        $probe = (& $Phone adb shell "input motionevent 2>&1" | Out-String)
+        $probe | Out-File -LiteralPath (Join-Path $Out 'input-probe-motionevent.txt') -Encoding utf8
+        if ($probe -notmatch 'Unknown command') { $script:Touch = @{ Kind = 'motionevent' } }
+        else { $script:Touch = Get-TouchPanel }
+        if (-not $script:Touch) { Add-Verdict 'scrub-motionevent' $false 'a finger can be held on this phone (input motionevent, or sendevent to the touchscreen; touch-panel.txt)'; throw 'SKIP' }
+        Add-Detail "scrub: the finger is $(if ($script:Touch.Kind -eq 'motionevent') { "'input motionevent'" } else { "sendevent to $($script:Touch.Dev) (panel $($script:Touch.MaxX)x$($script:Touch.MaxY), screen $($script:Touch.W)x$($script:Touch.H))" })"
 
         # -- 1. the finger pauses, drags, then rests where it is ------------------------------------------------------------
         # The same places as the emulator, as fractions of the timeline's width: 800 / 700 / 560 / 437 of 1080. A second is waited
         # after the finger comes down (the emulator's separate commands left about that long; a quick phone would not, and the
         # check is about a finger that PAUSES before it moves).
         $xa = [int]($tl.L + 0.7407 * $TW); $xb = [int]($tl.L + 0.6481 * $TW); $xc = [int]($tl.L + 0.5185 * $TW); $xd = [int]($tl.L + 0.4046 * $TW)
-        $cmd = "input $Mv DOWN $xa $BY; sleep 1; input $Mv MOVE $xb $BY; input $Mv MOVE $xc $BY; input $Mv MOVE $xd $BY; echo 1 > $Stage; sleep 12; input $Mv UP $xd $BY"
+        $cmd = "$(Get-TouchCmd DOWN $xa $BY); sleep 1; $(Get-TouchCmd MOVE $xb $BY); $(Get-TouchCmd MOVE $xc $BY); $(Get-TouchCmd MOVE $xd $BY); echo 1 > $Stage; sleep 12; $(Get-TouchCmd UP $xd $BY)"
         $job = Start-Gesture $cmd
         $got = Wait-Stage $job 45
         if (-not $got) { Add-Detail 'scrub: the stage file of the held finger never appeared; pictures are taken anyway' }

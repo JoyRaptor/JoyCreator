@@ -22,7 +22,7 @@ on:
         required: true
         default: joy-creator
       tests:
-        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) entrance (TextEntranceParityTest, STU-1g), undo (StudioUndoPreviewTest, STU-2), soundspeed (SoundSpeedExportTest, STU-8p) framezoom (StudioFrameZoomTest, STU-8c) or editbracket (StudioEditBracketTest, STU-8h)"
+        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) entrance (TextEntranceParityTest, STU-1g), undo (StudioUndoPreviewTest, STU-2), soundspeed (SoundSpeedExportTest, STU-8p), framezoom (StudioFrameZoomTest, STU-8c), editbracket (StudioEditBracketTest, STU-8h) or vislook (the order class's visualizer cases, STU-8o)"
         required: false
         default: all
       fault:
@@ -212,6 +212,8 @@ jobs:
             soundspeed) CLASSES=com.fadcam.ui.faditor.motion.emu.SoundSpeedExportTest ;;
             framezoom) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFrameZoomTest ;;
             editbracket) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioEditBracketTest ;;
+            # STU-8o: the order class's visualizer cases only (two clips, under a PiP, Lyric Flight after a seek and after play)
+            vislook) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aVisualizerOverTwoClipsDrawsInTheSecond,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aVisualizerUnderAPipDrawsInTheExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterASeekShowsAsInItsExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterPlayingShowsAsInItsExport ;;
             *)     CLASSES=com.fadcam.ui.faditor.motion.emu.MotionTrailGlTest,com.fadcam.ui.faditor.motion.emu.MotionCardScreenshotTest,com.fadcam.ui.faditor.motion.emu.MotionGalleryTest,com.fadcam.ui.faditor.motion.emu.MotionTimingTest,com.fadcam.ui.faditor.motion.emu.MotionCharacterBlurTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest,com.fadcam.ui.faditor.motion.emu.MotionLayerBlurTest,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTrailTest ;;
           esac
           ARGS=(-e class "$CLASSES")

@@ -1076,6 +1076,231 @@ public final class MotionOrderParityTest {
         assertTrue("a visualizer moved above the effect layer: the paused preview draws what the export draws: " + line, off < 0.06);
     }
 
+    // ---------------------------------------------------------------- STU-8o (D-7): visualizers in every route
+
+    /**
+     * STU-8o, a visualizer over two clips (owner 12-15, Lyric Flight missing from the film): two film clips one after
+     * the other and a VisLab visualizer hearing the FIRST, stretched over both. At 2.9 s (the second clip) the export
+     * must draw it (it differs from the same project without it) and the paused preview must draw what the export
+     * draws.
+     *
+     * <p>Fails first on the export rule before STU-8m: a visualizer rode only the pieces of the film clip it hears, so
+     * the export at 2.9 s equalled the project without it, while the preview drew it.</p>
+     */
+    @Test public void aVisualizerOverTwoClipsDrawsInTheSecond() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        MotionFootageTransitionTest.film(film);
+        File dir = MotionEmu.dir("order-parity-viz-two-clips");
+        long at = 2900;
+        FaditorProject p = twoClipVizProject(film, true);
+        Bitmap export = small(within("two clips: export", () -> MotionFootageTransitionTest.render(app, p, at)));
+        Bitmap bare = small(within("two clips: export without the visualizer",
+                () -> MotionFootageTransitionTest.render(app, twoClipVizProject(film, false), at)));
+        Bitmap preview = within("two clips: paused preview", () -> pausedPreview(app, p, at));
+        MotionEmu.save(export, new File(dir, "export.png"));
+        MotionEmu.save(bare, new File(dir, "export-without.png"));
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        double drawn = MotionFootageTransitionTest.differs(quarter(export), quarter(bare));
+        double off = MotionFootageTransitionTest.differs(quarter(preview), quarter(export));
+        String line = "order-parity-viz-two-clips at " + at + " ms: with vs without the visualizer " + pct(drawn)
+                + "%; preview vs export " + pct(off) + "% at quarter size (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("a visualizer over two clips: the export draws it on the second clip: " + line, drawn > 0.03);
+        assertTrue("a visualizer over two clips: the paused preview draws what the export draws: " + line, off < 0.06);
+    }
+
+    /**
+     * STU-8o, a visualizer under a PiP: the PiP project (film, a PiP of it on lane 3, Invert on lane 5) with a VisLab
+     * visualizer on lane 1, beneath the PiP. The export draws it (it differs from the project without it), and the
+     * paused preview draws what the export draws.
+     */
+    @Test public void aVisualizerUnderAPipDrawsInTheExport() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        MotionFootageTransitionTest.film(film);
+        File dir = MotionEmu.dir("order-parity-viz-under-pip");
+        FaditorProject p = vizUnderPip(film, true);
+        Bitmap export = small(within("under a PiP: export", () -> MotionFootageTransitionTest.render(app, p, MS)));
+        Bitmap bare = small(within("under a PiP: export without the visualizer",
+                () -> MotionFootageTransitionTest.render(app, vizUnderPip(film, false), MS)));
+        Bitmap preview = within("under a PiP: paused preview", () -> pausedPreview(app, p, MS));
+        MotionEmu.save(export, new File(dir, "export.png"));
+        MotionEmu.save(bare, new File(dir, "export-without.png"));
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        double drawn = MotionFootageTransitionTest.differs(quarter(export), quarter(bare));
+        double off = MotionFootageTransitionTest.differs(quarter(preview), quarter(export));
+        String line = "order-parity-viz-under-pip at " + MS + " ms: with vs without the visualizer " + pct(drawn)
+                + "%; preview vs export " + pct(off) + "% at quarter size (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("a visualizer under a PiP: the export draws it: " + line, drawn > 0.03);
+        assertTrue("a visualizer under a PiP: the paused preview draws what the export draws: " + line, off < 0.06);
+    }
+
+    /**
+     * STU-8o, a lyric look after a SEEK sequence (owner 12-15: Lyric Flight "great while scrubbing, thin playing,
+     * missing in the export"): the film with Lyric Flight (8000 stars with zoom trails, the clip's words flying in)
+     * over the whole clip. The editor is moved to 1.6 s, then back to 1.0 s, and rests there; a one-frame export at
+     * 1.0 s must show the look (stars, trails and words: its pixels differ from the project without it) as strongly
+     * as the paused preview does.
+     *
+     * <p>Measured as the share of the frame the look changes, preview against export, not pixel for pixel: a sky of
+     * particles reached by different routes is the same sky, not the same stars. Fails first on the rule before
+     * STU-8m: the export's fresh renderer showed one tick of stars and no trail, and the resting preview piled its
+     * trails up with every redraw.</p>
+     */
+    @Test public void aLyricLookAfterASeekShowsAsInItsExport() throws Exception {
+        lyricParity("order-parity-lyric-seek", ed -> {
+            seek(ed, 1600);
+            sleepQuietly(1500);
+            seek(ed, MS);
+        }, MS);
+    }
+
+    /**
+     * STU-8o, a lyric look after PLAYING: the Lyric Flight project played from 0.3 s for about a second, then paused.
+     * The one-frame export at the paused playhead shows the look as strongly as the paused preview does (see
+     * {@link #aLyricLookAfterASeekShowsAsInItsExport}).
+     *
+     * <p>Fails first on the rule before STU-8m, as the seek case: the paused preview piles its trails up with every
+     * redraw, the export's first frame has one tick of stars.</p>
+     */
+    @Test public void aLyricLookAfterPlayingShowsAsInItsExport() throws Exception {
+        lyricParity("order-parity-lyric-play", ed -> {
+            seek(ed, 300);
+            sleepQuietly(2000);
+            MotionEmu.ins().runOnMainSync(() -> ed.findViewById(R.id.btn_play_pause).performClick());
+            sleepQuietly(1100);
+            MotionEmu.ins().runOnMainSync(() -> ed.findViewById(R.id.btn_play_pause).performClick());
+        }, -1);
+    }
+
+    /**
+     * Opens the Lyric Flight project, runs {@code steps} in the editor, lets the preview settle, and checks the look's
+     * strength in the preview against a one-frame export at {@code ms} (-1: where the editor's playhead rests).
+     */
+    private static void lyricParity(String name, java.util.function.Consumer<FaditorEditorActivity> steps, long ms)
+            throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        MotionFootageTransitionTest.film(film);
+        File dir = MotionEmu.dir(name);
+        FaditorProject p = lyricProject(film, true);
+        long[] rest = new long[1];
+        Bitmap preview = within(name + ": preview", () -> previewAfter(app, p, steps, rest));
+        long at = ms >= 0 ? ms : rest[0];
+        Bitmap export = small(within(name + ": export", () -> MotionFootageTransitionTest.render(app, p, at)));
+        Bitmap bare = small(within(name + ": export without the look",
+                () -> MotionFootageTransitionTest.render(app, lyricProject(film, false), at)));
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        MotionEmu.save(export, new File(dir, "export.png"));
+        MotionEmu.save(bare, new File(dir, "export-without.png"));
+        double inExport = MotionFootageTransitionTest.differs(export, bare);
+        double inPreview = MotionFootageTransitionTest.differs(preview, bare);
+        double pixels = MotionFootageTransitionTest.differs(quarter(preview), quarter(export));
+        String line = name + " at " + at + " ms (playhead " + rest[0] + "): the look changes " + pct(inExport)
+                + "% of the export and " + pct(inPreview) + "% of the paused preview; preview vs export "
+                + pct(pixels) + "% at quarter size (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("a lyric look: the export shows it: " + line, inExport > 0.03);
+        assertTrue("a lyric look: the paused preview shows it as strongly as the export: " + line,
+                Math.abs(inPreview - inExport) <= Math.max(0.03, 0.35 * inExport));
+    }
+
+    /** Saves {@code p}, opens it in the real editor, runs {@code steps}; the preview once it holds still. */
+    private static Bitmap previewAfter(Context app, FaditorProject p,
+                                       java.util.function.Consumer<FaditorEditorActivity> steps, long[] rest)
+            throws Exception {
+        assertTrue("the project saves", new ProjectStorage(app).save(p));
+        Intent it = new Intent(app, FaditorEditorActivity.class)
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
+        try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(it)) {
+            AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
+            sc.onActivity(ed::set);
+            Thread.sleep(4000);
+            steps.accept(ed.get());
+            Bitmap last = null, preview = null;
+            for (int i = 0; i < 8 && preview == null; i++) {
+                Thread.sleep(1500);
+                Bitmap now = small(previewOnScreen(ed.get()));
+                if (last != null && MotionFootageTransitionTest.differs(now, last) < 0.002) preview = now;
+                last = now;
+            }
+            MotionEmu.ins().runOnMainSync(() -> {
+                try {
+                    java.lang.reflect.Field f = FaditorEditorActivity.class.getDeclaredField("lastPlayheadAbsoluteMs");
+                    f.setAccessible(true);
+                    rest[0] = f.getLong(ed.get());
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError("could not read the playhead", e);
+                }
+            });
+            return preview != null ? preview : last;
+        }
+    }
+
+    private static void sleepQuietly(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Two film clips one after the other; with {@code viz}, a VisLab visualizer hearing the first over both. */
+    private static FaditorProject twoClipVizProject(File film, boolean viz) {
+        FaditorProject p = new FaditorProject("motion-emu-viz-two-clips" + (viz ? "" : "-without"));
+        for (int i = 0; i < 2; i++) {
+            Clip c = new Clip(Uri.fromFile(film), 2000);
+            c.setOutPointMs(1900);
+            c.setAudioMuted(true);
+            p.getTimeline().addClip(c);
+        }
+        if (viz) p.getTimeline().addWaveformOverlay(vizOn(p.getTimeline().getClips().get(0).getId(), 3800, "hypno"));
+        p.setTrueLayerOrder(true);
+        return p;
+    }
+
+    /** {@link #pipProject} with, when {@code viz}, a VisLab visualizer on lane 1 beneath the PiP's lane 3. */
+    private static FaditorProject vizUnderPip(File film, boolean viz) {
+        FaditorProject p = pipProject(film, true, 1f);
+        p.setName("motion-emu-viz-under-pip" + (viz ? "" : "-without"));
+        if (viz) {
+            p.getTimeline().addWaveformOverlay(vizOn(p.getTimeline().getClips().get(0).getId(), 1900, "hypno"));
+            p.getTimeline().getOrCreateTrackFlags("viz:motion-emu-viz").zIndex = 1;
+        }
+        return p;
+    }
+
+    /** The film with its words (a word every 250 ms) and, when {@code look}, Lyric Flight over the whole clip. */
+    private static FaditorProject lyricProject(File film, boolean look) {
+        FaditorProject p = new FaditorProject("motion-emu-lyric" + (look ? "" : "-without"));
+        Clip c = new Clip(Uri.fromFile(film), 2000);
+        c.setOutPointMs(1900);
+        c.setAudioMuted(true);
+        com.fadcam.ui.faditor.transcript.Transcript t = new com.fadcam.ui.faditor.transcript.Transcript();
+        String[] words = {"LIGHT", "YEARS", "AWAY", "WE", "FLY", "PAST", "THE", "STARS"};
+        for (int i = 0; i < words.length; i++) {
+            t.words.add(new com.fadcam.ui.faditor.transcript.TranscriptWord(words[i], i * 250L, i * 250L + 240));
+        }
+        c.addTranscript(new com.fadcam.ui.faditor.transcript.NamedTranscript("test words", "vosk", t));
+        p.getTimeline().addClip(c);
+        if (look) p.getTimeline().addWaveformOverlay(vizOn(c.getId(), 1900, "lyric-flight"));
+        p.setTrueLayerOrder(true);
+        return p;
+    }
+
+    private static com.fadcam.ui.faditor.model.WaveformOverlayInstance vizOn(String clipId, long endMs, String look) {
+        com.fadcam.ui.faditor.model.WaveformOverlayInstance wf =
+                new com.fadcam.ui.faditor.model.WaveformOverlayInstance("motion-emu-viz", "joy_retro_grid");
+        wf.setAudioSourceRef(clipId);
+        wf.setTimeRange(0, endMs);
+        wf.setCenter(0.5f, 0.5f);
+        wf.setSize(0.9f, 0.6f);
+        wf.setVisLook(look);
+        return wf;
+    }
+
     private static Bitmap quarter(Bitmap b) {
         return Bitmap.createScaledBitmap(b, Math.max(1, b.getWidth() / 4), Math.max(1, b.getHeight() / 4), true);
     }

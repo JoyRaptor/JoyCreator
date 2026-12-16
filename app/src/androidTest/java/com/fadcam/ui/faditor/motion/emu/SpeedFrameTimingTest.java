@@ -21,7 +21,7 @@ import java.io.File;
  * film frame 60 exported frame 58 (emulator run 49823052294): two film frames, one output frame at 2x.
  *
  * <p>The film's block moves 8 px a frame, so its left edge tells the film frame. Each case renders the export's
- * frame where the film is at 1350 ms (frame 40, mid-frame so rounding cannot move it): at 1x, at 2x, and at 2x in
+ * frame where the film is at 1340 ms (frame 40.2: nearest frame 40; 1350 ms is a tie the frame grabber gives to 41): at 1x, at 2x, and at 2x in
  * the sixth pass of a loop (behind a long lead, as in the field report).</p>
  */
 @RunWith(AndroidJUnit4.class)
@@ -36,11 +36,11 @@ public final class SpeedFrameTimingTest {
         File dir = MotionEmu.dir("speed-frame");
         StringBuilder line = new StringBuilder("speed-frame (film frame " + WANT + " wanted):");
         boolean ok = true;
-        // name, speed, loop passes after, editor ms of film 1350 ms
+        // name, speed, loop passes after, editor ms of film 1340 ms
         Object[][] cases = {
-                {"1x", 1.0f, 0, 1350L},
-                {"2x", 2.0f, 0, 675L},
-                {"2x-loop-pass6", 2.0f, 6, 5L * 900L + 675L},
+                {"1x", 1.0f, 0, 1340L},
+                {"2x", 2.0f, 0, 670L},
+                {"2x-loop-pass6", 2.0f, 6, 5L * 900L + 670L},
         };
         for (Object[] k : cases) {
             String name = (String) k[0];

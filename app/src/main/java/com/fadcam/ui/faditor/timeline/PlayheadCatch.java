@@ -79,6 +79,14 @@ public final class PlayheadCatch {
         return hit;
     }
 
+    /**
+     * STU-8c: the playhead is drawn at {@code shownMs} (a frame's start) while the finger is at {@code fingerMs}. Like
+     * a catch, the finger keeps its own place for the next move; unlike one, nothing is "caught" (no bookmark light).
+     */
+    public void holdAt(long fingerMs, long shownMs, float pxPerMs) {
+        residualPx = pxPerMs > 0f ? (fingerMs - shownMs) * pxPerMs : 0f;
+    }
+
     /** Recover the finger's own x from the drawn x the last step left behind. */
     public float fingerX(float drawnX) { return drawnX + residualPx; }
 

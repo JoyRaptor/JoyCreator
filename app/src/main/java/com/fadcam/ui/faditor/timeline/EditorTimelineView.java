@@ -63,7 +63,12 @@ public class EditorTimelineView extends View {
     /** 0.5→0.07 (JoyRaptor 2026-07-16): lets a phone see ~2-minute stretches. Draw cost is
      *  viewport-bounded (tiles/mips/culled words), so deep zoom-out stays cheap. */
     private static final float MIN_ZOOM = 0.07f;
-    private static final float MAX_ZOOM = 8f;
+    /**
+     * 8 -> 60 (owner, 12-15: zoom in until single frames show, no frame-step buttons): 3000 dp a second, so a frame of a
+     * 60 fps film is 50 dp wide and a 30 fps one 100 dp. Draw cost stays viewport-bounded (the strip, tape tiles and
+     * ruler are all culled to the screen).
+     */
+    private static final float MAX_ZOOM = 60f;
     private static final float MIN_SEGMENT_DP = 80f;
     private static final float EDGE_PADDING_DP = 20f;
 
@@ -5024,6 +5029,7 @@ public class EditorTimelineView extends View {
         List<Bitmap> thumbs = thumbnailsCache.get(thumbVariantKey(sd));
         if (thumbs != null && !thumbs.isEmpty()) {
             drawThumbnailsForSegment(canvas, r, thumbs, sel, sd);
+            drawFrameSlices(canvas, r, sd);
         } else {
             segmentPaint.setColor(sel ? COLOR_SEGMENT_SEL : COLOR_SEGMENT);
             canvas.drawRoundRect(r, segmentCornerPx, segmentCornerPx, segmentPaint);
@@ -5664,6 +5670,114 @@ if (sd.clip.hasVolumeKeyframes()) {
                         });
                     }
                 });
+    }
+
+    // ── STU-8c: frames by deep zoom ─────────────────────────────
+
+    @Nullable private FrameTimes frameTimes;
+    @Nullable private FrameThumbs frameThumbs;
+    private final Paint frameLinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Rect frameSrc = new android.graphics.Rect();
+    private final RectF frameDst = new RectF();
+    private final Runnable frameRedraw = this::postInvalidateOnAnimation;
+
+    private FrameTimes frames() {
+        if (frameTimes == null) frameTimes = new FrameTimes();
+        return frameTimes;
+    }
+
+    private FrameThumbs framePictures() {
+        if (frameThumbs == null) frameThumbs = new FrameThumbs();
+        return frameThumbs;
+    }
+
+    /**
+     * The film's real frames for segment {@code sd} when the zoom shows them, else null (a picture, a looped clip, a
+     * zoom where a frame is narrower than {@link FrameGrid#LINES_DP}, or frames not read yet: then they are asked for).
+     */
+    @Nullable
+    private FrameTimes.Info framesShown(@NonNull SegmentData sd) {
+        if (sd.isImageClip || sd.sourceUri == null || sd.clip == null || sd.clip.hasLoopExtension()) return null;
+        float dpPerSec = dpPerSecondPx / Math.max(0.1f, density);
+        // Even a 24 fps film's frames would be too narrow: do not read anything.
+        if (FrameGrid.frameDp(dpPerSec, 24f, sd.speed) < FrameGrid.LINES_DP) return null;
+        FrameTimes.Info info = frames().get(getContext(), sd.sourceUri, frameRedraw);
+        if (info == null || FrameGrid.frameDp(dpPerSec, info.fps, sd.speed) < FrameGrid.LINES_DP) return null;
+        return info;
+    }
+
+    /**
+     * Owner, 12-15: zoomed in far enough, the film strip shows the film's single frames, honestly: a line at each real
+     * frame's start, where the playhead lands, and (once a frame is {@link FrameGrid#PICTURES_DP} wide, in a file that
+     * can be jumped into) each frame's own picture. Viewport-bounded.
+     */
+    private void drawFrameSlices(Canvas canvas, RectF rect, SegmentData sd) {
+        FrameTimes.Info info = framesShown(sd);
+        if (info == null) return;
+        long[] pts = info.ptsUs;
+        float visL = Math.max(rect.left, scrollOffsetPx);
+        float visR = Math.min(rect.right, scrollOffsetPx + getWidth());
+        if (visR <= visL) return;
+        long usL = (sd.inPointMs + FrameGrid.mediaAt(xToTime(visL), sd.startMs, sd.speed)) * 1000L;
+        long usR = (sd.inPointMs + FrameGrid.mediaAt(xToTime(visR), sd.startMs, sd.speed)) * 1000L;
+        long outUs = sd.outPointMs * 1000L;
+        int k0 = Math.max(0, FrameGrid.frameAt(pts, usL));
+        int k1 = Math.min(pts.length - 1, Math.max(k0, FrameGrid.frameAt(pts, Math.min(usR, outUs - 1))));
+        float frameDp = FrameGrid.frameDp(dpPerSecondPx / Math.max(0.1f, density), info.fps, sd.speed);
+        boolean pictures = info.seekable && frameDp >= FrameGrid.PICTURES_DP;
+        int size = Math.max(16, Math.round(rect.height()));
+        if (pictures) framePictures().want(getContext(), sd.sourceUri, pts, k0, k1 + 1, size, frameRedraw);
+
+        canvas.save();
+        clipPath.reset();
+        clipPath.addRoundRect(rect, segmentCornerPx, segmentCornerPx, Path.Direction.CW);
+        canvas.clipPath(clipPath);
+        frameLinePaint.setColor(Studio.alpha(Studio.GROUND, 0xCC));
+        frameLinePaint.setStrokeWidth(Math.max(1f, density));
+        long segEnd = sd.startMs + sd.effectiveMs;
+        for (int k = k0; k <= k1; k++) {
+            if (pts[k] >= outUs) break;
+            long ts = FrameGrid.frameStartMs(pts[k], sd.startMs, sd.inPointMs, sd.speed);
+            long te = k + 1 < pts.length && pts[k + 1] < outUs
+                    ? FrameGrid.frameStartMs(pts[k + 1], sd.startMs, sd.inPointMs, sd.speed) : segEnd;
+            float x0 = timeToX(ts), x1 = timeToX(te);
+            if (pictures && x1 - x0 > 1f) {
+                Bitmap b = framePictures().get(sd.sourceUri, pts[k], size);
+                if (b != null) {
+                    int bw = b.getWidth(), bh = b.getHeight();
+                    float a = (x1 - x0) / rect.height();          // the slice's width over its height
+                    if (a >= bw / (float) bh) {
+                        int h = Math.max(1, Math.round(bw / a));
+                        frameSrc.set(0, (bh - h) / 2, bw, (bh + h) / 2);
+                    } else {
+                        int w = Math.max(1, Math.round(bh * a));
+                        frameSrc.set((bw - w) / 2, 0, (bw + w) / 2, bh);
+                    }
+                    frameDst.set(x0, rect.top, x1, rect.bottom);
+                    canvas.drawBitmap(b, frameSrc, frameDst, null);
+                }
+            }
+            if (ts > sd.startMs) canvas.drawLine(x0, rect.top, x0, rect.bottom, frameLinePaint);
+        }
+        canvas.restore();
+    }
+
+    /**
+     * Where the playhead lands for a finger at {@code fingerX} / {@code fingerMs} while the frames show: the start of
+     * the frame on screen there ({@link FrameGrid#snap}), so the playhead sits between two frame lines and the picture,
+     * the exact seek and a one-frame export are that frame. {@link Long#MIN_VALUE} when the frames do not show there.
+     */
+    private long frameSnap(float fingerX, long fingerMs) {
+        for (int i = 0; i < segRects.size() && i < segments.size(); i++) {
+            RectF r = segRects.get(i);
+            if (fingerX < r.left || fingerX > r.right) continue;
+            SegmentData sd = segments.get(i);
+            FrameTimes.Info info = framesShown(sd);
+            if (info == null) return Long.MIN_VALUE;
+            long s = FrameGrid.snap(info.ptsUs, fingerMs, sd.startMs, sd.inPointMs, sd.speed);
+            return s != Long.MIN_VALUE && s >= sd.startMs && s < sd.startMs + sd.effectiveMs ? s : Long.MIN_VALUE;
+        }
+        return Long.MIN_VALUE;
     }
 
     private void drawThumbnailsForSegment(Canvas canvas, RectF rect,
@@ -11446,8 +11560,19 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (PlayheadCatch.newlyCaught(before, playheadCatch.caughtMs())) {
             performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
         }
-        if (playheadCatch.caughtMs() == Long.MIN_VALUE) updatePlayheadFromX(fingerX);
-        else updatePlayheadFromX(timeToX(shown), shown);
+        if (playheadCatch.caughtMs() != Long.MIN_VALUE) {
+            updatePlayheadFromX(timeToX(shown), shown);
+            return;
+        }
+        // STU-8c: zoomed in to single frames, the playhead lands on whole frames. The finger keeps its own place
+        // (PlayheadCatch.holdAt), so a slow drag still walks frame by frame instead of sticking.
+        long frame = frameSnap(fingerX, fingerMs);
+        if (frame != Long.MIN_VALUE) {
+            playheadCatch.holdAt(fingerMs, frame, pxPerMs);
+            updatePlayheadFromX(timeToX(frame), frame);
+        } else {
+            updatePlayheadFromX(fingerX);
+        }
     }
 
     /** @param exactMs when not {@link Long#MIN_VALUE}, the playhead lands on exactly this ms. */
@@ -11967,6 +12092,8 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
         // Shut down thumbnail loader
         thumbnailExecutor.shutdownNow();
+        if (frameTimes != null) { frameTimes.shutdown(); frameTimes = null; }
+        if (frameThumbs != null) { frameThumbs.shutdown(); frameThumbs = null; }
         thumbnailsLoading.clear();
         thumbnailsFailed.clear();
         // W2: stop any in-flight timeline waveform extraction with the view.

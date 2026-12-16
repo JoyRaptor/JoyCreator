@@ -1453,7 +1453,10 @@ public final class MotionOrderParityTest {
         File dir = MotionEmu.dir("order-parity-textlab-title");
         String lookJson;
         try (java.io.InputStream in = app.getAssets().open("textlab/looks/candy.text.json")) {
-            lookJson = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            for (int n; (n = in.read(chunk)) > 0; ) buf.write(chunk, 0, n);   // API 24: no readAllBytes
+            lookJson = new String(buf.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
         }
         FaditorProject p = textLabTitleProject(film, green, magenta, lookJson);
         Bitmap export = small(MotionFootageTransitionTest.render(app, p, MS));

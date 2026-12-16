@@ -6,7 +6,8 @@ param([string]$Out)
 # while the film plays, the editor switches to the gapless engine. Before the fix the old player was left playing under
 # the engine, with its sound, and pause reached only the engine. (The cloud emulator cannot stage this: its x86 build
 # has no FFmpeg, so the bake fails there, run 49692313969.)
-# Here: a TEST film (1280x720, its own sound a steady tone) with a ping-pong loop, played at once; wait for the switch,
+# Here: a TEST film (1920x1080, 90 s, so its reversed copy cannot be ready before play: runs 1070/1071 opened
+# slowly and the 25 s 720p copy was baked first; its own sound a steady tone) with a ping-pong loop, played at once; wait for the switch,
 # let it play, pause. Judged from Android's list of the app's sound players (dumpsys audio, started against paused),
 # the film's playhead (the editor's timing trace) and the editor's log.
 # Method as stu8-pause-scrub-blend-note9.ps1 (helpers copied): a TEST project written into the app's own files through
@@ -339,10 +340,10 @@ function Write-SwitchProject([string]$Id, [string]$Path) {
         schemaVersion = 7; id = $Id; name = $Id; createdAt = 1795889329454; lastModified = 1795889706543
         timeline = [ordered]@{
             clips = @([ordered]@{ id = 'es-clip-0000-4000-8000-000000000001'; name = 'film'; sourceUri = 'project://TEST_stu8_pingpong.mp4'
-                inPointMs = 0; outPointMs = 25000; sourceDurationMs = 25000; speedMultiplier = 1.0; audioMuted = $false
+                inPointMs = 0; outPointMs = 90000; sourceDurationMs = 90000; speedMultiplier = 1.0; audioMuted = $false
                 volumeLevel = 1.0; rotationDegrees = 0; flipHorizontal = $false; flipVertical = $false
                 cropPreset = 'none'; cropLeft = 0.0; cropTop = 0.0; cropRight = 1.0; cropBottom = 1.0
-                loopMode = 2; loopBeforeMs = 0; loopAfterMs = 25000 })
+                loopMode = 2; loopBeforeMs = 0; loopAfterMs = 90000 })
             overlayClips = @(); rippleMode = 'ripple'; textOverlays = @(); audioClips = @()
         }
         canvasPreset = 'original'
@@ -376,14 +377,14 @@ function Measure-Switch {
     Add-Detail "3 s after play: playhead $headOld ms; app sound players: $((Get-Players) -join ' | ')"
     Save-Shot 'switch_playing' | Out-Null
     $switched = $false
-    for ($i = 0; $i -lt 60; $i++) {
+    for ($i = 0; $i -lt 300; $i++) {
         if ((Get-Log) -match 'rebuilding gapless playlist for TRUE ping-pong') { $switched = $true; break }
         Start-Sleep 1
     }
     $log = Get-Log
     ($log -split "`n" | Where-Object { $_ -match 'Reverse bake|rebuilding gapless|Engine switch|no longer gapless|ReversedSegCache.*(Baked|failed)' } | Select-Object -Last 8) |
         ForEach-Object { Add-Detail "log: $($_.Trim())" }
-    if (-not $switched) { Save-Shot 'switch_never' | Out-Null; Add-Verdict 'switch-came' $false 'the reverse bake landed and the editor switched to the engine (waited 60 s)'; return }
+    if (-not $switched) { Save-Shot 'switch_never' | Out-Null; Add-Verdict 'switch-came' $false 'the reverse bake landed and the editor switched to the engine (waited 300 s)'; return }
     $tSwitch = [math]::Round((Get-Now) - $t0, 1)
     $headAtSwitch = Get-Head
     Add-Verdict 'switch-while-playing' ($headAtSwitch -gt $headOld -and $headOld -gt 0) "the switch came while the film played ($tSwitch s after play; the playhead went $headOld -> $headAtSwitch ms)"
@@ -439,7 +440,7 @@ try {
     if (-not $script:AppUid) { Add-Result "FAIL setup: the app's user id was not found (for its sound players)"; throw 'STOP' }
 
     New-Item -ItemType Directory -Force $Work | Out-Null
-    & ffmpeg -loglevel error -y -f lavfi -i 'testsrc2=size=1280x720:rate=30:duration=25' -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=25' `
+    & ffmpeg -loglevel error -y -f lavfi -i 'testsrc2=size=1920x1080:rate=30:duration=90' -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=90' `
         -c:v libx264 -preset veryfast -g 30 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest (Join-Path $Work 'TEST_stu8_pingpong.mp4') | Out-Null
     if (-not (Test-Path -LiteralPath (Join-Path $Work 'TEST_stu8_pingpong.mp4'))) { Add-Result 'FAIL setup: ffmpeg could not make the TEST film'; throw 'STOP' }
     Write-SwitchProject $IdSwitch (Join-Path $Work 'switch.json')

@@ -82,6 +82,10 @@ public final class RippleCheck {
         switch (where) {
             case "trim": case "speed": case "loopExtend": case "loopResize": case "loopMode":
             case "delete": case "deleteLinkedPair": case "silenceCuts": case "transition":
+            // STU-8 C-3 (12-16): the edits the one edit bracket took in, and adding a clip (owner 11-27: ANY length
+            // change offers to move the layers). A word or silence cut is a jump that keeps the length: nothing to ask.
+            case "replaceSource": case "slideCode": case "wordCut": case "silenceTap":
+            case "insert": case "insertBlank": case "insertSolidColour":
                 return true;
             default:
                 return false;

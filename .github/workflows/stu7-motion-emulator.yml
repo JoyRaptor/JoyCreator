@@ -143,7 +143,14 @@ jobs:
           } >> ~/.gradle/gradle.properties
 
       - name: Build the debug app and its instrumented tests
+        env:
+          X86: ${{ inputs.tests == 'screenturn' && '1' || '' }}
         run: |
+          # Android 13's emulator image has no ARM translation: the screen test's run builds x86_64 instead (in the
+          # runner's checkout only, as emulator.yml does).
+          if [ -n "$X86" ]; then
+            sed -i 's/abiFilters += listOf("arm64-v8a")/abiFilters += listOf("x86_64")/; s/include("armeabi-v7a", "arm64-v8a")/include("x86_64")/' app/build.gradle.kts
+          fi
           START=$(date +%s)
           bash tools/cloud/gradlew-retry.sh :app:assembleDefaultDebug :app:assembleDefaultDebugAndroidTest --stacktrace
           echo "gradle: $(( ($(date +%s) - START + 59) / 60 )) min"
@@ -186,6 +193,7 @@ jobs:
         run: |
           set -euo pipefail
           APK=$(find app/build/outputs/apk/default/debug -name '*arm64-v8a*.apk' -print -quit)
+          [ -n "$APK" ] || APK=$(find app/build/outputs/apk/default/debug -name '*x86_64*.apk' -print -quit)
           [ -n "$APK" ] || APK=$(find app/build/outputs/apk/default/debug -name '*universal*.apk' -print -quit)
           TAPK=$(find app/build/outputs/apk/androidTest -name '*.apk' -print -quit)
           echo "app: $APK"; echo "tests: $TAPK"

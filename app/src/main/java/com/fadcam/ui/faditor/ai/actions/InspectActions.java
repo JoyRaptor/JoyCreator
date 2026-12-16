@@ -318,6 +318,7 @@ public final class InspectActions {
                 AudioClip ac = (AudioClip) it.obj;
                 inP = ac.getInPointMs();
                 outP = ac.getOutPointMs();
+                speed = ac.getSpeed() > 0f ? ac.getSpeed() : 1f;   // STU-8p
                 cuts = ac.getRemovedSpans();
             }
             List<TranscriptWord> ws = new ArrayList<>();

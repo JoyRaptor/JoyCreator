@@ -185,6 +185,24 @@ public final class EditActions {
         }
     }
 
+    /** A sound clip's own speed (STU-8p): one undo step; its length follows (span / speed). */
+    public static final class AudioSpeedAction implements EditAction {
+        private final AudioClip clip;
+        private final float oldSpeed, newSpeed;
+
+        public AudioSpeedAction(@NonNull AudioClip clip, float oldSpeed, float newSpeed) {
+            this.clip = clip;
+            this.oldSpeed = oldSpeed;
+            this.newSpeed = newSpeed;
+        }
+
+        @Override public void execute() { clip.setSpeed(newSpeed); }
+        @Override public void undo() { clip.setSpeed(oldSpeed); }
+        @NonNull @Override public String getDescription() {
+            return "Sound speed " + oldSpeed + "x → " + newSpeed + "x";
+        }
+    }
+
     /** Rotation change. */
     public static final class RotateAction implements EditAction {
         private final Clip clip;

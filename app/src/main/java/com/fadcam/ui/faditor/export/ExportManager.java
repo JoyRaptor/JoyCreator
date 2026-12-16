@@ -6164,7 +6164,7 @@ public class ExportManager {
                     woi.setLoopExtension(srcClip.getTrimmedDurationMs());
                 }
             } else if (srcAudioClip != null) {
-                woi.setSourceMapping(srcAudioClip.getInPointMs(), 1.0f);
+                woi.setSourceMapping(srcAudioClip.getInPointMs(), srcAudioClip.getSpeed());   // STU-8p
             }
 
             WaveformStyle base = null;
@@ -6774,8 +6774,9 @@ public class ExportManager {
                     ? Collections.singletonList(new long[]{acEditorStart, ac.getEndOnTimelineMs()})
                     : timeMap.cuts().keptRanges(acEditorStart, ac.getEndOnTimelineMs());
             for (long[] kr : keptLane) {
-                long pieceIn = ac.getInPointMs() + (kr[0] - acEditorStart);
-                long pieceOut = ac.getInPointMs() + (kr[1] - acEditorStart);
+                // STU-8p: the piece's span on the timeline, read from the source at the clip's own speed.
+                long pieceIn = ac.timelineToSourceMs(kr[0]);
+                long pieceOut = Math.min(ac.getOutPointMs(), ac.timelineToSourceMs(kr[1]));
                 // A sliver left by a jump is dropped; an uncut clip is laid as it always was.
                 if (keptLane.size() > 1 && pieceOut - pieceIn < MIN_EXPORT_SEGMENT_MS) continue;
                 long clipStartMs = timeMap.editorToFileMs(kr[0]);
@@ -6789,8 +6790,8 @@ public class ExportManager {
                     cursorMs = clipStartMs;
                 }
                 audioItems.add(laneAudioItem(ac, pieceIn, pieceOut, kr[0] - acEditorStart,
-                        projectSampleRate));
-                cursorMs = clipStartMs + (pieceOut - pieceIn);
+                        projectSampleRate, kr[1] - kr[0]));
+                cursorMs = clipStartMs + (kr[1] - kr[0]);
             }
         }
 
@@ -6812,7 +6813,7 @@ public class ExportManager {
      */
     @NonNull
     private EditedMediaItem laneAudioItem(@NonNull AudioClip ac, long inMs, long outMs,
-                                          long localStartMs, int projectSampleRate) {
+                                          long localStartMs, int projectSampleRate, long timelineMs) {
         {
             // Build the audio clip item with trim & volume
             MediaItem.ClippingConfiguration clipping =
@@ -6828,6 +6829,8 @@ public class ExportManager {
 
             EditedMediaItem.Builder editBuilder = new EditedMediaItem.Builder(mediaItem)
                     .setRemoveVideo(true); // audio only
+            // STU-8p: a sped-up sound clip lasts its TIMELINE span, as a sped-up film clip's sound does.
+            if (ac.getSpeed() != 1f) editBuilder.setDurationUs(Math.max(1L, timelineMs) * 1000L);
 
             // A9: the lane chain is built by the ONE shared factory (fx/AudioFxChainFactory)
             // — resample + volume/envelope/pan + FX — exactly what AudioClipPreviewPlayer
@@ -6848,7 +6851,7 @@ public class ExportManager {
                 }
             }
             // First, so the lane's envelope and FX run on sound already fitted to its span.
-            SonicAudioProcessor fit = speedAndFit(1f, audioClockFit(
+            SonicAudioProcessor fit = speedAndFit(ac.getSpeed(), audioClockFit(
                     seekableUriFor(ac.getSourceUri()), inMs, outMs));
             if (fit != null) processors.add(0, fit);
             if (clipSampleRate > 0 && clipSampleRate != projectSampleRate) {

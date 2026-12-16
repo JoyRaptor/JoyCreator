@@ -2032,7 +2032,7 @@ public final class LayerRowRenderer {
         // int[] (instant, persisted) until the extraction is ready.
         com.fadcam.ui.faditor.model.WaveformData hdWave = null;
         if (tape == null && item.getAudioClip() != null && hdWaveformProvider != null) {
-            long clipDurMs = Math.max(1, item.getAudioClip().getTrimmedDurationMs());
+            long clipDurMs = Math.max(1, item.getAudioClip().getSourceSpanMs());   // STU-8p: px per SOURCE second
             float pxPerSec = (x1 - x0) / (clipDurMs / 1000f);
             hdWave = hdWaveformProvider.get(item.getAudioClip(), pxPerSec);
         }
@@ -2055,7 +2055,7 @@ public final class LayerRowRenderer {
             itemPaint.setShader(prevShader);
             tapeRect.set(x0, top, x1, bottom);
             long inMs = item.getAudioClip().getInPointMs();
-            long durMs = Math.max(1, item.getAudioClip().getTrimmedDurationMs());
+            long durMs = Math.max(1, item.getAudioClip().getSourceSpanMs());   // STU-8p: the source stretch drawn across the body
             int tapeSave = com.fadcam.ui.faditor.waveform.TapeWaveformRenderer.beginSilenced(
                     canvas, tapeRect, isSilenced(item.getAudioClip(), bodyRowTrack));
             canvas.clipRect(x0, top, x1, bottom);
@@ -3604,7 +3604,7 @@ public final class LayerRowRenderer {
         float barW = Math.max(1f, 1f * density);
         float stride = barW + Math.max(0.5f, 0.5f * density);
         long inMs = ac.getInPointMs();
-        long durMs = Math.max(1, ac.getTrimmedDurationMs());
+        long durMs = Math.max(1, ac.getSourceSpanMs());   // STU-8p: bars read the source stretch the body plays
         for (float bx = vx0; bx < vx1; bx += stride) {
             long t0 = inMs + (long) ((bx - x0) / w * durMs);
             long t1 = inMs + (long) ((bx + stride - x0) / w * durMs);
@@ -4059,8 +4059,10 @@ public final class LayerRowRenderer {
         dark.setStyle(Paint.Style.FILL);
         for (long[] span : ac.getRemovedSpans()) {
             long s = span[0], e = span[1];
-            float sx = timeToX.map(clipStart + (s - inPoint));
-            float ex = timeToX.map(clipStart + (e - inPoint));
+            // STU-8p: a cut word's place on the timeline at the clip's own speed.
+            float sx = timeToX.map(clipStart + Math.round((s - inPoint) / (double) ac.getSpeed()));
+            float ex = timeToX.map(clipStart + Math.round((e - inPoint) / (double) ac.getSpeed()));
+            final float jumpAt = sx;
             if (ex < x0 || sx > x1) continue;
             sx = Math.max(sx, x0);
             ex = Math.min(ex, x1);
@@ -4073,7 +4075,7 @@ public final class LayerRowRenderer {
             }
             dark.setColor(Studio.alpha(Studio.GROUND, 0xAA));
             // STU-B3: the small black mark where playback and export jump.
-            float jumpX = timeToX.map(clipStart + (s - inPoint));
+            float jumpX = jumpAt;
             if (jumpX >= x0 && jumpX <= x1) {
                 com.fadcam.ui.faditor.timeline.CutMarkPainter.draw(canvas, jumpX, top, bottom, density);
             }

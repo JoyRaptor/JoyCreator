@@ -1720,6 +1720,7 @@ public final class JoybotAgent {
                             .append("\" at ").append(ac.getOffsetMs()).append("ms, ")
                             .append(clock(ac.getTrimmedDurationMs()));
                     if (ac.isMuted()) sb.append(" muted");
+                    if (ac.getSpeed() != 1f) sb.append(" speed=").append(ac.getSpeed());
                     if (ac.isCaptionsEnabled()) sb.append(" captions=").append(ac.getCaptionStyleId());
                     sb.append('\n');
                     appendTranscript(sb, ac.getActiveNamedTranscript(), ac.getTranscripts(), ac.getRemovedSpans());

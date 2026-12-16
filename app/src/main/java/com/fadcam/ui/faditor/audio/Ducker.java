@@ -163,6 +163,17 @@ public final class Ducker {
             long keyStartMs, long keyInPointMs,
             long targetStartMs, long targetDurationMs,
             @NonNull Params p) {
+        return computeFromWords(words, keyStartMs, keyInPointMs, 1f, targetStartMs, targetDurationMs, p);
+    }
+
+    /** As above for a voice clip played at {@code keySpeed} (STU-8p): its words sit closer together on the timeline. */
+    @NonNull
+    public static List<VolumeKeyframe> computeFromWords(
+            @NonNull List<? extends com.fadcam.ui.faditor.transcript.TranscriptWord> words,
+            long keyStartMs, long keyInPointMs, float keySpeed,
+            long targetStartMs, long targetDurationMs,
+            @NonNull Params p) {
+        final double sp = keySpeed > 0f ? keySpeed : 1.0;
 
         List<VolumeKeyframe> out = new ArrayList<>();
         if (words.isEmpty() || targetDurationMs <= 0) return out;
@@ -173,8 +184,8 @@ public final class Ducker {
             if (w.struck) continue;                       // deleted: never heard, never ducks
             if (w.endMs <= w.startMs) continue;
             regions.add(new long[]{
-                    keyStartMs + (w.startMs - keyInPointMs),
-                    keyStartMs + (w.endMs - keyInPointMs)});
+                    keyStartMs + Math.round((w.startMs - keyInPointMs) / sp),
+                    keyStartMs + Math.round((w.endMs - keyInPointMs) / sp)});
         }
         if (regions.isEmpty()) return out;
         // Words arrive in order, but a merged or re-ordered transcript need not be, and the

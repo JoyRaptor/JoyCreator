@@ -168,6 +168,28 @@ public class AudioIdRoundTripTest {
         check(!audio("x.mp3", 0).getId().equals(audio("x.mp3", 0).getId()),
                 "two new clips never share an id");
 
+        // ── 7. Per-clip speed: saved, reloaded, copied; absent = 1.0 ─────────────────────
+        check(!tl1.getAsJsonArray("audioClips").get(0).getAsJsonObject().has("speed"),
+                "a 1x audio clip writes no speed key (old files stay byte-identical)");
+        check(audios(q).get(0).getSpeed() == 1.0f, "an audio clip saved without speed loads at 1x");
+        a1.setSpeed(1.5f);
+        a1.setInPointMs(0L);
+        a1.setOutPointMs(30_000L);
+        check(a1.getTrimmedDurationMs() == 20_000L, "1.5x: 30s of source spans 20s of timeline");
+        check(a1.getSourceSpanMs() == 30_000L, "1.5x: source span is unchanged");
+        check(a1.getEndOnTimelineMs() == 80_000L, "1.5x: end on timeline = offset + span / speed");
+        check(a1.timelineToSourceMs(70_000L) == 15_000L, "1.5x: 10s into the clip plays source 15s");
+        check(a1.sourceToTimelineMs(15_000L) == 70_000L, "1.5x: source 15s sits 10s into the clip");
+        FaditorProject s = ps.fromJson(ps.toJson(p));
+        AudioClip s1 = null;
+        if (s != null) for (AudioClip a : audios(s)) if (a.getId().equals(a1.getId())) s1 = a;
+        check(s1 != null && s1.getSpeed() == 1.5f, "audio clip speed survives save -> load");
+        check(new AudioClip(a1).getSpeed() == 1.5f, "copy constructor (split/duplicate) keeps speed");
+        a1.setSpeed(50f);
+        check(a1.getSpeed() == 10f, "speed clamps to Clip's 10x ceiling");
+        a1.setSpeed(0f);
+        check(a1.getSpeed() == 0.1f, "speed clamps to Clip's 0.1x floor");
+
         System.out.println(fails == 0 ? "\nALL PASS" : "\n" + fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

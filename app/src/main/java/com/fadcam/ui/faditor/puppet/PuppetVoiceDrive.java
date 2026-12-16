@@ -23,6 +23,8 @@ public final class PuppetVoiceDrive {
     public static final class Sound {
         public final long timelineStartMs, timelineEndMs, sourceInMs, bucketMs, firstBucketMs;
         public final float[] amplitudes;
+        /** The layer's own speed (STU-8p): source ms per timeline ms. */
+        public final float speed;
 
         /**
          * @param sourceInMs    where in the file the sound starts playing at {@code timelineStartMs}
@@ -31,6 +33,12 @@ public final class PuppetVoiceDrive {
          */
         public Sound(long timelineStartMs, long timelineEndMs, long sourceInMs, float[] amplitudes,
                      long bucketMs, long firstBucketMs) {
+            this(timelineStartMs, timelineEndMs, sourceInMs, amplitudes, bucketMs, firstBucketMs, 1f);
+        }
+
+        public Sound(long timelineStartMs, long timelineEndMs, long sourceInMs, float[] amplitudes,
+                     long bucketMs, long firstBucketMs, float speed) {
+            this.speed = speed > 0f ? speed : 1f;
             this.timelineStartMs = timelineStartMs;
             this.timelineEndMs = timelineEndMs;
             this.sourceInMs = sourceInMs;
@@ -165,7 +173,7 @@ public final class PuppetVoiceDrive {
         int n = (int) ((toMs - fromMs + STEP_MS - 1) / STEP_MS) + 1;
         float[] peak = new float[n];
         for (int i = 0; i < n; i++) {
-            long source = s.sourceInMs + (fromMs + i * STEP_MS - s.timelineStartMs);
+            long source = s.sourceInMs + Math.round((fromMs + i * STEP_MS - s.timelineStartMs) * (double) s.speed);
             long a = Math.floorDiv(source - s.firstBucketMs, s.bucketMs);
             long b = Math.floorDiv(source + STEP_MS - 1 - s.firstBucketMs, s.bucketMs);
             for (long k = Math.max(0, a); k <= b && k < s.amplitudes.length; k++) {

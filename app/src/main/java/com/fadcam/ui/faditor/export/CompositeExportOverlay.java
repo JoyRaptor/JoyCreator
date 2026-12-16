@@ -345,6 +345,8 @@ public class CompositeExportOverlay extends BitmapOverlay {
         @NonNull final CaptionExportRenderer renderer;
         final long offsetMs;
         final long inPointMs;
+        /** The sound clip's own speed (STU-8p): source ms per timeline ms. */
+        float speed = 1f;
         AudioCaptionSlot(@NonNull CaptionExportRenderer renderer, long offsetMs, long inPointMs) {
             this.renderer = renderer;
             this.offsetMs = offsetMs;
@@ -450,7 +452,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
                     // (the video path has always applied this; see the clip-caption slots).
                     r.setCaptionAnimation(ac.getCaptionAnimPreset(), ac.getCaptionAnimGranularity(),
                             ac.getCaptionAnimInPct(), ac.getCaptionAnimOutPct());
-                    slots.add(new AudioCaptionSlot(r, ac.getOffsetMs(), ac.getInPointMs()));
+                    { AudioCaptionSlot sl = new AudioCaptionSlot(r, ac.getOffsetMs(), ac.getInPointMs()); sl.speed = ac.getSpeed(); slots.add(sl); }
                 }
             } else {
                 for (AudioClip.CaptionBinding b : bs) {
@@ -475,7 +477,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
                     // exactly what the preview does.
                     r.setCaptionAnimation(ac.getCaptionAnimPreset(), ac.getCaptionAnimGranularity(),
                             ac.getCaptionAnimInPct(), ac.getCaptionAnimOutPct());
-                    slots.add(new AudioCaptionSlot(r, ac.getOffsetMs(), ac.getInPointMs()));
+                    { AudioCaptionSlot sl = new AudioCaptionSlot(r, ac.getOffsetMs(), ac.getInPointMs()); sl.speed = ac.getSpeed(); slots.add(sl); }
                 }
             }
         }
@@ -947,7 +949,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             // the one text overlays use; composition time alone restarts in every export part.
             long audioCaptionTimelineMs = clipTimelineStartMs + clipLocalMs + editorTimeOffsetMs;
             for (AudioCaptionSlot slot : audioCaptionSlots) {
-                long audioSourceMs = audioCaptionTimelineMs - slot.offsetMs + slot.inPointMs;
+                long audioSourceMs = slot.inPointMs + Math.round((audioCaptionTimelineMs - slot.offsetMs) * (double) slot.speed);   // STU-8p
                 // Local time within the AUDIO clip's own span — the clock the binding's fade is
                 // measured against (its span on the timeline starts at the clip's offset).
                 long audioSpanLocalMs = audioCaptionTimelineMs - slot.offsetMs;

@@ -136,4 +136,8 @@
     <string name="studio_toast_added_clips_after_clip">Added %1$d clips after clip %2$d. Layers moved with their clips.</string>
     <string name="studio_reorder_all_clips">Reorder all clips</string>
     <string name="studio_toast_reorder_needs_two_clips">Add a second clip to reorder</string>
+    <!-- STU-8p: slowing a sound clip stopped where the next clip on its lane starts. %1$s is the speed it took, e.g. 0.8x. -->
+    <string name="studio_toast_sound_speed_held">Slowed to %1$s: the next clip on this lane starts there</string>
+    <!-- STU-8p: lining two sound clips up by a clap needs them at the same speed. -->
+    <string name="studio_toast_align_needs_same_speed">Set both clips to the same speed first, then line them up</string>
 </resources>

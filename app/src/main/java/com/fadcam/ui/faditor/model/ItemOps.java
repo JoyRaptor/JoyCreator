@@ -32,7 +32,7 @@ public final class ItemOps {
         public final long startMs;
         /** The source stretch it shows. */
         public final long inMs, outMs;
-        /** Source milliseconds per timeline millisecond; 1 for sound. */
+        /** Source milliseconds per timeline millisecond (a film clip's or a sound clip's speed). */
         public final float speed;
         /** The source's length; 0 or less when it is not known (then nothing stops the end handle). */
         public final long sourceMs;

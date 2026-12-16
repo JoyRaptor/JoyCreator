@@ -168,7 +168,7 @@ public class VolumeAudioProcessor extends BaseAudioProcessor {
      * (B1.Q multiplier contract; flat base 1 here because the multiply happens outside).
      */
     private float gainAtMs(long ms) {
-        long clipMs = envelopeStartMs + streamOriginMs + ms;
+        long clipMs = clipMsAt(ms);
         float g = volume * com.fadcam.ui.faditor.model.VolumeEnvelope.gainAt(
                 kfTimes, kfVols, clipMs, 1f);
         if (fadeInMs > 0 || fadeOutMs > 0) {
@@ -323,7 +323,25 @@ public class VolumeAudioProcessor extends BaseAudioProcessor {
 
     /** The clip's own clock at a frame of this stream (the volume curve's clock). */
     private long clipMsOf(long frame) {
-        return envelopeStartMs + streamOriginMs + frameToMs(frame);
+        return clipMsAt(frameToMs(frame));
+    }
+
+    /**
+     * How many ms of the clip's timeline one ms of the samples coming in covers is 1 / this. 1 in export, where the
+     * clip's speed stretch runs before this processor; the clip's speed in the preview, where the player stretches the
+     * sound after its processors, so the samples here are still on the SOURCE clock (STU-8p).
+     */
+    private volatile float sourceRate = 1f;
+
+    public void setSourceRate(float rate) {
+        this.sourceRate = rate > 0f ? rate : 1f;
+    }
+
+    /** The clip's own clock (the volume curve's) {@code streamMs} into this stream since its origin. */
+    private long clipMsAt(long streamMs) {
+        float r = sourceRate;
+        long sinceStart = streamOriginMs + streamMs;
+        return envelopeStartMs + (r == 1f ? sinceStart : Math.round(sinceStart / (double) r));
     }
 
     private long frameToMs(long frame) {

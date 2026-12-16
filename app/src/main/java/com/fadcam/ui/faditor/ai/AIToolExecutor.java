@@ -3008,7 +3008,7 @@ public class AIToolExecutor {
             com.fadcam.ui.faditor.model.AudioClip a = (com.fadcam.ui.faditor.model.AudioClip) it.obj;
             // Its length is the FINAL end minus the FINAL start (it used the old start, audit J11).
             long newStart = hasStart ? start : a.getOffsetMs();
-            if (hasEnd && end != Long.MAX_VALUE) a.setOutPointMs(a.getInPointMs() + Math.max(50, end - newStart));
+            if (hasEnd && end != Long.MAX_VALUE) a.setOutPointMs(a.getInPointMs() + Math.round(Math.max(50, end - newStart) * (double) a.getSpeed()));   // STU-8p: timeline length at its speed
             if (hasStart) a.setOffsetMs(start);
         } else {
             return "Error: can't retime a " + it.kind;

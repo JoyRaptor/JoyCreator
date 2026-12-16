@@ -66,6 +66,15 @@ public class AudioClip implements AudioParams {
     /** Volume multiplier (0.0 – 2.0, default 1.0). */
     private float volumeLevel = 1.0f;
 
+    /**
+     * Playback speed (same 0.1–10 range as {@link Clip#setSpeedMultiplier}; default 1.0).
+     * Time-stretch, pitch kept — exactly what export does to a sped-up video clip's sound.
+     * The clip spans {@code (outPointMs - inPointMs) / speed} on the timeline, so
+     * {@link #getTrimmedDurationMs()} is the TIMELINE length (as on {@link Clip}) and
+     * {@link #getSourceSpanMs()} the source length. Tolerant storage: absent = 1.0.
+     */
+    private float speed = 1.0f;
+
     /** Stereo pan (-1.0 = full left, 0.0 = center, +1.0 = full right). */
     private float pan = 0.0f;
     /** AUD-1 (E1): channel choice ({@link PanShape}), Both by default. */
@@ -318,6 +327,7 @@ public class AudioClip implements AudioParams {
         this.outPointMs = other.outPointMs;
         this.offsetMs = other.offsetMs;
         this.volumeLevel = other.volumeLevel;
+        this.speed = other.speed;
         // Pan travels with the clip. Omitting it here meant SPLIT (FaditorEditorActivity's
         // left/right halves are both built with this constructor) silently centred both
         // halves of a panned clip. Same field, second mechanism: pan was also missing from
@@ -444,7 +454,7 @@ public class AudioClip implements AudioParams {
     public float amplitudeAt(long clipLocalMs) {
         int[] w = waveform;
         if (w == null || w.length == 0 || sourceDurationMs <= 0) return -1f;
-        long sourceMs = inPointMs + Math.max(0L, clipLocalMs);
+        long sourceMs = inPointMs + Math.round(Math.max(0L, clipLocalMs) * (double) speed);
         if (sourceMs >= sourceDurationMs) return 0f;
         int i = (int) (sourceMs * (long) w.length / sourceDurationMs);
         if (i < 0 || i >= w.length) return 0f;
@@ -463,10 +473,49 @@ public class AudioClip implements AudioParams {
     public void setLayerId(@Nullable String layerId) { this.layerId = layerId; }
 
     /**
-     * Trimmed duration of this audio clip in milliseconds.
+     * Trimmed duration of this audio clip ON THE TIMELINE in milliseconds: the source span
+     * divided by {@link #getSpeed()} (identical to the source span at 1x), matching
+     * {@link Clip#getTrimmedDurationMs()}. Envelope keys, fades and every timeline extent
+     * are measured on this clock.
      */
     public long getTrimmedDurationMs() {
+        long raw = outPointMs - inPointMs;
+        if (speed == 1.0f) return raw;
+        return (long) (raw / speed);
+    }
+
+    /** Trimmed span in SOURCE ms ({@code outPointMs - inPointMs}), independent of speed. */
+    public long getSourceSpanMs() {
         return outPointMs - inPointMs;
+    }
+
+    /** Playback speed multiplier (1.0 = normal). */
+    public float getSpeed() { return speed; }
+
+    /** Set the playback speed; clamped to the same 0.1–10 range {@link Clip} uses. */
+    public void setSpeed(float speed) {
+        this.speed = Math.max(0.1f, Math.min(speed, 10.0f));
+    }
+
+    /**
+     * Clip-local TIMELINE ms (0 = clip start on the timeline) to an absolute SOURCE position:
+     * {@code inPointMs + local × speed}. Identity-shaped at 1x ({@code inPointMs + local}).
+     */
+    public long clipLocalToSourceMs(long clipLocalMs) {
+        if (speed == 1.0f) return inPointMs + clipLocalMs;
+        return inPointMs + Math.round(clipLocalMs * (double) speed);
+    }
+
+    /** Absolute TIMELINE ms to the SOURCE position playing there (see {@link #clipLocalToSourceMs}). */
+    public long timelineToSourceMs(long timelineMs) {
+        return clipLocalToSourceMs(timelineMs - offsetMs);
+    }
+
+    /** Absolute SOURCE ms to where it plays on the TIMELINE (inverse of {@link #timelineToSourceMs}). */
+    public long sourceToTimelineMs(long sourceMs) {
+        long local = sourceMs - inPointMs;
+        if (speed == 1.0f) return offsetMs + local;
+        return offsetMs + Math.round(local / (double) speed);
     }
 
     /**

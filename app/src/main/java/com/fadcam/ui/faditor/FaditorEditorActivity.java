@@ -10538,6 +10538,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
     // ── Speed ────────────────────────────────────────────────────────
 
     private void showSpeedSlider() {
+        // STU-8p: a selected sound clip has its own speed. The Speed tool fell through to the film clip under it
+        // (owner, 12-12: "the audio clip would not sound faster and appear same length").
+        AudioClip sound = selectedAudioClipOrNull();
+        if (sound != null) {
+            showSoundSpeedSlider(sound);
+            return;
+        }
         Clip clip = selectedTargetClip();
         if (clip == null) {
             JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
@@ -10591,6 +10598,41 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (clip.getSpeedMultiplier() != oldSpeed && !clip.isOverlayClip()) {
                     commitClipSpeedToGaplessEngine(clip);
                 }
+            }
+        });
+        sheet.show(getSupportFragmentManager(), "speed_slider");
+    }
+
+    /**
+     * STU-8p: the Speed sheet for a sound clip. Its length follows the speed (span / speed), slowing stops where the next
+     * clip on its lane starts (model/SoundSpeed), the whole sheet is one undo step, and the lane's players are rebuilt
+     * so the preview plays the new speed at once.
+     */
+    private void showSoundSpeedSlider(@NonNull AudioClip sound) {
+        final float oldSpeed = sound.getSpeed();
+        SpeedSliderBottomSheet sheet = SpeedSliderBottomSheet.newInstanceForSound(oldSpeed);
+        sheet.setCallback(new SpeedSliderBottomSheet.Callback() {
+            private boolean toldHeld;
+
+            @Override
+            public void onSpeedChanged(float wanted) {
+                java.util.List<AudioClip> all = project.getTimeline().getAudioClips();
+                float speed = com.fadcam.ui.faditor.model.SoundSpeed.allowed(sound, all, wanted);
+                if (com.fadcam.ui.faditor.model.SoundSpeed.heldBack(sound, all, wanted) && !toldHeld) {
+                    toldHeld = true;
+                    JoyToast.warn(FaditorEditorActivity.this, getString(R.string.studio_toast_sound_speed_held,
+                            String.format(java.util.Locale.ROOT, "%.2fx", speed)), Toast.LENGTH_SHORT).show();
+                }
+                sound.setSpeed(speed);
+                editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
+                scheduleAutoSave();
+            }
+
+            @Override
+            public void onSpeedCommitted() {
+                if (sound.getSpeed() == oldSpeed) return;
+                undoManager.recordAction(new EditActions.AudioSpeedAction(sound, oldSpeed, sound.getSpeed()));
+                prepareAudioPlayer();
             }
         });
         sheet.show(getSupportFragmentManager(), "speed_slider");
@@ -12554,7 +12596,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
             try {
                 if (playheadMs >= audioStartMs && playheadMs < audioEndMs) {
-                    long seekPos = ac.getInPointMs() + (playheadMs - audioStartMs);
+                    long seekPos = ac.timelineToSourceMs(playheadMs);
                     // Guard against seeking past the audio file's actual duration
                     long mediaDuration = mp.getDuration();
                     if (mediaDuration > 0 && seekPos >= mediaDuration) {
@@ -12730,7 +12772,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long audioEndMs = ac.getEndOnTimelineMs();
             try {
                 if (playheadMs >= audioStartMs && playheadMs < audioEndMs) {
-                    long seekPos = ac.getInPointMs() + (playheadMs - audioStartMs);
+                    long seekPos = ac.timelineToSourceMs(playheadMs);
                     long mediaDuration = mp.getDuration();
                     if (mediaDuration > 0 && seekPos >= mediaDuration) {
                         seekPos = Math.max(0, mediaDuration - 100);
@@ -13860,7 +13902,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     hideAudioCaptionOverlaysForTick();
                 }
                 if (activeAudio != null) {
-                    long audioLocalMs = absoluteMs - activeAudio.getOffsetMs() + activeAudio.getInPointMs();
+                    long audioLocalMs = activeAudio.timelineToSourceMs(absoluteMs);
                     // ⚠ THE DEAL-KILLER, fixed here. This branch used to drive the words and
                     // nothing else, while TWO other branches could set every audio caption view
                     // GONE (playhead outside the audio clip — which includes t=0 whenever the
@@ -13883,7 +13925,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     if (!activeAudio.getId().equals(audioCaptionClipId)) {
                         bindAudioCaptionData(activeAudio);
                     }
-                    long audioLocalMs = absoluteMs - activeAudio.getOffsetMs() + activeAudio.getInPointMs();
+                    long audioLocalMs = activeAudio.timelineToSourceMs(absoluteMs);
                     audioCaptionOverlay.setActiveSourceMs(audioLocalMs,
                             absoluteMs - activeAudio.getOffsetMs());
                     if (audioCaptionOverlay.getVisibility() != View.VISIBLE) audioCaptionOverlay.setVisibility(View.VISIBLE);
@@ -13940,7 +13982,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (host != null && absoluteMs >= host.getOffsetMs()
                     && absoluteMs < host.getEndOnTimelineMs()) {
                 // Timeline time -> this clip's SOURCE time, the space its word stamps live in.
-                long sourceMs = (absoluteMs - host.getOffsetMs()) + host.getInPointMs();
+                long sourceMs = host.timelineToSourceMs(absoluteMs);
                 if (transcriptView != null && transcriptPanel != null
                         && transcriptPanel.getVisibility() == View.VISIBLE) {
                     transcriptView.setActiveSourceMs(sourceMs);
@@ -20506,7 +20548,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 com.fadcam.ui.faditor.transcript.Transcript tr = kc.getTranscript();
                 if (tr != null && !tr.words.isEmpty()) {
                     curve = com.fadcam.ui.faditor.audio.Ducker.computeFromWords(
-                            tr.words, kc.getOffsetMs(), kc.getInPointMs(),
+                            tr.words, kc.getOffsetMs(), kc.getInPointMs(), kc.getSpeed(),
                             tgt.getOffsetMs(), tgt.getTrimmedDurationMs(), params);
                     usedTranscript = true;
                 } else {
@@ -20514,8 +20556,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             editorTimeline.analysisEnvelopeFor(kc);
                     if (env == null) continue;
                     curve = com.fadcam.ui.faditor.audio.Ducker.compute(
-                            env.samples, env.framesPerSecond,
-                            kc.getOffsetMs() + (env.sourceStartMs - kc.getInPointMs()),
+                            // STU-8p: frames are source-spaced; at the clip's speed they come that much faster.
+                            env.samples, env.framesPerSecond * kc.getSpeed(),
+                            kc.sourceToTimelineMs(env.sourceStartMs),
                             tgt.getOffsetMs(), tgt.getTrimmedDurationMs(), params);
                 }
                 if (curve != null && !curve.isEmpty()) break;   // first key clip that speaks
@@ -20655,12 +20698,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Where the envelope's first frame sits on the TIMELINE (same conversion the
         // ducking path uses): envelope frames are SOURCE-ms; the clip plays source[in..out]
         // at offsetMs.
-        final long envStartTimelineMs = src.getOffsetMs()
-                + (env.sourceStartMs - src.getInPointMs());
+        final long envStartTimelineMs = src.sourceToTimelineMs(env.sourceStartMs);   // STU-8p: at its speed
         final long tgtStart = target.getOverlayStartMs();
         java.util.List<com.fadcam.ui.faditor.model.VolumeKeyframe> curve =
                 com.fadcam.ui.faditor.audio.AudioReactiveLinker.link(
-                        env.samples, env.framesPerSecond,
+                        env.samples, env.framesPerSecond * src.getSpeed(),
                         envStartTimelineMs, tgtStart, target.getTrimmedDurationMs(), p);
         if (curve.isEmpty()) {
             // A silent or steady band says nothing — a real answer, and the user sees it.
@@ -24709,9 +24751,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project != null) {
             for (AudioClip ac : project.getTimeline().getAudioClips()) {
                 if (ac != null && ref.equals(ac.getId())) {
-                    // Audio clips carry no speed multiplier; 1.0 keeps the source mapping honest.
+                    // A sound clip's own speed (STU-8p) maps the visualiser to the sound it plays.
                     return new VizSource(ac.getSourceUri(), ac.getInPointMs(), ac.getOutPointMs(),
-                            1f, ac.getTrimmedDurationMs());
+                            ac.getSpeed(), ac.getTrimmedDurationMs());
                 }
             }
         }
@@ -40002,7 +40044,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 int keys = com.fadcam.ui.faditor.puppet.PuppetVoiceDrive.drive(made, o.getPuppet(), pin, dx, dy,
                         new com.fadcam.ui.faditor.puppet.PuppetVoiceDrive.Sound(clip.getOffsetMs(),
                                 clip.getEndOnTimelineMs(), clip.getInPointMs(), data.amplitudes, data.bucketMs,
-                                data.startOffsetMs), o.getStartMs(), o.getEndMs());
+                                data.startOffsetMs, clip.getSpeed()), o.getStartMs(), o.getEndMs());
                 if (keys == 0) {
                     JoyToast.warn(this, R.string.puppet_voice_silent, Toast.LENGTH_LONG).show();
                     return;
@@ -46038,7 +46080,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 for (com.fadcam.ui.faditor.model.AudioClip ac : project.getTimeline().getAudioClips()) {
                                     if (ac != null && transcriptClipId.equals(ac.getId())) {
                                         srcPlayhead = Math.max(ac.getInPointMs(),
-                                                Math.min(playheadMs - ac.getOffsetMs() + ac.getInPointMs(), ac.getOutPointMs()));
+                                                Math.min(ac.timelineToSourceMs(playheadMs), ac.getOutPointMs()));
                                         break;
                                     }
                                 }
@@ -46094,7 +46136,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 Math.min(sourceMs, ac.getOutPointMs()));
                         playerManager.pause();
                         editorTimeline.seekToTimelineMs(
-                                (src - ac.getInPointMs()) + ac.getOffsetMs());
+                                ac.sourceToTimelineMs(src));
                         return;
                     }
                     return; // owner audio clip gone: better to do nothing than to seek wrongly
@@ -47781,7 +47823,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             AudioClip ac = audioCaptionClipId != null ? findAudioClipById(audioCaptionClipId) : null;
             if (ac == null) ac = findAudioClipAtTimelineMs(absoluteMs);
             if (ac != null) {
-                long audioLocalMs = absoluteMs - ac.getOffsetMs() + ac.getInPointMs();
+                long audioLocalMs = ac.timelineToSourceMs(absoluteMs);   // STU-8p: at the clip's speed
                 long audioSpanLocalMs = absoluteMs - ac.getOffsetMs();
                 for (com.fadcam.ui.faditor.transcript.CaptionOverlayView av : audioCaptionOverlays) {
                     av.setActiveSourceMs(audioLocalMs, audioSpanLocalMs);
@@ -52826,6 +52868,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         JoyToast.warn(this, R.string.studio_toast_waveforms_at_different_resolutions_try_again, android.widget.Toast.LENGTH_SHORT).show();
                         return;
                     }
+                    // STU-8p: the two waveforms are on their SOURCE clocks; a clap match between clips at different
+                    // speeds would compare sounds stretched differently, so it is refused rather than guessed.
+                    if (ref.getSpeed() != target.getSpeed()) {
+                        JoyToast.warn(this, R.string.studio_toast_align_needs_same_speed, android.widget.Toast.LENGTH_SHORT).show();
+                        return;
+                    }
                     long maxOffsetMs = 10000;
                     com.fadcam.ui.faditor.waveform.TrackAligner.Result res = com.fadcam.ui.faditor.waveform.TrackAligner.align(env1.samples, env2.samples, env1.framesPerSecond, maxOffsetMs);
                         if (!res.isUsable()) {
@@ -52833,7 +52881,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             return;
                         }
                         long before = target.getOffsetMs();
-                        long after = before + res.offsetMs;
+                        long after = before + Math.round(res.offsetMs / (double) target.getSpeed());   // source lag on the timeline
                         target.setOffsetMs(after);
                         undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
                                 "Align clips",

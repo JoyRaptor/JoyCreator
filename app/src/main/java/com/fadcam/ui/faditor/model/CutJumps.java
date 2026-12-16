@@ -81,8 +81,8 @@ public final class CutJumps {
                 long a = Math.max(ac.getInPointMs(), s[0]);
                 long b = Math.min(ac.getOutPointMs(), s[1]);
                 if (b <= a) continue;
-                long ea = start + (a - ac.getInPointMs());
-                long eb = start + (b - ac.getInPointMs());
+                long ea = ac.sourceToTimelineMs(a);   // STU-8p: at the clip's own speed
+                long eb = ac.sourceToTimelineMs(b);
                 raw.add(new long[]{Math.max(start, ea), Math.min(end, eb)});
             }
         }

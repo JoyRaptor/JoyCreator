@@ -67,6 +67,8 @@ public final class AudioClipPreviewPlayer {
     @Nullable private Long parkTargetMs = null;
     /** The editor's last effective level as a gate (1 open until it says otherwise). */
     private float callerGain = 1f;
+    /** The drift lock's last rate nudge (1 = none); the clip's own speed is applied on top. */
+    private float trim = 1f;
     @NonNull private final PreviewStreamClock streamClock = new PreviewStreamClock();
 
     public AudioClipPreviewPlayer(@NonNull Context context,
@@ -98,6 +100,10 @@ public final class AudioClipPreviewPlayer {
                 if (ap instanceof com.fadcam.ui.faditor.export.VolumeAudioProcessor) {
                     ((com.fadcam.ui.faditor.export.VolumeAudioProcessor) ap)
                             .setStreamClock(streamClock);
+                    // The preview's chain runs on SOURCE samples (the player's own speed stretch comes after it);
+                    // the volume curve and fades are on the timeline's clock (STU-8p).
+                    ((com.fadcam.ui.faditor.export.VolumeAudioProcessor) ap)
+                            .setSourceRate(clip.getSpeed());
                 }
             }
 
@@ -167,6 +173,7 @@ public final class AudioClipPreviewPlayer {
                 }
             });
             p.setMediaItem(item);
+            if (clip.getSpeed() != 1f) p.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(clip.getSpeed(), 1f));
             p.prepare();
             this.player = p;
             applyGate();
@@ -181,6 +188,7 @@ public final class AudioClipPreviewPlayer {
     }
 
     public void start() {
+        if (player != null) setPlaybackSpeed(trim);   // the clip's speed as it is now (an undo may have changed it)
         if (player != null) player.play();
     }
 
@@ -295,13 +303,18 @@ public final class AudioClipPreviewPlayer {
         return player.getPlaybackState();
     }
 
-    public void setPlaybackSpeed(float speed) {
+    /**
+     * The drift lock's rate nudge ({@code trim}, 1 = none), on top of the clip's OWN speed (STU-8p): a sound clip at 1.5x
+     * plays its source 1.5 times as fast, time-stretched with its pitch kept, as the export does.
+     */
+    public void setPlaybackSpeed(float trim) {
+        this.trim = trim;
         if (player == null) return;
         try {
             androidx.media3.common.PlaybackParameters pp = player.getPlaybackParameters();
             // Keep pitch at 1f — Sonic time-stretch, not repitch.
             androidx.media3.common.PlaybackParameters next =
-                    new androidx.media3.common.PlaybackParameters(speed, 1f);
+                    new androidx.media3.common.PlaybackParameters(trim * clip.getSpeed(), 1f);
             // Avoid redundant sets (avoids re-buffer).
             if (pp.speed != next.speed) player.setPlaybackParameters(next);
         } catch (Exception e) {

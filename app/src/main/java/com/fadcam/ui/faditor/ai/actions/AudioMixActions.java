@@ -104,7 +104,7 @@ final class AudioMixActions {
             for (AudioClip kc : voiceClips) {
                 Transcript tr = kc.getTranscript();
                 if (tr == null || tr.words.isEmpty()) continue;
-                curve = Ducker.computeFromWords(tr.words, kc.getOffsetMs(), kc.getInPointMs(),
+                curve = Ducker.computeFromWords(tr.words, kc.getOffsetMs(), kc.getInPointMs(), kc.getSpeed(),
                         tgt.getOffsetMs(), tgt.getTrimmedDurationMs(), params);
                 if (!curve.isEmpty()) break;   // first voice clip that speaks
             }

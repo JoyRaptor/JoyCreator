@@ -74,6 +74,18 @@ public class SpeedSliderBottomSheet extends BottomSheetDialogFragment {
         return sheet;
     }
 
+    /**
+     * STU-8p: the sheet for a sound clip. A sound clip always keeps its pitch (the export stretches it so), so the
+     * pitch switch is left out rather than shown doing nothing.
+     */
+    public static SpeedSliderBottomSheet newInstanceForSound(float speed) {
+        SpeedSliderBottomSheet sheet = newInstance(speed, true);
+        sheet.getArguments().putBoolean(ARG_NO_PITCH, true);
+        return sheet;
+    }
+
+    private static final String ARG_NO_PITCH = "no_pitch";
+
     public void setCallback(@Nullable Callback callback) {
         this.callback = callback;
     }
@@ -239,6 +251,7 @@ public class SpeedSliderBottomSheet extends BottomSheetDialogFragment {
             if (callback != null) callback.onPitchCompensationChanged(isChecked);
         });
         pitchRow.addView(pitchCheck);
+        if (getArguments() != null && getArguments().getBoolean(ARG_NO_PITCH, false)) pitchRow.setVisibility(View.GONE);
 
         // -- Reset button (consistent row style) ----------------------------
         SheetKit.Row reset = SheetKit.row(requireContext(), "refresh", getString(R.string.studio_sheet_reset), false,

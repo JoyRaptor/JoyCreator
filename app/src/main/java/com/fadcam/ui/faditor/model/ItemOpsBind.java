@@ -176,7 +176,8 @@ public final class ItemOpsBind {
 
     @NonNull
     public static ItemOps.Window of(@NonNull AudioClip a) {
-        return new ItemOps.Window(a.getOffsetMs(), a.getInPointMs(), a.getOutPointMs(), 1f,
+        // STU-8p: a sound clip's own speed, so a cut or a trim lands on the same sound at any speed.
+        return new ItemOps.Window(a.getOffsetMs(), a.getInPointMs(), a.getOutPointMs(), a.getSpeed(),
                 a.getSourceDurationMs(), false);
     }
 

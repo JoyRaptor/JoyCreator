@@ -5287,7 +5287,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             float textY = body.bottom - 1f * density - descent;
 
             // The playhead in this clip's SOURCE time, for the active-word highlight.
-            long sourceMs = (playheadMs - ac.getOffsetMs()) + inMs;
+            long sourceMs = ac.timelineToSourceMs(playheadMs);   // STU-8p: at the clip's speed
 
             canvas.save();
             canvas.clipRect(body.left, textY - fontSize, body.right, textY + descent + 1f * density);
@@ -7169,7 +7169,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         long[] tmp = new long[r.beatsMs.length];
         int n = 0;
         for (long b : r.beatsMs) {
-            long timelineMs = ac.getOffsetMs() + (wd.startOffsetMs + b - in);
+            long timelineMs = ac.sourceToTimelineMs(wd.startOffsetMs + b);   // STU-8p: at the clip's speed
             if (timelineMs >= ac.getOffsetMs() && timelineMs <= spanEnd) tmp[n++] = timelineMs;
         }
         long[] out = new long[n];

@@ -9,6 +9,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 
 javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/faditor/export/FinishingSteps.java \
+  app/src/main/java/com/fadcam/ui/faditor/export/CachePrune.java \
   tools/jvm-harness/FinishingStepsTest.java || exit 1
 [ -f "$OUT/FinishingStepsTest.class" ] || { echo "no FinishingStepsTest class - the compile did not run"; exit 1; }
 java -cp "$OUT" FinishingStepsTest

@@ -1902,7 +1902,7 @@ public class ExportManager {
      * {@link #RENDER_CACHE_MIN_FREE_BYTES}, dropping least-recently-exported projects first.
      */
     private void pruneRenderCache(@NonNull FaditorProject project,
-                                  @NonNull org.json.JSONObject manifest) {
+                                  @NonNull org.json.JSONObject manifest, long notAfter) {
         try {
             File dir = chunkDirFor(project);
             java.util.Set<String> keep = new java.util.HashSet<>();
@@ -1919,15 +1919,8 @@ public class ExportManager {
                 keep.add(new File(manifest.optString("audioFile")).getName());
             }
             keep.add("manifest.json");
-            long freed = 0L;
-            File[] files = dir.listFiles();
-            if (files != null) {
-                for (File f : files) {
-                    if (keep.contains(f.getName())) continue;
-                    long len = f.length();
-                    if (f.delete()) freed += len;
-                }
-            }
+            // STU-8k: this runs after "done"; a next export may already be writing here (CachePrune skips it).
+            long freed = CachePrune.deleteUnkept(dir, keep, notAfter);
             //noinspection ResultOfMethodCallIgnored
             dir.setLastModified(System.currentTimeMillis());
             // Across projects, oldest export first; this project last of all.
@@ -1946,14 +1939,7 @@ public class ExportManager {
             for (File pd : order) {
                 if (total <= RENDER_CACHE_MAX_BYTES
                         && dir.getUsableSpace() >= RENDER_CACHE_MIN_FREE_BYTES) break;
-                long bytes = dirBytes(pd);
-                File[] fs = pd.listFiles();
-                if (fs != null) for (File f : fs) {
-                    //noinspection ResultOfMethodCallIgnored
-                    f.delete();
-                }
-                //noinspection ResultOfMethodCallIgnored
-                pd.delete();
+                long bytes = CachePrune.evict(pd, notAfter);
                 total -= bytes;
                 freed += bytes;
                 trace("RENDER_CACHE evicted " + pd.getName() + " (" + (bytes >> 20) + " MB)");
@@ -3216,14 +3202,18 @@ public class ExportManager {
         } else {
             committed = commitStaging(stagingPath, finalOutputPath);
         }
-        pruneRenderCache(project, run.manifest);
         if (run.audioOnlyOutput) cleanupAudioRangeIntermediates(run);
         chunkRun = null;
         ExportResult result = run.audioOnlyOutput || lastChunkResult == null
                 ? new ExportResult.Builder().build() : lastChunkResult;
         isExporting = false;
         resetChunkState();
-        finalizeExportAsync(project, committed, result, completedLogTag);
+        // STU-8k: the render cache is pruned after "done" (it walks every project's parts and held the person at
+        // 100 percent); nothing written after this moment is touched, as the next export may be under way.
+        final long finishedAt = System.currentTimeMillis();
+        final org.json.JSONObject manifest = run.manifest;
+        finalizeExportAsync(project, committed, result, completedLogTag,
+                () -> pruneRenderCache(project, manifest, finishedAt));
     }
 
     /**
@@ -3317,6 +3307,15 @@ public class ExportManager {
                                      @NonNull String outputPath,
                                      @NonNull ExportResult result,
                                      @NonNull String completedLogTag) {
+        finalizeExportAsync(project, outputPath, result, completedLogTag, null);
+    }
+
+    /** {@code afterDone}: work for after "done" is told (STU-8k), run on the finishing thread; never fails the export. */
+    private void finalizeExportAsync(@NonNull FaditorProject project,
+                                     @NonNull String outputPath,
+                                     @NonNull ExportResult result,
+                                     @NonNull String completedLogTag,
+                                     @Nullable Runnable afterDone) {
         final LoudnessTarget target = pendingLoudnessTarget;
         // C8 — THE consumer of ExportSettings.isCleanAudio(): when no explicit C4 target is
         // chosen, Clean Audio still runs its chain at BakedAudioCache's default -16 LUFS.
@@ -3380,6 +3379,13 @@ public class ExportManager {
                         listener.onExportError(new Exception(
                                 "Finishing the export failed", t));
                     }
+                }
+            }
+            if (afterDone != null) {
+                try {
+                    afterDone.run();
+                } catch (Throwable t) {
+                    FLog.w(TAG, "After the export: clean-up failed", t);
                 }
             }
         }, "faditor-loudness-finalize").start();

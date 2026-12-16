@@ -15864,9 +15864,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final long askedAt = android.os.SystemClock.uptimeMillis();
         transitionDecodeExecutor.execute(() -> {
             long t0 = android.os.SystemClock.uptimeMillis();
-            decodeTransitionFrame(prev, prev.getOutPointMs(), dims[0], dims[1], true);
-            decodeTransitionFrame(next, transitionNextSourceMs(transition, next, 0f),
-                    dims[0], dims[1], true);
+            keepGlEnds(glEndsKey(prev, next, transition, dims[0], dims[1]),
+                    decodeTransitionFrame(prev, prev.getOutPointMs(), dims[0], dims[1], true),
+                    decodeTransitionFrame(next, transitionNextSourceMs(transition, next, 0f),
+                            dims[0], dims[1], true));
             FLog.i(TIMING_TAG, "blend-prefetch seam=" + seam + " " + dims[0] + "x" + dims[1] + " waitMs=" + (t0 - askedAt)
                     + " decodeMs=" + (android.os.SystemClock.uptimeMillis() - t0));
         });
@@ -16055,6 +16056,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
         cancelGlTransitionAnimator();
         final int[] dims = glTransitionFrameDims(); // GL-view aspect — see glTransitionFrameDims
         final int outW = dims[0], outH = dims[1];
+        final String endsKey = glEndsKey(prev, next, transition, outW, outH);
+        // STU-8aa: the end pictures made ready ahead (or by the blend before a pause) start it at once. Decoding them
+        // here took 1.6 to 2.1 s on an emulator, with the outgoing clip alone or a still picture on screen.
+        final Bitmap[] kept = keptGlEnds(endsKey);
+        if (kept != null) {
+            FLog.i(TIMING_TAG, "blend-ends seam=" + seam + " kept");
+            // Posted, as the decoded start is: after the play tick that opened the blend has finished.
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(
+                    () -> beginGlBlend(seam, joined, transition, prev, next, kept[0], kept[1]));
+            return;
+        }
         final long askedAt = android.os.SystemClock.uptimeMillis();
         transitionDecodeExecutor.execute(() -> {
             long t0 = android.os.SystemClock.uptimeMillis();
@@ -16063,46 +16075,78 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     transitionNextSourceMs(transition, next, 0f), outW, outH, true);
             FLog.i(TIMING_TAG, "blend-ends seam=" + seam + " " + outW + "x" + outH + " exact=" + transitionExactFrames
                     + " waitMs=" + (t0 - askedAt) + " decodeMs=" + (android.os.SystemClock.uptimeMillis() - t0));
-            final Bitmap from = fromCached != null && !fromCached.isRecycled()
-                    ? fromCached.copy(Bitmap.Config.ARGB_8888, false) : null;
-            final Bitmap to = toCached != null && !toCached.isRecycled()
-                    ? toCached.copy(Bitmap.Config.ARGB_8888, false) : null;
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                // Window already over (ENDED fallback advanced, user paused+scrubbed, …)
-                if (!transitionPlaybackActive || transitionPlaybackSeam != seam
-                        || glTransitionPreviewView == null || from == null || to == null) {
-                    return; // poll fallback (hard cut at progress>=1 / ENDED) covers it
-                }
-                // STU-8d: the blend follows the FILM'S OWN CLOCK, frame by frame (player/BlendRest.frame). It ran off
-                // a wall-clock animation: a pause did not stop it, a film waiting for data fell behind it, and with
-                // the phone's animations switched off it was over at its first frame, so the blend was never seen
-                // and the film jumped its whole length ahead (cloud emulator run 49615201396).
-                if (joined && playerManager != null && glTransitionNextPlayer != null
-                        && glTransitionNextPlayerSeam == seam) {
-                    // Joined part-way (play pressed inside the blend): the incoming clip starts there too.
-                    float joinAt = com.fadcam.ui.faditor.player.BlendRest.clockProgress(
-                            playerManager.getCurrentPosition(), transitionPlaybackStartPositionMs,
-                            transitionPlaybackDurationMs);
-                    if (joinAt > 0f) {
-                        glTransitionNextPlayer.seekTo(transitionNextSourceMs(transition, next, joinAt));
-                    }
-                }
-                final com.fadcam.ui.faditor.player.FramePump[] self = new com.fadcam.ui.faditor.player.FramePump[1];
-                self[0] = new com.fadcam.ui.faditor.player.FramePump(() ->
-                        glTransitionAnimator == self[0] && glBlendFrame(seam, transition, next, from, to));
-                glTransitionAnimator = self[0];
-                // The first frame now: the GL view has to be up before the live tier is asked for.
-                if (!glBlendFrame(seam, transition, next, from, to)) return;
-                // STU-8aa: one line per blend, read by the timing checks (emulator stu8_blend_pause, phone).
-                FLog.i(TIMING_TAG, "blend-first-frame seam=" + seam + " lateMs="
-                        + (android.os.SystemClock.uptimeMillis() - blendOpenedAtUptimeMs));
-                self[0].start();
-                // Upgrade the running static blend to LIVE motion (both legs' real decoders).
-                // Failure at any step leaves the static animator untouched — same floor as F13.
-                maybeStartLiveBlend(seam, prev, next, transition);
-            });
+            final Bitmap[] made = keepGlEnds(endsKey, fromCached, toCached);
+            final Bitmap from = made != null ? made[0] : null;
+            final Bitmap to = made != null ? made[1] : null;
+            runOnUiThread(() -> beginGlBlend(seam, joined, transition, prev, next, from, to));
         });
+    }
+
+    /** The UI half of starting a shader blend, once its two end pictures are in hand. */
+    private void beginGlBlend(final int seam, final boolean joined, @NonNull final Transition transition,
+                              @NonNull final Clip prev, @NonNull final Clip next,
+                              @Nullable final Bitmap from, @Nullable final Bitmap to) {
+        if (isFinishing() || isDestroyed()) return;
+        // Window already over (ENDED fallback advanced, user paused+scrubbed, …)
+        if (!transitionPlaybackActive || transitionPlaybackSeam != seam
+                || glTransitionPreviewView == null || from == null || to == null) {
+            return; // poll fallback (hard cut at progress>=1 / ENDED) covers it
+        }
+        // STU-8d: the blend follows the FILM'S OWN CLOCK, frame by frame (player/BlendRest.frame). It ran off
+        // a wall-clock animation: a pause did not stop it, a film waiting for data fell behind it, and with
+        // the phone's animations switched off it was over at its first frame, so the blend was never seen
+        // and the film jumped its whole length ahead (cloud emulator run 49615201396).
+        if (joined && playerManager != null && glTransitionNextPlayer != null
+                && glTransitionNextPlayerSeam == seam) {
+            // Joined part-way (play pressed inside the blend): the incoming clip starts there too.
+            float joinAt = com.fadcam.ui.faditor.player.BlendRest.clockProgress(
+                    playerManager.getCurrentPosition(), transitionPlaybackStartPositionMs,
+                    transitionPlaybackDurationMs);
+            if (joinAt > 0f) {
+                glTransitionNextPlayer.seekTo(transitionNextSourceMs(transition, next, joinAt));
+            }
+        }
+        final com.fadcam.ui.faditor.player.FramePump[] self = new com.fadcam.ui.faditor.player.FramePump[1];
+        self[0] = new com.fadcam.ui.faditor.player.FramePump(() ->
+                glTransitionAnimator == self[0] && glBlendFrame(seam, transition, next, from, to));
+        glTransitionAnimator = self[0];
+        // The first frame now: the GL view has to be up before the live tier is asked for.
+        if (!glBlendFrame(seam, transition, next, from, to)) return;
+        // STU-8aa: one line per blend, read by the timing checks (emulator stu8_blend_pause, phone).
+        FLog.i(TIMING_TAG, "blend-first-frame seam=" + seam + " lateMs="
+                + (android.os.SystemClock.uptimeMillis() - blendOpenedAtUptimeMs));
+        self[0].start();
+        // Upgrade the running static blend to LIVE motion (both legs' real decoders).
+        // Failure at any step leaves the static animator untouched — same floor as F13.
+        maybeStartLiveBlend(seam, prev, next, transition);
+    }
+
+    // ── STU-8aa: the shader blend's two end pictures, kept apart from the frame cache (a pause clears that) ──────
+    private final Object glEndsLock = new Object();
+    @Nullable private String glEndsKeyNow;
+    @Nullable private Bitmap[] glEndsNow;
+
+    /** Which clips, points, crops and size a pair of end pictures was made for. */
+    @NonNull
+    private String glEndsKey(@NonNull Clip prev, @NonNull Clip next, @NonNull Transition transition, int w, int h) {
+        return prev.getSourceUri() + cropKey(prev) + "@" + prev.getOutPointMs() + "|" + next.getSourceUri()
+                + cropKey(next) + "@" + transitionNextSourceMs(transition, next, 0f) + "|" + w + "x" + h;
+    }
+
+    /** Keeps copies of a freshly decoded pair (the cache's own may be recycled) and returns them; null if one is missing. */
+    @Nullable
+    private Bitmap[] keepGlEnds(@NonNull String key, @Nullable Bitmap from, @Nullable Bitmap to) {
+        if (from == null || to == null || from.isRecycled() || to.isRecycled()) return null;
+        Bitmap[] pair = {from.copy(Bitmap.Config.ARGB_8888, false), to.copy(Bitmap.Config.ARGB_8888, false)};
+        if (pair[0] == null || pair[1] == null) return null;
+        // The pair before is only let go, never recycled: a blend may still be drawing it.
+        synchronized (glEndsLock) { glEndsKeyNow = key; glEndsNow = pair; }
+        return pair;
+    }
+
+    @Nullable
+    private Bitmap[] keptGlEnds(@NonNull String key) {
+        synchronized (glEndsLock) { return key.equals(glEndsKeyNow) ? glEndsNow : null; }
     }
 
     /**

@@ -17434,10 +17434,38 @@ public class FaditorEditorActivity extends AppCompatActivity {
             try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
                 fos.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
+            // STU-8j: read it back as the export process will (ProjectStorage.fromJson on the file's bytes), so a
+            // snapshot that cannot be read fails here, named, instead of in the other process after the hand-over.
+            String readBackError = readBackExportSnapshot(storage, out);
+            if (readBackError != null) {
+                FLog.e(TAG, "Export snapshot did not read back: " + readBackError);
+                //noinspection ResultOfMethodCallIgnored
+                out.delete();
+                lastSnapshotReadBackError = readBackError;
+                return null;
+            }
             return out.getAbsolutePath();
         } catch (Exception e) {
             FLog.e(TAG, "writeExportSnapshotFile failed", e);
             return null;
+        }
+    }
+
+    /** STU-8j: why the last snapshot did not read back, or null; the failure dialog names it. */
+    @Nullable private String lastSnapshotReadBackError;
+
+    /** The snapshot file read back the way ExportService reads it: null when it parses to a project, else why not. */
+    @Nullable
+    static String readBackExportSnapshot(@NonNull com.fadcam.ui.faditor.project.ProjectStorage storage,
+                                         @NonNull java.io.File file) {
+        try {
+            byte[] bytes = java.nio.file.Files.readAllBytes(file.toPath());
+            if (storage.fromJson(new String(bytes, java.nio.charset.StandardCharsets.UTF_8)) == null) {
+                return "the project file read back as nothing";
+            }
+            return null;
+        } catch (Exception e) {
+            return e.getClass().getSimpleName() + ": " + e.getMessage();
         }
     }
 
@@ -17618,9 +17646,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // A queued job must not touch the running one's decoders.
         if (!queued) prepareMemoryForExport();
 
+        lastSnapshotReadBackError = null;
         String snapshotPath = writeExportSnapshotFile();
         if (snapshotPath == null) {
             if (!queued) hideExportProgress();
+            if (lastSnapshotReadBackError != null) {
+                // STU-8j: the same report as the export process gives (cause named, Retry), before any hand-over
+                exportUiOnError("The project file written for this export did not read back: " + lastSnapshotReadBackError,
+                        com.fadcam.ui.faditor.export.SnapshotFailurePolicy.CLASS_UNREADABLE);
+                return;
+            }
             JoyToast.error(this,
                     getString(R.string.faditor_export_error, "could not snapshot the project"),
                     Toast.LENGTH_LONG).show();

@@ -234,6 +234,14 @@ public class ExportDebugActivity extends Activity {
         try (FileOutputStream fos = new FileOutputStream(snap)) {
             fos.write(storage.toJson(project).getBytes(StandardCharsets.UTF_8));
         }
+        if (in.getBooleanExtra("spoil_snapshot", false)) {
+            // STU-8j check (debug builds only): the export process gets a snapshot it cannot read. Only this
+            // throwaway copy is spoiled (cut off half way, as a full disk would leave it); the project is untouched.
+            String whole = storage.toJson(project);
+            try (FileOutputStream fos = new FileOutputStream(snap)) {
+                fos.write(whole.substring(0, whole.length() / 2).getBytes(StandardCharsets.UTF_8));
+            }
+        }
         Intent si = new Intent(this, ExportService.class);
         si.setAction(ExportService.ACTION_START_EXPORT);
         si.putExtra(ExportService.EXTRA_PROJECT_SNAPSHOT_PATH, snap.getAbsolutePath());

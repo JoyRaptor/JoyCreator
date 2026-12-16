@@ -124,6 +124,22 @@ public class SnapshotFailureTest {
         check("report: carries the real error class and message", report.contains("Error: ExportSnapshotUnreadable")
                 && report.contains("java.io.IOException") && report.contains("Stale file handle"));
 
+        // The editor reads its snapshot back before the hand-over (12-16): a file that does not read fails in the editor,
+        // named and with Retry, and is never handed to the export process.
+        try {
+            String ed = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+                    "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java")), "UTF-8");
+            int write = ed.indexOf("private String writeExportSnapshotFile(@Nullable String preparedJson)");
+            int readBack = ed.indexOf("readBackExportSnapshot(storage, out)", write);
+            int ret = ed.indexOf("return out.getAbsolutePath();", write);
+            check("editor: the snapshot is read back before its path is handed over", write > 0 && readBack > write && readBack < ret);
+            check("editor: the read-back parses as ExportService does (ProjectStorage.fromJson on the file's bytes)",
+                    ed.contains("if (storage.fromJson(new String(bytes, java.nio.charset.StandardCharsets.UTF_8)) == null)"));
+            check("editor: a failed read-back shows the export failure report as SNAPSHOT_UNREADABLE",
+                    ed.contains("com.fadcam.ui.faditor.export.SnapshotFailurePolicy.CLASS_UNREADABLE);"));
+        } catch (java.io.IOException e) {
+            check("editor source readable: " + e, false);
+        }
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

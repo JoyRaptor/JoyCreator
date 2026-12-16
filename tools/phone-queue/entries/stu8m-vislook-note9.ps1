@@ -1,0 +1,472 @@
+param([string]$Out)
+# DEVICE: note9
+# STALL-MIN: 12
+# STU-8m (the owner's report): the VisLab look "Lyric Flight" looked great while scrubbing in Studio, thin while playing,
+# and was missing from the exported film. The fix makes the look step on a fixed time grid and the export draw it over its
+# whole range. This is a LOOK check for a person, plus a few numbers.
+# One TEST project: a black 720x1280 film in two pieces (0..3 s and 3..6 s), a 220 Hz song on a sound lane, and one
+# visualizer (joy_retro_grid, look lyric-flight) over the whole 6 s. Steps: open it; play it (pictures at about 1.5 s, 3 s,
+# 4.5 s and at the end); jump the playhead back and let the preview rest (it must not get brighter by itself); export it
+# through the debug export door; pull the film; on the PC cut frames at 0.05, 1.0, 2.9, 3.5 and 5.8 s and count the lit
+# pixels (the film is black, so what is lit is the look). Verdicts: export-look-everywhere, export-first-frame,
+# export-second-clip, look-drew, no crash. The preview pictures are listed for a person to look at.
+# Method as stu8-sound-lane-note9.ps1 (whose helpers this copies): the TEST project is written into the app's own files
+# through run-as and opened through the debug door; only TEST files are put on the phone and only those are removed.
+# Nothing is uninstalled or cleared, no setting is changed, no monkey, no rotation, no folder is deleted.
+# Result lines: "PASS <check>: ...", "FAIL <check>: ...", "INFO <check>: ...".
+
+$ErrorActionPreference = 'Continue'
+[System.Threading.Thread]::CurrentThread.CurrentCulture = [System.Globalization.CultureInfo]::InvariantCulture
+
+$Apk   = 'C:\Temp\phone-queue\apk\PLACEHOLDER\app-default-arm64-v8a-debug.apk'
+$Phone = 'C:\+Projects\JoyCreator\.claude\worktrees\vislab-repeatable-70d7fb\tools\phone.ps1'
+
+$Pkg        = 'com.fadcam.beta'
+$Door       = "$Pkg/com.fadcam.ui.RoomDoorActivity"
+$ExportDoor = "$Pkg/com.fadcam.ui.faditor.export.ExportDebugActivity"
+$Work       = Join-Path $env:TEMP 'TEST_stu8m_work'
+$DevTmp     = '/data/local/tmp'
+$ProjDir    = 'files/faditor/projects'
+$RunTag     = Get-Date -Format 'HHmm'
+$Id         = "TEST-stu8m-vislook-$RunTag"
+$MediaFiles = @('TEST_stu8m_black.mp4', 'TEST_stu8m_song.m4a')
+$ExportTmp  = "$DevTmp/TEST_stu8m_export.tmp"
+
+New-Item -ItemType Directory -Force $Out | Out-Null
+$Res = Join-Path $Out 'result.txt'
+$Det = Join-Path $Out 'details.txt'
+Set-Content -LiteralPath $Res -Value @() -Encoding utf8
+Set-Content -LiteralPath $Det -Value @() -Encoding utf8
+$script:ShotN = 0
+$script:ScreenW = 0
+$script:ScreenH = 0
+$script:Pushed = $false
+$script:ExportPath = ''
+$script:Shots = @()
+
+function Add-Result([string]$s) { Add-Content -LiteralPath $Res -Value $s -Encoding utf8; Write-Host $s }
+function Add-Detail([string]$s) { Add-Content -LiteralPath $Det -Value $s -Encoding utf8; Write-Host $s }
+function Add-Verdict([string]$Check, [bool]$Ok, [string]$Text) {
+    $tag = if ($Ok) { 'PASS' } else { 'FAIL' }
+    Add-Result "${tag} ${Check}: $Text"
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# PC side
+# ---------------------------------------------------------------------------------------------------------------------
+# Every delete on the phone names this entry's own TEST id, checked here: an empty or foreign id would otherwise name the
+# app's whole projects folder.
+function Assert-TestId([string]$Id) {
+    if ($Id -notmatch '^TEST-stu8m-[a-z]+-\d{4}$') { throw "not one of this entry's TEST ids: '$Id'" }
+}
+
+# The share of lit pixels (gray above 40) of one frame of the film, in percent; -1 when no frame could be cut.
+# Also keeps the frame as a PNG in $Out.
+function Get-LitShare([string]$Video, [string]$T) {
+    $png = Join-Path $Out "frame_${T}s.png"
+    $gray = Join-Path $Work "frame_${T}.gray"
+    & ffmpeg -loglevel error -y -ss $T -i $Video -frames:v 1 $png 2>&1 | Out-Null
+    & ffmpeg -loglevel error -y -ss $T -i $Video -frames:v 1 -vf format=gray -f rawvideo $gray 2>&1 | Out-Null
+    if (-not (Test-Path -LiteralPath $gray)) { return -1.0 }
+    $bytes = [IO.File]::ReadAllBytes($gray)
+    if ($bytes.Length -lt 1000) { return -1.0 }
+    $lit = 0
+    foreach ($b in $bytes) { if ($b -gt 40) { $lit++ } }
+    return [math]::Round(100.0 * $lit / $bytes.Length, 3)
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Phone side (everything goes through phone.ps1)
+# ---------------------------------------------------------------------------------------------------------------------
+function Write-Temp([string]$when) {
+    try {
+        $t = (& $Phone adb shell dumpsys battery | Out-String)
+        $m = [regex]::Match($t, 'temperature:\s*(-?\d+)')
+        $c = if ($m.Success) { [math]::Round([int]$m.Groups[1].Value / 10.0, 1) } else { 'unknown' }
+        Add-Content -LiteralPath (Join-Path $Out 'temps.txt') -Value "$when : battery temperature $c C" -Encoding utf8
+    } catch { Add-Content -LiteralPath (Join-Path $Out 'temps.txt') -Value "$when : battery temperature not read ($_)" -Encoding utf8 }
+}
+
+function Assert-NoPrompt {
+    $f = (& $Phone adb shell "dumpsys window | grep mCurrentFocus" | Out-String)
+    if ($f -match 'com\.google|gms|permissioncontroller|com\.android\.systemui') {
+        Add-Result 'FAIL setup: a system prompt is on screen'
+        throw 'STOP'
+    }
+}
+
+function Save-Shot([string]$label) {
+    $script:ShotN++
+    $p = Join-Path $Out ('{0:00}_{1}.png' -f $script:ShotN, $label)
+    & $Phone shot $p | Out-Null
+    if (-not (Test-Path -LiteralPath $p)) { Start-Sleep 2; & $Phone shot $p | Out-Null }
+    $script:Shots += $p
+    return $p
+}
+
+# The screen as a list of nodes (resource id, text, description, bounds), straight over adb with no device file, so a failed
+# dump can never hand back the screen before. $null when no dump could be read in four tries.
+$script:DumpErrors = @{}
+function Get-Screen {
+    for ($i = 0; $i -lt 4; $i++) {
+        $raw = (& $Phone adb exec-out uiautomator dump /dev/tty 2>&1 | Out-String)
+        if ($raw.IndexOf('</hierarchy>') -lt 0) {
+            $said = ($raw -replace '\s+', ' ').Trim(); if ($said.Length -gt 200) { $said = $said.Substring(0, 200) }
+            if (-not $script:DumpErrors.ContainsKey($said)) { $script:DumpErrors[$said] = 1; Add-Detail "screen dump to the terminal failed: '$said'" }
+            $f = (& $Phone adb shell "uiautomator dump $DevTmp/TEST_stu8m_ui.xml 2>&1" | Out-String)
+            $raw = (& $Phone adb exec-out cat "$DevTmp/TEST_stu8m_ui.xml" 2>&1 | Out-String)
+            if ($raw.IndexOf('</hierarchy>') -lt 0) {
+                $said2 = ($f -replace '\s+', ' ').Trim(); if ($said2.Length -gt 200) { $said2 = $said2.Substring(0, 200) }
+                if (-not $script:DumpErrors.ContainsKey("file: $said2")) { $script:DumpErrors["file: $said2"] = 1; Add-Detail "screen dump to a file failed too: '$said2'" }
+            }
+        }
+        $a = $raw.IndexOf('<?xml'); $b = $raw.LastIndexOf('</hierarchy>')
+        if ($a -ge 0 -and $b -gt $a) {
+            try {
+                $x = [xml]($raw.Substring($a, $b + 12 - $a))
+                $list = New-Object System.Collections.ArrayList
+                foreach ($n in $x.SelectNodes('//node')) {
+                    if ($n.bounds -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]') {
+                        $l = [int]$Matches[1]; $t = [int]$Matches[2]; $r = [int]$Matches[3]; $bt = [int]$Matches[4]
+                        [void]$list.Add([pscustomobject]@{ Id = "$($n.'resource-id')"; Text = "$($n.text)"; Desc = "$($n.'content-desc')"
+                            L = $l; T = $t; R = $r; B = $bt; X = [int](($l + $r) / 2); Y = [int](($t + $bt) / 2) })
+                    }
+                }
+                if ($list.Count -gt 0) {
+                    $script:ScreenW = ($list | Measure-Object -Property R -Maximum).Maximum
+                    $script:ScreenH = ($list | Measure-Object -Property B -Maximum).Maximum
+                    return , @($list.ToArray())
+                }
+            } catch { }
+        }
+        Start-Sleep -Seconds 2
+    }
+    return $null
+}
+function Find-Node($nodes, [string]$needle) {
+    if (-not $nodes) { return $null }
+    $hit = $nodes | Where-Object { $_.Id -like "*/$needle" } | Select-Object -First 1
+    if (-not $hit) { $hit = $nodes | Where-Object { $_.Id -like "*$needle*" } | Select-Object -First 1 }
+    return $hit
+}
+function Tap-At([int]$x, [int]$y) { & $Phone tap $x $y | Out-Null }
+
+# Open one of our TEST projects through the debug door and wait for the editor. Returns the screen (nodes) or $null.
+function Open-Project([string]$ProjId, [int]$Settle) {
+    & $Phone key KEYCODE_HOME | Out-Null
+    & $Phone shell-write am force-stop $Pkg | Out-Null
+    Start-Sleep 3
+    & $Phone adb logcat -c | Out-Null
+    $o = (& $Phone start $Door -e room studio -e project_id $ProjId 2>&1 | Out-String)
+    $code = $LASTEXITCODE
+    Add-Content -LiteralPath (Join-Path $Out "open-$ProjId.txt") -Value $o -Encoding utf8
+    if ($code -eq 7) {
+        Add-Detail "open $ProjId : the first start did not come to the front; started once more"
+        & $Phone key KEYCODE_HOME | Out-Null
+        Start-Sleep 5
+        $o = (& $Phone start $Door -e room studio -e project_id $ProjId 2>&1 | Out-String)
+        $code = $LASTEXITCODE
+        Add-Content -LiteralPath (Join-Path $Out "open-$ProjId.txt") -Value $o -Encoding utf8
+    }
+    if ($code -ne 0) { Add-Detail "open $ProjId : phone.ps1 start exited $code ($o)"; return $null }
+    Assert-NoPrompt
+    $nodes = $null
+    $deadline = (Get-Date).AddSeconds(60)
+    while ((Get-Date) -lt $deadline) {
+        $nodes = Get-Screen
+        if ($nodes -and (Find-Node $nodes 'btn_play_pause') -and (Find-Node $nodes 'editor_timeline_view')) { break }
+        $nodes = $null
+        Start-Sleep 3
+    }
+    if (-not $nodes) {
+        $focus = (& $Phone adb shell "dumpsys window | grep mCurrentFocus" | Out-String)
+        Add-Detail "open $ProjId : no screen dump of the editor in 60 s; in front: $(($focus -replace '\s+', ' ').Trim())"
+        return $null
+    }
+    Start-Sleep $Settle
+    Assert-NoPrompt
+    for ($k = 0; $k -lt 2; $k++) {
+        $nodes = Get-Screen
+        $g = $null
+        if ($nodes) { $g = $nodes | Where-Object { $_.Text -ieq 'Got it' -or $_.Desc -ieq 'Got it' } | Select-Object -First 1 }
+        if (-not $g) { break }
+        Tap-At $g.X $g.Y
+        Start-Sleep 2
+    }
+    $after = Get-Screen
+    if ($after -and (Find-Node $after 'btn_play_pause')) { return $after }
+    return $nodes
+}
+
+function Get-Log { return (& $Phone adb logcat -d | Out-String) }
+function Test-NoCrash([string]$Check) {
+    $log = Get-Log
+    $n = ([regex]::Matches($log, 'FATAL EXCEPTION')).Count
+    Add-Verdict $Check ($n -eq 0) 'no crash on the way'
+}
+
+# Put the TEST project on the phone: its json and its media into the app's own project folder (run-as). The id is new each
+# run, so there is no leftover to remove (and the phone's delete guard refuses a folder delete).
+function Seed-Project([string]$ProjId, [string]$Json, [string[]]$Media) {
+    Assert-TestId $ProjId
+    $d = "$ProjDir/$ProjId"
+    & $Phone adb push $Json "$DevTmp/TEST_stu8m_$ProjId.json" | Out-Null
+    $cmd = "run-as $Pkg mkdir -p $d && run-as $Pkg cp $DevTmp/TEST_stu8m_$ProjId.json $d/project.json"
+    foreach ($m in $Media) { $cmd += " && run-as $Pkg cp $DevTmp/$m $d/$m" }
+    $said = (& $Phone shell-write $cmd 2>&1 | Out-String)
+    $ls = (& $Phone adb shell "run-as $Pkg ls $d 2>&1" | Out-String)
+    $ok = $ls -match 'project\.json'
+    foreach ($m in $Media) { if ($ls -notmatch [regex]::Escape($m)) { $ok = $false } }
+    Add-Detail "seed $ProjId : $(($ls -split '\s+' | Where-Object { $_ }) -join ' ')"
+    if (-not $ok) { Add-Detail "seed $ProjId did not land; the copy said: '$((($said -replace '\s+', ' ').Trim()))'" }
+    return $ok
+}
+
+function Remove-TestFiles {
+    # ONLY names with TEST in them: the TEST media inside our project folder, our files in /data/local/tmp, and the exported
+    # film when its full path has TEST in it. No folder is removed.
+    & $Phone key KEYCODE_HOME | Out-Null
+    & $Phone shell-write am force-stop $Pkg | Out-Null
+    Start-Sleep 2
+    Assert-TestId $Id
+    $inside = @($MediaFiles | ForEach-Object { "$ProjDir/$Id/$_" }) -join ' '
+    & $Phone shell-write "run-as $Pkg rm -f $inside" | Out-Null
+    & $Phone shell-write rm -f "$DevTmp/TEST_stu8m_$Id.json" | Out-Null
+    foreach ($m in $MediaFiles) { & $Phone shell-write rm -f "$DevTmp/$m" | Out-Null }
+    & $Phone shell-write "run-as $Pkg rm -f $ExportTmp" | Out-Null
+    & $Phone shell-write rm -f $ExportTmp | Out-Null
+    $left = (& $Phone adb shell "run-as $Pkg ls $ProjDir/$Id" 2>$null | Out-String)
+    $leftNames = @($left -split '\s+' | Where-Object { $_ -match 'TEST_stu8m_' })
+    if ($leftNames.Count -gt 0) { Add-Result "FAIL cleanup: TEST media are still in the project folder ($($leftNames -join ' '))" }
+    else { Add-Result "PASS cleanup: the TEST media and the TEST files in /data/local/tmp are gone (the project folder $Id stays: the delete guard refuses folders)" }
+
+    $ep = $script:ExportPath
+    if ($ep -and $ep -match 'TEST') {
+        if ($ep -match '^/data/') { & $Phone shell-write "run-as $Pkg rm -f `"$ep`"" | Out-Null }
+        else { & $Phone shell-write rm -f "`"$ep`"" | Out-Null }
+        $chk = ''
+        if ($ep -match '^/data/') { $chk = (& $Phone adb shell "run-as $Pkg ls `"$ep`" 2>&1" | Out-String) }
+        else { $chk = (& $Phone adb shell "ls `"$ep`" 2>&1" | Out-String) }
+        if ($chk -match 'No such file') { Add-Result "PASS cleanup-export: the exported TEST film is removed from the phone ($ep)" }
+        else { Add-Result "INFO cleanup-export: the exported TEST film may still be on the phone ($ep)" }
+    }
+    elseif ($ep) { Add-Result "INFO cleanup-export: the exported file was left (its path has no TEST in it: $ep)" }
+    else { Add-Result 'INFO cleanup-export: no exported file to remove' }
+    if (Test-Path -LiteralPath $Work) { Remove-Item -LiteralPath $Work -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+# The project: a black film in two pieces under a song, with one visualizer (Lyric Flight) over the whole film.
+function Write-VisProject([string]$ProjId, [string]$Path) {
+    $clipA = [ordered]@{ id = 'stu8m-clip-0000-4000-8000-000000000001'; name = 'film A'; sourceUri = 'project://TEST_stu8m_black.mp4'
+        inPointMs = 0; outPointMs = 3000; sourceDurationMs = 6000; speedMultiplier = 1.0; audioMuted = $true
+        volumeLevel = 1.0; rotationDegrees = 0; flipHorizontal = $false; flipVertical = $false
+        cropPreset = 'none'; cropLeft = 0.0; cropTop = 0.0; cropRight = 1.0; cropBottom = 1.0 }
+    $clipB = [ordered]@{ id = 'stu8m-clip-0000-4000-8000-000000000002'; name = 'film B'; sourceUri = 'project://TEST_stu8m_black.mp4'
+        inPointMs = 3000; outPointMs = 6000; sourceDurationMs = 6000; speedMultiplier = 1.0; audioMuted = $true
+        volumeLevel = 1.0; rotationDegrees = 0; flipHorizontal = $false; flipVertical = $false
+        cropPreset = 'none'; cropLeft = 0.0; cropTop = 0.0; cropRight = 1.0; cropBottom = 1.0 }
+    $song = [ordered]@{ id = 'stu8m-song-0000-4000-8000-000000000009'; label = 'Song'; sourceUri = 'project://TEST_stu8m_song.m4a'
+        sourceDurationMs = 10000; inPointMs = 2000; outPointMs = 8000; offsetMs = 0; volumeLevel = 1.0; pan = 0.0; muted = $false }
+    $viz = [ordered]@{ id = 'stu8m-viz-0000-4000-8000-000000000001'; styleId = 'joy_retro_grid'
+        audioSourceRef = 'stu8m-song-0000-4000-8000-000000000009'; startMs = 0; endMs = 6000
+        centerX = 0.5; centerY = 0.5; widthFraction = 0.9; heightFraction = 0.6; visLook = 'lyric-flight' }
+    $p = [ordered]@{
+        schemaVersion = 7; id = $ProjId; name = 'TEST stu8m Lyric Flight'; createdAt = 1795889329454; lastModified = 1795889706543
+        timeline = [ordered]@{
+            clips = @($clipA, $clipB)
+            overlayClips = @(); rippleMode = 'ripple'; textOverlays = @()
+            audioClips = @($song)
+            waveformOverlays = @($viz)
+        }
+        canvasPreset = 'original'
+        exportSettings = [ordered]@{ resolution = 'ORIGINAL'; quality = 'HIGH'; format = 'MP4'; cleanAudio = $false }
+    }
+    [IO.File]::WriteAllText($Path, ($p | ConvertTo-Json -Depth 8 -Compress))
+}
+
+# Take a picture once the stopwatch has reached $sec seconds since the play button was pressed.
+function Shot-At($sw, [double]$sec, [string]$label) {
+    while ($sw.Elapsed.TotalSeconds -lt $sec) { Start-Sleep -Milliseconds 100 }
+    $at = [math]::Round($sw.Elapsed.TotalSeconds, 1)
+    $p = Save-Shot $label
+    Add-Detail "shot $label asked at $sec s into play, taken at about $at s -> $(Split-Path $p -Leaf)"
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Setup
+# ---------------------------------------------------------------------------------------------------------------------
+$ffmpegCmd = Get-Command ffmpeg -ErrorAction SilentlyContinue
+if (-not $ffmpegCmd) { Add-Result 'FAIL setup: ffmpeg missing'; exit 0 }
+if (-not (Test-Path -LiteralPath $Phone)) { Add-Result "FAIL setup: phone.ps1 missing at $Phone"; exit 0 }
+if (-not (Test-Path -LiteralPath $Apk)) { Add-Result "FAIL setup: APK missing at $Apk"; exit 0 }
+
+& $Phone holds *> (Join-Path $Out 'holds.txt')
+if ($LASTEXITCODE -ne 0) { Add-Result 'FAIL setup: the queue does not hold the phone (holds.txt)'; exit 0 }
+
+try {
+    Write-Temp 'start'
+    Assert-NoPrompt
+    & $Phone key KEYCODE_HOME | Out-Null          # Home first: an install ends the app, and Home saves an open drawing
+    Start-Sleep 2
+    & $Phone install $Apk *> (Join-Path $Out 'install.txt')
+    $inst = Get-Content -LiteralPath (Join-Path $Out 'install.txt') -Raw
+    if ($inst -notmatch 'Success|install skipped') { Add-Result 'FAIL setup: install did not report Success (install.txt)'; throw 'STOP' }
+    Add-Result 'PASS install: the APK is on the phone (an update over the installed app)'
+    Write-Temp 'after install'
+
+    # --- 1. TEST media on the PC and the project on the phone ----------------------------------------------------------
+    New-Item -ItemType Directory -Force $Work | Out-Null
+    & ffmpeg -loglevel error -y -f lavfi -i 'color=c=black:s=720x1280:r=30:d=6' -c:v libx264 -pix_fmt yuv420p `
+        (Join-Path $Work 'TEST_stu8m_black.mp4') | Out-Null
+    & ffmpeg -loglevel error -y -f lavfi -i 'sine=frequency=220:sample_rate=44100:duration=10' -c:a aac -b:a 128k `
+        (Join-Path $Work 'TEST_stu8m_song.m4a') | Out-Null
+    foreach ($m in $MediaFiles) {
+        if (-not (Test-Path -LiteralPath (Join-Path $Work $m)) -or (Get-Item -LiteralPath (Join-Path $Work $m)).Length -lt 1000) {
+            Add-Result 'FAIL setup: ffmpeg could not make the TEST film and song'; throw 'STOP' }
+    }
+    Write-VisProject $Id (Join-Path $Work 'vislook.json')
+    foreach ($m in $MediaFiles) { & $Phone adb push (Join-Path $Work $m) "$DevTmp/$m" | Out-Null }
+    $script:Pushed = $true
+    $chmodArgs = @('shell-write', 'chmod', '644') + @($MediaFiles | ForEach-Object { "$DevTmp/$_" })
+    & $Phone @chmodArgs | Out-Null
+    if (-not (Seed-Project $Id (Join-Path $Work 'vislook.json') $MediaFiles)) {
+        Add-Result 'FAIL setup: the TEST project did not land in the app (details.txt)'; throw 'STOP' }
+
+    # --- 2. open ---------------------------------------------------------------------------------------------------------
+    Write-Temp 'before open'
+    $nodes = Open-Project $Id 6
+    if (-not $nodes) { Save-Shot 'no_editor' | Out-Null; Add-Result "FAIL setup: the editor did not open on the TEST project (open-$Id.txt)"; throw 'STOP' }
+    $play = Find-Node $nodes 'btn_play_pause'
+    $tl = Find-Node $nodes 'editor_timeline_view'
+    if (-not $play) { Save-Shot 'no_play' | Out-Null; Add-Verdict 'play-button' $false 'the play button (btn_play_pause) is found'; throw 'STOP' }
+    if (-not $tl) { Save-Shot 'no_timeline' | Out-Null; Add-Verdict 'timeline-node' $false 'the timeline (editor_timeline_view) is found'; throw 'STOP' }
+    Save-Shot 'open' | Out-Null
+    Write-Temp 'after open'
+
+    # --- 3. play ---------------------------------------------------------------------------------------------------------
+    & $Phone adb logcat -c | Out-Null
+    Write-Temp 'before play'
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    Tap-At $play.X $play.Y
+    Shot-At $sw 1.5 'playing_1'
+    Shot-At $sw 3.0 'playing_2'
+    Shot-At $sw 4.5 'playing_3'
+    while ($sw.Elapsed.TotalSeconds -lt 8.0) { Start-Sleep -Milliseconds 200 }
+    Save-Shot 'ended' | Out-Null
+    Write-Temp 'after play'
+
+    # --- 4. seek back and rest -----------------------------------------------------------------------------------------
+    $now = Get-Screen
+    $tl2 = $null
+    if ($now) { $tl2 = Find-Node $now 'editor_timeline_view' }
+    if (-not $tl2) { $tl2 = $tl }
+    $sx = [int]($tl2.L + 0.35 * ($tl2.R - $tl2.L))
+    Write-Temp 'before seek'
+    Tap-At $sx $tl2.Y
+    Start-Sleep 4
+    Save-Shot 'seek_rest' | Out-Null
+    Start-Sleep 3
+    Save-Shot 'seek_rest_2' | Out-Null
+    Write-Temp 'after seek'
+
+    $previewLog = Get-Log
+    [IO.File]::WriteAllText((Join-Path $Out 'preview-logcat.txt'), $previewLog)
+    Test-NoCrash 'no-crash-preview'
+
+    # --- 5. export -------------------------------------------------------------------------------------------------------
+    Write-Temp 'before export'
+    & $Phone key KEYCODE_HOME | Out-Null
+    & $Phone shell-write am force-stop $Pkg | Out-Null
+    Start-Sleep 3
+    & $Phone adb logcat -c | Out-Null
+    $exportSw = [Diagnostics.Stopwatch]::StartNew()
+    $so = (& $Phone start $ExportDoor -e project_id $Id --ez keep_awake true 2>&1 | Out-String)
+    $scode = $LASTEXITCODE
+    Add-Content -LiteralPath (Join-Path $Out 'export-start.txt') -Value $so -Encoding utf8
+    if ($scode -ne 0) { Add-Result "FAIL export: the export door did not start (export-start.txt, exit $scode)"; throw 'STOP' }
+
+    $state = ''
+    $elog = ''
+    $limit = 360
+    while ($exportSw.Elapsed.TotalSeconds -lt $limit) {
+        Start-Sleep 5
+        $elog = Get-Log
+        if ($elog -match 'Export completed') { $state = 'completed'; break }
+        if ($elog -match 'Export failed') { $state = 'failed'; break }
+        if ($elog -match 'Export cancelled') { $state = 'cancelled'; break }
+    }
+    $exportSecs = [math]::Round($exportSw.Elapsed.TotalSeconds, 0)
+    $elog = Get-Log
+    $keep = @($elog -split "`n" | Where-Object { $_ -match 'ExportService|ExportManager|StudioVis|VisLab look failed' } | ForEach-Object { $_.TrimEnd() })
+    [IO.File]::WriteAllText((Join-Path $Out 'export-log.txt'), ($keep -join "`r`n"))
+    [IO.File]::WriteAllText((Join-Path $Out 'export-logcat-full.txt'), $elog)
+    Write-Temp 'after export'
+    Save-Shot 'after_export' | Out-Null
+    if ($state -eq 'completed') { Add-Result "INFO export-time: the export ran $exportSecs s from start to completed" }
+    elseif ($state -eq '') { Add-Result "FAIL export: no end line in $limit s (export-log.txt)" }
+    else { Add-Result "FAIL export: the export $state (export-log.txt)" }
+
+    # --- 6. pull the film --------------------------------------------------------------------------------------------------
+    $video = Join-Path $Out 'export.mp4'
+    if ($state -eq 'completed') {
+        $line = ($elog -split "`n" | Where-Object { $_ -match 'Export completed: ' } | Select-Object -Last 1)
+        $path = ''
+        if ($line -match 'Export completed: (.+)$') { $path = $Matches[1].Trim() }
+        $script:ExportPath = $path
+        Add-Result "INFO export-path: the app says the export completed: $path"
+        if ($path) {
+            & $Phone adb pull $path $video 2>&1 | Out-Null
+            if (-not (Test-Path -LiteralPath $video)) {
+                # a private path: copy through /data/local/tmp
+                & $Phone shell-write run-as $Pkg cp $path $ExportTmp | Out-Null
+                & $Phone shell-write run-as $Pkg chmod 644 $ExportTmp | Out-Null
+                & $Phone adb pull $ExportTmp $video 2>&1 | Out-Null
+                & $Phone shell-write run-as $Pkg rm -f $ExportTmp | Out-Null
+                & $Phone shell-write rm -f $ExportTmp | Out-Null
+            }
+        }
+        if (-not (Test-Path -LiteralPath $video)) { Add-Result "FAIL export-file: could not pull the exported film (path: $path)" }
+        else { Add-Result "INFO export-file: pulled $([math]::Round((Get-Item -LiteralPath $video).Length / 1024.0, 0)) KB to export.mp4" }
+    }
+
+    # --- 7. frames of the film, on the PC ------------------------------------------------------------------------------------
+    if (Test-Path -LiteralPath $video) {
+        $times = @('0.05', '1.0', '2.9', '3.5', '5.8')
+        $lit = @{}
+        foreach ($t in $times) {
+            $lit[$t] = Get-LitShare $video $t
+            Add-Result "INFO frame ${t}s: $($lit[$t]) % of the pixels are lit (frame_${t}s.png)"
+        }
+        $everywhere = $true
+        foreach ($t in $times) { if ($lit[$t] -le 0.5) { $everywhere = $false } }
+        Add-Verdict 'export-look-everywhere' $everywhere "every sampled frame (0.05, 1.0, 2.9, 3.5, 5.8 s) has more than 0.5% lit pixels ($(($times | ForEach-Object { "$_ s: $($lit[$_])%" }) -join ', '))"
+        $first = ($lit['0.05'] -gt 0.5 -and $lit['0.05'] -ge 0.5 * $lit['1.0'])
+        Add-Verdict 'export-first-frame' $first "the 0.05 s frame is lit as much as half the 1.0 s frame and above 0.5% ($($lit['0.05'])% against $($lit['1.0'])%)"
+        $second = ($lit['3.5'] -gt 0.5 -and $lit['5.8'] -gt 0.5)
+        Add-Verdict 'export-second-clip' $second "the second piece of the film shows the look (3.5 s: $($lit['3.5'])%, 5.8 s: $($lit['5.8'])%)"
+    }
+    else {
+        Add-Result 'FAIL export-look-everywhere: there is no exported film to look at'
+        Add-Result 'FAIL export-first-frame: there is no exported film to look at'
+        Add-Result 'FAIL export-second-clip: there is no exported film to look at'
+    }
+
+    # --- 8. the look drew, no crash ---------------------------------------------------------------------------------------
+    $failedDraw = ($previewLog -match 'VisLab look failed to draw') -or ($elog -match 'VisLab look failed to draw')
+    Add-Verdict 'look-drew' (-not $failedDraw) 'no "VisLab look failed to draw" line in the preview log or the export log'
+    Test-NoCrash 'no-crash-export'
+
+    # --- 9. for a person ----------------------------------------------------------------------------------------------------
+    Add-Result "INFO look-preview: for a person to look at, in order: $(($script:Shots | ForEach-Object { Split-Path $_ -Leaf }) -join ', ')"
+    Add-Result 'INFO look-preview: playing_1/2/3 and ended should show the Lyric Flight look as full as the resting pictures; seek_rest and seek_rest_2 should be alike (a resting preview must not get brighter by itself)'
+    Add-Result 'INFO look-export: for a person: frame_0.05s.png, frame_1.0s.png, frame_2.9s.png, frame_3.5s.png, frame_5.8s.png beside the preview pictures'
+}
+catch {
+    if ("$_" -ne 'STOP') { Add-Result "FAIL the script stopped: $_" }
+}
+finally {
+    try { if ($script:Pushed) { Remove-TestFiles } } catch { Add-Result "INFO cleanup did not finish: $_" }
+    try { Write-Temp 'end' } catch { }
+    try { & $Phone key KEYCODE_HOME | Out-Null } catch { }
+}
+exit 0

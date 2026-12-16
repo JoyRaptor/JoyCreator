@@ -5,7 +5,7 @@
 #   tap First, open Opacity      -> the drawer reads 100%
 #   tap Second                   -> it reads 40% (until 12-16 it kept 100%)
 #   tap First again              -> 100% again
-#   tap Second, move its slider, close, Undo -> Second's 40% comes back (until 12-16 the drawer's undo entry was taken
+#   tap Second, keyframes on, move its slider, close, Undo -> Second's 40% comes back (until 12-16 the drawer's undo entry was taken
 #                                   on First, the clip it was opened on, so Undo could not)
 #   open Loop on Second, tap First -> the editor logs the Loop drawer moving to First (chips are not in a dump)
 # Prints RESULT lines and "STU8_SMALL_DRAWERS: n passed, m failed".
@@ -27,6 +27,15 @@ look() {
     cp /tmp/ui.xml "$OUT/ui_$1.xml" 2>/dev/null
     FULL=$(n_of "=100%"); FORTY=$(n_of "=40%")
     echo "on screen at $1: 100%=$FULL 40%=$FORTY"
+}
+# the Opacity drawer's own readout (its value text), from the last dump
+drawer_value() { python3 - /tmp/ui.xml <<'PY'
+import re, sys
+s = open(sys.argv[1], encoding="utf-8").read()
+for n in re.findall(r"<node [^>]*>", s):
+    if "opacity_drawer_value" in n:
+        m = re.search(r' text="([^"]*)"', n); print(m.group(1) if m else ""); break
+PY
 }
 seen() { [ "${1:-0}" -ge 1 ] 2>/dev/null && echo 1 || echo 0; }
 gone() { [ "${1:-0}" = 0 ] && echo 1 || echo 0; }
@@ -107,16 +116,20 @@ result "tap 'First part' again: the Opacity drawer reads 100% again" "$(both "$(
 # (First part, unchanged), so nothing was recorded and Undo could not bring the 40 % back.
 tap "$X_SECOND_LATER" "$FILM_Y"; settle 4
 look sd_undo_second
+# Keyframes on first: without them the slider only changes the picture, nothing is saved, and there is no undo.
+tap_text "opacity_drawer_keyframe" >/dev/null 2>&1; settle 2
 tap "$(sx 778)" "$(sy 270)"; settle 2
 look sd_undo_moved
-MOVED=$(python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -o "[0-9]*%" | head -1)
+MOVED=$(drawer_value)
 echo "Second part after the slider tap: $MOVED"
 tap_text "opacity_drawer_close" >/dev/null 2>&1; settle 3
 tap_text "btn_undo" >/dev/null 2>&1; settle 3
 tap_text "tool_opacity" >/dev/null 2>&1; settle 3
 look sd_undo_after
-result "move Second part's opacity, close, Undo: its 40% comes back (the slider had moved it to $MOVED)" \
-    "$(both "$(seen "$FORTY")" "$([ -n "$MOVED" ] && [ "$MOVED" != "40%" ] && echo 1 || echo 0)")"
+AFTER=$(drawer_value)
+echo "Second part: moved to $MOVED, after close and Undo $AFTER"
+result "with keyframes on, move Second part's opacity, close, Undo: its 40% comes back (moved to $MOVED, after Undo $AFTER)" \
+    "$([ "$AFTER" = "40%" ] && [ -n "$MOVED" ] && [ "$MOVED" != "40%" ] && echo 1 || echo 0)"
 tap_text "opacity_drawer_close" >/dev/null 2>&1; settle 2
 
 # ── the Loop drawer moves with the selection (its tile is further along the tool row) ──────────────────────────

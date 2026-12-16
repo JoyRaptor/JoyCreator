@@ -48,7 +48,8 @@ Order. Each lands only with a fail-first test and green Studio suites.
 - [ ] STU-8d B-1 transport (staged): step 1 built (`e8017713b`, `9129ad306`, `player/PlayIntent`): a pause tap while
       play is still starting pauses; no restart after the user's pause; an export never comes back playing.
       A pause inside a transition built (`65aa5d828`, `7b7040c9d`, `player/BlendRest`, `player/FramePump`): a shader
-      transition follows the film's own clock and rests with the film. Open: the engine switch, the buffering blip
+      transition follows the film's own clock and rests with the film. The engine switch landed 12-16 (`4f12092ba`,
+      `player/EngineHandover`; Note 9 1125 passed, control 1126 failed). Open: finger checks on a phone
 - [x] STU-8y a plain dissolve is drawn too dark while it plays (built `9c3bbbef1`; emulator 241 against 183, Note 9 248)
 - [x] STU-8z a blank moment at a pause inside a shader transition; a hole in the window around the picture on Android
       before 12 (both built `9c3bbbef1`, `1ccec131e`; both proven against the app from before on the emulator, runs
@@ -71,7 +72,7 @@ Order. Each lands only with a fail-first test and green Studio suites.
 - [x] STU-8j D-2, STU-8k D-3 (built `1cde2da5d`, `7b8b0acac`; the chunked route `10ad7d3f3`, Note 9 queue 1104; a look
       at the named steps owed), STU-8l D-4 (`d2bd0f5ce`; first showing `e60123034`; phone look owed; review section 17)
 - [ ] STU-8d the buffering blip: measured, not a fault (emulator run 49675701105, Note 9 queue 1069); the engine
-      switch built on the work branch (`d54aeccad`), device proof owed
+      switch landed 12-16 (`4f12092ba`; Note 9 queue 1125 passed 6 of 6, control 1126 failed 4)
 - [ ] STU-8p E-1 speed on a sound clip (it follows what the film clip's own sound does at speed); start from the
       unfinished `ccbe43951` on `claude/audio-clip-speed-wip-20261213`
 - [x] STU-8q O-1, STU-8r O-2 (built `ea7de468c`; phone look owed)

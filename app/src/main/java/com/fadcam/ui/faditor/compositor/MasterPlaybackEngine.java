@@ -857,7 +857,10 @@ public class MasterPlaybackEngine {
         if (player == null) return 0L;
         long local = Math.max(0L, player.getCurrentPosition());
         if (currentWindow < 0 || currentWindow >= windows.size()) return local;
-        return windows.get(currentWindow).visualStartMs + local;
+        // STU-8e: the window's start in SOURCE time, as seekInClip measures it (GaplessSeekMap). It added the
+        // timeline start to the source local: a sped-up loop's later passes came back early.
+        WindowInfo w = windows.get(currentWindow);
+        return GaplessSeekMap.positionOf(w.visualStartMs, w.speed, local);
     }
 
     /**

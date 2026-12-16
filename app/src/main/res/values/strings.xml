@@ -1291,6 +1291,11 @@
     <string name="faditor_transition_type_title">Transition type</string>
     <string name="faditor_transition_remove">Remove</string>
     <string name="faditor_transition_direction_title">Direction</string>
+    <string name="studio_transition_motion_title">Push and wipe</string>
+    <string name="studio_transition_slide">Slide</string>
+    <string name="studio_transition_squeeze">Squeeze</string>
+    <string name="studio_transition_slide_hint">Slide: both pictures keep their size; a wipe shows the new picture where it stands</string>
+    <string name="studio_transition_squeeze_hint">Squeeze: the picture is squeezed into the moving strip (the older look)</string>
     <string name="faditor_filter_title">Filters &amp; Color</string>
     <string name="faditor_filter_lut">Look (LUT)</string>
     <string name="faditor_filter_lut_none">None</string>

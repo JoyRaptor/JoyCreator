@@ -196,6 +196,50 @@ public final class MotionOrderParityTest {
     }
 
     /**
+     * STU-1m: Push and Wipe slide / reveal in place (new transitions) or squeeze (older projects). The film twice with a
+     * 400 ms transition on the seam, no layer, paused at 1700 ms (half way). For a sliding Push Left, a squeezing Push
+     * Left and a revealing Wipe Right, the paused preview must draw the export's frame; the slide must differ from the
+     * squeeze (the choice changes the picture).
+     *
+     * <p>Fails first on the editor before STU-1m: its one-picture painter drew a Push's incoming clip sliding over the
+     * outgoing one held still, where the export squeezes both into their strips.</p>
+     */
+    @Test public void aSlidingPushShowsAsInItsExport() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        MotionFootageTransitionTest.film(film);
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        solid(green, Color.rgb(40, 220, 60));
+        solid(magenta, Color.rgb(230, 40, 200));
+        File dir = MotionEmu.dir("order-parity-push-slide");
+        Transition slide = new Transition(Transition.Type.PUSH_LEFT, 400, 0);
+        Transition squeeze = new Transition(Transition.Type.PUSH_LEFT, 400, 0);
+        squeeze.squeeze = true;
+        Transition reveal = new Transition(Transition.Type.WIPE_RIGHT, 400, 0);
+        StringBuilder log = new StringBuilder("order-parity-push-slide at 1700 ms, no layer:");
+        double worst = 0;
+        Bitmap[] exports = new Bitmap[3];
+        Transition[] all = {slide, squeeze, reveal};
+        String[] names = {"push-slide", "push-squeeze", "wipe-reveal"};
+        for (int i = 0; i < all.length; i++) {
+            FaditorProject p = withoutLayers(project(film, green, magenta, true, 1f, all[i]), "-" + names[i]);
+            exports[i] = small(MotionFootageTransitionTest.render(app, p, 1700));
+            Bitmap preview = pausedPreview(app, p, 1700);
+            MotionEmu.save(exports[i], new File(dir, names[i] + "-export.png"));
+            MotionEmu.save(preview, new File(dir, names[i] + "-preview.png"));
+            double off = MotionFootageTransitionTest.differs(preview, exports[i]);
+            worst = Math.max(worst, off);
+            log.append(' ').append(names[i]).append(" preview vs export ").append(pct(off)).append('%');
+        }
+        double choice = MotionFootageTransitionTest.differs(exports[0], exports[1]);
+        log.append("; slide vs squeeze export ").append(pct(choice)).append("% (fault ").append(MotionEmu.fault()).append(')');
+        MotionEmu.log(log.toString());
+        assertTrue("a sliding push differs from a squeezing one: " + log, choice > 0.02);
+        assertTrue("paused in a push or wipe, slide or squeeze, the preview draws the export's frame: " + log, worst < 0.03);
+    }
+
+    /**
      * STU-5l: a one-frame export inside a shader transition draws the blend. No layer: the film twice with a
      * 400 ms Defocus on the seam, paused at 1700 ms (the middle of the blend, where Defocus blurs hardest). The
      * export must differ from the same pictures over the film with no transition (one clip), and the paused

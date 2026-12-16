@@ -61,8 +61,34 @@ public final class TransitionRenderer {
             // As the export's wipe shader: the whole new frame squeezed into its band (WipeReveal, STU-5m).
             float[] band = WipeReveal.band(rect.left, rect.top, rect.right, rect.bottom, transition.getDirection(), progress);
             RectF reveal = new RectF(band[0], band[1], band[2], band[3]);
-            if (!reveal.isEmpty()) drawFull(canvas, b, reveal, paint, 255);
+            if (!reveal.isEmpty()) {
+                if (transition.squeeze) {
+                    drawFull(canvas, b, reveal, paint, 255);
+                } else {
+                    // STU-1m Slide: the new picture shown where it stands, behind the moving edge
+                    canvas.save();
+                    canvas.clipRect(reveal);
+                    drawFull(canvas, b, rect, paint, 255);
+                    canvas.restore();
+                }
+            }
         } else if (transition.isPush()) {
+            if (!transition.squeeze) {
+                // STU-1m Slide: the outgoing picture moves out as the incoming one moves in, side by side
+                float w = rect.width(), h = rect.height(), q = progress;
+                float ax = 0f, ay = 0f;
+                switch (transition.getDirection()) {
+                    case "left":  ax = -w * q; break;
+                    case "right": ax = w * q; break;
+                    case "up":    ay = -h * q; break;
+                    default:      ay = h * q; break;
+                }
+                canvas.drawColor(Color.BLACK);
+                canvas.save();
+                canvas.clipRect(rect);
+                drawFull(canvas, a, new RectF(rect.left + ax, rect.top + ay, rect.right + ax, rect.bottom + ay), paint, 255);
+                canvas.restore();
+            }
             push(canvas, b, rect, paint, transition.getDirection(), progress);
         } else if (transition.type == Transition.Type.RADIAL) {
             radial(canvas, b, rect, paint, progress);

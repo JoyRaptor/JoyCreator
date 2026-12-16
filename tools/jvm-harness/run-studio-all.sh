@@ -57,6 +57,7 @@ STUDIO_SUITES="$STUDIO_SUITES slicetarget" # STU-8q the cut line marks the objec
 STUDIO_SUITES="$STUDIO_SUITES lookstandin" # STU-8l TextLab stand-in picture (own line)
 STUDIO_SUITES="$STUDIO_SUITES snapshotfail" # STU-8j: "could not read your project" names its case, is retryable, keeps the file (own line)
 STUDIO_SUITES="$STUDIO_SUITES finishsteps" # STU-8k: each step after the encoder has its own line; done is told before the prune (own line)
+STUDIO_SUITES="$STUDIO_SUITES pushslide" # STU-1m: Push and Wipe slide in place beside the older squeeze; old projects keep it (own line)
 STUDIO_SUITES="$STUDIO_SUITES exportnotes" # STU-8i: an export that leaves something out or draws it simply says so; the notes cross the process as one String (own line)
 STUDIO_SUITES="$STUDIO_SUITES lanerules" # STU-8g: a lane button may not put an object on an occupied stretch of a lane (own line)
 STUDIO_SUITES="$STUDIO_SUITES editbracket bracket-lint" # STU-8h: one edit bracket; replacing a file and re-rendering a slide move the layers; the check sees layers off their footage (own line)

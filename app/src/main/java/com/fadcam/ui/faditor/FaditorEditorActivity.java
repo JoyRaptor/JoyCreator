@@ -7505,24 +7505,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // STU-6a r3: the effect chain plays at the shown size and the pause edge
                 // redraws the held frame at full size; the tick loop may stop before telling it.
                 if (fxLivePreview != null) fxLivePreview.setPlaying(isPlaying);
-                // Sync audio player with ExoPlayer state. A stall (the picture waits for frames while it still means to
-                // play) holds the sound lanes where they are, and they go on from there (STU-8d, player/SoundStall):
-                // every blip used to park and re-seek every lane, heard as a skip each time.
+                // Sync audio player with ExoPlayer state
                 if (isPlaying) {
-                    long headNow = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0L;
-                    if (com.fadcam.ui.faditor.player.SoundStall.resumeInPlace(soundStalled, soundStallHeadMs, headNow)) {
-                        resumeAudioAfterStall(headNow);
-                    } else {
-                        syncAndPlayAudioPlayer();
-                    }
-                    soundStalled = false;
+                    syncAndPlayAudioPlayer();
                 } else if (!audioTailActive) {
-                    if (playerManager != null && com.fadcam.ui.faditor.player.SoundStall.isStall(
-                            playerManager.getPlayWhenReady() && playIntent.mayStartByItself(), playerManager.isEnded())) {
-                        holdAudioForStall();
-                    } else {
-                        pauseAudioPlayer();
-                    }
+                    pauseAudioPlayer();
                 }
             }
 
@@ -12555,7 +12542,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         long playheadMs = editorTimeline.getPlayheadPositionMs();
         List<AudioClip> clips = project.getTimeline().getAudioClips();
-        int seeked = 0;
 
         for (int i = 0; i < clips.size() && i < audioPlayers.size(); i++) {
             if (readyAudioPlayer(i) == null) continue;
@@ -12577,7 +12563,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         seekPos = Math.max(0, mediaDuration - 100); // seek near end
                     }
                     mp.seekTo(seekPos);
-                    seeked++;
                     float vol = com.fadcam.ui.faditor.compositor.LayerPreviewController
                             .effectivePreviewVolume(project.getTimeline(), ac);
                     mp.setVolume(vol, vol);
@@ -12589,7 +12574,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 FLog.e(TAG, "AudioPlayer[" + i + "] sync error", e);
             }
         }
-        if (timingTrace) FLog.i(TIMING_TAG, "sound-sync seek lanes=" + seeked + " head=" + playheadMs);
     }
 
     /**
@@ -12634,79 +12618,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /**
      * Pauses all audio players.
      */
-    /** STU-8d: the sound lanes are held by a stall of the picture (not paused, not parked). */
-    private boolean soundStalled;
-    /** STU-8d: the playhead when the stall began: a restart away from it is a jump, and the lanes are seeked to it. */
-    private long soundStallHeadMs;
-    /** STU-8d: the lanes the stall paused (they were sounding); only these go on from where they stopped. */
-    private final java.util.Set<Integer> soundStallLanes = new java.util.HashSet<>();
-
-    /** STU-8d: the picture stalls while it means to play: the sound lanes wait where they are, with no park and no seek. */
-    private void holdAudioForStall() {
-        if (!soundStalled) soundStallLanes.clear();   // a second report of the same stall keeps the lanes it held
-        soundStalled = true;
-        soundStallHeadMs = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0L;
-        for (int i = 0; i < audioPlayers.size(); i++) {
-            if (readyAudioPlayer(i) == null) continue;
-            try {
-                com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mp = audioPlayers.get(i);
-                if (mp != null && mp.isPlaying()) { mp.pause(); soundStallLanes.add(i); }
-            } catch (Exception ignored) {}
-        }
-        if (timingTrace) FLog.i(TIMING_TAG, "sound-stall hold lanes=" + soundStallLanes.size() + " head=" + soundStallHeadMs);
-    }
-
-    /**
-     * STU-8d: the picture plays again after a stall and the playhead has not jumped: the lanes the stall held go on from
-     * where they stopped (SoundStall.lane). Any other lane that should sound is seeked and started as before; the drift
-     * lock pulls every lane back in line (or re-seeks one that stays far out).
-     */
-    private void resumeAudioAfterStall(long playheadMs) {
-        if (project == null || !project.getTimeline().hasAudioClips()) { soundStallLanes.clear(); return; }
-        List<AudioClip> clips = project.getTimeline().getAudioClips();
-        int wentOn = 0, seeked = 0;
-        for (int i = 0; i < clips.size() && i < audioPlayers.size(); i++) {
-            if (readyAudioPlayer(i) == null) continue;
-            AudioClip ac = clips.get(i);
-            com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer mp = audioPlayers.get(i);
-            if (ac == null || mp == null) continue;
-            try {
-                boolean inRange = playheadMs >= ac.getOffsetMs() && playheadMs < ac.getEndOnTimelineMs();
-                switch (com.fadcam.ui.faditor.player.SoundStall.lane(soundStallLanes.contains(i), inRange, mp.isPlaying())) {
-                    case GO_ON:
-                        mp.start();
-                        wentOn++;
-                        break;
-                    case SEEK_AND_START: {
-                        long seekPos = ac.getInPointMs() + (playheadMs - ac.getOffsetMs());
-                        long mediaDuration = mp.getDuration();
-                        if (mediaDuration > 0 && seekPos >= mediaDuration) seekPos = Math.max(0, mediaDuration - 100);
-                        mp.seekTo(seekPos);
-                        float vol = com.fadcam.ui.faditor.compositor.LayerPreviewController
-                                .effectivePreviewVolume(project.getTimeline(), ac);
-                        mp.setVolume(vol, vol);
-                        mp.start();
-                        seeked++;
-                        break;
-                    }
-                    case STOP:
-                        mp.pause();
-                        break;
-                    default:
-                        break;
-                }
-            } catch (Exception e) {
-                FLog.e(TAG, "AudioPlayer[" + i + "] resume after a stall", e);
-            }
-        }
-        soundStallLanes.clear();
-        if (timingTrace) FLog.i(TIMING_TAG, "sound-stall resume in place lanes=" + wentOn + " seeked=" + seeked
-                + " head=" + playheadMs);
-    }
-
     private void pauseAudioPlayer() {
-        soundStalled = false;   // a real pause: the lanes are parked below, a held stall is over
-        soundStallLanes.clear();
         for (int i = 0; i < audioPlayers.size(); i++) {
             if (readyAudioPlayer(i) == null) continue;
             try {

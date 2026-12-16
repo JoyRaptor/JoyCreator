@@ -213,6 +213,7 @@ jobs:
             framezoom) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFrameZoomTest ;;
             editbracket) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioEditBracketTest ;;
             # STU-8o: the order class's visualizer cases only (two clips, under a PiP, Lyric Flight after a seek and after play)
+            vislookplay) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterPlayingShowsAsInItsExport ;;
             vislook) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aVisualizerOverTwoClipsDrawsInTheSecond,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aVisualizerUnderAPipDrawsInTheExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterASeekShowsAsInItsExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterPlayingShowsAsInItsExport ;;
             *)     CLASSES=com.fadcam.ui.faditor.motion.emu.MotionTrailGlTest,com.fadcam.ui.faditor.motion.emu.MotionCardScreenshotTest,com.fadcam.ui.faditor.motion.emu.MotionGalleryTest,com.fadcam.ui.faditor.motion.emu.MotionTimingTest,com.fadcam.ui.faditor.motion.emu.MotionCharacterBlurTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest,com.fadcam.ui.faditor.motion.emu.MotionLayerBlurTest,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTrailTest ;;
           esac
@@ -220,6 +221,8 @@ jobs:
           [ "$FAULT" != none ] && ARGS+=(-e fault "$FAULT")
           mkdir -p emu-out
           adb -e logcat -c
+          # A live copy that survives the emulator dying mid-test (STU-8m: the play case lost its log twice).
+          adb -e logcat -v time > emu-out/logcat-live.txt 2>/dev/null &
           timeout 6900 adb -e shell am instrument -w -r "${ARGS[@]}" "$PKG.test/$RUNNER_CLASS" | tee emu-out/instrument.txt
           adb -e logcat -d > emu-out/logcat.txt || true
           adb -e logcat -d -s MotionEmu:V TestRunner:V AndroidRuntime:E > emu-out/motion-log.txt || true

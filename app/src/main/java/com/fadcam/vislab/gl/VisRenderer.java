@@ -178,6 +178,10 @@ public final class VisRenderer {
      */
     private double frameTime;
     private long lastTick = Long.MIN_VALUE;
+    // STU-8m: once a second, how the grid ran (frames, jumps, ticks stepped, buffer resizes, ms in the steps).
+    private long logAt;
+    private int logFrames, logJumps, logTicks, logResizes;
+    private long logStepNs;
     private float lastMs;
     @Nullable private String lastError;
     private boolean initialised;
@@ -633,6 +637,7 @@ public final class VisRenderer {
             if (echoA == null || echoA.w != w || echoA.h != h) {
                 GlTarget.free(echoA);
                 GlTarget.free(echoB);
+                logResizes++;
                 echoA = GlTarget.create(w, h, hdrFormat, 1, true);
                 echoB = GlTarget.create(w, h, hdrFormat, 1, true);
                 echoFresh = true;
@@ -642,6 +647,10 @@ public final class VisRenderer {
         if (echoFresh && e != null) lastTick = Long.MIN_VALUE;
         long tick = TickPlan.tickOf(timeSec);
         TickPlan plan = TickPlan.of(lastTick, tick, preroll(echoWindow));
+        long stepStart = System.nanoTime();
+        logFrames++;
+        logTicks += plan.ticks;
+        if (plan.jump) logJumps++;
         lastTick = tick;
         if (plan.jump) {
             for (LivingLayers.State st : living.values()) st.restart();
@@ -664,6 +673,18 @@ public final class VisRenderer {
             if (e != null && plan.echo(k, echoWindow)) echoTick(e, plan.stamp(k, echoWindow));
         }
         time = timeSec;
+        logStepNs += System.nanoTime() - stepStart;
+        long nowMs = SystemClock.uptimeMillis();
+        if (nowMs - logAt >= 1000) {
+            if (logAt != 0) {
+                Log.d("VisTick", String.format(java.util.Locale.ROOT,
+                        "%d frames, %d jumps, %d ticks, %d resizes, %.1f ms stepping, last tick %d, %dx%d",
+                        logFrames, logJumps, logTicks, logResizes, logStepNs / 1e6, tick, w, h));
+            }
+            logAt = nowMs;
+            logFrames = logJumps = logTicks = logResizes = 0;
+            logStepNs = 0;
+        }
 
         uploadAudio(f, (float) dt, f.punch);
 

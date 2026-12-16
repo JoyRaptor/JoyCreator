@@ -69,10 +69,13 @@ Order. Each lands only with a fail-first test and green Studio suites.
       film-export emulator 5/5 run 49766752855 against 0.00% on the app before, Note 9 queue 1097; 12-16 cloud emulator
       on SwANGLE: scrub 2.03%, play 7.67%, two clips 1.14%, under a PiP 3.25% off the export, run 49825979280;
       review section 16)
-- [ ] STU-8o D-7 the parity test widened: four VisLab cases (fail first 3 of 4, run 49737796706; pass run 49825979280);
-      the TextLab title case runs and fails on STU-8ag
-- [ ] STU-8ag a TextLab-look title plus an adjustment layer: the export (older route, forced by the look) paints the film
-      white under the Invert layer; with the Invert layer removed the film is right (run 49841022102); found 12-16
+- [x] STU-8o D-7 the parity test widened: four VisLab cases (fail first 3 of 4, run 49737796706; pass run 49825979280);
+      the TextLab title case passes once STU-8ag is fixed (run 49852359489, preview vs export 0.84%)
+- [x] STU-8ag a TextLab-look title plus an adjustment layer exported the film white under the Invert layer on the
+      emulator (older route, forced by the look; the Surface-drawn title left an external texture bound on units 0/1 and
+      the next frame's Invert pass read its input as empty). Fixed b921c3331: `PipGl.unbindExternal()` after the
+      external draw, a new external texture and a Surface latch. Note 9 never showed it (queue 1170 before, 1171 after,
+      `stu8ag-look-invert-note9.ps1`)
 - [x] STU-8ad a ping-pong loop's reversed copy made in pieces (landed 12-16, `ReversePieces`; Note 9 540p 347 MB against
       1591 MB on the old code, 1080p60 made at 545 MB with no crash); STU-8ae the copy cache knows the file (size and date)
 - [x] STU-8ac the emulator's GL dies in some Lyric Flight one-frame exports: the emulator host's SwiftShader GL renderer

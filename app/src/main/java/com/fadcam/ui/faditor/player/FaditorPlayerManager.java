@@ -1,7 +1,5 @@
 package com.fadcam.ui.faditor.player;
 
-import com.fadcam.ui.faditor.model.PreviewClock;
-
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.content.Context;

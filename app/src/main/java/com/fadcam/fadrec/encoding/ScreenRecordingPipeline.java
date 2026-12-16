@@ -885,6 +885,8 @@ public class ScreenRecordingPipeline {
         android.util.DisplayMetrics m = new android.util.DisplayMetrics();
         d.getRealMetrics(m);
         boolean sideways = com.fadcam.fadrec.TurnedScreen.sideways(screenWidth, screenHeight, m.widthPixels, m.heightPixels);
+        FLog.i(TAG, "Turned screen: look: screen " + m.widthPixels + "x" + m.heightPixels + " turn " + d.getRotation()
+                + " file " + screenWidth + "x" + screenHeight + " sideways " + sideways + " was " + screenSideways);
         if (screenSideways != null && screenSideways == sideways) return;
         boolean first = screenSideways == null;
         screenSideways = sideways;

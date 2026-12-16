@@ -9,7 +9,6 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
-import android.media.MediaMetadataRetriever;
 import android.os.ParcelFileDescriptor;
 import android.system.Os;
 
@@ -114,17 +113,16 @@ public class ScreenTurnRecordingTest {
         log.append("stored ").append(w).append('x').append(h).append(", rotation tag ").append(rot).append("; ");
 
         // The sideways stretch, as stored (before any turn a player applies): bars would be black rows at top and bottom.
-        MediaMetadataRetriever mmr = new MediaMetadataRetriever();
-        mmr.setDataSource(f.getAbsolutePath());
-        Bitmap side = mmr.getFrameAtTime(6_000_000L, MediaMetadataRetriever.OPTION_CLOSEST);
-        Bitmap up = mmr.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST);
-        String durMs = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
-        mmr.release();
+        // Decoded forward from the start: the recording is a fragmented file, and a seek in it lands on its first frame.
+        long[] lastUs = new long[1];
+        Bitmap up = frameAt(f, 1_000_000L, lastUs);
+        Bitmap side = frameAt(f, 6_000_000L, lastUs);
+        String durMs = String.valueOf(lastUs[0] / 1000L);
         assertTrue("could not read a sideways frame", side != null);
         if (up != null) MotionEmu.save(up, new File(dir, "file-upright-part.png"));
         MotionEmu.save(side, new File(dir, "file-sideways-part.png"));
         double bars = blackBandShare(side);
-        log.append("length ").append(durMs).append(" ms; black top/bottom rows in the sideways part ")
+        log.append("last frame decoded at ").append(durMs).append(" ms; black top/bottom rows in the sideways part ")
                 .append(Math.round(bars * 100)).append('%');
 
         // A descriptor handed to a stream that is then closed stays usable (the recorder tags the Joy folder's files
@@ -160,14 +158,89 @@ public class ScreenTurnRecordingTest {
             for (int x = 0; x < 54; x++) {
                 int p = s.getPixel(x, y);
                 int l = ((p >> 16) & 255) + ((p >> 8) & 255) + (p & 255);
-                if (l < 40) dark++;
+                if (l < 96) dark++;          // video black is 16 of 255 in each channel
             }
             if (dark >= 50) black++;
         }
         return black / (double) rows;
     }
 
-    /** A shell command through the test's own automation, waited for. */
+    /**
+     * The first frame at or after {@code atUs}, decoded forward from the file's start, as a grey picture of its brightness
+     * (enough to see black bars). {@code lastUs[0]} gets the time of the last frame decoded.
+     */
+    private static Bitmap frameAt(File f, long atUs, long[] lastUs) throws Exception {
+        MediaExtractor ex = new MediaExtractor();
+        ex.setDataSource(f.getAbsolutePath());
+        MediaFormat fmt = null;
+        for (int i = 0; i < ex.getTrackCount(); i++) {
+            MediaFormat t = ex.getTrackFormat(i);
+            String mime = t.getString(MediaFormat.KEY_MIME);
+            if (mime != null && mime.startsWith("video/")) { ex.selectTrack(i); fmt = t; break; }
+        }
+        if (fmt == null) { ex.release(); return null; }
+        android.media.MediaCodec dec = android.media.MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME));
+        fmt.setInteger(MediaFormat.KEY_COLOR_FORMAT,
+                android.media.MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
+        dec.configure(fmt, null, null, 0);
+        dec.start();
+        android.media.MediaCodec.BufferInfo info = new android.media.MediaCodec.BufferInfo();
+        Bitmap out = null;
+        boolean inputDone = false;
+        long deadline = System.currentTimeMillis() + 60_000L;
+        try {
+            while (out == null && System.currentTimeMillis() < deadline) {
+                if (!inputDone) {
+                    int in = dec.dequeueInputBuffer(10_000L);
+                    if (in >= 0) {
+                        int n = ex.readSampleData(dec.getInputBuffer(in), 0);
+                        if (n < 0) {
+                            dec.queueInputBuffer(in, 0, 0, 0L, android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                            inputDone = true;
+                        } else {
+                            dec.queueInputBuffer(in, 0, n, ex.getSampleTime(), 0);
+                            ex.advance();
+                        }
+                    }
+                }
+                int o = dec.dequeueOutputBuffer(info, 10_000L);
+                if (o < 0) continue;
+                boolean eos = (info.flags & android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0;
+                if (info.size > 0) lastUs[0] = info.presentationTimeUs;
+                if (info.size > 0 && info.presentationTimeUs >= atUs) {
+                    android.media.Image img = dec.getOutputImage(o);
+                    if (img != null) {
+                        out = grey(img);
+                        img.close();
+                    }
+                }
+                dec.releaseOutputBuffer(o, false);
+                if (eos) break;
+            }
+        } finally {
+            dec.stop();
+            dec.release();
+            ex.release();
+        }
+        return out;
+    }
+
+    /** The brightness plane of a decoded frame as a grey picture. */
+    private static Bitmap grey(android.media.Image img) {
+        android.graphics.Rect crop = img.getCropRect();
+        android.media.Image.Plane yp = img.getPlanes()[0];
+        java.nio.ByteBuffer buf = yp.getBuffer();
+        int w = crop.width(), h = crop.height(), rs = yp.getRowStride(), ps = yp.getPixelStride();
+        int[] px = new int[w * h];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int v = buf.get((crop.top + y) * rs + (crop.left + x) * ps) & 255;
+                px[y * w + x] = 0xff000000 | (v << 16) | (v << 8) | v;
+            }
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+    }
+
     /** Runs a line in a real shell (fed on its input, so quotes and spaces work) and returns what it printed. */
     private static byte[] script(UiAutomation ui, String line) throws Exception {
         ParcelFileDescriptor[] io = ui.executeShellCommandRw("sh");

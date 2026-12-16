@@ -67,7 +67,7 @@ public class ExportSnapshotFailTest {
             }
             Bitmap screen = MotionEmu.ins().getUiAutomation().takeScreenshot();
             if (screen != null) MotionEmu.save(screen, new File(dir, "failure-dialog.png"));
-            MotionEmu.log("export-snapshot-fail dialog: " + shown.replace('\n', ' | '));
+            MotionEmu.log("export-snapshot-fail dialog: " + shown.replace("\n", " | "));
             String report = "";
             try {
                 assertTrue("the editor shows \"Export failed\" (got: " + shown + ")", shown.contains("Export failed"));
@@ -85,7 +85,7 @@ public class ExportSnapshotFailTest {
                 }
                 Bitmap screen2 = MotionEmu.ins().getUiAutomation().takeScreenshot();
                 if (screen2 != null) MotionEmu.save(screen2, new File(dir, "failure-details.png"));
-                MotionEmu.log("export-snapshot-fail details: " + report.replace('\n', ' | '));
+                MotionEmu.log("export-snapshot-fail details: " + report.replace("\n", " | "));
                 assertTrue("the report names the cause (got: " + report + ")",
                         report.contains("Cause: " + ExportFailureCause.SNAPSHOT_UNREADABLE.name()) && !report.contains("UNKNOWN"));
                 assertTrue("the report says Retry is worth trying (got: " + report + ")", report.contains("Retry: worth trying again"));

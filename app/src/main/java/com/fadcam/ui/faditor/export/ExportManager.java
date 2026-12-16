@@ -7811,6 +7811,7 @@ public class ExportManager {
                                     project.getAvatarRigs(), timeline.getTotalDurationMs(), offset,
                                     pieceClipStartMs, motionBlurEnabled);
                             if (captions.hasCaptions()) {
+                                captions.setCaptionTransitionRule(timeline);   // STU-5g
                                 captions.setCaptionsViaGl(true);
                                 videoEffects.add(new GlCaptionEffect(captions));
                             }
@@ -8455,6 +8456,7 @@ public class ExportManager {
                 // boxes, uploaded only when they change). The Canvas pass itself is dropped when
                 // captions were all it had to draw.
                 boolean captionsOnGl = GL_CAPTION_PASS && overlay.hasCaptions();
+                overlay.setCaptionTransitionRule(project.getTimeline());   // STU-5g
                 if (captionsOnGl) overlay.setCaptionsViaGl(true);
                 boolean canvasWork = !exportSpriteItems.isEmpty() || clipHasWaveformRef;
                 for (TextOverlayItem to : exportTextOverlays) {

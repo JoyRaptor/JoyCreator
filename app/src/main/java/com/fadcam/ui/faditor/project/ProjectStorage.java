@@ -3671,6 +3671,8 @@ public class ProjectStorage {
             } else if (com.fadcam.ui.faditor.model.OverlapMigration.ENABLED) {
                 timelineJson.addProperty("clipsOverlapAtTransitions", false);
             }
+            // STU-5g: written only when captions end at the cut; absent = they fade across the overlap (the default)
+            if (src.getTimeline().isCaptionsEndAtCut()) timelineJson.addProperty("captionsEndAtCut", true);
             JsonObject layersBlock = new JsonObject();
             layersBlock.add("masterTrack", serializeTrack(src.getTimeline().getMasterTrack()));
             JsonArray layersArr = new JsonArray();
@@ -4913,6 +4915,8 @@ public class ProjectStorage {
                 // Absent = the older clock (clips end to end), whatever a new project would start on.
                 project.getTimeline().setClipsOverlapAtTransitions(hasValue(tl, "clipsOverlapAtTransitions")
                         && tl.get("clipsOverlapAtTransitions").getAsBoolean());
+                project.getTimeline().setCaptionsEndAtCut(hasValue(tl, "captionsEndAtCut")
+                        && tl.get("captionsEndAtCut").getAsBoolean());
                 if (hasValue(tl, "layers")) {
                     JsonObject layersBlock = tl.getAsJsonObject("layers");
                     // M10: restore user-created track DEFINITIONS first — Timeline.getLayers()/

@@ -2158,6 +2158,11 @@ public final class FxLivePreviewController {
         long localMs = Math.max(0, playheadMs - clipStart);
         long clipLocalMs = (long)(localMs * clip.getSpeedMultiplier());
         long sourceMs = clip.getInPointMs() + clipLocalMs;
+        // STU-5g: the outgoing clip's captions inside an overlapping blend (fade, or gone after the cut): the rule the
+        // Canvas captions and the export ask too. An alpha-0 quad is kept, so the Canvas copy stays handed over.
+        int capIndex = com.fadcam.ui.faditor.model.TransitionCaptionFade.indexOf(timeline, clip);
+        float capAlpha = capIndex < 0 ? 1f : com.fadcam.ui.faditor.model.TransitionCaptionFade.alpha(
+                timeline, TimeMap.of(timeline), capIndex, playheadMs);
         java.util.List<FxPreviewTextureView.Pip> out = new java.util.ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (int i = 0; i < bindings.size() && i < Clip.MAX_CAPTION_BINDINGS; i++) {
@@ -2186,9 +2191,9 @@ public final class FxLivePreviewController {
             // for (TextOverlayLayer.pipForModel passes 1 - cy). Passed raw, a caption placed near
             // the bottom previewed near the top and vice versa (JoyRaptor, 2026-09-24).
             float cy = 1f - effective.centerY;
-            // Alpha 1 — captions have no per-clip opacity envelope yet
+            // Alpha: the transition fade (STU-5g); otherwise 1, captions have no per-clip opacity envelope
             FxPreviewTextureView.Pip pip = FxPreviewTextureView.Pip.ofImage(
-                    cx, cy, halfW, halfH, 0f, 1f,
+                    cx, cy, halfW, halfH, 0f, capAlpha,
                     null, playheadMs, null, 0f, videoW, videoH, key, tex, 1f);
             out.add(pip);
         }

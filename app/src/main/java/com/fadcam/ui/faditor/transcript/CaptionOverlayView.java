@@ -399,6 +399,20 @@ public class CaptionOverlayView extends View {
      * {@code CaptionSpanRef}). Must be given the SAME two durations the export renderer gets
      * ({@code CaptionExportRenderer#setCaptionFade}) or the preview and the file disagree.
      */
+    /**
+     * STU-5g: the strength {@code TransitionCaptionFade} gives the clip's captions at this moment (1 outside an
+     * overlapping blend). Multiplied into the frame's fade, never into the View's alpha (that one carries the GL
+     * hand-over and the selection look).
+     */
+    public void setTransitionFade(float alpha) {
+        float a = Math.max(0f, Math.min(1f, alpha));
+        if (a == transitionFade) return;
+        transitionFade = a;
+        invalidate();
+    }
+
+    private float transitionFade = 1f;
+
     public void setCaptionFade(long fadeInMs, long fadeOutMs, long spanDurationMs) {
         long in = Math.max(0L, fadeInMs);
         long out = Math.max(0L, fadeOutMs);
@@ -556,7 +570,8 @@ public class CaptionOverlayView extends View {
         ensureFreshContent();
         // FADE_KNOBS §2.5 — evaluated ONCE per frame, before either draw path, so the karaoke and
         // slide paths cannot fade differently from each other or from the export.
-        frameFade = fadeFactorAt(spanLocalMs);
+        frameFade = fadeFactorAt(spanLocalMs) * transitionFade;
+        if (frameFade <= 0f) return;
         if (activeWordIdx < 0) return;
         int phraseIdx = grouping.phraseOf(activeWordIdx);
         if (phraseIdx < 0) return;

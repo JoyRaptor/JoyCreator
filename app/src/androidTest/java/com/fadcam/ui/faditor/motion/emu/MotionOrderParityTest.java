@@ -240,6 +240,78 @@ public final class MotionOrderParityTest {
     }
 
     /**
+     * STU-5g (orchestrator decided 12-16; owner can change): while clips overlap, the outgoing clip's captions fade out
+     * across the blend (the default) or end at the cut. The film twice, overlapping by a 400 ms dissolve (the blend is
+     * 1500..1900 ms), the first clip carrying captions in the middle of the picture. At 1800 ms the fade leaves them at
+     * a quarter: the export differs from the same project without captions; with "end at the cut" it matches it. At
+     * 1300 ms, before the blend, both choices draw the same full captions. Paused at 1800 ms with the fade, the preview
+     * draws the export's frame.
+     *
+     * <p>Fails first: before STU-5g every path drew the outgoing captions at full strength to the clip's end, so the cut
+     * export still showed them.</p>
+     */
+    @Test public void anOutgoingClipsCaptionsFadeAcrossAnOverlap() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        MotionFootageTransitionTest.film(film);
+        File dir = MotionEmu.dir("order-parity-caption-fade");
+        Bitmap fade = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, true, false), 1800));
+        Bitmap cut = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, true, true), 1800));
+        Bitmap none = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, false, false), 1800));
+        Bitmap fadeBefore = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, true, false), 1300));
+        Bitmap cutBefore = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, true, true), 1300));
+        Bitmap noneBefore = small(MotionFootageTransitionTest.render(app, captionOverlapProject(film, false, false), 1300));
+        Bitmap preview = pausedPreview(app, captionOverlapProject(film, true, false), 1800);
+        MotionEmu.save(fade, new File(dir, "fade-1800-export.png"));
+        MotionEmu.save(cut, new File(dir, "cut-1800-export.png"));
+        MotionEmu.save(none, new File(dir, "none-1800-export.png"));
+        MotionEmu.save(fadeBefore, new File(dir, "fade-1300-export.png"));
+        MotionEmu.save(preview, new File(dir, "fade-1800-preview.png"));
+        double fadeShows = MotionFootageTransitionTest.differs(fade, none);
+        double cutShows = MotionFootageTransitionTest.differs(cut, none);
+        double captionsBefore = MotionFootageTransitionTest.differs(fadeBefore, noneBefore);
+        double choicesBefore = MotionFootageTransitionTest.differs(fadeBefore, cutBefore);
+        double faded = MotionFootageTransitionTest.differs(fade, fadeBefore);
+        double off = MotionFootageTransitionTest.differs(preview, fade);
+        String log = "order-parity-caption-fade: at 1800 fade vs none " + pct(fadeShows) + "%, cut vs none "
+                + pct(cutShows) + "%; at 1300 captions vs none " + pct(captionsBefore) + "%, fade vs cut "
+                + pct(choicesBefore) + "%; preview vs export at 1800 " + pct(off) + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(log);
+        assertTrue("before the blend the captions show: " + log, captionsBefore > 0.005);
+        assertTrue("before the blend both choices draw the same: " + log, choicesBefore < 0.003);
+        assertTrue("ended at the cut, the outgoing captions are gone in the blend: " + log, cutShows < 0.003);
+        assertTrue("faded, a quarter of them is still there at 1800 ms: " + log, fadeShows > 0.002);
+        assertTrue("paused in the blend with the fade, the preview draws the export's frame: " + log, off < 0.03);
+    }
+
+    /** The film twice, overlapping by a 400 ms dissolve; the first clip carries words, captioned when {@code captions}. */
+    private static FaditorProject captionOverlapProject(File film, boolean captions, boolean endAtCut) {
+        FaditorProject p = new FaditorProject("motion-emu-caption-fade" + (captions ? (endAtCut ? "-cut" : "-fade") : "-none"));
+        p.getTimeline().setClipsOverlapAtTransitions(true);
+        p.getTimeline().setCaptionsEndAtCut(endAtCut);
+        for (int i = 0; i < 2; i++) {
+            Clip c = new Clip(Uri.fromFile(film), 2000);
+            c.setOutPointMs(1900);
+            c.setAudioMuted(true);
+            p.getTimeline().addClip(c);
+        }
+        if (captions) {
+            Clip c = p.getTimeline().getClip(0);
+            com.fadcam.ui.faditor.transcript.Transcript t = new com.fadcam.ui.faditor.transcript.Transcript();
+            for (int i = 0; i < 8; i++) {
+                t.words.add(new com.fadcam.ui.faditor.transcript.TranscriptWord("WORDS", i * 250L, i * 250L + 240));
+            }
+            com.fadcam.ui.faditor.transcript.NamedTranscript nt = c.addTranscript(
+                    new com.fadcam.ui.faditor.transcript.NamedTranscript("test words", "vosk", t));
+            c.addCaptionBinding(new Clip.CaptionBinding(nt.id, "pop", true, 0.5f, 0.5f, 0.15f, "Captions"));
+            c.setCaptionsEnabled(true);
+        }
+        p.getTimeline().addTransition(new Transition(Transition.Type.CROSS_DISSOLVE, 400, 0));
+        p.setTrueLayerOrder(true);
+        return p;
+    }
+
+    /**
      * STU-5l: a one-frame export inside a shader transition draws the blend. No layer: the film twice with a
      * 400 ms Defocus on the seam, paused at 1700 ms (the middle of the blend, where Defocus blurs hardest). The
      * export must differ from the same pictures over the film with no transition (one clip), and the paused

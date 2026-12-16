@@ -865,6 +865,24 @@ public class CompositeExportOverlay extends BitmapOverlay {
     private final android.graphics.Rect captionScratch = new android.graphics.Rect();
 
     /** When true this pass leaves captions to {@link GlCaptionEffect} (drawn after it). */
+    /**
+     * STU-5g: this clip's captions follow {@code TransitionCaptionFade} inside the overlapping blend after it (fade
+     * across it, or gone from the cut), on the editor clock the preview asks the rule on. Called where the caption
+     * pass is built; without it the captions show at full strength, as before.
+     */
+    void setCaptionTransitionRule(@NonNull com.fadcam.ui.faditor.model.Timeline tl) {
+        int i = com.fadcam.ui.faditor.model.TransitionCaptionFade.indexOf(tl, clip);
+        if (i < 0 || !tl.isClipsOverlapAtTransitions()) return;
+        com.fadcam.ui.faditor.model.TimeMap m = com.fadcam.ui.faditor.model.TimeMap.of(tl);
+        captionFadeTransitionMs = m.seamMs(i);
+        captionFadeClipEndMs = m.clipEditorEndMs(i);
+        captionFadeEndAtCut = tl.isCaptionsEndAtCut();
+    }
+
+    private long captionFadeTransitionMs = 0L;
+    private long captionFadeClipEndMs = 0L;
+    private boolean captionFadeEndAtCut = false;
+
     void setCaptionsViaGl(boolean viaGl) {
         this.captionsViaGl = viaGl;
         // Window mode is the GL route's picture geometry; the Canvas pass needs the full frame.
@@ -894,6 +912,9 @@ public class CompositeExportOverlay extends BitmapOverlay {
             long clipSourceLocalMs =
                     (long) ((clipLocalMs + headTransitionMs) * clip.getSpeedMultiplier());
             long sourceMs = clip.getInPointMs() + clipSourceLocalMs;
+            // STU-5g: editor time (the clock text overlays and audio captions use), not the piece-local clock
+            float transitionFade = com.fadcam.ui.faditor.model.TransitionCaptionFade.alpha(captionFadeTransitionMs,
+                    captionFadeClipEndMs, clipTimelineStartMs + clipLocalMs + editorTimeOffsetMs, captionFadeEndAtCut);
             boolean isFirstBinding = true;
             for (ClipCaptionSlot slot : clipCaptionSlots) {
                 String styleId;
@@ -932,6 +953,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
                     slot.renderer.setCaptionFade(slot.binding.fadeInMs, slot.binding.fadeOutMs,
                             Math.max(1L, clip.getVisualDurationMs()));
                 }
+                slot.renderer.setTransitionFade(transitionFade);
                 Bitmap captionBmp = slot.renderer.render(sourceMs, clipLocalMs);
                 if (captionBmp == null || captionBmp.isRecycled()) {
                     if (!loggedNullCaptionWarning) {

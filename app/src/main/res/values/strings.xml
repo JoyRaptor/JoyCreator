@@ -1291,6 +1291,11 @@
     <string name="faditor_transition_type_title">Transition type</string>
     <string name="faditor_transition_remove">Remove</string>
     <string name="faditor_transition_direction_title">Direction</string>
+    <string name="studio_transition_captions_title">Captions at a blend</string>
+    <string name="studio_transition_captions_fade">Captions: fade ▾</string>
+    <string name="studio_transition_captions_cut">Captions: end at cut ▾</string>
+    <string name="studio_transition_captions_fade_hint">Fade out across the blend (they end with their clip)</string>
+    <string name="studio_transition_captions_cut_hint">End at the cut (where the blend starts)</string>
     <string name="studio_transition_motion_title">Push and wipe</string>
     <string name="studio_transition_slide">Slide</string>
     <string name="studio_transition_squeeze">Squeeze</string>

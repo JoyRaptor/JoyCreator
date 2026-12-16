@@ -39,7 +39,7 @@ Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **part
 | 4 | 12-12 | Pinch zooms the picture unless an object is selected | built | `9409e5aa0` | one-off |
 | 5 | 12-12 | Muted tapes greyscale | built | `7c8da1e4e` | E |
 | 6 | 12-12 | Volume key timing adjustable on the tape | built | `7c8da1e4e` | E |
-| 7 | 12-12 | Sound clip skips when the main clip is 1.5x | partly: the skipping is gone (`7fe489a95`'s unit fix; on the Note 9 a heavy film at 1.5x kept its sound lane in step, no skip, section 12). Left: a sound clip's own speed, so it sounds faster and gets shorter (STU-8p) | B, E |
+| 7 | 12-12 | Sound clip skips when the main clip is 1.5x | built: the skipping is gone (`7fe489a95`, Note 9 queue 1069, section 12) and a sound clip has its own speed, so it sounds faster and gets shorter (STU-8p, section 13). Left: a phone listen | B, E |
 | 8 | 12-12 | Export sits at 100% with nothing said | built 12-15 (section 6) | `export/ExportManager.java:3332-3382`, `ExportService.java:724-761` | D |
 | 9 | 12-12 | Speed / mute readouts show the previous object | built 12-15 (section 7): the seven tiles and the open drawer follow the selection | `74be638c6` covers the Volume and Speed tiles. Nine other stale paths remain (section A) | A |
 | 10 | 12-12 | Mask does nothing until the PiP is moved | built 12-15 (sections 6 and 7): the picture, the tiles and the open drawer's numbers are in the edit pulse | `d637db279` covers the PiP drawer's mask/key/blend. Eight other edit paths never refresh the GL picture (section A) | A |
@@ -55,7 +55,7 @@ Status words: **open**; **built** (on `joy-creator`, no phone proof yet); **part
 | 20 | 12-13 | A sound object's trim does not hold | built 12-15 (section 6) | `layers/LayerGestureController.java:2492-2509` | C |
 | 21 | 12-13 | Video plays on after pause | partly: step 1 of the play/pause owner (section 8), a paused picture-in-picture follows small moves (section 7) and a pause inside a transition holds (section 10), built 12-15; the engine switch and the buffering blip are open | same as 11 | B |
 | 22 | 12-13 | Preview not exact on scrub; single frames cannot be found | partly: a paused film rests on the frame on screen and a one-frame export takes that frame (section 9), and a scrubbing finger is shown the exact frame (section 11), built 12-15; frame-step buttons are open | `FaditorEditorActivity.java:3979-3992, 4076, 4162-4178`; `compositor/OverlayVideoPreviewView.java:83, 924` | B |
-| 23 | 12-13 | Audio is a second-class citizen | open | sections C, B, E | E |
+| 23 | 12-13 | Audio is a second-class citizen | partly: a sound clip takes the Speed tool, cuts and trims at speed (STU-8p, section 13); the sound lane keeps step with a sped-up film (item 7). Left: the rest of sections C and B | E |
 | 24 | 12-13 | Mark the last-touched lane; new objects go there first | built 12-15 (section 7) | new behaviour | one-off |
 | 25 | 12-13 | Lane move onto another object was allowed | built 12-15 (sections 6 and 7: the Lanes tab's chips are faint when blocked) | `FaditorEditorActivity.java:38108-38127` | C |
 | 26 | 12-13 | Move and Lanes drawers merged, with up/down/new-lane, trim-front/extend, align start/end/centre | open | new design | one-off (design) |
@@ -531,3 +531,21 @@ shorter: STU-8p, a sound clip's own speed.
 Checks landed with this: `stu8_sound_stall` (re-parks around stalls), `stu8_blend_pause` (pictures taken on the
 device, the playing blend judged after the resume), the Note 9 entries `stu8-sound-lane-note9.ps1` and the finger
 command probe, and `tools/cloud-build.ps1 motion-emu` and `logs`.
+## 13. Built on 12-15 (eighth landing): a sound clip's own speed
+
+**STU-8p** (owner's items 7 and 23: "the audio clip would not sound faster and appear same length"). Recovered from
+the 12-13 cloud session's unfinished `ccbe43951` (the model's speed and clocks), then finished.
+
+| Where | Before | Now |
+|---|---|---|
+| Speed tool, a sound clip selected | changed the film clip under it | changes the sound clip; its length follows (span / speed); slowing stops where the next clip on its lane starts, with a toast; one undo step; no pitch switch (a sound clip keeps its pitch) |
+| Preview | the lane played at 1x | the lane player plays at the clip's speed times the drift trim; its fades and volume curve stay on the timeline clock |
+| Export | lane pieces at 1x | each piece is cut from the source at the clip's speed and stretched to its timeline span |
+| Cut, trim, undo | the shared window rule was handed 1x | handed the clip's speed (`ItemOpsBind.of`) |
+| Ducking, voice-follow, captions, word seek, beats, cut marks, waveform, visualiser source, AI tools, Joybot | read the clip at 1x | read it at its speed; clap-align asks for equal speeds |
+
+Tests: `SoundSpeedTest` 20 of 20 (fails 5 with the old 1x cut rule); Studio suites 382 of 383 at 4a583c6ad (run in bqhlxzbv7's log; the one, pipfade, was a source-text check of the moved fade clock, fixed and passing); emulator SoundSpeedExportTest passed (run 49700405085: clicks at 1.5x 2039/3039 ms, at 1x 3039/4539 ms, the same 39 ms encoder lead-in). Left alone (other
+wings): Avatar `ActingRun`, VisLab `StudioEars` still read a sound clip at 1x. Found, not fixed: the cloud emulator's
+x86 build has no FFmpeg and a ping-pong reverse bake crashes the app there (`ReversedSegmentCache.bakeSync` catches
+Exception, not Error); phones have FFmpeg.
+

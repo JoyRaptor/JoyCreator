@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 536 points**
+**Total open: 532 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 79 |
+| Studio | 75 |
 | JoyBrush | 139 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 26 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **536** |
+| **Total** | **532** |
 
 **Owner (needs the owner): 88 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 400.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (79)
+## Studio (75)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -86,7 +86,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8m | D-5 VisLab looks repeatable (Lyric Flight thin when playing, missing in export): pre-roll after a jump and at export start, trails on a fixed time grid, export draws a visualiser over its whole time range. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 5 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8n | D-6 a VisLab visualiser is an ordinary lane: above or behind anything, same order in preview and export; old projects stay as they are. **Built 12-15 `b6f5f1731`, `917268dd9`, `8e99e718c`, `5df664c2a`** (recovered from the 12-13 cloud session's `581ef2819`; masked and blended PiPs in true order from its `8aa972aaf`; emulator `MotionOrderParityTest`, run 49690169079). Left: phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8o | D-7 parity test widened: playing and seek sequences, a TextLab title, a lyric look, a visualiser over two clips and one under a PiP. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 3 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
-| STU-8p | E-1 a sound clip has its own speed (the Speed tool fell through to the film clip), same in preview and export. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 5 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8p | E-1 a sound clip has its own speed: built 12-15 (4a583c6ad, 8e8b6a5fa), preview and export agree on the emulator. Left: phone listen (a sound clip at 1.5x sounds faster and ends sooner, the Speed tool on a sound clip). [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8q | O-1 the dotted cut line marks the object that will be cut (PiP, sound, text), in the order the cut itself uses. **Built 12-15 `ea7de468c`** (`run-slicetarget.sh` 6). Left: phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8r | O-2 the reorder window and the carried-clip card show each piece's own first frame. **Built 12-15 `ea7de468c`** (`run-thumbpick.sh` 9). Left: phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8s | O-3 names are findable: the drawer header reads as a name box and the name shows on the tape (naming was built 10-14; the owner could not find it). **Built 12-15 `673f42093`** (pencil and a faint "Name this" on the drawer header; the object's own name cut to fit on its tape, `timeline/TapeLabel`, `run-tapelabel.sh` 21). Left: phone look. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
@@ -802,3 +802,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-15 Exact scrubbing, the playing dissolve, the window around a shader transition and pictures blending while they play landed: STU-8y 1 -> 0 (-1), STU-8z 2 -> 0 (-2), STU-5q 2 -> 0 (-2); STU-8c stays at 2 (its scrubbing part is built). New row from the same check: STU-8aa a shader transition starts drawing late (+1). Cloud: the Studio suites passed at `faa1f59a4` (run 49673737610, 382 passed, 0 failed). Emulator, the new build against the app from before: `stu8_scrub_frame` 9 of 9 (run 49656478577) against 5 of 9 (run 49654096637); `stu8_blend_pause` and `stu8_blend_pause_anim` (run 49668759668) a playing dissolve as bright as the export's mix (green + blue 241 of 240) against 183 and 184 (run 49668843407), and the window beside a playing shader transition solid (255) against a hole (0); `stu5q_picture_blend` 16 of 16 (run 49669827308: both blends drawn while the film plays, the playhead never stepped back over 352 ticks, the film 36 s long, a pause inside the blend rests there and play goes on) against 4 of 16 (run 49668932861: no blend drawn between pictures). With its pictures taken on the emulator the transition check's pauses land inside both transitions: on the new build the picture at the moment of the pause is part-way, held, the surface up once (run 49674520827); on the app from before blank or one clip alone, the window a hole, the surface up twice (runs 49674605316, 49676545935). Note 9 runs 1066-1068: a pause inside both transitions held (20 of 20, 21 of 21, 21 of 21), the dissolve playing 248 of 240, the window solid. Studio pattern review session.
 - 2026-12-15 STU-8d the buffering blip measured and not a fault (the lanes re-seek and recalibrate at a stall, no re-park; emulator run 49675701105, Note 9 queue 1069 at 1.5x and 1x): 4 -> 3 (-1)
 - 2026-12-15 The 12-13 cloud session's VisLab stacking and masked/blended PiP order recovered and landed (STU-8n, gripe 12): 5 -> 1 (-4, phone look left). New row from its device run: STU-8ab a still loop's paused hold shows the first frame, its exported hold is lighter: +2. Cloud: the Studio suites passed at `5df664c2a` (run 49692355224, 382 passed, 0 failed); emulator `MotionOrderParityTest` 19 of 20 (run 49690169079, the one failure is STU-8ab) against 17 of 19 on `joy-creator` with only the new test (run 49690246844): -2
+- 2026-12-15 STU-8p a sound clip's own speed built (preview, export, cut/trim, Speed tool, lane rule); left: phone listen: -4

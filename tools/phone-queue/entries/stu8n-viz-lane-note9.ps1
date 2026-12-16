@@ -12,14 +12,14 @@ param([string]$Out)
 # Per project: seed it and open it; tap the timeline (as stu8m's seek_rest) to rest at about 2 s; wait 3 s, take <A|B>_rest and,
 # 2 s later, <A|B>_rest_2; export it through the debug export door; pull the film from the Joy Creator folder; on the PC cut
 # frames at 1.0 and 4.0 s.
-# What is measured is "look over green": the share of pixels in the middle box where the visualiser sits that are NOT plain
-# green (plain green = G above 150 with R and B below 90). In the exported frame the box is the centre 50% wide x 30% high.
-# In a phone screenshot the box is the centre 50% x 30% of the picture area (x 240..840, y 380..1110 on the Note 9).
-# Verdicts: moved-export (A's export is at least 5% non-green in the middle at both times: the look is above the picture in the
-# file), moved-preview (A's resting picture likewise), old-stays (B's export is under 2% non-green at both times: the look is
-# still under the full-frame picture), old-preview (B's resting picture likewise), rest-steady (rest and rest_2 within 0.5
-# percentage points, for A and for B), plus no-crash, look-drew and cleanup. If B shows the look, an INFO says the picture-
-# in-picture may not be full-frame, so old-stays cannot be judged; the FAIL stays.
+# The app places a picture-in-picture as a box at the top right by default (about 0.55-0.90 across, 0.05-0.40 down; the
+# 12-16 run showed it), so the visualiser is put INSIDE that box (centre 0.72, 0.22; 0.2 x 0.12 of the frame).
+# What is measured is the share of the WHOLE frame (export) or screenshot (preview) that is plain green (G above 150 with R
+# and B below 90): with the look above the picture-in-picture it hides part of the green; with the look under it, none.
+# Verdicts: moved-export (A's exported green is at most 0.9 of B's at 1.0 s and 4.0 s), moved-preview (the same for the
+# resting pictures), old-stays (INFO plus B at least as green as A: the old project keeps the look under the picture),
+# rest-steady (rest and rest_2 within 0.5 percentage points, for A and for B), plus no-crash, look-drew and cleanup.
+# The pictures (A_rest, B_rest, A_frame_*, B_frame_*) are kept for a person to look at.
 # Method as stu8m-vislook-note9.ps1 (whose helpers this copies): the TEST projects are written into the app's own files
 # through run-as and opened through the debug door; only TEST files are put on the phone and only those are removed.
 # Nothing is uninstalled or cleared, no setting is changed, no monkey, no rotation, no folder is deleted.
@@ -60,7 +60,7 @@ $script:ExportPaths = @{}
 $script:ExportRoot = ''
 $script:Shots = @()
 $script:Seeded = @()
-$script:M = @{}
+$script:Measured = @{}
 $script:PreviewLogs = ''
 $script:ExportLogs = ''
 
@@ -104,10 +104,10 @@ function Get-NonGreenShare([string]$Src, [string]$T, [string]$Crop, [string]$Kee
     return [math]::Round(100.0 * $other / $n, 3)
 }
 
-# The centre box of the exported frame: 50% wide x 30% high.
-$CropExport  = 'crop=iw*0.5:ih*0.3:iw*0.25:ih*0.35'
-# The centre box of the picture area of the phone screenshot (x 240..840, y 380..1110): its own centre 50% x 30%.
-$CropPreview = 'crop=300:219:390:636'
+# The whole exported frame.
+$CropExport  = 'null'   # the whole frame
+# The whole phone screenshot.
+$CropPreview = 'null'   # the whole screenshot
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Phone side (everything goes through phone.ps1)
@@ -320,7 +320,7 @@ function Write-VisProject([string]$ProjId, [string]$Name, [bool]$Moved, [string]
         sourceDurationMs = 10000; inPointMs = 0; outPointMs = 8000; offsetMs = 0; volumeLevel = 1.0; pan = 0.0; muted = $false }
     $viz = [ordered]@{ id = $VizId; styleId = 'joy_retro_grid'
         audioSourceRef = $SongId; startMs = 0; endMs = 8000
-        centerX = 0.5; centerY = 0.5; widthFraction = 0.6; heightFraction = 0.4; visLook = 'hypno' }
+        centerX = 0.72; centerY = 0.22; widthFraction = 0.2; heightFraction = 0.12; visLook = 'hypno' }
     if ($Moved) {
         $layers = [ordered]@{ layers = @([ordered]@{ id = 'pip'; zIndex = 3 })
             visualizerTracks = @([ordered]@{ id = "viz:$VizId"; zIndex = 9 }) }
@@ -345,7 +345,7 @@ function Write-VisProject([string]$ProjId, [string]$Name, [bool]$Moved, [string]
 }
 
 # One project, start to finish: seed, open, rest pictures, export, pull, cut frames, measure. $Key is 'A' or 'B'.
-# Results go into $script:M ("<Key>_rest", "<Key>_rest_2", "<Key>_exp_1.0", "<Key>_exp_4.0"). Returns $true when it got through.
+# Results go into $script:Measured ("<Key>_rest", "<Key>_rest_2", "<Key>_exp_1.0", "<Key>_exp_4.0"). Returns $true when it got through.
 function Invoke-Case([string]$Key, [string]$ProjId, [string]$Name, [bool]$Moved) {
     $json = Join-Path $Work "vis_$Key.json"
     Write-VisProject $ProjId $Name $Moved $json
@@ -373,9 +373,9 @@ function Invoke-Case([string]$Key, [string]$ProjId, [string]$Name, [bool]$Moved)
     $script:PreviewLogs += (Get-Log)
     [IO.File]::WriteAllText((Join-Path $Out "preview-logcat-$Key.txt"), (Get-Log))
     Test-NoCrash "no-crash-preview-$Key"
-    $script:M["${Key}_rest"] = Get-NonGreenShare $s1 '' $CropPreview ''
-    $script:M["${Key}_rest_2"] = Get-NonGreenShare $s2 '' $CropPreview ''
-    Add-Result "INFO preview ${Key}: centre box not plain green: rest $($script:M["${Key}_rest"]) %, rest_2 $($script:M["${Key}_rest_2"]) %"
+    $script:Measured["${Key}_rest"] = Get-NonGreenShare $s1 '' $CropPreview ''
+    $script:Measured["${Key}_rest_2"] = Get-NonGreenShare $s2 '' $CropPreview ''
+    Add-Result "INFO preview ${Key}: not plain green: rest $($script:Measured["${Key}_rest"]) %, rest_2 $($script:Measured["${Key}_rest_2"]) % of the screenshot"
 
     # --- export --------------------------------------------------------------------------------------------------------
     Write-Temp "before export $Key"
@@ -446,13 +446,13 @@ function Invoke-Case([string]$Key, [string]$ProjId, [string]$Name, [bool]$Moved)
     # --- frames of the film, on the PC ---------------------------------------------------------------------------------
     if (Test-Path -LiteralPath $video) {
         foreach ($t in @('1.0', '4.0')) {
-            $script:M["${Key}_exp_$t"] = Get-NonGreenShare $video $t $CropExport "${Key}_frame_${t}s.png"
-            Add-Result "INFO export ${Key}: frame ${t}s centre box not plain green: $($script:M["${Key}_exp_$t"]) % (${Key}_frame_${t}s.png)"
+            $script:Measured["${Key}_exp_$t"] = Get-NonGreenShare $video $t $CropExport "${Key}_frame_${t}s.png"
+            Add-Result "INFO export ${Key}: frame ${t}s not plain green: $($script:Measured["${Key}_exp_$t"]) % of the frame (${Key}_frame_${t}s.png)"
         }
     }
     else {
-        $script:M["${Key}_exp_1.0"] = -1.0
-        $script:M["${Key}_exp_4.0"] = -1.0
+        $script:Measured["${Key}_exp_1.0"] = -1.0
+        $script:Measured["${Key}_exp_4.0"] = -1.0
         Add-Result "FAIL export-frames-${Key}: there is no exported film to look at"
     }
     return $true
@@ -503,25 +503,19 @@ try {
 
     # --- 3. verdicts ---------------------------------------------------------------------------------------------------
     function Fmt($v) { if ($null -eq $v) { return 'n/a' } else { return "$v" } }
-    $a1 = $script:M['A_exp_1.0']; $a4 = $script:M['A_exp_4.0']
-    $b1 = $script:M['B_exp_1.0']; $b4 = $script:M['B_exp_4.0']
-    $ar = $script:M['A_rest'];    $ar2 = $script:M['A_rest_2']
-    $br = $script:M['B_rest'];    $br2 = $script:M['B_rest_2']
+    $a1 = $script:Measured['A_exp_1.0']; $a4 = $script:Measured['A_exp_4.0']
+    $b1 = $script:Measured['B_exp_1.0']; $b4 = $script:Measured['B_exp_4.0']
+    $ar = $script:Measured['A_rest'];    $ar2 = $script:Measured['A_rest_2']
+    $br = $script:Measured['B_rest'];    $br2 = $script:Measured['B_rest_2']
 
-    $okMovedExport = ($null -ne $a1 -and $null -ne $a4 -and $a1 -ge 5 -and $a4 -ge 5)
-    Add-Verdict 'moved-export' $okMovedExport "A's export centre is at least 5% non-green at both times: the look draws above the picture-in-picture in the file (1.0 s: $(Fmt $a1)%, 4.0 s: $(Fmt $a4)%)"
-
-    $okMovedPreview = ($null -ne $ar -and $ar -ge 5)
-    Add-Verdict 'moved-preview' $okMovedPreview "A's rest picture centre is at least 5% non-green: the look draws above the picture-in-picture in the preview (rest: $(Fmt $ar)%, rest_2: $(Fmt $ar2)%)"
-
-    $okOldExport = ($null -ne $b1 -and $null -ne $b4 -and $b1 -ge 0 -and $b4 -ge 0 -and $b1 -lt 2 -and $b4 -lt 2)
-    Add-Verdict 'old-stays' $okOldExport "B's export centre is under 2% non-green at both times: the old project keeps the look under the full-frame picture-in-picture (1.0 s: $(Fmt $b1)%, 4.0 s: $(Fmt $b4)%)"
-    if (($null -ne $b1 -and $b1 -ge 2) -or ($null -ne $b4 -and $b4 -ge 2)) {
-        Add-Result "INFO old-stays: B's export shows the look, so the picture-in-picture may not be full-frame; old-stays cannot be judged until frame_1.0s / frame_4.0s of B are looked at (B_frame_1.0s.png, B_frame_4.0s.png)"
-    }
-
-    $okOldPreview = ($null -ne $br -and $br -ge 0 -and $br -lt 2)
-    Add-Verdict 'old-preview' $okOldPreview "B's rest picture centre is under 2% non-green (rest: $(Fmt $br)%, rest_2: $(Fmt $br2)%)"
+    # Green share = 100 - not-green share (-1 = not read).
+    function Green($v) { if ($null -eq $v -or $v -lt 0) { return $null } else { return [math]::Round(100.0 - $v, 3) } }
+    function Less($x, $y) { return ($null -ne $x -and $null -ne $y -and $y -gt 0.5 -and $x -le 0.9 * $y) }
+    $ga1 = Green $a1; $ga4 = Green $a4; $gb1 = Green $b1; $gb4 = Green $b4; $gar = Green $ar; $gbr = Green $br
+    Add-Result "INFO green share: export A $(Fmt $ga1)/$(Fmt $ga4) %, B $(Fmt $gb1)/$(Fmt $gb4) % (1.0 s/4.0 s); rest A $(Fmt $gar) %, B $(Fmt $gbr) %"
+    Add-Verdict 'moved-export' ((Less $ga1 $gb1) -and (Less $ga4 $gb4)) "the moved visualiser hides part of the picture-in-picture in the file: A's green at most 0.9 of B's (1.0 s: $(Fmt $ga1) vs $(Fmt $gb1), 4.0 s: $(Fmt $ga4) vs $(Fmt $gb4))"
+    Add-Verdict 'moved-preview' (Less $gar $gbr) "the moved visualiser hides part of the picture-in-picture in the preview: A's green at most 0.9 of B's ($(Fmt $gar) vs $(Fmt $gbr))"
+    Add-Verdict 'old-stays' ($null -ne $gb1 -and $null -ne $gbr -and $null -ne $ga1 -and $null -ne $gar -and $gb1 -ge $ga1 -and $gbr -ge $gar) "the old project keeps its visualiser under the picture-in-picture: B at least as green as A in the file and the preview (look at B_frame_1.0s.png and B_rest.png)"
 
     $steadyA = ($null -ne $ar -and $null -ne $ar2 -and $ar -ge 0 -and $ar2 -ge 0 -and [math]::Abs($ar - $ar2) -le 0.5)
     $steadyB = ($null -ne $br -and $null -ne $br2 -and $br -ge 0 -and $br2 -ge 0 -and [math]::Abs($br - $br2) -le 0.5)

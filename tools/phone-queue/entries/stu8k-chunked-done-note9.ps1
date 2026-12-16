@@ -312,7 +312,9 @@ try {
     # --- 2. open ---------------------------------------------------------------------------------------------------------
     Write-Temp 'before open'
     $nodes = Open-Project $Id 6
-    if (-not $nodes) { Save-Shot 'no_editor' | Out-Null; Add-Result "FAIL setup: the editor did not open on the TEST project (open-$Id.txt)"; throw 'STOP' }
+    # The export starts through the export door by project id, so the editor's screen dump is not needed; on 12-16 it opened
+    # (01_no_editor.png showed it) while the dump kept failing ('null root node'), which stopped the run for nothing.
+    if (-not $nodes) { Save-Shot 'no_editor_dump' | Out-Null; Add-Result "INFO open: no screen dump of the editor (open-$Id.txt); the export goes on through the export door" }
     Save-Shot 'open' | Out-Null
     Write-Temp 'after open'
 

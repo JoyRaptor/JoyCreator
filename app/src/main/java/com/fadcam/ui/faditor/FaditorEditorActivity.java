@@ -3540,6 +3540,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // STU-8 A-2: this is the user's own tap (the editor's passing selectSegment calls do not
                 // come through here). On a clip: an open drawer shows that clip. Off the selected clip:
                 // he let go of it, and an open drawer has nothing to show.
+                // STU-8b: the small Loop and Opacity drawers follow this tap at once (they are not the big drawer,
+                // whose sync below only runs while it is up).
+                if (opacityDrawerOpen || loopDrawerOpen) syncSmallFilmDrawers(false, index < 0);
                 if (index < 0) {
                     noteSelectionLetGo();
                 } else if (objectDrawer != null && objectDrawer.isShowing()) {

@@ -44,7 +44,7 @@ public final class DocVisSound {
             long start = tl.getClipStartMs(i);
             long dur = c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
             if (timelineMs < start || timelineMs >= start + dur) continue;
-            long into = (long) ((timelineMs - start) * c.getSpeedMultiplier());
+            long into = PreviewClock.mediaSpan(c.getSpeedMultiplier(), (timelineMs - start));
             long span = c.getOutPointMs() - c.getInPointMs();
             if (c.hasLoopExtension() && span > 0) into %= span;   // a looped clip plays its part again
             return new Heard(c.getSourceUri(), c.getInPointMs() + into);

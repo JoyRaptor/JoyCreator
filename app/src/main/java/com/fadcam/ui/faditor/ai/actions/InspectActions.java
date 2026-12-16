@@ -336,7 +336,7 @@ public final class InspectActions {
                 if (!same) continue;
                 int first = keep.get(k), last = keep.get(k + want.size() - 1);
                 TranscriptWord w0 = ws.get(first);
-                long at = it.start + lead + (long) ((w0.startMs - inP) / speed);
+                long at = it.start + lead + PreviewClock.editorSpan(speed, (w0.startMs - inP));
                 boolean cut = w0.struck || Fillers.isCut(w0.startMs, w0.endMs, cuts);
                 hits.add(new Hit(at, "\"" + it.name + "\" (id " + it.id + ") at " + clock(at) + ": \""
                         + sentence(ws, first, last) + "\"" + (cut ? " (cut)" : "")));

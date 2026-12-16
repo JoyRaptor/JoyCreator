@@ -215,7 +215,7 @@ final class SourcesActions {
                 long localMs = at - hitStart;
                 long eff = cur.getVisualDurationMs();
                 if (localMs > 200 && localMs < eff - 200) {
-                    long sourceSplitMs = cur.getInPointMs() + (long) (localMs * cur.getSpeedMultiplier());
+                    long sourceSplitMs = cur.getInPointMs() + PreviewClock.mediaSpan(cur.getSpeedMultiplier(), localMs);
                     tl.splitAt(hitIdx, sourceSplitMs);
                     tl.shiftTransitionsAfterSplit(hitIdx);
                     insertIndex = hitIdx + 1;

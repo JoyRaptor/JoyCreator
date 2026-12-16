@@ -910,7 +910,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
         captionFrame.clear();
         if (!clipCaptionSlots.isEmpty()) {
             long clipSourceLocalMs =
-                    (long) ((clipLocalMs + headTransitionMs) * clip.getSpeedMultiplier());
+                    PreviewClock.mediaSpan(clip.getSpeedMultiplier(), (clipLocalMs + headTransitionMs));
             long sourceMs = clip.getInPointMs() + clipSourceLocalMs;
             // STU-5g: editor time (the clock text overlays and audio captions use), not the piece-local clock
             float transitionFade = com.fadcam.ui.faditor.model.TransitionCaptionFade.alpha(captionFadeTransitionMs,
@@ -971,7 +971,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             // the one text overlays use; composition time alone restarts in every export part.
             long audioCaptionTimelineMs = clipTimelineStartMs + clipLocalMs + editorTimeOffsetMs;
             for (AudioCaptionSlot slot : audioCaptionSlots) {
-                long audioSourceMs = slot.inPointMs + Math.round((audioCaptionTimelineMs - slot.offsetMs) * (double) slot.speed);   // STU-8p
+                long audioSourceMs = slot.inPointMs + PreviewClock.mediaSpanRound(slot.speed, audioCaptionTimelineMs - slot.offsetMs);   // STU-8p
                 // Local time within the AUDIO clip's own span — the clock the binding's fade is
                 // measured against (its span on the timeline starts at the clip's offset).
                 long audioSpanLocalMs = audioCaptionTimelineMs - slot.offsetMs;

@@ -1955,7 +1955,7 @@ public class EditorTimelineView extends View {
             if (clip.hasLoopExtension()) {
                 this.effectiveMs = Math.max(1, clip.getVisualDurationMs());
             } else {
-                this.effectiveMs = Math.max(1, (long)(trimmedMs / speed));
+                this.effectiveMs = Math.max(1, PreviewClock.editorSpan(speed, trimmedMs));
             }
             this.removedSpans = clip.getRemovedSpans();
             this.silenceCandidates = clip.getSilenceCandidates();
@@ -2869,7 +2869,7 @@ public class EditorTimelineView extends View {
             }
         }
         SegmentData sd = segments.get(seg);
-        long sourceMs = sd.inPointMs + (long) (local * sd.speed);
+        long sourceMs = sd.inPointMs + PreviewClock.mediaSpan(sd.speed, local);
         float frac = sd.sourceDurationMs > 0
                 ? Math.max(0f, Math.min(1f, sourceMs / (float) sd.sourceDurationMs)) : 0f;
         if (listener != null) {
@@ -2940,14 +2940,14 @@ public class EditorTimelineView extends View {
             if (rawSourceMs > sd.outPointMs) {
                 long overSourceMs = rawSourceMs - sd.outPointMs;
                 if (overSourceMs <= MAX_BOUNDARY_GLIDE_SOURCE_MS) {
-                    overshootMs = (long) (overSourceMs / sd.speed);
+                    overshootMs = PreviewClock.editorSpan(sd.speed, overSourceMs);
                 }
             }
             // Convert from source position to trimmed position
             long localMs = Math.max(sd.inPointMs, Math.min(rawSourceMs, sd.outPointMs))
                     - sd.inPointMs;
             // Adjust for speed
-            localMs = (long)(localMs / sd.speed);
+            localMs = PreviewClock.editorSpan(sd.speed, localMs);
             playheadPositionMs = Math.min(totalEffectiveMs,
                     selectedSegmentStartMs + localMs + overshootMs);
 
@@ -8204,7 +8204,7 @@ if (sd.clip.hasVolumeKeyframes()) {
                     // restore this block exists to perform. Worse than the bug it fixed, and
                     // invisible on an untrimmed 1x clip, i.e. invisible in a smoke test.
                     // Same expression as updatePlayheadFromX.
-                    long sourceMs = sd.inPointMs + (long) (within * sd.speed);
+                    long sourceMs = sd.inPointMs + PreviewClock.mediaSpan(sd.speed, within);
                     float frac = sd.sourceDurationMs > 0
                             ? Math.max(0f, Math.min(1f, (float) sourceMs / sd.sourceDurationMs))
                             : 0f;
@@ -11637,7 +11637,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             long posInSegmentMs = newPlayheadMs - cumulMs;
             posInSegmentMs = Math.max(0, Math.min(posInSegmentMs, sd.effectiveMs));
             
-            long sourceMs = sd.inPointMs + (long)(posInSegmentMs * sd.speed);
+            long sourceMs = sd.inPointMs + PreviewClock.mediaSpan(sd.speed, posInSegmentMs);
             float sourceFrac = sd.sourceDurationMs > 0 ? (float)sourceMs / sd.sourceDurationMs : 0f;
             sourceFrac = Math.max(0f, Math.min(sourceFrac, 1f));
             

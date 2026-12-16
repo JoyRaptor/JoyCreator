@@ -11,8 +11,13 @@ Two kinds of line are counted in Studio's code:
           STU-8d: players that played on after the user's pause (the old player under the engine, a transition's
           second player). The one owner of play is the player manager and its PlayIntent.
 
-Many counted lines are older than this rule, so this is a RATCHET: each file keeps its 12-16 count in
-tools/speed_maths_baseline.json and may only go down. A new file starts at 0.
+Many counted lines were older than this rule, so it is a RATCHET: each file keeps its count in
+tools/speed_maths_baseline.json and may only go down. A new file starts at 0. Since 12-17 every count is 0.
+
+Not counted, each for a reason written below: the TIME AUTHORITIES (the classes that define a clip's, a sound clip's
+or the export's clock, where the maths has to live), the PLAY OWNERS (the player classes themselves), RATES (a frame
+rate, pixels per ms or a playback rate scaled by a speed, which is not a time changing clocks), and a line marked
+"// lint: own clock (<why>)" for a player that is not the film's (a count-in tick).
 
     python -B tools/check_speed_maths.py             # fails if a file has more than its baseline
     python -B tools/check_speed_maths.py --list      # every counted line, file:line
@@ -28,6 +33,34 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 BASE = os.path.join(ROOT, "tools", "speed_maths_baseline.json")
 ROOM = "app/src/main/java/com/fadcam/ui/faditor"
 HOME = {"app/src/main/java/com/fadcam/ui/faditor/model/PreviewClock.java"}
+F = "app/src/main/java/com/fadcam/ui/faditor/"
+# Time authorities: the speed maths of these classes IS the definition every other line must call.
+AUTHORITY = {
+    F + "model/Clip.java": "a clip's own source/visual time (loop passes, trimmed length)",
+    F + "model/AudioClip.java": "a sound clip's own source/timeline time",
+    F + "model/TimeMap.java": "the export's time map (STU-5)",
+    F + "model/FootageSpans.java": "footage spans for motion blur, in source and editor microseconds",
+    F + "model/SplitPoint.java": "where a split lands, the one split rule",
+    F + "model/ItemOps.java": "a lane item's own in/out at its speed (trim, split, slip)",
+    F + "model/LinkedPairMirror.java": "a linked pair's edit mirrored at each partner's speed",
+    F + "model/WaveformOverlayInstance.java": "a visualiser's own runtime source clock",
+    F + "timeline/FrameGrid.java": "the timeline's frame grid in source frames",
+    F + "compositor/PreviewDecoderClock.java": "the preview decoder's source-to-editor clock",
+    F + "compositor/MasterPlaybackEngine.java": "the gapless engine's clock (its positions are source ms)",
+    F + "motion/flow/FastFootagePreviewOwner.java": "motion flow's own source-pair fraction",
+}
+# Play owners: the player classes; everyone else plays through playerManager.
+PLAY_OWNER = {
+    F + "player/FaditorPlayerManager.java": "the film's player manager (PlayIntent)",
+    F + "compositor/MasterPlaybackEngine.java": "the gapless engine the manager drives",
+    F + "compositor/AudioClipPreviewPlayer.java": "the sound lanes' player",
+    F + "compositor/PipSoundTier.java": "a picture-in-picture's sound player",
+    F + "compositor/OverlayVideoPreviewView.java": "a picture-in-picture's picture player",
+    F + "audio/ScrubEngine.java": "the scrub sound's own AudioTrack",
+    F + "compositor/DecoderBudgetProbeActivity.java": "a decoder probe screen, no film",
+}
+RATE = re.compile(r"framesPerSecond|[fF]ps\b|\bpx[A-Z]\w*|\w*Px\b|PlaybackParameters|particleSpeed")
+OWN_CLOCK = re.compile(r"//\s*lint: own clock \(.+\)")
 
 SPEEDISH = r"(?:\w+\.)*(?:getSpeedMultiplier\(\)|getSpeed\(\)|\w*[sS]peed\w*)"
 SPEED = re.compile(r"[*/]\s*\(?\s*(?:\(\s*(?:double|float|long)\s*\)\s*)?" + SPEEDISH + r"(?![\w(])"
@@ -44,17 +77,18 @@ def code_of(line):
     return re.sub(r'"(?:[^"\\]|\\.)*"', '""', s)
 
 
-def counted(text):
+def counted(text, rel=""):
     out = []
     for n, line in enumerate(text.split("\n"), 1):
         c = code_of(line)
-        if not c:
+        if not c or OWN_CLOCK.search(line):
             continue
-        if SPEED.search(c):
+        if SPEED.search(c) and rel not in AUTHORITY and not RATE.search(c):
             out.append(("speed", n, line.strip()))
-        for m in PLAY.finditer(c):
-            if m.group(1) not in OWNER:
-                out.append(("play", n, line.strip()))
+        if rel not in PLAY_OWNER:
+            for m in PLAY.finditer(c):
+                if m.group(1) not in OWNER:
+                    out.append(("play", n, line.strip()))
     return out
 
 
@@ -68,7 +102,7 @@ def scan():
             rel = os.path.relpath(p, ROOT).replace("\\", "/")
             if rel in HOME:
                 continue
-            hits = counted(open(p, encoding="utf-8", errors="replace").read())
+            hits = counted(open(p, encoding="utf-8", errors="replace").read(), rel)
             if hits:
                 res[rel] = hits
     return res
@@ -82,8 +116,13 @@ def selftest():
         "play": "class A {\n  void f() {\n    player.play();\n  }\n}\n",
         "play2": "class A {\n  void f() {\n    exo.setPlayWhenReady(true);\n  }\n}\n",
     }
-    allowed = "class A {\n  void f() {\n    playerManager.play();\n    // pos / speed in a comment\n    String s = \"x / speed\";\n  }\n}\n"
-    ok = len(counted(base)) == 0 and len(counted(allowed)) == 0
+    allowed = ("class A {\n  void f() {\n    playerManager.play();\n    // pos / speed in a comment\n    String s = \"x / speed\";\n"
+               "    float pxPerSrcMs = pxPerEffMs / sd.speed;\n    int r = env.framesPerSecond * kc.getSpeed();\n"
+               "    at.play();   // lint: own clock (a tick)\n  }\n}\n")
+    authority = "class A {\n  long f(Clip c, long pos) {\n    return (long) (pos / c.getSpeedMultiplier());\n  }\n}\n"
+    ok_auth = len(counted(authority, F + "model/Clip.java")) == 0 and len(counted(authority, F + "X.java")) == 1
+    print("selftest: a time authority's own maths is not counted, the same line elsewhere is: %s" % ok_auth)
+    ok = ok_auth and len(counted(base)) == 0 and len(counted(allowed)) == 0
     for k, t in planted.items():
         got = counted(t)
         print("selftest %-6s caught %d" % (k, len(got)))

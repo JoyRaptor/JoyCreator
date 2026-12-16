@@ -1176,6 +1176,15 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     }
 
     /**
+     * STU-8e: a helper player that runs beside the film (a transition's incoming clip) is started HERE, and only while
+     * the film is meant to play: the user's pause owns it too (STU-8d: a transition's second player played on after
+     * the pause). The film's own play still goes through {@link #play}.
+     */
+    public void playAlongside(@androidx.annotation.NonNull Player helper) {
+        if (getPlayWhenReady()) helper.play();
+    }
+
+    /**
      * Check if the player is in a ready state for playback.
      */
     public boolean isReady() {

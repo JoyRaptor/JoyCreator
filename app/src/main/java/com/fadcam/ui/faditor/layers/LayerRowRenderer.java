@@ -4060,8 +4060,8 @@ public final class LayerRowRenderer {
         for (long[] span : ac.getRemovedSpans()) {
             long s = span[0], e = span[1];
             // STU-8p: a cut word's place on the timeline at the clip's own speed.
-            float sx = timeToX.map(clipStart + Math.round((s - inPoint) / (double) ac.getSpeed()));
-            float ex = timeToX.map(clipStart + Math.round((e - inPoint) / (double) ac.getSpeed()));
+            float sx = timeToX.map(clipStart + PreviewClock.editorSpanRound(ac.getSpeed(), s - inPoint));
+            float ex = timeToX.map(clipStart + PreviewClock.editorSpanRound(ac.getSpeed(), e - inPoint));
             final float jumpAt = sx;
             if (ex < x0 || sx > x1) continue;
             sx = Math.max(sx, x0);

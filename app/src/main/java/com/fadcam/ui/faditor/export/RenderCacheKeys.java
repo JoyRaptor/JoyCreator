@@ -247,7 +247,7 @@ final class RenderCacheKeys {
             long off = e.optLong("offsetMs", 0L);
             long len = Math.max(0L, e.optLong("outPointMs", 0L) - e.optLong("inPointMs", 0L));
             double speed = e.optDouble("speedMultiplier", 1.0);
-            if (speed > 0.01 && speed < 1.0) len = (long) Math.ceil(len / speed);
+            if (speed > 0.01 && speed < 1.0) len = PreviewClock.editorSpanCeil(speed, len);
             return new long[]{off, off + len};
         }
         return null;

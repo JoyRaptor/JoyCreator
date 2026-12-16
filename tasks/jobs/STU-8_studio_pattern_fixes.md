@@ -80,6 +80,7 @@ Order. Each lands only with a fail-first test and green Studio suites.
 - [x] STU-8q O-1, STU-8r O-2 (built `ea7de468c`; phone look owed)
 - [x] STU-8s names findable (`673f42093`), STU-8t the touched lane (`bbf75f011`); phone look owed
 - [ ] STU-8u, STU-8v the merged Move drawer (waits for the owner's pick)
+  - 12-16 options page for the pick: `tasks/design/UI-Studio-Move-drawer-options.html` (artifact "Studio Move drawer options"): four directions at Note 9 size, parts A-J swappable, working mini timeline, copy-picks line. Build target: one `ObjectDrawer.Tab` replacing Lanes + Move-in-time, on `LaneRules`/`ItemOpsBind`; align to another object is new
 - [ ] STU-8w/x phone look at the 12-13 fixes
 
 ## Specs, handoffs and evidence

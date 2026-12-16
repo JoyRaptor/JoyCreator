@@ -107,6 +107,13 @@ public class ScreenRecordingPipeline {
     private String currentOutputFilePath;
     private FileDescriptor currentOutputFd;
 
+    // The screen turning while it is recorded (owner, 12-16; com.fadcam.fadrec.TurnedScreen): captured at full size and
+    // laid sideways, never shrunk into the file with black bars; a file sideways for most of its length is tagged to
+    // play turned when it is finished.
+    private DisplayManager.DisplayListener turnListener;
+    private final com.fadcam.fadrec.TurnedScreen.Tally turnTally = new com.fadcam.fadrec.TurnedScreen.Tally();
+    private Boolean screenSideways;   // null until the first look
+
     // MediaProjection components
     private MediaProjection mediaProjection;
     private VirtualDisplay virtualDisplay;
@@ -829,6 +836,7 @@ public class ScreenRecordingPipeline {
         // Create VirtualDisplay
         createVirtualDisplay();
         refreshPreviewVirtualDisplay();
+        startFollowingTurns();
         
         // Start timestamp tracking — drives the shared clock's primary stream.
         recordingClock.start();
@@ -846,6 +854,87 @@ public class ScreenRecordingPipeline {
         // FLog.d(TAG, "Screen recording started");
     }
     
+    /**
+     * Follow the screen turning: each time its shape stops (or starts again) matching the file's, the capture is resized
+     * to the screen's shape at the file's own pixels and laid sideways into the file. Needs the GL renderer (the direct
+     * path cannot turn a picture); without it the old behaviour stays.
+     */
+    private void startFollowingTurns() {
+        if (!glInitialized || glRenderHandler == null || glWatermarkRenderer == null) {
+            FLog.w(TAG, "Turned screen: no GL renderer, a turned screen will be fitted as before");
+            return;
+        }
+        final DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
+        if (dm == null) return;
+        turnListener = new DisplayManager.DisplayListener() {
+            @Override public void onDisplayAdded(int displayId) {}
+            @Override public void onDisplayRemoved(int displayId) {}
+            @Override public void onDisplayChanged(int displayId) {
+                if (displayId == android.view.Display.DEFAULT_DISPLAY) followScreenShape(dm);
+            }
+        };
+        dm.registerDisplayListener(turnListener, glRenderHandler);
+        glRenderHandler.post(() -> followScreenShape(dm));
+    }
+
+    /** On the GL thread: match the capture to the screen's current shape. */
+    private void followScreenShape(DisplayManager dm) {
+        if (isStopped || glWatermarkRenderer == null || virtualDisplay == null) return;
+        android.view.Display d = dm.getDisplay(android.view.Display.DEFAULT_DISPLAY);
+        if (d == null) return;
+        android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+        d.getRealMetrics(m);
+        boolean sideways = com.fadcam.fadrec.TurnedScreen.sideways(screenWidth, screenHeight, m.widthPixels, m.heightPixels);
+        if (screenSideways != null && screenSideways == sideways) return;
+        boolean first = screenSideways == null;
+        screenSideways = sideways;
+        turnTally.at(System.currentTimeMillis(), sideways);
+        if (first && !sideways) return;   // started upright in an upright file: nothing to change
+        int[] cap = com.fadcam.fadrec.TurnedScreen.captureSize(screenWidth, screenHeight, m.widthPixels, m.heightPixels);
+        glWatermarkRenderer.setScreenTurned(sideways, cap[0], cap[1]);
+        try {
+            virtualDisplay.resize(cap[0], cap[1], screenDensity);
+        } catch (Exception e) {
+            FLog.w(TAG, "Turned screen: could not resize the capture", e);
+        }
+        FLog.i(TAG, "Turned screen: screen " + m.widthPixels + "x" + m.heightPixels + " in a " + screenWidth + "x"
+                + screenHeight + " file: " + (sideways ? "captured at " + cap[0] + "x" + cap[1] + ", laid sideways" : "upright"));
+    }
+
+    private void stopFollowingTurns() {
+        if (turnListener == null) return;
+        DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
+        if (dm != null) dm.unregisterDisplayListener(turnListener);
+        turnListener = null;
+    }
+
+    /**
+     * A finished file (or segment) that was sideways for most of its length gets the rotation tag, so it plays upright.
+     * Runs after its muxer has stopped. The descriptor stays open (it belongs to the service).
+     */
+    private void tagIfMostlySideways(int turn, @Nullable String path, @Nullable FileDescriptor fd) {
+        if (turn == 0) return;
+        try {
+            int n;
+            if (path != null) {
+                try (java.io.RandomAccessFile f = new java.io.RandomAccessFile(path, "rw")) {
+                    n = com.fadcam.fadrec.Mp4Rotation.setRotation(f.getChannel(), turn);
+                }
+            } else if (fd != null) {
+                // Not closed: closing a stream made from a descriptor would close the service's descriptor.
+                java.io.FileInputStream in = new java.io.FileInputStream(fd);
+                java.io.FileOutputStream out = new java.io.FileOutputStream(fd);
+                n = com.fadcam.fadrec.Mp4Rotation.setRotation(in.getChannel(), out.getChannel(), turn);
+            } else {
+                return;
+            }
+            FLog.i(TAG, "Turned screen: mostly sideways (" + turnTally.sidewaysMs() + " ms sideways, " + turnTally.uprightMs()
+                    + " ms upright): tagged to play turned " + turn + " (" + n + " track)");
+        } catch (Exception e) {
+            FLog.w(TAG, "Turned screen: could not tag the file to play turned", e);
+        }
+    }
+
     /**
      * Create VirtualDisplay for screen capture.
      * <p>
@@ -1234,6 +1323,10 @@ public class ScreenRecordingPipeline {
             }
             rolloverInProgress = true;
 
+            // The segment being finished, before the callback replaces the output with the next one.
+            final String finishingPath = currentOutputFilePath;
+            final FileDescriptor finishingFd = currentOutputFd;
+
             // Request the next segment file/descriptor from callback
             segmentNumber++;
             if (segmentCallback != null) {
@@ -1283,6 +1376,9 @@ public class ScreenRecordingPipeline {
                 mediaMuxer = null;
                 muxerStarted = false;
             }
+            long turnNow = System.currentTimeMillis();
+            tagIfMostlySideways(turnTally.savedTurn(turnNow), finishingPath, finishingFd);
+            turnTally.restart(turnNow);
 
             // Reset track indices
             audioTrackIndex = -1;
@@ -1383,8 +1479,13 @@ public class ScreenRecordingPipeline {
             drainAudioEncoder(true);
         }
         
-        // Release resources
+        // Release resources (the muxer finishes the file), then tag a mostly-sideways file to play turned.
+        stopFollowingTurns();
+        int turn = turnTally.savedTurn(System.currentTimeMillis());
+        String lastPath = currentOutputFilePath;
+        FileDescriptor lastFd = currentOutputFd;
         release();
+        tagIfMostlySideways(turn, lastPath, lastFd);
         
         // Stop BT SCO if it was started
         if (isBtSco) {
@@ -1408,6 +1509,7 @@ public class ScreenRecordingPipeline {
      * Release all resources
      */
     public void release() {
+        stopFollowingTurns();
         // Release GL renderer first — this stops frame callbacks and clears the GL thread.
         // Must happen before releasing the encoder surface (GLWatermarkRenderer holds a
         // reference to encoderInputSurface via its EGL window surface).

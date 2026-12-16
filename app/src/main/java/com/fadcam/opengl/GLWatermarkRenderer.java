@@ -319,6 +319,11 @@ public class GLWatermarkRenderer {
     // Reference to recording pipeline for timestamp synchronization
     private GLRecordingPipeline recordingPipeline;
     private boolean isScreenRecording = false; // true for ScreenRecordingPipeline, false for GLRecordingPipeline
+    /**
+     * Screen recording only: the turn that lays a turned screen sideways into the file (null = drawn as captured). Set
+     * by the screen pipeline when the screen's shape stops matching the file's ({@link com.fadcam.fadrec.TurnedScreen}).
+     */
+    private volatile float[] screenTurn;
 
     public GLWatermarkRenderer(Context context, Surface outputSurface, String orientation, int sensorOrientation,
             int videoWidth, int videoHeight) {
@@ -673,7 +678,7 @@ public class GLWatermarkRenderer {
             // recordingMvpMatrix (getRequiredRotation, distinct per ROTATION_0/90/180/270), so the old
             // hardcoded landscape vertical-flip — which keyed off the orientation SETTING string and so
             // treated ROTATION_90 and _270 identically (one came out upside-down) — is removed.
-            float[] encoderTexMatrix = texMatrix;
+            float[] encoderTexMatrix = withScreenTurn(texMatrix);
             float[] encoderCameraMvp = recordingMvpMatrix;
             if (isFullscreenCameraFront() && frontVideoMirrorEnabled) {
                 encoderTexMatrix = applyHorizontalTexFlip(encoderTexMatrix);
@@ -887,7 +892,7 @@ public class GLWatermarkRenderer {
 
             // Raw transform in every orientation; previewMvpMatrix handles the rotation (mirrors the
             // encoder path above). The orientation-string landscape flip is removed.
-            float[] previewTexMatrix = texMatrix;
+            float[] previewTexMatrix = withScreenTurn(texMatrix);
             float[] previewCameraMvp = previewMvpMatrix;
             if (isFullscreenCameraFront() && frontVideoMirrorEnabled) {
                 previewTexMatrix = applyHorizontalTexFlip(previewTexMatrix);
@@ -2935,6 +2940,27 @@ public class GLWatermarkRenderer {
             // Fall through to legacy heuristic if prefs are temporarily unavailable.
         }
         return sensorOrientation == 270;
+    }
+
+    /**
+     * Screen recording: lay the captured screen sideways into the file (true) or draw it as captured (false), and size
+     * the capture buffer to match (the screen's shape at the file's own pixels). Call on the GL thread.
+     */
+    public void setScreenTurned(boolean turned, int captureW, int captureH) {
+        if (!isScreenRecording) return;
+        if (cameraSurfaceTexture != null && captureW > 0 && captureH > 0) {
+            cameraSurfaceTexture.setDefaultBufferSize(captureW, captureH);
+        }
+        screenTurn = turned ? com.fadcam.fadrec.TurnedScreen.texTurn() : null;
+    }
+
+    private float[] withScreenTurn(float[] source) {
+        float[] turn = screenTurn;
+        if (turn == null || !isScreenRecording) return source;
+        float[] out = new float[16];
+        // The turn first (on the file's picture coordinates), then the capture's own transform, as a mirror flip is.
+        Matrix.multiplyMM(out, 0, source, 0, turn, 0);
+        return out;
     }
 
     private float[] applyHorizontalTexFlip(float[] source) {

@@ -806,7 +806,9 @@ try {
         # The exported image, by the file name the export logged (its folder is blanked in the log).
         $imgName = ''
         $cm = [regex]::Matches($log, 'Single-frame export completed: .*')
-        if ($cm.Count -gt 0) { $nm = [regex]::Matches($cm[$cm.Count - 1].Value, '[A-Za-z0-9_.-]+\.png'); if ($nm.Count -gt 0) { $imgName = $nm[$nm.Count - 1].Value } }
+        # The whole name after the last folder: it has spaces ("TEST stu8 export return 3.png"); the name's last word alone
+        # ("3.png") found another app's sticker of that name (run studiopat-stu8c-touch-joycreator, 12-16).
+        if ($cm.Count -gt 0) { $nm = [regex]::Match($cm[$cm.Count - 1].Value, '([^/\\:]+\.png)\s*$'); if ($nm.Success) { $imgName = $nm.Groups[1].Value.Trim() } }
         $imgLocal = Join-Path $Out 'zz_er_exported.png'
         if (Test-Path -LiteralPath $imgLocal) { Remove-Item -LiteralPath $imgLocal -Force }
         $imgDev = ''
@@ -856,6 +858,9 @@ try {
         $seek = -1
         $sm = [regex]::Matches($log, 'Playback state: READY, pendingSeek=(\d+)')
         if ($sm.Count -gt 0) { $seek = [long]$sm[$sm.Count - 1].Groups[1].Value }
+        # Builds from 12-16 reload with pendingSeek=-1 (the gapless engine keeps its place): the playhead is then where the
+        # pause put it, the "rest=<ms>" of the pause line.
+        if ($seek -lt 0) { $rm = [regex]::Matches($log, 'Pause rests on the picture: clock=\d+ms drawn=\d+ms rest=(\d+)ms'); if ($rm.Count -gt 0) { $seek = [long]$rm[$rm.Count - 1].Groups[1].Value } }
         $F_HEAD = -1; if ($seek -ge 0) { $F_HEAD = [int][math]::Floor(($seek * 30 + 999) / 1000) }   # the first frame at or after it
         Add-Detail "export: the playhead when the export took the player: $seek ms = frame $F_HEAD; the paused picture showed frame $F_PAUSED ($($F_HEAD - $F_PAUSED) behind)"
         $D_FR = [math]::Abs($F_BACK - $F_HEAD)

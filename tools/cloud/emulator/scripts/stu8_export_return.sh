@@ -179,7 +179,8 @@ tap $GO
 DONE=0
 # A one-frame export still renders the film up to that frame, and the emulator draws slowly (minutes for 6 s of
 # film). Wait for its end: closing early only minimises a running export, which is a different way back.
-for i in $(seq 1 120); do
+# Up to about 25 min: a frame 40 s into a film took longer than the 120 rounds there were (run 49819138159).
+for i in $(seq 1 360); do
     settle 3
     adb logcat -d | grep -q -E "ExportService.*Export (completed|failed|cancelled)" && { DONE=1; break; }
 done

@@ -7,5 +7,7 @@
 # The emulator's speed varies (run 49787401437 paused at 00:02 after 9 s, runs 49789629694/49789800892 reached the end
 # of 12 s within 40 s), so the loop is 60 s long (fifteen passes of 4 s) and 40 s of play lands in a later pass at
 # anything from a quarter of real time to full speed.
-ER_SPEED=2.0; ER_OUT=8000; ER_LOOP_AFTER=60000; ER_PLAY_S=40
+# 42 s, not 40: a whole number of 4 s passes paused 50 ms into a pass, on frame 3 (run 49819138159), too near the
+# pass start for the frame checks; 42 s pauses about half-way through one.
+ER_SPEED=2.0; ER_OUT=8000; ER_LOOP_AFTER=60000; ER_PLAY_S=42
 . "$HERE_LIB/scripts/stu8_export_return.sh"

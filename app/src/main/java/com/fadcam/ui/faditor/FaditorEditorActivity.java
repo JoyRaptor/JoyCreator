@@ -15861,10 +15861,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final Clip prev = tl.getClip(seam);
         final Clip next = tl.getClip(seam + 1);
         final int[] dims = glTransitionFrameDims();
+        final long askedAt = android.os.SystemClock.uptimeMillis();
         transitionDecodeExecutor.execute(() -> {
+            long t0 = android.os.SystemClock.uptimeMillis();
             decodeTransitionFrame(prev, prev.getOutPointMs(), dims[0], dims[1], true);
             decodeTransitionFrame(next, transitionNextSourceMs(transition, next, 0f),
                     dims[0], dims[1], true);
+            FLog.i(TIMING_TAG, "blend-prefetch seam=" + seam + " " + dims[0] + "x" + dims[1] + " waitMs=" + (t0 - askedAt)
+                    + " decodeMs=" + (android.os.SystemClock.uptimeMillis() - t0));
         });
     }
 
@@ -16051,10 +16055,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         cancelGlTransitionAnimator();
         final int[] dims = glTransitionFrameDims(); // GL-view aspect — see glTransitionFrameDims
         final int outW = dims[0], outH = dims[1];
+        final long askedAt = android.os.SystemClock.uptimeMillis();
         transitionDecodeExecutor.execute(() -> {
+            long t0 = android.os.SystemClock.uptimeMillis();
             Bitmap fromCached = decodeTransitionFrame(prev, prev.getOutPointMs(), outW, outH, true);
             Bitmap toCached = decodeTransitionFrame(next,
                     transitionNextSourceMs(transition, next, 0f), outW, outH, true);
+            FLog.i(TIMING_TAG, "blend-ends seam=" + seam + " " + outW + "x" + outH + " exact=" + transitionExactFrames
+                    + " waitMs=" + (t0 - askedAt) + " decodeMs=" + (android.os.SystemClock.uptimeMillis() - t0));
             final Bitmap from = fromCached != null && !fromCached.isRecycled()
                     ? fromCached.copy(Bitmap.Config.ARGB_8888, false) : null;
             final Bitmap to = toCached != null && !toCached.isRecycled()

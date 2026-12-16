@@ -191,8 +191,9 @@ move part of the editor and shift overlays twice in the export. Build it behind 
    idempotent shift. Projects without transitions need nothing. New projects start with the flag on.
 7. **Old behaviour selectable** (house rule): a project setting "Clips overlap at transitions" (default on) that runs
    step 6 backwards when switched off.
-**Open decision for the owner:** captions of the outgoing clip end where its clip ends (overlapping the blend) or where
-the blend starts. Tests that change on purpose: TimeMapTest, PreviewClockTest, CutJumpsTest, FootageSpansTest,
+**Decided 12-16 by the orchestrator (owner can change), STU-5g:** captions of the outgoing clip fade out across the blend
+and end with its clip; the transitions drawer has the setting, "End at the cut" being the other choice (`Timeline.captionsEndAtCut`,
+saved only when true; `TransitionCaptionFade` is the one rule for the GL preview, the Canvas preview and the export). Tests that change on purpose: TimeMapTest, PreviewClockTest, CutJumpsTest, FootageSpansTest,
 MotionTimelineBreaksTest, RippleCheckTest, RippleAnswerTest, AnchorShiftTest.
 **Who:** one Opus session from a fresh context, steps 1-3 as one landing (flag off for users until step 6), then 4-7;
 emulator script per step (two clips, a 1 s transition, a title after the seam: length 1 s shorter, title on its frame in
@@ -224,7 +225,7 @@ tests below pin that too (4000 random timelines, flag off = unchanged).
   then flip, update the tests that change on purpose (TimeMapTest, PreviewClockTest, CutJumpsTest, FootageSpansTest,
   MotionTimelineBreaksTest, AnchorShiftTest), and an emulator script: two clips, a 1 s transition, a title after the
   seam: length 1 s shorter, title on its frame in preview and export. Owner look: one screenshot of the overlap
-  on the timeline. Owner decision still open: captions of the outgoing clip (end with the clip or at the blend).
+  on the timeline. Outgoing captions: decided 12-16 (STU-5g, fade across the blend, a drawer setting).
 ### Choice A: the flip (12-08, STU-4 fixes session), branch `claude/stu5-overlap-flip-20261208`, LANDED 12-08 (Note 9 passed)
 Waits for the Note 9 (unreachable 12-08: no USB device, Wi-Fi times out). Phone pass first, then land.
 - [x] 8a. The last own sums read the one rule: `FxLivePreviewController.clipAt/clipStartMs` (`TimeMap`; inside a
@@ -256,7 +257,7 @@ Waits for the Note 9 (unreachable 12-08: no USB device, Wi-Fi times out). Phone 
   the phone: the one-frame export of the title (emulator and cloud only).
 - **Not covered:** markers (their own store, absolute editor times) do not move with the migration: a marker after
   a transition in an older project lands up to the blend's length late. Owner look: one screenshot of the overlap
-  on the timeline. Owner decision still open: captions of the outgoing clip.
+  on the timeline. Outgoing captions: decided 12-16 (STU-5g).
 
 ## 12-09: STU-5h marks follow the overlap migration (stu4-phonecheck)
 

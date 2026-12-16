@@ -66,15 +66,23 @@ Order. Each lands only with a fail-first test and green Studio suites.
       review sections 12 and 17)
 - [ ] STU-8ab a still loop's paused hold shows the clip's first frame; its exported hold is lighter (found 12-15)
 - [x] STU-8m D-5 VisLab looks repeatable (built 12-16 `01f71550b`, `e6072643e`, `a91216032`; JVM `run-tickplan.sh`,
-      film-export emulator 5/5 run 49766752855 against 0.00% on the app before, Note 9 queue 1097; owner look owed;
+      film-export emulator 5/5 run 49766752855 against 0.00% on the app before, Note 9 queue 1097; 12-16 cloud emulator
+      on SwANGLE: scrub 2.03%, play 7.67%, two clips 1.14%, under a PiP 3.25% off the export, run 49825979280;
       review section 16)
-- [x] STU-8o D-7 the parity test widened: four VisLab cases (fail first 3 of 4, run 49737796706); the TextLab title case
-      is still owed
+- [ ] STU-8o D-7 the parity test widened: four VisLab cases (fail first 3 of 4, run 49737796706; pass run 49825979280);
+      the TextLab title case runs and fails on STU-8ag
+- [ ] STU-8ag a TextLab-look title plus an adjustment layer: the export (older route, forced by the look) paints the film
+      white under the Invert layer; with the Invert layer removed the film is right (run 49841022102); found 12-16
 - [x] STU-8ad a ping-pong loop's reversed copy made in pieces (landed 12-16, `ReversePieces`; Note 9 540p 347 MB against
       1591 MB on the old code, 1080p60 made at 545 MB with no crash); STU-8ae the copy cache knows the file (size and date)
-- [ ] STU-8ac the emulator's GL dies in some Lyric Flight one-frame exports (`vislook`); never on the Note 9 (found 12-16)
+- [x] STU-8ac the emulator's GL dies in some Lyric Flight one-frame exports: the emulator host's SwiftShader GL renderer
+      segfaults in its own generated code (qemu RenderThread core, gdb); `vislook` boots on SwANGLE (`+swangle` for any
+      case) and passes 4/4 (run 49825979280)
 - [x] STU-8j D-2, STU-8k D-3 (built `1cde2da5d`, `7b8b0acac`; the chunked route `10ad7d3f3`, Note 9 queue 1104; a look
-      at the named steps owed), STU-8l D-4 (`d2bd0f5ce`; first showing `e60123034`; phone look owed; review section 17)
+      at the named steps owed), STU-8l D-4 (`d2bd0f5ce`; first showing `e60123034`; review section 17)
+- [x] 12-16 proofs: STU-8j staged on the cloud emulator (debug door `spoil_snapshot`, a TEST project): "could not read
+      your project", Details names `SNAPSHOT_UNREADABLE`, Retry offered, snapshot kept (run 49839352443); STU-8l Note 9
+      screen recording: queue 1168 caught 2 plain-word frames while playing, fixed (`b32e95483`), queue 1169 0 of 650
 - [ ] STU-8d the buffering blip: measured, not a fault (emulator run 49675701105, Note 9 queue 1069); the engine
       switch landed 12-16 (`4f12092ba`; Note 9 queue 1125 passed 6 of 6, control 1126 failed 4)
 - [ ] STU-8p E-1 speed on a sound clip (it follows what the film clip's own sound does at speed); start from the

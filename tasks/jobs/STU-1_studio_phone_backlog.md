@@ -194,8 +194,11 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
   - **Push/Wipe Up and Down entered from the wrong edge** (Up from the top). The shaders assumed y grows down; GL's grows
     up. Up and Down bodies swapped. `TransitionDirectionTest` reads each split: 4 fails first, 8/8 now. Note 9: Push Up
     enters at the bottom, Wipe Down from the top (4df1eebdd).
-  - Not changed, owner pick (STU-1m): Push and Wipe squeeze the whole picture into the moving strip ("sampled to fill",
-    on purpose) rather than sliding it or revealing it in place.
+  - **STU-1m, orchestrator decided 12-16; owner can change:** a true Push (slides in place) and Wipe (reveals in place)
+    beside the squeeze ("sampled to fill"). The transition's inspector has a Slide / Squeeze chip (one undo step); new
+    transitions slide, an older project keeps the squeeze (`squeeze` absent loads as true). Eight `*Slide`/`*Reveal`
+    shaders; preview, export and the card resolve the same one. `run-pushslide.sh` 33; emulator pushslide 2/2
+    (run 49821237148) shows a slid Push as in its export.
 - [x] **Drag trims never rippled (STU-1j, found on the Tab S8):** a handle drag writes in/out live, and the structural
   bracket opened after, so the ripple check saw no change: no "Moved/Left" line, and an Undo of the trim then shifted the
   text after the clip (5.4 s to 6.6 s). The bracket now opens on the pre-drag points (6491e3af2). Tab S8: "Moved 1 layer

@@ -182,6 +182,8 @@ public final class VisRenderer {
     // spent over 20 ms stepping: what a pre-roll costs on the phone.
     private long logAt;
     private int logFrames, logJumps, logTicks, logResizes;
+    /** In a pre-roll, the GPU gets its queued work every this many ticks. */
+    private static final int PREROLL_FLUSH = 30;
     private long logStepNs;
     private float lastMs;
     @Nullable private String lastError;
@@ -682,6 +684,9 @@ public final class VisRenderer {
                 if (plan.step(k, livingWindow(L))) stepGuarded(L, punch);
             }
             if (e != null && plan.echo(k, echoWindow)) echoTick(e, plan.stamp(k, echoWindow));
+            // A long pre-roll hands its work to the GPU in pieces, never as one queue of hundreds of ticks
+            // (the emulator's GL died after one, 12-16; a phone driver keeps less memory waiting too).
+            if (plan.ticks > PREROLL_FLUSH && (k + 1) % PREROLL_FLUSH == 0) GLES30.glFlush();
         }
         time = timeSec;
         logStepNs += System.nanoTime() - stepStart;

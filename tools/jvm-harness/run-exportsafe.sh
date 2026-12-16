@@ -20,5 +20,6 @@ trap 'rm -rf "$OUT"' EXIT
 rm -rf "$OUT"; mkdir -p "$OUT"
 E=app/src/main/java/com/fadcam/ui/faditor/export
 javac -nowarn -encoding UTF-8 -d "$OUT" -cp "$JSON;$ANN" \
-  $E/ExportSpace.java $E/RenderCacheKeys.java tools/jvm-harness/ExportSafetyTest.java || exit 1
+  $E/ExportSpace.java $E/RenderCacheKeys.java app/src/main/java/com/fadcam/ui/faditor/model/SpeedSpan.java \
+  tools/jvm-harness/ExportSafetyTest.java || exit 1
 java -cp "$OUT;$JSON;$ANN" com.fadcam.ui.faditor.export.ExportSafetyTest

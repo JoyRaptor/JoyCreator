@@ -1,0 +1,46 @@
+package com.fadcam.ui.faditor.model;
+
+/**
+ * STU-8e: a span converted at a clip's speed, the one implementation. A FILM (media) span runs at the clip's speed; the
+ * same span on the TIMELINE is it divided by the speed. Each method does exactly what the hand-written lines it replaced
+ * did (float maths and truncation, or double maths and rounding, or rounding up), so moving a line here changes no result;
+ * a speed of 0 or less leaves the span as it is (the hand lines divided by zero).
+ *
+ * <p>No dependencies at all, so the small pure classes (cache keys, the puppet's voice drive) and their JVM tests can use
+ * it. {@link PreviewClock} offers the same methods for code that already speaks to it; both are checked by
+ * {@code tools/jvm-harness/PreviewClockTest.java}.</p>
+ */
+public final class SpeedSpan {
+
+    private SpeedSpan() {}
+
+    /** Film ms of a timeline span: {@code (long) (timelineMs * speed)}. */
+    public static long media(float speed, long timelineMs) {
+        return speed > 0f ? (long) (timelineMs * speed) : timelineMs;
+    }
+
+    /** Timeline ms of a film span: {@code (long) (mediaMs / speed)}. */
+    public static long editor(float speed, long mediaMs) {
+        return speed > 0f ? (long) (mediaMs / speed) : mediaMs;
+    }
+
+    /** Film ms, rounded in double maths: {@code Math.round(timelineMs * (double) speed)}. */
+    public static long mediaRound(double speed, double timelineMs) {
+        return speed > 0d ? Math.round(timelineMs * speed) : Math.round(timelineMs);
+    }
+
+    /** Timeline ms, rounded in double maths: {@code Math.round(mediaMs / (double) speed)}. */
+    public static long editorRound(double speed, double mediaMs) {
+        return speed > 0d ? Math.round(mediaMs / speed) : Math.round(mediaMs);
+    }
+
+    /** Film ms, rounded in FLOAT maths: {@code Math.round(timelineMs * speed)} with a float speed. */
+    public static long mediaRoundF(float speed, long timelineMs) {
+        return speed > 0f ? Math.round(timelineMs * speed) : timelineMs;
+    }
+
+    /** Timeline ms, rounded up: {@code (long) Math.ceil(mediaMs / speed)} (enough timeline for the film span). */
+    public static long editorCeil(double speed, double mediaMs) {
+        return speed > 0d ? (long) Math.ceil(mediaMs / speed) : (long) Math.ceil(mediaMs);
+    }
+}

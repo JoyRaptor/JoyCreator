@@ -23,6 +23,12 @@ final class LivingLayers {
     /** State a layer keeps between frames, freed when the look changes. */
     abstract static class State {
         abstract void free();
+
+        /**
+         * STU-8m: forget everything, keeping the GPU memory: the next step starts as a fresh layer would (a jump;
+         * the renderer then pre-rolls). Same serials and counters as new, so every route grows the same thing.
+         */
+        abstract void restart();
     }
 
     // ------------------------------------------------------------------ particles
@@ -40,18 +46,26 @@ final class LivingLayers {
             int w = 256, h = (want + w - 1) / w;
             cur = GlTarget.create(w, h, fmt, 2, false);
             next = GlTarget.create(w, h, fmt, 2, false);
+            n = want;
+            restart();
+        }
+
+        @Override
+        void restart() {
+            if (cur == null) return;
             // Everyone starts dead (life 2); emission brings them in.
             for (GlTarget t : new GlTarget[]{cur, next}) {
                 GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, t.fb);
                 GLES30.glViewport(0, 0, t.w, t.h);
-                GLES30.glClearBufferfv(GLES30.GL_COLOR, 0, new float[]{0, 0, 0, 2}, 0);
-                GLES30.glClearBufferfv(GLES30.GL_COLOR, 1, new float[]{0, 0, 0, 0}, 0);
+                GLES30.glClearBufferfv(GLES30.GL_COLOR, 0, DEAD, 0);
+                GLES30.glClearBufferfv(GLES30.GL_COLOR, 1, ZERO, 0);
             }
-            n = want;
             cursor = 0;
             serial = 0;
             acc = 0;
         }
+
+        private static final float[] DEAD = {0, 0, 0, 2}, ZERO = {0, 0, 0, 0};
 
         void step(@NonNull VisRenderer r, @NonNull CompiledScene.Layer L, float punch) {
             VisType t = L.type;
@@ -95,6 +109,12 @@ final class LivingLayers {
         int count;
         GlTarget a, b, trailA, trailB;
         int tick;
+        boolean restarted;
+
+        @Override
+        void restart() {
+            restarted = true;
+        }
 
         void step(@NonNull VisRenderer r, @NonNull CompiledScene.Layer L) {
             VisType t = L.type;
@@ -111,6 +131,15 @@ final class LivingLayers {
                 b = GlTarget.create(w, h, r.stateFormat, 1, false);
                 count = want;
                 init = true;
+            }
+            if (restarted) {
+                restarted = false;
+                init = true;   // the agents scatter afresh
+                tick = 0;
+                if (trailA != null) {
+                    r.clear(trailA);
+                    r.clear(trailB);
+                }
             }
             if (trailA == null || trailA.w != tw || trailA.h != th) {
                 GlTarget.free(trailA);
@@ -165,6 +194,12 @@ final class LivingLayers {
     static final class Rd extends State {
         GlTarget a, b;
         int kicks;
+        boolean restarted;
+
+        @Override
+        void restart() {
+            restarted = true;
+        }
 
         void step(@NonNull VisRenderer r, @NonNull CompiledScene.Layer L, float punch) {
             VisType t = L.type;
@@ -178,6 +213,11 @@ final class LivingLayers {
                 a = GlTarget.create(rw, rh, r.stateFormat, 1, true);
                 b = GlTarget.create(rw, rh, r.stateFormat, 1, true);
                 init = true;
+            }
+            if (restarted) {
+                restarted = false;
+                init = true;   // the seed pattern again
+                kicks = 0;
             }
             if (punch > 0) kicks++;
             int iters = Math.max(1, Math.min(24, Math.round(k.value(t, "iterations", 10))));

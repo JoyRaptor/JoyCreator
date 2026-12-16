@@ -172,6 +172,11 @@ public final class VisRenderer {
     private final IdentityHashMap<Object, Long> movingGen = new IdentityHashMap<>();
     private final Signals signals = new Signals();
     private double time;
+    /**
+     * STU-8m: the drawn frame's clock. {@link #time} is the clock of the tick being stamped into the echo, which runs
+     * a little behind it; moving pictures keep the frame's clock, so no extra video frame is decoded per stamp.
+     */
+    private double frameTime;
     private long lastTick = Long.MIN_VALUE;
     private float lastMs;
     @Nullable private String lastError;
@@ -590,6 +595,7 @@ public final class VisRenderer {
         ensureTargets(nw, nh);
         double dt = Math.max(0, Math.min(0.25, dtSec));
         time = timeSec;
+        frameTime = timeSec;
         frameF = f;
         signals.set(f, time);
         uploadTextures(f);
@@ -614,26 +620,16 @@ public final class VisRenderer {
             }
         }
 
-        // 2. living layers on the absolute 60 Hz grid
+        // 2 + 3. living layers and the echo on the absolute 60 Hz grid (STU-8m, TickPlan): the same moment gives
+        // the same picture scrubbed, played or exported. A jump (seek, scrub back, an export's first frame)
+        // forgets and pre-rolls; a frame on the same tick runs nothing, so a paused redraw no longer piles trails up.
         if (gpu != null) gpu.begin(0);
-        long tick = (long) Math.floor(time * 60);
-        int ticks;
-        if (lastTick == Long.MIN_VALUE || tick < lastTick) ticks = 1;
-        else ticks = (int) Math.min(6, tick - lastTick);
-        lastTick = tick;
-        for (int k = 0; k < ticks; k++) {
-            float punch = k == 0 ? f.punch : 0f;
-            uploadAudio(f, LivingLayers.TICK, punch);
-            for (CompiledScene.Layer L : compiled.layers) stepGuarded(L, punch);
-        }
-
-        uploadAudio(f, (float) dt, f.punch);
         pxScene = 2f / Math.min(w, h);
-
-        // 3 + 4. echo and layers
-        if (gpu != null) gpu.begin(1);
-        GlTarget canvas;
-        if (compiled.echo != null) {
+        KnobSet e = compiled.echo;
+        int echoWindow = 0;
+        if (e != null) {
+            e.eval(signals);
+            echoWindow = TickPlan.echoWindow(e.params[0]);
             if (echoA == null || echoA.w != w || echoA.h != h) {
                 GlTarget.free(echoA);
                 GlTarget.free(echoB);
@@ -641,30 +637,43 @@ public final class VisRenderer {
                 echoB = GlTarget.create(w, h, hdrFormat, 1, true);
                 echoFresh = true;
             }
-            if (echoFresh) {
-                clear(echoA);
-                clear(echoB);
-                echoFresh = false;
+        }
+        // Trails lost with their buffer (a new size) grow back by pre-rolling, never from black.
+        if (echoFresh && e != null) lastTick = Long.MIN_VALUE;
+        long tick = TickPlan.tickOf(timeSec);
+        TickPlan plan = TickPlan.of(lastTick, tick, preroll(echoWindow));
+        lastTick = tick;
+        if (plan.jump) {
+            for (LivingLayers.State st : living.values()) st.restart();
+            echoFresh = true;
+        }
+        if (e != null && echoFresh) {
+            clear(echoA);
+            clear(echoB);
+            echoFresh = false;
+        }
+        boolean above = false;
+        for (CompiledScene.Layer L : compiled.layers) if (!L.underEcho) above = true;
+        for (int k = 0; k < plan.ticks; k++) {
+            float punch = plan.last(k) ? f.punch : 0f;
+            time = plan.secondsAt(k);
+            uploadAudio(f, LivingLayers.TICK, punch);
+            for (CompiledScene.Layer L : compiled.layers) {
+                if (plan.step(k, livingWindow(L))) stepGuarded(L, punch);
             }
-            GlTarget prev = echoA, cur = echoB;
-            clear(cur);
-            KnobSet e = compiled.echo;
-            e.eval(signals);
-            bindTarget(cur);
-            GLES30.glDisable(GLES30.GL_BLEND);
-            GlProgram p = program("fullscreen.vert", "echo.frag");
-            int unit = useParams(p, e.params, compiled.palette, pxScene, 0f, 1f, 1f);
-            tex(p, "uPrev", prev.tex(), unit);
-            drawFullscreen();
+            if (e != null && plan.echo(k, echoWindow)) echoTick(e, plan.stamp(k, echoWindow));
+        }
+        time = timeSec;
+
+        uploadAudio(f, (float) dt, f.punch);
+
+        // 4. the layers above the echo, or every layer when the look has none
+        if (gpu != null) gpu.begin(1);
+        GlTarget canvas;
+        if (e != null) {
             GLES30.glEnable(GLES30.GL_BLEND);
             GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA);
-            boolean above = false;
-            for (CompiledScene.Layer L : compiled.layers) {
-                if (L.underEcho) drawGuarded(L, cur);
-                else above = true;
-            }
-            echoA = cur;
-            echoB = prev;
+            GlTarget cur = echoA;
             if (above) {
                 clear(main);
                 blit(cur.tex(), main, 1f);
@@ -716,6 +725,40 @@ public final class VisRenderer {
     }
 
     private final float[] finishParams = new float[48];
+
+    /** STU-8m: one echo tick: last tick's trail warped and faded by 1/60 s, then (when stamped) the under-echo layers at this tick's time. */
+    private void echoTick(@NonNull KnobSet e, boolean stamp) {
+        GlTarget prev = echoA, cur = echoB;
+        clear(cur);
+        bindTarget(cur);
+        GLES30.glDisable(GLES30.GL_BLEND);
+        GlProgram p = program("fullscreen.vert", "echo.frag");
+        int unit = useParams(p, e.params, compiled.palette, pxScene, 0f, 1f, 1f);
+        tex(p, "uPrev", prev.tex(), unit);
+        drawFullscreen();
+        GLES30.glEnable(GLES30.GL_BLEND);
+        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA);
+        if (stamp) for (CompiledScene.Layer L : compiled.layers) if (L.underEcho) drawGuarded(L, cur);
+        echoA = cur;
+        echoB = prev;
+    }
+
+    /** STU-8m: how many ticks before a jump a living layer must run to look as it does in play (TickPlan). */
+    private static int livingWindow(@NonNull CompiledScene.Layer L) {
+        String draw = L.type.draw;
+        if (VisType.DRAW_PARTICLES.equals(draw)) {
+            return TickPlan.particleWindow(L.knobs.value(L.type, "life", 2.5f), L.knobs.value(L.type, "lifeVar", 0f));
+        }
+        if (VisType.DRAW_SLIME.equals(draw) || VisType.DRAW_RD.equals(draw)) return TickPlan.HEAVY;
+        return 0;
+    }
+
+    /** STU-8m: a jump's pre-roll: the longest any living layer or the echo needs. */
+    private int preroll(int echoWindow) {
+        int n = Math.max(1, echoWindow);
+        for (CompiledScene.Layer L : compiled.layers) n = Math.max(n, livingWindow(L));
+        return n;
+    }
 
     private void refreshLook() {
         VisScene want = pendingScene;
@@ -903,7 +946,8 @@ public final class VisRenderer {
             com.fadcam.vislab.words.WordFeed feed = text.isEmpty() ? songFeed(font)
                     : typedFeed(text, font, com.fadcam.vislab.words.TypedPace.beat(L.knobs.value(t, "pace", 0.6f)));
             if (feed == null) return;
-            double now = text.isEmpty() && !Double.isNaN(wordsTime) ? wordsTime : time;
+            // The song's clock, moved with the echo tick being stamped (STU-8m: time - frameTime is 0 outside it).
+            double now = text.isEmpty() && !Double.isNaN(wordsTime) ? wordsTime + (time - frameTime) : time;
             // Words = a path, a behaviour and a letter style (see words.frag). Keep each word in
             // view as long as its behaviour needs: smoke and sparkle linger after the word, a
             // burst's rocket climbs before it.
@@ -1085,9 +1129,9 @@ public final class VisRenderer {
                                 @NonNull ImageSource src, @Nullable int[] t) {
         boolean fresh = t == null || !want.equals(imageRef.get(L.source));
         Double at = movingAt.get(L.source);
-        if (!fresh && at != null && at == time) return t;
+        if (!fresh && at != null && at == frameTime) return t;
         // The Video element's own speed (1 for a picture layer showing a video).
-        Bitmap bmp = src.frame(want, time * Math.max(0f, L.knobs.value(L.type, "speed", 1f)));
+        Bitmap bmp = src.frame(want, frameTime * Math.max(0f, L.knobs.value(L.type, "speed", 1f)));
         boolean have = bmp != null && !bmp.isRecycled();
         if (!fresh && !have) return t;
         if (fresh) {
@@ -1112,7 +1156,7 @@ public final class VisRenderer {
             long gen = src.frameGeneration(want);
             Long sent = movingGen.get(L.source);
             if (!fresh && gen >= 0 && sent != null && sent == gen) {
-                movingAt.put(L.source, time);   // the same picture as the texture already holds
+                movingAt.put(L.source, frameTime);   // the same picture as the texture already holds
                 return t;
             }
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t[0]);
@@ -1124,7 +1168,7 @@ public final class VisRenderer {
             }
             t[1] = bmp.getWidth();
             t[2] = bmp.getHeight();
-            movingAt.put(L.source, time);
+            movingAt.put(L.source, frameTime);
         }
         return t;
     }

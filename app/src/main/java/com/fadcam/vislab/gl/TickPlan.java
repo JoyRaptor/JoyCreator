@@ -5,32 +5,24 @@ package com.fadcam.vislab.gl;
  * same picture whether it is scrubbed to, played through or exported.
  *
  * <p>Everything that remembers (particles, the slime web, reaction-diffusion, and the ECHO trails) moves on the
- * absolute 60 Hz grid of the look's clock: tick {@code n} is {@code n / 60} s. A frame runs the ticks since the last
- * frame; a frame on the same tick runs none (a paused or re-drawn frame shows the same picture, where trails used to
- * pile up with every redraw). Under-echo layers are stamped on each tick, so a 30 fps export lays the same trail as a
- * 60 fps preview; past {@link #STAMPS} ticks in one frame (below 20 fps) they are stamped on that many ticks spread
- * evenly, the rest still step and fade.</p>
+ * absolute 60 Hz grid of the look's clock: tick {@code n} is {@code n / 60} s. A frame runs every tick since the last
+ * frame, so a slow device (the emulator drew the look twice a second) shows the picture playing at 60 fps would;
+ * a frame on the same tick runs none (a paused or re-drawn frame shows the same picture, where trails used to pile
+ * up with every redraw). The trail only needs its last {@link #echoWindow} ticks (older ones have faded under 2%):
+ * a frame with more ticks than that clears it and lays just those ({@link #echoRestarts}), so a 30 fps export lays
+ * the same trail as a 60 fps preview and no frame costs more than {@link #ECHO_CAP} trail passes.</p>
  *
- * <p>A JUMP (the first frame or a step back: a seek or scrub back, the export's first frame) forgets everything and
- * PRE-ROLLS: it runs the ticks just before this one, each layer only for
+ * <p>A JUMP (the first frame, a step back, or a gap forward longer than the pre-roll: a seek, a scrub back, the
+ * export's first frame) forgets everything and PRE-ROLLS: it runs the ticks just before this one, each layer only for
  * the last stretch it needs (particles their life, capped at {@link #PARTICLE_CAP}; the costly slime and
- * reaction-diffusion {@link #HEAVY}; the echo until its trail has faded to 2%, capped at {@link #ECHO_CAP}). Every
- * route makes the same plan for the same moment, so a paused preview and a one-frame export agree, and a film's first
- * frame is not an empty sky.</p>
- *
- * <p>More than {@link #MAX_STEP} ticks FORWARD (a seek ahead, or a device too slow to draw a look frame in a third of a
- * second) is not a jump: the look carries on and runs only the last {@link #MAX_STEP} ticks, so a frame never costs
- * more than that. A full sky stays a full sky. Pre-rolling there instead made the emulator's every frame a pre-roll
- * that took seconds, and every next frame further away again (12-16, cloud runs). Plain Java (no GL):
- * {@code tools/jvm-harness/TickPlanTest.java}.</p>
+ * reaction-diffusion {@link #HEAVY}; the echo until its trail has faded to 2%, capped at {@link #ECHO_CAP}). A gap
+ * forward no longer than the pre-roll catches up instead, which costs no more. Every route makes the same plan for
+ * the same moment, so a paused preview and a one-frame export agree, and a film's first frame is not an empty sky.
+ * Plain Java (no GL): {@code tools/jvm-harness/TickPlanTest.java}.</p>
  */
 public final class TickPlan {
     /** Ticks per second of the look's clock. */
     public static final int HZ = 60;
-    /** The most ticks one continuing frame runs (3 frames a second); a longer gap forward runs only the last ones. */
-    public static final int MAX_STEP = 20;
-    /** The most ticks one frame stamps under-echo layers on (every tick at 20 fps and up). */
-    public static final int STAMPS = 3;
     /** The longest particle pre-roll: 6 s of ticks (each is one small pass). */
     public static final int PARTICLE_CAP = 360;
     /** The pre-roll of the costly layers (slime, reaction-diffusion): 0.2 s. */
@@ -61,10 +53,11 @@ public final class TickPlan {
      * ({@link Long#MIN_VALUE}: none, or memory was lost), pre-rolling {@code preroll} ticks if it is a jump.
      */
     public static TickPlan of(long lastTick, long tick, int preroll) {
-        if (lastTick == Long.MIN_VALUE || tick < lastTick) {
-            return new TickPlan(true, Math.max(1, preroll), tick);
+        int window = Math.max(1, preroll);
+        if (lastTick == Long.MIN_VALUE || tick < lastTick || tick - lastTick > window) {
+            return new TickPlan(true, window, tick);
         }
-        return new TickPlan(false, (int) Math.min(MAX_STEP, tick - lastTick), tick);
+        return new TickPlan(false, (int) (tick - lastTick), tick);
     }
 
     /** The tick that run {@code j} (0 = oldest) is on. */
@@ -82,17 +75,19 @@ public final class TickPlan {
         return !jump || j >= ticks - window;
     }
 
-    /** Whether the echo fades and warps on run {@code j} (its pre-roll is {@code echoWindow} ticks). */
-    public boolean echo(int j, int echoWindow) {
-        return !jump || j >= ticks - echoWindow;
+    /** True: the trail is cleared before this frame (a jump, or more ticks than the trail keeps). */
+    public boolean echoRestarts(int echoWindow) {
+        return jump || ticks > echoWindow;
     }
 
-    /** Whether the under-echo layers are stamped into the trail on run {@code j}. */
+    /** Whether the echo fades and warps on run {@code j} (its pre-roll is {@code echoWindow} ticks). */
+    public boolean echo(int j, int echoWindow) {
+        return j >= ticks - echoWindow;
+    }
+
+    /** Whether the under-echo layers are stamped into the trail on run {@code j}: on every run the echo has. */
     public boolean stamp(int j, int echoWindow) {
-        if (jump) return j >= ticks - Math.min(echoWindow, ticks);
-        if (ticks <= STAMPS) return true;
-        // STAMPS of the ticks, spread evenly; the last tick is always one of them.
-        return (long) (j + 1) * STAMPS / ticks != (long) j * STAMPS / ticks;
+        return echo(j, echoWindow);
     }
 
     /** Run {@code j} is the frame's own tick: the sound's punch lands here. */

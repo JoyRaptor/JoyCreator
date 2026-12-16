@@ -628,9 +628,9 @@ public final class VisRenderer {
         }
 
         // 2 + 3. living layers and the echo on the absolute 60 Hz grid (STU-8m, TickPlan): the same moment gives
-        // the same picture scrubbed, played or exported. A jump (scrub back, an export's first frame) forgets and
-        // pre-rolls; a gap forward runs only the last TickPlan.MAX_STEP ticks (a slow device never pre-rolls
-        // every frame); a frame on the same tick runs nothing, so a paused redraw no longer piles trails up.
+        // the same picture scrubbed, played or exported. A jump (seek, scrub back, an export's first frame) forgets
+        // and pre-rolls; a gap forward catches up every tick (a slow device shows what 60 fps would); a frame on the
+        // same tick runs nothing, so a paused redraw no longer piles trails up.
         if (gpu != null) gpu.begin(0);
         pxScene = 2f / Math.min(w, h);
         KnobSet e = compiled.echo;
@@ -667,8 +667,9 @@ public final class VisRenderer {
         lastTick = tick;
         if (plan.jump) {
             for (LivingLayers.State st : living.values()) st.restart();
-            echoFresh = true;
         }
+        // Older trail than the echo's window has faded under 2%: cleared, then laid from its window (cheap and exact).
+        if (e != null && plan.echoRestarts(echoWindow)) echoFresh = true;
         if (e != null && echoFresh) {
             clear(echoA);
             clear(echoB);

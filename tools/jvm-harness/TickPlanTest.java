@@ -57,10 +57,8 @@ public final class TickPlanTest {
             int ew = TickPlan.echoWindow(DECAY);
             int pre = Math.max(TickPlan.particleWindow(LIFE, LIFE_VAR), ew);
             TickPlan p = TickPlan.of(lastTick, tick, pre);
-            if (p.jump) {
-                stepped = 0;
-                trail = 0;
-            }
+            if (p.jump) stepped = 0;
+            if (p.echoRestarts(ew)) trail = 0;
             lastTick = tick;
             for (int j = 0; j < p.ticks; j++) {
                 if (p.step(j, TickPlan.particleWindow(LIFE, LIFE_VAR))) stepped++;
@@ -124,6 +122,7 @@ public final class TickPlanTest {
         names.add("film export 30 fps"); toys.add(play(old, 30, 0));
         names.add("scrub back and rest"); toys.add(scrubBackAndRest(old));
         names.add("one-frame export"); toys.add(oneFrame(old));
+        names.add("a slow device, 2 look frames a second"); toys.add(play(old, 2, 0.5));
         Toy ref = toys.get(0);
         boolean all = true;
         for (int i = 1; i < toys.size(); i++) {
@@ -154,19 +153,21 @@ public final class TickPlanTest {
         check(!still.jump && still.ticks == 0, "a frame on the same tick runs nothing (a paused redraw shows the same picture)");
         TickPlan back = TickPlan.of(150, 149, 241);
         check(back.jump, "a step back is a jump");
-        TickPlan far = TickPlan.of(150, 150 + TickPlan.MAX_STEP + 1, 241);
-        check(!far.jump && far.ticks == TickPlan.MAX_STEP && far.tickAt(far.ticks - 1) == far.tick,
-                "more than " + TickPlan.MAX_STEP + " ticks forward carries on and runs only the last " + TickPlan.MAX_STEP
-                        + " (a slow device never pre-rolls every frame)");
-        TickPlan ahead = TickPlan.of(150, 150 + 600, 241);
-        check(!ahead.jump && ahead.ticks == TickPlan.MAX_STEP, "a seek 10 s ahead costs " + TickPlan.MAX_STEP + " ticks, not a pre-roll");
+        TickPlan far = TickPlan.of(150, 150 + 241, 241);
+        check(!far.jump && far.ticks == 241 && far.tickAt(0) == 151, "a gap forward as long as the pre-roll catches up every tick");
+        TickPlan ahead = TickPlan.of(150, 150 + 242, 241);
+        check(ahead.jump && ahead.ticks == 241, "a longer gap forward is a jump: no frame costs more than a pre-roll");
         TickPlan two = TickPlan.of(150, 152, 241);
         check(!two.jump && two.ticks == 2 && two.stamp(0, 13) && two.stamp(1, 13), "30 fps: two ticks, both stamped");
         TickPlan slow = TickPlan.of(150, 160, 241);
         int stamps = 0;
         for (int j = 0; j < slow.ticks; j++) if (slow.stamp(j, 13)) stamps++;
-        check(stamps == TickPlan.STAMPS && slow.stamp(slow.ticks - 1, 13),
-                "6 fps: " + TickPlan.STAMPS + " stamps spread over 10 ticks, the last tick among them (" + stamps + ")");
+        check(stamps == 10 && !slow.echoRestarts(13), "6 fps: all 10 ticks stamped into the kept trail (" + stamps + ")");
+        TickPlan half = TickPlan.of(150, 180, 241);
+        stamps = 0;
+        for (int j = 0; j < half.ticks; j++) if (half.stamp(j, 13)) stamps++;
+        check(stamps == 13 && half.echoRestarts(13) && half.stamp(half.ticks - 1, 13),
+                "2 fps: the trail is cleared and laid from its last 13 ticks only (" + stamps + " passes)");
         int ew = TickPlan.echoWindow(DECAY);
         check(Math.pow(DECAY, ew) <= 0.02 && Math.pow(DECAY, ew - 1) > 0.02, "Lyric Flight's echo pre-rolls until 2% is left (" + ew + " ticks)");
         check(TickPlan.echoWindow(0.999) == TickPlan.ECHO_CAP && TickPlan.echoWindow(0) == 1, "the echo pre-roll is capped");
@@ -181,17 +182,15 @@ public final class TickPlanTest {
 
         // A device that draws the look only twice a second (the cloud emulator, 12-16): every frame stays cheap and
         // nothing after the first pre-rolls; what it pays is a thinner sky (the skipped ticks emit nothing).
-        long last = Long.MIN_VALUE, ran = 0, most = 0, jumps = 0;
+        long last = Long.MIN_VALUE, most = 0, jumps = 0;
         for (double t = 0; t <= 10.0 + 1e-9; t += 0.5) {
             TickPlan p = TickPlan.of(last, TickPlan.tickOf(t), 241);
             if (p.jump) jumps++;
-            else { ran += p.ticks; most = Math.max(most, p.ticks); }
+            else most = Math.max(most, p.ticks);
             last = p.tick;
         }
-        check(jumps == 1 && most <= TickPlan.MAX_STEP, "2 look frames a second: one pre-roll (the first frame), then at most "
-                + TickPlan.MAX_STEP + " ticks a frame (" + jumps + " jumps, most " + most + ")");
-        System.out.println(String.format("  INFO 2 look frames a second step %d of %d ticks: the sky is about %.0f%% as full",
-                ran, 600, 100.0 * ran / 600));
+        check(jumps == 1 && most == 30, "2 look frames a second: one pre-roll (the first frame), then 30 ticks a frame ("
+                + jumps + " jumps, most " + most + ")");
 
         // Every route to the same moment, fixed rule.
         check(routesAgree(false, true), "STU-8m: scrub, play, film export and one-frame export give the same look at " + AT + " s");

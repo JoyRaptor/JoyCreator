@@ -160,8 +160,14 @@ jobs:
         env:
           DEVICE: ${{ inputs.device || 'pixel_4' }}
           IMAGE: ${{ inputs.tests == 'screenturn' && 'system-images;android-33;google_apis;x86_64' || 'system-images;android-30;google_apis;x86_64' }}
+          TESTS_IN: ${{ inputs.tests || 'all' }}
         run: |
           set -euo pipefail
+          # STU-8ac: "<tests>+swangle" boots on ANGLE over SwiftShader Vulkan instead of SwiftShader GL (the GL one
+          # segfaults in its own worker threads in some Lyric Flight exports)
+          GPU=swiftshader
+          case "$TESTS_IN" in *+swangle) GPU=swangle_indirect ;; esac
+          echo "emulator gpu: $GPU"
           sudo chmod a+rw /dev/kvm
           export ANDROID_USER_HOME="$RUNNER_TEMP/android-home"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
@@ -176,7 +182,7 @@ jobs:
           ulimit -c unlimited
           sudo sysctl -q -w kernel.core_pattern="$RUNNER_TEMP/core.%e.%p.sig%s" || true
           ( set +e; "$ANDROID_HOME/emulator/emulator" -avd motion -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu swiftshader -accel on; echo "EMULATOR EXITED: status $? (128+n = signal n) at $(date +%T)" ) > "$RUNNER_TEMP/emulator.log" 2>&1 &
+            -gpu "$GPU" -accel on; echo "EMULATOR EXITED: status $? (128+n = signal n) at $(date +%T)" ) > "$RUNNER_TEMP/emulator.log" 2>&1 &
           emu_pid=$!
           # its memory every 5 s, to see whether it grows before a crash
           ( while sleep 5; do echo "$(date +%T) rss/vsz KB $(ps -o rss=,vsz= -p "$(pgrep -f qemu-system | head -1)" 2>/dev/null) | $(free -m | awk '/Mem:/{print "used "$3" MB, avail "$7" MB"}')"; done ) > "$RUNNER_TEMP/host-mem.txt" 2>&1 &
@@ -215,6 +221,7 @@ jobs:
           FAULT: ${{ inputs.fault || 'none' }}
         run: |
           set -uo pipefail
+          TESTS="${TESTS%+swangle}"   # STU-8ac: the GPU suffix was the boot step's
           case "$TESTS" in
             trail) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionTrailGlTest ;;
             card)  CLASSES=com.fadcam.ui.faditor.motion.emu.MotionCardScreenshotTest ;;

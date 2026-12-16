@@ -66,8 +66,20 @@ public final class PreviewClock {
         if (c == null) return clipMediaMs(tl, idx, editorMs);
         long local = Math.max(0L, Math.min(editorMs - tl.getClipStartMs(idx), c.getVisualDurationMs()));
         float speed = c.getSpeedMultiplier();
+        long mediaLen = Math.max(0L, c.getOutPointMs() - c.getInPointMs());
+        if (c.hasLoopExtension() && c.getLoopMode() == Clip.LOOP_MODE_STILL && !c.isImageClip()) {
+            // STU-8ab: a still loop holds the clip's first frame before it and its last frame after it, and the player
+            // holds only the clip's own pass (the engine adds no windows for the holds). The seek was measured along the
+            // whole held length: inside the after-hold it ran past the clip's end and the paused preview showed the
+            // clip's FIRST frame, and the before-hold shifted the pass. The export holds outPoint - 1 ms (its still
+            // frame), so the preview seeks there too.
+            long pass = local - c.getLoopBeforeMs();
+            if (pass <= 0L) return 0L;
+            long m = speed > 0f ? (long) (pass * speed) : pass;
+            return Math.min(m, Math.max(0L, mediaLen - 1L));
+        }
         long media = speed > 0f ? (long) (local * speed) : local;
-        return c.hasLoopExtension() ? media : Math.min(media, Math.max(0L, c.getOutPointMs() - c.getInPointMs()));
+        return c.hasLoopExtension() ? media : Math.min(media, mediaLen);
     }
 
     /** The transition on the seam after clip {@code seam}, as the export reads it (the FIRST listed). */

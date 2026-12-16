@@ -6019,13 +6019,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             newClip.setDisplayName(newName);
 
-            undoManager.recordAction(new EditActions.ReplaceClipSourceAction(
-                    tl, timelineIndex, oldClip, newClip));
-            tl.removeClip(timelineIndex);
-            tl.addClip(timelineIndex, newClip);
-
-            // Auto-relink siblings from the same folder
-            int autoFound = autoRelinkSiblings(newUri, timelineIndex);
+            // STU-8 C-3: a shorter (or longer) file changes the clip's length, and every layer after it must move with
+            // its footage (it stayed put before 12-16). One bracket for the press, the sibling relinks included; the
+            // step is recorded inside it, so the ripple check's way back folds into the same undo.
+            java.util.Map<String, Long> relinkAnchors = beginStructuralEdit();
+            int autoFound;
+            try {
+                undoManager.recordAction(new EditActions.ReplaceClipSourceAction(
+                        tl, timelineIndex, oldClip, newClip));
+                tl.removeClip(timelineIndex);
+                tl.addClip(timelineIndex, newClip);
+                // Auto-relink siblings from the same folder
+                autoFound = autoRelinkSiblings(newUri, timelineIndex);
+            } finally {
+                endStructuralEdit(relinkAnchors, "replaceSource");
+            }
             if (autoFound > 0) {
                 JoyToast.done(this,
                         getString(R.string.faditor_relink_auto_found, autoFound),
@@ -8068,8 +8076,58 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private java.util.Map<String, Long> beginStructuralEdit() {
         if (project == null) return java.util.Collections.emptyMap();
         // STU-5 ripple check: the clips' track length before the OUTERMOST edit, for "N s shorter".
-        if (!project.getTimeline().hasOpenStructural()) rippleTrackBeforeMs = project.getTimeline().getVideoTrackDurationMs();
+        if (!project.getTimeline().hasOpenStructural()) {
+            rippleTrackBeforeMs = project.getTimeline().getVideoTrackDurationMs();
+            // STU-8 C-3: every clip's and layer's timing as the outermost edit opens, for the check as it closes.
+            editBracketBefore = com.fadcam.ui.faditor.model.EditBracket.Timing.capture(project.getTimeline());
+        }
         return project.getTimeline().beginStructural();
+    }
+
+    /** Timing when the outermost structural edit opened (STU-8 C-3 edit bracket); null when none is open. */
+    @Nullable private com.fadcam.ui.faditor.model.EditBracket.Timing editBracketBefore = null;
+
+    /**
+     * STU-8 C-3: a change to clips' trims, speed, cuts or silence marks, through the one edit bracket. The layers
+     * follow by the project's ripple rule (with the ripple check's one-tap way back), and the undo step is derived
+     * from the timing before and after: no hand-written undo. Records nothing when nothing changed.
+     *
+     * @return true when the change changed something (and a step was recorded)
+     */
+    private boolean timingEdit(@NonNull String where, @NonNull String undoLabel, @NonNull Runnable change) {
+        if (project == null) return false;
+        final Timeline tl = project.getTimeline();
+        java.util.Map<String, Long> anchors = beginStructuralEdit();
+        final com.fadcam.ui.faditor.model.EditBracket.TimingStep step;
+        try {
+            com.fadcam.ui.faditor.model.EditBracket.Timing before = com.fadcam.ui.faditor.model.EditBracket.Timing.capture(tl);
+            change.run();
+            step = com.fadcam.ui.faditor.model.EditBracket.stepBetween(
+                    tl, before, com.fadcam.ui.faditor.model.EditBracket.Timing.capture(tl));
+            // Recorded before the bracket closes, so the ripple check's way back folds into THIS step (one press, one undo).
+            if (!step.isEmpty()) {
+                undoManager.recordAction(new EditActions.LambdaAction(undoLabel,
+                        () -> { step.redo(); refreshAfterTimingStep(); },
+                        () -> { step.undo(); refreshAfterTimingStep(); }));
+            }
+        } finally {
+            // Always closed: a bracket left open would make every later edit "nested" and switch the ripple off.
+            endStructuralEdit(anchors, where);
+        }
+        syncTimelineOverlays();
+        editorTimeline.setTimeline(tl, selectedClipIndex);
+        editorTimeline.invalidate();
+        refreshTotalTimeDisplay();
+        scheduleAutoSave();
+        return !step.isEmpty();
+    }
+
+    /** The timeline after a derived timing step ran inside Undo or Redo (which refresh the rest themselves). */
+    private void refreshAfterTimingStep() {
+        if (project == null || editorTimeline == null) return;
+        editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
+        editorTimeline.invalidate();
+        refreshTotalTimeDisplay();
     }
 
     /** The clips' track length when the outermost structural edit opened (STU-5 ripple check). */
@@ -8141,7 +8199,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project == null) return null;
         Timeline tl = project.getTimeline();
         Timeline.AnchorShiftResult r;
-        android.util.Log.i("RippleAnswer", "end[" + where + "] outermost=" + tl.closesStructural(before));
+        final boolean outermost = tl.closesStructural(before);
+        android.util.Log.i("RippleAnswer", "end[" + where + "] outermost=" + outermost);
         if (com.fadcam.ui.faditor.model.RippleCheck.ENABLED && tl.closesStructural(before)
                 && com.fadcam.ui.faditor.model.RippleCheck.asksAfter(where)) {
             // STU-5 ripple check: the edit closes the project's own way (today's behaviour), then the other answer
@@ -8163,6 +8222,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     + " orphaned=" + r.orphanedOverlayIds.size());
         }
         assertAnchorsConsistent(where);
+        // STU-8 C-3: the outermost edit closed; check the invariants against the timing it opened with.
+        if (outermost && editBracketBefore != null) {
+            com.fadcam.ui.faditor.model.EditBracket.Report report =
+                    com.fadcam.ui.faditor.model.EditBracket.check(where, tl, editBracketBefore);
+            editBracketBefore = null;
+            if (report.ok()) android.util.Log.i("EditBracket", report.line());
+            else android.util.Log.w("EditBracket", report.line());
+        }
         return r;
     }
 
@@ -22730,7 +22797,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     com.fadcam.ui.faditor.transcript.TranscriptWord cur = transcriptView.getWord(index);
                     if (cur != null) cur.bold = boldBox.isChecked();
                     transcriptView.editWord(index, input.getText().toString());
-                    syncRemovedSpansFromTranscript();
+                    syncRemovedSpansAsEdit();
                     syncTimelineTranscript();
                     if (captionsActive && clip.hasTranscript()) bindCaptionData(clip);
                     scheduleAutoSave();
@@ -46193,7 +46260,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         : captureTranscriptStrikes();
                 // Live, non-destructive: update the clip's skip-list so preview
                 // skips it and the timeline shows it immediately.
-                syncRemovedSpansFromTranscript();
+                syncRemovedSpansAsEdit();
                 java.util.List<Boolean> after = captureTranscriptStrikes();
                 boolean changed = false;
                 int n = Math.min(before.size(), after.size());
@@ -46347,7 +46414,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             java.util.List<Boolean> before = captureTranscriptStrikes();
             int n = currentTranscript.strikeFillers();
             transcriptView.invalidate();
-            syncRemovedSpansFromTranscript();
+            syncRemovedSpansAsEdit();
             java.util.List<Boolean> after = captureTranscriptStrikes();
             if (!before.equals(after) && n > 0) {
                 if (undoManager != null) {
@@ -52171,6 +52238,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * Non-destructive and live: preview skips these, the timeline draws them dark,
      * and export bakes them out. The clip stays a single editable unit.
      */
+    /**
+     * STU-8 C-3: the person struck, unstruck or edited words: the cut spans change through the one edit bracket.
+     * A struck word is a jump (STU-B3), so the clip keeps its length and no layer moves; the bracket's check confirms
+     * it on every strike. The words' own undo step (TranscriptStrikesAction) is recorded by the caller. Undo and Redo
+     * call {@link #syncRemovedSpansFromTranscript} directly, outside any bracket: they restore every layer from its
+     * own record afterwards.
+     */
+    private void syncRemovedSpansAsEdit() {
+        if (project == null) { syncRemovedSpansFromTranscript(); return; }
+        java.util.Map<String, Long> anchors = beginStructuralEdit();
+        try {
+            syncRemovedSpansFromTranscript();
+        } finally {
+            endStructuralEdit(anchors, "wordCut");
+        }
+    }
+
     private void syncRemovedSpansFromTranscript() {
         if (currentTranscript == null) return;
         Clip clip = getSelectedClip();
@@ -53030,91 +53114,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
         Timeline tl = project.getTimeline();
         if (segIndex < 0 || segIndex >= tl.getClipCount()) return;
         final Clip clip = tl.getClip(segIndex);
-        final List<long[]> spansBefore = copySpans(clip.getRemovedSpans());
-        final List<long[]> candsBefore = copySpans(clip.getSilenceCandidates());
-        convertSilenceCandidateNow(clip, startMs, endMs);
-        final List<long[]> spansAfter = copySpans(clip.getRemovedSpans());
-        final List<long[]> candsAfter = copySpans(clip.getSilenceCandidates());
-        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.undo_step_silence_cut),
-                () -> putSilenceSpans(clip, spansAfter, candsAfter),
-                () -> putSilenceSpans(clip, spansBefore, candsBefore)));
-    }
-
-    @NonNull
-    private static List<long[]> copySpans(@NonNull List<long[]> src) {
-        List<long[]> out = new ArrayList<>(src.size());
-        for (long[] s : src) out.add(s.clone());
-        return out;
-    }
-
-    private void putSilenceSpans(@NonNull Clip clip, @NonNull List<long[]> spans,
-                                 @NonNull List<long[]> cands) {
-        clip.setRemovedSpans(copySpans(spans));
-        clip.setSilenceCandidates(copySpans(cands));
-        editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
-        editorTimeline.invalidate();
-        refreshTotalTimeDisplay();
-        scheduleAutoSave();
-    }
-
-    private void convertSilenceCandidateNow(@NonNull Clip clip, long startMs, long endMs) {
-
-        // Check if this span is already in the removedSpans (already cut)
-        boolean alreadyCut = false;
-        int cutIndex = -1;
-        for (int i = 0; i < clip.getRemovedSpans().size(); i++) {
-            long[] s = clip.getRemovedSpans().get(i);
-            if (s[0] == startMs && s[1] == endMs) {
-                alreadyCut = true;
-                cutIndex = i;
-                break;
-            }
-        }
-
-        if (alreadyCut) {
-            // UNDO: remove this cut span and restore it as a yellow candidate
-            List<long[]> spans = new ArrayList<>(clip.getRemovedSpans());
-            spans.remove(cutIndex);
-            clip.setRemovedSpans(spans);
-
-            if (editorTimeline.isShowSilence()) {
-                List<long[]> cands = new ArrayList<>(clip.getSilenceCandidates());
-                cands.add(new long[]{startMs, endMs});
-                java.util.Collections.sort(cands, (a, b) -> Long.compare(a[0], b[0]));
-                clip.setSilenceCandidates(cands);
-            }
-
-            // Refresh the timeline's segment data so it sees the updated spans
-            editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
-            editorTimeline.invalidate();
-            refreshTotalTimeDisplay();
-            scheduleAutoSave();
-            JoyToast.done(this, R.string.studio_toast_cut_removed, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        List<long[]> spans = new ArrayList<>(clip.getRemovedSpans());
-        spans.add(new long[]{startMs, endMs});
-        java.util.Collections.sort(spans, (a, b) -> Long.compare(a[0], b[0]));
-        List<long[]> merged = new ArrayList<>();
-        for (long[] s : spans) {
-            if (!merged.isEmpty() && s[0] <= merged.get(merged.size() - 1)[1] + 1) {
-                merged.get(merged.size() - 1)[1] = Math.max(merged.get(merged.size() - 1)[1], s[1]);
-            } else {
-                merged.add(new long[]{s[0], s[1]});
-            }
-        }
-        clip.setRemovedSpans(merged);
-
-        List<long[]> cands = new ArrayList<>(clip.getSilenceCandidates());
-        cands.removeIf(c -> c[0] == startMs && c[1] == endMs);
-        clip.setSilenceCandidates(cands);
-
-        // Refresh the timeline's segment data so it sees the updated spans
-        editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
-        editorTimeline.invalidate();
-        refreshTotalTimeDisplay();
-        scheduleAutoSave();
+        // STU-8 C-3: through the one edit bracket; the undo step comes from the timing before and after (the
+        // hand-written pair of closures is gone). A cut silence is a jump (STU-B3): the clip keeps its length and no
+        // layer moves, which the bracket's check confirms on every tap.
+        final boolean[] putBack = {false};
+        timingEdit("silenceTap", getString(R.string.undo_step_silence_cut), () -> {
+            com.fadcam.ui.faditor.model.SilenceTap.Result r = com.fadcam.ui.faditor.model.SilenceTap.toggle(
+                    clip.getRemovedSpans(), clip.getSilenceCandidates(), startMs, endMs, editorTimeline.isShowSilence());
+            clip.setRemovedSpans(r.cuts);
+            clip.setSilenceCandidates(r.marks);
+            putBack[0] = r.putBack;
+        });
+        if (putBack[0]) JoyToast.done(this, R.string.studio_toast_cut_removed, Toast.LENGTH_SHORT).show();
     }
 
     /** Dialog with a sensitivity slider, then runs detection + jump-cut removal. */
@@ -55812,6 +55823,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             gs.sourceModel = "user-edit";
             fresh.setGeneratedSource(gs);
 
+            // STU-8 C-3: the edited slide's own duration replaces the old one, so the layers after it must move with
+            // their footage (they stayed put before 12-16). The step is recorded inside the bracket below.
+            java.util.Map<String, Long> slideAnchors = beginStructuralEdit();
+            try {
             timeline.removeClip(clipIndex);
             timeline.addClip(clipIndex, fresh);
 
@@ -55840,6 +55855,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         editorTimeline.invalidate();
                         renderSlidesInBackground();
                     }));
+            } finally {
+                endStructuralEdit(slideAnchors, "slideCode");
+            }
 
             loadedSlideClipId = null;
             hideSlidePreview();

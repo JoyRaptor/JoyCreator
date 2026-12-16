@@ -9862,15 +9862,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
     // opens, so the whole editing session collapses into ONE undo entry on close.
     @Nullable private Clip opacityUndoClip;
     @Nullable private java.util.List<Clip.OpacityKeyframe> opacityUndoBefore;
+    /** STU-8b: the film clip the Opacity drawer shows (follows the selection). */
+    @Nullable private Clip opacityDrawerClip;
+    /** STU-8b: the film clip the Loop drawer shows (follows the selection). */
+    @Nullable private Clip loopDrawerClip;
 
     private void openOpacityDrawer() {
         if (opacityDrawer == null) return;
         wireOpacityDrawer();
         closeAllTopPanels();
-        // Capture pre-edit opacity keyframes for undo.
-        opacityUndoClip = getSelectedClip();
-        opacityUndoBefore = opacityUndoClip != null
-                ? copyOpacityKfs(opacityUndoClip.getOpacityKeyframes()) : null;
+        startOpacitySession(getSelectedClip());
         opacityDrawerOpen = true;
         refreshOpacityDrawer();
         opacityDrawer.setVisibility(View.VISIBLE);
@@ -9885,7 +9886,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
         opacityDrawerOpen = false;
         opacityDrawer.animate().translationY(-opacityDrawer.getHeight()).setDuration(160)
                 .withEndAction(() -> opacityDrawer.setVisibility(View.GONE)).start();
-        // Commit one undo entry for the opacity-editing session if it changed.
+        commitOpacitySession();
+        opacityDrawerClip = null;
+    }
+
+    /** The drawer is aimed at {@code clip}: capture its keyframes, so the editing session is ONE undo entry. */
+    private void startOpacitySession(@Nullable Clip clip) {
+        opacityDrawerClip = clip;
+        opacityUndoClip = clip;
+        opacityUndoBefore = clip != null ? copyOpacityKfs(clip.getOpacityKeyframes()) : null;
+    }
+
+    /** Record one undo entry for the opacity-editing session if it changed anything. */
+    private void commitOpacitySession() {
         if (opacityUndoClip != null && opacityUndoBefore != null) {
             java.util.List<Clip.OpacityKeyframe> after = opacityUndoClip.getOpacityKeyframes();
             if (!opacityKfsEqual(opacityUndoBefore, after)) {
@@ -9977,6 +9990,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (loopDrawer == null) return;
         wireLoopDrawer();
         closeAllTopPanels();
+        loopDrawerClip = getSelectedClip();
         refreshLoopDrawer();
         loopDrawerOpen = true;
         loopDrawer.setVisibility(View.VISIBLE);
@@ -10025,6 +10039,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void hideLoopDrawer() {
         if (loopDrawer == null || !loopDrawerOpen) return;
         loopDrawerOpen = false;
+        loopDrawerClip = null;
         loopDrawer.animate().translationY(-loopDrawer.getHeight()).setDuration(160)
                 .withEndAction(() -> loopDrawer.setVisibility(View.GONE)).start();
     }
@@ -10847,6 +10862,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Nullable private com.fadcam.ui.faditor.tools.DrawerOwner drawerLetGo;
     /** The user's own tap on a film clip, since the last sync. */
     private boolean filmTappedSinceSync;
+    /** STU-8b: the user let go of the selection since the last sync (for the small Loop and Opacity drawers). */
+    private boolean selectionLetGoSinceSync;
 
     /**
      * The open drawer catches up with the selection. Queued for the END of the pass: this is asked from the middle
@@ -10868,6 +10885,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** The user let go of the selection (a lane object deselected, or the film clip tapped off). */
     private void noteSelectionLetGo() {
         drawerLetGo = drawerOwner();
+        selectionLetGoSinceSync = true;
         queueDrawerSync();
     }
 
@@ -10875,11 +10893,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         drawerSyncQueued = false;
         final com.fadcam.ui.faditor.tools.DrawerOwner letGo = drawerLetGo;
         final boolean filmTapped = filmTappedSinceSync;
+        final boolean letGoAny = selectionLetGoSinceSync;
+        selectionLetGoSinceSync = false;
         if (project == null || editorTimeline == null || isFinishing() || isDestroyed()) {
             drawerLetGo = null;
             filmTappedSinceSync = false;
             return;
         }
+        syncSmallFilmDrawers(false, letGoAny);
         final com.fadcam.ui.faditor.tools.DrawerOwner owner = drawerOwner();
         final Clip film = getSelectedClip();
         final com.fadcam.ui.faditor.tools.DrawerOwner.Move move = com.fadcam.ui.faditor.tools.DrawerOwner.whenSelectionSettled(owner,
@@ -10907,6 +10928,48 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (move == com.fadcam.ui.faditor.tools.DrawerOwner.Move.RETARGET && film != null) showMasterFxDrawer(film);
     }
 
+    /**
+     * STU-8b: the small Loop and Opacity drawers belong to the film clip selected now, as the big drawer does. They
+     * read and write the selected clip, but showed the clip they were opened on: after a tap on another clip the
+     * Loop chips and the Opacity slider showed the old clip's values while writing to the new one, and Opacity's one
+     * undo entry was recorded on the old clip. Re-aimed (the old clip's opacity session is recorded as its own undo
+     * entry, a new one starts) or closed when the clip is let go of.
+     *
+     * @param projectSwapped the project's objects were replaced (undo of a snapshot, a Joybot change): the old clip
+     *                       is no longer saved, so its opacity session is dropped rather than recorded
+     */
+    private void syncSmallFilmDrawers(boolean projectSwapped, boolean letGo) {
+        final Clip now = getSelectedClip();
+        if (loopDrawerOpen) {
+            final com.fadcam.ui.faditor.tools.DrawerOwner.Move m =
+                    com.fadcam.ui.faditor.tools.DrawerOwner.smallFilmDrawer(loopDrawerClip, now, letGo);
+            if (m != com.fadcam.ui.faditor.tools.DrawerOwner.Move.KEEP) FLog.d(TAG, "Loop drawer follows the selection: " + m);
+            if (m == com.fadcam.ui.faditor.tools.DrawerOwner.Move.CLOSE) {
+                hideLoopDrawer();
+            } else if (m == com.fadcam.ui.faditor.tools.DrawerOwner.Move.RETARGET) {
+                loopDrawerClip = now;
+                refreshLoopDrawer();
+            }
+        }
+        if (opacityDrawerOpen) {
+            final com.fadcam.ui.faditor.tools.DrawerOwner.Move m =
+                    com.fadcam.ui.faditor.tools.DrawerOwner.smallFilmDrawer(opacityDrawerClip, now, letGo);
+            if (m == com.fadcam.ui.faditor.tools.DrawerOwner.Move.KEEP) return;
+            FLog.d(TAG, "Opacity drawer follows the selection: " + m + (projectSwapped ? " (project swapped)" : ""));
+            if (projectSwapped) {
+                opacityUndoClip = null;
+                opacityUndoBefore = null;
+            }
+            if (m == com.fadcam.ui.faditor.tools.DrawerOwner.Move.CLOSE) {
+                hideOpacityDrawer();
+                return;
+            }
+            commitOpacitySession();
+            startOpacitySession(now);
+            refreshOpacityDrawer();
+        }
+    }
+
     /** CLOSE closes the open drawer; anything else leaves it. */
     private void closeDrawerIf(@NonNull com.fadcam.ui.faditor.tools.DrawerOwner.Move move) {
         if (move == com.fadcam.ui.faditor.tools.DrawerOwner.Move.CLOSE && objectDrawer != null && objectDrawer.isShowing()) objectDrawer.hide();
@@ -10920,6 +10983,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void rebindDrawerToModel() {
         rebindAudioDrawerToModel();   // the sound drawer keeps its own double-tap bookkeeping
+        syncSmallFilmDrawers(true, true);
         final com.fadcam.ui.faditor.tools.DrawerOwner owner = drawerOwner();
         if (owner == null || project == null || com.fadcam.ui.faditor.tools.DrawerOwner.AUDIO.equals(owner.kind)) return;
         final Timeline tl = project.getTimeline();

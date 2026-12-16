@@ -89,6 +89,21 @@ public final class DrawerOwner {
         return objectNow == owner.object ? Move.KEEP : Move.RETARGET;
     }
 
+    /**
+     * STU-8b: the small film-clip drawers (Loop, Opacity) after the selection settles or the project's objects are
+     * replaced. They were opened on one film clip and kept showing its values while their controls wrote to whatever
+     * clip was selected later (and Opacity's undo session stayed on the first clip).
+     *
+     * @param openedOn   the film clip object the drawer was opened on (or last aimed at)
+     * @param selectedNow the film clip object selected now, or null
+     * @param letGo      the user let go of the selection (tapped it off, tapped empty space): a passing "none"
+     *                   while the editor reselects is not a reason to close
+     */
+    public static Move smallFilmDrawer(Object openedOn, Object selectedNow, boolean letGo) {
+        if (selectedNow == null) return letGo ? Move.CLOSE : Move.KEEP;
+        return selectedNow == openedOn ? Move.KEEP : Move.RETARGET;   // another clip, or the same id swapped by undo
+    }
+
     /** The rule before STU-8: only ANOTHER lane object ever moved the drawer. The control in the test. */
     public static Move oldRule(DrawerOwner owner) {
         return Move.KEEP;

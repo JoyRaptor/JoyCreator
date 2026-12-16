@@ -76,6 +76,25 @@ public class DrawerOwnerTest {
                         == Move.RETARGET);
         check("nobody's drawer survives a project swap", DrawerOwner.whenProjectReplaced(null, null) == Move.KEEP);
 
+        // ── STU-8b: the small Loop and Opacity drawers (film clip) ───────────────────────────────────────────────
+        Object clipA = new Object(), clipB = new Object();
+        check("small drawer: the same clip still selected keeps it", DrawerOwner.smallFilmDrawer(clipA, clipA, false) == Move.KEEP);
+        check("small drawer: another film clip tapped re-aims it at that clip",
+                DrawerOwner.smallFilmDrawer(clipA, clipB, false) == Move.RETARGET
+                        && DrawerOwner.smallFilmDrawer(clipA, clipB, true) == Move.RETARGET);
+        check("small drawer: after an undo the clip under the same id is a new object, so it is re-aimed",
+                DrawerOwner.smallFilmDrawer(clipA, new Object(), false) == Move.RETARGET);
+        check("small drawer: the clip tapped off or empty space tapped closes it",
+                DrawerOwner.smallFilmDrawer(clipA, null, true) == Move.CLOSE);
+        check("small drawer: a passing 'no clip' while the editor reselects keeps it",
+                DrawerOwner.smallFilmDrawer(clipA, null, false) == Move.KEEP);
+        int smallStale = 0;
+        if (DrawerOwner.oldRule(film) != DrawerOwner.smallFilmDrawer(clipA, clipB, true)) smallStale++;
+        if (DrawerOwner.oldRule(film) != DrawerOwner.smallFilmDrawer(clipA, new Object(), false)) smallStale++;
+        if (DrawerOwner.oldRule(film) != DrawerOwner.smallFilmDrawer(clipA, null, true)) smallStale++;
+        check("CONTROL: with the old rule the small drawers stayed on the wrong clip in all three cases ("
+                + smallStale + " of 3)", smallStale == 3);
+
         // ── CONTROL: the rule before the fix kept the drawer in every one of the stale cases ───────────────────
         int stale = 0;
         if (DrawerOwner.oldRule(pip) != DrawerOwner.whenSelectionSettled(pip, false, A, true, false)) stale++;

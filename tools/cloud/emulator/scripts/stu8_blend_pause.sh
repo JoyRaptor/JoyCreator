@@ -279,8 +279,9 @@ N_SURF=$(adb logcat -d | grep -c "transition surface up")
 # STU-8aa: how long after the shader blend opened its first frame was drawn (the app's own line), judged; and, for the
 # record, when both clips started moving in it. Until the first frame the preview showed the outgoing clip alone; the
 # export blends from the first moment.
-LATE=$(adb logcat -d -s PreviewTiming:I | grep -o "blend-first-frame seam=0 lateMs=[0-9]*" | head -1 | grep -o "[0-9]*$")
-echo "the shader blend's first frame was drawn ${LATE:-?} ms after it opened (STU-8aa)"
+LATES=$(adb logcat -d -s PreviewTiming:I | grep -o "blend-first-frame seam=0 lateMs=[0-9]*" | grep -o "[0-9]*$" | tr '\n' ' ')
+LATE=$(echo $LATES | tr ' ' '\n' | sort -n | tail -1)
+echo "the shader blend's first frame was drawn ${LATES:-?}ms after it opened and after the resume inside it (STU-8aa)"
 adb logcat -d | python3 -c '
 import re, sys
 t = {}
@@ -293,7 +294,7 @@ for l in sys.stdin:
 if len(t) == 2: print("both clips moved in the blend %.1f s after it opened (for the record)" % (t["drawn"] - t["open"]))
 else: print("the shader blend opening or its moving start is not in the log")
 '
-result "the shader blend's first frame is drawn within 300 ms of it opening (${LATE:-not logged} ms)" \
+result "the shader blend's first frame is drawn within 300 ms of it opening, and of play going on inside it (${LATES:-not logged}ms)" \
     "$([ -n "$LATE" ] && [ "$LATE" -le 300 ] && echo 1 || echo 0)"
 result "the shader blend's drawing surface went up once and stayed up through the pause (it went up $N_SURF times; an app from before 12-15 does not say)" \
     "$([ "$N_SURF" = 1 ] && echo 1 || echo 0)"

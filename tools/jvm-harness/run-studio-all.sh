@@ -22,6 +22,7 @@ STUDIO_SUITES="$STUDIO_SUITES presetblob" # P017 saved looks (own line so the li
 STUDIO_SUITES="$STUDIO_SUITES lookpictures samepicture" # W1-P086, DR4-b (own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES brollplaces" # SH1-d B-roll bucket without all-files access (own line)
 STUDIO_SUITES="$STUDIO_SUITES framegrid" # STU-8c frames by deep zoom (own line)
+STUDIO_SUITES="$STUDIO_SUITES stillshade" # STU-8ab a held film frame keeps its shade (own line)
 STUDIO_SUITES="$STUDIO_SUITES soundspeed" # STU-8p a sound clip's own speed (own line)
 STUDIO_SUITES="$STUDIO_SUITES turned-screen" # REC-TURN a screen turned mid-recording (own line)
 STUDIO_SUITES="$STUDIO_SUITES voiceover" # P073 voiceover from text (own line)

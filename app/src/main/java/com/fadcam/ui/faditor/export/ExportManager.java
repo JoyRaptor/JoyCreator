@@ -5853,7 +5853,7 @@ public class ExportManager {
      * "enter" the clip) and from the last frame for an AFTER extension (so
      * the clip's exit freezes in place).
      *
-     * <p>The frame is extracted once as a JPEG in the export cache and reused
+     * <p>The frame is extracted once as a PNG in the export cache and reused
      * across subsequent exports.</p>
      */
     @Nullable
@@ -5902,7 +5902,7 @@ public class ExportManager {
     }
 
     /**
-     * Extract a single frame of {@code clip}'s source as a JPEG in the export
+     * Extract a single frame of {@code clip}'s source as a PNG (STU-8ab: in the film's shade) in the export
      * cache and return its file URI. Uses the first frame for a BEFORE
      * extension and the last frame for an AFTER extension. The result is
      * cached on disk so repeated exports don't re-decode the same frame.
@@ -5934,7 +5934,7 @@ public class ExportManager {
         // found and held instead (code review 2026-11-11).
         File frameFile = new File(cacheDir, "loop_still_" + clip.getId()
                 + (isBefore ? "_first_" : "_last_") + sourceMs + "_"
-                + Integer.toHexString(clip.getSourceUri().toString().hashCode()) + ".jpg");
+                + Integer.toHexString(clip.getSourceUri().toString().hashCode()) + "_v2.png");
         if (frameFile.exists() && frameFile.length() > 0) {
             return Uri.fromFile(frameFile);
         }
@@ -5958,8 +5958,18 @@ public class ExportManager {
                         + sourceMs + "ms");
                 return null;
             }
+            // STU-8ab: written through StillFrameShade's inverse curve, so the export's picture step (which reads a
+            // picture as sRGB) gives back the film's own values: the held frame was 10 to 16 levels darker than the clip.
+            // PNG, not JPEG, so nothing else moves the values (the name says v2: older JPEG stills are not reused).
+            int w = frame.getWidth(), h = frame.getHeight();
+            int[] px = new int[w * h];
+            frame.getPixels(px, 0, w, 0, 0, w, h);
+            StillFrameShade.apply(px);
+            Bitmap shaded = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
             try (FileOutputStream fos = new FileOutputStream(frameFile)) {
-                frame.compress(Bitmap.CompressFormat.JPEG, 90, fos);
+                shaded.compress(Bitmap.CompressFormat.PNG, 100, fos);
+            } finally {
+                shaded.recycle();
             }
             return Uri.fromFile(frameFile);
         } catch (Exception e) {

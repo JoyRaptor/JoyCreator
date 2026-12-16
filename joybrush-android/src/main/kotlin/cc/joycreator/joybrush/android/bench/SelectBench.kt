@@ -218,24 +218,41 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                 }
             }
         }
-        // G15 (K11): a thumb resting anywhere while the pen scrubs the count ADDS the next line instead of swapping to it.
+        // G15 (K11/K12): a thumb resting anywhere while the pen scrubs the count is Add: the OTHER selected lines stay and
+        // only the browsed line changes (as with ＋ on). Without a thumb the scrub makes a new selection of one line.
+        // Run 126 tested this from a one-line selection, where Add and a plain scrub both swap, so it proved nothing:
+        // here line 3 is selected first, then ＋ adds a line of the pair under the count, so the base holds line 3.
         step("restingThumbCount") { next ->
-            val count = g.find<SelectCountView>().firstOrNull()
-            val before = lines()
-            if (count == null || before.size != 1) {
-                report("restingThumbCount", false, JSONObject().put("why", "no count or not one line").put("selected", before.size)); next(); return@step
+            val t = tool ?: run { report("restingThumbCount", false, JSONObject().put("why", "no tool")); next(); return@step }
+            val (lx, ly) = screenMid(3)
+            val (px, py) = screen(0.50f * w, 0.30f * h)
+            val l3 = ids.getOrNull(3)
+            val pair = setOf(ids.getOrNull(0), ids.getOrNull(2))
+            g.tap(lx, ly, pen = true, settleMs = 600) {
+                t.addArmed = true
+                g.tap(px, py, pen = true, settleMs = 700) {
+                    t.addArmed = false
+                    val count = g.find<SelectCountView>().firstOrNull()
+                    val before = lines()
+                    if (count == null || before.size != 2 || l3 !in before) {
+                        report("restingThumbCount", false, JSONObject().put("why", "no count or not line 3 + one of the pair")
+                            .put("selected", before.size).put("countShown", count != null)); next(); return@tap
+                    }
+                    val (cx, cy) = fromView(count, count.width / 2f, count.height / 2f)
+                    val step = 12f * canvas.resources.displayMetrics.density
+                    // The thumb rests on bare paper (Note 9 queue 123 rested it on the strip, and its lift picked a tool).
+                    // Two lines lie under the count, so ONE step right is the other line of the pair.
+                    val rest = SelectGestures.P(0.50f * w, 0.12f * h)
+                    g.restAndStroke(rest, listOf(SelectGestures.P(cx, cy), SelectGestures.P(cx + 1.2f * step, cy)), 400, beforeLift = {
+                        val after = lines()
+                        val browsed = (after - before).singleOrNull()
+                        val ok = after.size == 2 && l3 in after && browsed != null && browsed in pair
+                        report("restingThumbCount", ok, JSONObject().put("before", before.size).put("after", after.size)
+                            .put("line3Kept", l3 in after).put("browsedToOther", browsed != null && browsed in pair))
+                        shot("03b_resting_thumb_count")
+                    }) { hold(next) }
+                }
             }
-            val (cx, cy) = fromView(count, count.width / 2f, count.height / 2f)
-            val step = 12f * canvas.resources.displayMetrics.density
-            // The thumb rests on bare paper (Note 9 queue 123 rested it on the strip, and its lift picked a tool). Two lines
-            // lie under the count, so ONE step right is the other line; two steps would wrap back to the first.
-            val rest = SelectGestures.P(0.50f * w, 0.12f * h)
-            g.restAndStroke(rest, listOf(SelectGestures.P(cx, cy), SelectGestures.P(cx + 1.2f * step, cy)), 400, beforeLift = {
-                val after = lines()
-                report("restingThumbCount", after.size == 2 && after.containsAll(before),
-                    JSONObject().put("before", before.size).put("after", after.size).put("kept", after.containsAll(before)))
-                shot("03b_resting_thumb_count")
-            }) { hold(next) }
         }
         step("tapEmptyEnds") { next ->
             val (x, y) = screen(0.50f * w, 0.88f * h)

@@ -4540,8 +4540,8 @@ public class ExportManager {
                         long extEditorStartMs = editorCursorMs
                                 + (clipStillLoop ? 0L
                                         : Math.min((long) r * trimmedPlayMs, loopBeforeMs));
-                        long extEditorLenMs = Math.max(1L,
-                                loopBeforeMs - (extEditorStartMs - editorCursorMs));
+                        long extEditorLenMs = FrameExportDirective.loopRepEditorLenMs(
+                                clipStillLoop, loopBeforeMs, trimmedPlayMs, r);
                         long extMs = loopBeforeMs;
                         if (frameDirective != null && frameDirective.isClampPass()) {
                             if (!siteEmits) continue;
@@ -4730,9 +4730,8 @@ public class ExportManager {
                                 + clip.getTrimmedDurationMs()
                                 + (clipStillLoop ? 0L
                                         : Math.min((long) r * trimmedPlayMs, loopAfterMs));
-                        long extEditorLenMs = Math.max(1L, loopAfterMs
-                                - (extEditorStartMs - editorCursorMs - clipLoopBeforeMs
-                                        - clip.getTrimmedDurationMs()));
+                        long extEditorLenMs = FrameExportDirective.loopRepEditorLenMs(
+                                clipStillLoop, loopAfterMs, trimmedPlayMs, r);
                         long extMs = loopAfterMs;
                         if (frameDirective != null && frameDirective.isClampPass()) {
                             if (!siteEmits) continue;

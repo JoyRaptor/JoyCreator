@@ -84,6 +84,30 @@ public class FrameClampClockTest {
         check("clip A starts at 0 and reads 600 ms, was " + first[0] + "/" + (first[1] - first[0]),
                 first[0] == 0 && first[1] - first[0] == 600);
 
+        // STU-8af: a 2x clip of 8 s source (4 s a pass) with a 60 s loop after it. A frame 2.1 s into any pass is
+        // 2.1 s into that pass's item (the item's file time is pass time); the span ran to the loop's end.
+        boolean old = a.length > 0 && a[0].equals("--old-span");
+        long rep = 4000, loop = 60000, clipStart = 0, body = 4000;
+        for (int k = 0; k < 15; k++) {
+            FrameExportDirective p = FrameExportDirective.framePlan(clipStart + body + k * rep + 2100);
+            long c = 0;
+            p.noteItem(c, body, clipStart, body); c += body;
+            for (int r = 0; r < 15; r++) {
+                long e0 = clipStart + body + r * rep;
+                long len = old ? Math.max(1L, loop - r * rep) : FrameExportDirective.loopRepEditorLenMs(false, loop, rep, r);
+                long played = Math.min(rep, loop - r * rep);
+                p.noteItem(c, played, e0, len); c += played;
+            }
+            check("pass " + k + ": the frame 2.1 s into it is 2.1 s into its item (was " + p.coveringLocalTargetMs()
+                    + " ms, item " + p.coveringOrdinal() + ")", p.coveringOrdinal() == k + 1 && p.coveringLocalTargetMs() == 2100);
+        }
+        // The last pass is cut short by the loop's end; a still loop is one item over the whole loop.
+        check("a short last pass spans what is left", FrameExportDirective.loopRepEditorLenMs(false, 10000, 4000, 2) == 2000);
+        check("a still loop spans the whole loop", FrameExportDirective.loopRepEditorLenMs(true, 10000, 4000, 0) == 10000);
+        check("ExportManager takes both loops' pass spans from loopRepEditorLenMs",
+                new String(Files.readAllBytes(Paths.get("app/src/main/java/com/fadcam/ui/faditor/export/ExportManager.java")),
+                        StandardCharsets.UTF_8).split("FrameExportDirective.loopRepEditorLenMs\\(", -1).length == 3);
+
         // The composer starts its cursor from the directive (not a literal 0).
         String src = new String(Files.readAllBytes(Paths.get(
                 "app/src/main/java/com/fadcam/ui/faditor/export/ExportManager.java")), StandardCharsets.UTF_8);

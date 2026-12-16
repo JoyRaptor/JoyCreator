@@ -67,6 +67,17 @@ final class FrameExportDirective {
                 coveringNaturalCompMs);
     }
 
+    /**
+     * STU-8af (12-16): the editor span of loop pass {@code rep} (passes of {@code repMs} timeline ms tile a loop of
+     * {@code loopMs}; a still loop is one item over the whole loop). It ran from the pass's start to the loop's END,
+     * so the record pass mapped a time inside a later pass by (pass length / rest of the loop): a one-frame export
+     * paused on frame 122 of a 2x loop's later pass wrote frame 10 (emulator run 49791780694).
+     */
+    static long loopRepEditorLenMs(boolean still, long loopMs, long repMs, int rep) {
+        if (still) return Math.max(1L, loopMs);
+        return Math.max(1L, Math.min(repMs, loopMs - Math.min((long) rep * repMs, loopMs)));
+    }
+
     boolean isRecordPass() { return coveringIndex < 0; }
     boolean isClampPass() { return coveringIndex >= 0; }
 

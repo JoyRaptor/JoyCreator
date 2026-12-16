@@ -233,6 +233,7 @@ jobs:
             framezoom) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFrameZoomTest ;;
             editbracket) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioEditBracketTest ;;
             # STU-8o: the order class's visualizer cases only (two clips, under a PiP, Lyric Flight after a seek and after play)
+            captionfade) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#anOutgoingClipsCaptionsFadeAcrossAnOverlap ;;
             snapfail) CLASSES=com.fadcam.ui.faditor.motion.emu.ExportSnapshotFailTest ;;
             pushslide) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aSlidingPushShowsAsInItsExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#otherTransitionsUnderALayerDrawTheExportsBlend ;;
             textlabtitle) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aTextLabTitleShowsAsInItsExport ;;

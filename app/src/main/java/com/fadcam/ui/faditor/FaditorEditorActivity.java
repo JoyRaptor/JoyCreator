@@ -13655,6 +13655,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
         return clip.getInPointMs() + Math.max(0L, sourcePositionInClipMs);
     }
 
+    /** STU-5g: clip {@code clip}'s caption strength at editor moment {@code editorMs} (the rule GL preview and export ask). */
+    private float captionTransitionFade(@NonNull Clip clip, long editorMs) {
+        if (project == null) return 1f;
+        com.fadcam.ui.faditor.model.Timeline tl = project.getTimeline();
+        if (!tl.isClipsOverlapAtTransitions()) return 1f;
+        int i = com.fadcam.ui.faditor.model.TransitionCaptionFade.indexOf(tl, clip);
+        return i < 0 ? 1f : com.fadcam.ui.faditor.model.TransitionCaptionFade.alpha(
+                tl, com.fadcam.ui.faditor.model.TimeMap.of(tl), i, editorMs);
+    }
+
     /** The same position on the TIMELINE's clock, local to the clip: what a caption's fade is timed against. */
     private static long captionSpanLocalMs(@NonNull Clip clip, long sourcePositionInClipMs) {
         float speed = clip.getSpeedMultiplier();
@@ -13933,7 +13943,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     long capSrc = captionSourceMs(phClip, positionInCurrentSegmentMs);
                     // Second arg = the CLIP-LOCAL playhead, the clock the binding's opacity
                     // fade is measured against — the same one CompositeExportOverlay uses.
-                    for (com.fadcam.ui.faditor.transcript.CaptionOverlayView v : captionOverlays) v.setActiveSourceMs(capSrc, captionSpanLocalMs(phClip, positionInCurrentSegmentMs));
+                    float capFade = captionTransitionFade(phClip, absoluteMs);   // STU-5g
+                    for (com.fadcam.ui.faditor.transcript.CaptionOverlayView v : captionOverlays) {
+                        v.setTransitionFade(capFade);
+                        v.setActiveSourceMs(capSrc, captionSpanLocalMs(phClip, positionInCurrentSegmentMs));
+                    }
                     if (captionMultiContainer != null && captionMultiContainer.getVisibility() != View.VISIBLE) captionMultiContainer.setVisibility(View.VISIBLE);
                 }
             } else if (captionOverlay != null) {
@@ -13943,6 +13957,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         bindCaptionData(phClip);
                     }
                     long capSrc = captionSourceMs(phClip, positionInCurrentSegmentMs);
+                    captionOverlay.setTransitionFade(captionTransitionFade(phClip, absoluteMs));   // STU-5g
                     captionOverlay.setActiveSourceMs(capSrc, captionSpanLocalMs(phClip, positionInCurrentSegmentMs));
                     if (captionOverlay.getVisibility() != View.VISIBLE) captionOverlay.setVisibility(View.VISIBLE);
                 } else if (captionOverlay.getVisibility() == View.VISIBLE) {
@@ -17450,7 +17465,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
     static String readBackExportSnapshot(@NonNull com.fadcam.ui.faditor.project.ProjectStorage storage,
                                          @NonNull java.io.File file) {
         try {
-            byte[] bytes = java.nio.file.Files.readAllBytes(file.toPath());
+            // As ExportService reads it (and API 24 has no Files.readAllBytes)
+            byte[] bytes = new byte[(int) file.length()];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
+                int off = 0, n;
+                while (off < bytes.length && (n = in.read(bytes, off, bytes.length - off)) > 0) off += n;
+            }
             if (storage.fromJson(new String(bytes, java.nio.charset.StandardCharsets.UTF_8)) == null) {
                 return "the project file read back as nothing";
             }
@@ -48014,7 +48034,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             Clip ph = clipUnderPlayhead();
             if (ph != null) {
                 long capSrc = captionSourceMs(ph, lastSourcePositionInSegmentMs);
+                float capFade = captionTransitionFade(ph, absoluteMs);   // STU-5g
                 for (com.fadcam.ui.faditor.transcript.CaptionOverlayView v : captionOverlays) {
+                    v.setTransitionFade(capFade);
                     v.setActiveSourceMs(capSrc, captionSpanLocalMs(ph, lastSourcePositionInSegmentMs));
                 }
             }
@@ -48452,6 +48474,58 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 .start();
         transitionPanelOpen = show;
         updateTransitionSelection();
+        refreshTransitionCaptionsChip();
+    }
+
+    /**
+     * STU-5g (orchestrator decided 12-16; owner can change): the project's choice for an outgoing clip's captions at
+     * an overlapping blend, in the transitions drawer. Shown only while clips overlap (end to end it changes nothing).
+     */
+    private void refreshTransitionCaptionsChip() {
+        TextView chip = findViewById(R.id.transition_panel_captions);
+        if (chip == null) return;
+        if (project == null || !project.getTimeline().isClipsOverlapAtTransitions()) {
+            chip.setVisibility(View.GONE);
+            return;
+        }
+        boolean atCut = project.getTimeline().isCaptionsEndAtCut();
+        chip.setText(atCut ? R.string.studio_transition_captions_cut : R.string.studio_transition_captions_fade);
+        CharSequence tip = getString(R.string.studio_transition_captions_title) + ": " + getString(atCut
+                ? R.string.studio_transition_captions_cut_hint : R.string.studio_transition_captions_fade_hint);
+        chip.setContentDescription(tip);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(chip, tip);
+        chip.setOnClickListener(v -> showTransitionCaptionsPicker());
+        chip.setVisibility(View.VISIBLE);
+    }
+
+    /** STU-5g: the two choices; one undo step. */
+    private void showTransitionCaptionsPicker() {
+        if (project == null) return;
+        final Timeline tl = project.getTimeline();
+        final CharSequence[] labels = {getString(R.string.studio_transition_captions_fade_hint),
+                getString(R.string.studio_transition_captions_cut_hint)};
+        StudioDialog.builder(this).kind(DialogKind.SETTING_LIST)
+                .setTitle(R.string.studio_transition_captions_title)
+                .setSingleChoiceItems(labels, tl.isCaptionsEndAtCut() ? 1 : 0, (dialog, which) -> {
+                    boolean atCut = which == 1;
+                    if (atCut != tl.isCaptionsEndAtCut()) {
+                        final String before = captureEditorUndoSnapshot();
+                        tl.setCaptionsEndAtCut(atCut);
+                        undoManager.recordSnapshotStep(getString(R.string.studio_transition_captions_title), before);
+                        saveProjectNow();
+                        refreshPreviewForCaptionChoice();
+                    }
+                    refreshTransitionCaptionsChip();
+                    dialog.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** Redraws the paused frame so the caption choice shows at once. */
+    private void refreshPreviewForCaptionChoice() {
+        seedCaptionOverlayTimes();
+        syncTimelineOverlays();
     }
 
     private void insertTransitionAtPlayhead(@NonNull Transition.Type type) {

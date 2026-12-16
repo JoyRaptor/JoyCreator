@@ -137,6 +137,19 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/transition_panel_captions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:textColor="@color/s_ink_60"
+                android:textSize="12sp"
+                android:background="?attr/selectableItemBackground"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/transition_panel_close"
                 android:layout_width="36dp"
                 android:layout_height="36dp"

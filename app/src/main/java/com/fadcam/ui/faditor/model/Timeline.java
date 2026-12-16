@@ -91,6 +91,12 @@ public class Timeline {
      * start and the track length read {@link #overlapBeforeClipMs}, so the two clocks cannot part.
      */
     private boolean clipsOverlapAtTransitions = false;
+    /**
+     * STU-5g (orchestrator decided 12-16; owner can change): while clips overlap at a transition, the outgoing clip's
+     * captions fade out across the overlap and end with the clip (false, the default), or end at the cut, where the
+     * blend starts (true). The rule is {@link TransitionCaptionFade}.
+     */
+    private boolean captionsEndAtCut = false;
 
     /**
      * The "before" map of the OUTERMOST open structural bracket — see {@link #beginStructural()}.
@@ -1851,6 +1857,11 @@ public class Timeline {
     public boolean isClipsOverlapAtTransitions() { return clipsOverlapAtTransitions; }
 
     public void setClipsOverlapAtTransitions(boolean on) { this.clipsOverlapAtTransitions = on; }
+
+    /** STU-5g: true = an outgoing clip's captions end at the cut; false = they fade out across the overlap. */
+    public boolean isCaptionsEndAtCut() { return captionsEndAtCut; }
+
+    public void setCaptionsEndAtCut(boolean atCut) { this.captionsEndAtCut = atCut; }
 
     /**
      * STU-5h: the clip starts before and after the last clock change ({@code OverlapMigration}), for what lives

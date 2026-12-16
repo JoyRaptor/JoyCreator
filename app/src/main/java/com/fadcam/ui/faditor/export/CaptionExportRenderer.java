@@ -255,10 +255,18 @@ public class CaptionExportRenderer {
      * As {@link #render(long)}, plus the frame's time LOCAL to the caption's timeline span, which
      * is what the opacity fade is measured against. Pass -1 when no such clock is available.
      */
+    /**
+     * STU-5g: the strength {@code TransitionCaptionFade} gives the clip's captions at the next frame (1 outside an
+     * overlapping blend); folded into the fade, so the same-pixels check sees it change.
+     */
+    public void setTransitionFade(float alpha) { transitionFade = Math.max(0f, Math.min(1f, alpha)); }
+
+    private float transitionFade = 1f;
+
     @NonNull
     public Bitmap render(long sourceMs, long spanLocalMs) {
         int active = transcript.indexAtOrBeforeTime(sourceMs);
-        float fade = fadeFactorAt(spanLocalMs);
+        float fade = fadeFactorAt(spanLocalMs) * transitionFade;
         boolean hasPhrase = active >= 0 && grouping.phraseOf(active) >= 0;
         float emphasis = hasPhrase ? emphasisFor(active, sourceMs) : 0f;
         // SAME PIXELS AS LAST FRAME? With no entrance/exit preset the picture is a pure function

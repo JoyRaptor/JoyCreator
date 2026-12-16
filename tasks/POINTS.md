@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 503 points**
+**Total open: 504 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 42 |
+| Studio | 43 |
 | JoyBrush | 139 |
 | VisLab | 6 |
 | TextLab | 10 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **503** |
+| **Total** | **504** |
 
 **Owner (needs the owner): 89 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 400.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (42)
+## Studio (43)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -80,6 +80,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8ac | The cloud emulator's GL dies in some full `vislook` runs, always in a one-frame export of Lyric Flight right after its first GPU frame (14 s of SwiftShader pre-roll; last line `glDeleteSync error null ctx`); each case passes in other runs and the Note 9 never crashed (queue 1081, 1095, 1097). Find the trigger or make the case cheap enough for the emulator | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8ab | A clip that holds its last frame (still loop): the export's held frame came out darker than the clip, a step where the hold starts. media3 reads a picture as sRGB and turns it into video's curve (`smpte170mOetf(srgbEotf(x))`), and the hold is a picture taken out of the film, which is already on video's curve. **Re-opened 12-16**: Note 9 run 1160 closed it, but its verdict compared mean grey 0 with 0 (nothing read) and its film is mostly fully saturated colour, which the curve leaves alone. Measured on three grey bands (entry `stu8ab-hold-shade-note9.ps1`): joy-creator holds them 21, 15 and 8 levels dark (clip 47/106/173, hold 26/91/165; queue studiopat-stu8ab-shade-control). **Built 12-16**: the still is written through the inverse curve (`export/StillFrameShade`) as a PNG. Emulator `StillHoldShadeTest` 0 levels (run 49818812155) against 17 (run 49817275797); JVM `run-stillshade.sh` 9 (the old still rejected); Studio suites 390 passed; Note 9 hold 42/106/173 for 47/106/173 (studiopat-stu8ab-shade-fixed). Left: the darkest grey 5 levels dark on the Note 9 (its frame grabber; the emulator is exact). Also likely: every picture clip is drawn darker in the export than in the preview by the same curve (not measured yet). | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8af | A one-frame export from a LATER pass of a sped-up loop writes the wrong frame: emulator runs 49791594475/49791780694 (12-16, both the fix and joy-creator) paused on frames 64 and 122 in a 2x clip's later passes and exported frames 1 and 10; the preview came back right **12-16 built:** each loop pass's editor span is one pass, not the rest of the loop (`FrameExportDirective.loopRepEditorLenMs`; `run-frameclamp.sh` 45, the old span rejected), and with STU-8e the export takes the playhead's time. Emulator run 49823052294: the exported image is frame 58 for frame 60 on screen (joy-creator: frame 6 for 66, run 49808813770). Left: those two film frames (one output frame at 2x): the plan is right (item 11 from 44000 ms, target 45000), so the miss is in how media3 times a sped item's frames or in the frame pick (`ExportManager.extractFrame`). | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 
 ## JoyBrush (139)
@@ -804,6 +805,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 DUMP-1 screen dumps on the Note 9 (handoff C2): the lobby never went quiet for accessibility (its hero drift reported a change every 100 ms; "could not get idle state" 4 of 4, 56 events in 6 s) and the editor showed a stock system toast while opening; both fixed and Note 9-proven against the app from before (queue 1112/1116 control: lobby no-idle 4 of 4; 1113 fixed: lobby reads 4 of 4, 2 events in 6 s, the opening notice is a banner); playback unchanged (651 frames, 5.5% janky, against 654, 6.4%): +2 new, -2 proven. New row DUMP-1a, the editor's intermittent null root (trigger not found): +2. Total 521 -> 523 (points_totals.py).
 - 2026-12-16 STU-7o a ping-pong loop's footage blurs in every leg, its backward legs on the reversed copy (export and playing preview): Note 9 queue 1112 passed (backward leg one frame vs sharp 2.57%, trail vs one frame 8.12%, preview vs trail export 0.0%), control 1113 (test only) failed on it (0.0%): closed (-1)
 - 2026-12-16 STU-8ad / STU-8ae / STU-8af new (found by studio-patterns while proving STU-8d and STU-8e): +5
+- 2026-12-16 STU-8ab re-opened and fixed: the exported hold was 21/15/8 levels dark on the Note 9 (1160's 'as bright' read grey 0 against 0); with the fix 5/0/0: +1 (a phone remainder). Studio pattern review session.
 - 2026-12-16 STU-8e speed maths in sped-up loops (playhead, clock, stored time, layer-move resume) and its lint landed: 3 -> 1 (-2); STU-8af the loop pass span: 2 -> 1 (-1, two film frames left at 2x). Emulator run 49823052294 against joy-creator 49808813770; Studio suites 390 passed. Studio pattern review session.
 - 2026-12-16 STU-8c / STU-8d rows corrected, no points change: the Note 9 resting-finger "failure" was the test (no finger was put down); with a real held finger the scrub, the blend pauses and the one-frame export all pass (queue studiopat-stu8c-touch2). STU-8d left: only a pause tap inside play's starting wait, which needs a finger. Studio pattern review session.
 - 2026-12-16 STU-8ad a ping-pong loop's reversed copy is made in short pieces and joined (`ReversePieces`, about 256 MB of frames a piece), never the whole clip in memory: 2 -> 0 (-2). Note 9: the 540p copy peaked at 347 MB (queue studiopat-stu8ad-revmem540-fixed) against 1591 MB on joy-creator (control, same film); the 1080p60 copy that killed the editor (queue 1081) was made in 48 s at 545 MB at most, no crash (revmem1080b). PC: `run-reversebake.sh` runs the app's own bake through real ffmpeg on three films x three trims, every frame equal to an exact reverse, and the old one-pass bake rejected. Cloud: Studio suites 389 passed at `a197b48c2`. The new copies keep the film's own frame rate (the old HEVC copy fell back to 25 fps). STU-8ae closed with it: 1 -> 0 (-1). The row's claim was wrong: the cache key holds the project folder's path, so two projects never shared a copy (run 1110 simply made its copy before play). The real gap was a different film saved under the same path and trim; the key now carries the file's size and date (`run-reversebake.py` stamp checks). Studio pattern review session.

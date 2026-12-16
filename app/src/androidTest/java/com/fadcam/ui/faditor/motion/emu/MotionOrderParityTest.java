@@ -1038,6 +1038,44 @@ public final class MotionOrderParityTest {
         assertTrue("a visualizer: the paused preview draws the true-order export: " + line, off < 0.06);
     }
 
+    /**
+     * STU-8n, a visualizer stacks like any lane (owner 12-13): the visualizer project with the visualizer's row moved
+     * above the Invert layer (z 7: between the effect layer's 5 and the top lane's 9), as Move up does. The effect layer
+     * no longer changes it, so the export differs from the same project with the row at the bottom, and the paused
+     * preview draws what the export draws.
+     *
+     * <p>Fails first on the rule before 12-13 (every visualizer at the very bottom, whatever its row said): the moved and
+     * the unmoved exports were the same.</p>
+     */
+    @Test public void aVisualizerMovedAboveTheEffectLayerDrawsThere() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-visualizer-moved");
+        FaditorProject moved = visualizerProject(film, green, magenta, true);
+        moved.setName("motion-emu-order-visualizer-moved");
+        moved.getTimeline().getOrCreateTrackFlags("viz:motion-emu-viz").zIndex = 7;
+        Bitmap export = small(within("moved visualizer: export",
+                () -> MotionFootageTransitionTest.render(app, moved, MS)));
+        Bitmap bottom = small(within("moved visualizer: the same project with the row at the bottom",
+                () -> MotionFootageTransitionTest.render(app, visualizerProject(film, green, magenta, true), MS)));
+        Bitmap preview = within("moved visualizer: paused preview", () -> pausedPreview(app, moved, MS));
+        MotionEmu.save(export, new File(dir, "export-moved.png"));
+        MotionEmu.save(bottom, new File(dir, "export-bottom.png"));
+        MotionEmu.save(preview, new File(dir, "preview-moved.png"));
+        // Quarter size, as aVisualizerDrawsInTrueOrder: the VisLab look's moving rings speckle at full size.
+        double rows = MotionFootageTransitionTest.differs(quarter(export), quarter(bottom));
+        double off = MotionFootageTransitionTest.differs(quarter(preview), quarter(export));
+        String line = "order-parity-visualizer-moved at " + MS + " ms: moved vs bottom export differ on " + pct(rows)
+                + "%; preview vs moved export " + pct(off) + "% at quarter size (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("a visualizer moved above the effect layer: the export draws it there (it differs from the row at the bottom): "
+                + line, rows > 0.03);
+        assertTrue("a visualizer moved above the effect layer: the paused preview draws what the export draws: " + line, off < 0.06);
+    }
+
     private static Bitmap quarter(Bitmap b) {
         return Bitmap.createScaledBitmap(b, Math.max(1, b.getWidth() / 4), Math.max(1, b.getHeight() / 4), true);
     }

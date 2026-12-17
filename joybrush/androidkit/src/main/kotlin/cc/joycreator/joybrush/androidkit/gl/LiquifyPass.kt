@@ -149,7 +149,7 @@ class LiquifyPass(private val shaders: ShaderLibrary, private val size: Int) {
     fun endStroke() {
         free += fields.values; free += scratch
         fields.clear(); scratch.clear()
-        while (free.size > POOL) GLES30.glDeleteTextures(1, intArrayOf(free.removeLast()), 0)
+        while (free.size > POOL) GLES30.glDeleteTextures(1, intArrayOf(free.removeAt(free.lastIndex)), 0)
         lastX = Float.NaN; lastY = Float.NaN
     }
 

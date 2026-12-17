@@ -52,4 +52,12 @@ class LiquifyBrushesTest {
         val shader = sequenceOf("../shaders", "joybrush/shaders").map { File(it, "jb_commit.frag") }.first { it.exists() }.readText()
         assertTrue("u_smudge == 4" in shader)
     }
+
+    // Note 9 queue jbpaint-liquify (12-17): ArrayList.removeLast() is JDK 21; Android before 15 has no such method and every
+    // liquify stroke crashed at its end (NoSuchMethodError in LiquifyPass.endStroke). The pool must not call it.
+    @Test fun the_warp_pool_calls_nothing_android_lacks() {
+        val pass = sequenceOf("src/main/kotlin", "joybrush/androidkit/src/main/kotlin")
+            .map { File(it, "cc/joycreator/joybrush/androidkit/gl/LiquifyPass.kt") }.first { it.exists() }.readText()
+        assertTrue(".removeLast()" !in pass && ".removeFirst()" !in pass)
+    }
 }

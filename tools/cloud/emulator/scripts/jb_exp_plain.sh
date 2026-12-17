@@ -34,7 +34,8 @@ save_in_picker() {
     tap_text "=SAVE" || tap_text "=Save" || tap_text "SAVE"
     burst "$1"
 }
-files_now() { adb shell 'find /sdcard -name "*.psd" -o -name "*.svg" 2>/dev/null | while read -r f; do ls -l "$f"; done'; }
+# /sdcard is a link: Android's find does not follow it without the trailing slash (the first run saw no file at all).
+files_now() { adb shell 'find /storage/emulated/0/ \( -name "*.psd" -o -name "*.svg" \) 2>/dev/null | while read -r f; do ls -l "$f"; done'; }
 
 before=$(files_now); echo "$before" > "$OUT/files_before.txt"
 

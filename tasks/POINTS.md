@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 502 points**
+**Total open: 535 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 135 |
+| JoyBrush | 168 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -34,9 +34,9 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **502** |
+| **Total** | **535** |
 
-**Owner (needs the owner): 93 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 94 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (135)
+## JoyBrush (168)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -126,6 +126,17 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export. **12-11 Note 9 (105, 107, build fd5f4e6a1):** board made from Tools, page drawn with the file's words, a short page pans, the drawing reopens after save (reopen bug fixed fd5f4e6a1). **12-11 Note 9 run 111 (c942ad96f):** a 120-line page scrolled under a finger with the board fixed (05_scrolled.png). Left: a pen stroke over the page (1; adb's stylus arrives as a finger), the exported picture (1) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1i | Hidden-UI taps: play animation (per-board loop/hold), toggle tile, scroll documents | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| EVD-a | **Bring a photo into JoyBrush** (ranked 1st: every photo edit, collage and lecture starts here). Today Files has only Save a copy / Open (drawings only, "That file isn't a drawing") / Recent / Export (Note 9 queue 1197 R08); a picture shared to Joy Creator only lands in the folder; the only roads in are a Studio frame's "Paint in JoyBrush" and Joybot's `joybrush_place_picture` (needs a connected AI). Wanted: Files "Import a picture…" as a new layer (fit to view, full resolution kept), Library "New drawing from a picture" at the photo's size, and "Paint in JoyBrush" on Share-in and on a Library picture | 5 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
+| EVD-b | Paste a picture onto the canvas as a new layer (clipboard from another app or a screenshot); JoyBrush never reads the clipboard (no `getPrimaryClip`), although Select's Copy already writes a PNG to it (`SystemPaintClipboard`) | 3 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
+| EVD-c | Colour adjust for paint: hue / saturation / brightness (and levels) on a paint selection and on a whole layer. Today "Adjust colour" is lines only (`CanvasSelectionHost.canAdjustColour` needs a line lift), so a photo or painted area cannot be recoloured | 3 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
+| EVD-d | New drawing asks no size: the page is the phone's screen (`JbCanvasView` first layout, `pageW = width`: 1080x2220 on the Note 9). Offer sizes (screen, photo size, A4/print at 300 dpi, custom) so a photo edit or print piece exports at its real size | 3 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
+| EVD-e | Several pictures at once (multi-pick, each its own layer, placed side by side so a lecture can pan between them) for collage and lecture walkthroughs; builds on EVD-a | 2 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
+| EVD-f | Quick export with no system save picker every time: "Save to the Joy Creator folder" (PNG/JPEG full size) and Share. Every JoyBrush format goes through `ACTION_CREATE_DOCUMENT`; with two file apps installed Android shows "Complete action using" first (it stalled the Note 9 queue on 12-16) | 2 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
+| EVD-g | Bend (mesh warp) on paint selections and photos: today "Bend works on lines; paint cannot bend yet" (`SelectController`); free corners / perspective already work on paint (`Homography.fromQuads`) | 5 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
+| EVD-h | Liquify brush (push / pinch / bloat) on paint: only the Push nudge exists (`core/brush/Push.kt`, "liquify is built from this later") | 5 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
+| EVD-l | First pencil stroke after a brush change hitches: HB pencil latency p95 141 ms, worst frame 256 ms (32 window loads on its first stroke), Note 9 queue 1196; ink / airbrush stay under 25 ms. Pre-load the pencil window on brush pick | 2 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
+| EVD-i | Lecture: the lobby's Capture Overlay pill opens an inherited FadCam-styled "Welcome Back! Continue with your last saved project 'Screen_drawing_…' or start a new one?" box (green text, not our dialog kit, unclear words) before any recorder shows (queue 1197 R11); and there is no way to start or stop the recorder from inside JoyBrush | 2 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
+| EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with the Overlay recorder (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
 
 ## VisLab (6)
 
@@ -832,3 +843,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 jb-paint WC-f Note 9 after-shot done (fixed APK, same bench as queue 367): no pile at the edge, dark drip heads smaller; owner look left: -1
 - 2026-12-16 jb-paint ATL-e re-sized: its 4x4 running-water step is W1-MEDa now (counted there): -2
 - 2026-12-17 owner report (export to Library, 12-16): LIB-x1 Watch / Show in Library on the export notice (5), LIB-x2 new export in the Library within 1 s with no flicker (3), LIB-x3 pull to refresh back (1): +9. Studio pattern review session.
+- 2026-12-16 jb-everyday (owner's four everyday jobs run on the Note 9, queues 1195-1197 + code read): EVD-a photo import 5, EVD-b paste 3, EVD-c colour adjust for paint 3, EVD-d page size 3, EVD-e several pictures 2, EVD-f quick export 2, EVD-g bend paint 5, EVD-h liquify 5, EVD-l pencil first-stroke hitch 2, EVD-i Overlay pill box 2, EVD-j owner lecture try 1: +33

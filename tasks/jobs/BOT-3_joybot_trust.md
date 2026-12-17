@@ -108,3 +108,8 @@ and JoyBrush requests are not resumable. The bench runs 53 tasks with a fake mod
   `JoybotBench.childCpFile`, and the suite's line now shows the grade and lists failing tasks. Both scripts join the cloud joybot suite (the cloud reads `tools/cloud` from `joy-creator`, so they run from
   the next test run after landing). Not tried with a live model or on a phone.
 
+
+- [x] 2026-12-17 **CJ-8** (Studio guard, live free model on the Note 9, queue 1111): the TEST project was retimed on disk after
+  his first tool line; add_marker stopped with "The project changed while I was working". **BOT3-d** request sizes read
+  (live): 42,364 to 48,488 characters a request, the tool list about 33,600 of them (33,945 with clips+text+audio, a little
+  over the 33,484 budget), system about 10,300; the conversation grows by about 500 characters a turn.

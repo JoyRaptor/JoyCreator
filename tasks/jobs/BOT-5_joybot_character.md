@@ -333,3 +333,6 @@ of the kit's branch `claude/hungry-wing-3ba6ce`; landed on `joy-creator` after t
   same drawings); the hand-aligned Oops / Reading / sleeping since v2. Left out: greeting-inbetweens (a draft on an opaque grey
   background). `assets/joybot/` 7,128,916 -> 7,490,996 bytes (+362 KB). New `tools/joybot/check_steady.py` measures idle and the
   three new loops on the shipped pictures (fails on a frame slid 8 px). No Java changed. Phone look owed.
+- [x] 2026-12-17 Note 9 (queue 1102/1110): **BOT5-c** a chat left alone 100 s kept acting (paint 34 s, reading 45 s, jot 89 s);
+  **BOT5-d** the swoop home into the lobby orb, and two show-offs on landing (salute; loop-the-loop with its trail), started by
+  the debug door's `--es milestone <word>` (a shell cannot tap three times in 1.1 s). **BOT5-b** v6 landed with this closeout.

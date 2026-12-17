@@ -68,3 +68,14 @@ Ledger: [plan B6](../joybot/JOYBOT_PLAN_20261014.md), [audit fixes](../audits/20
 ## 11-15 device check (test Fold; [report](../audits/device_checks_20261115.md))
 - BOT-A1 / BOT-A12 **waits on a key (S14: the owner gives the PC an AI key); skip until then**. Blocked, not failed: with no AI key Joybot is the offline helper (how-to text for 'drop a marker here', no crash); Settings asks for an API key (model pre-filled openrouter/free), so marker undo, cut, free-model fallback, add_media, relink and ducking need an owner-supplied key. The first message says 'Connect an AI (there is a free one)' but a keyless tester cannot get an AI answer: owner decision (keyless free path, or reword).
 - The offline helper's large-file Copy / Move / Leave card works (see FILE-1).
+
+## 12-17 closeout (Joybot closeout session)
+- Live checks now run on the Note 9 through the app's own OpenRouter connection (free models), never a key in a file:
+  `tools/phone-checks/joybot/live_checks.template.ps1` (made into a queue entry by `make_entries.py`). The PC bench with a
+  key: `tools/phone-checks/joybot/run-live-when-key.ps1` (reads `OPENROUTER_API_KEY` from the window only; exits 2 without it).
+- [ ] **BOT1-d (new, +3): add_marker is refused on a phone held upright.** Queue 1111: Studio's Joybot chat is its own screen on a
+  phone, `FaditorEditorActivity.onPause` clears the live editor, so `OrganiseActions.addMarker`'s `JoybotStorage.isLive` gate
+  always answers "Open this project in the Studio first". The Studio's own Undo handles a marker that arrives through the file
+  (swapInProject, 11-10), but the chat's Undo (`DirectRunner.undo`) restores project.json only and would leave the marker in
+  bookmarks.json. Fix: the step remembers the marks before the request, the chat's Undo writes them back, then the gate goes.
+  Fail-first: add_marker with no live editor, chat Undo, bookmarks.json empty again.

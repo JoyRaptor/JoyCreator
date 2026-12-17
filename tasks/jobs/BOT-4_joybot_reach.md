@@ -152,3 +152,10 @@ SpriteLab: grid, names, animations, sequences.
 - **Phone check owed:** rename in each drawer, Paste, Generate with a connected AI, sharing two files in.
 - **12-10 (Joybot lane) checked against the code:** the 12-04 "Left" items are built: sprite bar = sheet name (`ItemLabel.spriteAuto`), sound = its file name (`audioFileName`), name chip on the main strip (`NameChip`, b5ab52949), picture layers named in the relink list (`ProjectIntegrity` via `ItemLabel.where`), care report uses names (`ProjectCareActions`). **Long-press "Rename…" is not built, on purpose:** holding a timeline bar picks it up to move it and bars have no long-press menu, so a hold-to-rename would take over a gesture he already uses; rename opens from every drawer header. POINTS BOT4-g 2 -> 1 (phone look).
 - [x] 2026-12-11 BOT4-c: a VisLab look on a Studio visualizer seen on the Note 9 (queue bot2e-proof-note9, vislab_5_landed.png); Joybot's vislabLook and Send to Studio both go through `setVisLook`.
+- [x] 2026-12-17 Note 9 through the bridge (queue 1101/1109): **BOT4-i** radial 8 guide, Flat Paint traced into 2 editable
+  lines, recolour #E0115F, all seen (tracing a region that is already lines answers "Those lines could not be added", a
+  wording for jb-tools); **BOT4-e** bake_sprite_sheet + sprite_to_gif (4-frame GIF in the Joy Creator folder, the test GIF
+  removed after); **BOT4-g** rename_item + the drawer's Rename and the strip chip; **BOT4-a** Capture status "Not recording."
+  from the recorder (queue 1110). Left on BOT4-a: the recipes row and its "For new recordings" chip.
+- W1-P072: the before/after strip shows only for a change to the clips' run (`BeforeAfter.plan`); the 12-17 live fade got no
+  strip by design. A live trim is queued (1112).

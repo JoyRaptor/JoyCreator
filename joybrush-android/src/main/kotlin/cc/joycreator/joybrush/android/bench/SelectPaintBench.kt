@@ -466,6 +466,54 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                 if (brushButton != null) g.tapView(brushButton) { afterBrush() } else afterBrush()
             }
         }
+        // EVD-c: Adjust colour on a paint selection: More > Adjust colour, a finger drag on Hue: the paint's colour turns as
+        // ONE step (its alpha kept); undo brings the old colour back.
+        step("recolourPaint") { next ->
+            val bx = 0.50f; val by = 0.45f
+            tool?.end()
+            canvas.benchFreshDrawing {
+                if (!active) return@benchFreshDrawing
+                BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }?.let { canvas.preset = it }
+                canvas.editableLines = false
+                canvas.colorArgb = 0xFF2050C0.toInt()
+                val strip = g.find<cc.joycreator.joybrush.android.chrome.ToolStripView>().singleOrNull()
+                val brushButton = strip?.let { g.labelled("Brush —", it) }
+                val afterBrush = {
+                    drawBlob(bx, by) { painted -> rgbaPx(bx * w, by * h) { before ->
+                        val sel = g.labelled("Select —")
+                        if (sel == null) { report("recolourPaint", false, JSONObject().put("why", "no Select button")); next() }
+                        else g.tapView(sel) { lassoBlob(bx, by) { ok, d ->
+                            if (!ok) { report("recolourPaint", false, d.put("painted", painted)); next(); return@lassoBlob }
+                            more("Adjust colour: hue, saturation and brightness") { opened ->
+                                val hue = g.labelled("Hue") as? android.widget.SeekBar
+                                if (!opened || hue == null) { report("recolourPaint", false, JSONObject().put("why", "no Adjust colour in More").put("opened", opened)); next(); return@more }
+                                val c = IntArray(2); canvas.getLocationInWindow(c)
+                                val v = IntArray(2); hue.getLocationInWindow(v)
+                                val y = v[1] - c[1] + hue.height / 2f
+                                val x0 = v[0] - c[0] + hue.width / 2f; val x1 = v[0] - c[0] + hue.width * 0.80f
+                                undoDepth { d0 -> g.stroke(listOf(SelectGestures.P(x0, y), SelectGestures.P(x1, y)), 500, pen = false, settleMs = 900) {
+                                    waitFor(500, 5000, { false }) { undoDepth { d1 -> rgbaPx(bx * w, by * h) { after ->
+                                        g.tap(0.5f * w, 0.95f * h, pen = false, settleMs = 400) {   // close the popover
+                                            tool?.end()
+                                            canvas.undo()
+                                            waitFor(700, 4000, { false }) { rgbaPx(bx * w, by * h) { back ->
+                                                val turned = (0 until 3).sumOf { kotlin.math.abs(after[it] - before[it]) }
+                                                val restored = (0 until 4).sumOf { kotlin.math.abs(back[it] - before[it]) }
+                                                val pass = d1 == d0 + 1 && before[3] > 200 && kotlin.math.abs(after[3] - before[3]) <= 2 && turned > 60 && restored <= 6
+                                                report("recolourPaint", pass, JSONObject().put("steps", d1 - d0).put("before", org.json.JSONArray(before.toList()))
+                                                    .put("after", org.json.JSONArray(after.toList())).put("undone", org.json.JSONArray(back.toList())))
+                                                next()
+                                            } }
+                                        }
+                                    } } }
+                                } }
+                            }
+                        } }
+                    } }
+                }
+                if (brushButton != null) g.tapView(brushButton) { afterBrush() } else afterBrush()
+            }
+        }
         step("end") { next ->
             emit(JSONObject().put("selectPaintBench", "summary").put("passed", passed).put("failed", failed))
             next()
@@ -552,6 +600,19 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
     // ── reading ──
 
     private fun alpha(fx: Float, fy: Float, then: (Int) -> Unit) = alphaPx(fx * w, fy * h, then)
+
+    /** The active layer's premultiplied RGBA under canvas px ([x], [y]). */
+    private fun rgbaPx(x: Float, y: Float, then: (IntArray) -> Unit) {
+        val (dx, dy) = canvas.view.screenToDoc(x, y)
+        val ix = kotlin.math.floor(dx).toInt(); val iy = kotlin.math.floor(dy).toInt()
+        canvas.benchState(readPixels = true) { s, _ ->
+            if (!active) return@benchState
+            val size = Tiles.SIZE
+            val tile = s?.planes?.get("visible")?.get(Tiles.key(Math.floorDiv(ix, size), Math.floorDiv(iy, size)))
+            val at = (Math.floorMod(iy, size) * size + Math.floorMod(ix, size)) * 4
+            then(IntArray(4) { c -> tile?.let { it[at + c].toInt() and 0xFF } ?: 0 })
+        }
+    }
 
     /** The active layer's alpha (0..255) under canvas px ([x], [y]). */
     private fun alphaPx(x: Float, y: Float, then: (Int) -> Unit) {

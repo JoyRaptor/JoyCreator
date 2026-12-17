@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 468 points**
+**Total open: 460 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 115 |
+| JoyBrush | 107 |
 | VisLab | 6 |
 | TextLab | 5 |
 | Avatar/puppets/SpriteLab | 21 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **468** |
+| **Total** | **460** |
 
 **Owner (needs the owner): 107 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 380.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 353.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (115)
+## JoyBrush (107)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -113,7 +113,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality. **12-16: the Boards / Tile / Sprite sweep is done** (Note 9 queue 365: Image, Animation, Sprite 2x2 and Tile boards made from Tools and painted with the real GPU; emulator 49942150885 for the chrome); **dark canvas seen** (emulator 49970993810, black paper: top-bar icons, undo and the greyed redo all read; nit: the black paper swatch in the layer column nearly vanishes into the dark panel) and **tile seam wrap seen** (Note 9 queue 370, strokes really crossing the bottom and right edges reappear on the far side); nit (0 points): the black paper swatch at the foot of the layer column has no edge and nearly disappears into the dark panel on black paper (a thin grey ring in PaperCell.onDraw would fix it, LayerColumnView.kt; not landed, not verifiable on the emulator's prebuilt app); left: physical pencil quality (S Pen, owner eyes) | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Live capture source (JB-5.20d): captured physical scene activation with save, undo, export gates | 13 | [JB roadmap](joybrush/ROADMAP.md) | worker |
-| K26 | Lines over realistic paint (ordered layer/operator connection) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BIM | Brush import hardening, last piece (BIM-e of [L11_AUDITS](joybrush/reviews/L11_AUDITS_20261216.md)): no one-tap "Remove these N" after an import (one .abr can add up to 2048 brushes, one file each); it is import-screen UI, so jb-tools. A real Photoshop/Procreate file through the picker waits on the owner sending one (the emulator proof used a seeded MyPaint brush) | 3 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | PP | Device workload portfolio gaps from the L11 audit (PP-a to PP-h): log hardware identity in each probe, a current Note 9 re-baseline (needs the owner to lift "no new benchmark admission"), big-canvas and brush-import benches, a sustained-load run, a second GPU family, a Note 20 pass, a portfolio index | 8 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -851,3 +850,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 AVA-x closed (-1): the pop-up's Play did roll; the test read only the video player, but a dropped character plays on the picture timer, so the test never paused and its taps fell out of step with the 5 s picture. Test fixed (reads Studio's transport, taps the pop-up's own window, 55 s of black). Tab S8 Ultra (where it was found) queue 1222-avax-d2-tablet, build 2a520bf08: M13 Play rolls, pauses after the pass, plays again; M14 3 -> 4 undo steps and Take back restores 3; M1 one pass = one step; F10 ok. Emulator OK on c855461f4. Ava close-out lane.
 - 2026-12-17 AVA-d2 closed (-1): Give the body its own angles sits in the Its own turn drawings section, which starts folded since AVA-q3 (design); the test now opens the fold. Tab S8 Ultra queue 1222-avax-d2-tablet: every check PASS (offered, Front added, one Undo, clipping layers), picture 1-add-angle-chips seen. Ava close-out lane.
 - 2026-12-17 FACE1-a/b/c/d, FACE2-c, SHR-a/b and VL-f moved to the owner (points kept): each needs his face, his finger or Android's capture consent. AVA-i2 reworded to art only (picker landed 12-10). Ava close-out lane.
+- 2026-12-17 K26 closed (-8): pencil and plain oil paint on a layer of editable lines with no freeze and no refusal; each stroke's paint is kept as a pixel slab in drawing order (its own coverage over lines, so deleting a line under oil leaves the oil whole), lines stay editable, undo/redo exact. Landed 618d1a041..282291fe1; cloud jb-core 3290/0, jb-androidkit 1605/0, jb-android 884/0; Note 9 queues jbpaint-k26 + k26v2 (lines 2 kept vs 1 on the control; delete/undo/redo crc round trips). Thinned oil and watercolour without the wet sheet still turn the lines into paint first

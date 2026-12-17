@@ -371,12 +371,17 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                         SelectGestures.P((bx + 0.17f) * w, ly * h)), 500, pen = true, settleMs = 900) {
                         canvas.editableLines = false
                         val sel = g.labelled("Select —")
+                        // Every refusal in words during this step is reported (1190: the lasso ended with no selection).
+                        val heard = ArrayList<String>()
+                        val prior = canvas.onRefused
+                        canvas.onRefused = { why -> heard += why; prior?.invoke(why) }
                         if (sel == null) { report("paintUnderLine", false, JSONObject().put("why", "no Select button")); next() }
                         else g.tapView(sel) {
                             val linesBefore = tool?.benchActiveLines()?.size ?: -1
                             alpha(bx, ly) { lineBefore ->
                                 lassoBlob(bx, by) { ok, d ->
-                                    if (!ok) { report("paintUnderLine", false, d.put("painted", painted).put("lineAlpha", lineBefore)); next(); return@lassoBlob }
+                                    if (!ok) { report("paintUnderLine", false, d.put("painted", painted).put("lineAlpha", lineBefore)
+                                        .put("refusals", org.json.JSONArray(heard))); next(); return@lassoBlob }
                                     val c = screenCentreOfSelection() ?: run { report("paintUnderLine", false, d.put("why", "no box")); next(); return@lassoBlob }
                                     undoDepth { d0 -> g.stroke(listOf(SelectGestures.P(c.first, c.second), SelectGestures.P(c.first, c.second + dragDy * h)),
                                         600, pen = true, settleMs = 900) { waitFor(500, 5000, { false }) { undoDepth { d1 ->
@@ -394,7 +399,8 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                                                     report("paintUnderLine", pass, JSONObject().put("steps", d1 - d0).put("alphaWhereItWas", left)
                                                         .put("alphaWhereItWent", arrived).put("lineAlphaBefore", lineBefore).put("lineAlphaAfter", lineAfter)
                                                         .put("lineCopyWithPaint", ghost).put("linesBefore", linesBefore).put("linesAfter", linesAfter)
-                                                        .put("undoPaintBack", back).put("undoLineKept", lineKept))
+                                                        .put("undoPaintBack", back).put("undoLineKept", lineKept)
+                                                        .put("refusals", org.json.JSONArray(heard)))
                                                     next()
                                                 } } }
                                             }

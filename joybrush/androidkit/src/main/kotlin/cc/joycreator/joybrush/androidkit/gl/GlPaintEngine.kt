@@ -4471,9 +4471,12 @@ class GlPaintEngine(
 
     // ── SEL-b: paint moves on tiles editable lines cross (core: [PaintItemsMove]) ──
 
-    /** The plane a paint move can make through its items: a plain layer (no frames or boards) that holds items. */
+    /**
+     * The plane a paint move can make through its items: a layer without animation frames (the same test as
+     * [beginPaintLift]'s plain branch; a region plan with no frames still has one plane) that holds items.
+     */
     private fun itemsPlaneOf(layer: Layer): LinePlane? =
-        if (layer.isMask || layer.sharedCel != null || layer.plan != null) null
+        if (layer.isMask || layer.sharedCel != null || !layer.plan?.frames.isNullOrEmpty()) null
         else LinePlane(layer.id, null).takeIf { nativeLines.hasItems(it) }
 
     /**
@@ -4541,21 +4544,22 @@ class GlPaintEngine(
             for (key in keys) {
                 val changed = byKey[key].orEmpty().associateBy { it.seq }
                 val list = ArrayList<OrderedRecordedUnit>()
+                val clips = lineClips(layer, plane, key)
                 val base = changed[0L]?.let { it.after?.texture } ?: nativeLines.base(plane, key).takeIf { 0L !in changed }
                 base?.let { list += OrderedRecordedUnit(0L, it, "normal") }
                 for (r in nativeLines.linesAt(plane, key)) {
                     val u = units[r.id] ?: continue
                     val tex = u.tiles[key] ?: continue
-                    list += OrderedRecordedUnit(r.seq, tex, u.op)
+                    list += OrderedRecordedUnit(r.seq, tex, u.op, clips)
                 }
                 val seen = HashSet<Long>()
                 for (sl in nativeLines.slabsAt(plane, key)) {
                     seen += sl.seq
                     val c = changed[sl.seq]
-                    if (c == null) list += OrderedRecordedUnit(sl.seq, sl.texture, sl.op)
-                    else c.after?.let { list += OrderedRecordedUnit(sl.seq, it.texture, it.op) }
+                    if (c == null) list += OrderedRecordedUnit(sl.seq, sl.texture, sl.op, clips)
+                    else c.after?.let { list += OrderedRecordedUnit(sl.seq, it.texture, it.op, clips) }
                 }
-                for ((sq, c) in changed) if (sq != 0L && sq !in seen) c.after?.let { list += OrderedRecordedUnit(sq, it.texture, it.op) }
+                for ((sq, c) in changed) if (sq != 0L && sq !in seen) c.after?.let { list += OrderedRecordedUnit(sq, it.texture, it.op, clips) }
                 list.sortBy { it.seq }
                 out[key] = composeRecordedTile(list)
             }

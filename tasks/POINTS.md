@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 509 points**
+**Total open: 507 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 148 |
+| JoyBrush | 146 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **509** |
+| **Total** | **507** |
 
 **Owner (needs the owner): 96 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (148)
+## JoyBrush (146)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -118,7 +118,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PP | Device workload portfolio gaps from the L11 audit (PP-a to PP-h): log hardware identity in each probe, a current Note 9 re-baseline (needs the owner to lift "no new benchmark admission"), big-canvas and brush-import benches, a sustained-load run, a second GPU family, a Note 20 pass, a portfolio index | 8 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export. **12-11 Note 9 (105, 107, build fd5f4e6a1):** board made from Tools, page drawn with the file's words, a short page pans, the drawing reopens after save (reopen bug fixed fd5f4e6a1). **12-11 Note 9 run 111 (c942ad96f):** a 120-line page scrolled under a finger with the board fixed (05_scrolled.png). Left: a pen stroke over the page (1; adb's stylus arrives as a finger), the exported picture (1) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1i | Hidden-UI taps. **12-17 emulator 10/10 (run 49970801974, 0bcab4b63):** four fingers hide and bring back the UI, a tap plays and stops an animation board, a tap turns a Tile board's repeat on and off (fixed: a new Tile board was refused, failing first), a tap off the boards does nothing. Left: a play-while-held board and a document scrolled by a finger while hidden | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | EVD-a | **Bring a photo into JoyBrush** (ranked 1st: every photo edit, collage and lecture starts here). Today Files has only Save a copy / Open (drawings only, "That file isn't a drawing") / Recent / Export (Note 9 queue 1197 R08); a picture shared to Joy Creator only lands in the folder; the only roads in are a Studio frame's "Paint in JoyBrush" and Joybot's `joybrush_place_picture` (needs a connected AI). Wanted: Files "Import a picture…" as a new layer (fit to view, full resolution kept), Library "New drawing from a picture" at the photo's size, and "Paint in JoyBrush" on Share-in and on a Library picture | 5 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
 | EVD-b | Paste a picture onto the canvas as a new layer (clipboard from another app or a screenshot); JoyBrush never reads the clipboard (no `getPrimaryClip`), although Select's Copy already writes a PNG to it (`SystemPaintClipboard`) | 3 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
 | EVD-c | Colour adjust for paint: hue / saturation / brightness (and levels) on a paint selection and on a whole layer. Today "Adjust colour" is lines only (`CanvasSelectionHost.canAdjustColour` needs a line lift), so a photo or painted area cannot be recoloured | 3 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
@@ -850,3 +849,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 jb-checks BRD put back at 2 (+2): run 386 board-selected shots show no Layers column; held previews and G7a crop reads not yet accepted
 - 2026-12-17 jb-checks BRD closed (-2) for real: Note 9 queue 387 (build 0981d6258), Layers column open and button lit in layers_board_f1, layers_board_f3 and layers_passive, all looked at: board selected = thumbnails show only the board's slice and follow f1 to f3, mountain held and running-man animated markers; passive = whole-page thumbnails, no markers. Run 386's missing column was the script (a blind Layers tap closed a column left open by the run before), not an app bug
 - 2026-12-17 jb-paint EVD-l closed (-2): the first pencil/oil stroke after a brush change made the whole media atlas in its own frame; the atlas is now made at the pick (and when a drawing opens with one in hand). Note 9 queue jbpaint-evdl-v2, 3 pairs: HB first-stroke latency p95 67-91 -> 31-36 ms, worst frame 181-190 -> 127-142 ms, queued work 155-159 -> 83-88 ms (control = bench extra jb_bench_media_prepare=false). jb-androidkit 1582/0. What is left is the first touch's tile loads on fresh paper, not the brush change: EVD-l2 +2
+- 2026-12-17 jb-checks DOC-1i closed (-2): emulator run 49993685775 (jb_hidden_hold_doc, 9/9 PASS): Play only while held row in the board menu, a finger held on the hidden-UI board plays it and lifting stops it, a quick tap no longer toggles it; a locked Document board scrolls under one finger while the UI is hidden (screenshot 15_40_doc_scrolled shows the page at line 3; log 'document scrolled: scrolltest to 294 of 10848'). Added one debug log line in DocBoardRuntime.end. Also: joybot-language green again, 12 help files translated for the 3 new JoyBrush topics (joybot suite all green)

@@ -79,18 +79,18 @@ public class AvatarX6PopupTest {
             // picture's end then ended the later passes under the test's taps, which fell out of step)
             // M13: Play, a short pass, then Play again must play
             rewind(ed[0]);
-            Emu.tapText("Play the take", 5000);
+            tapPopup("Play the take");
             Emu.sleep(500);
             boolean firstPlays = playing(ed[0]);
             long headA = playhead(ed[0]);
             Emu.sleep(400);
             boolean headRolls = playhead(ed[0]) > headA;
-            Emu.tapText("Record a pass", 5000);
+            tapPopup("Record a pass");
             Emu.sleep(700);
-            Emu.tapText("Record a pass", 5000);
+            tapPopup("Record a pass");
             Emu.sleep(800);
             boolean pausedAfterPass = !playing(ed[0]);
-            Emu.tapText("Play the take", 5000);
+            tapPopup("Play the take");
             Emu.sleep(500);
             boolean playsAgain = playing(ed[0]);
             log.append("M13: Play plays ").append(firstPlays).append(" (playhead rolls ").append(headRolls)
@@ -101,14 +101,14 @@ public class AvatarX6PopupTest {
             rewind(ed[0]);
             String before = item.getCharacterTake();
             int stepsPass = undoCount(ed[0]);
-            Emu.tapText("Record a pass", 5000);
+            tapPopup("Record a pass");
             Emu.sleep(600);
             dragAHand();
-            Emu.tapText("Record a pass", 5000);
+            tapPopup("Record a pass");
             Emu.sleep(1200);
             boolean passed = !String.valueOf(item.getCharacterTake()).equals(before);
             int stepsAfterPass = undoCount(ed[0]);
-            Emu.tapText("Take back the last pass", 5000);
+            tapPopup("Take back the last pass");
             Emu.sleep(1200);
             boolean back = String.valueOf(item.getCharacterTake()).equals(before);
             int stepsAfterBack = undoCount(ed[0]);
@@ -122,9 +122,9 @@ public class AvatarX6PopupTest {
             Emu.ins().runOnMainSync(() -> item.setCharacterTakeOffsetMs(150_000));
             // (before the fixes the recorder stopped itself at once, unseen, so this second tap began a new pass: no step)
             int stepsBefore = undoCount(ed[0]);
-            Emu.tapText("Record a pass", 5000);
+            tapPopup("Record a pass");
             Emu.sleep(2500);
-            Emu.tapText("Record a pass", 5000);
+            tapPopup("Record a pass");
             Emu.sleep(1200);
             int stepsAfter = undoCount(ed[0]);
             boolean kept = stepsAfter == stepsBefore + 1;
@@ -201,6 +201,58 @@ public class AvatarX6PopupTest {
             at[2] = st.viewScale();
         });
         Emu.drag(at[0], at[1], at[0] + 20 * at[2], at[1] - 140 * at[2], 300, 1200);
+    }
+
+    /**
+     * A finger on the pop-up's button labelled {@code label} (its words or the start of its spoken label), found in the window
+     * itself: a real touch, at once. (Emu.tapText searches through accessibility, about 4 s a tap on the emulator, longer than
+     * a short pass: the 5 s picture ran out between the taps and the passes fell out of step.)
+     */
+    private static void tapPopup(String label) {
+        View[] hit = {null};
+        long end = System.currentTimeMillis() + 5000;
+        while (hit[0] == null && System.currentTimeMillis() < end) {
+            Emu.ins().runOnMainSync(() -> {
+                try {
+                    Class<?> g = Class.forName("android.view.WindowManagerGlobal");
+                    Object inst = g.getMethod("getInstance").invoke(null);
+                    Field f = g.getDeclaredField("mViews");
+                    f.setAccessible(true);
+                    @SuppressWarnings("unchecked") List<View> v = (List<View>) f.get(inst);
+                    for (int i = v.size() - 1; i >= 0 && hit[0] == null; i--)          // (the newest window first: the pop-up)
+                        if (v.get(i).isAttachedToWindow() && v.get(i).isShown()) hit[0] = labelled(v.get(i), label);
+                } catch (Exception e) {
+                    throw new AssertionError("cannot list the windows", e);
+                }
+            });
+            if (hit[0] == null) Emu.sleep(100);
+        }
+        if (hit[0] == null) throw new AssertionError("the pop-up has no button \"" + label + "\"");
+        float[] at = new float[2];
+        Emu.ins().runOnMainSync(() -> {
+            int[] loc = new int[2];
+            hit[0].getLocationOnScreen(loc);
+            at[0] = loc[0] + hit[0].getWidth() / 2f;
+            at[1] = loc[1] + hit[0].getHeight() / 2f;
+        });
+        long t = android.os.SystemClock.uptimeMillis();
+        Emu.touch(t, t, android.view.MotionEvent.ACTION_DOWN, at[0], at[1]);
+        Emu.touch(t, t + 60, android.view.MotionEvent.ACTION_UP, at[0], at[1]);
+        Log.i(Emu.TAG, "tapped \"" + label + "\" at " + (int) at[0] + "," + (int) at[1]);
+    }
+
+    private static View labelled(View v, String label) {
+        if (v.isShown()) {
+            CharSequence d = v.getContentDescription();
+            if (d != null && d.toString().startsWith(label)) return v;
+            if (v instanceof android.widget.TextView && label.contentEquals(((android.widget.TextView) v).getText())) return v;
+        }
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View f = labelled(((ViewGroup) v).getChildAt(i), label);
+                if (f != null) return f;
+            }
+        return null;
     }
 
     /** Studio's whole transport, as the pop-up itself asks it (a picture on its timer, the video player, the sound tail). */

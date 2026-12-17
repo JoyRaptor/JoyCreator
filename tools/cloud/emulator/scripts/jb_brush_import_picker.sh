@@ -22,10 +22,11 @@ raw = b''.join(b'\x00' + bytes([200, 100, 50]) * 8 for _ in range(8))
 png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 8, 8, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b'')
 open('/tmp/holiday.png', 'wb').write(png)
 PY
-adb push /tmp/Soft_charcoal.myb "$F/Soft charcoal.myb" >/dev/null
-adb push /tmp/Broken.abr "$F/Broken.abr" >/dev/null
-adb push /tmp/holiday.png "$F/holiday.png" >/dev/null
-adb shell "dd if=/dev/zero of=$F/Huge.abr bs=1048576 count=33 2>/dev/null"
+D=/sdcard/Download   # this emulator's picker lists only Recent, Images and Downloads
+adb push /tmp/Soft_charcoal.myb "$D/Soft charcoal.myb" >/dev/null
+adb push /tmp/Broken.abr "$D/Broken.abr" >/dev/null
+adb push /tmp/holiday.png "$D/holiday.png" >/dev/null
+adb shell "dd if=/dev/zero of=$D/Huge.abr bs=1048576 count=33 2>/dev/null"
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1; settle 10
 launch_app; settle 10
 for label in "Start creating" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
@@ -47,8 +48,7 @@ pick() {
     settle 6; shot "${tag}_picker"; dump "${tag}_picker"
     if ! tap_text "=$name" >/dev/null 2>&1; then
         tap_text "Show roots" >/dev/null 2>&1; settle 2; shot "${tag}_roots"
-        tap_text "=Documents" >/dev/null 2>&1 || tap_text "Documents" >/dev/null 2>&1; settle 3
-        tap_text "JoyCreatorTest" >/dev/null 2>&1; settle 3
+        tap_text "=Downloads" >/dev/null 2>&1; settle 3
         shot "${tag}_picker_folder"
         tap_text "=$name" >/dev/null 2>&1 || tap_text "$name" >/dev/null 2>&1 || { result "FAIL $tag: $name not found in the picker"; shot "${tag}_not_found"; adb shell input keyevent 4; settle 2; return 1; }
     fi
@@ -74,5 +74,5 @@ pick "Huge.abr" 50_huge && [ "$(brushes)" -eq "$B2" ] && result "PASS 33 MB file
 
 echo "== the app's import log"; adb logcat -d -s JoyBrushImport:I | tail -20 | tee "$OUT/import_log.txt"
 if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL"; then result "FAIL: the app crashed"; else result "PASS: no crash"; fi
-adb shell "rm -f '$F/Huge.abr'"
+adb shell "rm -f '$D/Huge.abr'"
 echo "script done"

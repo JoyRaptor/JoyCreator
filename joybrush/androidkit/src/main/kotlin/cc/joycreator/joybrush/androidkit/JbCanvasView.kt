@@ -3537,9 +3537,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 // A wash stamped into its tiles for this readback alone is gone from them right after: such a tile's
                 // fingerprint would be remembered for bytes the tile no longer holds only until the next save asks, which
                 // is harmless (it reads as changed), and its fingerprint in the file is that of what was saved.
-                if (keepWet) mediaCanvas.withSheetStamped { readContentsSparse(w, h, sparse, mayStream) }
+                if (keepWet) mediaCanvas.withSheetStamped { noteOwedRead(); readContentsSparse(w, h, sparse, mayStream) }
                 else {
                     if (mediaCanvas.settleSheet()) reportHistory()
+                    noteOwedRead()
                     readContentsSparse(w, h, sparse, mayStream)
                 }
             } catch (e: OutOfMemoryError) {
@@ -4513,6 +4514,16 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             post { ready(has) }
         }
     }
+
+    /**
+     * Bench only (SAFE-b `wetSaveProbe`): how many save reads found the last stroke's paint state still owed brush input
+     * the water had not taken in. Every such read put a file on disk without that stroke's last dabs in its paint.
+     */
+    @Volatile var benchOwedReads = 0; private set
+    private fun noteOwedRead() { if (mediaCanvas.storesOwed) benchOwedReads++ }
+
+    /** Bench only: a wash is on the wet sheet (in no tile yet). */
+    val benchSheetHolding: Boolean get() = mediaCanvas.sheetHolding
 
     /** Reads the active layer back on the GL thread, behind everything already queued (so it is also a fence). */
     fun benchState(readPixels: Boolean = true, ready: (BenchState?, String?) -> Unit) {

@@ -879,6 +879,11 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             WatercolourReopenBench(canvas, spec, preset, run) { next() }.start()
             return
         }
+        if (case == "wetSaveProbe") {
+            // SAFE-b / J6: wet paint (a wash on the wet sheet, old-engine water still taking in a stroke) is in every save.
+            WetSaveBench(canvas, spec, preset, run) { next() }.start()
+            return
+        }
         if (case == "washOverLinesProbe") {
             // ATLAS-SOLID C6: a watercolour wash on a layer that holds an editable line; the line stays a line.
             WashOverLinesBench(canvas, spec, preset, run) { next() }.start()

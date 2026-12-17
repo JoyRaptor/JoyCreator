@@ -43,6 +43,14 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        if ("folder-away".equals(room)) {
+            // SAFE-a: --es state on|off makes the Joy Creator folder look out of reach in this process (JoyFolderHome.debugAway),
+            // for "save with the folder away, then bring it back" checks; nothing on disk or in the permission changes.
+            com.fadcam.joyfolder.android.JoyFolderHome.debugAway = "on".equals(getIntent().getStringExtra("state"));
+            Log.i(TAG, "folder away " + com.fadcam.joyfolder.android.JoyFolderHome.debugAway);
+            finish();
+            return;
+        }
         if ("studio-cleanup-test".equals(room)) {
             // --es project "TEST ...": every project of exactly that TEST name goes to Trash (StudioTestSeed).
             com.fadcam.ui.faditor.StudioTestSeed.cleanup(getApplicationContext(), getIntent().getStringExtra("project"));
@@ -132,7 +140,8 @@ public final class RoomDoorActivity extends Activity {
         Intent i = new Intent().setClassName(this, cls);
         // EVD-a/b/e: JoyBrush's debug picture extras (jb_test_import, jb_test_clip, jb_test_picture) pass straight through
         if (room.startsWith("joybrush") && getIntent() != null) {
-            for (String k : new String[] {"jb_test_import", "jb_test_clip", "jb_test_picture"}) {
+            // SAFE-a: --es joybrush_drawing_file <working file name> opens that drawing (a damaged TEST file, say)
+            for (String k : new String[] {"jb_test_import", "jb_test_clip", "jb_test_picture", "joybrush_drawing_file"}) {
                 String v = getIntent().getStringExtra(k);
                 if (v != null) i.putExtra(k, v);
             }

@@ -55,6 +55,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         canvas.brushPngs = pngsBefore
         if (spec.lines != null) canvas.editableLines = linesBefore
         if (spec.parkUnits != null) cc.joycreator.joybrush.androidkit.gl.media.MediaAtlasPark.units = cc.joycreator.joybrush.androidkit.gl.media.MediaAtlasPark.DEFAULT_UNITS
+        cc.joycreator.joybrush.androidkit.gl.media.MediaAtlasLeave.parkAll = false
         canvas.onRefused = refusedBefore
         finished()
     }
@@ -96,6 +97,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val dropDry: Boolean? = null,
                /** The water park's size in tiles for this run (`jb_water_park_units`, ATLAS_ROOM_20261023); none = off, as shipped. */
                val parkUnits: Int? = null,
+               /** L2 probe: every tile leaving the atlas while water runs waits in the park (`jb_park_all`, MediaAtlasLeave.parkAll). */
+               val parkAll: Boolean = false,
                /** How long after the surface the first case starts (`jb_start_ms`): measures a cold first stroke. */
                val startMs: Long = 1500L,
                /** Keep FrameStats through watercolour idle confirmation; opt-in diagnostic tail (`jb_full_tail`). */
@@ -292,6 +295,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         spec.lines?.let { canvas.editableLines = it; Log.i(TAG, "editable lines: $it") }
         spec.dropDry?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaAtlasDropDry.on = it; Log.i(TAG, "drop dry water: $it") }
         spec.parkUnits?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaAtlasPark.units = it; Log.i(TAG, "water park: $it tiles") }
+        if (spec.parkAll) { cc.joycreator.joybrush.androidkit.gl.media.MediaAtlasLeave.parkAll = true; Log.i(TAG, "water park: every leaving tile") }
         spec.water?.let { canvas.mediaWaterAB = cc.joycreator.joybrush.android.WaterTest.of(it).ab; Log.i(TAG, "water test: $it") }
         if ("animationClips" in spec.cases) {
             fun runProof() {
@@ -1399,6 +1403,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 mediaBudgetMb = intent.getIntExtra("jb_media_budget_mb", -1).takeIf { it > 0 },
                 dropDry = if (intent.hasExtra("jb_drop_dry")) intent.getBooleanExtra("jb_drop_dry", true) else null,
                 parkUnits = intent.getIntExtra("jb_water_park_units", -1).takeIf { it >= 0 },
+                parkAll = intent.getBooleanExtra("jb_park_all", false),
                 startMs = intent.getLongExtra("jb_start_ms", 1500L).coerceIn(0L, 60_000L),
                 fullTail = intent.getBooleanExtra("jb_full_tail", false),
                 editableLines = if (intent.hasExtra("jb_editable_lines")) intent.getBooleanExtra("jb_editable_lines", false) else null,

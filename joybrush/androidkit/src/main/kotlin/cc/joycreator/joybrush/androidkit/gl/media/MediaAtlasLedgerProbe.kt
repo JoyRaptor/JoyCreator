@@ -60,8 +60,9 @@ internal object MediaAtlasLedgerProbe {
             // How far the squeezed tiles are from the roomy ones, pixel by pixel (L2, 12-11: the hashes alone could not say
             // whether 65 differing tiles were rounding or real loss). Reported, never part of the verdict.
             val pixels = PixelDiff()
+            MediaAtlasLeave.reset()
             val squeezed = paint(paper, presets, memory, tight, against = roomy.raw, diff = pixels)
-            report.put("pixelDiff", pixels.json())
+            report.put("pixelDiff", pixels.json()).put("leavings", MediaAtlasLeave.json())
             fun side(r: Run) = JSONObject().put("tiles", r.tiles.size).put("frames", r.frames).put("parkedTotal", r.parked)
                 .put("admissionMisses", r.misses).put("blocksRun", r.blocks).put("evictions", r.evictions).put("water", r.wet).put("slots", r.slots).put("refused", r.refused ?: JSONObject.NULL)
             report.put("roomy", side(roomy)).put("squeezed", side(squeezed))

@@ -713,15 +713,19 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
      * nor when the park is off or full: then it leaves as before, through its stores.
      */
     private fun parkIfLive(slot: Int, key: Long) {
-        if (key in borrowedBlockTiles) return
+        val leave = MediaAtlasLeave
+        if (key in borrowedBlockTiles) { leave.borrowed++; return }
         val units = parkUnits
-        if (units <= 0 || !media.wetActive || !media.hasWaterTextures || media.inputPendingIn(key)) return
+        if (units <= 0 || !media.wetActive || !media.hasWaterTextures) { leave.noWater++; return }
+        if (media.inputPendingIn(key)) { leave.inputPending++; return }
         val inBlocks = media.waterInBlocks
-        // In a block step every tile the water owns carries the step's state; outside one, live water only.
-        if (if (inBlocks) key !in waterDomainKeys else !water.holdsWater(key)) return
+        // In a block step every tile the water owns carries the step's state; outside one, live water only (L2 probe: every
+        // tile, when [MediaAtlasLeave.parkAll] asks, so none leaves through its f16 stores while water runs).
+        if (if (inBlocks) key !in waterDomainKeys else !(leave.parkAll || water.holdsWater(key))) { leave.notLive++; return }
         val p = park ?: MediaWaterPark(media.waterCell, units).also { park = it; parkAdmission?.createdPark = it }
         media.copyFailed()   // what an earlier pass left is not these copies'
         val unit = takeParkUnit(p) ?: run {
+            leave.parkFull++
             android.util.Log.w(TAG, "water park full (${p.capacity} tiles): a running tile leaves through its stores")
             keepNextInStores(slot, key)
             return
@@ -732,6 +736,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
             if (key in doneThisStep) {
                 val n = takeParkUnit(p) ?: run {
                     giveParkUnit(p, unit)
+                    leave.parkFull++
                     android.util.Log.w(TAG, "water park full mid-step")
                     keepNextInStores(slot, key)
                     return
@@ -750,6 +755,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         }
         parked.put(key, unit)?.let { giveParkUnit(p, it) }
         parkedTotal++
+        leave.parked++
     }
 
     /**
@@ -1334,6 +1340,20 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
  * from the memory the atlas leaves.
  */
 object MediaAtlasPark { const val DEFAULT_UNITS = 24; @Volatile @JvmStatic var units = DEFAULT_UNITS }
+
+/**
+ * Why tiles left the atlas (L2, 12-16): exactly into the park, or through their f16 stores (no flow plane) and for which
+ * reason. Bench counters only, reset by the ledger probe per run; [parkAll] (probe only, never shipped on) parks every tile
+ * leaving while water runs, live or not, to test whether the f16 round trip is what separates a squeezed atlas from a roomy one.
+ */
+object MediaAtlasLeave {
+    @Volatile @JvmStatic var parkAll = false
+    @JvmField var parked = 0; @JvmField var parkFull = 0; @JvmField var inputPending = 0; @JvmField var notLive = 0
+    @JvmField var borrowed = 0; @JvmField var noWater = 0
+    fun reset() { parked = 0; parkFull = 0; inputPending = 0; notLive = 0; borrowed = 0; noWater = 0 }
+    fun json(): org.json.JSONObject = org.json.JSONObject().put("parked", parked).put("parkFull", parkFull).put("inputPending", inputPending)
+        .put("notLive", notLive).put("borrowed", borrowed).put("noWater", noWater).put("parkAll", parkAll)
+}
 
 /** Dry tiles let their water stores go while water runs elsewhere (MediaAtlas.dropDryWater); the bench's `jb_drop_dry` A/B. */
 object MediaAtlasDropDry { @Volatile @JvmStatic var on = true }

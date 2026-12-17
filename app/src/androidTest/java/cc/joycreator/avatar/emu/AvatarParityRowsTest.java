@@ -108,14 +108,14 @@ public class AvatarParityRowsTest {
         if (folder == null) return;
         ui(() -> call("openPart", folder));
         Emu.sleep(2500);
-        View lab = onMain(() -> byText(root(), "Round shape"));
+        View lab = onMain(() -> sectionTitle(root(), "Round shape"));         // (the title, not the header's shortcut chip)
         check(lab != null, "21 its card has the section Round shape");
         if (lab == null) return;
         boolean wasShut = onMain(() -> !cc.joycreator.avatar.ui.CardFolds.isOpen((TextView) lab));
         if (wasShut) {
             ui(() -> scrollTo(lab));
             Emu.sleep(600);
-            Emu.tap(onMain(() -> byText(root(), "Round shape")));
+            Emu.tap(onMain(() -> sectionTitle(root(), "Round shape")));
             Emu.sleep(900);
         }
         View tick = onMain(() -> byText(root(), "It turns like a round thing"));
@@ -226,6 +226,18 @@ public class AvatarParityRowsTest {
         if (v instanceof ViewGroup)
             for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
                 View f = byText(((ViewGroup) v).getChildAt(i), text);
+                if (f != null) return f;
+            }
+        return null;
+    }
+
+    /** A card section's title (RoomType.label tags it), shown or folded. */
+    private static View sectionTitle(View v, String text) {
+        if (v instanceof TextView && Boolean.TRUE.equals(v.getTag(com.fadcam.R.id.avatar_section_start))
+                && text.contentEquals(((TextView) v).getText()) && v.isShown()) return v;
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View f = sectionTitle(((ViewGroup) v).getChildAt(i), text);
                 if (f != null) return f;
             }
         return null;

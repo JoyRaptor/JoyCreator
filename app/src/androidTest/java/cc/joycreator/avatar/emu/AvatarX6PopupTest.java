@@ -74,11 +74,17 @@ public class AvatarX6PopupTest {
 
             open(sc, item);
 
-            // M13 (first, from the video's start: the blank video is only as long as the take): Play, a short pass, then
-            // Play again must play
+            // Studio here holds one 5 s black picture, played on the picture timer, not the video player: "playing" is
+            // the whole transport (AVA-x: the old probe asked only the video player, so it never paused, and the
+            // picture's end then ended the later passes under the test's taps, which fell out of step)
+            // M13: Play, a short pass, then Play again must play
+            rewind(ed[0]);
             Emu.tapText("Play the take", 5000);
             Emu.sleep(500);
             boolean firstPlays = playing(ed[0]);
+            long headA = playhead(ed[0]);
+            Emu.sleep(400);
+            boolean headRolls = playhead(ed[0]) > headA;
             Emu.tapText("Record a pass", 5000);
             Emu.sleep(700);
             Emu.tapText("Record a pass", 5000);
@@ -87,28 +93,32 @@ public class AvatarX6PopupTest {
             Emu.tapText("Play the take", 5000);
             Emu.sleep(500);
             boolean playsAgain = playing(ed[0]);
-            log.append("M13: Play plays ").append(firstPlays).append(", paused after the pass ").append(pausedAfterPass)
-                .append(", Play plays again ").append(playsAgain).append('\n');
-            // (the emulator's Studio does not play a blank video at all; the check counts only where the first Play plays)
-            if (firstPlays && !playsAgain) failed.add("M13 play");
-            if (playing(ed[0])) Emu.tapText("Play the take", 2000);
-            Emu.sleep(500);
+            log.append("M13: Play plays ").append(firstPlays).append(" (playhead rolls ").append(headRolls)
+                .append("), paused after the pass ").append(pausedAfterPass).append(", Play plays again ").append(playsAgain).append('\n');
+            if (!firstPlays || !headRolls || !pausedAfterPass || !playsAgain) failed.add("M13 play");
 
-            // M14: a pass, then Take back in the pop-up
+            // M14: one pass from a still playhead is one undo step, then Take back in the pop-up takes it back
+            rewind(ed[0]);
             String before = item.getCharacterTake();
+            int stepsPass = undoCount(ed[0]);
             Emu.tapText("Record a pass", 5000);
             Emu.sleep(600);
             dragAHand();
             Emu.tapText("Record a pass", 5000);
             Emu.sleep(1200);
             boolean passed = !String.valueOf(item.getCharacterTake()).equals(before);
+            int stepsAfterPass = undoCount(ed[0]);
             Emu.tapText("Take back the last pass", 5000);
             Emu.sleep(1200);
             boolean back = String.valueOf(item.getCharacterTake()).equals(before);
-            log.append("M14: pass changed the take ").append(passed).append(", Take back restored it ").append(back).append('\n');
+            int stepsAfterBack = undoCount(ed[0]);
+            log.append("M14: pass changed the take ").append(passed).append(", undo steps ").append(stepsPass).append(" -> ")
+                .append(stepsAfterPass).append(", Take back restored it ").append(back).append(" (steps ").append(stepsAfterBack).append(")\n");
             if (!passed || !back) failed.add("M14 take back");
+            if (stepsAfterPass != stepsPass + 1 || stepsAfterBack != stepsPass) failed.add("M14 one pass one step");
 
             // M1: the item's take starts 150 s in: the recorder (longest take 120 s) ends the pass by itself at once
+            rewind(ed[0]);
             Emu.ins().runOnMainSync(() -> item.setCharacterTakeOffsetMs(150_000));
             // (before the fixes the recorder stopped itself at once, unseen, so this second tap began a new pass: no step)
             int stepsBefore = undoCount(ed[0]);
@@ -193,19 +203,47 @@ public class AvatarX6PopupTest {
         Emu.drag(at[0], at[1], at[0] + 20 * at[2], at[1] - 140 * at[2], 300, 1200);
     }
 
+    /** Studio's whole transport, as the pop-up itself asks it (a picture on its timer, the video player, the sound tail). */
     private static boolean playing(FaditorEditorActivity a) {
         boolean[] p = new boolean[1];
         Emu.ins().runOnMainSync(() -> {
             try {
-                Field f = FaditorEditorActivity.class.getDeclaredField("playerManager");
-                f.setAccessible(true);
-                Object pm = f.get(a);
-                p[0] = pm != null && (Boolean) pm.getClass().getMethod("isPlaying").invoke(pm);
+                Method m = FaditorEditorActivity.class.getDeclaredMethod("puppetTransportRolling");
+                m.setAccessible(true);
+                p[0] = (Boolean) m.invoke(a);
             } catch (Exception e) {
-                throw new AssertionError("cannot read Studio's player", e);
+                throw new AssertionError("cannot read Studio's transport", e);
             }
         });
         return p[0];
+    }
+
+    private static long playhead(FaditorEditorActivity a) {
+        long[] p = new long[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                Field f = FaditorEditorActivity.class.getDeclaredField("lastPlayheadAbsoluteMs");
+                f.setAccessible(true);
+                p[0] = f.getLong(a);
+            } catch (Exception e) {
+                throw new AssertionError("cannot read Studio's playhead", e);
+            }
+        });
+        return p[0];
+    }
+
+    /** Paused, with the playhead at the start (each check then has the whole 5 s picture before its end). */
+    private static void rewind(FaditorEditorActivity a) {
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                Method m = FaditorEditorActivity.class.getDeclaredMethod("seekMarkerPosition", long.class);
+                m.setAccessible(true);
+                m.invoke(a, 0L);
+            } catch (Exception e) {
+                throw new AssertionError("cannot rewind Studio", e);
+            }
+        });
+        Emu.sleep(600);
     }
 
     private static String undoName(FaditorEditorActivity a) {

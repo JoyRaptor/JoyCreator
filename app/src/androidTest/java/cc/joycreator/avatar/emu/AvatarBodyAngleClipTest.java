@@ -116,6 +116,19 @@ public class AvatarBodyAngleClipTest {
         Emu.sleep(3500);                                                     // (its autosave rebuilds the card: wait it out)
         Emu.ins().runOnMainSync(() -> call("selectStage", 0));
         Emu.sleep(1500);
+        // AVA-d2: "Its own turn drawings" is one of the pilot's seldom-used sections, folded until its title is tapped (AVA-q3,
+        // CardFolds.RARE); a person opens it with a tap on the title, and so does this test
+        View fold = onMain(() -> byText(root(), "Its own turn drawings"));
+        check(fold != null, "the body card has the section Its own turn drawings");
+        if (fold == null) return false;
+        boolean shut = onMain(() -> !cc.joycreator.avatar.ui.CardFolds.isOpen((TextView) fold));
+        log.append("(Its own turn drawings starts ").append(shut ? "folded" : "open").append(")\n");
+        if (shut) {
+            Emu.ins().runOnMainSync(() -> scrollTo(fold));
+            Emu.sleep(600);
+            tapInRoom(() -> byText(root(), "Its own turn drawings"), out, "open-fold");
+            Emu.sleep(900);
+        }
         View give = onMain(() -> byText(root(), "Give the body its own angles"));
         check(give != null, "the body card offers Give the body its own angles");
         if (give == null) return false;

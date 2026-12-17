@@ -178,6 +178,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         set(value) {
             field = value
             if (value?.engine == ENGINE_WATERCOLOUR) requestWatercolourPrewarm()
+            if (value?.engine == ENGINE_MEDIA) requestMediaPrepare()
             refreshSafeZone()
         }
 
@@ -5419,7 +5420,28 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         onGl {
             if (drawing || engine.strokeInProgress) { post { postDelayed({ pumpMediaPrewarmStep() }, 500) }; return@onGl }
             if (mediaCanvas.prewarmStep()) post { postDelayed({ pumpMediaPrewarmStep() }, 60) }
-            else post { prewarmPumping = false }
+            else post { prewarmPumping = false; requestMediaPrepare() }
+        }
+    }
+
+    /**
+     * EVD-l: a pencil or oil brush in hand gets its atlas made between strokes (MediaCanvas.prepare), at the pick and when a
+     * drawing opens with it, so its first stroke no longer pays for it (Note 9 queue 1196: worst frame 256 ms). Main thread;
+     * waits for a stroke in progress to end. A brush changed meanwhile asks for itself.
+     */
+    private fun requestMediaPrepare() {
+        post {
+            val p = preset?.takeIf { it.engine == ENGINE_MEDIA } ?: return@post
+            if (!surfaceReady || contentLost) return@post
+            if (drawing) { postDelayed({ requestMediaPrepare() }, 200); return@post }
+            onGl {
+                if (preset !== p || contentLost) return@onGl
+                if (engine.strokeInProgress) { post { postDelayed({ requestMediaPrepare() }, 200) }; return@onGl }
+                try { mediaCanvas.prepare(p) } catch (e: RuntimeException) {
+                    // Optional: the stroke makes it as before and says why if it cannot.
+                    android.util.Log.w("JoyBrushMedia", "prepare stopped: ${e.message}")
+                }
+            }
         }
     }
 

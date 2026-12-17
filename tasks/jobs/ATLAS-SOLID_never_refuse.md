@@ -640,6 +640,24 @@ failed". The cause is now made to happen on purpose on both test phones, and tod
 and read the `JoyBrushPerf` line. Next for whoever picks this up: a guard flag on the three places above if a second free
 is ever seen, and a long mixed session reading the incident log.
 
+## 12-16: L2 is not the stores (jb-paint session)
+
+`mediaAtlasLedgerProbe` now says why each tile left the squeezed atlas (report key `leavings`: parked, parkFull,
+inputPending, notLive, borrowed, noWater; `MediaAtlasLeave`), and bench `jb_park_all` parks every tile leaving while
+water runs, so none goes through its f16 stores (which keep no flow plane). Note 9 queue 366 (APK 6bd4bd7a9):
+- **Coarse water, every leaving tile parked:** 58 evictions, all 58 parked exactly, 0 park full, 0 through the stores,
+  0 borrowed: **171 tiles still differ** (look max 137 levels, mean 5.3). The control (roomy twice) is quiet.
+- Full-resolution, park 96: 20,643 parked, 9,987 park full, 71,167 borrowed block tiles, 3 not live, 0 with brush input
+  waiting; 178 tiles differ.
+- Queue 102's park-96 runs logged no "park full" and differed as much.
+
+So neither the dropped flux nor f16 rounding is L2's cause: the "169k warnings" were the probe's own squeeze, and the
+flux drop only happens when the park is full. What is left is what a small atlas changes in the water itself, even with
+every tile exact: which frame a water job finishes on (block vs band budget), the order tiles are visited, or reads
+across slot edges laid out differently. Next: log the water steps run per frame and each job's finishing frame in both
+runs and diff them (fixed clock); a JVM test of `MediaAtlasWater.schedule` with 63 against 23 slots. The cloud emulator
+cannot run this probe (software GL: coarse timed out at 18 min, full-res refused); it needs a real GPU.
+
 ## 12-16: the paint room (ATL-b) is not a few lines yet (jb-paint session)
 
 The POINTS row says "now that streaming saves landed", but the save on leaving still reads the whole drawing:

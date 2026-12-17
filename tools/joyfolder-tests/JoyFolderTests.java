@@ -1046,6 +1046,15 @@ public final class JoyFolderTests {
         eq(m, ShareInRoute.of("tune", "audio/mpeg"));
         eq(m, ShareInRoute.of("scan.png", "application/octet-stream"));
         eq(m, ShareInRoute.of("something", null));   // nothing known at all: as before
+        // BIM-g: brush files are never filed as media, even with no type at all; the refusal says where they go
+        for (String n : new String[]{"Inks.abr", "Pen.BRUSH", "Set.brushset", "Pen.kpp", "Pack.bundle", "Soft.myb"}) {
+            eq(ShareInRoute.Home.UNSUPPORTED, ShareInRoute.of(n, null));
+            eq(ShareInRoute.Home.UNSUPPORTED, ShareInRoute.of(n, "application/octet-stream"));
+        }
+        eq(false, ShareInRoute.isBrushFile(".abr"));
+        eq(false, ShareInRoute.isBrushFile(null));
+        eq(true, ShareInRoute.leftAloneWords(java.util.Arrays.asList("Inks.abr")).endsWith("Brushes, then Import."));
+        eq(false, ShareInRoute.leftAloneWords(java.util.Arrays.asList("Invoice.pdf")).contains("Import"));
         // things Joy Creator does not keep here
         eq(ShareInRoute.Home.UNSUPPORTED, ShareInRoute.of("Invoice.pdf", "application/pdf"));
         eq(ShareInRoute.Home.UNSUPPORTED, ShareInRoute.of("notes.json", "application/json"));

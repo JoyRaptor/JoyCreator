@@ -717,6 +717,8 @@ class GlPaintEngine(
 
     /** Set while a smudge stroke is in progress: the ONE carried colour, and the layer as it was at pen-down. */
     private var smudge: SmudgeStroke? = null
+    /** DRG-d: the path of a smudge stroke over a layer holding editable lines (the lines it touches drop a section at pen-up). */
+    private var smudgeTrail: cc.joycreator.joybrush.androidkit.lines.SmudgeTrail? = null
     /** EVD-h: set while a liquify stroke is in progress (the stroke tiles are the pen-down layer read through its warp). */
     private var liquify: LiquifyParams? = null
     private var liquifyPass: LiquifyPass? = null
@@ -3698,6 +3700,44 @@ class GlPaintEngine(
         undo.push(UndoLog.Step(tiles, lines = items.lines, slabs = items.slabs))
     }
 
+    /** DRG-d: said when a smudge turned sections of editable lines into paint (how many sections). GL thread. */
+    var onLineSectionsBaked: ((Int) -> Unit)? = null
+
+    /**
+     * DRG-d (JB-5.20e K25, the owner's "smudge has the drop feature"): a smudge stroke just committed over editable lines.
+     * Each line it touched is cut at the edges of what it touched (the same cut the line erasers make), the touched pieces
+     * become paint at their own place in time order (Rasterize Down), and the untouched pieces stay editable lines. All of
+     * it joins the smudge's own undo step: one press, one step. The smudge picked its colour up from the picture as it
+     * stood, so the picture does not jump; and no copy of a touched piece stays on a line that is moved later. If the cut
+     * or the bake is refused (memory, a line that won't redraw), the smudge stays as painted and the lines stay lines.
+     */
+    private fun takeTouchedLines(layer: Layer, cels: Set<String?>, trail: cc.joycreator.joybrush.androidkit.lines.SmudgeTrail) {
+        val path = trail.path() ?: return
+        val smudgeStep = undo.peekUndo() ?: return
+        val cuts = ArrayList<cc.joycreator.joybrush.androidkit.lines.LineCutPlan.Cut>()
+        val bake = LinkedHashSet<cc.joycreator.joybrush.core.stroke.LineAddress>()
+        for (cel in cels) {
+            val plane = linePlane(layer, cel)
+            val planned = cc.joycreator.joybrush.androidkit.lines.SmudgeTake.plan(plane, nativeLines.lines(plane), path) { nativeLines.brush(it.brushId) }
+            cuts += planned.cuts; bake += planned.bake
+        }
+        if (bake.isEmpty()) return
+        var pushed = 0
+        try {
+            if (cuts.isNotEmpty()) { editLines(cc.joycreator.joybrush.androidkit.lines.LineEdit.Split(emptyList(), emptySet(), cuts)); pushed++ }
+            bakeLines(bake); pushed++
+        } catch (e: Exception) {
+            // Each edit is all or nothing, so only the bake can have failed after a cut: the cut pieces stay lines (the picture
+            // unchanged) and join the smudge's step, so one undo still takes all of it back and no redo is left dangling.
+            android.util.Log.w("JoyBrushLines", "smudge left the lines it touched as lines: ${e.message}")
+            if (pushed > 0) undo.mergeNewest(pushed + 1)
+            return
+        }
+        check(undo.peekUndo() !== smudgeStep) { "the smudge's line sections made no step" }
+        undo.mergeNewest(pushed + 1)
+        onLineSectionsBaked?.invoke(bake.size)
+    }
+
     /**
      * Rasterize Down (editable lines v1.2 H3): each chosen line becomes a pixel slab at its own seq and the record goes, as
      * ONE undo step. The tiles do not change: a slab composes to exactly what its line drew. The units rendered here are
@@ -4545,6 +4585,8 @@ class GlPaintEngine(
             for (c in tileChanges) put(c.layerId, c.key, c.after, c.celId)
             undo.push(UndoLog.Step(tileChanges, slabs = slabs))
             if (pushedPlain) undo.mergeNewest(2)
+            // K26 follow-up: the tiles lines cross let go of their pencil/oil state too, as the plain tiles did above.
+            dropMovedMedia(layerId, keys)
             written += composed.size
         }
         val placedKeys = slabs.filter { it.seq == seq && it.after != null }.mapTo(LinkedHashSet()) { it.key }
@@ -4684,9 +4726,18 @@ class GlPaintEngine(
     private fun writePlainPaintMove(layerId: String, changes: Map<Long, ByteArray?>): Int {
         val written = replaceTiles(layerId, changes)
         if (written == 0) return 0
-        val layer = storeOf(layerId) ?: return written
+        dropMovedMedia(layerId, changes.keys)
+        return written
+    }
+
+    /**
+     * A paint move just wrote [keys] (its step is the newest): the realistic paint state kept beside their look (pencil,
+     * watercolour, oil) is let go there, in that same step, as the paint room sets old paint: the paint stays as it looks.
+     */
+    private fun dropMovedMedia(layerId: String, keys: Collection<Long>) {
+        val layer = storeOf(layerId) ?: return
         val set = ArrayList<UndoLog.TileChange<Int>>()
-        for ((plane, stores) in layer.planes()) for ((store, tiles) in stores) for (key in changes.keys) {
+        for ((plane, stores) in layer.planes()) for ((store, tiles) in stores) for (key in keys) {
             tiles.remove(key)?.let { set.add(UndoLog.TileChange(MediaStores.id(layer.id, store), key, it, null, plane)) }
             mediaWritten.remove(Triple(layer.id, plane, key))
         }
@@ -4696,7 +4747,6 @@ class GlPaintEngine(
             undo.mergeNewest(2)
             reportMediaRestored(set)
         }
-        return written
     }
 
     // ── strokes ──────────────────────────────────────────────────────────────
@@ -7044,6 +7094,7 @@ class GlPaintEngine(
         smudgeTexturePickup = smudge?.texturePickup?.coerceIn(0f, 1f) ?: 0f
         smudgePaint = smudge?.paint ?: false
         // On a Tile board the smudge reads the repeated picture: sample points wrap into the board (PeriodicTiles).
+        smudgeTrail = if (smudge != null && nativeLines.hasItemsOnLayer(layerId)) cc.joycreator.joybrush.androidkit.lines.SmudgeTrail() else null
         this.smudge = if (smudge == null) null else SmudgeStroke(
             TileReader { tx, ty -> strokeRead(layerId, Tiles.key(tx, ty)) },
             SmudgeCarried(colR, colG, colB, 1f, smudge.pickup.coerceIn(0f, 1f), smudge.load.coerceIn(0f, 1f)),
@@ -7108,7 +7159,7 @@ class GlPaintEngine(
         stampColors.latch(colored)
         if (wcSpec != null) { addWatercolourDabs(dabs); return }
         liquify?.let { addLiquifyDabs(it, dabs); return }
-        smudge?.let { addSmudgeDabs(it, dabs); return }
+        smudge?.let { smudgeTrail?.add(dabs); addSmudgeDabs(it, dabs); return }
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
         GLES30.glViewport(0, 0, size, size)
         GLES30.glEnable(GLES30.GL_BLEND)
@@ -7618,11 +7669,13 @@ class GlPaintEngine(
         strokeTileRect = null
         smudge = null
         tuft = null
+        val trail = smudgeTrail; smudgeTrail = null
         if (changes.isNotEmpty()) {
             val afterDoc=if(wrappedId != null && beforeDoc != null) BoardDocumentOps.markWrappedStroke(beforeDoc,wrappedId) else beforeDoc
             if(afterDoc != beforeDoc && afterDoc != null) setBoardDocument(afterDoc)
             undo.push(UndoLog.Step(changes + settlePlainWrites(changes),documentBefore=beforeDoc?.takeIf { it != afterDoc },documentAfter=afterDoc?.takeIf { it != beforeDoc },
                 lines = items.lines, slabs = items.slabs))
+            if (trail != null) takeTouchedLines(layer, pending.mapTo(LinkedHashSet()) { it.celId }, trail)
         }
         pendingLine = null
         // After the history: the paint is in, so a failed cleanup must not read as a failed stroke, or the next undo takes
@@ -7634,6 +7687,7 @@ class GlPaintEngine(
 
     fun cancelStroke() {
         pendingLine = null
+        smudgeTrail = null
         liveStrokeIdentity = null
         wcPass?.clearStroke(); wcSpec=null; wcPrepared=false; wcFading=false
         releaseStrokeTiles()

@@ -94,7 +94,7 @@ class ShippedBrushFilesTest {
      */
     @Test
     fun theIndexOrderIsTheFinishedOrderWithWhateverHasNotLandedRemoved() {
-        val finished = listOf("ink", "sable", "pencil", "bristle", "flatpaint", "marker", "softair", "sponge", "smudge", "nudge", "liquifypush", "liquifypinch", "liquifybloat", "eraser", "lineeraser", "trimeraser", "parteraser", "fill", "watercolour")
+        val finished = listOf("ink", "sable", "pencil", "bristle", "flatpaint", "marker", "softair", "sponge", "smudge", "nudge", "liquifypush", "liquifypinch", "liquifybloat", "eraser", "lineeraser", "trimeraser", "parteraser", "sliceeraser", "fill", "watercolour")
         val landed = brushFolders().map { it.name }.toSet()
         val notYet = finished.filterNot { landed.contains(it) }
         val expected = finished.filter { landed.contains(it) }

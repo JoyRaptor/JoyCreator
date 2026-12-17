@@ -263,12 +263,14 @@ private const val SIZE_STEPS = 1000
 private const val PAINT_CLIP_WIRED = true
 /**
  * The shipped line erasers, with what each takes: Whole lines (brushes/lineeraser), Trim to crossing (brushes/trimeraser,
- * Concepts' slice) and Part of a line (brushes/parteraser). With one in the hand, StrokeEraserTool takes the stroke.
+ * Concepts' slice), Part of a line (brushes/parteraser) and Slice (brushes/sliceeraser, DRG-d: the eraser at width 0, JB-5.20e
+ * D24, cuts each line where it crosses and nothing goes). With one in the hand, StrokeEraserTool takes the stroke.
  */
 private val LINE_ERASERS = mapOf(
     "joybrush.eraser.lines" to cc.joycreator.joybrush.core.vector.InkEraseMode.WHOLE_STROKE,
     "joybrush.eraser.trim" to cc.joycreator.joybrush.core.vector.InkEraseMode.TO_INTERSECTION,
     "joybrush.eraser.part" to cc.joycreator.joybrush.core.vector.InkEraseMode.PARTIAL,
+    "joybrush.eraser.slice" to cc.joycreator.joybrush.core.vector.InkEraseMode.SLICE,
 )
 
 /** What "Open…" accepts: a Joy Brush drawing, and the two types a provider gives one it does not know. */

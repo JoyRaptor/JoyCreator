@@ -1178,6 +1178,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         post { lineSnapshot = snapshot; onLinesChanged?.invoke() }
     }
     private var publishedLineRevision = 0L
+    /** DRG-d: the smudge's "That line became pixels" said once a session; how many line sections smudges took (benches). */
+    @Volatile private var toldSmudgeTakesLines = false
+    @Volatile var linesBakedBySmudge = 0
+        private set
 
     fun selectLayer(id: String) {
         val next = stackUi.select(id)
@@ -1721,6 +1725,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 engine.onMediaRestored = { layer, plane, keys -> mediaCanvas.restored(layer, plane, keys) }
                 engine.onLookWritten = { layer, plane, keys -> mediaCanvas.lookWritten(layer, plane, keys) }
                 engine.onMediaWarning = { android.util.Log.w("JoyBrushMedia", it) }
+                // DRG-d: a smudge took sections of editable lines (JB-5.20e K25); said the first time in a session, as D23 asks.
+                engine.onLineSectionsBaked = { n ->
+                    linesBakedBySmudge += n
+                    if (!toldSmudgeTakesLines) { toldSmudgeTakesLines = true; post { onNotice?.invoke(SMUDGE_TAKES_LINES_NOTICE) } }
+                }
                 engine.onMediaClipReleased = { post { onMediaClipReleased?.invoke() } }
                 engine.setDocumentPaper(documentPaperState)
                 // Never let a context-loss placeholder overwrite the person's last good file.
@@ -5713,6 +5722,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     companion object {
         /** SET-b mirror: said when a symmetry stroke's copies cross, so it is kept as pixels (the fill pen's own words). */
         const val COPIES_CROSS_NOTICE = "These copies overlap, so they were kept as pixels, not editable lines."
+        /** DRG-d, JB-5.20e D23's words (the smudge drops the piece of a line it touched). */
+        const val SMUDGE_TAKES_LINES_NOTICE = "That line became pixels where the smudge touched it. Undo brings it back."
 
         /** WC-COMPLETE: how long the pen must be still before a warm-up piece for a Watercolour line not in hand starts. */
         private const val QUIET_BEFORE_WARM_MS = 1500L

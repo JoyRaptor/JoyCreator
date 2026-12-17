@@ -1757,6 +1757,7 @@ public final class ChatPane extends android.content.ContextWrapper {
 
         @Override public void onToolLine(@NonNull String line) {
             if (gone()) return;
+            if (com.fadcam.BuildConfig.DEBUG) android.util.Log.i("JoybotTool", line.replace('\n', ' '));
             if (line.startsWith("ai_enhance")) for (int i = 0; i < 5; i++) checkChecklistItem(i, true);
             hideStatus();
             addToolResultMessage(line);
@@ -1783,6 +1784,9 @@ public final class ChatPane extends android.content.ContextWrapper {
         }
 
         @Override public boolean onFinished(@NonNull JoybotAgent.Finished f) {
+            // Debug builds: live-model phone checks read the outcome from the log (tag JoybotDone).
+            if (com.fadcam.BuildConfig.DEBUG) android.util.Log.i("JoybotDone", "ok " + f.ok + " | step " + (f.step != null)
+                    + " | held " + (f.held != null) + " | reply " + (f.reply == null ? "(stopped)" : f.reply.replace('\n', ' ')));
             if (gone() || !java.util.Objects.equals(projectId, f.projectId)) return false;
             waitingOnAgent = false;
             if (host.inRoom()) host.afterStep();

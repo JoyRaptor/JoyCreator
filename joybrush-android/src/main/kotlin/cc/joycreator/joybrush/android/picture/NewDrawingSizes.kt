@@ -31,7 +31,7 @@ object NewDrawingSizes {
     fun photoPage(w: Int, h: Int): Pair<Int, Int> {
         require(w > 0 && h > 0) { "empty photo" }
         val long = max(w, h)
-        if (long > 0) return w to h   // FAIL-FIRST STUB: no limit
+        if (long <= MAX_SIDE) return w to h
         val s = MAX_SIDE.toDouble() / long
         return max(1, (w * s).roundToInt()) to max(1, (h * s).roundToInt())
     }

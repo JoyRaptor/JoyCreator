@@ -90,6 +90,13 @@ final class LibraryItemSheet {
             actions.addView(SheetKit.row(c, "open_in_browser", c.getString(R.string.video_menu_open_with), false,
                     SheetKit.Trail.NONE, v -> { d.dismiss(); LibraryOpener.openWithChooser(c, it); }).view);
         }
+        // EVD-a: a picture becomes a new JoyBrush drawing at its own size, the picture its bottom layer.
+        if (it.uri != null && it.isImage()) {
+            actions.addView(SheetKit.row(c, "brush", "Paint in JoyBrush", false, SheetKit.Trail.NONE, v -> {
+                d.dismiss();
+                c.startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.fromPicture(c, android.net.Uri.parse(it.uri)));
+            }).view);
+        }
         if (LibraryActions.canOpenInStudio(it)) {
             SheetKit.Row studio = SheetKit.row(c, "movie_edit", c.getString(R.string.library_action_open_studio), false,
                     SheetKit.Trail.NONE, v -> { d.dismiss(); LibraryActions.openInStudio(c, it); });

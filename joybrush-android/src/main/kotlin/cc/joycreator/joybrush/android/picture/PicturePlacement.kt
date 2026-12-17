@@ -19,7 +19,7 @@ object PicturePlacement {
      */
     fun cells(n: Int, area: RectPx): List<RectPx> {
         require(n >= 1) { "no pictures" }
-        if (n >= 1) return List(n) { area }   // FAIL-FIRST STUB: today every picture lands on the whole area
+        if (n == 1) return listOf(area)
         val gap = max(2, min(area.w, area.h) / 50)
         var best: Pair<Int, Int>? = null
         var bestSide = -1
@@ -45,7 +45,7 @@ object PicturePlacement {
      */
     fun visibleArea(corners: List<Pair<Float, Float>>, pageW: Int, pageH: Int): RectPx {
         val page = RectPx(0, 0, pageW, pageH)
-        if (corners.isNotEmpty()) return page   // FAIL-FIRST STUB
+        if (corners.isEmpty()) return page
         val x0 = max(0, corners.minOf { it.first }.toInt()); val y0 = max(0, corners.minOf { it.second }.toInt())
         val x1 = min(pageW, ceil(corners.maxOf { it.first }.toDouble()).toInt())
         val y1 = min(pageH, ceil(corners.maxOf { it.second }.toDouble()).toInt())

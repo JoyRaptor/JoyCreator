@@ -14,7 +14,7 @@ object JbMenuGroups {
         PEN("pen", "Pen", "P", "Stabilizer and smoothing: how the pen's line is steadied"),
         TILT("tilt", "Tilt", "T", "The tilt pad, and tipping the paper with the phone"),
         PAINT("paint", "Paint physics", "Pp", "How paint behaves: washes, drying, paper grain and fibres, water detail"),
-        FILES("files", "Files", "F", "Save a copy, open, recent drawings, export, record the screen"),
+        FILES("files", "Files", "F", "Save a copy, open, bring in pictures, recent drawings, export, record the screen"),
         LAYERS("layers", "Layers", "L", "What Flatten does with hidden layers; clear the drawing"),
         SCREEN("screen", "Screen", "S", "Where the panels and the paper sit; put everything back"),
         LOOK("look", "Look", "Lk", "How JoyBrush looks, and the engine switches under Advanced");

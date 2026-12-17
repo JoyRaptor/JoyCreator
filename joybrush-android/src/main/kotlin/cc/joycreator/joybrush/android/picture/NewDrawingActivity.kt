@@ -1,0 +1,120 @@
+package cc.joycreator.joybrush.android.picture
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.net.Uri
+import android.os.Bundle
+import android.util.Log
+import cc.joycreator.joybrush.android.chrome.JbAsk
+import cc.joycreator.joybrush.android.chrome.JbPopups
+import cc.joycreator.joybrush.android.library.DrawingLibrary
+import java.io.File
+
+/**
+ * EVD-d / EVD-a: the door for a new drawing. Only its pop-up shows, over whatever was behind: the page sizes of
+ * [NewDrawingSizes] (the screen first, so a quick sketch is still one tap more than before and no more), "From a
+ * photo…" (the photo becomes the bottom layer at its own size), or straight from a picture another screen hands over
+ * ([EXTRA_PICTURE]: Share-in's and the Library's "Paint in JoyBrush"). It makes the drawing, opens JoyBrush and leaves.
+ */
+class NewDrawingActivity : Activity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) return   // the photo picker's answer comes to onActivityResult
+        val given = pictureOf(intent) ?: debugPicture()
+        if (given != null) { make(Plan.Picture(given)); return }
+        val sizes = NewDrawingSizes.choices
+        JbPopups.ask(this, JbAsk.Kind.MENU)
+            .title("New drawing")
+            .items(sizes.map { it.label }) { i -> choose(sizes[i]) }
+            .onCancel { finish() }
+            .show()
+    }
+
+    private fun choose(c: NewDrawingSizes.Choice) {
+        when (c.id) {
+            NewDrawingSizes.SCREEN -> make(Plan.Screen)
+            NewDrawingSizes.PHOTO -> askForPhoto()
+            else -> make(Plan.Sized(c.w, c.h))
+        }
+    }
+
+    private fun askForPhoto() {
+        val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+        try { startActivityForResult(pick, REQUEST_PHOTO) }
+        catch (_: ActivityNotFoundException) { JbPopups.note(this, "This phone has no way to pick a photo."); finish() }
+    }
+
+    @Deprecated("Activity result")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_PHOTO) return
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null) { finish(); return }
+        make(Plan.Picture(uri))
+    }
+
+    private sealed interface Plan {
+        object Screen : Plan
+        class Sized(val w: Int, val h: Int) : Plan
+        class Picture(val uri: Uri) : Plan
+    }
+
+    private fun make(plan: Plan) {
+        val app = applicationContext
+        Thread({
+            val (go, problem) = try { open(app, plan) } catch (_: OutOfMemoryError) {
+                null to "This phone ran out of memory reading that photo. Try a smaller one."
+            } catch (e: Exception) { Log.w(TAG, "new drawing not made", e); null to null }
+            runOnUiThread {
+                if (go != null && !isFinishing) startActivity(go)
+                else JbPopups.note(app, problem ?: "A new drawing could not be made. Your phone may be out of space.")
+                finish()
+            }
+        }, "jb-new-drawing").start()
+    }
+
+    /** File thread: the drawing made and the intent that opens it, or why not. */
+    private fun open(context: Context, plan: Plan): Pair<Intent?, String?> = when (plan) {
+        Plan.Screen -> DrawingLibrary.create(context)?.let { DrawingLibrary.openIntent(context, it) } to null
+        is Plan.Sized -> SizedDrawing.empty(context, plan.w, plan.h, null) to null
+        is Plan.Picture -> {
+            val bmp = PictureDecode.decode(context.contentResolver, plan.uri, NewDrawingSizes.MAX_SIDE)
+            if (bmp == null) null to "That photo could not be read."
+            else try {
+                val name = PictureDecode.name(context.contentResolver, plan.uri) ?: "Photo"
+                Log.i(TAG, "new drawing from a picture: ${bmp.width}x${bmp.height}")
+                SizedDrawing.fromPicture(context, bmp, name) to null
+            } finally { bmp.recycle() }
+        }
+    }
+
+    /** Debug builds only: a picture in the app's own files folder, so a test can make a drawing from it with no picker. */
+    private fun debugPicture(): Uri? {
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return null
+        val name = intent?.getStringExtra(EXTRA_TEST_PICTURE)?.takeIf { it.isNotBlank() } ?: return null
+        val f = File(getExternalFilesDir(null) ?: return null, name)
+        return if (f.isFile) Uri.fromFile(f) else null.also { Log.w(TAG, "test picture missing: $f") }
+    }
+
+    companion object {
+        private const val TAG = "JoyBrushImport"
+        private const val REQUEST_PHOTO = 4131
+
+        /** A picture link (Uri) to make the drawing from, with no question. */
+        const val EXTRA_PICTURE = "cc.joycreator.joybrush.extra.PICTURE"
+        /** Debug builds: a file name in the app's external files folder (tests). */
+        const val EXTRA_TEST_PICTURE = "jb_test_picture"
+
+        @JvmStatic fun intent(context: Context): Intent = Intent(context, NewDrawingActivity::class.java)
+
+        @JvmStatic fun fromPicture(context: Context, picture: Uri): Intent =
+            intent(context).putExtra(EXTRA_PICTURE, picture).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+        @Suppress("DEPRECATION")
+        private fun pictureOf(i: Intent?): Uri? = i?.getParcelableExtra(EXTRA_PICTURE) as? Uri
+    }
+}

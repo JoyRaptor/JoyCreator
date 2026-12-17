@@ -164,6 +164,32 @@ object MediaAtlasPlacement {
     const val WALL_MARGIN = 2
 
     /**
+     * EVD-l2: the tiles to load ahead, between strokes, for a pencil or oil brush in hand: those of the visible rectangle
+     * ([x0]..[x1], [y0]..[y1], layer px), nearest its middle first, at most [most], and all addressable by one table. The first
+     * touch on fresh paper loaded and baked its ~31 tiles in its own frame (Note 9 queue jbpaint-evdl-v2: load 51 + bake 35 ms).
+     */
+    fun warmOrder(x0: Double, y0: Double, x1: Double, y1: Double, most: Int): List<Long> {
+        if (most <= 0 || !(x1 > x0 && y1 > y0)) return emptyList()
+        val side0 = Tiles.SIZE.toDouble()
+        // Zoomed far out: a view wider than one pass may be is not loaded ahead (tiles() would refuse it).
+        if (((x1 - x0) / side0 + 2) * ((y1 - y0) / side0 + 2) > MAX_TILES) return emptyList()
+        val all = tiles(x0, y0, x1, y1, 0)
+        if (all.isEmpty()) return emptyList()
+        val cx = (x0 + x1) / 2; val cy = (y0 + y1) / 2; val side = Tiles.SIZE.toDouble()
+        val near = all.sortedBy { k ->
+            val dx = (Tiles.tx(k) + 0.5) * side - cx; val dy = (Tiles.ty(k) + 0.5) * side - cy
+            dx * dx + dy * dy
+        }
+        val out = ArrayList<Long>()
+        for (k in near) {
+            if (out.size >= most) break
+            out += k
+            if (!tableFits(out)) out.removeAt(out.lastIndex)
+        }
+        return out
+    }
+
+    /**
      * True when one page table ([table]) can address every tile of [keys] at once: their bounding grid, with the walls'
      * margin, is no more than [MAX_TILES] cells. Slots are not the limit here: two tiles 80 apart each way need 6561 cells.
      */

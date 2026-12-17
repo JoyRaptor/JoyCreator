@@ -48,4 +48,17 @@ class MediaPrepareOnPickTest {
         assertTrue("ENGINE_MEDIA) requestMediaPrepare()" in setter, "the preset setter must ask for the media atlas")
         assertTrue("mediaCanvas.prepare(p)" in view)
     }
+
+    // EVD-l2: after the pick the view's tiles are loaded ahead, a few a frame, and the atlas leaves room for the first frame.
+    @Test fun after_the_pick_the_views_tiles_load_ahead() {
+        fun src(rel: String) = sequenceOf("src/main/kotlin", "joybrush/androidkit/src/main/kotlin")
+            .map { File(it, rel) }.first { it.exists() }.readText()
+        val view = src("cc/joycreator/joybrush/androidkit/JbCanvasView.kt")
+        assertTrue("post { pumpMediaWarm(p, 0) }" in view.substringAfter("mediaCanvas.prepare(p)").substringBefore("private fun pumpMediaWarm"))
+        assertTrue("mediaCanvas.warm(layer, rect" in view)
+        val atlas = src("cc/joycreator/joybrush/androidkit/gl/media/MediaAtlas.kt")
+        val warm = atlas.substringAfter("fun warm(layer: String").substringBefore("/** The atlas has no edge")
+        assertTrue("capacity - WARM_FREE" in warm && "unpinAll()" in warm, "a warm-up holds nothing and evicts nothing")
+        assertTrue(MediaCanvas.WARM_PER_FRAME in 1..8)
+    }
 }

@@ -216,6 +216,33 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         unpinAll()
     }
 
+    /**
+     * EVD-l2: GL thread, between strokes. Loads up to [most] of [keys] (the view's tiles, middle first) that are not resident
+     * yet, as a cache only: nothing is held, nothing is evicted for a guess, and a layer already placed is never swapped. The
+     * stroke's own [place] and first frame then find them loaded. Returns how many loaded; -1 when nothing more will.
+     */
+    fun warm(layer: String, plane: String?, keys: List<Long>, most: Int): Int {
+        staleDrawing()
+        if (paint.mediaStrokeInProgress || media.wetActive || media.waterInBlocks || preview) return -1
+        if (layerId != null && (layer != layerId || plane != this.plane)) return -1
+        if (layerId == null) {
+            media.wake()
+            drawing.stamp()
+            layerId = layer; this.plane = plane
+            groundFromLook.clear()
+        }
+        var n = 0
+        try {
+            for (k in keys) {
+                if (n >= most) break
+                if (slots.resident(page(k)) != null) continue
+                if (slots.residents().size >= slots.capacity - WARM_FREE) return -1
+                hold(listOf(k)); n++
+            }
+        } finally { unpinAll() }
+        return if (n == 0) -1 else n
+    }
+
     /** The atlas has no edge to keep a stroke inside: each frame is admitted whole instead ([admit]). */
     override fun follow(docRect: DoubleArray, penX: Double, penY: Double) {}
 
@@ -1314,6 +1341,8 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         const val TAG = "JoyBrushMediaAtlas"
         /** The most cached tiles handed back in one frame when the drawing's room is tight ([yieldForRoom]): each is a write-back. */
         const val YIELD_PER_FRAME = 6
+        /** Slots a warm-up ([warm]) leaves free, so the first frame's ring never has to write anything back to fit. */
+        const val WARM_FREE = 16
         /** The look's cost per px in the water's units (MediaLayerEngine JOB_WEIGHT: a flat flux px): ~30 ns on the Note 9. */
         const val LOOK_WEIGHT = 2.0
         /** Frames between water measurements (B3 plan: ~8; quiet means quiet for MediaAtlasWater.quietMs). */

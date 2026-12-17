@@ -17,7 +17,11 @@ import kotlin.math.min
  * fall-through. Not serialised: nothing writes these names to a file, so this needs no version bump
  * (LEAD_RULINGS R3 covers serialised enums; `MaskPaintMode` is the precedent).
  */
-enum class InkEraseMode { PARTIAL, WHOLE_STROKE, TO_INTERSECTION }
+enum class InkEraseMode {
+    PARTIAL, WHOLE_STROKE, TO_INTERSECTION,
+    /** DRG-d (JB-5.20e D24): the eraser at width 0. Lines are cut where the path crosses them ([LineSections.atCrossings]); nothing goes. */
+    SLICE,
+}
 
 /**
  * A line the eraser could NOT erase, and why, in one sentence a screen can show.
@@ -131,7 +135,7 @@ object InkErase {
      * arc lengths each point list gives, and are EMPTY for a record that produced no line because
      * there is nothing to accumulate.
      */
-    private class Candidate(
+    internal class Candidate(
         val record: StrokeRecord,
         val line: InkLine?,
         val lineArc: DoubleArray,
@@ -197,6 +201,7 @@ object InkErase {
         if (records.isEmpty() || path.xs.isEmpty() || path.ys.isEmpty()) return InkEraseOutcome.Untouched
         if (!path.radius.isFinite() || path.radius <= 0.0) return InkEraseOutcome.Untouched
 
+        if (mode == InkEraseMode.SLICE) return slice(celId, records, path, sampledLookup, brushOf)
         val candidates = ArrayList<Candidate>(records.size)
         val lines = ArrayList<InkLine>(records.size)
         for (record in records) {
@@ -261,6 +266,21 @@ object InkErase {
         return InkEraseOutcome.Erased(celId, out, before, notReplayed)
     }
 
+    /** DRG-d Slice: each line the path crosses becomes its pieces (the first keeps the id); [Erased] as the other modes give it. */
+    private fun slice(celId: String, records: List<StrokeRecord>, path: EraserPath,
+                      sampledLookup: ((String) -> cc.joycreator.joybrush.core.brush.SampledTipSet?)?,
+                      brushOf: (StrokeRecord) -> BrushPreset?): InkEraseOutcome {
+        val cut = LineSections.atCrossings(records, path.xs, path.ys, sampledLookup, brushOf)
+        if (cut.isEmpty()) return InkEraseOutcome.Untouched
+        val out = ArrayList<StrokeRecord>(records.size + cut.size)
+        val before = LinkedHashMap<String, StrokeRecord>()
+        for (r in records) {
+            val pieces = cut[r.id]
+            if (pieces == null) out.add(r) else { out.addAll(pieces); before[r.id] = r }
+        }
+        return InkEraseOutcome.Erased(celId, out, before, emptyList())
+    }
+
     /**
      * The line this record is, or the sentence saying why it is not one.
      *
@@ -278,7 +298,7 @@ object InkErase {
      *     the world. That is not a line at all (JB-5.01), it is not erased, and it is NOT reported:
      *     there is no brush to complain about and nothing the eraser did to it.
      */
-    private fun classify(record: StrokeRecord,
+    internal fun classify(record: StrokeRecord,
         sampledLookup: ((String) -> cc.joycreator.joybrush.core.brush.SampledTipSet?)?,
         brushOf: (StrokeRecord) -> BrushPreset?): Candidate {
         val brush = brushOf(record)
@@ -337,6 +357,7 @@ object InkErase {
         InkEraseMode.PARTIAL -> EraseMode.PARTIAL
         InkEraseMode.WHOLE_STROKE -> EraseMode.WHOLE_STROKE
         InkEraseMode.TO_INTERSECTION -> EraseMode.TO_INTERSECTION
+        InkEraseMode.SLICE -> error("a slice cuts at crossings, not by the eraser's reach")
     }
 
     /**
@@ -376,7 +397,7 @@ object InkErase {
      * Arc length at fractional point index [param], interpolated inside the segment it falls in and
      * clamped to the list, so a piece can never ask for a point that is not there.
      */
-    private fun arcAt(arc: DoubleArray, param: Double): Double {
+    internal fun arcAt(arc: DoubleArray, param: Double): Double {
         if (arc.size <= 1) return if (arc.isEmpty()) 0.0 else arc[0]
         val last = (arc.size - 1).toDouble()
         val p = if (param.isNaN()) 0.0 else param.coerceIn(0.0, last)
@@ -385,7 +406,7 @@ object InkErase {
     }
 
     /** The largest index whose arc length is at or before [value]; 0 when the value is before the list. */
-    private fun lastIndexAtOrBefore(arc: DoubleArray, value: Double): Int {
+    internal fun lastIndexAtOrBefore(arc: DoubleArray, value: Double): Int {
         if (value <= arc[0]) return 0
         if (value >= arc[arc.size - 1]) return arc.size - 1
         var lo = 0
@@ -398,7 +419,7 @@ object InkErase {
     }
 
     /** The smallest index whose arc length is at or after [value]; the last index when there is none. */
-    private fun firstIndexAtOrAfter(arc: DoubleArray, value: Double): Int {
+    internal fun firstIndexAtOrAfter(arc: DoubleArray, value: Double): Int {
         if (value <= arc[0]) return 0
         val last = arc.size - 1
         if (value > arc[last]) return last
@@ -447,5 +468,5 @@ object InkErase {
     }
 
     /** Shared by every candidate that produced no line, so the common case allocates nothing. */
-    private val EMPTY_ARC = DoubleArray(0)
+    internal val EMPTY_ARC = DoubleArray(0)
 }

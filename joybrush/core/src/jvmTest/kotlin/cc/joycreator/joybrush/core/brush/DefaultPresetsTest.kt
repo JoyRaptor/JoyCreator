@@ -112,6 +112,8 @@ class DefaultPresetsTest {
             "joybrush.softair", "joybrush.eraser", "fill",
             // 11-27: the whole-line eraser (Concepts' stroke eraser); its strokes are handled by StrokeEraserTool.
             "joybrush.eraser.lines", "joybrush.eraser.trim", "joybrush.eraser.part",
+            // DRG-d: Slice, the eraser at width 0 (cuts lines where it crosses them, nothing goes).
+            "joybrush.eraser.slice",
             // R9: the owner's sable ink brush, the tuft engine's first brush.
             "joybrush.sable", "joybrush.bristle", "joybrush.flatpaint",
             "joybrush.watercolour",

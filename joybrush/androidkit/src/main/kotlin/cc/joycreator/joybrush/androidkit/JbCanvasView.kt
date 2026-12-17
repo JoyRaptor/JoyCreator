@@ -1569,7 +1569,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (penIsDown()) return
         adopt(after)
         val seq = ++stackEditSeq
-        onGl { glStackSeq = seq; engine.pushStackStep(before, after); reportHistory() }
+        // The number is taken in even when a lost GL context drops the step itself, or the UI would never take the
+        // engine's stack again; the step's own block follows it in the same queue.
+        onGl(allowLost = true) { glStackSeq = seq }
+        onGl { engine.pushStackStep(before, after); reportHistory() }
     }
 
     /**

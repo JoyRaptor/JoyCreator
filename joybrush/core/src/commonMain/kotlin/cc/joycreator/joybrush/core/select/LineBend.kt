@@ -63,21 +63,30 @@ object LineBend {
     fun apply(r: StrokeRecord, quad: List<Pt>, nudges: DoubleArray): StrokeRecord? {
         if (r.capturedPhysicalSource != null) return null
         if (isFlat(nudges) || r.samples.isEmpty()) return r
-        val toBox = Homography.fromQuads(UNIT, quad) ?: return null
-        val fromBox = toBox.inverse() ?: return null
-        fun map(x: Double, y: Double): Pt? {
-            val u = fromBox.apply(Pt(x, y))
-            if (!u.x.isFinite() || !u.y.isFinite()) return null
-            val q = toBox.apply(eval(nudges, u.x, u.y))
-            return if (q.x.isFinite() && q.y.isFinite()) q else null
-        }
+        val map = mapper(quad, nudges) ?: return null
         val out = ArrayList<PenSample>(r.samples.size)
         for (s in r.samples) {
             val x = s.x.toDouble(); val y = s.y.toDouble()
             val q = map(x, y) ?: return null
-            out.add(s.copy(x = q.x.toFloat(), y = q.y.toFloat(), azimuth = turnLean(s.azimuth, x, y, q, ::map)))
+            out.add(s.copy(x = q.x.toFloat(), y = q.y.toFloat(), azimuth = turnLean(s.azimuth, x, y, q, map)))
         }
         return r.copy(samples = out)
+    }
+
+    /**
+     * The bend as a document -> document map inside the box [quad] (EVD-g: paint bends through the same map as lines), or
+     * null when the box has no inside. The map gives null for a point that lands nowhere.
+     */
+    fun mapper(quad: List<Pt>, nudges: DoubleArray): ((Double, Double) -> Pt?)? {
+        require(nudges.size == HANDLES * 2) { "a bend net has $HANDLES dots" }
+        val toBox = Homography.fromQuads(UNIT, quad) ?: return null
+        val fromBox = toBox.inverse() ?: return null
+        val net = nudges.copyOf()
+        return { x, y ->
+            val u = fromBox.apply(Pt(x, y))
+            if (!u.x.isFinite() || !u.y.isFinite()) null
+            else toBox.apply(eval(net, u.x, u.y)).takeIf { it.x.isFinite() && it.y.isFinite() }
+        }
     }
 
     /** The lean through the warp's local turn at (x, y): one small step along the lean, mapped. */

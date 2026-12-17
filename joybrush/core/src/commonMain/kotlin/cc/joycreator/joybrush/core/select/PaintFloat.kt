@@ -23,9 +23,9 @@ import kotlin.math.floor
  * never been written to holds no floating paint, so it IS the base.
  */
 class PaintFloat private constructor(
-    private val floating: Map<Long, ByteArray>,
+    private var floating: Map<Long, ByteArray>,
     private val base: HashMap<Long, ByteArray?>,
-    private val cover: Map<Long, ByteArray>,
+    private var cover: Map<Long, ByteArray>,
     written: Set<Long>,
     private val liftedFromLayer: Boolean = false,
 ) {
@@ -34,7 +34,7 @@ class PaintFloat private constructor(
      * or a Duplicate, which leave the layer as it was). A layer whose tiles editable lines cross clears its paint items
      * there instead of writing a composed tile.
      */
-    val sourceCover: Map<Long, ByteArray> get() = if (liftedFromLayer) cover else emptyMap()
+    val sourceCover: Map<Long, ByteArray> = if (liftedFromLayer) cover else emptyMap()
 
     /** Where the float is now, from where it was lifted. */
     var placed: Homography = Homography.IDENTITY
@@ -56,7 +56,9 @@ class PaintFloat private constructor(
         class Changes internal constructor(val changes: Map<Long, ByteArray?>, internal val h: Homography,
                                            internal val reached: Set<Long>,
                                            /** The floating paint alone where it lands (SEL-b: a slab on a plane with lines). */
-                                           val placedPaint: Map<Long, ByteArray> = emptyMap()) : Plan
+                                           val placedPaint: Map<Long, ByteArray> = emptyMap(),
+                                           /** EVD-g: the bent coverage; non-null makes the bent paint the new float. */
+                                           internal val bentCover: Map<Long, ByteArray>? = null) : Plan
         class Refused(val reason: String) : Plan
     }
 
@@ -69,6 +71,26 @@ class PaintFloat private constructor(
         if (dest.size > MAX_DESTINATION_TILES) return Plan.Refused(TOO_LARGE)
         val warped = if (isIdentity(h)) floating else Resample.warp(floating, h, Resample.Filter.BILINEAR)
         if (warped.isEmpty() && floating.isNotEmpty()) return Plan.Refused(TOO_FAR)
+        return changesFor(warped, h, read, null)
+    }
+
+    /**
+     * EVD-g: the float bent by [map] (the Select box's Bend net, document -> document) from where it is NOW. [accept]ing
+     * it makes the bent paint the new float, placed nowhere else (a later move starts from the bent paint); the layer
+     * without the float stays the base, so Delete and further moves still restore what was under it.
+     */
+    fun planBend(map: (Double, Double) -> Pt?, read: (Long) -> ByteArray?): Plan {
+        val from = placed
+        val total: (Double, Double) -> Pt? = { x, y -> from.apply(Pt(x, y)).takeIf { it.x.isFinite() && it.y.isFinite() }?.let { map(it.x, it.y) } }
+        val warped = Resample.warpMesh(floating, total)
+        if (warped.isEmpty() && floating.isNotEmpty()) return Plan.Refused(TOO_FAR)
+        if (warped.size > MAX_DESTINATION_TILES) return Plan.Refused(TOO_LARGE)
+        val bentCover = alphaOnly(Resample.warpMesh(asRgba(cover), total))
+        return changesFor(warped, Homography.IDENTITY, read, bentCover)
+    }
+
+    private fun changesFor(warped: Map<Long, ByteArray>, h: Homography, read: (Long) -> ByteArray?,
+                           bentCover: Map<Long, ByteArray>?): Plan {
         val keys = LinkedHashSet<Long>(written)
         keys += warped.keys
         if (keys.size > MAX_DESTINATION_TILES) return Plan.Refused(TOO_LARGE)
@@ -86,11 +108,12 @@ class PaintFloat private constructor(
             val current = if (k in now) now[k] else read(k)
             if (!same(current, after)) changes[k] = after
         }
-        return Plan.Changes(changes, h, warped.keys, warped)
+        return Plan.Changes(changes, h, warped.keys, warped, bentCover)
     }
 
-    /** The changes of [p] were written: the float is now at its placement. */
+    /** The changes of [p] were written: the float is now at its placement (after a bend: it IS the bent paint). */
     fun accept(p: Plan.Changes) {
+        if (p.bentCover != null) { floating = p.placedPaint; cover = p.bentCover }
         placed = p.h
         written = p.reached.toSet()
     }
@@ -150,12 +173,18 @@ class PaintFloat private constructor(
 
         private fun warpCover(cover: Map<Long, ByteArray>, h: Homography): SelectionMask {
             if (isIdentity(h)) return SelectionMask(cover.mapValues { it.value.copyOf() })
-            val rgba = cover.mapValues { (_, c) ->
-                val t = ByteArray(c.size * 4)
-                for (i in c.indices) { val v = c[i]; t[i * 4] = v; t[i * 4 + 1] = v; t[i * 4 + 2] = v; t[i * 4 + 3] = v }
-                t
-            }
-            val warped = Resample.warp(rgba, h, Resample.Filter.BILINEAR)
+            return SelectionMask(alphaOnly(Resample.warp(asRgba(cover), h, Resample.Filter.BILINEAR)))
+        }
+
+        /** Coverage tiles as grey premultiplied RGBA, so they warp as paint does. */
+        private fun asRgba(cover: Map<Long, ByteArray>): Map<Long, ByteArray> = cover.mapValues { (_, c) ->
+            val t = ByteArray(c.size * 4)
+            for (i in c.indices) { val v = c[i]; t[i * 4] = v; t[i * 4 + 1] = v; t[i * 4 + 2] = v; t[i * 4 + 3] = v }
+            t
+        }
+
+        /** Warped [asRgba] tiles back to coverage (their alpha), empty tiles dropped. */
+        private fun alphaOnly(warped: Map<Long, ByteArray>): Map<Long, ByteArray> {
             val out = HashMap<Long, ByteArray>()
             for ((k, t) in warped) {
                 val c = ByteArray(t.size / 4)
@@ -163,7 +192,7 @@ class PaintFloat private constructor(
                 for (i in c.indices) { c[i] = t[i * 4 + 3]; if (c[i].toInt() != 0) any = true }
                 if (any) out[k] = c
             }
-            return SelectionMask(finalise(out))
+            return finalise(out)
         }
 
         /** The tiles [h] can reach from [keys], or null when a corner goes off to infinity. */

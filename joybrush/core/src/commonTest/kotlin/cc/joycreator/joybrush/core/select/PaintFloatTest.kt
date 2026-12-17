@@ -2,6 +2,7 @@ package cc.joycreator.joybrush.core.select
 
 import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.paint.Tiles
+import cc.joycreator.joybrush.core.shape.Pt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -55,6 +56,76 @@ class PaintFloatTest {
         assertTrue(p is PaintFloat.Plan.Changes, "placement refused: ${(p as? PaintFloat.Plan.Refused)?.reason}")
         write(p.changes)
         f.accept(p)
+    }
+
+    // ── EVD-g: Bend (the Select box's 3x3 net) warps paint too ──
+
+    private fun box(x0: Double, y0: Double, x1: Double, y1: Double) = listOf(Pt(x0, y0), Pt(x1, y0), Pt(x1, y1), Pt(x0, y1))
+
+    /** The net with only the middle dot dragged by ([du], [dv]) box sizes. */
+    private fun middle(du: Double, dv: Double) = DoubleArray(LineBend.HANDLES * 2).also { it[8] = du; it[9] = dv }
+
+    private fun bend(f: PaintFloat, quad: List<Pt>, nudges: DoubleArray): PaintFloat.Plan.Changes {
+        val map = LineBend.mapper(quad, nudges)
+        assertTrue(map != null, "a box with an inside has a bend map")
+        val p = f.planBend(map, read)
+        assertTrue(p is PaintFloat.Plan.Changes, "bend refused: ${(p as? PaintFloat.Plan.Refused)?.reason}")
+        write(p.changes)
+        f.accept(p)
+        return p
+    }
+
+    /** A 20 px blob in the middle of a 200 px box and a mark in two corners. */
+    private fun blobAndCorners() {
+        paint(90, 90, 20, 20, red)
+        paint(0, 0, 6, 6, blue)
+        paint(194, 194, 6, 6, blue)
+    }
+
+    @Test fun bendingTheMiddleDotMovesThePaintUnderItAndKeepsTheCorners() {
+        blobAndCorners()
+        val f = lift(RectPx(0, 0, 200, 200))
+        bend(f, box(0.0, 0.0, 200.0, 200.0), middle(0.25, 0.0))   // the middle 50 px to the right
+        assertEquals(red.toList(), at(150, 100), "the blob went where the middle dot went")
+        assertEquals(listOf(0, 0, 0, 0), at(100, 100), "and left its old place")
+        assertEquals(blue.toList(), at(2, 2), "a corner the net leaves alone stays")
+        assertEquals(blue.toList(), at(197, 197), "so does the opposite corner")
+    }
+
+    @Test fun aFlatNetChangesNothing() {
+        paint(20, 20, 30, 30, red)
+        val f = lift(RectPx(10, 10, 50, 50))
+        val before = layer.mapValues { it.value.copyOf() }
+        val p = bend(f, box(10.0, 10.0, 60.0, 60.0), DoubleArray(LineBend.HANDLES * 2))
+        assertTrue(p.changes.isEmpty(), "a flat bend writes nothing")
+        for ((k, v) in before) assertTrue(v.contentEquals(layer[k]), "tile $k unchanged")
+    }
+
+    @Test fun aBendIsOneWriteAndTheBentPaintIsTheNewFloat() {
+        blobAndCorners()
+        val f = lift(RectPx(0, 0, 200, 200))
+        val p = bend(f, box(0.0, 0.0, 200.0, 200.0), middle(0.0, 0.25))
+        assertTrue(p.changes.isNotEmpty())
+        assertEquals(red.toList(), at(100, 150), "the blob went down")
+        assertEquals(Homography.IDENTITY.m.toList(), f.placed.m.toList(), "the bend is baked: nothing left to place")
+        // a later move starts from the bent paint, not from the paint as it was lifted
+        place(f, Homography.translate(300.0, 0.0))
+        assertEquals(red.toList(), at(400, 150), "the bent blob moved")
+        assertEquals(listOf(0, 0, 0, 0), at(100, 150), "and left its bent place")
+        assertEquals(listOf(0, 0, 0, 0), at(400, 100), "not from where it was lifted")
+        assertTrue(f.coverNow().coverage(400, 150) > 0, "the coverage moved with it")
+    }
+
+    @Test fun deletingAfterABendPutsBackTheLayerWithoutThePaint() {
+        blobAndCorners()
+        paint(300, 300, 10, 10, blue)
+        val f = lift(RectPx(0, 0, 200, 200))
+        bend(f, box(0.0, 0.0, 200.0, 200.0), middle(0.25, 0.25))
+        write(f.clear(read)); f.cleared()
+        assertEquals(listOf(0, 0, 0, 0), at(100, 100))
+        assertEquals(listOf(0, 0, 0, 0), at(150, 150))
+        assertEquals(listOf(0, 0, 0, 0), at(2, 2))
+        assertEquals(blue.toList(), at(305, 305), "other paint untouched")
     }
 
     @Test fun movingPaintTakesItAwayFromWhereItWasAndPutsItWhereTheBoxWent() {

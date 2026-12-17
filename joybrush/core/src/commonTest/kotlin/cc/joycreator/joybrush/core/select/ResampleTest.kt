@@ -176,6 +176,22 @@ class ResampleTest {
 
     // ---- 1. the identity is a no-op ---------------------------------------------------------------
 
+    /** EVD-g: the mesh warp through a map that moves nothing (or slides by whole pixels) changes no byte. */
+    @Test
+    fun meshWarpThroughIdentityAndWholePixelSlidesKeepsEveryByte() {
+        val t = ByteArray(Tiles.SIZE * Tiles.SIZE * 4)
+        for (i in 0 until Tiles.SIZE * Tiles.SIZE) {
+            val a = (i * 37) % 256
+            t[i * 4] = (a / 2).toByte(); t[i * 4 + 1] = (a / 3).toByte(); t[i * 4 + 2] = (a / 5).toByte(); t[i * 4 + 3] = a.toByte()
+        }
+        val src = mapOf(Tiles.key(0, 0) to t)
+        val same = Resample.warpMesh(src) { x, y -> Pt(x, y) }
+        assertTrue(same[Tiles.key(0, 0)]!!.contentEquals(t), "identity")
+        val slid = Resample.warpMesh(src) { x, y -> Pt(x + 256.0, y) }
+        assertTrue(slid[Tiles.key(1, 0)]!!.contentEquals(t), "a whole-tile slide")
+        assertTrue(Resample.warpMesh(src) { _, _ -> null }.isEmpty(), "a point that lands nowhere refuses")
+    }
+
     @Test
     fun anIdentityWarpIsByteIdentical() {
         val key = Tiles.key(0, 0)

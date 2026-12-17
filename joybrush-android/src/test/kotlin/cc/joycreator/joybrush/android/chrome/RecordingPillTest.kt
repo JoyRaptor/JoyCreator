@@ -52,6 +52,8 @@ class RecordingPillTest {
     }
 
     @Test fun recordingShowsTheTimeAndATapStopsIt() {
+        // The test clock starts near zero: move it on so "65 s ago" is a real time.
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(120))
         val fake = FakeRecorder().apply { now = JbScreenRecorder.RECORDING; began = SystemClock.elapsedRealtime() - 65_000L }
         val pill = attached(fake)
         assertEquals(View.VISIBLE, pill.visibility)

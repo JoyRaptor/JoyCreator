@@ -1346,6 +1346,26 @@ object MediaAtlasPark { const val DEFAULT_UNITS = 24; @Volatile @JvmStatic var u
  * reason. Bench counters only, reset by the ledger probe per run; [parkAll] (probe only, never shipped on) parks every tile
  * leaving while water runs, live or not, to test whether the f16 round trip is what separates a squeezed atlas from a roomy one.
  */
+/**
+ * L2 (12-16): every water job's start on the simulation clock (ms), its steps and its rectangle, for the ledger probe to
+ * set a roomy run beside a squeezed one. Off unless the probe turns it on.
+ */
+object MediaWaterJobs {
+    @Volatile @JvmStatic var on = false
+    private val log = ArrayList<String>()
+    fun started(rect: FloatArray, steps: Int) {
+        if (!on) return
+        log += "${MediaSimClock.nanoTime() / 1_000_000}:$steps:${rect.joinToString(",") { it.toInt().toString() }}"
+    }
+    fun take(): List<String> = ArrayList(log).also { log.clear() }
+    /** Something finished a running job ahead of its frames, or a wet tile came back: when, and who (the caller's name). */
+    fun event(kind: String) {
+        if (!on) return
+        val who = Throwable().stackTrace.getOrNull(2)?.methodName ?: "?"
+        log += "${MediaSimClock.nanoTime() / 1_000_000}:$kind:$who"
+    }
+}
+
 object MediaAtlasLeave {
     @Volatile @JvmStatic var parkAll = false
     @JvmField var parked = 0; @JvmField var parkFull = 0; @JvmField var inputPending = 0; @JvmField var notLive = 0

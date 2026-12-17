@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 483 points**
+**Total open: 480 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 123 |
+| JoyBrush | 120 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -34,9 +34,9 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **483** |
+| **Total** | **480** |
 
-**Owner (needs the owner): 97 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 96 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 380.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (123)
+## JoyBrush (120)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -119,11 +119,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export. **12-11 Note 9 (105, 107, build fd5f4e6a1):** board made from Tools, page drawn with the file's words, a short page pans, the drawing reopens after save (reopen bug fixed fd5f4e6a1). **12-11 Note 9 run 111 (c942ad96f):** a 120-line page scrolled under a finger with the board fixed (05_scrolled.png). Left: a pen stroke over the page (1; adb's stylus arrives as a finger), the exported picture (1) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
-| EVD-q | Sketch: every New drawing (Library, lobby, Files) now stops at the size pop-up, so a quick sketch costs an extra tap on "Screen size" each time (Note 9 queue 1210-evd-rerun-a J1). The owner decides: a plain New could open a screen-size page at once, with the sizes one hold or one row away | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md#re-run-2026-12-17) | owner |
 | EVD-m | Collage: Select only reads the current layer, and each brought-in picture is a layer of its own, so a loop round any picture but the current layer's says "There is no paint inside that selection on this layer"; he has to find its layer in Layers first. Wanted: a loop or tap on paint picks the top layer with paint there. Code: `PaintLift` lifts from one `layerId`, `PaintFloat.NO_PAINT`; not seen by hand (adb cannot play a pen on the Note 9, and one finger pans once a pen has been seen) | 2 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md#re-run-2026-12-17) | worker |
 | EVD-o | Photo edit / collage: a photo brought in lands at 2560 x 1920 (80 paint tiles, Note 9 queue 1214-evd-rerun-d) and a photo page is 3344 x 2508 (140 tiles), but a selection can only lift 64 tiles (`PaintFloat.MAX_SOURCE_TILES`), so looping that photo again later, or most of a photo page, to move or Bend it is refused "That's too large to move in one go". Code + Note 9 sizes; not seen by hand | 2 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md#re-run-2026-12-17) | worker |
 | EVD-n | Collage: after Bring in pictures with several at once, the last one shows no box (no handles, no action row, no Done or Bend in the screen reader tree), though the notice says "The last is selected: drag its box"; with one picture the box shows (Note 9 queues 1210 J3, 1211 B01 vs 1214 D1; emulator jb_everyday_collage runs 50017148983, 50019671330) | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md#re-run-2026-12-17) | worker |
-| EVD-p | Photo edit: Export as JPEG of a drawing made from a 4000 x 3000 photo is 3344 x 2508 (the page is capped at 8.4 MP because one exported picture can hold no more; Note 9 queue 1210 J2), so every photo edit leaves at 70% of the photo's pixels. Wanted: export in strips to any size, then the page can keep the photo's size | 2 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md#re-run-2026-12-17) | worker |
 
 ## VisLab (6)
 
@@ -850,3 +848,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 jb-tools EVD-a/b/d/e/f closed (-15) and LIB-x1 JoyBrush half (-1): Files > Bring in pictures (one or several, each its own layer, side by side, moved like paint), Paste a picture, New drawing sizes (screen / photo / square / wide / tall / A4), drawings from a photo from the Library and Share-in, exports straight into the Joy Creator folder with the Look / Show in Library notice. Emulator jb_import_pictures 9/9 and jb_folder_export 6/6 on the landed code (runs 50007769973, 50007852429; joy-creator before it fails 5 of 6, 49995027861); Note 9 queue jbtools-evd-import-export-r7 (build f59668ae1): a 4000x3000 photo drawing opens in 3.6 s, three 4000x3000 photos on three layers, Export as JPEG into the folder with no save screen. Card [EVD-PIC](jobs/EVD-PIC_pictures_into_joybrush.md)
 - 2026-12-17 jb-paint EVD-l2 closed (-2): after a pencil or oil pick the view's atlas tiles load ahead, 4 a frame, middle first (not on a layer of editable lines: the first touch's freeze reloads every held tile). Note 9 queue jbpaint-evdl2, fresh paper, 1 s from pick to touch, 3 pairs: the stroke's own tile loads 31 -> 3, worst frame 118-144 -> 54-90 ms, queued work 84-100 -> 39-51 ms; picture unchanged within run-to-run noise (jbpaint-evdl2-look: control/fix 150 px differ, control/control 183). jb-core 3285/0, jb-androidkit 1588/0, jb-android 884/0
 - 2026-12-17 jb-everyday EVD-i closed (-1): the lobby's Overlay pill goes straight to the floating recorder, no FadCam "Welcome Back!" box; the last screen drawing comes back, New / Open project stay in the overlay's project list (18bb5eb59). Emulator lobby_overlay_no_welcome 6/6 (run 50011602829; joy-creator before it fails 3, run 50011662176); Note 9 queue 1211-evd-rerun-b: pill on, no box, "Loading the last project directly", a second tap stops it. Re-run of the four jobs against the new tip (Note 9 queues 1210-1214, emulator jb_everyday_collage): EVD-q sketch size pop-up 1, EVD-m Select reads one layer 2, EVD-o 64-tile lift vs photo sizes 2, EVD-n no box after several pictures 1, EVD-p photo edit export 3344x2508 2: +8 (net +7)
+- 2026-12-17 jb-tools EVD-p closed (-2) and EVD-q closed (-1): exports render in bands, so a page of any size up to 4096 x 4096 exports whole (PNG through a band-at-a-time PNG writer, JPEG/WebP straight into one bitmap, OpenRaster/PSD layers banded); a drawing from a photo keeps the photo's size (4000x3000 stays 4000x3000; a 108 MP photo becomes 4096x3072); A4 is 2480x3508 again. Cap measured on the Note 9: exporting a 4096x4096 page peaks at 137 MB Java heap of 256 (JPEG; native 123 MB), PNG 133 MB. A plain New is a screen-size drawing at once; the sizes are Files > New at size… and a hold on New (Library, lobby). jb-androidkit 1597/0, jb-android 884/0; fail-first 5 tests (jb-androidkit 2, jb-android 3); emulator jb_new_big_export 6/6 (run 50029370952; the code before it fails 4, run 50027262782); Note 9 queue jbtools-evdp-r3: plain New opens 1080x2220 at once, 4096x4096 and 4000x3000 photo pages export JPEG/PNG at full size with the far corner intact. Card [EVD-PIC](jobs/EVD-PIC_pictures_into_joybrush.md)

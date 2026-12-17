@@ -222,8 +222,11 @@ public class AvatarBodyAngleClipTest {
         try (FileOutputStream f = new FileOutputStream(psd)) {
             f.write(clipPsd());
         }
+        CharacterDoc before = character();
         Emu.ins().runOnMainSync(() -> call("layeredDoor", Uri.fromFile(psd)));
         Emu.sleep(1200);
+        for (int i = 0; i < 30 && character() == before; i++) Emu.sleep(500);   // (a slow phone reads the file longer: rename only the character it made)
+        if (character() == before) log.append("(the layered file had not come in after 16 s)\n");
         shot(out, "4-layered-file-in");                                      // (the toast says how many layers, and that one was clipped)
         rename(CLIP_NAME);
         Emu.sleep(2500);

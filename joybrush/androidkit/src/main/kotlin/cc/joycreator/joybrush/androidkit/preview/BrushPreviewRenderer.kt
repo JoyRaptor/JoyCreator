@@ -272,7 +272,8 @@ class BrushPreviewRenderer(private val memory: () -> Pair<Long, Long>) {
                 val p = StampPreview.build(shown, samples,
                     cc.joycreator.joybrush.core.brush.StrokeColors(argb, req.style.secondaryInk),
                     resources.sampled, resources.dual, req.snapshot.actualStabilizer)
-                e.beginStroke(LAYER, argb, p.strokeOpacity, p.accumulate, p.blend, p.tip, p.grain, p.smudge)
+                e.beginStroke(LAYER, argb, p.strokeOpacity, p.accumulate, p.blend, p.tip, p.grain, p.smudge,
+                    liquify = StampPreview.liquifyOf(shown)?.takeIf { e.canLiquify })
                 e.addDabs(p.dabs)
             }
         }

@@ -12,14 +12,15 @@ import cc.joycreator.joybrush.core.select.SelectionMask
 interface PaintLiftGl {
     fun onGl(block: () -> Unit)
     fun post(block: () -> Unit)
+    /** The layer's PAINT on [key]: where editable lines cross it, its paint items composed without the lines (SEL-b). */
     fun readTile(layerId: String, key: Long): ByteArray?
     /** Why [keys] of [layerId] can't be moved, in words; null = they can. */
     fun refusal(layerId: String, keys: Collection<Long>): String?
-    fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>)
+    fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>, items: PaintMoveItems? = null)
     fun setLiftTransform(rowMajor: DoubleArray?)
     fun endLift()
-    /** ONE undo step; throws with words when refused. */
-    fun writeMove(layerId: String, changes: Map<Long, ByteArray?>): Int
+    /** ONE undo step; throws with words when refused. [items] makes the move on tiles editable lines cross (SEL-b). */
+    fun writeMove(layerId: String, changes: Map<Long, ByteArray?>, items: PaintMoveItems? = null): Int
     /** The fill pen's write for [mask] filled with [argb] (ONE undo step); false = nothing changed. */
     fun writeFill(layerId: String, mask: SelectionMask, argb: Int, mode: MaskPaintMode): Boolean
     /** The newest undo step, by identity: anything else that changes the drawing changes it. */
@@ -27,14 +28,23 @@ interface PaintLiftGl {
     fun historyChanged()
 }
 
+/**
+ * SEL-b: what a paint write means on tiles that editable lines cross, where the tile is composed from paint items and lines
+ * and the bytes of [PaintLiftGl.writeMove] can't be written as they are. [from] is the float the layer holds now (its
+ * earlier placement is taken away, its source cleared if that was not done yet), [to] the float it holds after (null: none),
+ * [sourceCover] where [from] was lifted off the layer, [placed] the paint alone where it lands now.
+ */
+class PaintMoveItems(val from: Any?, val to: Any?, val sourceCover: Map<Long, ByteArray>, val placed: Map<Long, ByteArray>)
+
 /** A copy of paint, held by Joy Brush's own clipboard: premultiplied tiles and their coverage, in document space. */
 class PaintClip(val tiles: Map<Long, ByteArray>, val cover: SelectionMask)
 
 /**
  * G9 (owner report 12-04): a paint selection, lifted off one layer, that the Select box moves, flips, scales, rotates,
  * duplicates, deletes and fills, each as ONE undo step ([cc.joycreator.joybrush.core.select.PaintFloat] does the
- * pixels). Made on the UI thread, which it answers at once; the work runs on the GL thread in order. When the GL side
- * refuses (nothing to lift, lines on the same tiles, the drawing changed underneath), [refused] hears why in words on
+ * pixels). Made on the UI thread, which it answers at once; the work runs on the GL thread in order. Paint on tiles that
+ * editable lines cross moves too (SEL-b): the lines stay put and the paint goes ([PaintMoveItems]). When the GL side
+ * refuses (nothing to lift, the drawing changed underneath), [refused] hears why in words on
  * the UI thread and the lift is dead: every later call is a no.
  */
 class PaintLift private constructor(
@@ -58,7 +68,7 @@ class PaintLift private constructor(
     }
 
     private fun show(f: PaintFloat) {
-        gl.beginLift(layerId, f.shownInstead(), f.floatingTiles)
+        gl.beginLift(layerId, f.shownInstead(), f.floatingTiles, PaintMoveItems(f, f, f.sourceCover, emptyMap()))
         gl.setLiftTransform(f.placed.m)
         showing = true
     }
@@ -81,7 +91,9 @@ class PaintLift private constructor(
             if (writeAtOnce) {
                 when (val p = f.plan(Homography.IDENTITY) { gl.readTile(layerId, it) }) {
                     is PaintFloat.Plan.Refused -> { fail(p.reason); return }
-                    is PaintFloat.Plan.Changes -> { gl.writeMove(layerId, p.changes); f.accept(p); gl.historyChanged() }
+                    is PaintFloat.Plan.Changes -> {
+                        gl.writeMove(layerId, p.changes, PaintMoveItems(f, f, f.sourceCover, p.placedPaint)); f.accept(p); gl.historyChanged()
+                    }
                 }
             }
             float = f
@@ -112,7 +124,7 @@ class PaintLift private constructor(
                 when (val p = f.plan(total) { gl.readTile(layerId, it) }) {
                     is PaintFloat.Plan.Refused -> { fail(p.reason); return@onGl }
                     is PaintFloat.Plan.Changes -> {
-                        if (p.changes.isNotEmpty()) { gl.writeMove(layerId, p.changes); gl.historyChanged() }
+                        if (gl.writeMove(layerId, p.changes, PaintMoveItems(f, f, f.sourceCover, p.placedPaint)) > 0) gl.historyChanged()
                         f.accept(p)
                     }
                 }
@@ -134,7 +146,7 @@ class PaintLift private constructor(
             if (showing) { gl.endLift(); showing = false }
             try {
                 val changes = f.clear { gl.readTile(layerId, it) }
-                if (changes.isNotEmpty()) { gl.writeMove(layerId, changes); gl.historyChanged() }
+                if (gl.writeMove(layerId, changes, PaintMoveItems(f, null, f.sourceCover, emptyMap())) > 0) gl.historyChanged()
                 f.cleared()
             } catch (e: Exception) {
                 val why = e.message ?: "That paint can't be deleted."
@@ -197,7 +209,7 @@ class PaintLift private constructor(
                         all.putAll(p.changes)
                         // a tile the new paint leaves exactly as it was needs no write
                         val changes = all.filter { (k, v) -> !sameTile(gl.readTile(layerId, k), v) }
-                        if (changes.isNotEmpty()) { gl.writeMove(layerId, changes); gl.historyChanged() }
+                        if (gl.writeMove(layerId, changes, PaintMoveItems(f, dressed, f.sourceCover, p.placedPaint)) > 0) gl.historyChanged()
                         f.cleared()
                         dressed.accept(p)
                     }

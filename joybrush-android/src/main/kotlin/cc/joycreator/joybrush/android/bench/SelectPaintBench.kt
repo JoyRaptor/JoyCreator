@@ -349,6 +349,63 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                 }
             } }
         }
+        // SEL-b: paint that an editable line crosses moves and the line stays. A blob of paint, then an editable Ink line
+        // drawn across it; the lasso takes the paint (and goes over the line); the drag is ONE step: the paint leaves and
+        // arrives, the line is still where it was over the old place, no copy of the line arrives with the paint, the line
+        // is still a line, and Undo puts the paint back under it.
+        step("paintUnderLine") { next ->
+            val bx = 0.80f; val by = 0.22f; val ly = 0.19f
+            val ink = BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }
+            if (ink == null) { report("paintUnderLine", false, JSONObject().put("why", "no Ink")); next(); return@step }
+            tool?.end()
+            val strip = g.find<cc.joycreator.joybrush.android.chrome.ToolStripView>().singleOrNull()
+            val brushButton = strip?.let { g.labelled("Brush —", it) }
+            val afterBrush = {
+                canvas.preset = ink
+                canvas.editableLines = false
+                drawBlob(bx, by) { painted ->
+                    canvas.editableLines = true
+                    g.stroke(listOf(SelectGestures.P((bx - 0.10f) * w, ly * h), SelectGestures.P(bx * w, ly * h + 1f),
+                        SelectGestures.P((bx + 0.10f) * w, ly * h)), 400, pen = true, settleMs = 900) {
+                        canvas.editableLines = false
+                        val sel = g.labelled("Select —")
+                        if (sel == null) { report("paintUnderLine", false, JSONObject().put("why", "no Select button")); next() }
+                        else g.tapView(sel) {
+                            val linesBefore = tool?.benchActiveLines()?.size ?: -1
+                            alpha(bx, ly) { lineBefore ->
+                                lassoBlob(bx, by) { ok, d ->
+                                    if (!ok) { report("paintUnderLine", false, d.put("painted", painted).put("lineAlpha", lineBefore)); next(); return@lassoBlob }
+                                    val c = screenCentreOfSelection() ?: run { report("paintUnderLine", false, d.put("why", "no box")); next(); return@lassoBlob }
+                                    undoDepth { d0 -> g.stroke(listOf(SelectGestures.P(c.first, c.second), SelectGestures.P(c.first, c.second + dragDy * h)),
+                                        600, pen = true, settleMs = 900) { waitFor(500, 5000, { false }) { undoDepth { d1 ->
+                                        val c1 = screenCentreOfSelection() ?: (c.first to c.second + dragDy * h)
+                                        val moved = c1.second - c.second
+                                        val to = bx * w + c1.first - c.first to by * h + moved
+                                        alpha(bx, by) { left -> alphaPx(to.first, to.second) { arrived -> alpha(bx, ly) { lineAfter ->
+                                            alphaPx((bx - 0.07f) * w, ly * h + moved) { ghost ->
+                                                val linesAfter = tool?.benchActiveLines()?.size ?: -1
+                                                tool?.end()
+                                                canvas.undo()
+                                                waitFor(700, 4000, { false }) { alpha(bx, by) { back -> alpha(bx, ly) { lineKept ->
+                                                    val pass = d1 == d0 + 1 && left == 0 && arrived > 0 && lineBefore > 0 && lineAfter > 0 &&
+                                                        ghost == 0 && linesAfter == linesBefore && linesBefore > 0 && back > 0 && lineKept > 0
+                                                    report("paintUnderLine", pass, JSONObject().put("steps", d1 - d0).put("alphaWhereItWas", left)
+                                                        .put("alphaWhereItWent", arrived).put("lineAlphaBefore", lineBefore).put("lineAlphaAfter", lineAfter)
+                                                        .put("lineCopyWithPaint", ghost).put("linesBefore", linesBefore).put("linesAfter", linesAfter)
+                                                        .put("undoPaintBack", back).put("undoLineKept", lineKept))
+                                                    next()
+                                                } } }
+                                            }
+                                        } } }
+                                    } } } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (brushButton != null) g.tapView(brushButton) { afterBrush() } else afterBrush()
+        }
         step("end") { next ->
             emit(JSONObject().put("selectPaintBench", "summary").put("passed", passed).put("failed", failed))
             next()

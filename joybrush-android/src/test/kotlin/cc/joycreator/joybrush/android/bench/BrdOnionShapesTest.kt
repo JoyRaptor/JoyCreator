@@ -22,6 +22,12 @@ class BrdOnionShapesTest {
         }
     }
 
+    @Test fun barRunsEdgeToEdgeInSteps() {
+        val b = BrdOnionShapes.bar(10f, 910f, 300f)
+        assertEquals(10f, b.first().first, 0.01f); assertEquals(910f, b.last().first, 0.01f)
+        b.zipWithNext().forEach { (p, q) -> assertTrue(q.first - p.first <= BrdOnionShapes.STEP + 0.01f && p.second == 300f) }
+    }
+
     @Test fun shapesAreClosedAndDifferent() {
         val all = (0..2).map { BrdOnionShapes.shape(it, cx, cy, r) }
         for (s in all) { assertEquals(s.first().first, s.last().first, 0.01f); assertEquals(s.first().second, s.last().second, 0.01f) }

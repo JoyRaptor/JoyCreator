@@ -18,6 +18,7 @@ Add-Result "PASS install"
 $bench = "$Pkg/com.fadcam.joybrush.JoyBrushBenchActivity"
 function Step([string]$n) { Start-Sleep 3; & $ph shot (Join-Path $Out "$n.png") | Out-Null }
 $script:onion = $false
+$script:layersOpen = $false
 function Toggle-Onion { if (Tap-Label 'Onion skin') { $script:onion = -not $script:onion; return $true } else { return $false } }
 try {
     & $ph shell-write am start -n $bench --es jb_bench brdOnion --el jb_hold_ms 300000 2>&1 | Out-String | Out-File (Join-Path $Out "start.txt")
@@ -42,8 +43,20 @@ try {
         if (Tap-Label 'Frame 1\. Tap') { Step "onion_on_f1"; Add-Result "LOOK onion on frame 1: circle plus ghost of the square only: onion_on_f1.png" } else { Add-Result "FAIL no Frame 1 cell" }
         if (Toggle-Onion) { Step "onion_off_f1"; Add-Result "LOOK onion off: circle only, no ghosts: onion_off_f1.png" }
     } else { Add-Result "FAIL no Onion skin control"; Save-Labels "labels_noonion" | Out-Null }
+    # G7a / held: the layer column's thumbnails with the board selected (inside the board only), following the frame, then passive.
+    if ($line -match '"held":true') { Add-Result "PASS scene layer set held" } else { Add-Result "NOTE held step: $line" }
+    if (Tap-Label '\|Layers$') {
+        $script:layersOpen = $true; Start-Sleep 2
+        Step "layers_board_f1"; Save-Labels "labels_layers" | Out-Null
+        Add-Result "LOOK Layers column, board selected, frame 1: the scene layer's thumbnail shows only the slice of the bar inside the board, held marker on it, the board's layer shows the circle: layers_board_f1.png"
+        if (Tap-Label 'Frame 3\. Tap') { Step "layers_board_f3"; Add-Result "LOOK same column on frame 3: the board layer's thumbnail follows to the triangle, the held layer's slice is unchanged: layers_board_f3.png" }
+        & $ph tap 540 300 | Out-Null; Start-Sleep 2
+        Step "layers_passive"
+        Add-Result "LOOK board passive (tapped off it): thumbnails back to the whole page, the bar full width: layers_passive.png"
+    } else { Add-Result "FAIL no Layers button" }
 }
 finally {
+    if ($script:layersOpen) { Tap-Label '\|Layers$' | Out-Null }
     if ($script:onion) { Toggle-Onion | Out-Null }
     $log = & $ph adb logcat -d 2>&1 | Out-String
     $log | Out-File (Join-Path $Out "logcat.txt")

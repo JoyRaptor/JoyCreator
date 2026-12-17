@@ -73,8 +73,32 @@ class BrdOnionBench(private val canvas: JbCanvasView, private val clips: BoardRu
         val b = board()
         report.put("frames", b?.frames?.size ?: 0)
         if ((b?.frames?.size ?: 0) != 3) fail("expected 3 frames, found ${b?.frames?.size}")
-        clips?.select(boardId)
-        ui.postDelayed({ finish() }, 900)
+        sceneLayer()
+    }
+
+    /**
+     * G7a / held step: a second layer with one wide bar that runs well past both sides of the board, set "same on every
+     * frame" (held). With the board selected its layer thumbnail must show only the part inside the board; with no board
+     * selected the whole page. A failed step is reported, never fatal to the onion run.
+     */
+    private fun sceneLayer() {
+        try {
+            if (!canvas.addLayer()) throw IllegalStateException("no room for a second layer")
+            val y = rect.y + rect.h * 0.82f
+            val ok = canvas.drawStrokeAsPen(BrdOnionShapes.bar(canvas.pageWidth * 0.06f, canvas.pageWidth * 0.94f, y))
+            report.put("sceneBar", ok)
+            val layerId = canvas.activeLayerId
+            ui.postDelayed({
+                try {
+                    canvas.editBoards { d -> RegionDocumentOps.setHeld(d, boardId, layerId, true) }
+                    report.put("held", true)
+                } catch (e: Exception) { report.put("held", false); report.put("heldWhy", e.message ?: e.toString()) }
+                ui.postDelayed({ clips?.select(boardId); ui.postDelayed({ finish() }, 900) }, 900)
+            }, 900)
+        } catch (e: Exception) {
+            report.put("sceneBar", false); report.put("sceneWhy", e.message ?: e.toString())
+            clips?.select(boardId); ui.postDelayed({ finish() }, 900)
+        }
     }
 
     private fun finish() {

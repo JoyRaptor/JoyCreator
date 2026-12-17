@@ -24,6 +24,9 @@ object BrdOnionShapes {
         else -> throw IllegalArgumentException("shape index $index")
     }
 
+    /** A straight horizontal bar from [x0] to [x1] at height [y], for the layer-preview step. */
+    fun bar(x0: Float, x1: Float, y: Float): List<Pair<Float, Float>> = densify(listOf(x0 to y, x1 to y))
+
     /** Points along the polyline no more than [STEP] px apart. */
     fun densify(p: List<Pair<Float, Float>>): List<Pair<Float, Float>> {
         val out = ArrayList<Pair<Float, Float>>()

@@ -23,17 +23,53 @@ public final class LibraryArrivals {
 
     private LibraryArrivals() { }
 
-    public static void install() {
+    /** Package-only broadcast: a file joined the folder in another of the app's processes (the export runs in ":export"). */
+    static final String ACTION_PLACED = "com.fadcam.library.PLACED";
+
+    public static void install(@NonNull android.content.Context c) {
+        final android.content.Context app = c.getApplicationContext();
+        final int me = android.os.Process.myPid();
         JoyFolder.setPlacedListener((folder, rel, size, modified, origin) -> {
-            LibraryItem it = FolderReader.placedItem(folder, rel);
-            if (it == null) return;
-            if (it.uri != null) KEY_BY_URI.put(it.uri, it.key);
-            // the Studio reports a folder export by its name alone
-            KEY_BY_URI.put(com.fadcam.joyfolder.Placement.nameOf(rel), it.key);
-            KEY_BY_URI.put(rel, it.key);   // TextLab reports its folder path
-            FLog.d(TAG, "placed " + rel + " (" + origin + ")");
-            LibraryShelf.get().arrived(it, System.currentTimeMillis());
+            com.fadcam.joyfolder.FolderIndex.Item fi = folder.index.get(rel);
+            shelve(folder, rel, origin);
+            // The Library lives in the main process; an export finishes in ":export". Tell every process.
+            try {
+                app.sendBroadcast(new android.content.Intent(ACTION_PLACED).setPackage(app.getPackageName())
+                        .putExtra("pid", me).putExtra("rel", rel).putExtra("size", size).putExtra("modified", modified)
+                        .putExtra("fingerprint", fi == null ? null : fi.fingerprint).putExtra("origin", origin));
+            } catch (RuntimeException e) {
+                FLog.w(TAG, "could not tell the other processes about " + rel, e);
+            }
         });
+        android.content.BroadcastReceiver r = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(android.content.Context ctx, android.content.Intent i) {
+                if (i.getIntExtra("pid", me) == me) return;   // placed here: already on this shelf
+                final String rel = i.getStringExtra("rel");
+                if (rel == null) return;
+                final long size = i.getLongExtra("size", 0L), modified = i.getLongExtra("modified", 0L);
+                final String fp = i.getStringExtra("fingerprint"), origin = i.getStringExtra("origin");
+                com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
+                    JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(app);
+                    if (jf == null) return;
+                    // This process's copy of the index learns the file as the writer's did (origin, fingerprint).
+                    jf.index.put(rel, size, modified, fp, origin);
+                    shelve(jf, rel, origin);
+                });
+            }
+        };
+        android.content.IntentFilter f = new android.content.IntentFilter(ACTION_PLACED);
+        androidx.core.content.ContextCompat.registerReceiver(app, r, f, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    private static void shelve(@NonNull JoyFolder folder, @NonNull String rel, @Nullable String origin) {
+        LibraryItem it = FolderReader.placedItem(folder, rel);
+        if (it == null) return;
+        if (it.uri != null) KEY_BY_URI.put(it.uri, it.key);
+        // the Studio reports a folder export by its name alone
+        KEY_BY_URI.put(com.fadcam.joyfolder.Placement.nameOf(rel), it.key);
+        KEY_BY_URI.put(rel, it.key);   // TextLab reports its folder path
+        FLog.d(TAG, "placed " + rel + " (" + origin + ")");
+        LibraryShelf.get().arrived(it, System.currentTimeMillis());
     }
 
     /**

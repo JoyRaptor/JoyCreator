@@ -135,6 +135,18 @@ public final class JoyBanner {
             if (action != null) pills.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
             pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }));
             col.addView(pills);
+            if (com.fadcam.BuildConfig.DEBUG) {
+                // Debug: where each pill is on screen, for checks that cannot read a screen with Joybot moving.
+                pills.postDelayed(() -> {
+                    for (int k = 0; k < pills.getChildCount(); k++) {
+                        View p = pills.getChildAt(k);
+                        int[] at = new int[2];
+                        p.getLocationOnScreen(at);
+                        android.util.Log.d("JoyBanner", "pill '" + ((TextView) p).getText() + "' at "
+                                + (at[0] + p.getWidth() / 2) + "," + (at[1] + p.getHeight() / 2));
+                    }
+                }, 700L);
+            }
             row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
 

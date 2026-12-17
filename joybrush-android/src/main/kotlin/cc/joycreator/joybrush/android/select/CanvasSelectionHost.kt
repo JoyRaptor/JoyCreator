@@ -584,9 +584,20 @@ class CanvasSelectionHost(
     override fun dimRest(alpha: Float) { if (alpha != dimmed) { dimmed = alpha; canvas.setDimRest(alpha) } }
     private var dimmed = 0f
 
-    override val canAdjustColour: Boolean get() = activeLift != null
+    /** EVD-c: the active layer's painted tiles as one rectangle (document px), on the UI thread; null = no paint. */
+    fun paintBounds(done: (cc.joycreator.joybrush.core.doc.RectPx?) -> Unit) = canvas.activePaintBounds(done)
+
+    override val canAdjustColour: Boolean get() = activeLift != null || activePaint != null
 
     override fun adjustColour(hueDeg: Float, saturation: Float, brightness: Float, done: Boolean) {
+        // EVD-c: paint (a picture, a whole layer's paint) shifts as lines do: live on the GPU, ONE step on release.
+        activePaint?.let { paint ->
+            val neutral = hueDeg == 0f && saturation == 1f && brightness == 1f
+            if (!done) paint.previewColour(hueDeg, saturation, brightness, on = !neutral)
+            else { paint.previewColour(0f, 1f, 1f, on = false); if (!neutral) paint.recolour(hueDeg, saturation, brightness) }
+            canvas.redraw()
+            return
+        }
         val lift = activeLift ?: return
         val before = colourBase ?: lift.ids.mapNotNull { address ->
             find(address)?.let { AddressedStroke(address, it) }

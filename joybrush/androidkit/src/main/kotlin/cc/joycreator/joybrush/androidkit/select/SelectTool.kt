@@ -656,6 +656,17 @@ class SelectTool(
         return selectAddresses(selected)
     }
 
+    /**
+     * EVD-c: every bit of paint on the active layer (a picture, the whole layer) as one paint selection, the box round
+     * [x0]..[x1], [y0]..[y1] (document px, the layer's painted tiles). Adjust colour, Bend and the box then work on all of it.
+     */
+    fun selectAllPaint(x0: Double, y0: Double, x1: Double, y1: Double): Boolean {
+        if (!(x1 > x0 && y1 > y0)) return false
+        state.adoptPixels(listOf(Pt(x0, y0), Pt(x1, y0), Pt(x1, y1), Pt(x0, y1)), SelectionState.Reading(take = SelectionState.Take.PIXELS))
+        onSelectionChanged()
+        return state.current is SelectionState.Pixels
+    }
+
     /** Replace the current selection with the active layer's pickable lines not already selected. */
     fun invertSelection(): Boolean {
         val selected = (state.current as? SelectionState.Lines)?.ids.orEmpty()

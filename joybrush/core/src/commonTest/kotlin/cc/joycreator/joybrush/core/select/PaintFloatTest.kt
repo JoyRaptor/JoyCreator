@@ -128,6 +128,42 @@ class PaintFloatTest {
         assertEquals(blue.toList(), at(305, 305), "other paint untouched")
     }
 
+    // ── EVD-c: Adjust colour works on paint (and pictures, and a whole layer's paint) ──
+
+    @Test fun recolouringPaintShiftsItsHueWhereItIsAndKeepsItsEdges() {
+        paint(20, 20, 10, 10, red)
+        paint(40, 20, 10, 10, intArrayOf(128, 0, 0, 128))   // half-transparent red, premultiplied
+        val f = lift(RectPx(10, 10, 50, 30))
+        val p = f.planRecolour(120f, 1f, 1f, read)
+        assertTrue(p is PaintFloat.Plan.Changes)
+        write(p.changes); f.accept(p)
+        assertEquals(listOf(0, 255, 0, 255), at(25, 25), "red turned green")
+        assertEquals(listOf(0, 128, 0, 128), at(45, 25), "half-transparent red turned half-transparent green")
+        assertEquals(listOf(0, 0, 0, 0), at(35, 25), "paper stays paper")
+    }
+
+    @Test fun aRecolourIsOneWriteAndMovesCarryTheNewColour() {
+        paint(20, 20, 10, 10, red)
+        val f = lift(RectPx(10, 10, 30, 30))
+        place(f, Homography.translate(100.0, 0.0))
+        val p = f.planRecolour(240f, 1f, 1f, read)
+        assertTrue(p is PaintFloat.Plan.Changes)
+        write(p.changes); f.accept(p)
+        assertEquals(blue.toList(), at(125, 25), "recoloured where it is now")
+        place(f, Homography.translate(0.0, 100.0))
+        assertEquals(blue.toList(), at(25, 125), "the next move carries the new colour")
+        assertEquals(listOf(0, 0, 0, 0), at(125, 25))
+        write(f.clear(read)); f.cleared()
+        assertEquals(listOf(0, 0, 0, 0), at(25, 125), "Delete still restores what was under it")
+    }
+
+    @Test fun aNeutralRecolourWritesNothing() {
+        paint(20, 20, 10, 10, red)
+        val f = lift(RectPx(10, 10, 30, 30))
+        val p = f.planRecolour(0f, 1f, 1f, read)
+        assertTrue(p is PaintFloat.Plan.Changes && p.changes.isEmpty())
+    }
+
     @Test fun movingPaintTakesItAwayFromWhereItWasAndPutsItWhereTheBoxWent() {
         paint(20, 20, 10, 10, red)
         val f = lift(RectPx(10, 10, 30, 30))

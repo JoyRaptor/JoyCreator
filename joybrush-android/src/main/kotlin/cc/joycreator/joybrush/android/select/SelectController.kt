@@ -209,6 +209,13 @@ class SelectController(
             dimRest = picks.fadeRest > 0f,
             canPasteLines = LineSelectionClipboard.hasLines,
             onSelectAllLines = { popovers.close(); tool.selectAllLines(); refresh() },
+            onSelectAllPaint = (host as? CanvasSelectionHost)?.let { h -> {
+                popovers.close()
+                h.paintBounds { r ->
+                    if (r == null) h.toast("There is no paint on this layer.")
+                    else { tool.selectAllPaint(r.x.toDouble(), r.y.toDouble(), (r.x + r.w).toDouble(), (r.y + r.h).toDouble()); refresh() }
+                }
+            } },
             onPasteLines = { popovers.close(); pasteLines() },
             onPickLocked = { on -> preferences.pickLocked = on; picks = picks.copy(pickLocked = on) },
             onDimRest = { on -> preferences.dimRest = on; picks = picks.copy(fadeRest = if (on) 0.66f else 0f); refresh() },

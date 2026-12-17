@@ -22,6 +22,8 @@ interface PaintLiftGl {
     fun setLiftTransform(rowMajor: DoubleArray?)
     /** EVD-g: draw each floating tile through these mesh points (document px, [Resample.meshPoints]); null = the transform. */
     fun setLiftMesh(mesh: Map<Long, FloatArray>?) {}
+    /** EVD-c: draw the floating paint with this colour shift (hue degrees, saturation, brightness); null = as it is. */
+    fun setLiftColour(hsb: FloatArray?) {}
     fun endLift()
     /** ONE undo step; throws with words when refused. [items] makes the move on tiles editable lines cross (SEL-b). */
     fun writeMove(layerId: String, changes: Map<Long, ByteArray?>, items: PaintMoveItems? = null): Int
@@ -152,6 +154,37 @@ class PaintLift private constructor(
             val mesh = Resample.meshPoints(f.floatingTiles.keys, total) ?: return@onGl
             gl.setLiftMesh(mesh.mapValues { (_, d) -> FloatArray(d.size) { d[it].toFloat() } })
         }
+    }
+
+    /** EVD-c: Adjust colour's live preview on this paint (no history); null = as it is. */
+    fun previewColour(hueDeg: Float, saturation: Float, brightness: Float, on: Boolean) {
+        if (dead) return
+        val hsb = if (on) floatArrayOf(hueDeg, saturation, brightness) else null
+        gl.onGl { if (float != null && showing) gl.setLiftColour(hsb) }
+    }
+
+    /** EVD-c: this paint recoloured where it is, ONE undo step; it then floats in its new colour. */
+    fun recolour(hueDeg: Float, saturation: Float, brightness: Float): Boolean {
+        if (dead) return false
+        gl.onGl {
+            val f = float ?: return@onGl
+            if (stale()) return@onGl
+            if (showing) { gl.endLift(); showing = false }
+            try {
+                when (val p = f.planRecolour(hueDeg, saturation, brightness) { gl.readTile(layerId, it) }) {
+                    is PaintFloat.Plan.Refused -> { fail(p.reason); return@onGl }
+                    is PaintFloat.Plan.Changes -> {
+                        if (gl.writeMove(layerId, p.changes, PaintMoveItems(f, f, f.sourceCover, p.placedPaint)) > 0) gl.historyChanged()
+                        f.accept(p)
+                    }
+                }
+                mark = gl.historyTop()
+                show(f)
+            } catch (e: Exception) {
+                fail(e.message ?: "That paint's colour can't be changed.")
+            }
+        }
+        return true
     }
 
     override fun bend(map: (Double, Double) -> Pt?): Boolean {

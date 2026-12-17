@@ -316,6 +316,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             }.start()
             return
         }
+        if ("brdOnion" in spec.cases) { BrdOnionBench(canvas, clips, spec.holdMs, onDone).start(); return }
         if ("matrix" in spec.cases) { MatrixBench(canvas, spec, onDone).start(); return }
         if ("select" in spec.cases) {
             selectBench = SelectBench(canvas, spec.selectRunId, onDone).also { it.start() }

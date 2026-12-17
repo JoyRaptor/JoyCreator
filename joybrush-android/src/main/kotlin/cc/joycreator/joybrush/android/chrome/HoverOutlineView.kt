@@ -10,6 +10,7 @@ import cc.joycreator.joybrush.core.brush.ENGINE_MEDIA
 import cc.joycreator.joybrush.core.brush.ENGINE_TUFT
 import cc.joycreator.joybrush.core.brush.ENGINE_WATERCOLOUR
 import cc.joycreator.joybrush.core.chrome.Footprint
+import cc.joycreator.joybrush.core.chrome.HoverReach
 import cc.joycreator.joybrush.core.brush.mediaScale
 import cc.joycreator.joybrush.core.brush.scaled
 import cc.joycreator.joybrush.core.media.DOC_PX_PER_MM
@@ -29,6 +30,9 @@ import kotlin.math.sin
  * barrel leans. A blade lies from the pen's point along the lean, as long as that tilt lays down; a hair brush or the
  * trowel lies the same way before it has moved; everything else is a circle of its size. The solid outline is what this
  * hold would put down; the faint one is the most the tool can cover. It never takes a touch.
+ *
+ * A dab brush's outline (and the circle) is the largest or the smallest mark the brush can make at this tilt, as the
+ * Look sheet's "Pen hover outline" says (BRUSH-UI item 2; [HoverReach]); largest by default.
  */
 class HoverOutlineView(context: Context) : View(context) {
     private val density = resources.displayMetrics.density
@@ -91,7 +95,7 @@ class HoverOutlineView(context: Context) : View(context) {
                 if (shape != null) {
                     // BRUSH-UI K hover outline: the dab this brush would lay with the pen held like this (Footprint, the same
                     // outline the editor shows), traced at 64 px and scaled to the brush's size, turned to the pen's lean.
-                    val k = p.size.base.toFloat() * zoom / TRACE_PX
+                    val k = reach(p) * zoom / TRACE_PX
                     val a = atan2(by, bx)
                     val ca = cos(a); val sa = sin(a)
                     path.rewind()
@@ -104,12 +108,29 @@ class HoverOutlineView(context: Context) : View(context) {
                     canvas.drawPath(path, dark)
                     canvas.drawPath(path, light)
                 } else {
-                    val r = max(1.5f * density, p.size.base.toFloat() * zoom / 2)
+                    val r = max(1.5f * density, reach(p) * zoom / 2)
                     canvas.drawCircle(px, py, r, dark)
                     canvas.drawCircle(px, py, r, light)
                 }
             }
         }
+    }
+
+    private val look = JbLook.of(context)
+    private var reachFor: BrushPreset? = null
+    private var reachTilt = -1f
+    private var reachLargest = true
+    private var reachPx = 0f
+
+    /** The diameter the outline is drawn at, in brush px: the largest or smallest mark at this tilt (kept while unchanged). */
+    private fun reach(p: BrushPreset): Float {
+        val largest = look.largestHoverOutline
+        val tiltRad = (Math.round(tilt / 0.05f) * 0.05f)
+        if (reachFor !== p || reachTilt != tiltRad || reachLargest != largest) {
+            reachFor = p; reachTilt = tiltRad; reachLargest = largest
+            reachPx = HoverReach.diameter(p, tiltRad, largest)
+        }
+        return reachPx
     }
 
     private var cachedFor: BrushPreset? = null

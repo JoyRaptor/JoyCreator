@@ -186,7 +186,7 @@ public class AvatarKeyVideoTest {
     }
 
     /** The whole project through Studio's own exporter, on a thread with a looper (as the export service runs it). */
-    private static File export(Context app, FaditorProject p, AtomicReference<String> path) throws Exception {
+    static File export(Context app, FaditorProject p, AtomicReference<String> path) throws Exception {
         HandlerThread thread = new HandlerThread("key-video-export");
         thread.start();
         CountDownLatch done = new CountDownLatch(1);

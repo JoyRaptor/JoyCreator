@@ -676,6 +676,94 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                 }
             }
         }
+        // DRG-d (JB-5.20e D24): the Slice eraser, picked as a person picks it (the strip's Eraser, Eraser again for the erasers,
+        // the Slice row), then one pen stroke down across L1 only: L1 becomes two lines (nothing goes), as ONE undo step, and
+        // one Undo makes it one line again, exactly the record it was.
+        step("sliceEraser") { next ->
+            val strip = g.find<ToolStripView>().singleOrNull()
+            val eraser = strip?.let { g.labelled("Eraser —", it) }
+            val l1 = ids.getOrNull(0)
+            val original = l1?.let { record(it) }
+            if (eraser == null || l1 == null || original == null) { report("sliceEraser", false, JSONObject().put("why", "no strip Eraser or no L1")); next(); return@step }
+            fun rowOf(): View? = g.find<cc.joycreator.joybrush.android.chrome.BrushDrawerView>().singleOrNull()?.let { d ->
+                g.all(d).singleOrNull { it.isShown && it.contentDescription?.toString()?.startsWith("Slice. ") == true }
+            }
+            fun brushBack() { val brush = g.labelled("Brush —", strip); if (brush != null) g.tapView(brush) { next() } else next() }
+            fun slice() {
+                val before = all()
+                undoDepth { d0 ->
+                    val x = 0.70f * w
+                    g.stroke(listOf(SelectGestures.P(x, 0.26f * h), SelectGestures.P(x + 2f, 0.30f * h), SelectGestures.P(x, 0.34f * h)),
+                        400, pen = true, settleMs = 900) {
+                        waitFor(300, 5000, { all().size == before.size + 1 }) {
+                            undoDepth { d1 ->
+                                val pieces = activeLines().mapNotNull { record(it.address) }.filter { it.id == original.id || it.id.startsWith(original.id + "~") }
+                                val kept = pieces.sumOf { it.samples.size } == original.samples.size + pieces.size - 1
+                                val ok = pieces.size == 2 && kept && d1 == d0 + 1 && (before - all()).isEmpty()
+                                report("sliceEraser", ok, JSONObject().put("pieces", pieces.size).put("everySampleKept", kept)
+                                    .put("steps", d1 - d0).put("lines", all().size).put("linesBefore", before.size))
+                                canvas.undo()
+                                waitFor(600, 4000, { all() == before }) {
+                                    report("sliceEraserUndo", all() == before && record(l1) == original,
+                                        JSONObject().put("lines", all().size).put("sameRecord", record(l1) == original))
+                                    brushBack()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            g.tapView(eraser) {
+                val row = rowOf()
+                if (row != null) g.tapView(row, settleMs = 700) { slice() }
+                else g.tapView(eraser, settleMs = 700) {
+                    val r = rowOf()
+                    if (r == null) { report("sliceEraser", false, JSONObject().put("why", "no Slice row in the erasers")); brushBack() }
+                    else g.tapView(r, settleMs = 700) { slice() }
+                }
+            }
+        }
+        // DRG-d (JB-5.20e K25): Smudge drops what it touches. A smudge stroke down across L1's left half: L1 is cut at the
+        // smudge's edges, the touched piece becomes paint and both ends stay lines (one line more than before), as ONE undo
+        // step; one Undo gives back L1 whole, exactly the record it was.
+        step("smudgeTakesLine") { next ->
+            val smudge = BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.smudge" }
+            val ink = canvas.preset
+            val l1 = ids.getOrNull(0)
+            val original = l1?.let { record(it) }
+            if (smudge == null || l1 == null || original == null) { report("smudgeTakesLine", false, JSONObject().put("why", "no Smudge or no L1")); next(); return@step }
+            canvas.preset = smudge
+            val before = all()
+            val baked0 = canvas.linesBakedBySmudge
+            undoDepth { d0 ->
+                val x = 0.40f * w
+                g.stroke(listOf(SelectGestures.P(x, 0.26f * h), SelectGestures.P(x + 2f, 0.30f * h), SelectGestures.P(x, 0.34f * h)),
+                    500, pen = true, settleMs = 900) {
+                    waitFor(300, 8000, { all().size == before.size + 1 }) {
+                        undoDepth { d1 ->
+                            val pieces = activeLines().mapNotNull { record(it.address) }.filter { it.id == original.id || it.id.startsWith(original.id + "~") }
+                            val left = pieces.firstOrNull { it.id == original.id }
+                            val cutX = tool!!.viewTransform.screenToDoc(x, 0.30f * h).first
+                            val ends = pieces.size == 2 && left != null && left.samples.last().x < cutX && pieces.any { it.samples.first().x > cutX }
+                            val baked = canvas.linesBakedBySmudge - baked0
+                            val ok = ends && baked == 1 && d1 == d0 + 1
+                            report("smudgeTakesLine", ok, JSONObject().put("pieces", pieces.size).put("endsBesideTheSmudge", ends)
+                                .put("sectionsBaked", baked).put("steps", d1 - d0).put("lines", all().size).put("linesBefore", before.size))
+                            shot("20_smudge_takes_line")
+                            canvas.undo()
+                            waitFor(600, 4000, { all() == before }) {
+                                undoDepth { d2 ->
+                                    report("smudgeTakesLineUndo", all() == before && record(l1) == original && d2 == d0,
+                                        JSONObject().put("lines", all().size).put("sameRecord", record(l1) == original).put("backToDepth", d2 == d0))
+                                    canvas.preset = ink
+                                    next()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         step("end") { next ->
             emit(JSONObject().put("selectBench", "summary").put("passed", passed).put("failed", failed))
             canvas.editableLines = editableBefore

@@ -142,6 +142,32 @@ class DrawingListRepairTest {
         assertEquals("Castle.joybrush", entry("drawing-2.joybrush").getString("folderPath"))
     }
 
+    /**
+     * SAFE / FILE-b: autosaves copy into the folder at most once a minute, and a copy can fail or be cut off when Android
+     * closes the app. The working copy is app-private (gone with an uninstall), so a folder copy left behind it must be
+     * caught up at the next sync, not only at the drawing's next save.
+     */
+    @Test fun aFolderCopyLeftBehindItsWorkingCopyIsCaughtUpAtTheNextSync() {
+        twoDrawings()
+        val rel = DrawingLibrary.mirrorFile(app, jf, dir, "drawing-1.joybrush", "jb-one")!!
+        val working = File(dir, "drawing-1.joybrush")
+        // Saved again (a later autosave) whose folder copy never happened: skipped by the once-a-minute rule, or the app closed.
+        working.writeBytes(drawing("jb-one", "one, and a minute more of painting"))
+        working.setLastModified(working.lastModified() + 5_000)
+        DrawingLibrary.backfillFolderCopies(app, jf, dir)
+        assertArrayEquals(working.readBytes(), File(folder, rel).readBytes())
+        assertEquals(1, folder.list()!!.count { it.endsWith(".joybrush") && it.startsWith("Dino") })
+    }
+
+    @Test fun aFolderCopyInStepWithItsWorkingCopyIsNotWrittenAgain() {
+        twoDrawings()
+        val rel = DrawingLibrary.mirrorFile(app, jf, dir, "drawing-1.joybrush", "jb-one")!!
+        val copy = File(folder, rel)
+        copy.setLastModified(1_000_000L)
+        DrawingLibrary.backfillFolderCopies(app, jf, dir)
+        assertEquals(1_000_000L, copy.lastModified())
+    }
+
     @Test fun aCopyThatIsStillThereIsLeftAlone() {
         twoDrawings()
         val inFolder = drawing("jb-one", "the copy in the folder")

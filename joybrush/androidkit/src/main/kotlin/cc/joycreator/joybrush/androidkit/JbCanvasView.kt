@@ -5500,6 +5500,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (p.media?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaCanvas.prepareNeedsWater(it) } == null) return
         val rect = visibleDocRect()
         val layer = activeLayer
+        // A layer of editable lines is turned into paint at the first touch, and that rewrites every tile the atlas holds
+        // (MediaAtlas.lookWritten): tiles loaded ahead would be loaded twice (Note 9 queue jbpaint-evdl2: work 213 vs 86 ms).
+        if (lineSnapshot.holdsItemsOnLayer(layer)) return
         onGl {
             if (preset !== p || contentLost || engine.strokeInProgress) return@onGl
             val n = try {

@@ -1,0 +1,27 @@
+{
+  "format": "joybrush.brush",
+  "version": 3,
+  "id": "joybrush.liquify.pinch",
+  "name": "Pinch",
+  "engine": "push",
+  "tip": {
+    "corner": 2,
+    "aspect": 0,
+    "hardness": { "base": 0.5 }
+  },
+  "size": {
+    "base": 60,
+    "inputs": [ { "input": "pressure", "curve": [ [0, 0.7], [1, 1] ] } ]
+  },
+  "opacity": { "base": 1 },
+  "flow": {
+    "base": 1,
+    "inputs": [ { "input": "pressure", "curve": [ [0, 0.4], [1, 1] ] } ]
+  },
+  "spacing": 0.08,
+  "accumulate": "buildup",
+  "blend": "normal",
+  "smoothing": 0.3,
+  "push": { "amount": 0.6, "mode": "pinch" },
+  "license": "CC0"
+}

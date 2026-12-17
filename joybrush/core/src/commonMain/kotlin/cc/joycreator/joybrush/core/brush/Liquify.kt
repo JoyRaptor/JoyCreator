@@ -32,6 +32,17 @@ object Liquify {
     /** The farthest any pixel is read from, in tiles: the pen-down 3x3 neighbourhood with a margin. */
     const val MAX_REACH_TILES = 0.5f
 
+    /**
+     * Why a liquify stroke can't start here, in words; null = it can. [canWarp] false: the phone's graphics have no
+     * half-float targets for the warp field.
+     */
+    fun refusal(canWarp: Boolean, tiledBoard: Boolean, symmetry: Boolean): String? = when {
+        !canWarp -> "This phone's graphics can't liquify."
+        tiledBoard -> "Liquify doesn't work on a tiled board yet."
+        symmetry -> "Liquify works without symmetry for now. Turn the symmetry off to warp."
+        else -> null
+    }
+
     /** 1 at the centre, 0 at the radius, smooth both ends. */
     fun falloff(dist: Float, radius: Float): Float {
         if (!(radius > 0f) || dist >= radius) return 0f

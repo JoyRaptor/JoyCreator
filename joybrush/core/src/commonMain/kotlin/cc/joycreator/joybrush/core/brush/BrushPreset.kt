@@ -92,8 +92,11 @@ import kotlinx.serialization.ExperimentalSerializationApi
 @Serializable data class SmudgeSpec(val pickup: Float = 0.5f, val load: Float = 0.15f,
     val texturePickup: Float = 0f, val paint: Boolean = false)
 
-/** How far a push dab moves the pixels under it: a fraction of the tip's radius, along the stroke. `0<a<=1`. */
-@Serializable data class PushSpec(val amount: Float = 0.3f)
+/**
+ * The liquify brush (engine "push"). [amount] `0<a<=1`: how strongly a dab warps (push: 1 = what is under the pen follows it
+ * all the way). [mode] (EVD-h): "push" along the stroke, "pinch" toward the tip's centre, "bloat" away from it ([Liquify]).
+ */
+@Serializable data class PushSpec(val amount: Float = 0.3f, val mode: String = Liquify.PUSH)
 
 /**
  * How this brush relates to the document's paper (JB-9.09, owner P4: the paper is universal). Three

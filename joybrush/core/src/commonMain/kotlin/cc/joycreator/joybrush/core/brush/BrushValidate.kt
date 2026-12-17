@@ -376,6 +376,7 @@ object BrushValidate {
         if (p.smudge.load !in 0f..1f) smudgeRates += "smudge.load ${p.smudge.load}"
         if (smudgeRates.isNotEmpty()) out += "smudge rate is outside 0..1: " + smudgeRates.joinToString("; ")
         if (!(p.push.amount > 0f) || p.push.amount > 1f) out += "push.amount ${p.push.amount} must be above 0 and at most 1"
+        if (p.push.mode !in Liquify.MODES) out += "push.mode \"${p.push.mode}\" must be one of ${Liquify.MODES.joinToString()}"
 
         // 26 — how much this brush feels the document paper (JB-9.09): three 0..1 fractions. Ranged even
         // when the engine lays no paint of its own (smudge, push, fill), for the grain rule's reason: a

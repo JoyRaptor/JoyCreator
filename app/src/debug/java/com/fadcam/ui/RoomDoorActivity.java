@@ -138,15 +138,19 @@ public final class RoomDoorActivity extends Activity {
             }
         }
         if ("joybrush-new-size".equals(room)) i.putExtra("cc.joycreator.joybrush.extra.ASK_SIZE", true);
-        // BOT2-a: --es ask "<question>" [--es chat_room JOYBRUSH]: a fresh Joybot chat sends that question as if typed;
-        // the answer is logged (tags JoybotHelp, JoybotSay), so a phone check never needs a screen dump.
-        if ("joybot-chat".equals(room) && getIntent() != null && getIntent().getStringExtra("ask") != null) {
-            i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_STARTER_TEXT, getIntent().getStringExtra("ask"));
-            i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_SEND_STARTER, true);
-            String cr = getIntent().getStringExtra("chat_room");
+        // Joybot checks (BOT2-a, 12-17): --es chat_room JOYBRUSH and --es chat_project <id> open the chat as that room / project
+        // would; --es ask "<question>" sends it as if typed in a fresh chat (--ez help_first true: the help book first). The
+        // answer is logged (tags JoybotHelp, JoybotSay, JoybotTool, JoybotDone), so a phone check never needs a screen dump.
+        if ("joybot-chat".equals(room) && getIntent() != null) {
+            String cr = getIntent().getStringExtra("chat_room"), cp = getIntent().getStringExtra("chat_project");
             if (cr != null) i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_ROOM, cr);
-            i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_HELP_FIRST, getIntent().getBooleanExtra("help_first", false));
-            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            if (cp != null) i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_PROJECT_ID, cp);
+            if (getIntent().getStringExtra("ask") != null) {
+                i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_STARTER_TEXT, getIntent().getStringExtra("ask"));
+                i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_SEND_STARTER, true);
+                i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_HELP_FIRST, getIntent().getBooleanExtra("help_first", false));
+            }
+            if (cr != null || cp != null || getIntent().getStringExtra("ask") != null) i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
         }
         if (overlay != null) i.putExtra("open_overlay", overlay);
         if (action != null) i.setAction(action);
@@ -154,6 +158,8 @@ public final class RoomDoorActivity extends Activity {
         if ("capture".equals(room)) i.putExtra("navigate_to_tab", 0);
         if ("whatsnew".equals(room) && getIntent() != null && getIntent().hasExtra("preview_update")) i.putExtra("preview_update", getIntent().getStringExtra("preview_update"));
         if ("bridge".equals(room)) { String br = getIntent() != null ? getIntent().getStringExtra("bridge_room") : null; i.putExtra("room", br == null ? "STUDIO" : br); }
+        // the bridge works on one project when told which (--es project_id <id>), as Joybot opened from that project would
+        if ("bridge".equals(room) && getIntent() != null && getIntent().getStringExtra("project_id") != null) i.putExtra("project_id", getIntent().getStringExtra("project_id"));
         String seed5a = "studio".equals(room) && getIntent() != null ? getIntent().getStringExtra("seed_stu5a") : null;
         if (seed5a != null) {
             // --es seed_stu5a "TEST ..." --es seed_shape timing|trim: real video clips for the STU-5a phone check (Stu5aSeed);

@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 504 points**
+**Total open: 502 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 151 |
+| JoyBrush | 149 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **504** |
+| **Total** | **502** |
 
 **Owner (needs the owner): 92 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (151)
+## JoyBrush (149)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -99,7 +99,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DRG-d | Slice / Smudge on touched line sections (K25 smudge split, SLICE-SMUDGE) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BUI-a | Owner tries the one brush editor with the S Pen | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | BUI-b | Hover outline and picture-tip stroke with a real pen; find "pattern has to be set" refusal | 2 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
-| BUI-d | Rest of the card: items 1, 2, 4, 6, 7 seen on the Note 9; item 5 design picked | 3 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
+| BUI-d | Rest of the card: items 1, 2, 4, 6, 7 seen on the Note 9; item 5 design picked. **12-16: item 7 (top-bar overlap) seen**: emulator 49948788691, the symmetry pill sits mid-screen clear of the top bar, upright and sideways; items 1 and 4 were already seen; left: item 2 (hover outline, needs a real S Pen) and item 6 (the "pattern has to be set" refusal, not found) | 2 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
 | IMP-a | Krita fast strokes vanishing: **fixed and proven 12-11** (speed axis confirmed in Krita's source, replayed fast stroke keeps Krita's width, jb-core 3246/0). Left: re-import Val's V2 on a phone and draw fast | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | IMP-b | A real Procreate brush file imports | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
@@ -114,7 +114,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L6 | Unibrush: real-driver probe, retry after failed commit, failing engine init, speed, Note 20 | 5 | [JB roadmap](joybrush/ROADMAP.md) | worker |
-| L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality. **12-16: the Boards / Tile / Sprite sweep is done** (Note 9 queue 365: Image, Animation, Sprite 2x2 and Tile boards made from Tools and painted with the real GPU; emulator 49942150885 for the chrome); left: dark-canvas contrast, physical pencil quality, and a tile seam wrap check (a leaf spray looked cut flat at a tile's bottom edge, not wrapped to its top: unproven either way) | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Live capture source (JB-5.20d): captured physical scene activation with save, undo, export gates | 13 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | K26 | Lines over realistic paint (ordered layer/operator connection) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
@@ -122,7 +122,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PP | Device workload portfolio gaps from the L11 audit (PP-a to PP-h): log hardware identity in each probe, a current Note 9 re-baseline (needs the owner to lift "no new benchmark admission"), big-canvas and brush-import benches, a sustained-load run, a second GPU family, a Note 20 pass, a portfolio index | 8 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | EXP | Phone re-check: refused export leaves no empty file; the three export risk fixes | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | PLAIN | Phone look at plain error words | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
-| BRD | Board residual acceptance (K / K10 / G7a visuals) | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| BRD | Board residual acceptance (K / K10 / G7a visuals). **12-16 partial, still 3:** boards of every kind create and show their chrome (Note 9 queue 365, emulator 49942150885); onion, held previews and G7a crop reads not yet exercised | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export. **12-11 Note 9 (105, 107, build fd5f4e6a1):** board made from Tools, page drawn with the file's words, a short page pans, the drawing reopens after save (reopen bug fixed fd5f4e6a1). **12-11 Note 9 run 111 (c942ad96f):** a 120-line page scrolled under a finger with the board fixed (05_scrolled.png). Left: a pen stroke over the page (1; adb's stylus arrives as a finger), the exported picture (1) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1i | Hidden-UI taps: play animation (per-board loop/hold), toggle tile, scroll documents | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
@@ -821,3 +821,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 jb-checks DRG-e closed: the 300 px Soft airbrush wash edit on the Note 9 with the current debug build (queue 361, results/361-jbchecks-note9-drge-v7b): both runs (symmetry off, guide on) kept as a line, 54 tiles, recolour x2 + move + undo/redo all pass, parity true, no errno 35, largest pass 18,284 dabs flushed in 1,024s: -1
 
 - 2026-12-16 jb-lines: WC-b row removed: it was proven 12-11 (queue 92 kill check, probe and break test PASS, already logged -1 above) but the row was left in the table: -1. L11 audits done (read-only, [L11_AUDITS](joybrush/reviews/L11_AUDITS_20261216.md): 3 brush import doors, ~48 benches, citations spot-checked): -2; their gaps added as two rows, BIM +8 and PP +8
+- 2026-12-16 jb-checks L10a: the Boards / Tile / Sprite sweep done on the Note 9 (queue 365, real-GPU strokes in Image, Animation, Sprite and Tile boards; emulator run 49942150885 for the chrome): -1. Left: dark-canvas contrast, physical pencil, tile seam wrap (unproven)
+- 2026-12-16 jb-checks BUI-d item 7 seen: the symmetry pill clears the top bar upright and sideways (emulator 49948788691): -1. Items 2 and 6 left. BRD got a partial note, no points

@@ -71,8 +71,9 @@ async function main() {
   // ?cell=2 (test sheets): the whole sheet simulated on cells 2 document px wide, as the app's wet sheet does (WetSheet,
   // tasks/joybrush/specs/WET_SHEET_20261110.md), to compare a coarse sheet with this lab's own full-resolution look.
   const cell = Math.max(1, Number(qs.get('cell') || 1));
-  engine = cell === 1 ? await MediaEngine.create(gl, SHADERS, size[0], size[1])
-    : await MediaEngine.create(gl, SHADERS, Math.round(size[0] / cell), Math.round(size[1] / cell), [0, 0], 1 / cell, { cellRates: true });
+  const halfWater = qs.get('halfWater') === '1';   // MED-a option B (12-16): water planes in half floats
+  engine = cell === 1 ? await MediaEngine.create(gl, SHADERS, size[0], size[1], [0, 0], 1, { halfWater })
+    : await MediaEngine.create(gl, SHADERS, Math.round(size[0] / cell), Math.round(size[1] / cell), [0, 0], 1 / cell, { cellRates: true, halfWater });
   if (qs.get('runCap')) engine.runCap = Number(qs.get('runCap'));
   buildUi();
   if (test) {
@@ -157,11 +158,14 @@ async function main() {
 function runSheet(sheet, offset = [0, 0]) {
   let seed = 1, n = 0;
   const until = Number(qs.get('until') || 1e9);
+  // ?waitCap= (s): stop the water after this much waiting in all, so a frame can be caught mid-drip (MED-a comparison).
+  let waitLeft = Number(qs.get('waitCap') || 1e9);
   for (const st of sheet.strokes(DOC_PX_PER_MM)) {
     if (n++ >= until) break;
     if (st.tiltDeg !== undefined) { engine.slope = tiltSlope(st.tiltDeg, st.tiltDir); continue; }
     if (st.wait !== undefined) {   // let the water run with no brush on the paper
-      const frames = Math.round(st.wait / (WET.dt * WET.substeps));
+      const frames = Math.round(Math.min(st.wait, Math.max(0, waitLeft)) / (WET.dt * WET.substeps));
+      waitLeft -= st.wait;
       for (let f = 0; f < frames && engine.wetActive; f++) engine.wetFrame(null, paper, DOC_PX_PER_MM);
       continue;
     }

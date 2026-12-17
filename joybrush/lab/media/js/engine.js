@@ -56,7 +56,7 @@ export class MediaEngine {
 
   init(w, h, origin = [0, 0], scale = 1, opts = {}) {
     const gl = this.gl;
-    this.origin = origin; this.scale = scale;
+    this.origin = origin; this.scale = scale; this.opts = opts;
     // The app's wet sheet (MediaLayerEngine.loadWetFrame): the rates given per cell² follow the cell's real size.
     this.cellRates = !!opts.cellRates;
     if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('needs EXT_color_buffer_float');
@@ -133,7 +133,9 @@ export class MediaEngine {
     if (this.wet) return;
     const gl = this.gl;
     this.ensureBake();
-    this.wet = [0, 1].map(() => ({ w0: this.T(), w1: this.T(), flux: this.H() }));
+    // MED-a option B (12-16, lab only): ?halfWater=1 keeps the water planes in half floats, the paint in full floats.
+    const W = this.opts && this.opts.halfWater ? () => makeTexture(gl, this.w, this.h, { internal: gl.RGBA16F, type: gl.HALF_FLOAT, filter: gl.NEAREST }) : this.T;
+    this.wet = [0, 1].map(() => ({ w0: W(), w1: W(), flux: this.H() }));
     this.run = this.H();
     // The running bead's field, half resolution (only computed while the paper is tilted).
     this.beadSize = [Math.ceil(this.w / 2), Math.ceil(this.h / 2)];

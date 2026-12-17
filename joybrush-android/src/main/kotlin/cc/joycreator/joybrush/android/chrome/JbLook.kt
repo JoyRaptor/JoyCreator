@@ -27,7 +27,10 @@ class JbLook private constructor(private val prefs: SharedPreferences) {
         STRIP_BACKING("strip_backing", "Strip + layers backing", listOf(
             Choice("dark", "Very dark"), Choice("glass", "Glass"), Choice("invisible", "Invisible"), Choice("black", "Pure black"))),
         EDGE("edge", "Edge", listOf(
-            Choice("none", "None"), Choice("light", "Light-catch, super subtle (trial)")));
+            Choice("none", "None"), Choice("light", "Light-catch, super subtle (trial)"))),
+        /** BRUSH-UI item 2 (owner 11-14): the outline under a hovering pen is one of these two, never something between. */
+        HOVER_OUTLINE("hover_outline", "Pen hover outline", listOf(
+            Choice("largest", "Largest mark"), Choice("smallest", "Smallest mark")));
 
         val default: Choice get() = choices.first()
     }
@@ -60,6 +63,7 @@ class JbLook private constructor(private val prefs: SharedPreferences) {
     val colourEverywhere: Boolean get() = `is`(Setting.CHOSEN_COLOUR, "mine")
     val stripBacking: String get() = get(Setting.STRIP_BACKING).id
     val lightCatch: Boolean get() = `is`(Setting.EDGE, "light")
+    val largestHoverOutline: Boolean get() = `is`(Setting.HOVER_OUTLINE, "largest")
 
     /**
      * Calls [onChange] whenever any Look setting changes. The listener is returned so the caller can hold it: shared

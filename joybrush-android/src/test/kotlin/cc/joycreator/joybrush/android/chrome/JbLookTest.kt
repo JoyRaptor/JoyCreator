@@ -27,10 +27,13 @@ class JbLookTest {
         assertEquals("number", look.get(JbLook.Setting.SIZE_BUTTON).id)
         assertEquals("dark", look.get(JbLook.Setting.STRIP_BACKING).id)
         assertEquals("none", look.get(JbLook.Setting.EDGE).id)
+        assertEquals("largest", look.get(JbLook.Setting.HOVER_OUTLINE).id)
+        assertTrue(look.largestHoverOutline)
     }
 
-    @Test fun sixSettingsAsTheSpecLists() {
-        assertEquals(6, JbLook.Setting.values().size)
+    @Test fun sevenSettingsAsTheSpecListsPlusTheHoverOutline() {
+        assertEquals(7, JbLook.Setting.values().size)
+        assertEquals(listOf("largest", "smallest"), JbLook.Setting.HOVER_OUTLINE.choices.map { it.id })
         assertEquals(listOf("dark", "glass", "invisible", "black"), JbLook.Setting.STRIP_BACKING.choices.map { it.id })
     }
 

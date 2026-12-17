@@ -198,6 +198,8 @@ public final class ChatPane extends android.content.ContextWrapper {
     public static final String EXTRA_FROM_PULSE = "chat_from_pulse";
     /** Words put in the message box ready to finish (nothing is sent), e.g. "Add image", then Generate. */
     public static final String EXTRA_STARTER_TEXT = "chat_starter_text";
+    /** Debug builds only: send the starter text at once (the phone checks' debug door). */
+    public static final String EXTRA_SEND_STARTER = "chat_send_starter";
 
     // ── Joybot's own parts of the chat (plan B2) ──────────────────────────────
     private JoybotView actor;
@@ -378,6 +380,11 @@ public final class ChatPane extends android.content.ContextWrapper {
             restoreMessages();
         } else {
             showWelcome();
+        }
+        // Debug door only (RoomDoor --es ask "..."): the starter is sent as if typed, so a phone check asks a question
+        // without reading the screen, and reads Joybot's answer from the log (tag JoybotHelp).
+        if (starter != null && com.fadcam.BuildConfig.DEBUG && getIntent().getBooleanExtra(EXTRA_SEND_STARTER, false)) {
+            inputField.postDelayed(this::sendMessage, 400L);
         }
 
         // Check if a job was running before process death
@@ -1539,6 +1546,9 @@ public final class ChatPane extends android.content.ContextWrapper {
         // P074: a question in Joybot's language finds its topic by that language's words too, and is answered in it.
         com.fadcam.ui.faditor.ai.joybot.JoybotWords words = com.fadcam.ui.faditor.ai.joybot.JoybotWordsFiles.now(this);
         HelpBook.Topic t = HelpBook.find(text, words);
+        // Debug builds: the phone checks read which topic answered and its words (BOT2-a), not the screen.
+        if (com.fadcam.BuildConfig.DEBUG) android.util.Log.i("JoybotHelp", (t == null ? "topic none" : "topic " + t.id)
+                + " | asked " + text + (t == null ? "" : " | " + words.help(t).replace('\n', ' ')));
         if (t == null) return false;
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, words.help(t), null);
         Idea doIt = null;
@@ -4751,6 +4761,8 @@ public final class ChatPane extends android.content.ContextWrapper {
     }
 
     private void addBotMessage(@NonNull String text) {
+        // Debug builds: phone checks read what Joybot said from the log (tag JoybotSay), not from a screen dump.
+        if (com.fadcam.BuildConfig.DEBUG) android.util.Log.i("JoybotSay", text.replace('\n', ' '));
         synchronized (messageLog) { messageLog.add(new String[]{"bot", text}); trimMessageLog(); }
         FrameLayout wrapper = createMessageBubble(text, false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(

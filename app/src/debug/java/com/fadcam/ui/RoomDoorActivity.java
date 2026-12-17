@@ -138,6 +138,15 @@ public final class RoomDoorActivity extends Activity {
             }
         }
         if ("joybrush-new-size".equals(room)) i.putExtra("cc.joycreator.joybrush.extra.ASK_SIZE", true);
+        // BOT2-a: --es ask "<question>" [--es chat_room JOYBRUSH]: a fresh Joybot chat sends that question as if typed;
+        // the answer is logged (tags JoybotHelp, JoybotSay), so a phone check never needs a screen dump.
+        if ("joybot-chat".equals(room) && getIntent() != null && getIntent().getStringExtra("ask") != null) {
+            i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_STARTER_TEXT, getIntent().getStringExtra("ask"));
+            i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_SEND_STARTER, true);
+            String cr = getIntent().getStringExtra("chat_room");
+            if (cr != null) i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_ROOM, cr);
+            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        }
         if (overlay != null) i.putExtra("open_overlay", overlay);
         if (action != null) i.setAction(action);
         if ("library-new".equals(room)) i.putExtra("open_overlay", "library");

@@ -335,7 +335,14 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             selectBrushModeBench?.start()
             return
         }
-        val all = BrushLibrary.builtIn()
+        // IMP-a: a brush file from the app's own files folder joins the shelf for this run (`jb_bench_brush_file`), so an
+        // imported brush (Val's Krita ink) can be drawn by the bench on a phone, where adb's pen arrives as a finger.
+        val extra = fileBrush
+        if (extra != null) {
+            val prior = canvas.brushPngs
+            canvas.brushPngs = { p -> if (p.id == extra.preset.id) extra.images else prior?.invoke(p) }
+        }
+        val all = BrushLibrary.builtIn() + listOfNotNull(extra?.preset)
         Log.i(TAG, "brushes available: " + all.joinToString(",") { it.id })
         var unibrush = false
         for (b in spec.brushes) {
@@ -1335,6 +1342,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         private const val FULL_TAIL_POLL_MS = 100L
         private const val FULL_TAIL_TIMEOUT_MS = 5_000L
         private const val FULL_TAIL_IDLE_CONFIRMATIONS = 2
+        /** IMP-a: the brush read from `jb_bench_brush_file` for the run being set up; null when none was asked for. */
+        @Volatile private var fileBrush: cc.joycreator.joybrush.androidkit.brush.BrushFile.Read? = null
 
         /** The bench request in [intent], or null: debug builds only, and only when asked for. */
         /** A number given as text (`--es name 1.5`) or as a float (`--ef`); null when the extra is absent. */
@@ -1345,6 +1354,13 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             if (intent == null || info.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return null
             val cases = intent.getStringExtra("jb_bench") ?: return null
             fun list(s: String?) = s?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+            // `jb_bench_brush_file`: a .brush.json in the app's own files folder (Android/data/<app>/files/), read for this run.
+            fileBrush = intent.getStringExtra("jb_bench_brush_file")?.let { name ->
+                val f = java.io.File(android.os.Environment.getExternalStorageDirectory(), "Android/data/${info.packageName}/files/${java.io.File(name).name}")
+                try {
+                    cc.joycreator.joybrush.androidkit.brush.BrushFile.read(f.readText()).also { Log.i(TAG, "brush file: ${it.preset.id} \"${it.preset.name}\" (${it.preset.sourceFormat})") }
+                } catch (e: Exception) { Log.e(TAG, "brush file ${f.name} not read: ${e.message}"); null }
+            }
             // `jb_shader_dir`: shaders pushed to the app's own files folder stand in for the packaged ones (tuning a shader
             // on the phone without a build). Set before the graphics thread compiles anything.
             cc.joycreator.joybrush.androidkit.gl.ShaderLibrary.overrideDir = if (!intent.getBooleanExtra("jb_shader_dir", false)) null

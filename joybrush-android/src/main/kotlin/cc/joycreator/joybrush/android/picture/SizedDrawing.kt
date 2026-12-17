@@ -30,12 +30,17 @@ object SizedDrawing {
         return save(context, made, name)
     }
 
-    /** ARGB_8888 is held premultiplied, R G B A byte order: the archive's own tile format. */
-    fun contentsOf(bitmap: Bitmap, name: String, layerName: String): JbContents {
-        val rgba = ByteBuffer.allocate(bitmap.width * bitmap.height * 4).also { bitmap.copyPixelsToBuffer(it) }.array()
-        return PictureDrawing.contents("jb-" + UUID.randomUUID(), name, rgba, bitmap.width, bitmap.height,
-            { UUID.randomUUID().toString() }, layerName)
-    }
+    /**
+     * ARGB_8888 is held premultiplied, R G B A byte order: the archive's own tile format. Read a tile row at a time
+     * (EVD-p): a 256-row strip of the bitmap, copied out as it is stored, so the photo is never held twice whole.
+     */
+    fun contentsOf(bitmap: Bitmap, name: String, layerName: String): JbContents =
+        PictureDrawing.contents("jb-" + UUID.randomUUID(), name, bitmap.width, bitmap.height,
+            { UUID.randomUUID().toString() }, layerName) { y0, rows, into ->
+            val part = Bitmap.createBitmap(bitmap, 0, y0, bitmap.width, rows)
+            try { part.copyPixelsToBuffer(ByteBuffer.wrap(into, 0, rows * bitmap.width * 4)) }
+            finally { if (part !== bitmap) part.recycle() }
+        }
 
     /** [made] as a new Library drawing called [name] (null: the Library's own); null (and no drawing left on the list) when it can't be written. */
     fun save(context: Context, made: JbContents, name: String?): Intent? {

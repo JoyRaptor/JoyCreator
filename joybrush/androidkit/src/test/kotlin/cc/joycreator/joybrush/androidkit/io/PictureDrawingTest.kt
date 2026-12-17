@@ -67,6 +67,22 @@ class PictureDrawingTest {
         assertContentEquals(c.tiles.getValue(key), back.tiles.getValue(key))
     }
 
+    /** EVD-p: read a tile row at a time, the drawing is the same, and each strip is asked for once, top to bottom. */
+    @Test fun readingThePictureInStripsMakesTheSameDrawing() {
+        val w = 300; val h = 2 * TILE_SIZE + 9
+        val rgba = picture(w, h)
+        next = 0; val whole = PictureDrawing.contents("doc", "F", rgba, w, h, ids)
+        next = 0
+        val asked = ArrayList<Pair<Int, Int>>()
+        val strips = PictureDrawing.contents("doc", "F", w, h, ids) { y0, rows, into ->
+            asked += y0 to rows; System.arraycopy(rgba, y0 * w * 4, into, 0, rows * w * 4)
+        }
+        assertEquals(listOf(0 to TILE_SIZE, TILE_SIZE to TILE_SIZE, 2 * TILE_SIZE to 9), asked)
+        assertEquals(whole.doc, strips.doc)
+        assertEquals(whole.tiles.keys, strips.tiles.keys)
+        for (k in whole.tiles.keys) assertContentEquals(whole.tiles.getValue(k), strips.tiles.getValue(k), "$k")
+    }
+
     @Test fun aWrongSizedPictureIsRefused() {
         assertFailsWith<IllegalArgumentException> { PictureDrawing.contents("doc", "F", ByteArray(10), 4, 4, ids) }
         assertFailsWith<IllegalArgumentException> { PictureDrawing.contents("doc", "F", ByteArray(0), 0, 4, ids) }

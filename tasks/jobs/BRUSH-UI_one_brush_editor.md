@@ -329,3 +329,15 @@ All other brush properties follow below, as now. Owner's design: build to the mo
   picked through the strip's Eraser and the Whole lines row, one pen stroke across two of three crossing lines removed
   exactly those two (5 lines -> 3) as ONE undo step; one Undo brought both back (5 lines, depth restored). The whole
   Select bench passed 25/25. Log: `tasks/screens/brush-editor-20261127/whole_lines_eraser_note9_20261128.log`.
+
+## 12-17 items 2 and 6 (jb-tools, 0bcab4b63)
+
+- **Item 6, the "pattern has to be set" refusal: closed, not reproducible.** The words are in no source file and no
+  commit; every importer gives image tips a file name and the import tests validate every brush; Unibrush modes validate
+  (`UnibrushModesTest`); the 47-brush Note 9 sweep (12-09) met no refusal. The one tip-texture refusal left
+  (`DraftBrushImageSession.requestPick`) is unreachable: the editor uses `PackagedBrushGrains`.
+- **Item 2, the hover outline: built.** It now shows the largest mark the brush can make at the pen's tilt (pressure,
+  speed and random swept through the brush's own size curves, widened by its jitter, never under its tip's floor:
+  `core/chrome/HoverReach`, `HoverReachTest` failing first), not the bare base size. Look › Pen hover outline:
+  Largest mark (default) or Smallest mark. Left for the owner: the S Pen look (adb cannot hover), and the knife's
+  "only points down" report, which needs a real hover.

@@ -432,3 +432,15 @@ His line from the options page: `DOC-1 picks: A2 B3 C1+C2+C3+C4+C5 D1 E1 F2 G1 H
 - Hover labels: UI gate clear. STATE rows now name their help topic.
 - Seen on the Note 9 (run 112, c942ad96f): in JoyBrush, Joybot answered "how do I use the teleprompter" with
   capture_prompter and "how do I paint over my notes in joybrush" with joybrush_document_board, from the help book. Done.
+
+## 12-17 DOC-1i hidden taps on the emulator (jb-tools, 0bcab4b63)
+
+- `BoardRuntimeController` logs every hidden-UI tap and what it did (tag `JoyBrushHiddenTap`), so a run can read it.
+- Fixed: a Tile board made from Tools tiles (armed) before any stroke has wrapped into it, so its saved `tiled` flag is
+  off; hiding the UI turns the repeat off and the hidden tap then refused the board. Now the board that was tiling when
+  the UI hid counts as a tiling board (`aHiddenTapTogglesTheTileOfTheBoardThatWasTilingWhenTheUiHid`, failing first).
+- Emulator `jb_hidden_taps` 10/10 (run 49970801974): four fingers hide and bring back the UI; a tap plays and stops an
+  animation board; a tap turns the Tile board's repeat on and off; a tap off the boards lands on the page's board and
+  does nothing. Four fingers are one binary write each way to the touch device, with pressure (the device reads a
+  pressureless touch as none).
+- Left (POINTS DOC-1i, 2): a play-while-held board, and a document scrolled by a finger while hidden.

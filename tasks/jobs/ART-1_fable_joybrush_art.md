@@ -182,3 +182,9 @@ First-pass drawings exist only on the options page (12-04, `64b170440`): 12 tip-
 - emulator screenshot pass of the JoyBrush tools and shelf ([shots](../screens/phone-sweep-20261208/rooms_1.jpg)): several previews on the **Unibrush** shelf are blank (Taper, Fade, Texture, Round, Chisel, Living). It may be the emulator's graphics; **check on the Note 9**.
 
 **12-09 Note 9:** the Unibrush shelf draws every preview (Soft, Hard, Calligraphy, Taper, Fade, Texture, Round, Chisel, Living): [shot](../screens/phone-sweep-20261208/note9_unibrush_shelf.png). The blank ones on the emulator were its software GPU. Watercolour shelf: Water and Thirsty rows are blank by design of the brush ([shot](../screens/phone-sweep-20261208/note9_watercolour_shelf.png)); flag to the owner only if he expects a stroke there.
+
+## 12-17 ART-c (jb-tools, 0bcab4b63)
+
+The selection row's brush chip wears the shelf icon for the selected lines' brush kind (`ic_jb_cat_<kind>`, tinted with
+the row's ink), as the strip's brush button does; the path icon stays the fallback. `SelectRowArtTest` (pixels, failing
+first against a chip that still drew the path icon).

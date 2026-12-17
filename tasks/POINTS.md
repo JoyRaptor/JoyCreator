@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 528 points**
+**Total open: 520 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 167 |
+| JoyBrush | 159 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -34,9 +34,9 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **528** |
+| **Total** | **520** |
 
-**Owner (needs the owner): 94 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 96 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (167)
+## JoyBrush (159)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -97,8 +97,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DRG-a | Owner try of brush-button drag with finger and S Pen | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | owner |
 | DRG-d | Slice / Smudge on touched line sections (K25 smudge split, SLICE-SMUDGE) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BUI-a | Owner tries the one brush editor with the S Pen | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
-| BUI-b | Hover outline and picture-tip stroke with a real pen; find "pattern has to be set" refusal | 2 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
-| BUI-d | Rest of the card: items 1, 2, 4, 6, 7 seen on the Note 9; item 5 design picked. **12-16: item 7 (top-bar overlap) seen**: emulator 49948788691, the symmetry pill sits mid-screen clear of the top bar, upright and sideways; items 1 and 4 were already seen; left: item 2 (hover outline, needs a real S Pen) and item 6 (the "pattern has to be set" refusal, not found) | 2 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
+| BUI-b | Hover outline and picture-tip stroke with a real pen (the "pattern has to be set" part closed 12-17 with BUI-d item 6) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
+| BUI-d | Rest of the card: items 1, 4, 7 seen; **item 6 closed 12-17**: the "pattern has to be set" refusal is in no source file or commit, every importer names its tip pictures, and the 47-brush Note 9 sweep (12-09) met no refusal. **Item 2 built 12-17:** the hover outline now shows the brush's largest mark (pressure, speed, tilt and jitter swept through its own curves; `HoverReach`, failing first), with a Look-sheet setting for the smallest. Left: the owner looks at it with the S Pen (adb cannot hover) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | IMP-a | Krita fast strokes vanishing: **fixed and proven 12-11** (speed axis confirmed in Krita's source, replayed fast stroke keeps Krita's width, jb-core 3246/0). Left: re-import Val's V2 on a phone and draw fast | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | IMP-b | A real Procreate brush file imports | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
@@ -107,7 +107,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JBR-b | Look-sheet trims from his calls | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | JBR-c | Real S Pen water stroke and real tilt; layer options cross/tick check | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | ART-a | Owner look at the JoyBrush art on a phone | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | owner |
-| ART-c | Selection row's brush icon | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | worker |
 | WC-a | Owner draws editable watercolour lines with the S Pen and judges the wash | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | owner |
 | WC-f | Watercolour pigment blow-up on steep drips (navy blot + flat grey patch, the orchestrator saw it in the MED-a comparison): a cell gave away more water than it held, so pigment grew without bound (lab max 1 -> 1,000,000). Fixed in the shared `jb_wet_update.frag` 12-16 (lab max 3.75 over the same run, [before/after](screens/wet-overflow-fix-20261216/before_after.jpg)); drips change slightly. Note 9 after-shot (runny Wash 256 px, steep tilt, [before/after](screens/wet-overflow-fix-20261216/note9_before_after.jpg)): no pile, the near-black drip heads smaller. Left: owner look at the drips | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | L2 | Watercolour atlas parity with a fixed simulation clock. **Built 12-11, landed f63ebcf24:** `MediaSimClock` seam (the app never sets it), `mediaAtlasLedgerProbe` runs on a fixed clock and reports `parityProved` (roomy vs squeezed with the park, 0 differing tiles); `MediaSimClockTest` failed first. Queue 91 (any device) owed: the pixel parity that proves T2/T3 **12-11:** queue 91 started nothing (script quoted the brush). Queue 93 (any) owed. **12-11 queue 93:** scripts fixed; oil-round parityProved (18 evictions, 0 differing); wc-round and wc-wash ran 672/672 frames with 0 differing but never parked or evicted, so nothing was squeezed and parity is unproven: open. **141d5210a:** queue 93's watercolour went to the wet sheet (no atlas at all); the probe now turns the sheet off for its runs, draws a stroke of 47 tiles against 23 slots, and never passes a run that squeezed nothing. Queue 97 (any) owed. (With the wet sheet on, ordinary watercolour never uses the atlas.) **6ff307841:** queues 97/99 squeezed for real; 65 tiles differed (97 and 99 both ran full-resolution water: coarse is off unless asked). Fixed B1 (a block host paused far pools with the pen up; MediaAtlasWaterTest failed first); B2 (measureWater skips parked tiles) and A (block vs band job budget) open; probe now reports pixelDiff. Queue 101 (any) isolates A, C and coarse. **Queue 101:** wc 54-65 differ in every config. **Branch claude/jb-l2-b2 8722fbdad (not landed):** water measured on parked/stored tiles (MediaAtlasWaterMeter, fail-first 4ff526a4e); queue 102 on that APK: 48-67 differ, no change, so B2 is not the cause. Clue: wc-round-coarse differs on 65 tiles with only 13 parked / 61 evictions, so the difference comes from something else the squeezed config changes (A budget charging, schedule or visit order). Open. | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
@@ -120,12 +119,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | K26 | Lines over realistic paint (ordered layer/operator connection) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BIM | Brush import hardening from the L11 audit (BIM-a to BIM-i in [L11_AUDITS](joybrush/reviews/L11_AUDITS_20261216.md)): tests for the file-kind choice and the picker read, the 64 MB file held twice in memory, a set imported twice duplicates, no take-back for a big .abr, a damaged brush vanishes silently, shared brush files refused, a real-picker device proof | 8 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | PP | Device workload portfolio gaps from the L11 audit (PP-a to PP-h): log hardware identity in each probe, a current Note 9 re-baseline (needs the owner to lift "no new benchmark admission"), big-canvas and brush-import benches, a sustained-load run, a second GPU family, a Note 20 pass, a portfolio index | 8 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
-| EXP | Phone re-check: refused export leaves no empty file; the three export risk fixes | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
-| PLAIN | Phone look at plain error words | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BRD | Board residual acceptance (K / K10 / G7a visuals). **12-16 partial, still 3:** boards of every kind create and show their chrome (Note 9 queue 365, emulator 49942150885); onion, held previews and G7a crop reads not yet exercised | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export. **12-11 Note 9 (105, 107, build fd5f4e6a1):** board made from Tools, page drawn with the file's words, a short page pans, the drawing reopens after save (reopen bug fixed fd5f4e6a1). **12-11 Note 9 run 111 (c942ad96f):** a 120-line page scrolled under a finger with the board fixed (05_scrolled.png). Left: a pen stroke over the page (1; adb's stylus arrives as a finger), the exported picture (1) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DOC-1i | Hidden-UI taps: play animation (per-board loop/hold), toggle tile, scroll documents | 5 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1i | Hidden-UI taps. **12-17 emulator 10/10 (run 49970801974, 0bcab4b63):** four fingers hide and bring back the UI, a tap plays and stops an animation board, a tap turns a Tile board's repeat on and off (fixed: a new Tile board was refused, failing first), a tap off the boards does nothing. Left: a play-while-held board and a document scrolled by a finger while hidden | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | EVD-a | **Bring a photo into JoyBrush** (ranked 1st: every photo edit, collage and lecture starts here). Today Files has only Save a copy / Open (drawings only, "That file isn't a drawing") / Recent / Export (Note 9 queue 1197 R08); a picture shared to Joy Creator only lands in the folder; the only roads in are a Studio frame's "Paint in JoyBrush" and Joybot's `joybrush_place_picture` (needs a connected AI). Wanted: Files "Import a picture…" as a new layer (fit to view, full resolution kept), Library "New drawing from a picture" at the photo's size, and "Paint in JoyBrush" on Share-in and on a Library picture | 5 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
 | EVD-b | Paste a picture onto the canvas as a new layer (clipboard from another app or a screenshot); JoyBrush never reads the clipboard (no `getPrimaryClip`), although Select's Copy already writes a PNG to it (`SystemPaintClipboard`) | 3 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
 | EVD-c | Colour adjust for paint: hue / saturation / brightness (and levels) on a paint selection and on a whole layer. Today "Adjust colour" is lines only (`CanvasSelectionHost.canAdjustColour` needs a line lift), so a photo or painted area cannot be recoloured | 3 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
@@ -845,3 +842,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 jb-everyday (owner's four everyday jobs run on the Note 9, queues 1195-1197 + code read): EVD-a photo import 5, EVD-b paste 3, EVD-c colour adjust for paint 3, EVD-d page size 3, EVD-e several pictures 2, EVD-f quick export 2, EVD-g bend paint 5, EVD-h liquify 5, EVD-l pencil first-stroke hitch 2, EVD-i Overlay pill box 2, EVD-j owner lecture try 1: +33
 - 2026-12-17 LIB-x2 closed: a finished export shows in the Library at once and never vanishes and comes back. Cause (code): every Library read painted the app's own items first and dropped every folder file until the slow folder walk put them back; and nothing told the Library of a new export (it runs in the `:export` process). Now `JoyFolder` tells `LibraryArrivals` when a file joins the folder, a package-only broadcast carries it to the app's process, and `LibraryShelf` keeps folder files and just-finished ones on the quick pass (`run-libraryshelf.sh` 8/8, the old way fails 5 of 6). Emulator `lib_export_arrival` 6/6 (run 49969225005): the new card painted 9 ms after the export ended, no paint dipped in 5 s, reopening kept it; today's code failed both (run 49963578481). 3 -> 0 (-3). LIB-x1 5 -> 2 (Studio, TextLab, screen recording built and emulator-checked; -3). LIB-x3 built, 1 kept until pulled on a device. Studio pattern review session.
 - 2026-12-17 jb-checks L10a: dark-canvas contrast seen (emulator 49970993810) and the tile seam wrap seen on the Note 9 (queue 370); only the physical pencil look left: -1
+- 2026-12-17 jb-tools EXP closed: a refused or failed board export now removes the empty file the save screen made (fails first, Robolectric); emulator jb_exp_plain 3/3 (whole-drawing PSD and SVG refusals leave no file, the This-board control writes one): -1
+- 2026-12-17 jb-tools PLAIN closed: the words on screen read plainly (emulator); a reason after a full stop now starts with a capital and ends with one (fails first): -1
+- 2026-12-17 jb-tools ART-c closed: the selection row's brush chip wears ART-1's icon for the lines' brush kind (fails first, pixels): -1
+- 2026-12-17 jb-tools DOC-1i: hidden taps 10/10 on the emulator, tile tap fixed: -3 (2 left: play-while-held, document scroll while hidden)
+- 2026-12-17 jb-tools BUI-d item 6 closed (not reproducible, covered), item 2 built (largest-mark hover outline + setting), the S Pen look is the owner's: -1; BUI-b's refusal half closed with it: -1

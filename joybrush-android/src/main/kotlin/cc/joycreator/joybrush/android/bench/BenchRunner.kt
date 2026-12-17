@@ -443,6 +443,18 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             // The file must be the drawing as it was when the save began: EXACT. Logs the heap's peak during the save.
             "savestream" -> benchSaveStream(arg)
             "printcheck" -> canvas.benchFingerprintCheck { line -> Log.i(TAG, "then: printcheck: $line") }
+            // K26: "k26 <tag>" logs the active layer's editable lines, its slab tiles and a checksum of its pixels; "dellines"
+            // deletes every editable line on it as one line edit (Select's Delete), which recomposes the tiles they crossed.
+            "k26" -> benchLinesAndPaint(arg.ifEmpty { "now" })
+            "dellines" -> {
+                val id = canvas.activeLayerId
+                val ids = canvas.lineSnapshot.planes.filterKeys { it.layerId == id }
+                    .flatMap { (plane, records) -> records.map { cc.joycreator.joybrush.core.stroke.LineAddress(id, plane.celId, it.id) } }.toSet()
+                if (ids.isEmpty()) Log.w(TAG, "then: dellines: no lines on $id")
+                else canvas.submitLineEdit(cc.joycreator.joybrush.androidkit.lines.LineEdit.Delete(ids)) { r ->
+                    Log.i(TAG, "then: dellines: ${ids.size} line(s) ${if (r.ok) "deleted" else "NOT deleted: ${r.message}"}")
+                }
+            }
             "forgetseen" -> canvas.benchForgetSeenTiles()
             // Between two "savefile" steps of one run: the paint a save keeps (MB), the deflate level of its store tiles.
             "savepaint" -> arg.toLongOrNull()?.let { canvas.savePaintBudgetBytes = it shl 20 }
@@ -496,6 +508,36 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
      * Each stage runs after the one before has let go of its copy (the tiles are compared by checksum), so the heap is
      * what a real save and a real open hold, not both at once.
      */
+    /** K26: what the active layer holds now, in one log line: editable lines, slab tiles, painted pixels, a checksum. */
+    private fun benchLinesAndPaint(tag: String) {
+        val id = canvas.activeLayerId
+        val snap = canvas.lineSnapshot
+        val lines = snap.planes.filterKeys { it.layerId == id }.values.sumOf { it.size }
+        val items = snap.holdsItemsOnLayer(id)
+        canvas.benchState(readPixels = true) { st, err ->
+            if (st == null) { Log.w(TAG, "then: k26 $tag: no state ($err)"); return@benchState }
+            val tiles = st.planes["visible"].orEmpty()
+            val crc = java.util.zip.CRC32()
+            var painted = 0L; var dark = 0L
+            for (key in tiles.keys.sorted()) {
+                val b = tiles.getValue(key)
+                crc.update(b)
+                var i = 0
+                while (i + 3 < b.size) {
+                    val a = b[i + 3].toInt() and 0xFF
+                    if (a > 32) {
+                        painted++
+                        val lum = (b[i].toInt() and 0xFF) + (b[i + 1].toInt() and 0xFF) + (b[i + 2].toInt() and 0xFF)
+                        if (a > 128 && lum < 3 * 96) dark++
+                    }
+                    i += 4
+                }
+            }
+            Log.i(TAG, "then: k26 $tag: lines $lines, layer holds items $items, slab tiles ${snap.slabTiles}, tiles ${tiles.size}, " +
+                "painted px $painted, dark px $dark, crc ${java.lang.Long.toHexString(crc.value)}, undo ${st.undoDepth}")
+        }
+    }
+
     private fun benchSaveFile() {
         val file = java.io.File(canvas.context.cacheDir, "bench-savefile.joybrush")
         val h0 = benchHeapMb()

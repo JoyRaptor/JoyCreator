@@ -4,6 +4,21 @@
 
 Owner, 2026-10-31: larger brushes felt far too slow, wants 10-20x. He was on Palette knife 1 and large watercolour, Note 9.
 
+## 12-16: where each speed row stands (jb-paint session)
+
+- **MED-a (large water 10-20x, same look): needs the owner's ruling, sent to the orchestrator 12-16.** Three measurements
+  agree (WATER_SPEED_20261110, the 12-05 tables below): the fine wet sheet is limited by moving four 32-bit planes per cell.
+  Removing every sum bought 1.3-1.4x; two bit-exact read cuts bought nothing. The levers that keep the look exactly (tail
+  copy as a swap ~7 %, fewer copies) add up to about 1.1-1.5x. The choices put to him: (A) 4 x 4 water cells only while
+  tilted water runs, back to full detail when it settles (WATER_SPEED road step 2); (B) 16-bit water planes (half the
+  bytes, a small look change judged side by side); (C) keep the look and cut the row down to the lossless parts.
+- **MED-b (512 px oil): still open on today's code.** Note 9 queue 347 (12-11, baseline): Oil round 512 px 24-25 ms a
+  step, 35-54 steps in a frame, frames 900-1300 ms; Oil flat 15, Filbert 22, All-round and Impasto 12-14 ms a step. Per
+  step cost grows with area (Oil round 10 ms at 256 px). Not worked on today.
+- **MED-c (knives):** pairing banded steps would only save part of the copy pass (about a sixth of a step at 110 px), so it
+  cannot fix a 1-5 s Scraper scribble; not built. The step count stays the cost.
+- **MED-e:** the Note 20 is the owner's own phone; agents do not run on it.
+
 ## 12-09: the first wash no longer waits for the wet sheet's programs (MED-d; branch `claude/jb-sheet-prewarm-20261209`, c8902d2c2)
 
 The first watercolour stroke of a session made the wet sheet and compiled all its programs before painting: "sheet made

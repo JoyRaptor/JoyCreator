@@ -640,6 +640,16 @@ failed". The cause is now made to happen on purpose on both test phones, and tod
 and read the `JoyBrushPerf` line. Next for whoever picks this up: a guard flag on the three places above if a second free
 is ever seen, and a long mixed session reading the incident log.
 
+## 12-16: the paint room (ATL-b) is not a few lines yet (jb-paint session)
+
+The POINTS row says "now that streaming saves landed", but the save on leaving still reads the whole drawing:
+`JoyBrushActivity` (the working save, about line 3738: "Leaving never streams") calls `snapshotSparse(readAll = true)`,
+and `keepPausePicture` keeps a whole picture when a save is still running on leave. Those are items 1 and 2 of the list
+above (479 MB peak on a full page against the 512 MB heap), and the list says their way out needs the owner's ruling
+(accept a rare failed leave-save that says so on return, or keep the whole-picture path and lose the gain). So
+`MEDIA_RAM_SHARE` stays as it is: raising it would let a big painting's leave-save run out of memory. Blocked on that
+ruling, then items 4, 3, 5 in order.
+
 ## What is left
 - [ ] **Wet sheet: owner's own test** on the Note 9 (his page, his hand, tilt), then the Note 20.
 - [x] Wet sheet: the paper's grain at full resolution ("sharp when dry"): built 11-11, half strength by default; the owner

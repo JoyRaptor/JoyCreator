@@ -29,8 +29,9 @@ foreach ($c in $qs) {
     }
     $got = if ($line -and ("$line" -match 'topic (\S+) \|')) { $matches[1] } else { "" }
     $words = if ($line) { ("$line" -split ' \| ', 3)[2] } else { "" }
+    if (-not $got) { $say = "$(& $ph adb logcat -d -s JoybotSay:I | Select-Object -Last 1)"; if ($say -match 'JoybotSay:\s*(.*)$') { $words = "(another path) " + $matches[1] } }
     Add-Content $ans ("[{0}] want {1} got {2} :: {3}`n    -> {4}" -f $i, $c[0], $(if ($got) { $got } else { '(no log line)' }), $c[1], $words) -Encoding utf8
-    if (-not $got) { $none++; Add-Result "FAIL q$i '$($c[1])' (want $($c[0])): no JoybotHelp line" }
+    if (-not $got) { $none++; Add-Result "FAIL q$i '$($c[1])' (want $($c[0])): no JoybotHelp line; said: $words" }
     elseif ($got -eq $c[0]) { $ok++ }
     else { $wrong++; Add-Result "FAIL q$i '$($c[1])': answered by $got, want $($c[0])" }
     if ($i % 40 -eq 1) { & $ph shot (Join-Path $Out ("q{0:d3}.png" -f $i)) | Out-Null }

@@ -1,8 +1,26 @@
 # L2 (JoyBrush watercolour atlas parity), helper for the jb_l2_* scripts: runs mediaAtlasLedgerProbe once with the extras
 # in L2_EXTRAS, waits for the bench's "done", and writes the report to $OUT/$L2_NAME-report.json plus a one-line summary.
 # Software GL on the emulator: the probe compares runs with each other, so the GPU only has to repeat itself.
+# The emulator image can boot giving an app 16 MB (emulator.yml notes it); the probe then dies of memory (run 49940479813).
+# Give it what a phone has, once per boot (as kbd_brush_chat_common.sh big_heap does).
+l2_big_heap() {
+    local lim; lim=$(adb shell getprop dalvik.vm.heapgrowthlimit | tr -d '\r')
+    case "$lim" in 384m|512m) return 0;; esac
+    echo "heap growth limit '$lim': raising it to 384m"
+    adb shell "setprop dalvik.vm.heapgrowthlimit 384m; setprop dalvik.vm.heapsize 512m; setprop sys.boot_completed 0; stop; start"
+    local i
+    for i in $(seq 1 60); do
+        [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+        sleep 3
+    done
+    sleep 15
+    adb shell wm dismiss-keyguard; adb shell input keyevent 82; sleep 3
+    echo "heap growth limit now $(adb shell getprop dalvik.vm.heapgrowthlimit | tr -d '\r')"
+}
+
 l2_run() {
     local name="$1"; shift
+    l2_big_heap
     local log="$OUT/$name-logcat.txt"
     adb shell am force-stop "$PKG" >/dev/null 2>&1
     adb logcat -G 16M >/dev/null 2>&1 || true

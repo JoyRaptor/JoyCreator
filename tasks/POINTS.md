@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 519 points**
+**Total open: 513 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 158 |
+| JoyBrush | 152 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **519** |
+| **Total** | **513** |
 
 **Owner (needs the owner): 96 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (158)
+## JoyBrush (152)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -85,8 +85,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | OIL-a | Owner looks: heaped paint, crossings, varied hairs | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | OIL-c | Hover outline seen with a real S Pen (window check done 12-09) | 1 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
-| SEL-b | Paint crossing editable lines on the same tiles (P7, refused today) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
-| SEL-e | Resting thumb count (G15) on a phone: built 12-09 (`RestingFingers`, host tests); tablet run 126 (12-11) the pen's count scrub SWAPPED to the other line instead of adding with a finger resting (bench `restingThumbCount`, `SelectGestures.restAndStroke`): find whether the finger reaches `RestingFingers` (bench injection or app). Bend on the ring (G12) done 12-11 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
 | MED-b | 512 px oil (500-900 ms a stroke) | 5 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-c | Big knives speed: each paste step is now 0.8-1.5 ms on the Note 9 (12-11), but a blade steps every 0.13 mm, so a fast Scraper scribble is still ~3,600 steps (1-5 s). Next: paired steps with bands (2 passes a step, not 3), the brush pass's fixed cost | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
@@ -847,3 +845,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 jb-tools DOC-1i: hidden taps 10/10 on the emulator, tile tap fixed: -3 (2 left: play-while-held, document scroll while hidden)
 - 2026-12-17 jb-tools BUI-d item 6 closed (not reproducible, covered), item 2 built (largest-mark hover outline + setting), the S Pen look is the owner's: -1; BUI-b's refusal half closed with it: -1
 - 2026-12-17 jb-tools IMP-a closed: Val's V2 (Krita) drawn on the Note 9 by the bench from its own file in Supplies/Brushes (build 4bcc3805f, queue jbtools-impa-impd): a 120 ms fast C keeps a clean line, 1752 ink px against the slow C's 1595: -1
+- 2026-12-17 SEL-b paint crossing editable lines moves and the lines stay, one undo step (no more refusal; Note 9 queue 1195 `paintUnderLine` PASS, selectPaint 15/0; runs 1192/1194 on the earlier build refused, proving the fix): -5; SEL-e resting-thumb count adds instead of swapping (Note 9 1190/1195 `restingThumbCount` PASS, control build 1191 FAIL): -1. jb-core 3263/0, jb-androidkit 1578/0. Totals re-added by script.

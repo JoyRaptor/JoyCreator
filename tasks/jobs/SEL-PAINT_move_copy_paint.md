@@ -35,7 +35,7 @@ one undo step.
 
 ## What is left
 - [ ] Owner's own try on the Note 20 (real pen, real pressure: the benches use a synthetic pen).
-- [ ] Paint on a layer that also holds editable lines crossing the same tiles: refused in words ("Move the lines on their own, or Rasterize them first").
+- [x] Paint on a layer that also holds editable lines crossing the same tiles moves; the lines stay (SEL-b, 12-17: `PaintItemsMove`, Note 9 queue 1195 `paintUnderLine` PASS). Frame and board layers keep the refusal in words.
 - [x] Mask layers: refused in words. Animation-frame and board layers: the paint leaves its place while it floats (SEL-g, 12-09: `paintLiftRegionProbe` PASS on the Note 9, queue 72).
 - [x] Dim the rest (SEL-d, G7 / SEL-C3, 12-11): while a selection is up (lines or paint) the screen outside it fades toward the
   drawing's paper (0.66, Select settings "Dim the rest", on by default; the tick takes effect at once). Display only:
@@ -72,7 +72,7 @@ one undo step.
   bends the selected lines through it (core `LineBend`, the Studio's Catmull-Rom grid warp ported; lines densified so straight
   stretches curve; time/pressure/tilt kept, lean turns), ONE undo step per drag. Paint: the slot is grey and says why.
   Proof: `LineBendTest` + `SelectBendTest` red first (cc1c1f365), green; tablet run 126 `bendRing` PASS. Landed 47c08863c.
-- [ ] Resting thumb count (G15) on a phone: tablet run 126 swapped instead of adding (POINTS SEL-e). Dim the rest (G7) done 12-11 (SEL-d, above). Resting thumb count (G15) built 12-09 (`RestingFingers`, host tests); phone touch owed after the rush.
+- [x] Resting thumb count (G15) on a phone: Note 9 12-17 adds (1190/1195 PASS; control build 1191 swapped as tablet run 126 did). Dim the rest (G7) done 12-11 (SEL-d, above). Resting thumb count (G15) built 12-09 (`RestingFingers`, host tests); phone touch owed after the rush.
 - [x] Copy to other apps (system clipboard PNG) (SEL-f, 12-09, Note 9). Box select moves paint as one step (SEL-h, queue 72: `selectPaint` 12/12).
 
 ## Specs, handoffs and evidence

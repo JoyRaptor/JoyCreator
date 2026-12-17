@@ -43,6 +43,9 @@ class LiquifyBrushesTest {
             .map { File(it, rel) }.first { it.exists() }.readText()
         val view = src("cc/joycreator/joybrush/androidkit/JbCanvasView.kt")
         assertTrue("watercolorSeed, liquify = liquify)" in view)
+        // Note 9 queue jbpaint-liquify (12-17): ink strokes are editable lines, and liquify was refused on them in every run.
+        // As R51 for realistic brushes, the lines are turned into paint first (own undo step), then warped.
+        assertTrue("engine.freezeLayerStep(id) } catch (e: Exception) { noteBenchError(\"freeze for liquify\"" in view)
         val engine = src("cc/joycreator/joybrush/androidkit/gl/GlPaintEngine.kt")
         assertTrue("liquify?.let { addLiquifyDabs(it, dabs); return }" in engine)
         assertTrue("if (liquify != null) 4 else" in engine)

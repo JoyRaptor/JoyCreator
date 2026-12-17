@@ -1082,7 +1082,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                         } }, TAIL_MS)
                     })
                 } }
-            } }, 300)
+            } }, pickWaitMs)
         }
     }
 
@@ -1339,6 +1339,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     companion object {
         const val TAG = "JoyBrushPerf"
         private const val TAIL_MS = 250L
+        /** Brush set to first touch (ms). `jb_bench_pick_wait` (EVD-l2): a person takes about a second, the default bench 300 ms. */
+        @Volatile var pickWaitMs = 300L
         private const val SETTLE_MS = 800L
         private const val FULL_TAIL_POLL_MS = 100L
         private const val FULL_TAIL_TIMEOUT_MS = 5_000L
@@ -1369,6 +1371,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             // `jb_bench_media_prepare=false`: the EVD-l control (no atlas made at brush pick; the first media stroke makes it).
             cc.joycreator.joybrush.androidkit.gl.media.MediaCanvas.prepareOnPick = intent.getBooleanExtra("jb_bench_media_prepare", true)
             cc.joycreator.joybrush.androidkit.gl.media.MediaCanvas.warmOnPick = intent.getBooleanExtra("jb_bench_media_warm", true)
+            pickWaitMs = intent.getLongExtra("jb_bench_pick_wait", 300L).coerceIn(0L, 10_000L)
             return Spec(list(cases), list(intent.getStringExtra("jb_bench_brushes")).ifEmpty { listOf(if ("matrix" in list(cases)) "all" else "ink") },
                 intent.getIntExtra("jb_bench_runs", 3).coerceIn(1, 20), intent.getBooleanExtra("jb_bench_clear", true),
                 intent.getBooleanExtra("jb_media_legacy", false),

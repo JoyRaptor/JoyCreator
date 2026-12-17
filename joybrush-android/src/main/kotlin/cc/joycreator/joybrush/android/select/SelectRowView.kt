@@ -176,7 +176,7 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
             val cx = width / 2f
             val cy = height / 2f
             when (kind) {
-                Kind.ICON -> if (false && art != null) {   // STUB: fails first
+                Kind.ICON -> if (art != null) {
                     val k = kit.dp(10f)
                     art.setTint(ink)
                     art.setBounds((cx - k).toInt(), (cy - k).toInt(), (cx + k).toInt(), (cy + k).toInt())

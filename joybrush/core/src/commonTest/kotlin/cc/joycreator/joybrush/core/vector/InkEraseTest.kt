@@ -273,7 +273,8 @@ class InkEraseTest {
             val line = lineH("s", (200.0 / step).toInt() + 1, 0.0, 0.0, step = step)
             val cross = lineV("v", 21, 100.0, -20.0)
             for (radius in listOf(0.5, 3.0, 8.0, 40.0)) {
-                for (mode in InkEraseMode.entries) {
+                // A dot never crosses a line, so Slice cuts nothing here; its pieces are checked in LineSectionsTest.
+                for (mode in InkEraseMode.entries - InkEraseMode.SLICE) {
                     val out = erased(listOf(line, cross), dot(140.0, 0.0, radius), mode)
                     for (record in out.records) {
                         val size = record.samples.size

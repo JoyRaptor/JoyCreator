@@ -121,7 +121,7 @@ class WetSaveBench(private val canvas: JbCanvasView, private val spec: BenchRunn
 
     private fun draw(x0: Float, x1: Float, y0: Float, y1: Float, passes: Int, then: () -> Unit) {
         val w = canvas.width.toFloat(); val h = canvas.height.toFloat()
-        StrokeReplay.play(canvas, StrokeReplay.zigzag(x0 * w, x1 * w, y0 * h, y1 * h, passes, 600.0), null, onUp = then)
+        StrokeReplay.play(canvas, StrokeReplay.zigzag(x0 * w, x1 * w, y0 * h, y1 * h, passes, 600.0), null, onDown = {}, onUp = then)
     }
 
     private fun later(ms: Long, block: () -> Unit) { ui.postDelayed({ if (!finished) block() }, ms) }

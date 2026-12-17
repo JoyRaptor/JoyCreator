@@ -72,6 +72,19 @@ public class AvatarX6PopupTest {
                 }
             });
 
+            // a longer picture under the character (Studio's own add-a-blank, 55 s more black): the dropped one is only as long
+            // as the take (5 s), and a slow device's drag of a hand reached its end mid-pass, which ends the pass by itself
+            sc.onActivity(a -> {
+                try {
+                    Method m = FaditorEditorActivity.class.getDeclaredMethod("insertBlankClipAfterSelected", long.class);
+                    m.setAccessible(true);
+                    m.invoke(a, 55_000L);
+                } catch (Exception e) {
+                    throw new AssertionError("FaditorEditorActivity.insertBlankClipAfterSelected(long) is gone; update this test", e);
+                }
+            });
+            Emu.sleep(1500);
+
             open(sc, item);
 
             // Studio here holds one 5 s black picture, played on the picture timer, not the video player: "playing" is

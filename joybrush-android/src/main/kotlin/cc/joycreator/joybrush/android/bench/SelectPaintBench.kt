@@ -577,22 +577,22 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                 }
             }
         }
-        // EVD-o: a photo page (3344 x 2508, the 8.4 MP cap: 140 tiles) with one photo brought in filling it, put down, then a
+        // EVD-o: a 4000 x 3000 photo page (EVD-p's new cap: 192 tiles, above the old 140) with one photo brought in filling it, put down, then a
         // pen loop round the whole photo: it lifts (the old limit was 64 tiles), moves as ONE step and bends as ONE step,
         // with no refusal and no out-of-memory. The heap is logged before and after.
         step("photoMoveBend") { next ->
             val bring = bringIn
             if (bring == null) { report("photoMoveBend", false, JSONObject().put("why", "no bring-in hook")); next(); return@step }
             tool?.end()
-            canvas.benchFreshDrawing(3344, 2508) {
+            canvas.benchFreshDrawing(4000, 3000) {
                 if (!active) return@benchFreshDrawing
                 val heard = ArrayList<String>()
                 val prior = canvas.onRefused
                 canvas.onRefused = { why -> heard += why; prior?.invoke(why) }
                 val heap0 = heapMb()
-                val photo = android.graphics.Bitmap.createBitmap(3344, 2508, android.graphics.Bitmap.Config.ARGB_8888)
+                val photo = android.graphics.Bitmap.createBitmap(4000, 3000, android.graphics.Bitmap.Config.ARGB_8888)
                 android.graphics.Canvas(photo).drawPaint(android.graphics.Paint().apply {
-                    shader = android.graphics.LinearGradient(0f, 0f, 3344f, 2508f, 0xFFFF6020.toInt(), 0xFF2040FF.toInt(), android.graphics.Shader.TileMode.CLAMP)
+                    shader = android.graphics.LinearGradient(0f, 0f, 4000f, 3000f, 0xFFFF6020.toInt(), 0xFF2040FF.toInt(), android.graphics.Shader.TileMode.CLAMP)
                 })
                 bring(listOf(photo))
                 photo.recycle()

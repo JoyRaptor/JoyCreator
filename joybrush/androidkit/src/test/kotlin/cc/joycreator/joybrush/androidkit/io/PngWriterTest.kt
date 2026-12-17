@@ -332,6 +332,39 @@ class PngWriterTest {
         }
     }
 
+    /** EVD-p: rows handed over in bands of any height make the very same file, IDAT cuts included. */
+    @Test
+    fun bandsOfAnyHeightGiveTheSameFileAsOneEncode() {
+        val rgba = noise(64, 64)
+        for (limit in intArrayOf(997, 1024 * 1024)) {
+            val whole = PngWriter.encode(64, 64, rgba, 6, limit)
+            for (band in intArrayOf(1, 7, 64)) {
+                val w = PngWriter.Strips(64, 64, 6, limit)
+                var y = 0
+                while (y < 64) {
+                    val n = minOf(band, 64 - y)
+                    w.rows(rgba.copyOfRange(y * 64 * 4, (y + n) * 64 * 4), n)
+                    y += n
+                }
+                assertContentEquals(whole, w.finish(), "limit $limit, $band-row bands")
+            }
+        }
+        val g = gradient(300, 200)
+        val w = PngWriter.Strips(300, 200)
+        w.rows(g.copyOfRange(0, 300 * 120 * 4), 120); w.rows(g.copyOfRange(300 * 120 * 4, g.size), 80)
+        assertContentEquals(PngWriter.encode(300, 200, g), w.finish())
+    }
+
+    @Test
+    fun aFileWithRowsMissingOrTooManyIsRefused() {
+        val w = PngWriter.Strips(2, 3)
+        w.rows(ByteArray(2 * 4 * 2), 2)
+        assertFailsWith<IllegalStateException> { w.finish() }
+        val v = PngWriter.Strips(2, 1)
+        assertFailsWith<IllegalArgumentException> { v.rows(ByteArray(2 * 4 * 2), 2) }
+        v.abandon()
+    }
+
     /**
      * Pixels that do not compress, so the zlib stream is about the size of the raw one. Bits 16
      * and up of an LCG, which is enough: this is here to be incompressible, not to be random.

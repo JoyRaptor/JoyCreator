@@ -5,7 +5,7 @@
 #   A  one picture onto the open drawing: on a new layer, selected; a finger drag moves it like paint
 #   B  three at once: three layers, lying side by side (not one pile in the middle)
 #   E  Paste a picture: a picture link on the clipboard, pasted onto a new layer
-#   D  the New drawing pop-up offers the sizes, and Square makes a 2048 x 2048 page
+#   D  "New at size…" (the pop-up) offers the sizes, and Square makes a 2048 x 2048 page
 . "$HERE_LIB/lib_app.sh"
 result() { echo "$1" | tee -a "$OUT/result.txt"; }
 FILES="/sdcard/Android/data/$PKG/files"
@@ -143,7 +143,7 @@ else result "FAIL E paste (cyan px $cn; see e_log.txt)"; fi
 
 # ---- D. New drawing offers sizes; Square makes a 2048 x 2048 page
 fresh_start
-adb shell am start -n "$NEW" >/dev/null
+adb shell am start -n "$NEW" --ez cc.joycreator.joybrush.extra.ASK_SIZE true >/dev/null
 settle 5
 shot 50_new_drawing_sizes
 # uiautomator can miss a screen that keeps moving (Joybot): an empty dump leaves the last one in /tmp/ui.xml, so retry

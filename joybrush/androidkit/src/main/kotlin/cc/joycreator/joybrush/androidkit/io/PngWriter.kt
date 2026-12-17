@@ -105,94 +105,114 @@ object PngWriter {
         require(maxIdatBytes >= 1) { "an IDAT chunk cannot be $maxIdatBytes bytes" }
         requireSize(width, height, rgba)
         require(compressionLevel in -1..9) { "compression level $compressionLevel is not -1..9" }
-
-        val raw = filter(rgba, width, height)
-        val out = ByteArrayOutputStream(raw.size / 2 + 1024)
-        out.write(SIGNATURE)
-        writeChunk(out, "IHDR", ihdr(width, height))
-
-        // nowrap is false, which is the whole point: the deflate data comes wrapped in a zlib
-        // stream, so the Adler-32 of the scanlines is computed and checked by the JDK rather than
-        // left to me. A bare deflate stream has no Adler-32 and some readers reject those.
-        val deflated = deflate(raw, compressionLevel)
-
-        // A zlib stream is never empty — a 2-byte header and a 4-byte Adler-32 are the minimum —
-        // so this do-while always writes at least one IDAT and never writes an empty one.
-        var at = 0
-        do {
-            // `at + maxIdatBytes`, NOT `maxIdatBytes`. The end of a chunk is measured from the START
-            // of the stream. Leaving out the `at +` makes every chunk after the first begin where
-            // the previous one ended, so it writes nothing, sets `at` to the value `at` already
-            // held, and the loop never terminates — appending a 12-byte chunk at a time until the
-            // heap gives out. It is also wrong in a way that hides perfectly: a stream that fits in
-            // one chunk is correct by accident, so this only bites on a big export, which is the
-            // one case the splitting exists to serve.
-            //
-            // Written as a subtraction rather than a saturating add so it cannot overflow, and with
-            // the cursor check below, which cannot fire but turns any future mistake here from a
-            // silent heap-eating hang into an immediate, named failure.
-            val end = if (deflated.size - at <= maxIdatBytes) deflated.size else at + maxIdatBytes
-            check(end > at) {
-                "the IDAT cursor did not move: $at of ${deflated.size} bytes with a $maxIdatBytes limit"
-            }
-            writeChunk(out, "IDAT", deflated, at, end)
-            at = end
-        } while (at < deflated.size)
-
-        writeChunk(out, "IEND", NO_DATA)
-        return out.toByteArray()
+        val w = Strips(width, height, compressionLevel, maxIdatBytes)
+        try { w.rows(rgba, height) } catch (e: Throwable) { w.abandon(); throw e }
+        return w.finish()
     }
 
     /**
-     * The scanline stream, filtered, ready to be deflated: one filter byte and then
-     * `width * 4` bytes, for every row.
+     * EVD-p: the same file, handed over a band of rows at a time, so a picture bigger than one render can hold is
+     * written without ever holding its pixels whole. [encode] is this with one band, so the two cannot disagree:
+     * rows are filtered one at a time against the row above (carried across bands), the scanlines are deflated as
+     * they come, and the stream is cut into IDATs of exactly [maxIdatBytes] but the last. Only the compressed file
+     * is kept. Give every row once, top to bottom, then [finish]; [abandon] frees the deflater on a failure.
      *
-     * THE COUNT IS THE WHOLE TRAP. It is `height * (1 + width * 4)`, not `height * width * 4` and
-     * not `height * width * 3`. A reader that is given a stream one filter byte short per row
-     * starts row two half a pixel early and every row after that is shifted, which is a picture
-     * that looks almost right and is wrong everywhere.
+     * The filter for each row is chosen exactly as before (all five tried, the smallest signed sum wins, a tie keeps
+     * the earlier one, so None wins on a 1x1).
      */
-    private fun filter(rgba: ByteArray, width: Int, height: Int): ByteArray {
-        val stride = width * BYTES_PER_PIXEL
-        val out = ByteArray(height * (1 + stride))
-        var at = 0
+    class Strips(
+        private val width: Int,
+        private val height: Int,
+        compressionLevel: Int = 6,
+        private val maxIdatBytes: Int = MAX_IDAT_BYTES,
+    ) {
+        private val stride: Int
+        private val deflater: Deflater
+        private val out = ByteArrayOutputStream()
+        private val pending = ByteArrayOutputStream()
+        private val buf = ByteArray(8 * 1024)
+        private var up: ByteArray
+        private var cur: ByteArray
+        private val scratch: ByteArray
+        private val row: ByteArray
+        private var done = 0
+        private var closed = false
 
-        // Two row buffers swapped rather than copied, and one scratch block that holds all five
-        // candidate filterings of the row being chosen. So a row is filtered once per candidate
-        // and the winner is copied out, instead of filtering every candidate twice — once to score
-        // it and again to write it. At 16384 wide that is the difference between one pass over
-        // 262 kB and five.
-        var up = ByteArray(stride)
-        var cur = ByteArray(stride)
-        val scratch = ByteArray(FILTER_COUNT * stride)
-
-        for (y in 0 until height) {
-            rgba.copyInto(cur, 0, y * stride, y * stride + stride)
-
-            var best = FILTER_NONE
-            var bestScore = -1L
-            for (type in 0 until FILTER_COUNT) {
-                val score = filterRow(cur, up, stride, scratch, type * stride, type)
-                // STRICTLY less, so a tie keeps the earlier filter and None wins. That is not just
-                // tidiness: it makes the output a function of the pixels and the dimensions alone,
-                // so encoding the same picture twice gives the same bytes, and a 1x1 — where all
-                // five filters score identically because there is no left and nothing above — comes
-                // out as a plain None row that can be checked by hand.
-                if (bestScore < 0L || score < bestScore) {
-                    bestScore = score
-                    best = type
-                }
-            }
-
-            out[at++] = best.toByte()
-            scratch.copyInto(out, at, best * stride, best * stride + stride)
-            at += stride
-
-            val swap = up
-            up = cur
-            cur = swap
+        init {
+            require(maxIdatBytes >= 1) { "an IDAT chunk cannot be $maxIdatBytes bytes" }
+            require(width in 1..MAX_DIMENSION) { "a PNG cannot be $width pixels wide; it is 1 to $MAX_DIMENSION" }
+            require(height in 1..MAX_DIMENSION) { "a PNG cannot be $height pixels tall; it is 1 to $MAX_DIMENSION" }
+            require(compressionLevel in -1..9) { "compression level $compressionLevel is not -1..9" }
+            stride = width * BYTES_PER_PIXEL
+            up = ByteArray(stride); cur = ByteArray(stride)
+            scratch = ByteArray(FILTER_COUNT * stride)
+            row = ByteArray(1 + stride)
+            deflater = Deflater(compressionLevel)
+            out.write(SIGNATURE)
+            writeChunk(out, "IHDR", ihdr(width, height))
         }
-        return out
+
+        /** The next [count] rows: straight RGBA8, `count * width * 4` bytes from the start of [rgba], row 0 first. */
+        fun rows(rgba: ByteArray, count: Int) {
+            check(!closed) { "this PNG is already finished" }
+            require(count >= 0 && done + count <= height) { "$count more rows would pass the picture's $height" }
+            require(rgba.size.toLong() >= count.toLong() * stride) {
+                "$count rows of ${width}px are ${count.toLong() * stride} bytes, but ${rgba.size} were given"
+            }
+            for (y in 0 until count) {
+                rgba.copyInto(cur, 0, y * stride, y * stride + stride)
+                var best = FILTER_NONE
+                var bestScore = -1L
+                for (type in 0 until FILTER_COUNT) {
+                    val score = filterRow(cur, up, stride, scratch, type * stride, type)
+                    // STRICTLY less, so a tie keeps the earlier filter: the output is a function of the pixels alone.
+                    if (bestScore < 0L || score < bestScore) { bestScore = score; best = type }
+                }
+                row[0] = best.toByte()
+                scratch.copyInto(row, 1, best * stride, best * stride + stride)
+                deflater.setInput(row)
+                while (!deflater.needsInput()) drain()
+                val swap = up; up = cur; cur = swap
+            }
+            done += count
+        }
+
+        /** The whole file. Every row must have been given. */
+        fun finish(): ByteArray {
+            check(!closed) { "this PNG is already finished" }
+            check(done == height) { "only $done of $height rows were given" }
+            try {
+                deflater.finish()
+                while (!deflater.finished()) drain()
+                // A zlib stream is never empty, so this always writes at least one IDAT and never an empty one.
+                val tail = pending.toByteArray()
+                if (tail.isNotEmpty()) writeChunk(out, "IDAT", tail)
+                writeChunk(out, "IEND", NO_DATA)
+            } finally { abandon() }
+            return out.toByteArray()
+        }
+
+        fun abandon() {
+            if (closed) return
+            closed = true
+            deflater.end()
+        }
+
+        private fun drain() {
+            val n = deflater.deflate(buf)
+            if (n <= 0) return
+            pending.write(buf, 0, n)
+            if (pending.size() <= maxIdatBytes) return
+            val bytes = pending.toByteArray()
+            pending.reset()
+            var at = 0
+            // Every IDAT but the last is exactly maxIdatBytes; the remainder waits, so the last one is never empty.
+            while (bytes.size - at > maxIdatBytes) {
+                writeChunk(out, "IDAT", bytes, at, at + maxIdatBytes)
+                at += maxIdatBytes
+            }
+            pending.write(bytes, at, bytes.size - at)
+        }
     }
 
     /**
@@ -292,30 +312,6 @@ object PngWriter {
         writeInt(out, crc.value.toInt())
     }
 
-    /** Deflate, as a zlib stream. Level 0 stores, which is still a valid PNG. */
-    private fun deflate(raw: ByteArray, level: Int): ByteArray {
-        val d = Deflater(level)
-        try {
-            d.setInput(raw)
-            d.finish()
-            val out = ByteArrayOutputStream(raw.size / 4 + 64)
-            val buf = ByteArray(8 * 1024)
-            var n = d.deflate(buf)
-            while (n > 0) {
-                out.write(buf, 0, n)
-                n = d.deflate(buf)
-            }
-            // finish() with all of the input already set means deflate() returns 0 only once it is
-            // done, so the loop above cannot spin. Asserted anyway, because the alternative failure
-            // is an IDAT a few bytes short: a file that opens, and then comes up grey in a viewer
-            // that is stricter about the zlib trailer than the writer that made it.
-            check(d.finished()) { "deflate stopped after ${out.size()} bytes with the input all given" }
-            return out.toByteArray()
-        } finally {
-            d.end()
-        }
-    }
-
     /** Four bytes, most significant first. Used for every number the file contains. */
     private fun putInt(b: ByteArray, at: Int, v: Int) {
         b[at] = ((v ushr 24) and 0xFF).toByte()
@@ -360,7 +356,7 @@ object PngWriter {
         require(rgba.size.toLong() == want) {
             "a ${width}x$height RGBA8 image is $want bytes, but ${rgba.size} were given"
         }
-        // rgba's size fitted an Int, so `want` did too, and the arithmetic in filter() is now safe.
+        // rgba's size fitted an Int, so `want` did too, and the row arithmetic in [Strips] is now safe.
         // The one filter byte per row is all that is left over the top, and that is the only way the
         // scanline stream can still pass the end of an Int.
         val raw = height.toLong() * (1L + width * BYTES_PER_PIXEL)

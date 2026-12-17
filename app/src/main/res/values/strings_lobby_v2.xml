@@ -49,6 +49,7 @@
     <string name="lobbyv2_nothing_yet">Nothing yet. Make something and it will land here.</string>
     <string name="lobbyv2_new_card">+ New</string>
     <string name="lobbyv2_new_drawing">New drawing</string>
+    <string name="lobbyv2_new_drawing_hold">New drawing (hold to pick a size)</string>
     <string name="lobbyv2_no_room_for_drawing">This phone has nowhere to keep a drawing.</string>
 
     <!-- What a recent card is (shown in capitals) -->

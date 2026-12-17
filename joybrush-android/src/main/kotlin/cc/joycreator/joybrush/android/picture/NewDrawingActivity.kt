@@ -14,10 +14,12 @@ import cc.joycreator.joybrush.android.library.DrawingLibrary
 import java.io.File
 
 /**
- * EVD-d / EVD-a: the door for a new drawing. Only its pop-up shows, over whatever was behind: the page sizes of
- * [NewDrawingSizes] (the screen first, so a quick sketch is still one tap more than before and no more), "From a
- * photo…" (the photo becomes the bottom layer at its own size), or straight from a picture another screen hands over
- * ([EXTRA_PICTURE]: Share-in's and the Library's "Paint in JoyBrush"). It makes the drawing, opens JoyBrush and leaves.
+ * EVD-d / EVD-a / EVD-q: the door for a new drawing. A plain New ([intent]) makes a screen-size page at once, with
+ * no question, so a quick sketch costs no extra tap. "New at size…" and a hold on New ([atSize]) show the pop-up
+ * over whatever was behind: the page sizes of [NewDrawingSizes] (the screen first), "From a photo…" (the photo
+ * becomes the bottom layer at its own size), and a few fixed pages. A picture another screen hands over
+ * ([EXTRA_PICTURE]: Share-in's and the Library's "Paint in JoyBrush") makes a drawing at its size straight away. It
+ * makes the drawing, opens JoyBrush and leaves; nothing of it shows.
  */
 class NewDrawingActivity : Activity() {
 
@@ -26,6 +28,7 @@ class NewDrawingActivity : Activity() {
         if (savedInstanceState != null) return   // the photo picker's answer comes to onActivityResult
         val given = pictureOf(intent) ?: debugPicture()
         if (given != null) { make(Plan.Picture(given)); return }
+        if (intent?.getBooleanExtra(EXTRA_ASK_SIZE, false) != true) { make(Plan.Screen); return }
         val sizes = NewDrawingSizes.choices
         JbPopups.ask(this, JbAsk.Kind.MENU)
             .title("New drawing")
@@ -112,10 +115,16 @@ class NewDrawingActivity : Activity() {
 
         /** A picture link (Uri) to make the drawing from, with no question. */
         const val EXTRA_PICTURE = "cc.joycreator.joybrush.extra.PICTURE"
+        /** Ask the page size first (the pop-up). Without it a new drawing is the screen's size at once (EVD-q). */
+        const val EXTRA_ASK_SIZE = "cc.joycreator.joybrush.extra.ASK_SIZE"
         /** Debug builds: a file name in the app's external files folder (tests). */
         const val EXTRA_TEST_PICTURE = "jb_test_picture"
 
+        /** A plain New: a screen-size drawing at once. */
         @JvmStatic fun intent(context: Context): Intent = Intent(context, NewDrawingActivity::class.java)
+
+        /** "New at size…": the page-size pop-up first. */
+        @JvmStatic fun atSize(context: Context): Intent = intent(context).putExtra(EXTRA_ASK_SIZE, true)
 
         @JvmStatic fun fromPicture(context: Context, picture: Uri): Intent =
             intent(context).putExtra(EXTRA_PICTURE, picture).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

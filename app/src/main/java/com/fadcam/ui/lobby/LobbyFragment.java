@@ -1823,8 +1823,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         plus.setGravity(Gravity.CENTER);
         card.addView(plus, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         card.setContentDescription(getString(R.string.lobbyv2_new_drawing));
-        if (android.os.Build.VERSION.SDK_INT >= 26) card.setTooltipText(getString(R.string.lobbyv2_new_drawing));
+        if (android.os.Build.VERSION.SDK_INT >= 26) card.setTooltipText(getString(R.string.lobbyv2_new_drawing_hold));
         card.setOnClickListener(v -> openDrawing(null));
+        // EVD-q: a tap is a screen-size drawing at once; a hold asks the page size first.
+        card.setOnLongClickListener(v -> {
+            startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.atSize(requireContext()));
+            return true;
+        });
         Motion.press(card);
         return card;
     }
@@ -2866,7 +2871,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private void openDrawing(@Nullable String file) {
         android.content.Context c = requireContext();
         if (file == null) {
-            // EVD-d: a new drawing asks its page size first (the screen, a photo's, or a page for print or video).
+            // EVD-q: a new drawing is the screen's size at once ("New at size…" / a hold on New asks the size).
             startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.intent(c));
             return;
         }

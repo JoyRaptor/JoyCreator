@@ -236,10 +236,10 @@ object OraExport {
             // multiplies this paper exactly as it does on screen, and in Krita, because the Paper
             // LAYER above it is the same pixels at NORMAL and opacity 1. The two halves of the file
             // agreeing is what `theLayersAndTheXmlReproduceTheMergedImage` checks.
-            val merged = RegionRenderer.render(
-                doc, tiles, rect, frameId,
-                if (renderer == null) paper else null, renderer, lookup, strokes, refusal,
-            )
+            val merged = ExportPicture.renderInBands(rect) { band ->
+                RegionRenderer.render(doc, tiles, band, frameId,
+                    if (renderer == null) paper else null, renderer, lookup, strokes, refusal)
+            }
             val thumb = thumbnail(merged, rect.w, rect.h)
             put(zos, THUMBNAIL_NAME, PngWriter.encode(thumb.w, thumb.h, thumb.pixels))
             put(zos, MERGED_NAME, PngWriter.encode(rect.w, rect.h, merged))
@@ -410,8 +410,11 @@ object OraExport {
                 val own = subject.copy(opacity = 1f, blend = BlendMode.NORMAL)
                 val layers = if (baseIndex == null) listOf(own.copy(clip = false))
                 else listOf(doc.layers[baseIndex].copy(opacity = 0f, blend = BlendMode.NORMAL, clip = false), own)
-                return RegionRenderer.render(doc.copy(layers = layers), tiles, rect, frameId, null, brushLookup = brushLookup,
-                    strokeSource = strokeSource, onInkRefusal = onInkRefusal)
+                val one = doc.copy(layers = layers)
+                return ExportPicture.renderInBands(rect) { band ->
+                    RegionRenderer.render(one, tiles, band, frameId, null, brushLookup = brushLookup,
+                        strokeSource = strokeSource, onInkRefusal = onInkRefusal)
+                }
             }
             // The whole-region arrival goes through [RegionRenderer.requireOpaquePaper] — the SAME check the
             // block path applies — so a translucent or wrong-length paper is refused here, while the

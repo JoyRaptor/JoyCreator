@@ -104,9 +104,9 @@ public final class RoomDoorActivity extends Activity {
             case "lobby": cls = "com.fadcam.MainActivity"; break;
             case "library": cls = "com.fadcam.MainActivity"; action = com.fadcam.Constants.ACTION_SHOW_RECORDS; break;
             case "joybrush": cls = "cc.joycreator.joybrush.android.JoyBrushActivity"; break;
-            // "joybrush-new": JoyBrush's New drawing size pop-up (EVD-d); --es jb_test_picture <file in the app's files folder>
-            // makes a drawing from that picture with no pop-up (EVD-a)
-            case "joybrush-new": cls = "cc.joycreator.joybrush.android.picture.NewDrawingActivity"; break;
+            // "joybrush-new": JoyBrush's plain New (a screen-size drawing at once, EVD-q); "joybrush-new-size": its size
+            // pop-up (EVD-d). --es jb_test_picture <file in the app's files folder> makes a drawing from that picture (EVD-a)
+            case "joybrush-new": case "joybrush-new-size": cls = "cc.joycreator.joybrush.android.picture.NewDrawingActivity"; break;
             case "studio": cls = "com.fadcam.ui.faditor.FaditorEditorActivity"; break;
             // "studio-new": a fresh blank project the door makes itself, named "TEST <name extra>" (default "TEST door"), so a
             // check never has to touch anyone else's project. Opens it in Studio.
@@ -137,6 +137,7 @@ public final class RoomDoorActivity extends Activity {
                 if (v != null) i.putExtra(k, v);
             }
         }
+        if ("joybrush-new-size".equals(room)) i.putExtra("cc.joycreator.joybrush.extra.ASK_SIZE", true);
         if (overlay != null) i.putExtra("open_overlay", overlay);
         if (action != null) i.setAction(action);
         if ("library-new".equals(room)) i.putExtra("open_overlay", "library");

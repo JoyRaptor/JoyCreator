@@ -118,10 +118,14 @@ class DrawingsActivity : Activity() {
         tile.addView(plus, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         box.setOnClickListener {
             if (!firstTap()) return@setOnClickListener
-            // EVD-d: the page size first (the screen, a photo's, or a page for print or video).
+            // EVD-q: the screen's size at once; a hold asks the size (a photo's, or a page for print or video).
             startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.intent(this))
         }
-        tip(box, "New drawing")
+        box.setOnLongClickListener {
+            if (firstTap()) startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.atSize(this))
+            true
+        }
+        tip(box, "New drawing (hold to pick a size)")
         return box
     }
 

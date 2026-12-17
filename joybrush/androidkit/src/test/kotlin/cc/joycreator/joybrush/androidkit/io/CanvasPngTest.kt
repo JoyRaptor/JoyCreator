@@ -108,6 +108,41 @@ class CanvasPngTest {
         assertEquals(0, image.getRGB(0, 0))
         assertEquals(0x80FF0000.toInt(), image.getRGB(1, 0))
     }
+    /** EVD-p: the bands are the same picture as one render, byte for byte, across tile seams and with paper. */
+    @Test fun bandsOfAnyHeightGiveTheSameFileAsOneRender() {
+        val base = contents(RectPx(-64, 32, 128, 96))
+        val layer = base.doc.layers.single()
+        val cel = layer.cels.single().copy(tiles = listOf("-1_0", "0_0"))
+        val tiles = (-1..0).associate { tx ->
+            val bytes = ByteArray(TILE_BYTES)
+            for (y in 0 until 256) for (x in 0 until 256) {
+                val o = (y * 256 + x) * 4
+                bytes[o] = (x * 3 + tx).toByte(); bytes[o + 1] = (y * 5).toByte(); bytes[o + 3] = ((x + y) % 256).toByte()
+                // premultiplied: no colour above alpha
+                val a = bytes[o + 3].toInt() and 0xFF
+                if ((bytes[o].toInt() and 0xFF) > a) bytes[o] = a.toByte()
+                if ((bytes[o + 1].toInt() and 0xFF) > a) bytes[o + 1] = a.toByte()
+            }
+            Triple(layer.id, cel.id, "${tx}_0") to bytes
+        }
+        val art = base.copy(doc = base.doc.copy(layers = listOf(layer.copy(cels = listOf(cel)))), tiles = tiles)
+        for (paper in listOf(false, true)) {
+            val whole = CanvasPng.encode(art, paper)
+            for (rows in listOf(1, 7, 95)) {
+                val banded = CanvasPng.encodeRegion(art, null, paper, null, {}, 128L * rows)
+                assertContentEquals(whole, banded, "paper $paper, $rows-row bands")
+            }
+        }
+    }
+
+    @Test fun aBandIsWholeTilesOfRowsWhenATilesWorthFits() {
+        assertEquals(512, CanvasPng.bandRows(4000, 3000, CanvasPng.STRIP_PX))
+        assertEquals(50, CanvasPng.bandRows(100, 50, CanvasPng.STRIP_PX))
+        assertEquals(32, CanvasPng.bandRows(65535, 4000, CanvasPng.STRIP_PX))
+        assertEquals(1, CanvasPng.bandRows(10, 10, 3))
+        assertEquals(3000, CanvasPng.bandRows(2000, 3000, Long.MAX_VALUE))
+    }
+
     @Test fun missingDeclaredPixelsAreRefused() {
         assertFailsWith<JbArchiveException> { CanvasPng.encode(contents().copy(tiles = emptyMap()), false) }
     }

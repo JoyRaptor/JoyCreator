@@ -1579,7 +1579,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
      * takes one), cannot leave them reading a half that is a step behind when they run again.
      */
     fun holdStill(slotOrigins: List<Pair<Int, Int>>) {
-        finishWaterJob()   // it reads or writes what a water job does
+        finishWaterJobKeepPace()   // it reads or writes what a water job does; the frames still pay for it ([Pace])
         val ws = wet ?: return
         val s = MediaAtlasDraw.SIDE
         val a = ws[wc]; val b = ws[1 - wc]
@@ -1699,7 +1699,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     }
 
     /**
-     * L2 (12-16): a sliced job finished ahead of its frames by a tile leaving or coming back ([parkSlot], [unparkSlot]) or a
+     * L2 (12-16): a sliced job finished ahead of its frames by a tile leaving or coming back ([parkSlot], [unparkSlot], pools set aside: [holdStill]) or a
      * write-back ([writeStoreTile]). Those happen only when the atlas is short of room, so a squeezed atlas ended its jobs a
      * frame early and started the next one a frame before a roomy atlas did (Note 9 queue jbpaint-any-l2-v8-jobs: job 59 at
      * 1976 ms against 1992), and the water ran on a different clock from there. The work is done at once, but its cost is
@@ -1863,7 +1863,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     }
 
     /** [finishWaterJob] for a tile's way in or out of the atlas: the frames still pay for the work ([Pace]). */
-    private fun finishWaterJobKeepPace() { if (job != null) { holdPace(); runJob(Double.POSITIVE_INFINITY) } }
+    private fun finishWaterJobKeepPace() { if (job != null) { MediaWaterJobs.event("K"); holdPace(); runJob(Double.POSITIVE_INFINITY) } }
 
     /** Before work runs ahead of the frames: remember where they stand (a sliced job by bands; blocks are never forced). */
     private fun holdPace() {

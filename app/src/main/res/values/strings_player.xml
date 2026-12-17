@@ -29,6 +29,11 @@
     <string name="player_not_for_studio">This one cannot open in Studio</string>
     <string name="player_sharing">Sharing</string>
     <string name="player_details">Details</string>
+    <!-- LIB-v3/v5 (owner 12-17): rename, move and find what is playing -->
+    <string name="player_rename_asked">Type the new name on the player</string>
+    <string name="player_move_asked">Pick where it goes, on the player</string>
+    <string name="player_not_in_folder">Only files in your Joy Creator folder can be renamed or moved here</string>
+    <string name="player_showing_library">Showing it in the Library</string>
     <string name="player_cannot_trash">This one cannot go to Recently deleted from here</string>
     <string name="player_classic_title">Classic player</string>
     <string name="player_classic_sub">Open videos in the old player instead</string>

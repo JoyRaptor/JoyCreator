@@ -66,6 +66,11 @@ public class LibraryShelfTest {
         check(told[0] == 1, "an open Library is told of a finished export");
         s.fullPass(new ArrayList<>(), Arrays.asList(item("folder:Exports/a.mp4")), 10);
         check(s.waiting().isEmpty(), "a file the folder read found stops waiting");
+        // LIB-v5: a renamed or moved file swaps its card at once: never the old name and the new one, never neither
+        s.replaced("folder:Exports/a.mp4", item("folder:Keep/a.mp4"), 20);
+        List<LibraryItem> quick = s.firstPass(new ArrayList<>(), 21);
+        check(count(quick, "folder:Exports/a.mp4") == 0 && count(quick, "folder:Keep/a.mp4") == 1,
+                "after a move the quick pass shows the file once, where it is now");
         System.out.println("library shelf: " + pass + " passed, " + fail + " failed; control (old way) failed "
                 + controlFail + " of its checks");
         if (fail > 0 || controlFail == 0) System.exit(1);

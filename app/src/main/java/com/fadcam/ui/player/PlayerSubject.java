@@ -24,10 +24,11 @@ public final class PlayerSubject {
 
     /** The player, as it opens {@code uri}: the card handed for it, else one made from the link. */
     @NonNull
-    static synchronized LibraryItem take(@NonNull Uri uri, @Nullable String name, @Nullable String category) {
+    static synchronized LibraryItem take(@NonNull Uri uri, @Nullable String name, @Nullable String category,
+                                         @Nullable String mime) {
         LibraryItem it = pending;
         pending = null;
         if (it != null && uri.toString().equals(it.uri)) return it;
-        return LibraryVideoActions.item(uri, name, category);
+        return LibraryVideoActions.item(uri, name, category, mime);   // a sound from another app plays as a sound (LIB-v4)
     }
 }

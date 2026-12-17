@@ -80,6 +80,30 @@ final class PlayerVideo implements PlayerHands.Video {
         return new PlayerHands.Result(a.getString(R.string.player_opened_studio), null);
     }
 
+    @NonNull @Override public PlayerHands.Result askToRename() {
+        if (!LibraryVideoActions.canRenameOrMove(a.item)) return new PlayerHands.Result(a.getString(R.string.player_not_in_folder), null);
+        inFront(() -> LibraryVideoActions.askRename(a, a.item, this::followed));
+        return new PlayerHands.Result(a.getString(R.string.player_rename_asked), null);
+    }
+
+    @NonNull @Override public PlayerHands.Result askToMove() {
+        if (!LibraryVideoActions.canRenameOrMove(a.item)) return new PlayerHands.Result(a.getString(R.string.player_not_in_folder), null);
+        inFront(() -> LibraryVideoActions.askMove(a, a.item, this::followed));
+        return new PlayerHands.Result(a.getString(R.string.player_move_asked), null);
+    }
+
+    @NonNull @Override public PlayerHands.Result showInLibrary() {
+        LibraryVideoActions.showInLibrary(a, a.item);
+        main.post(a::finish);
+        return new PlayerHands.Result(a.getString(R.string.player_showing_library), null);
+    }
+
+    /** A rename or move went through: say so, and the player now holds the file's new card (its name on top). */
+    private void followed(@NonNull String message, @androidx.annotation.Nullable com.fadcam.ui.library.LibraryItem now) {
+        a.say(message);
+        if (now != null) a.became(now);
+    }
+
     @NonNull @Override public PlayerHands.Result info() {
         inFront(() -> LibraryVideoActions.showDetails(a, a.item));
         return new PlayerHands.Result(a.getString(R.string.player_details), null);

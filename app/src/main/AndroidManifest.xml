@@ -234,6 +234,25 @@
             </intent-filter>
         </activity>
 
+        <!-- LIB-v4 (owner 12-17): Joy Creator in other apps' "Open with" for sounds, videos and pictures. Nothing shows:
+             a sound or video plays in Joy Creator's own player at once, a picture opens in its viewer, in the asking
+             app's place (an open project is never disturbed). Sharing TO Joy Creator stays ShareInActivity's. -->
+        <activity android:name="com.fadcam.ui.player.OpenWithActivity"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
         <!-- M-COMP-2 decoder-budget probe (PLAN_LAYERS_V2 Part 10 #1) — adb-driven debug tool -->
         <activity android:name="com.fadcam.ui.faditor.compositor.DecoderBudgetProbeActivity" android:theme="@style/Theme.FadCam.FaditorEditor" android:exported="false" />
 

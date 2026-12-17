@@ -39,6 +39,12 @@ public final class PlayerHands {
 
         @NonNull Result share();
         @NonNull Result editInStudio();
+        /** LIB-v5: asks for a new name on the player (a file of the Joy Creator folder only). */
+        @NonNull Result askToRename();
+        /** LIB-v5: asks where it goes on the player (a file of the Joy Creator folder only). */
+        @NonNull Result askToMove();
+        /** LIB-v3: the Library, scrolled to it; the player closes. */
+        @NonNull Result showInLibrary();
         /** Saves the frame showing now as a picture. */
         void saveFrame(@NonNull Then then);
         @NonNull Result info();

@@ -64,4 +64,13 @@
     <string name="voice_over_late">That waited too long, so nothing was replaced. Tap Record from here again.</string>
     <string name="voice_over_label">Recording over from %1$s</string>
     <string name="voice_adding_label">Adding to the end</string>
+    <!-- LIB-v1 (owner 12-17): send a finished recording on, or find it -->
+    <string name="voice_share">Share</string>
+    <string name="voice_share_tip">Send this recording to another app</string>
+    <string name="voice_to_studio">Studio</string>
+    <string name="voice_to_studio_tip">Start a Studio project with this recording</string>
+    <string name="voice_in_library">Library</string>
+    <string name="voice_in_library_tip">Show this recording in the Library</string>
+    <string name="voice_nothing_yet">Nothing recorded yet</string>
+    <string name="voice_no_folder_copy">This recording is not in your Joy Creator folder yet</string>
 </resources>

@@ -359,7 +359,58 @@ public final class VoiceEngine {
                 FLog.e(TAG, "save failed", e);
                 return;
             }
-            if (copy) VoiceFolderCopy.mirrorNow(app, s.dir());
+            if (copy) {
+                bounce(s, st.take);
+                VoiceFolderCopy.mirrorNow(app, s.dir());
+            }
+        });
+    }
+
+    /** The take last written as one sound file, per folder (disk thread only). */
+    private File bouncedDir;
+    private VoiceTake bouncedTake;
+
+    /**
+     * LIB-v1/v2: the recording as one sound file ({@link VoiceBounce}), written again only when the take changed.
+     * Disk thread only. Returns the file, or null when there is nothing to hear.
+     */
+    @Nullable
+    private File bounce(@NonNull VoiceStore s, @NonNull VoiceTake take) {
+        File out = VoiceBounce.fileIn(s.dir());
+        if (s.dir().equals(bouncedDir) && take.equals(bouncedTake) && out.isFile()) return out;
+        try {
+            long t0 = SystemClock.uptimeMillis();
+            if (!VoiceBounce.write(s, take, out)) return null;
+            bouncedDir = s.dir();
+            bouncedTake = take;
+            FLog.i(TAG, "sound file: " + out.getName() + " " + out.length() + " bytes in "
+                    + (SystemClock.uptimeMillis() - t0) + " ms");
+            return out;
+        } catch (IOException e) {
+            FLog.e(TAG, "could not write the recording as one sound file", e);
+            return null;
+        }
+    }
+
+    /** What {@link #withSoundFile} hands back: the file, and where it sits in the Joy Creator folder when it is there. */
+    public interface SoundFile {
+        void ready(@Nullable File file, @Nullable String folderRel);
+    }
+
+    /**
+     * LIB-v1 (Share, Studio): the open recording as one sound file, made after any save still running; the answer comes
+     * on the main thread (null when there is no recording or nothing in it).
+     */
+    public void withSoundFile(@NonNull SoundFile then) {
+        final VoiceStore s = store;
+        final VoiceRecording r = recording;
+        if (s == null || r == null || state != STOPPED) { then.ready(null, null); return; }
+        final VoiceTake take = r.state().take;
+        disk.execute(() -> {
+            File f = bounce(s, take);
+            if (f != null) VoiceFolderCopy.mirrorNow(app, s.dir());   // the folder copy is there before Show in Library
+            String rel = f == null ? null : VoiceFolderCopy.relOf(app, s.dir(), f);
+            main.post(() -> then.ready(f, rel));
         });
     }
 

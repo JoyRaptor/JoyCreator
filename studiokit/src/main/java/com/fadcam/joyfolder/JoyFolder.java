@@ -292,6 +292,78 @@ public final class JoyFolder {
         return rel;
     }
 
+    /**
+     * LIB-v2: write a whole file where it belongs (crash-safe, as {@link #writeAtomicFrom}), index it and tell the
+     * Library it is there. For a file that keeps its own name and place, such as a voice recording's one sound file,
+     * which is written again each time the recording changes.
+     */
+    public synchronized String writeAndAnnounce(String rel, InputStream in, String origin) throws IOException {
+        writeAtomicFrom(rel, in);
+        JoyFs.Entry e = fs.stat(rel);
+        if (e == null) throw new IOException("Could not save " + rel);
+        FolderIndex.Item had = index.get(rel);
+        String o = origin != null ? origin : had != null ? had.origin : null;
+        index.put(rel, e.size, e.modified, Fingerprint.of(fs, rel), o);
+        placed(rel, e.size, e.modified, o);
+        return rel;
+    }
+
+    /**
+     * LIB-v5: rename a file in place; the extension is kept and a taken name gets " 2", " 3". Its index entry (and
+     * where it came from) follows it. Returns the new path, or null when the rename failed.
+     */
+    public synchronized String renameFile(String rel, String newBase) throws IOException {
+        String name = Placement.nameOf(rel);
+        int dot = name.lastIndexOf('.');
+        String ext = dot > 0 ? name.substring(dot) : "";
+        String base = newBase.trim();
+        if (base.toLowerCase(Locale.ROOT).endsWith(ext.toLowerCase(Locale.ROOT)) && !ext.isEmpty()) {
+            base = base.substring(0, base.length() - ext.length()).trim();
+        }
+        if (base.isEmpty() || base.contains("/") || base.contains("\\")) return null;
+        String want = base + ext;
+        if (want.equals(name)) return rel;
+        String dir = Placement.parentOf(rel);
+        String free = want.equalsIgnoreCase(name) ? want : freeName(dir, want);
+        if (!fs.rename(rel, free)) return null;
+        String to = Placement.join(dir, free);
+        follow(rel, to);
+        return to;
+    }
+
+    /**
+     * LIB-v5: move a file into another folder of the Joy Creator folder ("" is the top); a taken name there gets " 2".
+     * Its index entry follows it. Returns the new path, or null when the move failed.
+     */
+    public synchronized String moveFile(String rel, String toDir) throws IOException {
+        String dir = Placement.parentOf(rel);
+        if (dir.equals(toDir)) return rel;
+        if (!toDir.isEmpty()) fs.mkdirs(toDir);
+        String name = Placement.nameOf(rel), free = freeName(toDir, name), from = rel;
+        if (!free.equals(name)) {
+            if (!fs.rename(rel, free)) return null;
+            from = Placement.join(dir, free);
+        }
+        if (!fs.move(from, toDir)) {
+            if (!from.equals(rel)) fs.rename(from, name);   // back to how it was
+            return null;
+        }
+        String to = Placement.join(toDir, free);
+        follow(rel, to);
+        return to;
+    }
+
+    /** The index entry of a file that was renamed or moved goes with it, origin and all. */
+    private void follow(String from, String to) throws IOException {
+        FolderIndex.Item had = index.get(from);
+        index.remove(from);
+        JoyFs.Entry e = fs.stat(to);
+        if (e != null) {
+            index.put(to, e.size, e.modified, had != null ? had.fingerprint : Fingerprint.of(fs, to),
+                    had != null ? had.origin : null);
+        }
+    }
+
     // ── A file has joined the folder (LIB-x2) ─────────────────────────────
 
     /** Told when a finished file joins the folder (an export, a save): the Library shows it without a walk. */

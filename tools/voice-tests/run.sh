@@ -14,7 +14,8 @@ PURE=$(grep -L -E '^import (android|androidx|com\.fadcam\.(R|FLog|vislab|visuali
   app/src/main/java/com/fadcam/ui/capture/voice/*.java || true)
 # shellcheck disable=SC2086
 javac -encoding UTF-8 --release 11 -d "$OUT" $PURE \
-  tools/voice-tests/VoiceModelTest.java tools/voice-tests/VoiceViewRulesTest.java tools/voice-tests/VoicePlayRulesTest.java
+  tools/voice-tests/VoiceModelTest.java tools/voice-tests/VoiceViewRulesTest.java tools/voice-tests/VoicePlayRulesTest.java tools/voice-tests/VoiceBounceTest.java
 java -cp "$OUT" VoiceModelTest
 java -cp "$OUT" VoiceViewRulesTest
 java -cp "$OUT" VoicePlayRulesTest
+java -cp "$OUT" VoiceBounceTest

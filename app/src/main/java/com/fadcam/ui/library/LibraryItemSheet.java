@@ -125,7 +125,15 @@ final class LibraryItemSheet {
         }
         if (LibraryActions.canRename(it)) {
             actions.addView(SheetKit.row(c, "edit", c.getString(R.string.library_action_rename), false,
-                    SheetKit.Trail.NONE, v -> showRename(c, d, actions, it, l)).view);
+                    SheetKit.Trail.NONE, v -> showRename(c, d, actions, it,
+                            name -> LibraryActions.rename(c, it, name, l::onDone))).view);
+        }
+        if (LibraryActions.canMove(it)) {   // LIB-v5: another folder of the Joy Creator folder, one tap
+            actions.addView(SheetKit.row(c, "drive_file_move", c.getString(R.string.library_action_move), false,
+                    SheetKit.Trail.NONE, v -> {
+                        d.dismiss();
+                        LibraryMoveSheet.show(c, it, (message, now) -> l.onDone(message, now != null));
+                    }).view);
         }
         if (LibraryActions.canShare(it)) {
             actions.addView(SheetKit.row(c, "share", c.getString(R.string.library_action_share), false,
@@ -199,10 +207,32 @@ final class LibraryItemSheet {
         return out;
     }
 
+    /**
+     * LIB-v3/v5: Rename on its own (the player's Joybot button): the same name field as the Library's sheet, in a sheet
+     * of its own; {@code onName} gets what was typed when it differs.
+     */
+    public static void renameOnly(@NonNull Context c, @NonNull LibraryItem it,
+                                  @NonNull java.util.function.Consumer<String> onName) {
+        BottomSheetDialog d = new BottomSheetDialog(c, R.style.CustomBottomSheetDialogTheme);
+        SheetKit.install(d, null);
+        LinearLayout root = new LinearLayout(c);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(0, 0, 0, SheetKit.dp(c, 16));
+        SheetKit.Header header = SheetKit.header(c, c.getString(R.string.library_action_rename), it.name);
+        header.addTrailing(SheetKit.closeButton(c, d::dismiss));
+        root.addView(header.view);
+        LinearLayout actions = new LinearLayout(c);
+        actions.setOrientation(LinearLayout.VERTICAL);
+        root.addView(actions);
+        d.setContentView(root);
+        showRename(c, d, actions, it, onName);
+        d.show();
+    }
+
     /** The action rows give way to a name field and one Rename button. */
     private static void showRename(@NonNull Context c, @NonNull BottomSheetDialog d,
                                    @NonNull LinearLayout actions, @NonNull LibraryItem it,
-                                   @NonNull Listener l) {
+                                   @NonNull java.util.function.Consumer<String> onName) {
         actions.removeAllViews();
         EditText field = new EditText(c);
         field.setText(it.name);
@@ -227,7 +257,7 @@ final class LibraryItemSheet {
             String name = field.getText().toString().trim();
             if (name.isEmpty() || name.equals(it.name)) { d.dismiss(); return; }
             d.dismiss();
-            LibraryActions.rename(c, it, name, l::onDone);
+            onName.accept(name);
         };
         View button = SheetKit.pillButton(c, c.getString(R.string.library_action_rename), true, v -> save.run());
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,

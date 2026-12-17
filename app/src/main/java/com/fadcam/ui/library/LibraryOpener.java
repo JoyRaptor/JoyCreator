@@ -38,9 +38,9 @@ import java.util.Locale;
  *       by the same restore a reinstall uses).</li>
  *   <li>Drawing: Joy Brush. Sprite sheet: Sprite Lab, on that sheet. Character: Avatar Studio.</li>
  *   <li>VisLab look: VisLab, on that look (before 10-28 it went to whichever app opens JSON).</li>
- *   <li>Recording, export, clip: the app's player. Photo, image: the app's viewer.</li>
+ *   <li>Recording, export, clip, sound: the app's player. Photo, image: the app's viewer.</li>
  *   <li>A .md or .txt document in the folder: Joy Creator's own editor (DOC-1c).</li>
- *   <li>Sound, other documents, anything else that is a file: whichever app on the phone opens it.</li>
+ *   <li>Other documents, anything else that is a file: whichever app on the phone opens it.</li>
  * </ul>
  */
 public final class LibraryOpener {
@@ -94,7 +94,7 @@ public final class LibraryOpener {
                         a.startActivity(DocEditActivity.intent(a, it.folderPath));
                         return true;
                     }
-                    if (it.isVideo() || it.isImage()) return openMedia(a, it);
+                    if (it.isVideo() || it.isImage() || it.isAudio()) return openMedia(a, it);
                     return openWithOtherApp(a, it);
             }
         } catch (Exception e) {
@@ -158,7 +158,8 @@ public final class LibraryOpener {
      */
     private static boolean openMedia(@NonNull Activity a, @NonNull LibraryItem it) {
         if (it.uri == null || it.uri.isEmpty()) return false;
-        if (it.isVideo() && !com.fadcam.ui.player.PlayerChoice.classic(a)) {
+        // A sound always plays in Joy Creator's own player (LIB-v3, owner 12-17: never Android's "open with" chooser)
+        if (it.isAudio() || (it.isVideo() && !com.fadcam.ui.player.PlayerChoice.classic(a))) {
             // Joy Creator's own player (REB-REC), given the whole card for its Joybot actions.
             if (!readable(a, it.uri)) return true;
             com.fadcam.ui.player.PlayerActivity.open(a, it, Uri.parse(it.uri));

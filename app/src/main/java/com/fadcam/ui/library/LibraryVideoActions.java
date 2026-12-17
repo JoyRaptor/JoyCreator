@@ -36,7 +36,48 @@ public final class LibraryVideoActions {
         return it;
     }
 
+    /** A file known only by its link and type (another app's "open with", LIB-v4): a sound or a video. */
+    @NonNull
+    public static LibraryItem item(@NonNull Uri uri, @Nullable String name, @Nullable String captureCategory,
+                                   @Nullable String mime) {
+        LibraryItem it = item(uri, name, captureCategory);
+        if (mime != null && mime.startsWith("audio/")) {
+            it.fileKind = FileKind.AUDIO;
+        } else if (mime != null && mime.startsWith("image/")) {
+            it.fileKind = FileKind.IMAGE;
+        } else if (mime == null && n(name) != null) {
+            FileKind k = FileKind.of(n(name));
+            if (k == FileKind.AUDIO || k == FileKind.IMAGE) it.fileKind = k;
+        }
+        return it;
+    }
+
+    @Nullable private static String n(@Nullable String s) { return s == null || s.isEmpty() ? null : s; }
+
     public static void share(@NonNull Context c, @NonNull LibraryItem it) { LibraryActions.share(c, it); }
+
+    /** What a rename or move did: words for the person, and the file's card now (null when nothing changed). */
+    public interface Moved {
+        void done(@NonNull String message, @Nullable LibraryItem now);
+    }
+
+    /** LIB-v5: a file of the Joy Creator folder (a recording, an export, a sound): renamed and moved as a file. */
+    public static boolean canRenameOrMove(@NonNull LibraryItem it) { return LibraryMoves.isPlainFile(it); }
+
+    /** The Library's own name field, in a sheet over the caller; the rename runs when a new name is typed. */
+    public static void askRename(@NonNull Context c, @NonNull LibraryItem it, @NonNull Moved done) {
+        LibraryItemSheet.renameOnly(c, it, name -> LibraryActions.renameFile(c, it, name, done::done));
+    }
+
+    /** The Library's Move to sheet over the caller. */
+    public static void askMove(@NonNull Context c, @NonNull LibraryItem it, @NonNull Moved done) {
+        LibraryMoveSheet.show(c, it, done::done);
+    }
+
+    /** The Library, scrolled to this card and lit briefly. */
+    public static void showInLibrary(@NonNull android.app.Activity a, @NonNull LibraryItem it) {
+        ExportNotice.showInLibrary(a, it.key);
+    }
 
     public static boolean canOpenInStudio(@NonNull LibraryItem it) { return LibraryActions.canOpenInStudio(it); }
 

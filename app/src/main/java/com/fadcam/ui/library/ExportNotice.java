@@ -79,12 +79,36 @@ public final class ExportNotice {
 
     /** The Library over the lobby, the new card scrolled to and lit. The room stays where it was, under it. */
     static void showInLibrary(@NonNull Activity a, @NonNull LibraryItem card) {
-        FLog.d(TAG, "show in library " + card.key);
-        LibraryFocus.request(card.key);
+        showInLibrary(a, card.key);
+    }
+
+    /** The Library, scrolled to the card with this key and lit briefly (the voice recorder, the player: LIB-v1/v3). */
+    public static void showInLibrary(@NonNull Activity a, @NonNull String key) {
+        FLog.d(TAG, "show in library " + key);
+        LibraryFocus.request(key);
         Intent i = new Intent(a, com.fadcam.MainActivity.class)
                 .putExtra("open_overlay", "library")
                 .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        // the player opened from another app's "Open with" lives in that app's task: the Library is in ours (LIB-v4)
+        if (!inOwnTask(a)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         a.startActivity(i);
+    }
+
+    /** True when the screen is in one of Joy Creator's own tasks (not another app's, as an "Open with" viewer is). */
+    private static boolean inOwnTask(@NonNull Activity a) {
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) a.getSystemService(android.content.Context.ACTIVITY_SERVICE);
+            if (am == null) return true;
+            for (android.app.ActivityManager.AppTask t : am.getAppTasks()) {
+                android.app.ActivityManager.RecentTaskInfo info = t.getTaskInfo();
+                @SuppressWarnings("deprecation") int id = info == null ? -1
+                        : android.os.Build.VERSION.SDK_INT >= 29 ? info.taskId : info.id;
+                if (id == a.getTaskId()) return true;
+            }
+            return false;
+        } catch (RuntimeException e) {
+            return true;
+        }
     }
 
     /**

@@ -723,9 +723,10 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                 }
             }
         }
-        // DRG-d (JB-5.20e K25): Smudge drops what it touches. A smudge stroke down across L1's left half: L1 is cut at the
-        // smudge's edges, the touched piece becomes paint and both ends stay lines (one line more than before), as ONE undo
-        // step; one Undo gives back L1 whole, exactly the record it was.
+        // DRG-d (JB-5.20e K25): Smudge drops what it touches. A short smudge stroke across L1's middle, square to it where it
+        // is now (the steps before moved and turned it; emulator run 50185086389 smudged its end): L1 is cut at the smudge's
+        // edges, the touched piece becomes paint and both ends stay lines (one line more than before), as ONE undo step; one
+        // Undo gives back L1 whole, exactly the record it was.
         step("smudgeTakesLine") { next ->
             val smudge = BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.smudge" }
             val ink = canvas.preset
@@ -735,16 +736,25 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
             canvas.preset = smudge
             val before = all()
             val baked0 = canvas.linesBakedBySmudge
+            val geo = line(l1)?.geometry
+            if (geo == null || geo.xs.size < 3) { canvas.preset = ink; report("smudgeTakesLine", false, JSONObject().put("why", "no L1 geometry")); next(); return@step }
+            val k = geo.xs.size / 2
+            val v = tool!!.viewTransform
+            val (mx, my) = v.docToScreen(geo.xs[k].toFloat(), geo.ys[k].toFloat())
+            val (ax, ay) = v.docToScreen(geo.xs[k - 1].toFloat(), geo.ys[k - 1].toFloat())
+            val (bx, by) = v.docToScreen(geo.xs[k + 1].toFloat(), geo.ys[k + 1].toFloat())
+            val len = kotlin.math.hypot(bx - ax, by - ay).takeIf { it > 0f } ?: 1f
+            val nx = -(by - ay) / len; val ny = (bx - ax) / len
+            val reach = 0.04f * h
             undoDepth { d0 ->
-                val x = 0.40f * w
-                g.stroke(listOf(SelectGestures.P(x, 0.26f * h), SelectGestures.P(x + 2f, 0.30f * h), SelectGestures.P(x, 0.34f * h)),
-                    500, pen = true, settleMs = 900) {
+                g.stroke(listOf(SelectGestures.P(mx - nx * reach, my - ny * reach), SelectGestures.P(mx + 1f, my + 1f),
+                    SelectGestures.P(mx + nx * reach, my + ny * reach)), 500, pen = true, settleMs = 900) {
                     waitFor(300, 8000, { all().size == before.size + 1 }) {
                         undoDepth { d1 ->
                             val pieces = activeLines().mapNotNull { record(it.address) }.filter { it.id == original.id || it.id.startsWith(original.id + "~") }
-                            val left = pieces.firstOrNull { it.id == original.id }
-                            val cutX = tool!!.viewTransform.screenToDoc(x, 0.30f * h).first
-                            val ends = pieces.size == 2 && left != null && left.samples.last().x < cutX && pieces.any { it.samples.first().x > cutX }
+                            // Two ends kept, the touched middle gone into paint: fewer samples than the line plus the two shared ones.
+                            val ends = pieces.size == 2 && pieces.any { it.id == original.id } &&
+                                pieces.sumOf { it.samples.size } < original.samples.size
                             val baked = canvas.linesBakedBySmudge - baked0
                             val ok = ends && baked == 1 && d1 == d0 + 1
                             report("smudgeTakesLine", ok, JSONObject().put("pieces", pieces.size).put("endsBesideTheSmudge", ends)

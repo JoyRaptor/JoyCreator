@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 491 points**
+**Total open: 504 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 138 |
+| JoyBrush | 151 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **491** |
+| **Total** | **504** |
 
 **Owner (needs the owner): 92 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (138)
+## JoyBrush (151)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -110,16 +110,16 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ART-a | Owner look at the JoyBrush art on a phone | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | owner |
 | ART-c | Selection row's brush icon | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | worker |
 | WC-a | Owner draws editable watercolour lines with the S Pen and judges the wash | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | owner |
-| WC-b | Kill recovery of editable watercolour lines on an animation frame (agent, Note 9; the one WC-COMPLETE item still owed besides the owner look) | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | worker |
 | L2 | Watercolour atlas parity with a fixed simulation clock. **Built 12-11, landed f63ebcf24:** `MediaSimClock` seam (the app never sets it), `mediaAtlasLedgerProbe` runs on a fixed clock and reports `parityProved` (roomy vs squeezed with the park, 0 differing tiles); `MediaSimClockTest` failed first. Queue 91 (any device) owed: the pixel parity that proves T2/T3 **12-11:** queue 91 started nothing (script quoted the brush). Queue 93 (any) owed. **12-11 queue 93:** scripts fixed; oil-round parityProved (18 evictions, 0 differing); wc-round and wc-wash ran 672/672 frames with 0 differing but never parked or evicted, so nothing was squeezed and parity is unproven: open. **141d5210a:** queue 93's watercolour went to the wet sheet (no atlas at all); the probe now turns the sheet off for its runs, draws a stroke of 47 tiles against 23 slots, and never passes a run that squeezed nothing. Queue 97 (any) owed. (With the wet sheet on, ordinary watercolour never uses the atlas.) **6ff307841:** queues 97/99 squeezed for real; 65 tiles differed (97 and 99 both ran full-resolution water: coarse is off unless asked). Fixed B1 (a block host paused far pools with the pen up; MediaAtlasWaterTest failed first); B2 (measureWater skips parked tiles) and A (block vs band job budget) open; probe now reports pixelDiff. Queue 101 (any) isolates A, C and coarse. **Queue 101:** wc 54-65 differ in every config. **Branch claude/jb-l2-b2 8722fbdad (not landed):** water measured on parked/stored tiles (MediaAtlasWaterMeter, fail-first 4ff526a4e); queue 102 on that APK: 48-67 differ, no change, so B2 is not the cause. Clue: wc-round-coarse differs on 65 tiles with only 13 parked / 61 evictions, so the difference comes from something else the squeezed config changes (A budget charging, schedule or visit order). Open. | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L6 | Unibrush: real-driver probe, retry after failed commit, failing engine init, speed, Note 20 | 5 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
-| L11 | Audits still owed: brush imports, representative device workloads (PERF-PORTFOLIO) | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | LIVE | Live capture source (JB-5.20d): captured physical scene activation with save, undo, export gates | 13 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | K26 | Lines over realistic paint (ordered layer/operator connection) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| BIM | Brush import hardening from the L11 audit (BIM-a to BIM-i in [L11_AUDITS](joybrush/reviews/L11_AUDITS_20261216.md)): tests for the file-kind choice and the picker read, the 64 MB file held twice in memory, a set imported twice duplicates, no take-back for a big .abr, a damaged brush vanishes silently, shared brush files refused, a real-picker device proof | 8 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
+| PP | Device workload portfolio gaps from the L11 audit (PP-a to PP-h): log hardware identity in each probe, a current Note 9 re-baseline (needs the owner to lift "no new benchmark admission"), big-canvas and brush-import benches, a sustained-load run, a second GPU family, a Note 20 pass, a portfolio index | 8 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | EXP | Phone re-check: refused export leaves no empty file; the three export risk fixes | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | PLAIN | Phone look at plain error words | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BRD | Board residual acceptance (K / K10 / G7a visuals) | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
@@ -819,3 +819,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 STU-8ag fixed: picture passes leave no external texture bound (the composite, a new external texture, a Surface latch), so the export's next step reads its input as a 2D texture (e90e3f90e). Cloud emulator TextLab title case passes (run 49852359489: look vs plain 15.56%, preview vs export 0.84%, was 76.37%). Note 9 (queue 1170, the app before the fix): the bug never showed there (look title, older route, film inverted like the plain control); queue 1171 with the fix: the same: -3
 - 2026-12-16 STU-8o the TextLab title parity case passes on the cloud emulator (run 49852359489) and its export is checked on the Note 9 (queue 1170/1171); every case of the widened parity test now passes: -1
 - 2026-12-16 jb-checks DRG-e closed: the 300 px Soft airbrush wash edit on the Note 9 with the current debug build (queue 361, results/361-jbchecks-note9-drge-v7b): both runs (symmetry off, guide on) kept as a line, 54 tiles, recolour x2 + move + undo/redo all pass, parity true, no errno 35, largest pass 18,284 dabs flushed in 1,024s: -1
+
+- 2026-12-16 jb-lines: WC-b row removed: it was proven 12-11 (queue 92 kill check, probe and break test PASS, already logged -1 above) but the row was left in the table: -1. L11 audits done (read-only, [L11_AUDITS](joybrush/reviews/L11_AUDITS_20261216.md): 3 brush import doors, ~48 benches, citations spot-checked): -2; their gaps added as two rows, BIM +8 and PP +8

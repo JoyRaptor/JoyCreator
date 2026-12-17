@@ -4,7 +4,7 @@ param([string]$Out)
 # L10a tile seam: strokes that really cross an armed Tile board's bottom and right edge must show on the far side too (spec JB-3.00a 21-23). Sandbox Note 9 only.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\jb-checks-203373\tools\phone.ps1"
-$Apk = "C:\Temp\phone-queue\apk\studiopat-stu8ab-orig-f4f3dd7d5\app-default-arm64-v8a-debug.apk"
+$Apk = "C:\Temp\phone-queue\apk\wetfix-27617a5e2.apk"
 $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $res = Join-Path $Out "result.txt"

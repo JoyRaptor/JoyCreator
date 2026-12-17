@@ -44,7 +44,7 @@ brushes() { adb shell "ls '$F/Supplies/Brushes' 2>/dev/null" | tr -d '\r' | grep
 pick() {
     local name="$1" tag="$2"
     tap_text "tap again for the brushes" >/dev/null 2>&1; settle 3
-    tap_text "Import" >/dev/null 2>&1 || { result "FAIL $tag: no Import button in the brush drawer"; shot "${tag}_no_import"; return 1; }
+    tap_text "=Import…" >/dev/null 2>&1 || tap_text "Import…" >/dev/null 2>&1 || { result "FAIL $tag: no Import button in the brush drawer"; shot "${tag}_no_import"; return 1; }
     settle 6; shot "${tag}_picker"; dump "${tag}_picker"
     if ! tap_text "=$name" >/dev/null 2>&1; then
         tap_text "Show roots" >/dev/null 2>&1; settle 2; shot "${tag}_roots"

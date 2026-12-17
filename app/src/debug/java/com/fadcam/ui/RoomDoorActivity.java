@@ -150,6 +150,10 @@ public final class RoomDoorActivity extends Activity {
                 i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_SEND_STARTER, true);
                 i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_HELP_FIRST, getIntent().getBooleanExtra("help_first", false));
             }
+            // BOT5-d (12-17): --es milestone <new word> marks a first, so he shows off once he lands in the chat (a phone
+            // shell cannot tap three times fast enough: input tap is slow and sendevent is refused on the Note 9).
+            String ms = getIntent().getStringExtra("milestone");
+            if (ms != null) com.fadcam.ui.lobby.JoybotFirsts.reached(this, ms);
             if (cr != null || cp != null || getIntent().getStringExtra("ask") != null) i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
         }
         if (overlay != null) i.putExtra("open_overlay", overlay);

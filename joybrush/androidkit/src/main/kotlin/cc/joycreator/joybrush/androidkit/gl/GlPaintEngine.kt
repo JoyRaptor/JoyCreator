@@ -970,6 +970,7 @@ class GlPaintEngine(
         resetJointPaint(RecordedScene.ResetMode.CONTEXT_LOST)
         recordedScene?.forget(); recordedScene = null
         wcPass?.forget(); wcPass = null; wcSpec = null; wcFading = false; wcPrepared = false
+        liquifyPass?.release(alive = false); liquifyPass = null; liquify = null   // EVD-h: names of the dead context
         wcLineRenderer?.forget(); wcLineRenderer = null; wcLineSelection = null; wcLineReplay = null
         // The stroke goes with its buffer, and the layers with their tiles: the stroke was never in
         // a layer, so nothing is released twice and nothing is left pointing at a dead name.

@@ -102,6 +102,11 @@ object StampPreview {
         else -> StrokeBlend.NORMAL
     }
 
+    /** EVD-h: a liquify brush warps the stage's checkerboard as it warps the canvas (Push, Pinch, Bloat). */
+    fun liquifyOf(p: BrushPreset): cc.joycreator.joybrush.androidkit.gl.LiquifyParams? =
+        if (p.engine == cc.joycreator.joybrush.core.brush.ENGINE_PUSH && !PreviewPlan.erases(p))
+            cc.joycreator.joybrush.androidkit.gl.LiquifyParams(cc.joycreator.joybrush.core.brush.Liquify.modeCode(p.push.mode), p.push.amount) else null
+
     fun smudgeOf(p: BrushPreset): SmudgeParams? =
         if (p.engine == ENGINE_SMUDGE) SmudgeParams(p.smudge.pickup, p.smudge.load, p.smudge.texturePickup, p.smudge.paint) else null
 }

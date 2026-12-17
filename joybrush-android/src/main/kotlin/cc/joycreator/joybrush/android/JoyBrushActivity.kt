@@ -4659,7 +4659,7 @@ class JoyBrushActivity : Activity() {
         override fun setPaintMakesLines(on: Boolean) = setEditableLines(on)
 
         // G15: a thumb resting anywhere while the pen scrubs the count adds, as the + chip does.
-        override fun hasRestingThumbForCount(): Boolean = restingFingers.count > 0
+        override fun hasRestingThumbForCount(): Boolean = false // CONTROL: thumb ignored
     }
 
     /** K25: the current brush's flag, also used by the brush sheet and badge; no global fallback. */

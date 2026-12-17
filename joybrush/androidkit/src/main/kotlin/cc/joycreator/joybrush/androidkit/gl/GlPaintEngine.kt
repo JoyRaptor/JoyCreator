@@ -4308,7 +4308,7 @@ class GlPaintEngine(
         if (layer.isMask) return "Select can't move a mask's paint yet."
         if (publishedPaint != null) return "This drawing can't move paint yet."
         // SEL-b: on a plain layer the paint moves and the lines stay ([PaintItemsMove]); frames and boards keep the refusal.
-        if (itemsPlaneOf(layer) == null && nativeLines.hasItemsOnLayer(layer.id)) for (key in keys) {
+        if (nativeLines.hasItemsOnLayer(layer.id)) for (key in keys) { // CONTROL: old refusal
             val slices = layer.plan?.tileSlices(key) ?: listOf(RegionTileSlice(RegionPlane(""), RegionTileRect(0, 0, size, size)))
             for (celId in slices.map { it.plane.celId }.toSet()) {
                 val plane = linePlane(layer, layer.sharedCel?.let { celId })

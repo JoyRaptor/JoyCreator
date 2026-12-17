@@ -18,23 +18,23 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 494 points**
+**Total open: 478 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 133 |
+| JoyBrush | 118 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
 | Joybot | 45 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 52 |
-| Library/files/safety | 24 |
+| Library/files/safety | 23 |
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **494** |
+| **Total** | **478** |
 
 **Owner (needs the owner): 96 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 406.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (133)
+## JoyBrush (118)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -118,11 +118,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PP | Device workload portfolio gaps from the L11 audit (PP-a to PP-h): log hardware identity in each probe, a current Note 9 re-baseline (needs the owner to lift "no new benchmark admission"), big-canvas and brush-import benches, a sustained-load run, a second GPU family, a Note 20 pass, a portfolio index | 8 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export. **12-11 Note 9 (105, 107, build fd5f4e6a1):** board made from Tools, page drawn with the file's words, a short page pans, the drawing reopens after save (reopen bug fixed fd5f4e6a1). **12-11 Note 9 run 111 (c942ad96f):** a 120-line page scrolled under a finger with the board fixed (05_scrolled.png). Left: a pen stroke over the page (1; adb's stylus arrives as a finger), the exported picture (1) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| EVD-a | **Bring a photo into JoyBrush** (ranked 1st: every photo edit, collage and lecture starts here). Today Files has only Save a copy / Open (drawings only, "That file isn't a drawing") / Recent / Export (Note 9 queue 1197 R08); a picture shared to Joy Creator only lands in the folder; the only roads in are a Studio frame's "Paint in JoyBrush" and Joybot's `joybrush_place_picture` (needs a connected AI). Wanted: Files "Import a picture…" as a new layer (fit to view, full resolution kept), Library "New drawing from a picture" at the photo's size, and "Paint in JoyBrush" on Share-in and on a Library picture | 5 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
-| EVD-b | Paste a picture onto the canvas as a new layer (clipboard from another app or a screenshot); JoyBrush never reads the clipboard (no `getPrimaryClip`), although Select's Copy already writes a PNG to it (`SystemPaintClipboard`) | 3 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
-| EVD-d | New drawing asks no size: the page is the phone's screen (`JbCanvasView` first layout, `pageW = width`: 1080x2220 on the Note 9). Offer sizes (screen, photo size, A4/print at 300 dpi, custom) so a photo edit or print piece exports at its real size | 3 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
-| EVD-e | Several pictures at once (multi-pick, each its own layer, placed side by side so a lecture can pan between them) for collage and lecture walkthroughs; builds on EVD-a | 2 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
-| EVD-f | Quick export with no system save picker every time: "Save to the Joy Creator folder" (PNG/JPEG full size) and Share. Every JoyBrush format goes through `ACTION_CREATE_DOCUMENT`; with two file apps installed Android shows "Complete action using" first (it stalled the Note 9 queue on 12-16) | 2 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
 | EVD-l2 | First pencil or oil stroke on fresh paper loads and bakes its ~31 atlas tiles in one frame (load 51 + bake 35 ms; worst frame ~130 ms, p95 ~33 ms, Note 9 queue jbpaint-evdl-v2): spread the first touch's tile loads over frames or load the pen's neighbourhood ahead | 2 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
 | EVD-i | Lecture: the lobby's Capture Overlay pill opens an inherited FadCam-styled "Welcome Back! Continue with your last saved project 'Screen_drawing_…' or start a new one?" box (green text, not our dialog kit, unclear words) before any recorder shows (queue 1197 R11). The JoyBrush half is done 12-17: Files > "Record the screen…" and a stop pill (emulator 49995075984) | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
@@ -249,7 +244,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1g | Countdown, rehearse, Screen-mode hide or warn: countdown and Rehearse seen on the Note 9 (1043: badge, words roll, no take); left: the Screen-mode card on a phone | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (24)
+## Library/files/safety (23)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -262,7 +257,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG3-a | Rule on the unlanded backup branches; remove landed branches and idle worktrees. 12-11: ruling table written in the HYG-3 card; 27 merged, clean, idle worktrees removed (109 to 82, no branch deleted); 3 idle unpushed branches pushed. Left: re-run when lanes are quiet (12 merged-clean worktrees touched in the last 24 h), the ~37 pushed-unmerged worktrees and 1,006 local branches need their lane's ruling | 3 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
 | HYG5-a | Whole-product STATE pass against the code. **12-10:** code pass done (84 old yellow/red rows: 62 hold, 6 corrected), sweep of features since 10-01 done (5 rows added). Left: the 16 rows code cannot settle (HYG-5 card) need a phone look. **12-11:** drawer toggles proven by an emulator test (fail-first); rotated-picture puppet pins (queue 358) and the job-99 batches (split per feature in STATE; queues 356, 357, 359) go by script; the owner looks are listed on the card | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: **12-11:** 5 rows proven by tests (fonts, zip, relink, loudness, apply over adb; 3 bugs fixed on the way); the 21 rows still marked "~" need a device or owner look each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
-| LIB-x1 | Export finished notice: **Watch** and **Show in Library**. **Built 12-17 for Studio (video and one frame), TextLab and screen recording** (one notice, `ui/library/ExportNotice`; emulator `lib_export_arrival` C: both buttons on the editor's notice, Show in Library opens the Library at the new card). Left: JoyBrush (its pictures go to a place the user picks, not the folder: owner call whether they should also land in the Library, then the JoyBrush lane wires `JbPopups.note`), Avatar (shares only, saves nothing to the folder), VisLab (no export of its own), the Note 20 by the owner | 2 | owner report 12-16 (export to Library) | worker |
+| LIB-x1 | Export finished notice: **Watch** and **Show in Library**. **Built 12-17 for Studio (video and one frame), TextLab and screen recording** (one notice, `ui/library/ExportNotice`; emulator `lib_export_arrival` C: both buttons on the editor's notice, Show in Library opens the Library at the new card). **JoyBrush done 12-17 (jb-tools, EVD-f):** PNG, JPEG and board exports save into the Joy Creator folder and show this notice (Note 9 queue jbtools-evd-import-export-r7). Left: Avatar (shares only, saves nothing to the folder), VisLab (no export of its own), the Note 20 by the owner | 1 | owner report 12-16 (export to Library) | worker |
 | LIB-x3 | Pull to refresh back in the Library as a fallback: **built 12-17** (`library_refresh` around the grid, reads everything again); not yet pulled on a device | 1 | owner report 12-16 (export to Library) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
@@ -849,3 +844,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 jb-checks DOC-1i closed (-2): emulator run 49993685775 (jb_hidden_hold_doc, 9/9 PASS): Play only while held row in the board menu, a finger held on the hidden-UI board plays it and lifting stops it, a quick tap no longer toggles it; a locked Document board scrolls under one finger while the UI is hidden (screenshot 15_40_doc_scrolled shows the page at line 3; log 'document scrolled: scrolltest to 294 of 10848'). Added one debug log line in DocBoardRuntime.end. Also: joybot-language green again, 12 help files translated for the 3 new JoyBrush topics (joybot suite all green)
 - 2026-12-17 jb-paint EVD-h closed (-5): Liquify brushes Push, Pinch and Bloat beside Smudge, on paint and pictures (engine push; a warp field per tile, each dab composed into it, the layer resampled through it; one undo per stroke). Note 9 queue jbpaint-liquify (a5be4ddb4): ink zigzag dark px 72.5k -> pinch 49.8k / bloat 86.7k, push moves the lines, three undos give the ink picture back pixel for pixel; busy p95 long stroke 20-26 ms (ink 13), latency p95 ~20 ms; short flick latency p95 up to 56 ms. Lines on the layer are frozen into paint first (own undo step). Not yet: tiled boards, symmetry, the media brushes' wet state. jb-core 3273/0, jb-androidkit 1587/0, jb-android 867/0
 - 2026-12-17 jb-lines EVD-g closed (-5) and EVD-c closed (-3), landed 3482884ff: Bend (the 3x3 net) now bends paint and pictures (mesh warp, live GPU preview matching the commit, one undo step, the bent paint keeps moving as the float; a fold keeps the most opaque paint); Adjust colour (hue/saturation/brightness) works on paint, pictures and, through the new "Select all paint", a whole layer (live GPU preview, one step, alpha kept). Fail-first: PaintFloat/Resample/SelectionState/SelectBend/SelectSettings tests absent on joy-creator; fold test failed on 7a1b2bc05. Cloud jb-core 3279/0, jb-androidkit 1578/0, jb-android 865/0; Note 9 queue 1204 `selectPaint` 17/0 incl. `bendPaint` (centre moved 88 of 111 px, rows all undone) and `recolourPaint` (blue to red, one step, undo exact)
+- 2026-12-17 jb-tools EVD-a/b/d/e/f closed (-15) and LIB-x1 JoyBrush half (-1): Files > Bring in pictures (one or several, each its own layer, side by side, moved like paint), Paste a picture, New drawing sizes (screen / photo / square / wide / tall / A4), drawings from a photo from the Library and Share-in, exports straight into the Joy Creator folder with the Look / Show in Library notice. Emulator jb_import_pictures 9/9 and jb_folder_export 6/6 on the landed code (runs 50007769973, 50007852429; joy-creator before it fails 5 of 6, 49995027861); Note 9 queue jbtools-evd-import-export-r7 (build f59668ae1): a 4000x3000 photo drawing opens in 3.6 s, three 4000x3000 photos on three layers, Export as JPEG into the folder with no save screen. Card [EVD-PIC](jobs/EVD-PIC_pictures_into_joybrush.md)

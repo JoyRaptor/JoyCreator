@@ -54,10 +54,17 @@ public final class JoyFolderHome {
         return treeUri(c) != null;
     }
 
+    /**
+     * Phone checks only (SAFE-a): set by the debug room door ("folder-away on|off") to make the chosen folder look out
+     * of reach in this process, as an SD card taken out would, without touching the person's folder or its permission.
+     * Never set by the app itself.
+     */
+    public static volatile boolean debugAway = false;
+
     /** True when a folder is chosen and Android still lets us write to it. */
     public static boolean isReachable(Context c) {
         Uri tree = treeUri(c);
-        if (tree == null) return false;
+        if (tree == null || debugAway) return false;
         boolean granted = false;
         for (UriPermission p : c.getContentResolver().getPersistedUriPermissions()) {
             if (p.getUri().equals(tree) && p.isReadPermission() && p.isWritePermission()) granted = true;

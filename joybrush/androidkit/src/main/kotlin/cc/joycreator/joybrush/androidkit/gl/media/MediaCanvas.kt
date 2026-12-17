@@ -467,6 +467,9 @@ class MediaCanvas(
     /** True while the wet sheet holds watercolour that is not in its layer's tiles yet. */
     val sheetHolding: Boolean get() = sheet?.holding == true
 
+    /** The last stroke's paint state still waits for brush input the water has not taken in ([MediaAtlas.storesOwed]). */
+    val storesOwed: Boolean get() = (window as? MediaAtlas)?.storesOwed == true
+
     /**
      * How long the next frame may wait (ms; 0 = the next one) when [frame] asked for more: only dampness is left on the wet
      * sheet and nothing else runs, so a few frames a second dry it at the clock's pace without redrawing the canvas sixty

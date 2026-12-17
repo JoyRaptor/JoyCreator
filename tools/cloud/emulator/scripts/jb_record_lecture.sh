@@ -18,7 +18,12 @@ shot 10_files
 listing 10_files 60
 if find_ui "Record the screen" | grep -q .; then say "PASS Files has 'Record the screen…'"; else say "FAIL no 'Record the screen…' row in Files (10_files)"; fi
 
-tap_text "Record the screen"; settle 5
+# Tap the row by the bounds the dump just found (run 49992640787: tap_text printed no tap here and the menu stayed open).
+dump 10b_files
+xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Record the screen")
+echo "row centre: '$xy'" | tee -a "$OUT/result.txt"
+[ -n "$xy" ] && tap $xy
+settle 5
 shot 11_after_tap
 front=$(adb shell dumpsys activity activities 2>/dev/null | grep -m1 -E "mResumedActivity|topResumedActivity")
 echo "front: $front" | tee "$OUT/front.txt"

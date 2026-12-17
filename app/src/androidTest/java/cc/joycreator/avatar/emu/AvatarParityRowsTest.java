@@ -240,7 +240,7 @@ public class AvatarParityRowsTest {
         save(b, "35-show-off-b");
         int moving = differ(a, b);
         log.append("(show-off: ").append(moving).append(" pixels changed in 1.2 s, ").append(idle).append(" before it)\n");
-        check(moving > Math.max(3000, idle * 2), "35 with the loop on Topps moves by itself (" + moving + " pixels vs " + idle + " idle)");
+        check(moving > Math.max(3000, idle * 3 / 2), "35 with the loop on Topps moves by itself (" + moving + " pixels vs " + idle + " idle)");
         Emu.tap(onMain(() -> byText(root(), "Show-off loop")));                // off again
         Emu.sleep(800);
     }

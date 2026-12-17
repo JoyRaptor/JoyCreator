@@ -292,8 +292,14 @@ class BoardRuntimeController(private val context: Context, private val parent: F
      * DOC-1i: the four-finger hide. Everything [stop] does, and then a finger tap on the drawing (once a pen has been seen,
      * G1) plays or stops an animation clip (E1) and turns a tiling image board's tile on or off (F2: not an undo step).
      */
-    fun hide() { stop(); uiHidden = true; android.util.Log.i(HIDDEN_TAG, "UI hidden: board taps on") }
+    fun hide() {
+        tilingWhenHidden = session.armedBoardId?.takeIf { id -> doc?.boards?.any { it.id == id && it.kind == BoardKind.CANVAS } == true }
+        stop(); uiHidden = true; android.util.Log.i(HIDDEN_TAG, "UI hidden: board taps on")
+    }
     private var uiHidden = false
+    /** The Image board that was tiling when the UI hid ([stop] turns its repeat off): a tiling board to a hidden tap
+     *  even before a stroke has wrapped into it and set its saved flag (emulator 12-16). */
+    private var tilingWhenHidden: String? = null
 
     /** The board under screen ([x], [y]): the top one, a collapsed document's page left out. */
     private fun boardAtScreen(x: Float, y: Float): Board? {
@@ -330,7 +336,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 if (playing) stopPreview() else startPlay(b.id)
                 android.util.Log.i(HIDDEN_TAG, "hidden tap: ${if (playing) "stopped" else "playing"} ${b.name}"); true
             }
-            b.kind == BoardKind.CANVAS && b.tiled -> {
+            b.kind == BoardKind.CANVAS && (b.tiled || armed || b.id == tilingWhenHidden) -> {
                 host.tile(if (armed) null else b.id) {}   // the canvas reports the change back through tileChanged
                 android.util.Log.i(HIDDEN_TAG, "hidden tap: tile ${if (armed) "off" else "on"} ${b.name}")
                 true

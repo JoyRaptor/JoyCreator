@@ -377,6 +377,9 @@ class MediaCanvas(
             val plane = paint.mediaPlaneAt(layerId, x, y)
             if (pin != null) (w as MediaWindow).pin(layerId, plane, pin.cx, pin.cy)
             else w.place(layerId, plane, x, y)
+            // K26: a line edit since these tiles were loaded recomposed them without telling the window: load them again.
+            val reloaded = when (w) { is MediaAtlas -> w.reloadChangedLooks(); is MediaWindow -> w.reloadChangedLooks(); else -> 0 }
+            if (reloaded > 0) android.util.Log.i("JoyBrushMedia", "reloaded $reloaded tile(s) a line edit changed")
             takeClip(e, w)?.let { return it }
             w.wakeWater()
             waterStoppedByUndo = false

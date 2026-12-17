@@ -1006,6 +1006,7 @@ class GlPaintEngine(
         mediaPaperFor = null; mediaPaperGl = null
         compositeProg = null      // a name from the dead context; the new one compiles on first use
         recordedComposeProg = null
+        unmixProg = null
         thumbTex = 0; thumbW = 0; thumbH = 0
         compositeError = null
         return had
@@ -1067,6 +1068,7 @@ class GlPaintEngine(
         boardPreview.release()
         compositeProg?.release(); compositeProg = null
         recordedComposeProg?.release(); recordedComposeProg = null
+        unmixProg?.release(); unmixProg = null
         recordedWorkingTiles.reset(physicalContextEpoch)
         ready = false
     }
@@ -8479,8 +8481,104 @@ class GlPaintEngine(
         val changes = mediaStroke ?: return 0
         mediaStroke = null
         mediaStrokeHeld.clear()
-        if (changes.isNotEmpty()) undo.push(UndoLog.Step(changes))
+        if (changes.isEmpty()) return 0
+        // K26: on a plane holding editable lines, the paint the stroke left on crossed tiles goes in as slabs, in this step.
+        var slabs = try { mediaLineSlabs(changes) } catch (e: Throwable) {
+            cc.joycreator.joybrush.androidkit.diag.TileIncidents.e("pencil/oil among lines: the slab could not be made, the paint stays as pixels", e)
+            emptyList()
+        }
+        if (slabs.isNotEmpty()) try { applyItemChanges(slabs, emptyList(), forward = true) } catch (e: Throwable) {
+            cc.joycreator.joybrush.androidkit.diag.TileIncidents.e("pencil/oil among lines: the slab could not be kept, the paint stays as pixels", e)
+            slabs.forEach { it.after?.texture?.let(::recycleLayerTex) }
+            slabs = emptyList()
+        }
+        undo.push(UndoLog.Step(changes, slabs = slabs))
+        if (slabs.isNotEmpty()) mediaSlabsMade++
         return changes.size
+    }
+
+    /** How many media strokes have ended by keeping their paint as slabs among lines (K26): the canvas republishes the lines. */
+    var mediaSlabsMade = 0L
+        private set
+
+    /**
+     * K26: the slabs that keep a finished pencil or oil stroke among a plane's editable lines ([MediaLineSlabs] decides which
+     * tiles, and new or replaced). Each is the stroke's paint ALONE: [unmixTile] of the look tile it wrote and the ground
+     * its paint lies on. The tile textures are not touched, so nothing on screen moves; the slab composes back to them
+     * within half a byte. Nothing is applied to NativeLines here; the caller owns the new textures until it applies them.
+     */
+    private fun mediaLineSlabs(changes: List<UndoLog.TileChange<Int>>): List<UndoLog.SlabChange<Int>> {
+        val looks = changes.filter { !MediaStores.isMediaStore(it.layerId) && it.after != null }
+        if (looks.isEmpty()) return emptyList()
+        val out = ArrayList<UndoLog.SlabChange<Int>>()
+        try {
+            for ((at, written) in looks.groupBy { it.layerId to it.celId }) {
+                val layer = layers[at.first]?.takeIf { !it.isMask } ?: continue
+                val plane = planeOf(layer, at.second)
+                val lp = linePlane(layer, plane)
+                if (!linesTakeMedia || !nativeLines.hasItems(lp)) continue
+                val groundId = MediaStores.id(layer.id, MediaStores.GROUND)
+                val grounds = payload(layer, MediaStores.GROUND, plane)
+                val keys = written.map { it.key }
+                val bornNow = changes.filter { it.layerId == groundId && it.celId == at.second && it.before == null }.mapTo(HashSet()) { it.key }
+                keys.filterTo(bornNow) { grounds[it] == null }
+                val plan = MediaLineSlabs.plan(keys, bornNow, { nativeLines.isCrossed(lp, it) }) { key ->
+                    val top = nativeLines.seqsAt(lp, key).maxOrNull()
+                    nativeLines.slabsAt(lp, key).firstOrNull { it.seq == top && it.op == "normal" }?.seq
+                }
+                var seq = -1L
+                for ((key, replace) in plan) {
+                    val look = looksOf(layer, plane)[key] ?: continue
+                    val unit = unmixTile(look, grounds[key] ?: clearTex, key)
+                    out += if (replace != null) {
+                        val was = nativeLines.slabsAt(lp, key).first { it.seq == replace }
+                        UndoLog.SlabChange(layer.id, at.second, key, replace, UndoLog.SlabValue(was.texture, "normal"), UndoLog.SlabValue(unit, "normal"))
+                    } else {
+                        if (seq < 0) seq = nativeLines.nextSeq(lp)
+                        UndoLog.SlabChange(layer.id, at.second, key, seq, null, UndoLog.SlabValue(unit, "normal"))
+                    }
+                }
+            }
+        } catch (e: Throwable) {
+            out.forEach { it.after?.texture?.let(::recycleLayerTex) }
+            throw e
+        }
+        return out
+    }
+
+    private var unmixProg: GlProgram? = null
+
+    /** K26: the paint alone ([look] over [ground] undone, `jb_media_unmix.frag`), as a new tile the caller owns. */
+    private fun unmixTile(look: Int, ground: Int, key: Long): Int {
+        val prog = unmixProg ?: GlProgram(shaders.source("jb_tile.vert"), shaders.source("jb_media_unmix.frag"), "media unmix").also { unmixProg = it }
+        val out = newLayerTile()
+        try {
+            initializeTile(out, null, false)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
+            attach(out)
+            GLES30.glViewport(0, 0, size, size)
+            GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+            GLES30.glDisable(GLES30.GL_BLEND)
+            prog.use()
+            val ox = (Tiles.tx(key) * size).toFloat(); val oy = (Tiles.ty(key) * size).toFloat()
+            GLES30.glUniform1f(prog.loc("u_tileSize"), size.toFloat())
+            GLES30.glUniformMatrix3fv(prog.loc("u_docToClip"), 1, false, tileToClip(ox, oy), 0)
+            GLES30.glUniform2f(prog.loc("u_tileOrigin"), ox, oy)
+            GLES30.glUniform1i(prog.loc("u_look"), 0)
+            GLES30.glUniform1i(prog.loc("u_ground"), 1)
+            GLES30.glBindVertexArray(tileVao)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE1); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ground)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, look)
+            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+            GLES30.glBindVertexArray(0)
+            check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "Keeping the paint among the lines failed on the graphics card" }
+        } catch (e: Throwable) {
+            recycleLayerTex(out)
+            throw e
+        } finally {
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        }
+        return out
     }
 
     /**
@@ -8491,11 +8589,14 @@ class GlPaintEngine(
     fun writableMediaTiles(layerId: String, keys: Collection<Long>, stores: Collection<String>, plane: String? = null): Map<String, Map<Long, Int>> {
         requireLocalPaint()
         val layer = layers[layerId] ?: error("no layer $layerId")
-        // Realistic paint keeps its own state beside the pixels, so it can't write where editable lines or pixel slabs cross
-        // (the guard behind the canvas's refusal in words; editable lines v1.2): refused before anything is swapped.
-        val itemPlane = linePlane(layer, plane)
-        check(!nativeLines.hasItems(itemPlane) || keys.none { nativeLines.isCrossed(itemPlane, it) }) {
-            "Realistic paint can't go where editable lines are yet"
+        // K26: realistic paint may write where editable lines or pixel slabs cross. Its look goes into the composed tile as on
+        // a plain layer, and the stroke's end keeps its paint alone as a slab among the items ([mediaLineSlabs]). Recorded
+        // artwork keeps the old guard (its history goes through its own publisher; the canvas freezes the lines first there).
+        if (!linesTakeMedia) {
+            val itemPlane = linePlane(layer, plane)
+            check(!nativeLines.hasItems(itemPlane) || keys.none { nativeLines.isCrossed(itemPlane, it) }) {
+                "Realistic paint can't go where editable lines are yet"
+            }
         }
         val stroke = mediaStroke
         // Outside a stroke, the newest media step's changes by tile: a tile it holds is written in place, and one it
@@ -9230,6 +9331,9 @@ class GlPaintEngine(
 
     /** The wet sheet may paint on a layer that holds editable lines: its wash is kept among them as a slab ([overlaySlabs]). */
     val linesTakeSheet: Boolean get() = recordedScene == null
+
+    /** K26: pencil and oil may paint on a layer that holds editable lines: each stroke is kept among them as a slab ([mediaLineSlabs]). */
+    val linesTakeMedia: Boolean get() = recordedScene == null
 
     /**
      * The wet sheet's wash on a plane that holds editable lines or slabs (ATLAS-SOLID ledger C6, 2026-11-16): each printed

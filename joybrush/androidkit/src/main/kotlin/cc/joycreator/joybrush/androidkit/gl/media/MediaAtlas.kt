@@ -51,6 +51,30 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     private var resumeOnLoad = true
     private var dryPending = false
     private val groundFromLook = HashSet<Long>()
+
+    /**
+     * K26: the layer's look texture each resident tile was loaded with or last written as ([lookTargets]). A tile whose look
+     * is something else now was changed outside the media funnel (an editable-line edit recomposes its tiles without telling
+     * the window), so its ground and paint here are stale: [reloadChangedLooks] loads it again before a stroke reads it.
+     */
+    private val seenLook = HashMap<Long, Int>()
+
+    /** The look tiles to write for [keys] (the media funnel), noted as this window's own ([seenLook]). */
+    private fun lookTargets(id: String, keys: Collection<Long>): Map<Long, Int> =
+        paint.writableMediaTiles(id, keys, listOf(MEDIA_LOOK), plane).getValue(MEDIA_LOOK).also { seenLook.putAll(it) }
+
+    /**
+     * K26: loads again every resident tile whose look changed outside the media funnel since it was loaded ([seenLook]), so
+     * a stroke never paints over a ground that a line edit has since moved. Plain writes already reload theirs
+     * ([lookWritten]); this catches the rest. Returns how many it reloaded.
+     */
+    fun reloadChangedLooks(): Int {
+        val id = layerId ?: return 0
+        if (staleDrawing() || media.asleep || id !in paint.layerIds()) return 0
+        val changed = resident().keys.filterTo(HashSet()) { (paint.mediaTile(id, MEDIA_LOOK, it, plane) ?: NO_LOOK_SEEN) != seenLook[it] }
+        if (changed.isNotEmpty()) lookWritten(id, plane, changed)
+        return changed.size
+    }
     private var lastActiveMs = 0L
     private val pendingStores = LinkedHashSet<String>()
     private var pendingRect: FloatArray? = null
@@ -192,7 +216,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
             media.wake()
             drawing.stamp()
             layerId = layer; this.plane = plane
-            groundFromLook.clear()
+            groundFromLook.clear(); seenLook.clear()
         }
         // The tiles round the pen, so water lying there can run again ([wakeWater]) as it did in the window.
         resumeOnLoad = resumeWater
@@ -229,7 +253,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
             media.wake()
             drawing.stamp()
             layerId = layer; this.plane = plane
-            groundFromLook.clear()
+            groundFromLook.clear(); seenLook.clear()
         }
         var n = 0
         try {
@@ -604,6 +628,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
             media.loadStoreTile(store, src, ax, ay)
         }
         val look = paint.mediaTile(id, MEDIA_LOOK, key, plane)
+        seenLook[key] = look ?: NO_LOOK_SEEN
         look?.let { media.blit(it, 0, 0, tile, tile, media.lookTexture(), ax, ay, ax + tile, ay + tile) }
         groundFromLook.remove(key)
         if (look != null && !paint.hasPayload(id, key, plane)) {
@@ -1087,7 +1112,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     private fun copyLookOut(id: String, parts0: Map<Long, FloatArray>) {
         val parts = if (clip == null) parts0 else parts0.filterKeys { !outsideClip(it) }
         if (parts.isEmpty()) return
-        val targets = paint.writableMediaTiles(id, parts.keys, listOf(MEDIA_LOOK), plane).getValue(MEDIA_LOOK)
+        val targets = lookTargets(id, parts.keys)
         for ((key, r) in parts) {
             val (ax, ay) = media.slotTexel(slots.resident(page(key))!!.slot)
             val tx0 = Tiles.tx(key) * tile; val ty0 = Tiles.ty(key) * tile
@@ -1135,7 +1160,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         val keys = keysIn(r).filter { slots.resident(page(it)) != null && !outsideClip(it) }
         if (keys.isEmpty()) return
         renderLook(r)
-        val targets = paint.writableMediaTiles(id, keys, listOf(MEDIA_LOOK), plane).getValue(MEDIA_LOOK)
+        val targets = lookTargets(id, keys)
         for (key in keys) {
             val slot = slots.resident(page(key))!!.slot
             val (ax, ay) = media.slotTexel(slot)
@@ -1163,7 +1188,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
             val slot = slots.resident(page(key))?.slot
             if (slot != null) {
                 renderLook(part)
-                val target = paint.writableMediaTiles(id, listOf(key), listOf(MEDIA_LOOK), plane).getValue(MEDIA_LOOK).getValue(key)
+                val target = lookTargets(id, listOf(key)).getValue(key)
                 val (ax, ay) = media.slotTexel(slot)
                 val x0 = part[0].toInt(); val y0 = part[1].toInt(); val x1 = part[2].toInt(); val y1 = part[3].toInt()
                 val ix0 = tx0.toInt(); val iy0 = ty0.toInt()
@@ -1339,6 +1364,8 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
 
     private companion object {
         const val TAG = "JoyBrushMediaAtlas"
+        /** [seenLook] for a tile that had no look tile (GL never names a texture 0). */
+        const val NO_LOOK_SEEN = 0
         /** The most cached tiles handed back in one frame when the drawing's room is tight ([yieldForRoom]): each is a write-back. */
         const val YIELD_PER_FRAME = 6
         /** Slots a warm-up ([warm]) leaves free, so the first frame's ring never has to write anything back to fit. */

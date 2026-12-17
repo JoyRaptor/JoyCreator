@@ -152,9 +152,18 @@ void main() {
         ivec2 q = c + nb[i];
         if (!jb_inside(q, size)) continue;
         // The neighbour's levelling flow toward this cell, plus its running water if it runs this way.
-        float rq = max(0.0, -dot(wf(u_run, q).xy, vec2(nb[i])));
-        float fq = (wf(u_flux, q)[toMe[i]] + rq) * u_dt;
+        vec2 runQ = wf(u_run, q).xy;
+        vec4 fluxQ = wf(u_flux, q);
+        float rq = max(0.0, -dot(runQ, vec2(nb[i])));
+        float fq = (fluxQ[toMe[i]] + rq) * u_dt;
         if (fq <= 0.0) continue;
+        // A neighbour never gives more than it holds (12-16): its levelling flow and its running water are limited apart, so
+        // together they could ask for more than its water. It then kept nothing ([keep] = 0) while each receiver still took
+        // its whole ask, and water and pigment were made from nothing: under a steep tilt a drip's pigment grew without bound
+        // (lab flood2: 1e6 against < 2; a navy blot and its relief's grey shadow). Each share is scaled to what it holds.
+        float outQ = (fluxQ.x + fluxQ.y + fluxQ.z + fluxQ.w + abs(runQ.x) + abs(runQ.y)) * u_dt;
+        float wHeld = wf(u_w0, q).r;
+        if (outQ > wHeld) { fq *= wHeld / outQ; rq *= wHeld / outQ; }
 #ifdef JB_WET_FIBRES
         vec4 aq = wf(u_w0, q);
         float wq = aq.r;

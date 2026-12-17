@@ -125,6 +125,14 @@ function AccountPromptUp {
   $f = (& $adb -s $s shell dumpsys window 2>$null | Select-String 'mCurrentFocus|mFocusedApp') -join ' '
   return ($f -match 'com\.google\.android\.gms|com\.google\.android\.gsf|accounts|SignIn|signin')
 }
+# Android's "Complete action using" chooser (ResolverActivity): a save/open file picker on a phone with two file apps and no default
+# raises it, and it stays on top of our task (12-16: entry 20-l12-exp-refused-export-note9-r3 pressed HOME and left it, blocking the
+# Note 9). We never tap or press a key on it: the entry is ended as FAIL, the slot is BLOCKED until a human clears it.
+function ChooserUp {
+  $s = Serial; if (-not $s) { return $false }
+  $f = (& $adb -s $s shell dumpsys window 2>$null | Select-String 'mCurrentFocus|mFocusedApp') -join ' '
+  return ($f -match 'ResolverActivity|ChooserActivity|resolver_list')
+}
 # A stray picture-in-picture window (a stray tap once left a video app floating) spoils every screenshot as a green box.
 # Report only: the SUMMARY line gets "WARN stray pinned window: <package>"; nothing is closed.
 function Get-PinnedPkg {
@@ -345,6 +353,14 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
     "Stopped: a Google/account prompt was on $Slot at $(Get-Date). Nothing was tapped." | Out-File (Join-Path $root "BLOCKED-$Slot.txt") -Encoding utf8
     break
   }
+  if (ChooserUp) {
+    Log "SYSTEM CHOOSER ON SCREEN on $Slot - starting nothing until a human clears it (no taps, no keys)"
+    "BLOCKED: Android's 'Complete action using' chooser is on $Slot since $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'). Nothing was tapped. A person must pick or dismiss it (and set the default file app); the runner resumes by itself, and this file is removed." | Out-File (Join-Path $root "BLOCKED-$Slot.txt") -Encoding utf8
+    while (ChooserUp) { Start-Sleep -Seconds 60 }
+    Remove-Item (Join-Path $root "BLOCKED-$Slot.txt") -Force -ErrorAction SilentlyContinue
+    Log "system chooser gone on $Slot; carrying on"
+    continue
+  }
   $temp = TempC
   if ($temp -and [double]$temp -ge 44) { Log "phone at $temp C, cooling 10 min"; Start-Sleep -Seconds 600; continue }
 
@@ -392,7 +408,7 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
   $stallMin = $stallDefaultMin
   $hdr = Select-String -Path $next.FullName -Pattern '^\s*#\s*STALL-MIN:\s*(\d+)' -List -ErrorAction SilentlyContinue | Where-Object { $_.LineNumber -le 15 } | Select-Object -First 1
   if ($hdr) { $stallMin = [int]$hdr.Matches[0].Groups[1].Value }
-  $stalled = $false; $lastSig = ''; $lastChange = Get-Date; $tick = 0; $devLost = $false; $downChecks = 0; $notFront = $null
+  $stalled = $false; $lastSig = ''; $lastChange = Get-Date; $tick = 0; $devLost = $false; $downChecks = 0; $notFront = $null; $chooser = $false
   $offscreen = [bool](Get-Content -LiteralPath $next.FullName -TotalCount 15 -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\s*#\s*OFFSCREEN\b' })
   $instrChecked = [datetime]::MinValue; $instrNow = $false
   while ($true) {
@@ -400,6 +416,7 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
     if (((Get-Date) - $t0).TotalMinutes -ge $timeoutMin) { break }
     if ((++$tick % 10) -eq 0) {   # about every 15 s
       # Device drop (12-11: the Fold fell off wireless adb and a 30 min entry ran blind). Two checks in a row = gone: cut it now.
+      if (ChooserUp) { $chooser = $true; break }
       if (DeviceUp) { $downChecks = 0 } else { $downChecks++; if ($downChecks -ge 2) { $devLost = $true; break } }
       $sig = (@(Get-ChildItem $out -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName)|$($_.Length)|$($_.LastWriteTimeUtc.Ticks)" }) -join ';')
       if ($sig -ne $lastSig) { $lastSig = $sig; $lastChange = Get-Date }
@@ -427,7 +444,15 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
       }
     }
   }
-  if ($notFront) {
+  if ($chooser) {
+    try { & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null } catch { try { $proc.Kill() } catch {} }
+    try { & $phone shot (Join-Path $out 'system-chooser.png') 2>&1 | Out-Null } catch {}
+    "FAIL system chooser on screen: Android's 'Complete action using' picker came up (a file picker with two handlers and no default). The entry was ended and nothing was tapped or pressed; $Slot stays BLOCKED until a human clears it. Not an app result." | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
+    "BLOCKED: system chooser on $Slot, raised while $base ran, $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'). Nothing was tapped." | Out-File (Join-Path $root "BLOCKED-$Slot.txt") -Encoding utf8
+    Log "$base FAIL system chooser on screen"
+    $code = 'chooser'
+  }
+  elseif ($notFront) {
     try { & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null } catch { try { $proc.Kill() } catch {} }
     $s3 = Serial; try { & $phone shot (Join-Path $out 'not-in-front.png') 2>&1 | Out-Null } catch {}
     "FAIL not in front: $notFront was on screen for 5 min and the app never came up, so the entry was ended instead of running blind (not an app result; check the launch step or an app crash at launch)." | Out-File (Join-Path $out 'result.txt') -Append -Encoding utf8
@@ -470,7 +495,7 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
       continue
     }
   }
-  $s = Serial; if ($s) { & $adb -s $s shell input keyevent KEYCODE_HOME 2>$null | Out-Null }
+  $s = Serial; if ($s -and -not (ChooserUp)) { & $adb -s $s shell input keyevent KEYCODE_HOME 2>$null | Out-Null }
   $res = if (Test-Path (Join-Path $out 'result.txt')) { ((Get-Content (Join-Path $out 'result.txt')) -join '; ') } else { 'no result.txt' }
   $resFull = $res
   if ($res.Length -gt 160) { $res = $res.Substring(0, 160) + '...' }

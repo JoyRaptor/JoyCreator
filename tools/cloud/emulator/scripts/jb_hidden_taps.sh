@@ -24,36 +24,43 @@ adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/d
 settle 12
 shot 00_canvas; list 00_canvas 40
 
-# The touch screen, as brush_drag.sh finds it.
-ev=$(adb shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ {d=$4} /^ *name:/ {n=$2} /ABS_MT_POSITION_X/ {print d, n}')
-DEV=$(echo "$ev" | awk '$2 ~ /multi_touch_1"$/ {print $1; exit}')
-[ -n "$DEV" ] || DEV=$(echo "$ev" | awk '{s=$1; sub(/.*event/, "", s); print s, $1}' | sort -n | head -1 | awk '{print $2}')
-MX=$(adb shell getevent -pl "$DEV" | tr -d '\r' | grep ABS_MT_POSITION_X | sed 's/.*max \([0-9]*\).*/\1/')
-MY=$(adb shell getevent -pl "$DEV" | tr -d '\r' | grep ABS_MT_POSITION_Y | sed 's/.*max \([0-9]*\).*/\1/')
+# Every multi-touch device and its axes, for the record (the emulator has one per possible display).
+adb shell getevent -pl 2>/dev/null | tr -d '\r' > "$OUT/getevent_devices.txt"
+CANDS=$(awk '/^add device/ {d=$4} /ABS_MT_POSITION_X/ {print d}' "$OUT/getevent_devices.txt" | sort -u -V)
 SW=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*: \([0-9]*\)x.*/\1/')
 SH=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*x\([0-9]*\)$/\1/')
-echo "touch screen $DEV (0..$MX x 0..$MY) for ${SW}x${SH}"
+axis_max() { adb shell getevent -pl "$1" | tr -d '\r' | grep " $2 " | sed 's/.*max \([0-9]*\).*/\1/' | head -1; }
 
 # Four fingers down together and up together as ONE write each: a sendevent per value is a process each, and the ten it
-# took to lift four fingers made the first run's "tap" too slow to be a tap (no hide at all). input_event on this 64-bit
-# emulator is 24 bytes: a zero timeval (the kernel stamps it), type, code, value.
-python3 - "$OUT" "$SW" "$SH" "$MX" "$MY" <<'PY'
+# took to lift four fingers made the first run's "tap" too slow to be a tap. input_event on this 64-bit emulator is
+# 24 bytes: a zero timeval (the kernel stamps it), type, code, value. Run 3 (49966549747): the kernel took the fingers but
+# the app saw no tap; the down carried no pressure, which a device with a pressure axis reads as no touch. Now pressure
+# and width are given when the device has them.
+make_bins() {   # $1 = device
+    local mx my mp mw
+    mx=$(axis_max "$1" ABS_MT_POSITION_X); my=$(axis_max "$1" ABS_MT_POSITION_Y)
+    mp=$(axis_max "$1" ABS_MT_PRESSURE); mw=$(axis_max "$1" ABS_MT_TOUCH_MAJOR)
+    echo "device $1: x 0..$mx y 0..$my pressure ${mp:-none} major ${mw:-none} for ${SW}x${SH}"
+    python3 - "$OUT" "$SW" "$SH" "$mx" "$my" "${mp:-0}" "${mw:-0}" <<'PY'
 import struct, sys
-out, sw, sh, mx, my = sys.argv[1], *map(int, sys.argv[2:])
+out, sw, sh, mx, my, mp, mw = sys.argv[1], *map(int, sys.argv[2:])
 ev = lambda t, c, v: struct.pack("<qqHHi", 0, 0, t, c, v)
 down, up = b"", b""
 for s in range(4):
     x = (sw // 2 - 240 + s * 160) * mx // sw
     y = (sh // 2 + 500) * my // sh
-    down += ev(3, 47, s) + ev(3, 57, 200 + s) + ev(3, 53, x) + ev(3, 54, y) + ev(3, 48, 6)
+    down += ev(3, 47, s) + ev(3, 57, 200 + s) + ev(3, 53, x) + ev(3, 54, y)
+    if mw: down += ev(3, 48, max(1, mw // 8))
+    if mp: down += ev(3, 58, max(1, mp // 2))
     up += ev(3, 47, s) + ev(3, 57, -1)
 down += ev(1, 330, 1) + ev(0, 0, 0)
 up += ev(1, 330, 0) + ev(0, 0, 0)
 open(out + "/four_down.bin", "wb").write(down)
 open(out + "/four_up.bin", "wb").write(up)
 PY
-adb push "$OUT/four_down.bin" /data/local/tmp/four_down.bin >/dev/null
-adb push "$OUT/four_up.bin" /data/local/tmp/four_up.bin >/dev/null
+    adb push "$OUT/four_down.bin" /data/local/tmp/four_down.bin >/dev/null
+    adb push "$OUT/four_up.bin" /data/local/tmp/four_up.bin >/dev/null
+}
 four_finger_tap() { adb shell "cat /data/local/tmp/four_down.bin > $DEV; sleep 0.08; cat /data/local/tmp/four_up.bin > $DEV"; }
 hidden_log() { adb logcat -d -s JoyBrushHiddenTap:I | grep -v "^-----" ; }
 expect() {   # $1 = what the log must now say last, $2 = check name
@@ -75,16 +82,26 @@ make_board() {   # $1 = row in Tools, $2 = tag, drag x0 y0 x1 y1
     tap_text "Unlocked:" >/dev/null 2>&1 && echo "locked $1" || echo "no lock button for $1"
     settle 2; shot "${2}_locked"
 }
-# ---- 0. On the empty canvas: four fingers hide the UI and four again bring it back (the kernel's events are recorded)
-adb shell "timeout 4 getevent -lt $DEV" > "$OUT/getevent_first_four.txt" 2>&1 &
-settle 1
-four_finger_tap; settle 3
-shot 05a_clean_hidden
-expect "UI hidden" "four fingers on the empty canvas hide the UI"
-four_finger_tap; settle 3
-shot 05b_clean_shown
-wait
-grep -c "ABS_MT_TRACKING_ID" "$OUT/getevent_first_four.txt" | sed 's/^/tracking-id events seen by the kernel: /'
+# ---- 0. On the empty canvas: find the device whose four fingers the app takes (each candidate in turn), then
+# four fingers hide the UI and four again bring it back.
+DEV=""
+for d in $CANDS; do
+    DEV=$d; make_bins "$d"
+    adb shell "timeout 3 getevent -lt $d" > "$OUT/getevent_four_$(basename $d).txt" 2>&1 &
+    settle 1; four_finger_tap; settle 3; wait
+    if hidden_log | grep -q "UI hidden"; then echo "the app took four fingers from $d"; break; fi
+    DEV=""
+done
+if [ -z "$DEV" ]; then
+    shot 05a_no_device
+    result "FAIL setup: no touch device's four fingers reached the app (getevent_devices.txt, getevent_four_*.txt)"
+    DEV=$(echo "$CANDS" | head -1); make_bins "$DEV"
+else
+    shot 05a_clean_hidden
+    expect "UI hidden" "four fingers on the empty canvas hide the UI"
+    four_finger_tap; settle 3
+    shot 05b_clean_shown
+fi
 
 make_board "Animation board" anim 560 500 900 900
 make_board "Tile board" tile 150 1350 500 1700

@@ -71,7 +71,21 @@ make_board() {   # $1 = row in Tools, $2 = tag, drag x0 y0 x1 y1
     swipe "$3" "$4" "$5" "$6" 600; settle 3
     tap_text "=Apply" >/dev/null 2>&1 || echo "no Apply button for $1"
     settle 5; shot "${2}_made"; list "${2}_made" 40
+    # A new board starts unlocked (edges and handles take the touch): lock it, as a person would before drawing.
+    tap_text "Unlocked:" >/dev/null 2>&1 && echo "locked $1" || echo "no lock button for $1"
+    settle 2; shot "${2}_locked"
 }
+# ---- 0. On the empty canvas: four fingers hide the UI and four again bring it back (the kernel's events are recorded)
+adb shell "timeout 4 getevent -lt $DEV" > "$OUT/getevent_first_four.txt" 2>&1 &
+settle 1
+four_finger_tap; settle 3
+shot 05a_clean_hidden
+expect "UI hidden" "four fingers on the empty canvas hide the UI"
+four_finger_tap; settle 3
+shot 05b_clean_shown
+wait
+grep -c "ABS_MT_TRACKING_ID" "$OUT/getevent_first_four.txt" | sed 's/^/tracking-id events seen by the kernel: /'
+
 make_board "Animation board" anim 560 500 900 900
 make_board "Tile board" tile 150 1350 500 1700
 AX=730; AY=700; TX=325; TY=1525

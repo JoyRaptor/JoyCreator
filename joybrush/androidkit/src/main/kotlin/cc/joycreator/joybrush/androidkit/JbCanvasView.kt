@@ -3537,12 +3537,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 // A wash stamped into its tiles for this readback alone is gone from them right after: such a tile's
                 // fingerprint would be remembered for bytes the tile no longer holds only until the next save asks, which
                 // is harmless (it reads as changed), and its fingerprint in the file is that of what was saved.
-                if (keepWet) mediaCanvas.withSheetStamped { noteOwedRead(); readContentsSparse(w, h, sparse, mayStream) }
-                else {
-                    if (mediaCanvas.settleSheet()) reportHistory()
-                    noteOwedRead()
-                    readContentsSparse(w, h, sparse, mayStream)
-                }
+                settleWetForSave(keepWet)
+                mediaCanvas.withSheetStamped { noteOwedRead(); readContentsSparse(w, h, sparse, mayStream) }
             } catch (e: OutOfMemoryError) {
                 mainThread.post { onFailure("there is not enough memory to save this drawing; your previous save is kept") }
                 null
@@ -3587,7 +3583,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         onGl(allowLost = true) {
             try {
                 if (!contentLost && epoch == graphicsEpoch) {
-                    val made = mediaCanvas.withSheetStamped { readContents(w, h) }
+                    settleWetForSave(keepWet = true)
+                    val made = mediaCanvas.withSheetStamped { noteOwedRead(); readContents(w, h) }
                     synchronized(pauseLock) { if (ask == pauseAsk) pausePicture = made }
                 }
             } catch (e: OutOfMemoryError) {
@@ -4513,6 +4510,23 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             } catch (e: Exception) { false }
             post { ready(has) }
         }
+    }
+
+    /**
+     * Before any save reads the drawing (GL thread; SAFE-b, work-loss J6): wet paint owed to the drawing goes in first.
+     *  - The last stroke's dabs the old engine's water had not taken in yet are taken in and written into its paint state
+     *    ([MediaCanvas.settleOwed], as undo does): read before that, the file showed them but its paint lacked them, and
+     *    they vanished once the water ran again after the reopen.
+     *  - A watercolour line's fade at the lift is finished: while it runs it counts as an open stroke, and the wet sheet
+     *    refuses to print, so a save on leaving within a second of a line read the layer without a wash still on the sheet
+     *    (and Open another drawing then threw that sheet away).
+     *  - Not [keepWet] (leaving, opening another drawing): the wash is set into its layer. Should the sheet still refuse,
+     *    the caller reads through [MediaCanvas.withSheetStamped], so the wash is in the file either way.
+     */
+    private fun settleWetForSave(keepWet: Boolean) {
+        mediaCanvas.settleOwed()
+        if (engine.settleWatercolourFade()) reportHistory()
+        if (!keepWet && mediaCanvas.settleSheet()) reportHistory()
     }
 
     /**

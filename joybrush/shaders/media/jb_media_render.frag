@@ -36,7 +36,8 @@ uniform float u_sheen;           // graphite sheen on heavy, burnished deposit
 uniform float u_capMm;
 uniform int u_mode;              // 0 final, 1 paper height, 2 deposit volume, 3 crush
 uniform float u_impasto;         // paint relief shown (1 = physical)
-uniform float u_look;            // 1: render the app layer's look tile (premultiplied, over its ground, paper removed)
+uniform float u_look;            // 1: render the app layer's look tile (premultiplied, over its ground, paper removed); 2: the
+                                 // paint alone; 3: the paint alone over the bare paper, its ground left out (K26)
                                  // 2: the same paint WITHOUT its ground under it (the wet sheet's overlay, WetSheet: the
                                  //    layer's own pixels are the ground, drawn under it at full resolution by the app)
 uniform float u_paperHBot;       // the paper's height percentiles: paint fills the NORMALISED relief (see the
@@ -153,6 +154,7 @@ void main() {
     vec3 under = u_paperColor;
     if (u_look > 0.5) {
         ground = jb_fetch(u_ground, ivec2(floor(lp)));   // lp >= 0 here in the window build: floor == truncation
+        if (u_look > 2.5) ground = vec4(0.0);   // K26: the paint over the bare paper (u_look 3), for its own coverage
         if (p0 == vec4(0.0) && p1 == vec4(0.0) && wa == vec4(0.0) && wp == vec4(0.0) && dry.g == 0.0) {
             o_color = u_look > 1.5 ? vec4(0.0) : ground;
             return;

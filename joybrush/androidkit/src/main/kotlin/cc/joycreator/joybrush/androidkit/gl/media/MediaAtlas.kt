@@ -1122,6 +1122,25 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     }
 
     /**
+     * K26: the paint of [keys] of this atlas's layer and plane over the bare paper, its ground left out
+     * (MediaLayerEngine.lookOnPaper), each whole tile copied into [target] (a texture the caller owns). Only tiles here now;
+     * returns the keys drawn. The stroke's end reads from it how much of the line under the paint shows through.
+     */
+    fun paintOnPaper(id: String, plane: String?, keys: Collection<Long>, target: (Long) -> Int): Set<Long> {
+        if (id != layerId || plane != this.plane) return emptySet()
+        val here = keys.filter { slots.resident(page(it)) != null }
+        if (here.isEmpty()) return emptySet()
+        val rects = here.map { k -> floatArrayOf((Tiles.tx(k) * tile).toFloat(), (Tiles.ty(k) * tile).toFloat(), ((Tiles.tx(k) + 1) * tile).toFloat(), ((Tiles.ty(k) + 1) * tile).toFloat()) }
+        media.lookOnPaper = true
+        try { renderLooks(rects) } finally { media.lookOnPaper = false }
+        for (k in here) {
+            val (ax, ay) = media.slotTexel(slots.resident(page(k))!!.slot)
+            media.blit(media.lookTexture(), ax, ay, ax + tile, ay + tile, target(k), 0, 0, tile, tile)
+        }
+        return here.toSet()
+    }
+
+    /**
      * The look of everything [changed] (each grown by its halo), drawn ONCE per tile: the part of each tile inside the grown
      * rects that touch it. Drawn rect by rect, the water's tiles and their halos overlapped and the same pixels were drawn up
      * to four times a frame (10-21: the look was 60 % of a crowded wet frame). Everything it reads is held (the frame is

@@ -86,4 +86,42 @@ class MediaGroundTest {
     }
 
     private object Math8 { fun byte(v: Double) = kotlin.math.round(v * 255.0).toInt() }
+
+    @Test
+    fun opaqueOilOverADarkLineKeepsItsOwnColourWhenTheLineGoes() {
+        val paper = doubleArrayOf(0.95, 0.93, 0.88)
+        val line = doubleArrayOf(0.05, 0.05, 0.05, 1.0)
+        val oil = doubleArrayOf(0.3, 0.3, 0.3, 1.0)   // thick grey: the same over the line and over the paper
+        val d = MediaGround.unmixHiding(oil, line, oil, paper)
+        for (i in 0 until 4) assertEquals(oil[i], d[i] + line[i] * (1.0 - d[3]), 1e-9, "composes back, channel $i")
+        // The line deleted: what is left over the paper is the oil, not the faint white of the least coverage.
+        val gone = MediaGround.overPaper(d, paper)
+        for (i in 0 until 3) assertEquals(0.3, gone[i], 1e-9, "channel $i")
+        val least = MediaGround.overPaper(MediaGround.unmix(oil, line), paper)
+        assertTrue(least[0] > 0.8, "the least coverage alone would leave a pale gap (${least.toList()})")
+    }
+
+    @Test
+    fun translucentPaintOverALineIsRecoveredAsItWas() {
+        val paper = doubleArrayOf(0.95, 0.93, 0.88)
+        val line = doubleArrayOf(0.05, 0.1, 0.05, 1.0)
+        val paint = doubleArrayOf(0.1, 0.05, 0.2, 0.5)   // premultiplied, half see-through
+        val layer = DoubleArray(4) { paint[it] + line[it] * (1.0 - paint[3]) }
+        val d = MediaGround.unmixHiding(layer, line, paint, paper)
+        for (i in 0 until 4) assertEquals(paint[i], d[i], 1e-9, "channel $i")
+    }
+
+    @Test
+    fun hidingIsOnlyTakenWhereTheGroundIsOpaqueAndDiffersFromThePaper() {
+        val paper = doubleArrayOf(0.95, 0.93, 0.88)
+        val oil = doubleArrayOf(0.3, 0.3, 0.3, 1.0)
+        for (ground in listOf(doubleArrayOf(0.025, 0.025, 0.025, 0.5), doubleArrayOf(0.9, 0.9, 0.85, 1.0), doubleArrayOf(0.0, 0.0, 0.0, 0.0))) {
+            val layer = MediaGround.layerPixel(doubleArrayOf(0.3, 0.3, 0.3), ground, paper)
+            assertEquals(MediaGround.unmix(layer, ground).toList(), MediaGround.unmixHiding(layer, ground, oil, paper).toList(), "ground ${ground.toList()}")
+        }
+        val line = doubleArrayOf(0.05, 0.05, 0.05, 1.0)
+        assertEquals(MediaGround.unmix(oil, line).toList(), MediaGround.unmixHiding(oil, line, null, paper).toList())
+        // No paint here at all: nothing comes out.
+        assertEquals(listOf(0.0, 0.0, 0.0, 0.0), MediaGround.unmixHiding(line, line, doubleArrayOf(0.0, 0.0, 0.0, 0.0), paper).toList())
+    }
 }

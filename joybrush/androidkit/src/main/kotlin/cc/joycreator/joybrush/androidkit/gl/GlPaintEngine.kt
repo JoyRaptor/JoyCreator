@@ -8498,6 +8498,13 @@ class GlPaintEngine(
         return changes.size
     }
 
+    /**
+     * K26: draws the media paint of the given tiles over the bare paper (its ground left out) into the textures `target(key)`
+     * hands out, and returns the paper colour (sRGB), or null when it drew nothing (then the slab is the least coverage
+     * alone). Set by the media canvas; its atlas still holds the stroke's paint when [endMediaStroke] asks.
+     */
+    var mediaPaintOnPaper: ((layerId: String, plane: String?, keys: Collection<Long>, target: (Long) -> Int) -> FloatArray?)? = null
+
     /** How many media strokes have ended by keeping their paint as slabs among lines (K26): the canvas republishes the lines. */
     var mediaSlabsMade = 0L
         private set
@@ -8528,9 +8535,18 @@ class GlPaintEngine(
                     nativeLines.slabsAt(lp, key).firstOrNull { it.seq == top && it.op == "normal" }?.seq
                 }
                 var seq = -1L
-                for ((key, replace) in plan) {
+                // The paint over the bare paper, so that where it covers a line its slab keeps the paint's own coverage
+                // (deleting the line used to leave a pale gap through opaque oil, Note 9 12-17). Missing: least coverage.
+                val onPaper = HashMap<Long, Int>()
+                val paperRgb = try {
+                    mediaPaintOnPaper?.invoke(layer.id, plane, plan.keys) { k -> newLayerTile().also { initializeTile(it, null, false); onPaper[k] = it } }
+                } catch (e: Throwable) {
+                    cc.joycreator.joybrush.androidkit.diag.TileIncidents.e("pencil/oil among lines: the paint over the paper could not be drawn, least coverage kept", e)
+                    null
+                }
+                try { for ((key, replace) in plan) {
                     val look = looksOf(layer, plane)[key] ?: continue
-                    val unit = unmixTile(look, grounds[key] ?: clearTex, key)
+                    val unit = unmixTile(look, grounds[key] ?: clearTex, key, onPaper[key]?.takeIf { paperRgb != null }, paperRgb)
                     out += if (replace != null) {
                         val was = nativeLines.slabsAt(lp, key).first { it.seq == replace }
                         UndoLog.SlabChange(layer.id, at.second, key, replace, UndoLog.SlabValue(was.texture, "normal"), UndoLog.SlabValue(unit, "normal"))
@@ -8538,7 +8554,7 @@ class GlPaintEngine(
                         if (seq < 0) seq = nativeLines.nextSeq(lp)
                         UndoLog.SlabChange(layer.id, at.second, key, seq, null, UndoLog.SlabValue(unit, "normal"))
                     }
-                }
+                } } finally { onPaper.values.forEach(::recycleLayerTex) }
             }
         } catch (e: Throwable) {
             out.forEach { it.after?.texture?.let(::recycleLayerTex) }
@@ -8549,8 +8565,11 @@ class GlPaintEngine(
 
     private var unmixProg: GlProgram? = null
 
-    /** K26: the paint alone ([look] over [ground] undone, `jb_media_unmix.frag`), as a new tile the caller owns. */
-    private fun unmixTile(look: Int, ground: Int, key: Long): Int {
+    /**
+     * K26: the paint alone ([look] over [ground] undone, `jb_media_unmix.frag`), as a new tile the caller owns. With [onPaper]
+     * (the paint over the bare paper) and [paper] (its colour), opaque paint over a line keeps its own coverage.
+     */
+    private fun unmixTile(look: Int, ground: Int, key: Long, onPaper: Int? = null, paper: FloatArray? = null): Int {
         val prog = unmixProg ?: GlProgram(shaders.source("jb_tile.vert"), shaders.source("jb_media_unmix.frag"), "media unmix").also { unmixProg = it }
         val out = newLayerTile()
         try {
@@ -8567,7 +8586,12 @@ class GlPaintEngine(
             GLES30.glUniform2f(prog.loc("u_tileOrigin"), ox, oy)
             GLES30.glUniform1i(prog.loc("u_look"), 0)
             GLES30.glUniform1i(prog.loc("u_ground"), 1)
+            GLES30.glUniform1i(prog.loc("u_onPaper"), 2)
+            val hasPaper = onPaper != null && paper != null
+            GLES30.glUniform1f(prog.loc("u_hasPaper"), if (hasPaper) 1f else 0f)
+            GLES30.glUniform3f(prog.loc("u_paper"), paper?.getOrNull(0) ?: 1f, paper?.getOrNull(1) ?: 1f, paper?.getOrNull(2) ?: 1f)
             GLES30.glBindVertexArray(tileVao)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE2); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, if (hasPaper) onPaper!! else clearTex)
             GLES30.glActiveTexture(GLES30.GL_TEXTURE1); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ground)
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, look)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)

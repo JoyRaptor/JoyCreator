@@ -66,4 +66,35 @@ object MediaGround {
         a = a.coerceIn(0.0, 1.0)
         return DoubleArray(4) { if (it == 3) a else (layer[it] - ground[it] * (1.0 - a)).coerceIn(0.0, a) }
     }
+
+    /** [unmixHiding] raises the coverage only where the ground is opaque: there any coverage composes back exactly. */
+    const val HIDE_GROUND_A = 254.5 / 255.0
+
+    /** [unmixHiding] reads how much of the ground shows through only in channels where ground and paper differ this much. */
+    const val HIDE_CONTRAST = 0.1
+
+    /**
+     * K26, the paint alone with its OWN coverage: [unmix] gives the least coverage that reproduces the pixel, and over a dark
+     * line opaque grey oil comes out as a faint white (the least it takes to lighten black to grey). Deleting or moving the
+     * line then left a white gap through the paint (Note 9, 12-17). [onPaper] is the same paint over the bare paper
+     * (`jb_media_render.frag` u_look = 3, premultiplied); where the ground differs from the [paper] colour, how far the pixel
+     * moves between the two grounds is how much ground the paint lets through, t. Where the ground is opaque, D takes
+     * coverage max(least, 1 - t): it still composes over [ground] to [layer] exactly, and over anything else it shows the paint
+     * as it is. Elsewhere (no paint on paper, a translucent ground, too little contrast) it is [unmix].
+     * The CPU twin of `jb_media_unmix.frag` with u_hasPaper.
+     */
+    fun unmixHiding(layer: DoubleArray, ground: DoubleArray, onPaper: DoubleArray?, paper: DoubleArray): DoubleArray {
+        val d = unmix(layer, ground)
+        if (onPaper == null || ground[3] < HIDE_GROUND_A) return d
+        var t = -1.0
+        for (i in 0 until 3) {
+            val du = paper[i] - ground[i]
+            if (kotlin.math.abs(du) < HIDE_CONTRAST) continue
+            val fp = onPaper[i] + paper[i] * (1.0 - onPaper[3])
+            t = max(t, ((fp - layer[i]) / du).coerceIn(0.0, 1.0))
+        }
+        if (t < 0.0) return d
+        val a = max(d[3], 1.0 - t)
+        return DoubleArray(4) { if (it == 3) a else (layer[it] - ground[it] * (1.0 - a)).coerceIn(0.0, a) }
+    }
 }

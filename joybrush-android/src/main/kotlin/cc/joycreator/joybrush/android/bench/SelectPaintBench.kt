@@ -446,18 +446,20 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                                     g.stroke(listOf(SelectGestures.P(c.first, c.second), SelectGestures.P(c.first, c.second + bend * h)),
                                         600, pen = true, settleMs = 900) { waitFor(500, 5000, { false }) { undoDepth { d1 ->
                                         box.setBendVisible(false)
-                                        alphaPx(c.first, c.second) { left -> alphaPx(c.first, c.second + bend * h) { arrived ->
+                                        alphaPx(c.first, c.second) { left -> alphaPx(c.first, c.second + bend * h) { arrived -> columnScan(c.first, c.second) { found ->
                                             val bentStill = tool?.selection is SelectionState.Pixels && tool?.canTransform == true
+                                            val boxAfter = tool?.boxDoc?.let { q -> org.json.JSONArray(q.map { Math.round(it) }) }
                                             tool?.end()
                                             canvas.undo()
                                             waitFor(700, 4000, { false }) { alphaPx(c.first, c.second) { back -> alphaPx(c.first, c.second + bend * h) { gone ->
                                                 val pass = d1 == d0 + 1 && left < 64 && arrived > 128 && back > 128 && gone < 64 && heard.isEmpty()
                                                 report("bendPaint", pass, JSONObject().put("steps", d1 - d0).put("alphaWhereItWas", left)
                                                     .put("alphaWhereItWent", arrived).put("selectionKept", bentStill)
-                                                    .put("undoPaintBack", back).put("undoBentGone", gone).put("refusals", org.json.JSONArray(heard)))
+                                                    .put("undoPaintBack", back).put("undoBentGone", gone).put("refusals", org.json.JSONArray(heard))
+                                                    .put("paintRowsAfterBend", found).put("boxDocAfter", boxAfter).put("dotDragPx", Math.round(bend * h)))
                                                 next()
                                             } } }
-                                        } }
+                                        } } }
                                     } } }
                                 }
                             }
@@ -602,6 +604,26 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
     // ── reading ──
 
     private fun alpha(fx: Float, fy: Float, then: (Int) -> Unit) = alphaPx(fx * w, fy * h, then)
+
+    /** bendPaint diagnostics: screen px offsets (from [cy]) down the column [x] where the layer has paint, as runs. */
+    private fun columnScan(x: Float, cy: Float, then: (org.json.JSONArray) -> Unit) {
+        val rows = (-30..60).map { cy + it * 0.005f * h }
+        val alphas = IntArray(rows.size)
+        fun at(i: Int) {
+            if (i == rows.size) {
+                val out = org.json.JSONArray()
+                var start = -1
+                for (k in 0..rows.size) {
+                    val on = k < rows.size && alphas[k] > 0
+                    if (on && start < 0) start = k
+                    if (!on && start >= 0) { out.put("${Math.round(rows[start] - cy)}..${Math.round(rows[k - 1] - cy)}"); start = -1 }
+                }
+                then(out); return
+            }
+            alphaPx(x, rows[i]) { a -> alphas[i] = a; at(i + 1) }
+        }
+        at(0)
+    }
 
     /** The active layer's premultiplied RGBA under canvas px ([x], [y]). */
     private fun rgbaPx(x: Float, y: Float, then: (IntArray) -> Unit) {

@@ -5484,8 +5484,38 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                     // Optional: the stroke makes it as before and says why if it cannot.
                     android.util.Log.w("JoyBrushMedia", "prepare stopped: ${e.message}")
                 }
+                post { pumpMediaWarm(p, 0) }
             }
         }
+    }
+
+    /**
+     * EVD-l2: after the pick, the visible tiles of the layer in hand are loaded into the atlas a few a frame (middle first), so
+     * the first touch on fresh paper no longer loads and bakes its whole neighbourhood in its own frame. Main thread; stops at
+     * a stroke, a brush change, or when MediaCanvas.warm says there is nothing more.
+     */
+    private fun pumpMediaWarm(p: BrushPreset, total: Int) {
+        if (preset !== p || !surfaceReady || contentLost || drawing) return
+        // Watercolour paints on the wet sheet, not the atlas: nothing to load ahead for it.
+        if (p.media?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaCanvas.prepareNeedsWater(it) } == null) return
+        val rect = visibleDocRect()
+        val layer = activeLayer
+        onGl {
+            if (preset !== p || contentLost || engine.strokeInProgress) return@onGl
+            val n = try {
+                mediaCanvas.warm(layer, rect, cc.joycreator.joybrush.androidkit.gl.media.MediaCanvas.WARM_PER_FRAME, SystemClock.uptimeMillis())
+            } catch (e: RuntimeException) { android.util.Log.w("JoyBrushMedia", "warm stopped: ${e.message}"); -1 }
+            if (n > 0) post { pumpMediaWarm(p, total + n) }
+            else if (total > 0) android.util.Log.i("JoyBrushMedia", "warmed $total tiles for ${p.id}")
+        }
+    }
+
+    /** The doc rectangle the view shows (x0, y0, x1, y1), its four corners' bounds (the view may be turned). */
+    private fun visibleDocRect(): DoubleArray {
+        val c = listOf(view.screenToDoc(0f, 0f), view.screenToDoc(width.toFloat(), 0f),
+            view.screenToDoc(0f, height.toFloat()), view.screenToDoc(width.toFloat(), height.toFloat()))
+        return doubleArrayOf(c.minOf { it.first.toDouble() }, c.minOf { it.second.toDouble() },
+            c.maxOf { it.first.toDouble() }, c.maxOf { it.second.toDouble() })
     }
 
     private fun pumpBrushPreviews() {

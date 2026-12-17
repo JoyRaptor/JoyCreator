@@ -971,6 +971,26 @@ class MediaCanvas(
         return made
     }
 
+    /**
+     * EVD-l2: GL thread, between strokes, after [prepare]. Loads up to [most] tiles of the visible rectangle ([docRect], doc
+     * px: x0, y0, x1, y1) on [layerId] into the atlas ahead of the first touch, middle first, so that touch's frame no longer
+     * loads and bakes its whole neighbourhood (Note 9 queue jbpaint-evdl-v2: load 51 + bake 35 ms in one frame). Call once a
+     * frame until it returns -1 (done, or nothing to do: a window, an engine asleep, a stroke, water running).
+     */
+    fun warm(layerId: String, docRect: DoubleArray, most: Int, nowMs: Long): Int {
+        if (!prepareOnPick || !warmOnPick || stroke != null || unsupported != null) return -1
+        val e = engine?.takeIf { !it.asleep } ?: return -1
+        val a = window as? MediaAtlas ?: return -1
+        val (x0, y0) = e.toLayerPx(docRect[0], docRect[1])
+        val (x1, y1) = e.toLayerPx(docRect[2], docRect[3])
+        val cx = (docRect[0] + docRect[2]) / 2; val cy = (docRect[1] + docRect[3]) / 2
+        val keys = MediaAtlasPlacement.warmOrder(minOf(x0, x1).toDouble(), minOf(y0, y1).toDouble(),
+            maxOf(x0, x1).toDouble(), maxOf(y0, y1).toDouble(), Int.MAX_VALUE)
+        val n = a.warm(layerId, paint.mediaPlaneAt(layerId, cx, cy), keys, most)
+        if (n > 0) { a.touched(nowMs); noteHeld() }
+        return n
+    }
+
     // ---- inside ----
 
     /** The water park at its most, for an atlas (a window has none). */
@@ -1463,6 +1483,10 @@ class MediaCanvas(
 
         /** EVD-l: [prepare] at brush pick. Off only for a bench's before/after control (jb_bench_media_prepare). */
         @Volatile @JvmStatic var prepareOnPick = true
+        /** EVD-l2: [warm] after the pick. Off only for a bench's before/after control (jb_bench_media_warm). */
+        @Volatile @JvmStatic var warmOnPick = true
+        /** EVD-l2: tiles [warm] loads in one frame (each ~1.6 ms load + ~1.1 ms bake on the Note 9). */
+        const val WARM_PER_FRAME = 4
 
         /**
          * EVD-l: what [prepare] makes for a brush: false = the atlas without water (pencil, oil), true = with water (thinned

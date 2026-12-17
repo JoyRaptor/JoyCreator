@@ -136,4 +136,23 @@ class MediaAtlasPlacementTest {
         assertEquals(6 to 8, MediaAtlasPlacement.slotGrid(MediaAtlasPlacement.RESERVE_BYTES + 48 * MediaAtlasPlacement.BYTES_PER_SLOT), "48 is 6 x 8 (rows up to two more than columns)")
         assertEquals(8 to 8, MediaAtlasPlacement.slotGrid(MediaAtlasPlacement.RESERVE_BYTES + 64 * MediaAtlasPlacement.BYTES_PER_SLOT), "64 is 8 x 8")
     }
+
+    // EVD-l2: the view's tiles, loaded ahead between strokes, middle first and never more than asked.
+    @Test fun warmOrderTakesTheViewsTilesMiddleFirst() {
+        val side = Tiles.SIZE.toDouble()
+        val keys = MediaAtlasPlacement.warmOrder(0.0, 0.0, 5 * side, 9 * side, 100)
+        assertEquals(45, keys.size)
+        assertEquals(Tiles.key(2, 4), keys.first())
+        val far = keys.last(); assertTrue(Tiles.tx(far) in setOf(0, 4) && Tiles.ty(far) in setOf(0, 8))
+        assertEquals(keys.toSet().size, keys.size)
+    }
+
+    @Test fun warmOrderStopsAtItsMost() {
+        val side = Tiles.SIZE.toDouble()
+        val keys = MediaAtlasPlacement.warmOrder(0.0, 0.0, 5 * side, 9 * side, 12)
+        assertEquals(12, keys.size)
+        assertTrue(Tiles.key(2, 4) in keys && Tiles.key(0, 0) !in keys)
+        assertTrue(MediaAtlasPlacement.warmOrder(0.0, 0.0, 5 * side, 9 * side, 0).isEmpty())
+        assertTrue(MediaAtlasPlacement.warmOrder(0.0, 0.0, 0.0, 0.0, 10).isEmpty())
+    }
 }

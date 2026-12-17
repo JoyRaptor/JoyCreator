@@ -1368,6 +1368,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 else java.io.File(android.os.Environment.getExternalStorageDirectory(), "Android/data/${info.packageName}/files/jb_shaders")
             // `jb_bench_media_prepare=false`: the EVD-l control (no atlas made at brush pick; the first media stroke makes it).
             cc.joycreator.joybrush.androidkit.gl.media.MediaCanvas.prepareOnPick = intent.getBooleanExtra("jb_bench_media_prepare", true)
+            cc.joycreator.joybrush.androidkit.gl.media.MediaCanvas.warmOnPick = intent.getBooleanExtra("jb_bench_media_warm", true)
             return Spec(list(cases), list(intent.getStringExtra("jb_bench_brushes")).ifEmpty { listOf(if ("matrix" in list(cases)) "all" else "ink") },
                 intent.getIntExtra("jb_bench_runs", 3).coerceIn(1, 20), intent.getBooleanExtra("jb_bench_clear", true),
                 intent.getBooleanExtra("jb_media_legacy", false),

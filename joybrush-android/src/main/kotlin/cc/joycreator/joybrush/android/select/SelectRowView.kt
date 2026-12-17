@@ -72,13 +72,16 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
     }
 
     /** A line selection's row. [colours] are the selected lines' colours (two shows a split dot). */
-    fun showLines(colours: List<Int>, brushIcon: JbIcon, weight: Float, chips: Boolean) {
+    fun showLines(colours: List<Int>, brushIcon: JbIcon, weight: Float, chips: Boolean, brushArt: String? = null) {
         removeAllViews(); items.clear()
         if (chips) {
             val colour = Item(Kind.COLOUR).also { it.colours = colours }
             add(colour, "Recolour the selected lines. Drag off to pick a colour from the canvas") { actions.colour(it) }
             colour.setOnTouchListener { view, event -> actions.colourTouch(view, event) }
-            add(Item(Kind.ICON, brushIcon), "Swap the selected lines to another line brush") { actions.brush(it) }
+            // ART-c: the brush chip wears ART-1's icon for the lines' brush kind, as the strip's brush button does; the path
+            // icon stays the fallback when that art is not in the app.
+            val art = brushArt?.let { cc.joycreator.joybrush.android.chrome.JbArt.drawable(context, it) }
+            add(Item(Kind.ICON, brushIcon, art), "Swap the selected lines to another line brush") { actions.brush(it) }
         }
         val w = Item(Kind.WEIGHT, JbIcon.WEIGHT)
         weightLabel = fmt(weight)
@@ -162,7 +165,7 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
     private enum class Kind { ICON, COLOUR, WEIGHT, FILL }
 
     /** One 40 dp button drawing a solid icon in the row's ink (or a colour dot, the weight, the coloured bucket). */
-    private inner class Item(val kind: Kind, val icon: JbIcon? = null) : View(context) {
+    private inner class Item(val kind: Kind, val icon: JbIcon? = null, val art: android.graphics.drawable.Drawable? = null) : View(context) {
         var colours: List<Int> = emptyList()
         var danger = false
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -173,7 +176,12 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
             val cx = width / 2f
             val cy = height / 2f
             when (kind) {
-                Kind.ICON -> drawIcon(c, icon!!, cx, cy, ink)
+                Kind.ICON -> if (false && art != null) {   // STUB: fails first
+                    val k = kit.dp(10f)
+                    art.setTint(ink)
+                    art.setBounds((cx - k).toInt(), (cy - k).toInt(), (cx + k).toInt(), (cy + k).toInt())
+                    art.draw(c)
+                } else drawIcon(c, icon!!, cx, cy, ink)
                 Kind.WEIGHT -> {
                     drawIcon(c, icon!!, kit.dp(13f), cy, ink, size = kit.dp(16f))
                     paint.color = ink

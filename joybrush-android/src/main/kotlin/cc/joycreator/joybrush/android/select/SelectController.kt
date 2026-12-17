@@ -52,6 +52,8 @@ class SelectController(
         fun openLineBrushes(anchor: View, onPicked: (String) -> Unit)
         /** The icon a brush shows on the row's brush chip. */
         fun brushIcon(brushId: String): JbIcon
+        /** ART-c: the name of ART-1's icon for this brush's kind (`ic_jb_cat_<kind>`), or null for the path icon. */
+        fun brushArt(brushId: String): String? = null
         /** A fresh line id (Duplicate). */
         fun newLineId(): String
         /** Copy selected lines and their frozen brushes into the in-app session clipboard. */
@@ -273,7 +275,8 @@ class SelectController(
                 preferences.observeLockedLines(recs.any { it.locked })
                 val colours = recs.map { it.record.colorArgb }.distinct().take(2)
                 val icon = recs.firstOrNull()?.let { app.brushIcon(it.record.brushId) } ?: JbIcon.BRUSH
-                row.showLines(colours, icon, tool.weightSinceSelected, picks.chipsInRow)
+                val art = recs.firstOrNull()?.let { app.brushArt(it.record.brushId) }
+                row.showLines(colours, icon, tool.weightSinceSelected, picks.chipsInRow, art)
             }
             is SelectionState.Pixels -> row.showPixels(
                 canvas.strokeColor,

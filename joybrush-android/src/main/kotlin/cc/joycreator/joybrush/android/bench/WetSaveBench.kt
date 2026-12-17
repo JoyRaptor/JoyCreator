@@ -99,8 +99,10 @@ class WetSaveBench(private val canvas: JbCanvasView, private val spec: BenchRunn
             }
             return
         }
-        val y = 0.25f + 0.2f * n
-        draw(0.2f, 0.8f, y, y + 0.1f, passes = 2) {
+        // Small marks: three big old-engine washes in a row fill a tablet's water room (62 areas) and the engine refuses
+        // frames ("a block of water and its ring do not fit"), with or without this fix; that is the paint lane's limit.
+        val y = 0.3f + 0.15f * n
+        draw(0.4f, 0.6f, y, y + 0.05f, passes = 1) {
             canvas.snapshot({ saved ->
                 if (finished) return@snapshot
                 report.put("B_save${n}MediaTiles", saved.mediaTiles.size)

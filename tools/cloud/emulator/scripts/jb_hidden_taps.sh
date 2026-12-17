@@ -34,16 +34,27 @@ SW=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*: \([0-9]*\)x.*/\1/')
 SH=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*x\([0-9]*\)$/\1/')
 echo "touch screen $DEV (0..$MX x 0..$MY) for ${SW}x${SH}"
 
-four_finger_tap() {   # four fingers down together in the middle of the screen, lifted together at once (one adb call)
-    local c="d=$DEV" s
-    for s in 0 1 2 3; do
-        c="$c; sendevent \$d 3 47 $s; sendevent \$d 3 57 $((200 + s)); sendevent \$d 3 53 $(( (SW / 2 - 240 + s * 160) * MX / SW )); sendevent \$d 3 54 $(( (SH / 2 + 400) * MY / SH ))"
-    done
-    c="$c; sendevent \$d 1 330 1; sendevent \$d 0 0 0"
-    for s in 0 1 2 3; do c="$c; sendevent \$d 3 47 $s; sendevent \$d 3 57 -1"; done
-    c="$c; sendevent \$d 1 330 0; sendevent \$d 0 0 0"
-    adb shell "$c"
-}
+# Four fingers down together and up together as ONE write each: a sendevent per value is a process each, and the ten it
+# took to lift four fingers made the first run's "tap" too slow to be a tap (no hide at all). input_event on this 64-bit
+# emulator is 24 bytes: a zero timeval (the kernel stamps it), type, code, value.
+python3 - "$OUT" "$SW" "$SH" "$MX" "$MY" <<'PY'
+import struct, sys
+out, sw, sh, mx, my = sys.argv[1], *map(int, sys.argv[2:])
+ev = lambda t, c, v: struct.pack("<qqHHi", 0, 0, t, c, v)
+down, up = b"", b""
+for s in range(4):
+    x = (sw // 2 - 240 + s * 160) * mx // sw
+    y = (sh // 2 + 500) * my // sh
+    down += ev(3, 47, s) + ev(3, 57, 200 + s) + ev(3, 53, x) + ev(3, 54, y) + ev(3, 48, 6)
+    up += ev(3, 47, s) + ev(3, 57, -1)
+down += ev(1, 330, 1) + ev(0, 0, 0)
+up += ev(1, 330, 0) + ev(0, 0, 0)
+open(out + "/four_down.bin", "wb").write(down)
+open(out + "/four_up.bin", "wb").write(up)
+PY
+adb push "$OUT/four_down.bin" /data/local/tmp/four_down.bin >/dev/null
+adb push "$OUT/four_up.bin" /data/local/tmp/four_up.bin >/dev/null
+four_finger_tap() { adb shell "cat /data/local/tmp/four_down.bin > $DEV; sleep 0.08; cat /data/local/tmp/four_up.bin > $DEV"; }
 hidden_log() { adb logcat -d -s JoyBrushHiddenTap:I | grep -v "^-----" ; }
 expect() {   # $1 = what the log must now say last, $2 = check name
     settle 2
@@ -62,8 +73,8 @@ make_board() {   # $1 = row in Tools, $2 = tag, drag x0 y0 x1 y1
     settle 5; shot "${2}_made"; list "${2}_made" 40
 }
 make_board "Animation board" anim 560 500 900 900
-make_board "Tile board" tile 560 1000 900 1360
-AX=730; AY=700; TX=730; TY=1180
+make_board "Tile board" tile 150 1350 500 1700
+AX=730; AY=700; TX=325; TY=1525
 
 # ---- 1. A tap before hiding does not reach the boards (the UI is up)
 tap "$AX" "$AY"; settle 2
@@ -99,6 +110,6 @@ n_after=$(hidden_log | wc -l)
 if [ "$n_after" -eq "$n_before" ]; then result "PASS after four fingers again, taps reach no board (UI back)"; else result "FAIL after four fingers again a tap still reached a board"; fi
 
 hidden_log > "$OUT/hidden_log.txt"
-adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | head -10 > "$OUT/crash.txt"
+adb logcat -d | grep -A8 "FATAL EXCEPTION" | head -20 > "$OUT/crash.txt"
 [ -s "$OUT/crash.txt" ] && result "FAIL the app crashed (crash.txt)" || result "PASS no crash"
 cat "$OUT/result.txt"

@@ -91,6 +91,37 @@ class BoardExportCoordinatorTest {
         assertEquals(request,BoardExportCoordinator.restore(BoardExportCoordinator.save(request)))
         assertNull(BoardExportCoordinator.restore(android.os.Bundle()))
     }
+    /** EXP 12-16: the save screen has already made an empty file; a refused board export must not leave it behind. */
+    @Test fun aRefusedBoardExportRemovesTheEmptyFileTheSaveScreenMade() {
+        val activity=Robolectric.buildActivity(Activity::class.java).setup().get()
+        val doc=base(); val board=doc.boards.single()
+        val request=BoardExportRequest.capture(doc,Export.Choice(board.id,Export.Scope.BOARD,Export.Format.PNG,
+            board.id,board.id,board.id),false)
+        val changed=doc.copy(id="another-drawing")
+        val cache=java.nio.file.Files.createTempDirectory("refused-board-export").toFile()
+        try {
+            val output=java.io.File(cache,"Art.png").apply { createNewFile() }
+            val refusal=try {
+                BoardExportCoordinator.write(activity.contentResolver,android.net.Uri.fromFile(output),
+                    JbContents(changed,emptyMap(),emptyMap()),request,cache); null
+            } catch(e: cc.joycreator.joybrush.androidkit.io.JbArchiveException) { e.message }
+            assertEquals("the drawing changed; choose the board again",refusal)
+            assertFalse("the empty file the save screen made is still there",output.exists())
+        } finally { cache.deleteRecursively(); activity.finish() }
+    }
+    @Test fun aBoardExportThatIsMadeKeepsItsFile() {
+        val activity=Robolectric.buildActivity(Activity::class.java).setup().get()
+        val doc=base(); val board=doc.boards.single()
+        val request=BoardExportRequest.capture(doc,Export.Choice(board.id,Export.Scope.BOARD,Export.Format.PNG,
+            board.id,board.id,board.id),false)
+        val cache=java.nio.file.Files.createTempDirectory("made-board-export").toFile()
+        try {
+            val output=java.io.File(cache,"Art.png").apply { createNewFile() }
+            BoardExportCoordinator.write(activity.contentResolver,android.net.Uri.fromFile(output),
+                JbContents(doc,emptyMap(),emptyMap()),request,cache)
+            assertTrue(output.length()>0)
+        } finally { cache.deleteRecursively(); activity.finish() }
+    }
     @Test fun successfulGifWriteReturnsCapIntroducedAfterPickerCadence() {
         val activity=Robolectric.buildActivity(Activity::class.java).setup().get()
         val frames=List(599) { Frame("f-$it") }

@@ -74,7 +74,7 @@ foreach ($k in 1..2) {
     Invoke-Phone adb pull /sdcard/TEST_show.mp4 (Join-Path $Out "d_show_$k.mp4") | Out-Null
     Invoke-Phone shell-write rm -f /sdcard/TEST_show.mp4 | Out-Null
     $life = Life-Log; Save-Text "d_show_life_$k.txt" $life
-    $mm = [regex]::Match($life, 'show-off (\w+)')
+    $mm = [regex]::Match($life, 'show-off (\w+) for')
     if ($mm.Success) { $moves += $mm.Groups[1].Value } else { Add-Result "FAIL BOT5-d no show-off line after a milestone (d_show_life_$k.txt)" }
 }
 if ($moves.Count -ge 1) { Add-Result "PASS BOT5-d he showed off on landing: $($moves -join ', ') (d_show_*.mp4 for the look)" }

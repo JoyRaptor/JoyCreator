@@ -46,6 +46,10 @@ function Ask-Live([string]$text, [int]$secs = 150) {
     Open-Studio
     Door "joybot-chat" @("--es", "chat_room", "STUDIO", "--es", "chat_project", $tpid, "--es", "ask", $text, "--ez", "over_studio", "true")
     $done = ""
+    Start-Sleep 10
+    if (-not ((Invoke-Phone adb logcat -d -s JoybotSay:I) -match 'JoybotSay')) {   # the chat did not come up over a Studio still opening: once more
+        Door "joybot-chat" @("--es", "chat_room", "STUDIO", "--es", "chat_project", $tpid, "--es", "ask", $text, "--ez", "over_studio", "true")
+    }
     while (((Get-Date) - $t).TotalSeconds -lt $secs -and -not $done) {
         Start-Sleep 3
         $done = "$(Invoke-Phone adb logcat -d -s JoybotDone:I | Select-String -SimpleMatch '| reply ' | Select-Object -Last 1)"
@@ -75,11 +79,11 @@ if ($hasStart -and -not $still) { Add-Result "PASS BOT1-a 'Undo that' took the m
 $r3 = Ask-Live "What is in this project? Answer in one sentence."
 if ($r3.Done -match 'ok true' -and $r3.Done -match '(?i)star|sprite|picture|image|sheet') { Add-Result "PASS BOT3-b a question about the project was answered from it (q$($r3.N)_answer.png)" } else { Add-Result "LOOK BOT3-b project question: '$($r3.Done)' (q$($r3.N)_answer.png)" }
 # 3. a change with before/after pictures on its card
-$r4 = Ask-Live "Make the picture clip fade in over one second"
-if ($r4.Done -match 'step True|step true') { Add-Result "LOOK W1-P072 q$($r4.N)_answer.png: the result card's small before and after pictures" } else { Add-Result "FAIL W1-P072 the fade request made no step ('$($r4.Done)', q$($r4.N)_log.txt)" }
+$r4 = Ask-Live "Trim the picture clip so it is 4 seconds long"   # before/after pictures show for a change to the clips' run (BeforeAfter.plan), not a fade
+if ($r4.Done -match 'step True|step true') { Add-Result "LOOK W1-P072 q$($r4.N)_answer.png: the result card's small before and after pictures" } else { Add-Result "FAIL W1-P072 the trim request made no step ('$($r4.Done)', q$($r4.N)_log.txt)" }
 # 5. CJ-8 / BOT3-c (Studio half): the project changes under him mid-request -> his edit is held, he re-reads
 $moved = Get-Content $local -Raw | ConvertFrom-Json
-$moved.timeline.clips[0].outPointMs = 4000
+$moved.timeline.clips[0].outPointMs = 3000   # not the 4 s trim above
 $movedFile = Join-Path $Out "TEST_project_moved.json"
 [IO.File]::WriteAllText($movedFile, ($moved | ConvertTo-Json -Depth 20), (New-Object System.Text.UTF8Encoding($false)))
 Invoke-Phone adb push $movedFile /data/local/tmp/TEST_jblive_moved.json | Out-Null

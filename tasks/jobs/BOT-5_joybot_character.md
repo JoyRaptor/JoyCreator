@@ -325,3 +325,11 @@ of the kit's branch `claude/hungry-wing-3ba6ce`; landed on `joy-creator` after t
   animators (the owner's Note 9 has "remove animations" on, which makes a ValueAnimator jump to its end).
 - 12-10 built to his picks (B1-B8): swoop back to the button he came from after any chat (2.5x peak, plop, 1.8 s, a tap skips); show-off moves loop / barrel roll (his own turn drawings) / spin / salute on three quick taps and first export/project (first drawing still to be called from JoyBrush); no switch. JoybotShowOffTest 3006 checks. Phone look owed; the first-run guide (DOOR-3) will use the same swoop.
 - 12-10 later: the first drawing ever now gets his show-off too (JoyBrush raises JoyBrushEvents.drew when you leave after a real stroke; the app counts it once via JoybotFirsts). Firsts never throw into Studio code (JoybotFirstsTest). Phone look owed with the rest of BOT5-d.
+- 12-17 sheet v6 (POINTS BOT5-b; art `aligned_v6_20261217`, README there): the owner's excited wave (cells 358-366, a greet / tap
+  flourish), presenting-player (367-375, show / present, words player, playback, watch, preview) and organizing-files (376-382,
+  work, words organi, tidy, sort, folder; his drawings 2 and 8 left out for their drawn arrows). Sheet grows to 19 x 21, old cells
+  unchanged. Each drawing slid by whole pixels by least difference: loops 3.9 -> 1.8 px, 7.2 -> 1.3, 7.8 -> 1.0 average.
+  Already on the sheet: point-upper-left/right = point-left/right, present-behind = present-right (his 11-15 re-alignments of the
+  same drawings); the hand-aligned Oops / Reading / sleeping since v2. Left out: greeting-inbetweens (a draft on an opaque grey
+  background). `assets/joybot/` 7,128,916 -> 7,490,996 bytes (+362 KB). New `tools/joybot/check_steady.py` measures idle and the
+  three new loops on the shipped pictures (fails on a frame slid 8 px). No Java changed. Phone look owed.

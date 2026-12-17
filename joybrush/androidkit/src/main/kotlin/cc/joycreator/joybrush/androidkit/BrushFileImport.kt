@@ -26,8 +26,44 @@ object BrushFileImport {
         val sentence: String,
     )
 
-    /** The most a picked file may be; a bigger one is refused before it is read whole. */
-    const val MAX_BYTES = 64L * 1024 * 1024
+    /**
+     * The most a picked file may be; a bigger one is refused before it is read whole. A real Photoshop set is a few MB
+     * and a big one ~30 MB, and the file is held whole while its tips are converted, on a phone with a small heap.
+     */
+    const val MAX_BYTES = 32L * 1024 * 1024
+
+    /** The sentence for a file over [MAX_BYTES]. */
+    const val TOO_BIG = "That file is too big to be a brush set JoyBrush can read."
+
+    /** What reading a picked file's stream came to: its bytes, or the one sentence to say instead. */
+    class Read(val bytes: ByteArray?, val sentence: String?)
+
+    /**
+     * Reads a picked file with a hard cap. [declared] is the size the file picker claims (-1: unknown); it can lie, so
+     * the real bytes are counted too. A file whose size is declared in range is read into ONE array of that size (no
+     * second copy); an unknown or understated size grows in steps, never past [max].
+     */
+    fun readCapped(input: java.io.InputStream?, declared: Long, max: Long = MAX_BYTES): Read {
+        if (declared > max) return Read(null, TOO_BIG)
+        if (input == null) return Read(null, "That file could not be opened.")
+        var buf = ByteArray(if (declared in 1..max) declared.toInt() else 64 * 1024)
+        var total = 0
+        while (true) {
+            if (total == buf.size) {
+                // Full: either the file has ended exactly here, or it is longer than it said.
+                val probe = input.read()
+                if (probe < 0) break
+                if (buf.size.toLong() >= max) return Read(null, TOO_BIG)
+                buf = buf.copyOf(minOf(max, buf.size.toLong() * 2).toInt())
+                buf[total++] = probe.toByte()
+                continue
+            }
+            val n = input.read(buf, total, buf.size - total)
+            if (n < 0) break
+            total += n
+        }
+        return Read(if (total == buf.size) buf else buf.copyOf(total), null)
+    }
 
     fun run(name: String?, bytes: ByteArray): Outcome {
         val title = name?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: "this file"
@@ -35,7 +71,7 @@ object BrushFileImport {
         // A Krita brush (.kpp) IS a PNG, so a photo picked by mistake looks like one by its first bytes. A real preset
         // carries a "preset" text chunk; a picture without one is not a brush, whatever its name.
         val plainPicture = kinds == listOf(BrushFileKind.KRITA_PRESET) &&
-            name?.substringAfterLast('.', "")?.lowercase()?.trim() != "kpp" && !hasAscii(bytes, "preset")
+            name?.substringAfterLast('.', "")?.lowercase()?.trim() != "kpp" && !pngHasText(bytes, "preset")
         if (kinds.isEmpty() || plainPicture) return nothing("\"$title\" isn't a brush file JoyBrush can read. It takes Photoshop, Procreate, Krita and MyPaint brushes.")
         val prefix = "imported." + title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "brush" }
         val reasons = ArrayList<String>()
@@ -68,7 +104,7 @@ object BrushFileImport {
         lib.refused.map { it.name.ifBlank { "brush ${it.index + 1}" } },
         lib.refused.map { "${it.name}: ${it.reason}" })
 
-    private fun describe(title: String, brushes: List<Brush>, leftOut: List<String>,
+    internal fun describe(title: String, brushes: List<Brush>, leftOut: List<String>,
                          reasons: List<String>): Outcome {
         val n = brushes.size
         val added = when (n) {
@@ -84,12 +120,23 @@ object BrushFileImport {
         return Outcome(brushes, leftOut, reasons, added + missing)
     }
 
-    /** True when [word] (ASCII) appears anywhere in [bytes]. */
-    private fun hasAscii(bytes: ByteArray, word: String): Boolean {
-        val w = word.encodeToByteArray()
-        outer@ for (i in 0..bytes.size - w.size) {
-            for (j in w.indices) if (bytes[i + j] != w[j]) continue@outer
-            return true
+    /**
+     * True when the PNG [bytes] carry a text chunk (tEXt, zTXt or iTXt) whose keyword is [key]. Walks the chunk list up to
+     * the first picture-data chunk only, so it never scans pixels: a photo that merely contains the word does not count.
+     */
+    internal fun pngHasText(bytes: ByteArray, key: String): Boolean {
+        var i = 8
+        val k = key.encodeToByteArray()
+        while (i + 8 <= bytes.size) {
+            val len = ((bytes[i].toLong() and 0xFF) shl 24) or ((bytes[i + 1].toLong() and 0xFF) shl 16) or
+                ((bytes[i + 2].toLong() and 0xFF) shl 8) or (bytes[i + 3].toLong() and 0xFF)
+            val type = String(bytes, i + 4, 4, Charsets.ISO_8859_1)
+            if (type == "IDAT" || type == "IEND") return false
+            val start = i + 8
+            if ((type == "tEXt" || type == "zTXt" || type == "iTXt") && start + k.size < bytes.size &&
+                len > k.size && (0 until k.size).all { bytes[start + it] == k[it] } && bytes[start + k.size].toInt() == 0) return true
+            if (len > bytes.size) return false
+            i = (start + len + 4).let { if (it > Int.MAX_VALUE) return false else it.toInt() }
         }
         return false
     }

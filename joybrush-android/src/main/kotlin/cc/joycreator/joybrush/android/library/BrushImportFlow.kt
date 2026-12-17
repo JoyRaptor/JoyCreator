@@ -9,7 +9,6 @@ import cc.joycreator.joybrush.androidkit.BrushFileImport
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.FrozenBrushPngs
 import com.fadcam.joyfolder.android.JoyFolderHome
-import java.io.ByteArrayOutputStream
 
 /**
  * BRUSH-IMPORT step 3: the JoyBrush screen's side of bringing brushes in. It asks for a file, converts it off the
@@ -42,10 +41,13 @@ class BrushImportFlow(
     fun load() {
         JoyFolderHome.io().execute {
             val jf = JoyFolderHome.open(activity)
-            val list = if (jf == null) emptyList() else try { SuppliesBrushes.load(jf) } catch (t: Throwable) {
-                Log.w(TAG, "brushes not read", t); emptyList()
+            val got = if (jf == null) SuppliesBrushes.Loaded(emptyList(), 0) else try { SuppliesBrushes.loadReport(jf) } catch (t: Throwable) {
+                Log.w(TAG, "brushes not read", t); SuppliesBrushes.Loaded(emptyList(), 0)
             }
-            ui { publish(list) }
+            ui {
+                publish(got.brushes)
+                SuppliesBrushes.skippedSentence(got.skipped)?.let(say)
+            }
         }
     }
 
@@ -87,31 +89,21 @@ class BrushImportFlow(
                 if (!c.isNull(1)) size = c.getLong(1)
             }
         }
-        if (size > BrushFileImport.MAX_BYTES) return "That file is too big to be a brush set JoyBrush can read."
-        val bytes = r.openInputStream(uri)?.use { input ->
-            val out = ByteArrayOutputStream()
-            val buf = ByteArray(256 * 1024)
-            var total = 0L
-            while (true) {
-                val n = input.read(buf)
-                if (n < 0) break
-                total += n
-                if (total > BrushFileImport.MAX_BYTES) return "That file is too big to be a brush set JoyBrush can read."
-                out.write(buf, 0, n)
-            }
-            out.toByteArray()
-        } ?: return "That file could not be opened."
+        // The cap, the lying size and the missing stream are BrushFileImport.readCapped's, tested without a phone.
+        val read = r.openInputStream(uri).use { BrushFileImport.readCapped(it, size) }
+        val bytes = read.bytes ?: return read.sentence ?: "That file could not be opened."
         val outcome = BrushFileImport.run(name, bytes)
         outcome.reasons.forEach { Log.i(TAG, "left out: $it") }
         outcome.brushes.forEach { b -> b.warnings.forEach { Log.i(TAG, "${b.preset.name}: $it") } }
         if (outcome.brushes.isEmpty()) return outcome.sentence
         val jf = JoyFolderHome.open(activity)
             ?: return "JoyBrush keeps brushes in your Joy Creator folder. Choose the folder in Setup, then try again."
-        val written = SuppliesBrushes.add(jf, outcome.brushes)
-        if (written.isEmpty()) return "Those brushes could not be saved in your folder. Nothing was added."
+        val added = SuppliesBrushes.addCounted(jf, outcome.brushes)
+        if (added.written.isEmpty() && added.alreadyHad == 0) return "Those brushes could not be saved in your folder. Nothing was added."
+        if (added.written.isEmpty()) return "Those brushes from the file are all in your brushes already. Nothing was added."
         val list = SuppliesBrushes.load(jf)
         ui { publish(list) }
-        return outcome.sentence
+        return outcome.sentence + SuppliesBrushes.alreadySentence(added.alreadyHad)
     }
 
     /**

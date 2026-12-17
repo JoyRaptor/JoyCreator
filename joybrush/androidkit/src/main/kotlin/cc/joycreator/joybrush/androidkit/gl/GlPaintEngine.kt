@@ -4340,10 +4340,11 @@ class GlPaintEngine(
         val lifted = ArrayList<Pair<Long, Int>>()
         try {
             for ((key, bytes) in floating) lifted += key to uploadTile(newLayerTile(), bytes)
-            if (layer.sharedCel == null && layer.plan?.frames.isNullOrEmpty()) {
-                val plane = LinePlane(layer.id, null)
-                // SEL-b: where lines cross, the layer without the float is its items without it, composed with the lines.
-                val itemPlane = itemsPlaneOf(layer)
+            // SEL-b: where lines cross, the layer without the float is its items without it, composed with the lines. A still
+            // layer with a document cel (every layer of a saved drawing) has one store too: its cel IS layer.tiles.
+            val itemPlane = itemsPlaneOf(layer)
+            if (itemPlane != null || (layer.sharedCel == null && layer.plan?.frames.isNullOrEmpty())) {
+                val plane = itemPlane ?: LinePlane(layer.id, null)
                 val crossed = if (itemPlane == null || items == null) emptySet()
                     else shownInstead.keys.filterTo(LinkedHashSet()) { nativeLines.isCrossed(itemPlane, it) }
                 val composed = if (crossed.isEmpty()) emptyMap() else {
@@ -4475,9 +4476,14 @@ class GlPaintEngine(
      * The plane a paint move can make through its items: a layer without animation frames (the same test as
      * [beginPaintLift]'s plain branch; a region plan with no frames still has one plane) that holds items.
      */
-    private fun itemsPlaneOf(layer: Layer): LinePlane? =
-        if (layer.isMask || layer.sharedCel != null || !layer.plan?.frames.isNullOrEmpty()) null
-        else LinePlane(layer.id, null).takeIf { nativeLines.hasItems(it) }
+    private fun itemsPlaneOf(layer: Layer): LinePlane? {
+        if (layer.isMask || !layer.plan?.frames.isNullOrEmpty()) return null
+        // One physical store: no cels, or only the document's shared cel, which aliases layer.tiles (1192: on the phone every
+        // layer of a drawing has one, so requiring none kept the old refusal).
+        val shared = layer.sharedCel
+        if (layer.cels.any { (cel, tiles) -> cel != shared || tiles !== layer.tiles }) return null
+        return LinePlane(layer.id, shared).takeIf { nativeLines.hasItems(it) }
+    }
 
     /**
      * What the layer's float did to its items so far: [cleared] its source, and the slab at [placedSeq] on [placedKeys] is

@@ -141,7 +141,7 @@ class BrushFileTest {
         override fun read(): Int = if (left-- > 0) 7 else -1
         override fun read(b: ByteArray, off: Int, len: Int): Int {
             if (left <= 0) return -1
-            val n = minOf(len.toLong(), left).toInt(); left -= n; return n
+            val n = minOf(len.toLong(), left).toInt(); left -= n; java.util.Arrays.fill(b, off, off + n, 7); return n
         }
     }
 

@@ -363,8 +363,7 @@ public class ShareInActivity extends AppCompatActivity {
         }
         if (!skipped.isEmpty()) {
             problem = (problem == null ? "" : problem + ". ")
-                    + "Joy Creator keeps pictures, clips, sounds, drawings, looks and documents (.md, .txt), so these were left alone: "
-                    + android.text.TextUtils.join(", ", skipped);
+                    + ShareInRoute.leftAloneWords(skipped);
         }
         // Move: the copy has landed and the index is saved; only now do the originals go.
         List<String> stuck = toRemove.isEmpty() ? new ArrayList<>() : OriginalsRemover.remove(this, toRemove);

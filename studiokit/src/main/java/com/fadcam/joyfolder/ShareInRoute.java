@@ -41,6 +41,8 @@ public final class ShareInRoute {
         if (kind == FileKind.DRAWING) return Home.DRAWING;
         if (kind == FileKind.LOOK) return Home.LOOK;
         if (DocText.isDoc(name)) return Home.DOCUMENT;
+        // A brush file is imported from JoyBrush's Brushes screen, not filed (BIM-g): never "media", even with no type.
+        if (isBrushFile(name)) return Home.UNSUPPORTED;
         String m = mime == null ? "" : mime.toLowerCase(Locale.ROOT);
         // A note app may share its text as a file with no ending: the declared type says it is a document.
         if (kind == FileKind.OTHER && DocText.isDocMime(m)) return Home.DOCUMENT;
@@ -80,5 +82,25 @@ public final class ShareInRoute {
     public static String dirFor(Home h, String workRel, FolderRoles roles) {
         Placement.What what = placementOf(h);
         return what == null ? null : Placement.dirFor(what, h == Home.MEDIA ? workRel : null, null, kindOf(h), roles).dir;
+    }
+
+    /** The endings of brush files JoyBrush imports: Photoshop, Procreate, Krita, MyPaint. */
+    private static final String[] BRUSH_ENDINGS = {".abr", ".brush", ".brushset", ".kpp", ".bundle", ".myb"};
+
+    /** True for a name that ends like a brush file JoyBrush can import. */
+    public static boolean isBrushFile(String displayName) {
+        if (displayName == null) return false;
+        String lower = displayName.trim().toLowerCase(Locale.ROOT);
+        for (String e : BRUSH_ENDINGS) if (lower.endsWith(e) && lower.length() > e.length()) return true;
+        return false;
+    }
+
+    /** The sentence for files that were left alone; brush files get the way to bring them in (BIM-g). */
+    public static String leftAloneWords(java.util.List<String> names) {
+        boolean brush = false;
+        for (String n : names) if (isBrushFile(n)) brush = true;
+        String words = "Joy Creator keeps pictures, clips, sounds, drawings, looks and documents (.md, .txt), so these were left alone: "
+                + String.join(", ", names);
+        return brush ? words + ". Brush files come in from JoyBrush: open Brushes, then Import." : words;
     }
 }

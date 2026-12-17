@@ -30,6 +30,31 @@ import java.util.UUID
 @Config(sdk = [28], qualifiers = "w548dp-h1126dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BoardRuntimeControllerTest {
+    /** DOC-1i (emulator 12-16, run 49969162395): a Tile board just made from Tools tiles (armed) but has no wrapped stroke
+     *  yet, so its saved flag is off. Hiding the UI turns the repeat off; a finger tap on that board must bring it back,
+     *  and a second tap turn it off again, as the card says ("a finger tap on a tiling board toggles its tile"). */
+    @Test fun aHiddenTapTogglesTheTileOfTheBoardThatWasTilingWhenTheUiHid() {
+        val base=document()
+        val host=Host(base.copy(boards=base.boards+Board("tile","Image",BoardKind.CANVAS,RectPx(300,400,100,100))))
+        val (controller,_)=setup(host)
+        controller.tileChanged("tile")
+        controller.hide()
+        host.tiles.clear()
+        assertTrue("a tap on the board that was tiling is taken",controller.hiddenTap(350f,450f))
+        assertEquals(listOf<String?>("tile"),host.tiles)
+        controller.tileChanged("tile")
+        assertTrue(controller.hiddenTap(350f,450f))
+        assertEquals(listOf<String?>("tile",null),host.tiles)
+    }
+    @Test fun aHiddenTapOnAnImageBoardThatNeverTiledDoesNothing() {
+        val base=document()
+        val host=Host(base.copy(boards=base.boards+Board("img","Image",BoardKind.CANVAS,RectPx(300,400,100,100))))
+        val (controller,_)=setup(host)
+        controller.hide()
+        host.tiles.clear()
+        assertFalse(controller.hiddenTap(350f,450f))
+        assertTrue(host.tiles.isEmpty())
+    }
     @Test fun lockedSpriteAcceptsUnclassifiedTouchscreenEventsButNeverPenEvents() {
         val host=spriteHost(); host.document=BoardDocumentOps.setLocked(host.document,host.document.boards.last().id,true)
         val (controller,parent)=setup(host); val view=spriteView(controller,parent,host)
@@ -699,7 +724,8 @@ class BoardRuntimeControllerTest {
         override fun previewTweens(frames:Map<String,String>,tweens:Map<String,cc.joycreator.joybrush.core.anim.TweenFrameSample>) {
             previews += frames; this.tweens += tweens
         }
-        override fun tile(boardId:String?,ready:(String?)->Unit) { ready(boardId.takeIf { tileAllowed }) }
+        val tiles = mutableListOf<String?>()
+        override fun tile(boardId:String?,ready:(String?)->Unit) { tiles += boardId; ready(boardId.takeIf { tileAllowed }) }
         override fun transform() = transform
         override fun contentRevision() = revision
         override fun sampleScreen(points:FloatArray,ready:(IntArray)->Unit) {

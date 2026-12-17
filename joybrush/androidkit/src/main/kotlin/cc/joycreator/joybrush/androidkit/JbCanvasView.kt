@@ -1568,8 +1568,16 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private fun commitStack(before: LayerStack, after: LayerStack) {
         if (penIsDown()) return
         adopt(after)
-        onGl { engine.pushStackStep(before, after); reportHistory() }
+        val seq = ++stackEditSeq
+        onGl { engine.pushStackStep(before, after); reportHistory(stackSeq = seq) }
     }
+
+    /**
+     * EVD-n: the UI's own stack changes, numbered (UI thread). A pushed step's answer from the GL thread carries its number,
+     * and a stale one (the UI has changed the stack again since, as several pictures brought in at once do) does not put
+     * the older stack back: that briefly made another layer active and ended the last picture's selection.
+     */
+    private var stackEditSeq = 0
     @Volatile private var viewW = 1
     @Volatile private var viewH = 1
 
@@ -4537,11 +4545,14 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * A brand-new empty drawing on this screen's page, through the same [load] a file open uses: no boards, no history, no
      * media window, nothing armed. The matrix starts every cell from it.
      */
-    fun benchFreshDrawing(onDone: () -> Unit) {
+    /** A fresh drawing for a bench, the screen's size or ([pageW] x [pageH]) (SelectPaintBench EVD-o: a photo page). */
+    fun benchFreshDrawing(onDone: () -> Unit) = benchFreshDrawing(viewW, viewH, onDone)
+
+    fun benchFreshDrawing(pageW: Int, pageH: Int, onDone: () -> Unit) {
         if (drawing) cancelStroke()
         val ids = ArrayDeque(listOf(BOARD_ID, FIRST_LAYER, CEL_ID))
         freshDocId = newDocumentId()
-        val fresh = DocOps.newDocument(freshDocId, documentName, viewW, viewH) { ids.removeFirst() }.copy(paper = documentPaperState)
+        val fresh = DocOps.newDocument(freshDocId, documentName, pageW, pageH) { ids.removeFirst() }.copy(paper = documentPaperState)
         onGl(allowLost = true) { mediaCanvas.releaseWindow() }
         load(JbContents(fresh, emptyMap(), emptyMap(), null), onDone)
     }
@@ -5286,10 +5297,25 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     fun liftPaint(mask: cc.joycreator.joybrush.core.select.SelectionMask, keepSource: Boolean,
+                  picked: ((from: String, to: String) -> Unit)? = null,
                   refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? {
         paintLiftRefusal()?.let { refused(it); return null }
-        return cc.joycreator.joybrush.androidkit.select.PaintLift.lift(paintLiftGl, activeLayer, mask, keepSource, refused)
+        // EVD-m: no paint here, but a layer above or below has some inside the loop: that layer is picked and comes into
+        // the hand (the selection stays up through the switch); [picked] hears it, to say so with a way back.
+        val layers = if (editingMask) listOf(activeLayer) else cc.joycreator.joybrush.core.select.PaintLayerPick.candidates(stackUi)
+        return cc.joycreator.joybrush.androidkit.select.PaintLift.lift(paintLiftGl, layers, mask, keepSource, { to ->
+            val from = activeLayer
+            if (to != from && stackUi[to] != null) {
+                pickingPaintLayer = true
+                try { selectLayer(to) } finally { pickingPaintLayer = false }
+                picked?.invoke(from, to)
+            }
+        }, refused)
     }
+
+    /** EVD-m: true while a paint selection brings the layer its paint is on into the hand (the screen keeps the selection). */
+    var pickingPaintLayer = false
+        private set
 
     /** Paste a [clip] of paint onto the ACTIVE layer through [h], as ONE undo step, floating there for the box. Main thread. */
     fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: cc.joycreator.joybrush.core.select.Homography,
@@ -5316,6 +5342,15 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         override fun post(block: () -> Unit) { this@JbCanvasView.post { block() } }
         override fun readTile(layerId: String, key: Long): ByteArray? = engine.readPaintTile(layerId, key)
         override fun refusal(layerId: String, keys: Collection<Long>): String? = engine.paintMoveRefusal(layerId, keys)
+        // EVD-o: the app's own heap (largeHeap) has room for [bytes] more; garbage is collected once before a no.
+        override fun roomFor(bytes: Long): Boolean {
+            fun free(): Long { val rt = Runtime.getRuntime(); return rt.maxMemory() - (rt.totalMemory() - rt.freeMemory()) }
+            if (bytes <= free() - PAINT_LIFT_HEADROOM) return true
+            System.gc()
+            val room = free() - PAINT_LIFT_HEADROOM
+            android.util.Log.i("JoyBrushSelect", "paint lift memory: need ${bytes shr 20} MB, free ${room shr 20} MB")
+            return bytes <= room
+        }
         override fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>,
                                items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?) =
             engine.beginPaintLift(layerId, shownInstead, floating, items)
@@ -5624,7 +5659,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     private fun reportHistory(restorePaperRevision: Long? = null, historyRevision: Long? = null,
-                              contentChanged: Boolean = true) {
+                              contentChanged: Boolean = true, stackSeq: Int? = null) {
         val actualTile=engine.tileBoardId
         if(actualTile != tileBoardId) post { tileBoardId=actualTile; onTileBoardChanged?.invoke(actualTile) }
         if (contentChanged) boardContentRevision++
@@ -5653,10 +5688,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             if (restorePaperRevision != null && paperRevision == restorePaperRevision && paperHistoryRevision == historyRevision)
                 onPaperChanged?.invoke(restoredPaper)
             // The engine is the truth after an undo or a redo: the UI takes its stack, and keeps its own brush layer if
-            // that layer is still there.
-            stackUi = stack
-            activeLayer = stack.activeId
-            onLayersChanged?.invoke(stack)
+            // that layer is still there. The answer to one of the UI's own stack steps is skipped once the UI has moved on.
+            if (stackSeq == null || stackSeq == stackEditSeq) {
+                stackUi = stack
+                activeLayer = stack.activeId
+                onLayersChanged?.invoke(stack)
+            }
             onHistoryChanged?.invoke(u, r)
         }
     }
@@ -5667,6 +5704,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
         /** WC-COMPLETE: how long the pen must be still before a warm-up piece for a Watercolour line not in hand starts. */
         private const val QUIET_BEFORE_WARM_MS = 1500L
+
+        /** EVD-o: heap a paint lift leaves for everything else (the UI, a stroke's working tiles). */
+        private const val PAINT_LIFT_HEADROOM = 48L * 1024 * 1024
 
         /**
          * A settings preview's pencil and oil atlas: 4 x 3 slots of 256 px (the engine's ask, 11-15: small by construction;

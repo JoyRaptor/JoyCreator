@@ -524,6 +524,129 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                 if (brushButton != null) g.tapView(brushButton) { afterBrush() } else afterBrush()
             }
         }
+        // EVD-n: three pictures brought in at once (as the picker gives them): the last is selected WITH its box.
+        // EVD-m: then a pen loop round the FIRST picture (another layer): that layer comes into the hand, its paint moves.
+        step("collage") { next ->
+            val bring = bringIn
+            if (bring == null) { report("collageBox", false, JSONObject().put("why", "no bring-in hook")); next(); return@step }
+            tool?.end()
+            canvas.benchFreshDrawing {
+                if (!active) return@benchFreshDrawing
+                val heard = ArrayList<String>()
+                val prior = canvas.onRefused
+                canvas.onRefused = { why -> heard += why; prior?.invoke(why) }
+                val colours = listOf(0xFFE0402A.toInt(), 0xFF2A8AE0.toInt(), 0xFF3AB060.toInt())
+                bring(colours.map { c -> android.graphics.Bitmap.createBitmap(800, 600, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(c) } })
+                waitFor(1500, 6000, { tool?.canTransform == true }) {
+                    val names = canvas.layers.layers.map { it.name }
+                    val boxUp = tool?.selection is SelectionState.Pixels && tool?.canTransform == true && tool?.boxDoc != null
+                    val lastId = canvas.layers.layers.lastOrNull { it.name == "bench 3" }?.id
+                    report("collageBox", boxUp && canvas.layers.activeId == lastId && heard.isEmpty(), JSONObject()
+                        .put("boxUp", boxUp).put("active", canvas.layers.activeId).put("lastLayer", lastId)
+                        .put("layers", org.json.JSONArray(names)).put("refusals", org.json.JSONArray(heard)))
+                    // EVD-m: the first picture, on its own layer under the hand's
+                    val firstId = canvas.layers.layers.firstOrNull { it.name == "bench 1" }?.id
+                    val cells = cc.joycreator.joybrush.android.picture.PicturePlacement.cells(3, benchPictureArea())
+                    val c0 = cells[0]
+                    tool?.end()
+                    val (sx0, sy0) = tool!!.viewTransform.docToScreen(c0.x + c0.w * 0.25f, c0.y + c0.h * 0.25f)
+                    val (sx1, sy1) = tool!!.viewTransform.docToScreen(c0.x + c0.w * 0.75f, c0.y + c0.h * 0.75f)
+                    val loop = rectLoop(sx0, sy0, sx1, sy1)
+                    heard.clear()
+                    undoDepth { d0 ->
+                        g.stroke(loop, 700, pen = true, settleMs = 1200) {
+                            waitFor(300, 4000, { tool?.canTransform == true }) {
+                                val picked = canvas.layers.activeId
+                                val selected = tool?.selection is SelectionState.Pixels && tool?.canTransform == true
+                                val cy = (sy0 + sy1) / 2f; val cx = (sx0 + sx1) / 2f
+                                alphaPx(cx, cy) { before ->
+                                    g.stroke(listOf(SelectGestures.P(cx, cy), SelectGestures.P(cx, cy + 0.04f * h)), 600, pen = true, settleMs = 900) {
+                                        waitFor(500, 4000, { false }) { undoDepth { d1 ->
+                                            canvas.onRefused = prior
+                                            val pass = selected && picked == firstId && d1 == d0 + 1 && before > 200 && heard.isEmpty()
+                                            report("otherLayerLoop", pass, JSONObject().put("picked", picked).put("firstLayer", firstId)
+                                                .put("selected", selected).put("steps", d1 - d0).put("alphaInLoop", before)
+                                                .put("refusals", org.json.JSONArray(heard)))
+                                            next()
+                                        } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // EVD-o: a photo page (3344 x 2508, the 8.4 MP cap: 140 tiles) with one photo brought in filling it, put down, then a
+        // pen loop round the whole photo: it lifts (the old limit was 64 tiles), moves as ONE step and bends as ONE step,
+        // with no refusal and no out-of-memory. The heap is logged before and after.
+        step("photoMoveBend") { next ->
+            val bring = bringIn
+            if (bring == null) { report("photoMoveBend", false, JSONObject().put("why", "no bring-in hook")); next(); return@step }
+            tool?.end()
+            canvas.benchFreshDrawing(3344, 2508) {
+                if (!active) return@benchFreshDrawing
+                val heard = ArrayList<String>()
+                val prior = canvas.onRefused
+                canvas.onRefused = { why -> heard += why; prior?.invoke(why) }
+                val heap0 = heapMb()
+                val photo = android.graphics.Bitmap.createBitmap(3344, 2508, android.graphics.Bitmap.Config.ARGB_8888)
+                android.graphics.Canvas(photo).drawPaint(android.graphics.Paint().apply {
+                    shader = android.graphics.LinearGradient(0f, 0f, 3344f, 2508f, 0xFFFF6020.toInt(), 0xFF2040FF.toInt(), android.graphics.Shader.TileMode.CLAMP)
+                })
+                bring(listOf(photo))
+                photo.recycle()
+                waitFor(1500, 8000, { tool?.canTransform == true }) {
+                    val placed = tool?.canTransform == true
+                    tool?.end()
+                    val pw = canvas.pageWidth.toFloat(); val ph = canvas.pageHeight.toFloat()
+                    val (sx0, sy0) = tool!!.viewTransform.docToScreen(40f, 40f)
+                    val (sx1, sy1) = tool!!.viewTransform.docToScreen(pw - 40f, ph - 40f)
+                    waitFor(600, 600, { false }) {
+                        g.stroke(rectLoop(sx0, sy0, sx1, sy1), 900, pen = true, settleMs = 1500) {
+                            waitFor(500, 10000, { tool?.canTransform == true || heard.isNotEmpty() }) {
+                                val lifted = tool?.selection is SelectionState.Pixels && tool?.canTransform == true
+                                val heapLifted = heapMb()
+                                val c = screenCentreOfSelection()
+                                if (!lifted || c == null) {
+                                    canvas.onRefused = prior
+                                    report("photoMoveBend", false, JSONObject().put("placed", placed).put("lifted", lifted)
+                                        .put("refusals", org.json.JSONArray(heard)).put("heapMb", org.json.JSONArray(listOf(heap0, heapLifted))))
+                                    next(); return@waitFor
+                                }
+                                undoDepth { d0 ->
+                                    g.stroke(listOf(SelectGestures.P(c.first, c.second), SelectGestures.P(c.first, c.second + 0.03f * h)), 600, pen = true, settleMs = 1500) {
+                                        waitFor(800, 10000, { false }) { undoDepth { d1 ->
+                                            val box = g.find<com.fadcam.ui.faditor.transform.TransformOverlayView>().firstOrNull()
+                                            val c2 = screenCentreOfSelection()
+                                            if (box == null || c2 == null) {
+                                                canvas.onRefused = prior
+                                                report("photoMoveBend", false, JSONObject().put("moved", d1 - d0).put("why", "no box after the move")
+                                                    .put("refusals", org.json.JSONArray(heard))); next(); return@undoDepth
+                                            }
+                                            box.setBendVisible(true)
+                                            g.stroke(listOf(SelectGestures.P(c2.first, c2.second), SelectGestures.P(c2.first, c2.second + 0.03f * h)), 600, pen = true, settleMs = 2000) {
+                                                waitFor(1000, 15000, { false }) { undoDepth { d2 ->
+                                                    box.setBendVisible(false)
+                                                    val heap2 = heapMb()
+                                                    canvas.onRefused = prior
+                                                    val pass = placed && d1 == d0 + 1 && d2 == d1 + 1 && heard.isEmpty() && tool?.canTransform == true
+                                                    report("photoMoveBend", pass, JSONObject().put("placed", placed).put("lifted", true)
+                                                        .put("moveSteps", d1 - d0).put("bendSteps", d2 - d1).put("refusals", org.json.JSONArray(heard))
+                                                        .put("page", "${canvas.pageWidth}x${canvas.pageHeight}")
+                                                        .put("heapMb", org.json.JSONArray(listOf(heap0, heapLifted, heap2))).put("heapMaxMb", Runtime.getRuntime().maxMemory() shr 20))
+                                                    next()
+                                                } }
+                                            }
+                                        } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         step("end") { next ->
             emit(JSONObject().put("selectPaintBench", "summary").put("passed", passed).put("failed", failed))
             next()
@@ -731,8 +854,29 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
         finished()
     }
 
+    /** The part of the page on screen, as the activity's picture import reckons it (document px). */
+    private fun benchPictureArea(): cc.joycreator.joybrush.core.doc.RectPx =
+        cc.joycreator.joybrush.android.picture.PicturePlacement.visibleArea(
+            listOf(0f to 0f, w to 0f, w to h, 0f to h).map { (x, y) -> canvas.view.screenToDoc(x, y) }, canvas.pageWidth, canvas.pageHeight)
+
+    /** A pen loop round the screen rectangle ([x0], [y0]) to ([x1], [y1]), closed. */
+    private fun rectLoop(x0: Float, y0: Float, x1: Float, y1: Float): List<SelectGestures.P> {
+        val corners = listOf(x0 to y0, x1 to y0, x1 to y1, x0 to y1, x0 to y0)
+        val out = ArrayList<SelectGestures.P>()
+        for (i in 0 until 4) {
+            val (ax, ay) = corners[i]; val (bx, by) = corners[i + 1]
+            for (k in 0 until 10) { val t = k / 10f; out += SelectGestures.P(ax + (bx - ax) * t, ay + (by - ay) * t) }
+        }
+        out += SelectGestures.P(x0, y0)
+        return out
+    }
+
+    private fun heapMb(): Long { val rt = Runtime.getRuntime(); return (rt.totalMemory() - rt.freeMemory()) shr 20 }
+
     companion object {
         const val TAG = BenchRunner.TAG
+        /** EVD-m/n/o: the screen brings these pictures in as the picker's photos are (set by the activity for a bench run). */
+        @JvmStatic var bringIn: ((List<android.graphics.Bitmap>) -> Unit)? = null
     }
 }
 

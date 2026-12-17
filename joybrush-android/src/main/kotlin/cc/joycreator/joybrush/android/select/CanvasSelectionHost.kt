@@ -57,7 +57,12 @@ interface HostCanvas {
      * G9: the active layer's paint under [mask] lifted for the box (kept in place when [keepSource]); [refused] hears why
      * in words when it can't be (then or later). Null = this canvas can't lift paint at all, or said why already.
      */
-    fun liftPaint(mask: SelectionMask, keepSource: Boolean, refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? = null
+    fun liftPaint(mask: SelectionMask, keepSource: Boolean, picked: ((from: String, to: String) -> Unit)?,
+                  refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? = null
+    /** EVD-m: a layer's name as the Layers column shows it (null: no such layer). */
+    fun layerName(id: String): String? = null
+    /** EVD-m: [id] into the hand (the screen ends a selection then, as any layer switch does). */
+    fun selectLayer(id: String) {}
     /** EVD-c: the active layer's painted tiles as one rectangle (document px), on the UI thread; null = no paint. */
     fun activePaintBounds(done: (cc.joycreator.joybrush.core.doc.RectPx?) -> Unit) = done(null)
     /** G9: [clip] pasted onto the active layer through [h], ONE step, floating there. */
@@ -100,7 +105,10 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
         tipResolvers.getOrPut(brush.id) { cc.joycreator.joybrush.androidkit.gl.StampTipResolver() }
             .resolve(brush, canvas.lineSnapshot.brushAssets[record.brushId], record.seed)
     override fun brushPngs(preset: BrushPreset): FrozenBrushPngs? = canvas.brushPngs?.invoke(preset)
-    override fun liftPaint(mask: SelectionMask, keepSource: Boolean, refused: (String) -> Unit) = canvas.liftPaint(mask, keepSource, refused)
+    override fun liftPaint(mask: SelectionMask, keepSource: Boolean, picked: ((from: String, to: String) -> Unit)?,
+                           refused: (String) -> Unit) = canvas.liftPaint(mask, keepSource, picked, refused)
+    override fun layerName(id: String): String? = canvas.layers[id]?.name
+    override fun selectLayer(id: String) = canvas.selectLayer(id)
     override fun activePaintBounds(done: (cc.joycreator.joybrush.core.doc.RectPx?) -> Unit) = canvas.activePaintBounds(done)
     override fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography, refused: (String) -> Unit) =
         canvas.pastePaint(clip, h, refused)
@@ -532,12 +540,22 @@ class CanvasSelectionHost(
     override fun liftPixels(mask: SelectionMask, keepSource: Boolean): LiftedPixels? {
         var said = false
         lifting = true
-        val lift = try { canvas.liftPaint(mask, keepSource) { why -> paintRefused(why); said = true } } finally { lifting = false }
+        val lift = try { canvas.liftPaint(mask, keepSource, ::paintLayerPicked) { why -> paintRefused(why); said = true } } finally { lifting = false }
         if (lift == null || said) { if (!said) ui.say(PAINT_CANT); activePaint = null; return null }
         activePaint = lift
         return lift
     }
     private var lifting = false
+
+    /**
+     * EVD-m: the loop found its paint on another layer, which is now in the hand. Said with the layer's name, and one tap
+     * goes back to the layer that was in the hand (that ends the selection, as choosing any layer does).
+     */
+    private fun paintLayerPicked(from: String, to: String) {
+        val toName = canvas.layerName(to) ?: return
+        val fromName = canvas.layerName(from) ?: return
+        ui.say(PaintLayerWords.picked(toName), PaintLayerWords.back(fromName)) { canvas.selectLayer(from) }
+    }
 
     /**
      * The paint could not be lifted or changed after all: say why and, when it comes later (the GL thread's answer), let the
@@ -635,4 +653,10 @@ class CanvasSelectionHost(
         fun randomId(prefix: String): String =
             prefix + "-" + java.lang.Long.toHexString(java.util.UUID.randomUUID().mostSignificantBits and 0xFFFFFFFFFFFFL)
     }
+}
+
+/** EVD-m: what a person reads when a paint loop picks another layer, and its way back. */
+internal object PaintLayerWords {
+    fun picked(layer: String) = "Picked the paint on \u201c$layer\u201d. That layer is in your hand now."
+    fun back(layer: String) = "Back to \u201c$layer\u201d"
 }

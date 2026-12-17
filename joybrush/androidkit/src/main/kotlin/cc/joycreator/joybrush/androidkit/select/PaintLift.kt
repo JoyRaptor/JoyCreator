@@ -32,6 +32,11 @@ interface PaintLiftGl {
     /** The newest undo step, by identity: anything else that changes the drawing changes it. */
     fun historyTop(): Any?
     fun historyChanged()
+    /**
+     * EVD-o: there is room for about [bytes] more in memory now. A whole photo is 80 to 140 tiles of 256 KB, picked up
+     * with its copies; when there isn't room the lift says so in words instead of the app running out of memory.
+     */
+    fun roomFor(bytes: Long): Boolean = true
 }
 
 /**
@@ -55,9 +60,12 @@ class PaintClip(val tiles: Map<Long, ByteArray>, val cover: SelectionMask)
  */
 class PaintLift private constructor(
     private val gl: PaintLiftGl,
-    val layerId: String,
+    firstLayer: String,
     private val refused: (String) -> Unit,
 ) : LiftedPixels {
+    /** The layer the paint is lifted from: set once on the GL thread before any work (EVD-m may pick another layer). */
+    @Volatile var layerId: String = firstLayer
+        private set
     @Volatile private var dead = false
     // UI thread
     private var placed: Homography = Homography.IDENTITY
@@ -86,7 +94,9 @@ class PaintLift private constructor(
     }
 
     private fun startGl(make: () -> PaintFloat.Lifted, writeAtOnce: Boolean) {
-        val lifted = try { make() } catch (e: Exception) { PaintFloat.Lifted.Refused(e.message ?: "That paint can't be picked up.") }
+        val lifted = try { make() }
+            catch (e: OutOfMemoryError) { PaintFloat.Lifted.Refused(PaintFloat.MEMORY) }
+            catch (e: Exception) { PaintFloat.Lifted.Refused(e.message ?: "That paint can't be picked up.") }
         val f = when (lifted) {
             is PaintFloat.Lifted.Refused -> { fail(lifted.reason); return }
             is PaintFloat.Lifted.Ok -> lifted.float
@@ -105,6 +115,8 @@ class PaintLift private constructor(
             float = f
             mark = gl.historyTop()
             show(f)
+        } catch (e: OutOfMemoryError) {
+            fail(PaintFloat.MEMORY)
         } catch (e: Exception) {
             fail(e.message ?: "That paint can't be moved.")
         }
@@ -127,6 +139,7 @@ class PaintLift private constructor(
             if (stale()) return@onGl
             if (showing) { gl.endLift(); showing = false }
             try {
+                if (!gl.roomFor(f.floatingTiles.size * PLAN_BYTES_PER_TILE)) { fail(PaintFloat.MEMORY); return@onGl }
                 when (val p = f.plan(total) { gl.readTile(layerId, it) }) {
                     is PaintFloat.Plan.Refused -> { fail(p.reason); return@onGl }
                     is PaintFloat.Plan.Changes -> {
@@ -136,6 +149,8 @@ class PaintLift private constructor(
                 }
                 mark = gl.historyTop()
                 show(f)
+            } catch (e: OutOfMemoryError) {
+                fail(PaintFloat.MEMORY)
             } catch (e: Exception) {
                 fail(e.message ?: "That paint can't be moved.")
             }
@@ -171,6 +186,7 @@ class PaintLift private constructor(
             if (stale()) return@onGl
             if (showing) { gl.endLift(); showing = false }
             try {
+                if (!gl.roomFor(f.floatingTiles.size * PLAN_BYTES_PER_TILE)) { fail(PaintFloat.MEMORY); return@onGl }
                 when (val p = f.planRecolour(hueDeg, saturation, brightness) { gl.readTile(layerId, it) }) {
                     is PaintFloat.Plan.Refused -> { fail(p.reason); return@onGl }
                     is PaintFloat.Plan.Changes -> {
@@ -180,6 +196,8 @@ class PaintLift private constructor(
                 }
                 mark = gl.historyTop()
                 show(f)
+            } catch (e: OutOfMemoryError) {
+                fail(PaintFloat.MEMORY)
             } catch (e: Exception) {
                 fail(e.message ?: "That paint's colour can't be changed.")
             }
@@ -196,6 +214,7 @@ class PaintLift private constructor(
             if (stale()) return@onGl
             if (showing) { gl.endLift(); showing = false }
             try {
+                if (!gl.roomFor(f.floatingTiles.size * PLAN_BYTES_PER_TILE)) { fail(PaintFloat.MEMORY); return@onGl }
                 when (val p = f.planBend(map) { gl.readTile(layerId, it) }) {
                     is PaintFloat.Plan.Refused -> { fail(p.reason); return@onGl }
                     is PaintFloat.Plan.Changes -> {
@@ -205,6 +224,8 @@ class PaintLift private constructor(
                 }
                 mark = gl.historyTop()
                 show(f)
+            } catch (e: OutOfMemoryError) {
+                fail(PaintFloat.MEMORY)
             } catch (e: Exception) {
                 fail(e.message ?: "That paint can't bend.")
             }
@@ -223,6 +244,8 @@ class PaintLift private constructor(
                 val changes = f.clear { gl.readTile(layerId, it) }
                 if (gl.writeMove(layerId, changes, PaintMoveItems(f, null, f.sourceCover, emptyMap())) > 0) gl.historyChanged()
                 f.cleared()
+            } catch (e: OutOfMemoryError) {
+                fail(PaintFloat.MEMORY)
             } catch (e: Exception) {
                 val why = e.message ?: "That paint can't be deleted."
                 gl.post { refused(why) }
@@ -246,6 +269,8 @@ class PaintLift private constructor(
                 if (changed) gl.historyChanged()
                 float = null
                 startGl({ PaintFloat.lift(cover, keepSource = false) { gl.readTile(layerId, it) } }, writeAtOnce = false)
+            } catch (e: OutOfMemoryError) {
+                fail(PaintFloat.MEMORY)
             } catch (e: Exception) {
                 fail(e.message ?: "That fill could not be painted.")
             }
@@ -292,6 +317,8 @@ class PaintLift private constructor(
                 next.float = dressed
                 next.mark = gl.historyTop()
                 next.show(dressed)
+            } catch (e: OutOfMemoryError) {
+                fail(PaintFloat.MEMORY)
             } catch (e: Exception) {
                 next.fail(e.message ?: "That paint can't be changed.")
             }
@@ -324,11 +351,47 @@ class PaintLift private constructor(
     }
 
     companion object {
+        /**
+         * EVD-o: memory one lifted tile needs while it is picked up (the layer's tile read, the lifted paint, what stays,
+         * its coverage: about 0.85 MB) and while one placement is planned (the layer under it, the moved paint and the
+         * tiles to write, about 1.25 MB with the float held). Asked of [PaintLiftGl.roomFor] before the work starts.
+         */
+        const val LIFT_BYTES_PER_TILE = 900L * 1024
+        const val PLAN_BYTES_PER_TILE = 1280L * 1024
+
         /** [mask]'s paint on [layerId], lifted (kept in place when [keepSource]: Duplicate). */
         fun lift(gl: PaintLiftGl, layerId: String, mask: SelectionMask, keepSource: Boolean, refused: (String) -> Unit): PaintLift =
-            PaintLift(gl, layerId, refused).also { l ->
-                gl.onGl { l.startGl({ PaintFloat.lift(mask, keepSource) { gl.readTile(layerId, it) } }, writeAtOnce = false) }
+            lift(gl, listOf(layerId), mask, keepSource, {}, refused)
+
+        /**
+         * EVD-m: [mask]'s paint on the first of [layers] that has paint inside it (the active layer first, then the others
+         * top to bottom: [cc.joycreator.joybrush.core.select.PaintLayerPick]). Only "no paint here" moves on to the next
+         * layer; any other answer (too large, a locked layer) is that layer's. [picked] hears, on the UI thread, a layer
+         * other than the first; when none has paint the first layer's words are said.
+         */
+        fun lift(gl: PaintLiftGl, layers: List<String>, mask: SelectionMask, keepSource: Boolean, picked: (String) -> Unit,
+                 refused: (String) -> Unit): PaintLift {
+            require(layers.isNotEmpty())
+            return PaintLift(gl, layers.first(), refused).also { l ->
+                gl.onGl {
+                    var answer: PaintFloat.Lifted? = null
+                    var chosen = layers.first()
+                    for (id in layers) {
+                        val r = if (!gl.roomFor(mask.tileKeys.size * LIFT_BYTES_PER_TILE)) PaintFloat.Lifted.Refused(PaintFloat.MEMORY)
+                            else try { PaintFloat.lift(mask, keepSource) { gl.readTile(id, it) } }
+                            catch (e: OutOfMemoryError) { PaintFloat.Lifted.Refused(PaintFloat.MEMORY) }
+                            catch (e: Exception) { PaintFloat.Lifted.Refused(e.message ?: "That paint can't be picked up.") }
+                        if (answer == null) answer = r   // the first layer's own words, if nothing has paint
+                        if (r is PaintFloat.Lifted.Refused && r.reason == PaintFloat.NO_PAINT) continue
+                        answer = r; chosen = id; break
+                    }
+                    l.layerId = chosen
+                    if (chosen != layers.first() && answer is PaintFloat.Lifted.Ok) gl.post { if (!l.dead) picked(chosen) }
+                    val made = answer!!
+                    l.startGl({ made }, writeAtOnce = false)
+                }
             }
+        }
 
         /** [clip] put down on [layerId] moved by [h] (Paste), written at once as ONE step and floating there. */
         fun paste(gl: PaintLiftGl, layerId: String, clip: PaintClip, h: Homography, refused: (String) -> Unit): PaintLift =

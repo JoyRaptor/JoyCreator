@@ -58,6 +58,33 @@ class PaintFloatTest {
         f.accept(p)
     }
 
+    // ── EVD-o: a whole photo (80 tiles brought in; a photo page up to 140) lifts, moves and bends ──
+
+    /** A photo page: 3344 x 2508 (the 8.4 MP page cap) painted solid, tile by tile; a blue mark at (100, 100). */
+    private fun photoPage(w: Int = 3344, h: Int = 2508) {
+        val solid = ByteArray(S * S * 4).also { t -> for (i in 0 until S * S) { t[i * 4] = 200.toByte(); t[i * 4 + 1] = 120.toByte(); t[i * 4 + 3] = 255.toByte() } }
+        for (ty in 0 until (h + S - 1) / S) for (tx in 0 until (w + S - 1) / S) layer[Tiles.key(tx, ty)] = solid.copyOf()
+        paint(96, 96, 8, 8, blue)
+    }
+
+    @Test fun aWholePhotoPageLiftsMovesAndBends() {
+        photoPage()
+        assertEquals(140, layer.size, "a photo page is 140 tiles")
+        val f = lift(RectPx(0, 0, 3344, 2508))
+        place(f, Homography.translate(40.0, 30.0))
+        assertEquals(listOf(0, 0, 255, 255), at(141, 131), "the mark moved with the photo")
+        assertEquals(listOf(0, 0, 0, 0), at(20, 10), "the corner it left is empty")
+        // a bend of the whole photo (the middle dot pulled down a little) is one change too
+        bend(f, box(40.0, 30.0, 3384.0, 2538.0), middle(0.0, 0.05))
+        assertEquals(255, at(1712, 1400)[3], "the middle is still paint after the bend")
+    }
+
+    @Test fun aLoopRoundAWholePageWithMarginStillLifts() {
+        photoPage()
+        val l = PaintFloat.lift(SelectionMask.rect(RectPx(-200, -200, 3744, 2908)), false, read)
+        assertTrue(l is PaintFloat.Lifted.Ok, "refused: ${(l as? PaintFloat.Lifted.Refused)?.reason}")
+    }
+
     // ── EVD-g: Bend (the Select box's 3x3 net) warps paint too ──
 
     private fun box(x0: Double, y0: Double, x1: Double, y1: Double) = listOf(Pt(x0, y0), Pt(x1, y0), Pt(x1, y1), Pt(x0, y1))

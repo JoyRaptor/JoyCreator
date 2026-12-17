@@ -154,7 +154,10 @@ public final class RoomDoorActivity extends Activity {
             // shell cannot tap three times fast enough: input tap is slow and sendevent is refused on the Note 9).
             String ms = getIntent().getStringExtra("milestone");
             if (ms != null) com.fadcam.ui.lobby.JoybotFirsts.reached(this, ms);
-            if (cr != null || cp != null || getIntent().getStringExtra("ask") != null) i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            // --ez over_studio true: open the chat over a Studio already showing that project (opened first with the studio door's
+            // -e project_id), as its own Joybot button does; tools that need the project on screen (add_marker) then work.
+            boolean over = getIntent().getBooleanExtra("over_studio", false);
+            if (!over && (cr != null || cp != null || getIntent().getStringExtra("ask") != null)) i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
         }
         if (overlay != null) i.putExtra("open_overlay", overlay);
         if (action != null) i.setAction(action);

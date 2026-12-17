@@ -31,13 +31,20 @@ $d = "files/faditor/projects/$tpid"
 Invoke-Phone shell-write "run-as $pkg mkdir -p $d && run-as $pkg cp /data/local/tmp/TEST_jblive_project.json $d/project.json && run-as $pkg cp /data/local/tmp/TEST_jblive_sheet.png $d/sheet.png" | Out-Null
 if ((Invoke-Phone adb shell "run-as $pkg ls $d") -notmatch 'project\.json') { Add-Result "FAIL seed"; exit 0 }
 function Project { try { return ((Invoke-Phone adb shell "run-as $pkg cat $d/project.json") | ConvertFrom-Json) } catch { return $null } }
+# The chat opens over the Studio showing the TEST project, as its own Joybot button does (add_marker needs it on screen).
+function Open-Studio {
+    $top = Invoke-Phone adb shell "dumpsys activity activities | grep -m 1 -E 'mResumedActivity|topResumedActivity'"
+    if ($top -match 'FaditorEditorActivity') { return }
+    Door "studio" @("-e", "project_id", $tpid); Start-Sleep 8
+}
 $times = Join-Path $Out "live-times.txt"
 $script:q = 0
 function Ask-Live([string]$text, [int]$secs = 150) {
     $script:q++
     Invoke-Phone adb logcat -c | Out-Null
     $t = Get-Date
-    Door "joybot-chat" @("--es", "chat_room", "STUDIO", "--es", "chat_project", $tpid, "--es", "ask", $text)
+    Open-Studio
+    Door "joybot-chat" @("--es", "chat_room", "STUDIO", "--es", "chat_project", $tpid, "--es", "ask", $text, "--ez", "over_studio", "true")
     $done = ""
     while (((Get-Date) - $t).TotalSeconds -lt $secs -and -not $done) {
         Start-Sleep 3
@@ -48,6 +55,7 @@ function Ask-Live([string]$text, [int]$secs = 150) {
     $n = "{0:d2}" -f $script:q
     Save-Text "q${n}_log.txt" ("asked: $text`r`n`r`n$log")
     Start-Sleep 2; Shot "q${n}_answer"
+    Invoke-Phone key KEYCODE_BACK | Out-Null; Start-Sleep 3   # back to the Studio, which saves the project
     Add-Content $times ("q{0} {1}s | {2} | {3}" -f $n, $secsTaken, $text, $(if ($done) { $done.Trim() } else { "(no JoybotDone in $secs s)" })) -Encoding utf8
     return [pscustomobject]@{ Done = $done; Log = $log; Secs = $secsTaken; N = $n }
 }
@@ -78,7 +86,8 @@ Invoke-Phone adb push $movedFile /data/local/tmp/TEST_jblive_moved.json | Out-Nu
 $script:q++; $n = "{0:d2}" -f $script:q
 Invoke-Phone adb logcat -c | Out-Null
 $t = Get-Date; $swapped = $false
-Door "joybot-chat" @("--es", "chat_room", "STUDIO", "--es", "chat_project", $tpid, "--es", "ask", "First read the project with get_project_state, then add a marker at 3 seconds called Late")
+Open-Studio
+Door "joybot-chat" @("--es", "chat_room", "STUDIO", "--es", "chat_project", $tpid, "--es", "ask", "First read the project with get_project_state, then add a marker at 3 seconds called Late", "--ez", "over_studio", "true")
 while (((Get-Date) - $t).TotalSeconds -lt 150) {
     Start-Sleep -Milliseconds 700
     $lg = Invoke-Phone adb logcat -d -s JoybotTool:I JoybotDone:I

@@ -56,7 +56,7 @@ public final class JoybotCues {
             {"inspecting-files", "list_library", "save_file", "read_file", "share_item", "open_ai_app", "open_library_item", "new_project_from", "list_media", "add_media",
                     "find_library_media", "joybrush_drawings", "joybrush_layers", "more_tools",
                     "describe_sprite_sheet", "set_sprite_grid", "align_sprite_cells", "vislab_save_as",
-                    "textlab_save", "avatar_save", "avatar_open", "player_share", "player_edit_in_studio", "storyboard_send"},
+                    "textlab_save", "avatar_save", "avatar_open", "player_share", "player_edit_in_studio", "player_rename", "player_move", "player_show_in_library", "storyboard_send"},
             {"inspecting-video", "look", "looking", "describe_clip", "recording", "camera_bubble", "set_clip_speed",
                     "player_now", "player_info", "player_save_frame", "player_screen_off", "player_sleep_timer",
                     "player_speed", "player_undo"},

@@ -144,4 +144,9 @@ public final class LibraryItem {
     public boolean isImage() {
         return fileKind == FileKind.IMAGE;
     }
+
+    /** True when it is a sound file (a voice recording, music, a voiceover): it plays in the app's player (LIB-v3). */
+    public boolean isAudio() {
+        return fileKind == FileKind.AUDIO;
+    }
 }

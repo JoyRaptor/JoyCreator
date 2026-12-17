@@ -63,6 +63,23 @@ public final class LibraryShelf {
         for (Listener l : tell) l.onArrived(item);
     }
 
+    /**
+     * LIB-v5: a folder file was renamed or moved: its old card leaves the quick pass at once (the next folder read would
+     * drop it anyway), and the new one arrives like a just-finished file, so the list never shows both or neither.
+     */
+    public void replaced(String oldKey, LibraryItem now, long at) {
+        synchronized (lock) {
+            news.remove(oldKey);
+            newsAt.remove(oldKey);
+            if (lastOutside != null) {
+                for (Iterator<LibraryItem> it = lastOutside.iterator(); it.hasNext(); ) {
+                    if (oldKey != null && oldKey.equals(it.next().key)) it.remove();
+                }
+            }
+        }
+        if (now != null) arrived(now, at);
+    }
+
     public void addListener(Listener l) {
         synchronized (lock) { if (!listeners.contains(l)) listeners.add(l); }
     }

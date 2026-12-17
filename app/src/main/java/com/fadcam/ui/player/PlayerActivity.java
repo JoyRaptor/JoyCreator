@@ -151,7 +151,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         prefs = SharedPreferencesManager.getInstance(this);
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         item = PlayerSubject.take(uri, getIntent().getStringExtra("item_display_name"),
-                getIntent().getStringExtra("item_category"));
+                getIntent().getStringExtra("item_category"), getIntent().getType());
         immersive();
 
         picture = findViewById(R.id.player_picture);
@@ -165,6 +165,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         wave.useJoyColours();
         joybot = findViewById(R.id.player_joybot);
         ((TextView) findViewById(R.id.player_title)).setText(item.name);
+        if (item.isAudio()) PlayerSound.dress(this);   // LIB-v3: a sound plays here too, never Android's chooser
 
         chat = new RoomChat(this, this);
         video = new PlayerVideo(this);
@@ -340,6 +341,14 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         say((forward ? "+" : "−") + Math.max(1, prefs.getPlayerSeekSeconds()) + " s");
         savePosition(to);
         tick();
+    }
+
+    /** LIB-v5: the file was renamed or moved: its new card and name (it keeps playing; later saves use its new link). */
+    void became(@NonNull LibraryItem now) {
+        FLog.i(TAG, "now " + now.key);
+        item = now;
+        if (now.uri != null) uri = Uri.parse(now.uri);
+        ((TextView) findViewById(R.id.player_title)).setText(now.name);
     }
 
     void say(@NonNull String words) {

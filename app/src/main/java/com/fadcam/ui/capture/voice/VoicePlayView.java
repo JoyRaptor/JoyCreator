@@ -206,8 +206,13 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
         more.setOnClickListener(v -> recordMore());
         records.addView(more, wrap());
         LayoutParams rp = matchWrap();
-        rp.setMargins(0, gap, 0, gap * 2);
+        rp.setMargins(0, gap, 0, gap);
         addView(records, rp);
+
+        // LIB-v1: Share | Studio | Library, right where the recording ends
+        LayoutParams sp = matchWrap();
+        sp.setMargins(0, 0, 0, gap * 2);
+        addView(VoiceShareRow.make(c, engine, player::pause), sp);
 
         refresh();
     }

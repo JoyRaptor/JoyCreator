@@ -70,7 +70,95 @@ final class LibraryActions {
         if (it.inPack) return false;   // a pack's presets change only with the pack (the pack folder contract)
         if (it.kind == LibraryKind.PROJECTS) return it.projectId != null;
         if (LibraryGlance.isTextLabLook(it)) return true;   // a TextLab look: its moving preview follows the name
+        if (LibraryMoves.isPlainFile(it)) return true;      // LIB-v5: a recording, export, picture, sound or document
         return it.kind == LibraryKind.DRAWINGS && it.drawingFile != null;
+    }
+
+    /** LIB-v5: a plain file of the folder moves to another of its folders. */
+    static boolean canMove(@NonNull LibraryItem it) {
+        return LibraryMoves.isPlainFile(it);
+    }
+
+    /** Where it lives now, then the folders it may move to (on the folder thread; the answer on the main thread). */
+    interface Places {
+        void ready(@NonNull String here, @NonNull List<String> folders);
+    }
+
+    static void places(@NonNull Context c, @NonNull LibraryItem it, @NonNull Places then) {
+        final Context app = c.getApplicationContext();
+        JoyFolderHome.io().execute(() -> {
+            List<String> dirs = new java.util.ArrayList<>();
+            try {
+                com.fadcam.joyfolder.JoyFolder jf = JoyFolderHome.open(app);
+                if (jf != null) {
+                    if (!jf.index.scannedWithin(60_000L)) jf.index.scan(jf.fs);
+                    List<String> paths = new java.util.ArrayList<>(), sealed = new java.util.ArrayList<>();
+                    for (com.fadcam.joyfolder.FolderIndex.Item fi : jf.index.items()) {
+                        paths.add(fi.path);
+                        if (fi.plugin) sealed.add(fi.path);
+                    }
+                    dirs = LibraryMoves.folderChoices(paths, sealed);
+                }
+            } catch (Exception e) {
+                FLog.w("LibraryActions", "folders not listed", e);
+            }
+            final List<String> out = dirs;
+            final String here = it.folderPath == null ? "" : com.fadcam.joyfolder.Placement.parentOf(it.folderPath);
+            MAIN.post(() -> then.ready(here, out));
+        });
+    }
+
+    /** What a rename or move of a plain file did: the sentence, and its new card (null when it failed). */
+    interface Moved {
+        void onMoved(@NonNull String message, @Nullable LibraryItem now);
+    }
+
+    /** LIB-v5: moves a plain file into {@code toDir} ("" is the top of the folder). */
+    static void move(@NonNull Context c, @NonNull LibraryItem it, @NonNull String toDir, @NonNull Moved done) {
+        final Context app = c.getApplicationContext();
+        JoyFolderHome.io().execute(() -> {
+            LibraryItem now = null;
+            try {
+                com.fadcam.joyfolder.JoyFolder jf = JoyFolderHome.open(app);
+                String to = jf == null ? null : jf.moveFile(it.folderPath, toDir);
+                if (to != null) now = followed(jf, it, to);
+            } catch (Exception e) {
+                FLog.w("LibraryActions", "move failed: " + it.folderPath, e);
+            }
+            final LibraryItem moved = now;
+            String where = LibraryMoves.readable(toDir, app.getString(R.string.library_move_top));
+            MAIN.post(() -> done.onMoved(app.getString(moved != null ? R.string.library_moved : R.string.library_move_failed,
+                    where), moved));
+        });
+    }
+
+    /** LIB-v5: renames a plain file in place (its extension stays). */
+    static void renameFile(@NonNull Context c, @NonNull LibraryItem it, @NonNull String typed, @NonNull Moved done) {
+        final Context app = c.getApplicationContext();
+        final String name = LibraryMoves.cleanName(typed);
+        JoyFolderHome.io().execute(() -> {
+            LibraryItem now = null;
+            try {
+                com.fadcam.joyfolder.JoyFolder jf = name == null ? null : JoyFolderHome.open(app);
+                String to = jf == null ? null : jf.renameFile(it.folderPath, name);
+                if (to != null) now = followed(jf, it, to);
+            } catch (Exception e) {
+                FLog.w("LibraryActions", "rename failed: " + it.folderPath, e);
+            }
+            final LibraryItem renamed = now;
+            MAIN.post(() -> done.onMoved(app.getString(renamed != null ? R.string.library_renamed : R.string.library_rename_failed),
+                    renamed));
+        });
+    }
+
+    /** The card a renamed or moved file has now; the shelf swaps it in so the list shows it at once. Folder thread. */
+    @Nullable
+    private static LibraryItem followed(@NonNull com.fadcam.joyfolder.JoyFolder jf, @NonNull LibraryItem was,
+                                        @NonNull String to) {
+        LibraryItem now = FolderReader.placedItem(jf, to);
+        FLog.i("LibraryActions", "file now at " + to + " (was " + was.folderPath + ")");
+        LibraryShelf.get().replaced(was.key, now, System.currentTimeMillis());
+        return now;
     }
 
     static boolean canShare(@NonNull LibraryItem it) {
@@ -112,11 +200,11 @@ final class LibraryActions {
     }
 
     static boolean canOpenWith(@NonNull LibraryItem it) {
-        return it.uri != null && (it.isVideo() || it.isImage());
+        return it.uri != null && (it.isVideo() || it.isImage() || it.isAudio());
     }
 
     static boolean canOpenInStudio(@NonNull LibraryItem it) {
-        return it.uri != null && it.isVideo();
+        return it.uri != null && (it.isVideo() || it.isAudio());   // a sound (LIB-v3): a project with it on the timeline
     }
 
     /** Queues a copy into Downloads/FadCam through the classic Records' own service; says so at once. */
@@ -215,6 +303,17 @@ final class LibraryActions {
 
     /** The Studio editor with this recording as its clip, exactly as the classic Records opened it. */
     static void openInStudio(@NonNull Context c, @NonNull LibraryItem it) {
+        if (it.isAudio()) {
+            // a sound starts a project the way Share to Joy Creator does (videos keep the classic Records' door)
+            ArrayList<Uri> uris = new ArrayList<>(Collections.singletonList(Uri.parse(it.uri)));
+            Intent i = new Intent(c, com.fadcam.ui.faditor.FaditorEditorActivity.class)
+                    .putParcelableArrayListExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_SHARED, uris)
+                    .putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_NAME, it.name)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (!(c instanceof android.app.Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+            return;
+        }
         RecordsMediaActions.openInStudio(c, Collections.singletonList(Uri.parse(it.uri)));
     }
 
@@ -257,6 +356,12 @@ final class LibraryActions {
                     if (ok) LibraryTags.renamed(app, it, newName);   // its line in Tags.json reads the new name
                 } else if (LibraryGlance.isTextLabLook(it)) {
                     ok = cc.joycreator.textlab.TlLookFiles.renamePath(app, it.folderPath, newName).ok();
+                } else if (LibraryMoves.isPlainFile(it)) {
+                    String name = LibraryMoves.cleanName(newName);
+                    com.fadcam.joyfolder.JoyFolder jf = name == null ? null : JoyFolderHome.open(app);
+                    String to = jf == null ? null : jf.renameFile(it.folderPath, name);
+                    if (to != null) followed(jf, it, to);
+                    ok = to != null;
                 } else {
                     ok = cc.joycreator.joybrush.android.library.DrawingLibrary.rename(app, it.drawingFile, newName);
                 }

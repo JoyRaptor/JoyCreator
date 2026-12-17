@@ -71,8 +71,14 @@ public final class FolderReader {
             return new Result(State.UNREACHABLE, out);
         }
         List<LibraryItem> inPacks = new ArrayList<>();
-        for (FolderIndex.Item fi : jf.index.items()) {
+        List<FolderIndex.Item> all = jf.index.items();
+        // LIB-v2: a voice recording shows as its one sound file, not one card per piece plus its voice.json
+        List<String> paths = new ArrayList<>(all.size());
+        for (FolderIndex.Item fi : all) paths.add(fi.path);
+        Set<String> pieces = com.fadcam.ui.capture.voice.VoiceParts.hiddenInLibrary(paths);
+        for (FolderIndex.Item fi : all) {
             try {
+                if (pieces.contains(fi.path)) continue;
                 // The tags file is the Library's own bookkeeping, shown as tags, not as a document.
                 if (ProjectTagsFile.isTagsFile(fi.path)) continue;
                 // A character's folder copy and a font the app already lists are the same thing, not a second one.
@@ -186,6 +192,9 @@ public final class FolderReader {
         SafJoyFs saf = JoyFolderHome.fsOf(jf);
         FolderIndex.Item fi = jf.index.get(rel);
         if (saf == null || fi == null || fi.plugin || ProjectTagsFile.isTagsFile(rel)) return null;
+        String file = Placement.nameOf(rel);
+        if (file.equals(com.fadcam.ui.capture.voice.VoiceParts.JSON)
+                || com.fadcam.ui.capture.voice.VoiceParts.isPart(file)) return null;   // a recording's pieces (LIB-v2)
         FileKind kind = FileKind.of(Placement.nameOf(rel));
         if (kind == FileKind.AVATAR || kind == FileKind.PROJECT || kind == FileKind.FONT) return null;
         try {

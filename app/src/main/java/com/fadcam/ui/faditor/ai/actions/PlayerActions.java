@@ -43,6 +43,30 @@ final class PlayerActions {
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Edit in Studio")
                 .build(), (c, a) -> done(onMain(() -> video().editInStudio())));
 
+        r.add(ActionSpec.of("player_rename", "Rename what is playing")
+                .help("Asks for a new name on the player, for a recording, export or sound in the Joy Creator folder;"
+                        + " the file keeps its type and its place.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the player › Joybot › Rename")
+                .build(), (c, a) -> {
+                    PlayerHands.Result r0 = onMain(() -> video().askToRename());
+                    c.route = "room";                                  // the name field shows on the player
+                    return ActionResult.unchanged(r0.said);
+                });
+
+        r.add(ActionSpec.of("player_move", "Move what is playing to another folder")
+                .help("Asks on the player which folder of the Joy Creator folder it goes to (the one it is in is ticked).")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the player › Joybot › Move")
+                .build(), (c, a) -> {
+                    PlayerHands.Result r0 = onMain(() -> video().askToMove());
+                    c.route = "room";
+                    return ActionResult.unchanged(r0.said);
+                });
+
+        r.add(ActionSpec.of("player_show_in_library", "Show what is playing in the Library")
+                .help("Closes the player and opens the Library scrolled to it, lit for a moment, so you can see where it lives.")
+                .wing("APP", FAMILY).effect(Effect.READ).where("the player › Joybot › Show in Library")
+                .build(), (c, a) -> done(onMain(() -> video().showInLibrary())));
+
         r.add(ActionSpec.of("player_save_frame", "Save the frame on screen")
                 .help("Saves the frame showing now as a picture in Pictures/Joy Creator. Undo removes the picture.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Save this frame")

@@ -66,3 +66,49 @@ Job 1 (sketch an idea) runs end to end.
   - `JbCanvasView` page = first layout size.
   - `core/brush/Push.kt`.
   - `LobbyFragment` Overlay → `OverlayLauncher.toggle`.
+
+## Re-run 2026-12-17
+
+The same four jobs against joy-creator 18bb5eb59, which has picture import, paste, page sizes and folder export
+(8d7d34514), Bend and Adjust colour on paint (3482884ff), liquify (c1618f92b), the pencil fix (caa07b9b7), the
+JoyBrush recorder and the lobby Overlay pill without its FadCam box (EVD-i). Note 9 queues `1210-evd-rerun-a` to
+`1214-evd-rerun-d` (raw: `C:\Temp\phone-queue\results\121[0-4]-evd-*`); emulator `jb_everyday_collage` runs
+50017148983 and 50019671330.
+
+**What could not be driven on the Note 9.** adb cannot play a pen on Android 10: `input stylus` still arrives as a
+finger, and once a pen has been seen one finger pans the page (by design, `JbCanvasView.fingersDraw`, Select's
+`fingerSelects`). So strokes, the lasso, Bend, Adjust colour and liquify strokes by hand were not run on the
+phone. They rest on the lanes' in-app Note 9 benches: `selectPaint` 17/0 incl. `bendPaint` and `recolourPaint`
+(queue 1204) and jbpaint-liquify. The emulator, where fingers draw, did not take a scripted finger loop as a lasso
+in two tries, so that route was stopped there.
+
+### Ranked new hitches (how often he would hit them)
+
+| Rank | Row | Hitch | Pts |
+|---|---|---|---|
+| 1 | EVD-q | Every New drawing stops at the size pop-up: a quick sketch costs an extra tap (owner's call) | 1 |
+| 2 | EVD-m | Select reads only the current layer; in a collage each picture is its own layer, so a loop round another picture finds "no paint inside that selection on this layer" (code) | 2 |
+| 3 | EVD-o | A brought-in photo is 80 paint tiles and a photo page 140; a selection lifts at most 64, so re-selecting a photo to move or Bend it is refused "too large" (code + Note 9 sizes) | 2 |
+| 4 | EVD-n | Several pictures in at once: the last shows no box, though the notice says to drag it (one picture does show it) | 1 |
+| 5 | EVD-p | A photo edit exports at 3344 x 2508, not the photo's 4000 x 3000 (8.4 MP page cap) | 2 |
+
+### Job by job
+
+- **Sketch:** works start to finish. The New drawing pop-up asks for a size first (EVD-q).
+- **Photo edit:** a drawing from a 4000 x 3000 photo opens in about 3 s at 3344 x 2508, fitted to the screen.
+  Export as JPEG goes straight into the Joy Creator folder in about 1.5 s with no save screen, at 3344 x 2508
+  (EVD-p). Paint, select, Bend and colour were not run by hand (no pen).
+- **Collage:** three 4000 x 3000 photos come in at once on three layers in 2.6-4.7 s, side by side. One photo onto
+  a photo page lands at 2560 x 1920, selected with its box. With several, the box is missing (EVD-n). Moving or
+  bending any picture other than the last means finding its layer first (EVD-m), and a whole photo is over the
+  lift limit (EVD-o). Push, Pinch and Bloat are in the Smudge drawer.
+- **Lecture:** works up to Android's consent. Joybot > Files > "Record the screen…" reaches "Start now" (backed
+  out, never tapped) with no pill left behind. The lobby's Overlay pill starts the floating recorder with no
+  "Welcome Back!" box and a second tap puts it away. The take itself is the owner's (EVD-j).
+
+### Script lessons
+
+- On the Note 9, read labels in ASCII only: the queue's screen dump turns "—" into "ΓÇö".
+- The Bend and Done pills are drawn on the canvas but have screen-reader nodes ("Bend", "Done").
+- After picking a brush the drawer closes itself, so a BACK then leaves JoyBrush.
+- Undo with nothing selected takes back the whole import, which is one step.

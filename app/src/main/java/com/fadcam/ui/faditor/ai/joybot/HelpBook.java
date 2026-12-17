@@ -1065,12 +1065,15 @@ public final class HelpBook {
                             + "as a new layer at the playhead, exactly over the frame (paint past the frame's edge stays "
                             + "in JoyBrush).", "studio", null),
             new Topic("joybrush_line_erasers", "line eraser|erase a whole line|erase whole lines|whole lines eraser|whole lines"
-                    + "|trim to crossing|trim a line|part of a line|erase part of a line|rub out part of a line|stroke eraser",
-                    "In JoyBrush, the Erasers shelf has three that work on editable lines. Whole lines takes away every "
+                    + "|trim to crossing|trim a line|part of a line|erase part of a line|rub out part of a line|stroke eraser"
+                    + "|slice|slice a line|cut a line in two|split a line|smudge a line|smudge over a line",
+                    "In JoyBrush, the Erasers shelf has four that work on editable lines. Whole lines takes away every "
                             + "line your stroke touches on the layer, as one undo step; locked lines stay. Trim to crossing "
                             + "cuts a line that overshoots back to the line it crosses. Part of a line rubs out only the part "
-                            + "under the eraser. A cut in the middle of a line leaves it whole and tells you once. They work "
-                            + "on lines, so make the brush draw editable lines first.",
+                            + "under the eraser. Slice cuts each line where your stroke crosses it and takes nothing away, so "
+                            + "each piece can be selected and moved on its own. They work on lines, so make the brush draw "
+                            + "editable lines first. Smudge over a line turns only the piece it touches into paint; the rest "
+                            + "stays editable, and one Undo brings the whole line back.",
                     "joybrush", null),
             new Topic("studio_pip_sound", "pip silent|silent pip|sound of a picture in picture|picture in picture is silent|pip sound|pip audio|sound of a pip|sound from the pip|include audio|picture in picture sound"
                     + "|picture-in-picture sound|overlay sound|sound of the overlay|pip is silent|pip has no sound|pip volume",

@@ -76,9 +76,11 @@ adb shell ls -l "$FILES" | tee "$OUT/files.txt"
 # ---- C. a new drawing from a photo
 fresh_start
 adb shell am start -n "$NEW" --es jb_test_picture photo.png >/dev/null
-settle 15
+for i in $(seq 1 30); do settle 1; adb logcat -d | grep -q "JoyBrushPage" && break; done
+settle 3
 shot 10_from_photo
 logs > "$OUT/c_log.txt"; cat "$OUT/c_log.txt"
+adb logcat -d | grep -iE "joybrush|beta|AndroidRuntime|GLThread|art  " > "$OUT/c_full.txt"
 read n cx cy cx0 cy0 <<< "$(colour "$(last_shot)" 255 140 0)"
 # EVD-d: a page bigger than the screen opens fitted, so the whole photo shows (1600 wide on a 1080 screen)
 if grep -q "new drawing from a picture: 1600x1200" "$OUT/c_log.txt" && grep -q "JoyBrushPage: page 1600x1200" "$OUT/c_log.txt" && [ "$n" -gt 100000 ]; then

@@ -66,11 +66,15 @@ shot project_with_sound; listing project_with_sound 40
 
 # open the sound's drawer: double-tap where the sound row sits (a few likely rows; the timeline draws clips itself)
 opened=0
-for xy in "540 1800" "800 1945" "540 1700" "540 1900" "540 1600"; do
+for xy in "800 2000" "800 1985" "540 1800" "800 1945" "540 1900"; do
     adb shell "input tap $xy & sleep 0.12; input tap $xy"; settle 4
     if has "Sound late on this phone?" || has "Hear dry" || has "Left only"; then opened=1; echo "drawer opened at $xy"; break; fi
     key 4; settle 2
 done
+if [ "$opened" != 1 ]; then   # the tool strip's Clean opens the same drawer on a selected sound
+    tap 800 2000; settle 2; tap_text "=Clean" >/dev/null 2>&1; settle 4
+    { has "Hear dry" || has "Left only" || has "CLEAN UP"; } && opened=1 && echo "drawer opened by Clean"
+fi
 [ "$opened" = 1 ] || { shot no_drawer; listing no_drawer 60; echo "VERDICT FAIL setup: sound drawer did not open"; exit 1; }
 shot drawer_open
 drawer_tab Effects || echo "NOTE no Effects tab to tap"

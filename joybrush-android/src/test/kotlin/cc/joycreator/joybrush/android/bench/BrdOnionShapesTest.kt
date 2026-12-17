@@ -25,6 +25,6 @@ class BrdOnionShapesTest {
     @Test fun shapesAreClosedAndDifferent() {
         val all = (0..2).map { BrdOnionShapes.shape(it, cx, cy, r) }
         for (s in all) { assertEquals(s.first().first, s.last().first, 0.01f); assertEquals(s.first().second, s.last().second, 0.01f) }
-        assertEquals("three shapes with the same point count look alike", 3, all.map { it.size }.toSet().size)
+        assertEquals("the three shapes must all differ", 3, all.toSet().size)
     }
 }

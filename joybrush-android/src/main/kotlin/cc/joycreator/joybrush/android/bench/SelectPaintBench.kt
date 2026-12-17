@@ -414,6 +414,58 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
             }
             if (brushButton != null) g.tapView(brushButton) { afterBrush() } else afterBrush()
         }
+        // EVD-g: Bend on a paint selection: the middle dot dragged down warps the paint there as ONE step; undo puts it back.
+        step("bendPaint") { next ->
+            val bx = 0.50f; val by = 0.45f; val bend = 0.05f
+            tool?.end()
+            canvas.benchFreshDrawing {
+                if (!active) return@benchFreshDrawing
+                BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }?.let { canvas.preset = it }
+                canvas.editableLines = false
+                val strip = g.find<cc.joycreator.joybrush.android.chrome.ToolStripView>().singleOrNull()
+                val brushButton = strip?.let { g.labelled("Brush —", it) }
+                val afterBrush = {
+                    drawBlob(bx, by) { painted ->
+                        val sel = g.labelled("Select —")
+                        val heard = ArrayList<String>()
+                        val prior = canvas.onRefused
+                        canvas.onRefused = { why -> heard += why; prior?.invoke(why) }
+                        if (sel == null) { report("bendPaint", false, JSONObject().put("why", "no Select button")); next() }
+                        else g.tapView(sel) {
+                            lassoBlob(bx, by) { ok, d ->
+                                val box = g.find<com.fadcam.ui.faditor.transform.TransformOverlayView>().firstOrNull()
+                                val c = screenCentreOfSelection()
+                                if (!ok || box == null || c == null || tool?.canBend != true) {
+                                    report("bendPaint", false, d.put("painted", painted).put("box", box != null).put("canBend", tool?.canBend == true)
+                                        .put("refusals", org.json.JSONArray(heard))); next(); return@lassoBlob
+                                }
+                                box.setBendVisible(true)
+                                undoDepth { d0 ->
+                                    // the net's middle dot sits at the box centre
+                                    g.stroke(listOf(SelectGestures.P(c.first, c.second), SelectGestures.P(c.first, c.second + bend * h)),
+                                        600, pen = true, settleMs = 900) { waitFor(500, 5000, { false }) { undoDepth { d1 ->
+                                        box.setBendVisible(false)
+                                        alphaPx(c.first, c.second) { left -> alphaPx(c.first, c.second + bend * h) { arrived ->
+                                            val bentStill = tool?.selection is SelectionState.Pixels && tool?.canTransform == true
+                                            tool?.end()
+                                            canvas.undo()
+                                            waitFor(700, 4000, { false }) { alphaPx(c.first, c.second) { back -> alphaPx(c.first, c.second + bend * h) { gone ->
+                                                val pass = d1 == d0 + 1 && left < 64 && arrived > 128 && back > 128 && gone < 64 && heard.isEmpty()
+                                                report("bendPaint", pass, JSONObject().put("steps", d1 - d0).put("alphaWhereItWas", left)
+                                                    .put("alphaWhereItWent", arrived).put("selectionKept", bentStill)
+                                                    .put("undoPaintBack", back).put("undoBentGone", gone).put("refusals", org.json.JSONArray(heard)))
+                                                next()
+                                            } } }
+                                        } }
+                                    } } }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (brushButton != null) g.tapView(brushButton) { afterBrush() } else afterBrush()
+            }
+        }
         step("end") { next ->
             emit(JSONObject().put("selectPaintBench", "summary").put("passed", passed).put("failed", failed))
             next()

@@ -4605,6 +4605,9 @@ class JoyBrushActivity : Activity() {
         override fun openLineBrushes(anchor: View, onPicked: (String) -> Unit) = pickLineBrush(host, onPicked)
 
         override fun brushIcon(brushId: String): JbIcon = if (host.brushOf(brushId)?.blend == "erase") JbIcon.ERASER else JbIcon.BRUSH
+        override fun brushArt(brushId: String): String? = host.brushOf(brushId)?.let {
+            cc.joycreator.joybrush.android.chrome.JbArt.category(cc.joycreator.joybrush.core.chrome.BrushShelf.kindOf(it))
+        }
 
         override fun newLineId(): String = host.newLineId()
 

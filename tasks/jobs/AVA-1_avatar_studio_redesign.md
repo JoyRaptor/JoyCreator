@@ -963,3 +963,16 @@ Not fixed here.
 - Proof: `run-avatar-partreturn.sh` (PartReturnSwapTest 69 checks, `--proof` 18 planted faults all caught: blank accepted, wrong part swapped, two undo steps...); emulator `AvatarPartReturnTest` (out, a blank return changes nothing, painting in, one Undo restores, no second step); faults `blank` and `wrongpart` make it fail.
 - Owed: JoyBrush half landed together (merge and re-run), Note 9 round trip with the real JoyBrush.
 - 12-11 (TEXT-1 worker): both halves are on joy-creator; `AvatarPartRoundTripTest` runs the whole trip with the REAL JoyBrush: a TEST copy of built-in Topps, Edit in JoyBrush, JoyBrush knows the return (its Export menu's Back to Avatar), one finger stroke, JoyBrush's own Back to Avatar (transparent page PNG, stage folder deleted), the room swaps it in as ONE step "Part painted in JoyBrush" (bytes differ), one Undo brings the old drawing back byte for byte, no second step; the TEST character and the drawing go to the folder's Trash at the end (safe on a phone). Fail-first: emulator 48853744577 with the return request dropped FAILS ("JoyBrush knows where the drawing goes back to"); real 48855450369 OK; phone-safe build OK with AvatarPartReturnTest. Phone round trip: tablet queue 1044 PASS (one step, old drawing back with one Undo, TEST character and drawing trashed); 1041 had failed only on injected touch (the stroke is a shell swipe on display 0 now).
+
+## 12-17: Avatar close-out lane (AVA-x, AVA-d2, AVA-b, AVA-m closed)
+- **AVA-x** was the test: a dropped character plays on Studio's picture timer, not the video player, so the test never saw Play roll
+  and its taps fell out of step with the 5 s black clip. `AvatarX6PopupTest` now reads `puppetTransportRolling`, taps the pop-up in
+  its own window and adds 55 s of black. Tab S8 Ultra (queue 1222-avax-d2-tablet, 2a520bf08) and Note 9 (1220): M13 rolls, pauses
+  after the pass and plays again; M14 Take back restores (3 -> 4 -> 3); M1 one pass = one undo step.
+- **AVA-d2**: the button sits in Its own turn drawings, folded by design since AVA-q3; the test opens the fold. Tablet and Note 9 PASS.
+- **AVA-b**: see [PARITY](../avatar/PARITY.md) 12-17.
+- **AVA-m**: `AvatarStudioRoundTripTest`: Topps (joycreator.character/1 asset, loader reports /2) dropped into a TEST project, previewed,
+  saved, reopened from its file (same file, id, take, name; draws again 14.3%), exported (5000 ms, Topps in the middle), then trashed.
+  Note 9 queue 1223-ava-m-b-note9 (df330b425) every check PASS; `AvatarKeyVideoTest` Note 9 PASS (1220).
+- Moved to the owner (need his face or finger): FACE1-a/b/c/d, FACE2-c, SHR-a/b. AVA-i2 is art only (picker landed 12-10).
+- Known leftover: the Note 9 run 1220 (before the AVA-l wait fix) may have left one "New character" in the Note 9's JoyTest folder.

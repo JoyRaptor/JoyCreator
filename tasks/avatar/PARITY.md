@@ -53,3 +53,10 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 ## Order of work (value to a user, then size)
 Small first (37, 23, 31, 32, 35, 28), then 13 (Ground and walking: the walker is built, its settings are not), 40 + 39 (the menu), 1 to 5 (the
 face cards), 14 (colour sets), 24 (body map), the rest. Each lands with its own check and a screenshot from `avatar-emu`.
+
+## 12-17 Note 9 check of the built-not-phone-tried rows (AVA-b, closed)
+`AvatarParityRowsTest` (new, view-only on the built-in Topps) and `AvatarBodyAngleClipTest`, `AvatarBodyMapTest` on the Note 9,
+build df330b425 (queue 1223-ava-m-b-note9; 1220-avaclose-note9 on 9e4c309be): every check PASS, pictures looked at. Rows: 2 eyelids,
+4/5 mouth (How it talks, Jaw), 6 head angles, 16 Shapes, 21 Round shape (folded first), 24 body map (each part taps into hand),
+25 new stance (Sitting, Crouch, Lying down), 26 named pins, 28 Hold this pose, 29 onion skin (16255 px ghosted), 35 show-off loop
+(12692 px vs 6917 idle breathing), the Menu, body angles by picture. Emulator: the same classes OK (runs on 9e4c309be, df330b425).

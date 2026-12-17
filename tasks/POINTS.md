@@ -18,15 +18,15 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 459 points**
+**Total open: 453 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
 | JoyBrush | 102 |
 | VisLab | 6 |
-| TextLab | 5 |
-| Avatar/puppets/SpriteLab | 21 |
+| TextLab | 4 |
+| Avatar/puppets/SpriteLab | 16 |
 | Joybot | 32 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 52 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **459** |
+| **Total** | **453** |
 
 **Owner (needs the owner): 108 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 353.
@@ -127,24 +127,21 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) 12-10 R1 scripted entry (queue 1001, Note 9): stopped at its precondition, Android asks 'Start now' before a screen recording (PROJECT_MEDIA not allowed) and the queue never taps it; R1 needs the owner to tap Start now, or his call to allow capture without asking. R2 stays owed to a real finger (adb input bypasses obscured-touch filtering). **Owner's hands (12-17):** R1 needs Android's 'Start now' screen-capture consent, which agents never tap; R2 needs a real finger (adb input passes obscured-touch filtering). Ava close-out lane. | owner |
 | VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## TextLab (5)
+## TextLab (4)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-d | S24: the wing's real name | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
-| DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (21)
+## Avatar/puppets/SpriteLab (16)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
-| AVA-b | Phone check of the 14 built-not-phone-tried parity rows (lids, mouth, angles, shapes, round, map, stances, pins, hold, onion, body angles, show-off, menu) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-i2 | Starter bodies and faces art for the guided path (Fable specialist after 12-22, or the owner's drawings). The picker Joybot shows and its plumbing landed 12-10 (StarterSet seam, GuidedWalkView; FirstRunWalkTest 59/0, emulator AvatarFirstRunDoorTest 34/34); only the art is left | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-k | Send one part to JoyBrush and back (owner's idea): DONE 12-11. Both halves on joy-creator; AvatarPartRoundTripTest with the REAL JoyBrush (Edit in JoyBrush, a stroke, JoyBrush's own Back to Avatar, ONE undo step 'Part painted in JoyBrush', one Undo brings the old drawing back); fail-first emulator 48853744577, real 48855450369; tablet queue 1044 PASS (TEST character and drawing trashed) | 0 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (TEXT-1 12-11) |
-| AVA-m | One versioned rig through Studio import, save/reopen, preview, export on a device | 2 | [AVA-1A](jobs/AVA-1A_avatar_round10_review.md) | worker |
 | FACE1-a | Live face in the phone room on the Note 9 **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 2 | [FACE-1](jobs/FACE-1_face_capture.md) | owner |
 | FACE1-b | One-sided smile from the mouth points: built 12-09, a real half smile on the Note 9 owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | owner |
 | FACE1-c | Studio "From video" (`VideoFaceSweeper`) on the face stage: built 12-09, a clip with a face on the Note 9 owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | owner |
@@ -846,3 +843,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 K26 closed (-8): pencil and plain oil paint on a layer of editable lines with no freeze and no refusal; each stroke's paint is kept as a pixel slab in drawing order (its own coverage over lines, so deleting a line under oil leaves the oil whole), lines stay editable, undo/redo exact. Landed 618d1a041..282291fe1; cloud jb-core 3290/0, jb-androidkit 1605/0, jb-android 884/0; Note 9 queues jbpaint-k26 + k26v2 (lines 2 kept vs 1 on the control; delete/undo/redo crc round trips). Thinned oil and watercolour without the wet sheet still turn the lines into paint first
 - 2026-12-17 owner report (voice recordings and opening files, 12-17): LIB-v1 Share after recording (3), LIB-v2 new recording in the Library at once as one card (3), LIB-v3 sounds play in our own player with Share / Rename / Move / Show in Library (5), LIB-v4 Joy Creator in other apps' open-with (3), LIB-v5 Rename and Move for recordings and exports (3): +17. Studio pattern review session.
 - 2026-12-17 Joybot closeout (Note 9 queue 1101-1111, builds a242c50bf / a5506a81b, every picture looked at): BOT2-a closed (-2): the help sweep asked 249 wordings through the debug door with the help book first, 247 answered by their own topic, 0 wrong, the other 2 answered sensibly by another route; BOT2-c closed (-2): JoyBrush's chat (a layer to colour on, start an animation, what's in this drawing) and the lobby's (create something, help, show me around) join Studio, VisLab, TextLab, Avatar, Library and Capture (12-11); BOT2-d closed (-1): the lobby now reads in a screen dump (Joybot found by label), Library and Capture passed 12-11, Avatar has its own; BOT3-d closed (-1): request sizes read on a live model, 42,364 to 48,488 characters, the tool list about 33,600 of them (a little over its 33,484 budget once the media group joins), system about 10,300; BOT4-e closed (-1): bake_sprite_sheet made "Stars baked" with Walk carried, sprite_to_gif wrote a 4-frame GIF to the Joy Creator folder; BOT4-g closed (-1): rename_item saved "Bobs clip" and "Twinkle", both on the strip; BOT4-i closed (-1): radial 8 guide, Flat Paint traced into 2 editable lines, recoloured #E0115F, all seen; BOT5-b closed (-3): sheet v6 from the owner's own drawings (excited wave, presenting-player, organizing-files; check_steady.py, idles/play/cues/body/flight/show-off pass); BOT5-c closed (-1): left alone 100 s he kept acting (paint 34 s, reading 45 s, jot 89 s); BOT5-d closed (-2): the swoop home seen, and two show-offs (salute, loop-the-loop with its trail) on landing; CJ-8 closed (-1): the project retimed on disk mid-request, his add_marker stopped with "The project changed while I was working" (live model, queue 1111). BOT2-f moved to the owner (a phone shell cannot hover). BOT4-a reworded (recipes row left). New BOT1-d (+3): add_marker refused on a phone held upright. Net -13 (Joybot 45 -> 32; totals by script)
+- 2026-12-17 AVA-b closed (-3): the 14 parity rows on the Note 9 (build df330b425, queues 1220-avaclose-note9 and 1223-ava-m-b-note9): new AvatarParityRowsTest every check PASS (lids, mouth, angles, shapes, round, stances, named pins, hold, onion, show-off, menu), AvatarBodyMapTest and AvatarBodyAngleClipTest PASS; pictures looked at. Ava close-out lane.
+- 2026-12-17 AVA-m closed (-2): one versioned rig through Studio on the Note 9 (queue 1223-ava-m-b-note9): new AvatarStudioRoundTripTest, Topps dropped into a TEST project, preview draws, save, reopen from its file (same file, id, take, name; draws again), export 5000 ms with Topps in the middle, then trashed; every check PASS, pictures looked at. Ava close-out lane.
+- 2026-12-17 DOC-1m closed (-1): VisLab look behind a document page on the Note 9 (queue 1220-avaclose-note9): DocVisBackTest PASS; preview, on-video and export pictures show the look moving under the words. Ava close-out lane.

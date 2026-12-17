@@ -243,7 +243,10 @@
   "library_document": "在 Library 中，Documents 标签列出你的 .md 和 .txt 文件（剧本、笔记、故事）及其开头几行。点一个即可打开 Joy Creator 自带的编辑器：输入后片刻就会保存。Documents 标签下的 New document 会新建 Untitled.md。把 .md 或 .txt 文件，或纯文字，分享到 Joy Creator，也会保存为文档。",
   "capture_prompter": "在 Capture 的相机模式中，点画面左上角的横线按钮，选择一个剧本（Joy Creator 文件夹里的 .md 或 .txt，或 New script）。文字在靠近镜头的上方滚动，经过一条阅读线；只录相机画面，从不录文字。画面下方：外观表（样式、字号、宽度、Mirror）、回到开头、慢一点、开始或停止、快一点。右边缘的速度条设定速度：离中间越远越快。Rehearse 只滚动不录制；每次拍摄以 3、2、1 开始。手指可以拖动文字，蓝牙遥控器或键盘也能用。",
   "studio_document": "在 Studio 中：Add、Document。选择一个 .md 或 .txt（或 New document）；它会出现在播放头处并打开抽屉。Document 标签页有外观、Page background、Text size，然后是 Scroll、Zoom 和 Aspect 行：放两个 Scroll 关键帧，页面就在这两处之间滚动。Outline 标签页列出标题：点一个，它就从播放头起显示在顶部。修改文字，视频会跟着文件变化。",
-  "joybrush_document_board": "在 JoyBrush 中：Tools（三角尺）、Boards、Document board。拖出它的形状，选择一个 .md 或 .txt（或 New document）。手指像网页一样滚动页面，你的颜料画在上面，导出时页面和颜料都在。画板的横线按钮里有 Look、Another document、Read the file again、Shape 和 Collapse to an icon（点图标即可打开）。它的锁：锁上时滚动，解锁后可移动和调整大小。按钮隐藏时（四指），单指轻点可播放或停止动画画板。"
+  "joybrush_document_board": "在 JoyBrush 中：Tools（三角尺）、Boards、Document board。拖出它的形状，选择一个 .md 或 .txt（或 New document）。手指像网页一样滚动页面，你的颜料画在上面，导出时页面和颜料都在。画板的横线按钮里有 Look、Another document、Read the file again、Shape 和 Collapse to an icon（点图标即可打开）。它的锁：锁上时滚动，解锁后可移动和调整大小。按钮隐藏时（四指），单指轻点可播放或停止动画画板。",
+  "joybrush_select_swap": "在 JoyBrush 中先选中一些线条，然后打开画笔抽屉：它会用选中线条的颜色，在你的纸上显示能让线条保持可编辑的画笔，线条当前使用的画笔会被圈出。点一支画笔，就把它给选中的线条。",
+  "joybrush_quick_sketch": "在 JoyBrush 中打开 Joybot 菜单，选“笔”，勾选“从锁屏快速速写”。之后手机的笔记按钮（在 Android 设置里把 Joy Creator 选为你的笔记应用）会在手机保持锁定时开始一幅画。只会打开画布，它会以“快速速写”和日期保存，屏幕熄灭时结束。",
+  "joybrush_screen_on": "你画画时 JoyBrush 会保持屏幕常亮，笔画之间不会变暗。离开 JoyBrush 后，手机自己的息屏时间重新生效。从锁屏快速速写是例外：屏幕可以熄灭，速写会自动保存。"
  },
  "keys": {
   "studio_motion_blur": "运动模糊|快门角度|快门时间|检查帧|显示精确帧|拖影|长拖尾|残影",
@@ -488,6 +491,9 @@
   "library_document": "新建文档|文档文件|markdown 文件|文本文件|笔记|剧本文件|写剧本|编辑文档|md 文件|txt 文件",
   "capture_prompter": "提词器|题词器|拍摄时读剧本|读我的剧本|镜头下的文字|autocue",
   "studio_document": "studio 里的文档|视频上的剧本|视频上的 markdown|滚动文档|视频上的笔记|视频上的课程|文档对象",
-  "joybrush_document_board": "文档画板|在笔记上画画|在文档上绘画|joybrush 里的剧本|joybrush 里的笔记|joybrush 里的 markdown|页面画板"
+  "joybrush_document_board": "文档画板|在笔记上画画|在文档上绘画|joybrush 里的剧本|joybrush 里的笔记|joybrush 里的 markdown|页面画板",
+  "joybrush_select_swap": "更换线条的画笔|换画笔|交换画笔|给我的线条换别的画笔|用别的画笔重画我的线条|选中线条的画笔|swap brush",
+  "joybrush_quick_sketch": "快速速写|从锁屏速写|在锁屏上画画|不解锁|笔记按钮|笔记应用快捷方式|quick sketch",
+  "joybrush_screen_on": "屏幕保持常亮|屏幕熄灭|屏幕变暗|画画时屏幕|保持屏幕常亮|息屏时间|screen stay on"
  }
 }

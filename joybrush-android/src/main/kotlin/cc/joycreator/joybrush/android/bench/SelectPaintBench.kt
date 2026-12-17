@@ -365,8 +365,10 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                 canvas.editableLines = false
                 drawBlob(bx, by) { painted ->
                     canvas.editableLines = true
-                    g.stroke(listOf(SelectGestures.P((bx - 0.10f) * w, ly * h), SelectGestures.P(bx * w, ly * h + 1f),
-                        SelectGestures.P((bx + 0.10f) * w, ly * h)), 400, pen = true, settleMs = 900) {
+                    // Longer than the lasso (which reaches 0.12 w either side), so the loop only touches the line and
+                    // picks the paint; a loop round a whole line picks the line (Run 1183 drew it 0.10 w each side).
+                    g.stroke(listOf(SelectGestures.P((bx - 0.18f) * w, ly * h), SelectGestures.P(bx * w, ly * h + 1f),
+                        SelectGestures.P((bx + 0.17f) * w, ly * h)), 500, pen = true, settleMs = 900) {
                         canvas.editableLines = false
                         val sel = g.labelled("Select —")
                         if (sel == null) { report("paintUnderLine", false, JSONObject().put("why", "no Select button")); next() }

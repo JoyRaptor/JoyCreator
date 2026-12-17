@@ -256,6 +256,109 @@ object Resample {
         return out
     }
 
+    /** EVD-g: cells across one tile side in [warpMesh] (and in the screen's live preview, so the two agree). */
+    const val MESH_SIDE = 8
+
+    /**
+     * EVD-g: where the mesh corners of each tile of [keys] land through [map]: (MESH_SIDE + 1)^2 points, row-major, x then
+     * y. Null when a point lands nowhere. The live preview draws each tile through these, two triangles per cell split
+     * from the top-left to the bottom-right corner, exactly as [warpMesh] fills them.
+     */
+    fun meshPoints(keys: Collection<Long>, map: (Double, Double) -> Pt?): Map<Long, DoubleArray>? {
+        val n = MESH_SIDE
+        val cell = Tiles.SIZE.toDouble() / n
+        val out = LinkedHashMap<Long, DoubleArray>()
+        for (k in keys) {
+            val ox = Tiles.tx(k).toDouble() * Tiles.SIZE
+            val oy = Tiles.ty(k).toDouble() * Tiles.SIZE
+            val pts = DoubleArray((n + 1) * (n + 1) * 2)
+            for (j in 0..n) for (i in 0..n) {
+                val q = map(ox + i * cell, oy + j * cell) ?: return null
+                if (!q.x.isFinite() || !q.y.isFinite() || abs(q.x) > ADDRESS_LIMIT || abs(q.y) > ADDRESS_LIMIT) return null
+                val at = (j * (n + 1) + i) * 2
+                pts[at] = q.x; pts[at + 1] = q.y
+            }
+            out[k] = pts
+        }
+        return out
+    }
+
+    /**
+     * EVD-g: [src] warped by a FORWARD map (document -> document) with no closed inverse: the Select box's Bend net. Each
+     * source tile is cut into [MESH_SIDE]^2 cells of two triangles; their corners go through [map] and every destination
+     * pixel whose centre lies in a triangle samples the source (bilinear, as [warp]) through that triangle's own affine
+     * inverse. Neighbouring triangles agree on their shared edge, so there is no seam; where the net folds over itself the
+     * later triangle wins (no paint is doubled). A map that moves nothing, or slides by whole pixels, changes no byte.
+     *
+     * @return the warped tiles; EMPTY when a corner lands nowhere or the result is wider than [MAX_SELECT_SPAN] px.
+     */
+    fun warpMesh(src: Map<Long, ByteArray>, map: (Double, Double) -> Pt?): Map<Long, ByteArray> {
+        for (entry in src) require(entry.value.size == TILE_BYTES) { "a tile is ${entry.value.size} bytes, not $TILE_BYTES" }
+        val keys = src.filterValues { !allZero(it) }.keys
+        if (keys.isEmpty()) return emptyMap()
+        val mesh = meshPoints(keys, map) ?: return emptyMap()
+        var minX = Double.MAX_VALUE; var minY = Double.MAX_VALUE; var maxX = -Double.MAX_VALUE; var maxY = -Double.MAX_VALUE
+        for (pts in mesh.values) for (i in pts.indices step 2) {
+            minX = minOf(minX, pts[i]); maxX = maxOf(maxX, pts[i]); minY = minOf(minY, pts[i + 1]); maxY = maxOf(maxY, pts[i + 1])
+        }
+        if (maxX - minX > MAX_SELECT_SPAN || maxY - minY > MAX_SELECT_SPAN) return emptyMap()
+        val n = MESH_SIDE
+        val cell = Tiles.SIZE.toDouble() / n
+        val out = HashMap<Long, ByteArray>()
+        val scratch = ByteArray(16)
+        val one = DoubleArray(4)
+        val d = DoubleArray(6)
+        val sp = DoubleArray(6)
+        for ((k, pts) in mesh) {
+            val ox = Tiles.tx(k).toDouble() * Tiles.SIZE
+            val oy = Tiles.ty(k).toDouble() * Tiles.SIZE
+            for (j in 0 until n) for (i in 0 until n) {
+                val a = (j * (n + 1) + i) * 2; val b = a + 2; val c = a + (n + 1) * 2 + 2; val e = a + (n + 1) * 2
+                val sx0 = ox + i * cell; val sy0 = oy + j * cell; val sx1 = sx0 + cell; val sy1 = sy0 + cell
+                // (top-left, top-right, bottom-right) and (top-left, bottom-right, bottom-left)
+                d[0] = pts[a]; d[1] = pts[a + 1]; d[2] = pts[b]; d[3] = pts[b + 1]; d[4] = pts[c]; d[5] = pts[c + 1]
+                sp[0] = sx0; sp[1] = sy0; sp[2] = sx1; sp[3] = sy0; sp[4] = sx1; sp[5] = sy1
+                fillTriangle(src, d, sp, out, scratch, one)
+                d[2] = pts[c]; d[3] = pts[c + 1]; d[4] = pts[e]; d[5] = pts[e + 1]
+                sp[2] = sx1; sp[3] = sy1; sp[4] = sx0; sp[5] = sy1
+                fillTriangle(src, d, sp, out, scratch, one)
+            }
+        }
+        return out.filterValues { !allZero(it) }
+    }
+
+    /** One destination triangle [d] (x, y three times) filled from the source triangle [s] through their affine map. */
+    private fun fillTriangle(src: Map<Long, ByteArray>, d: DoubleArray, s: DoubleArray, out: HashMap<Long, ByteArray>,
+                             scratch: ByteArray, one: DoubleArray) {
+        val area = (d[2] - d[0]) * (d[5] - d[1]) - (d[4] - d[0]) * (d[3] - d[1])
+        if (abs(area) < 1e-12) return
+        val x0 = floor(minOf(d[0], d[2], d[4]) - 0.5).toInt(); val x1 = floor(maxOf(d[0], d[2], d[4]) - 0.5).toInt() + 1
+        val y0 = floor(minOf(d[1], d[3], d[5]) - 0.5).toInt(); val y1 = floor(maxOf(d[1], d[3], d[5]) - 0.5).toInt() + 1
+        val eps = 1e-9
+        for (py in y0..y1) {
+            val cy = py + 0.5
+            for (px in x0..x1) {
+                val cx = px + 0.5
+                // barycentric weights of the pixel centre
+                val wa = ((d[2] - cx) * (d[5] - cy) - (d[4] - cx) * (d[3] - cy)) / area
+                val wb = ((d[4] - cx) * (d[1] - cy) - (d[0] - cx) * (d[5] - cy)) / area
+                val wc = 1.0 - wa - wb
+                if (wa < -eps || wb < -eps || wc < -eps) continue
+                val sx = wa * s[0] + wb * s[2] + wc * s[4]
+                val sy = wa * s[1] + wb * s[3] + wc * s[5]
+                sample(src, sx, sy, Filter.BILINEAR, scratch, one)
+                val tx = tileOfPx(px); val ty = tileOfPx(py)
+                val key = Tiles.key(tx, ty)
+                val tile = out[key] ?: run {
+                    if (one[3] == 0.0 && one[0] == 0.0 && one[1] == 0.0 && one[2] == 0.0) null
+                    else ByteArray(TILE_BYTES).also { out[key] = it }
+                } ?: continue
+                val at = ((py - ty * Tiles.SIZE) * Tiles.SIZE + (px - tx * Tiles.SIZE)) * 4
+                for (ch in 0 until 4) tile[at + ch] = toByte255(one[ch])
+            }
+        }
+    }
+
     /**
      * Premultiplied SOURCE-OVER of [top] onto [bottom], per tile. Neither input is modified and
      * neither is shared with the result.

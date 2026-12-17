@@ -971,6 +971,7 @@ class JoyBrushActivity : Activity() {
         } else if (bench != null) {
             benchMode = true
             finishStartup(false)
+            cc.joycreator.joybrush.android.bench.SelectPaintBench.bringIn = ::benchBringIn
             activeBench = cc.joycreator.joybrush.android.bench.BenchRunner(canvas, bench, boardController) { finish() }.also { it.start() }
             return
         }
@@ -1068,6 +1069,7 @@ class JoyBrushActivity : Activity() {
         WorkingFileOwners.release(this)
         penTrickAdapter.stop()
         activeBench?.screen("closed"); activeBench?.abortSelect(); activeBench = null
+        if (benchMode) cc.joycreator.joybrush.android.bench.SelectPaintBench.bringIn = null
         JoybotHands.detach(joybotEnv)
         unibrush?.close(); unibrush = null
         brushImports.destroy()
@@ -2629,7 +2631,8 @@ class JoyBrushActivity : Activity() {
     /** The stack moved: the column shows it and its pictures are re-drawn shortly. */
     private fun layersChanged(stack: LayerStack) {
         // Another layer in the hand ends a selection; a layer hidden or deleted takes its lines out from under one.
-        if (lastActiveLayer != null && lastActiveLayer != stack.activeId) endSelection()
+        // EVD-m: a paint selection picking the layer its paint is on keeps itself up through that switch.
+        if (lastActiveLayer != null && lastActiveLayer != stack.activeId && !canvas.pickingPaintLayer) endSelection()
         lastActiveLayer = stack.activeId
         selection?.tool?.let { tool -> selectionHost?.let { SelectionSync.afterLinesChanged(tool, it) } }
         canvas.maxLayers = budget()
@@ -4610,15 +4613,25 @@ class JoyBrushActivity : Activity() {
     private fun importPictures(uris: List<Uri>) {
         if (uris.isEmpty()) return
         if (!joybotEnv.ready()) { toast("The drawing is still opening; try again in a moment."); return }
-        val pw = canvas.pageWidth; val ph = canvas.pageHeight
-        val w = canvas.width.toFloat(); val h = canvas.height.toFloat()
-        val area = cc.joycreator.joybrush.android.picture.PicturePlacement.visibleArea(
-            listOf(0f to 0f, w to 0f, w to h, 0f to h).map { (x, y) -> canvas.view.screenToDoc(x, y) }, pw, ph)
+        val area = pictureArea()
         if (uris.size > 1) toast("Bringing in ${minOf(uris.size, cc.joycreator.joybrush.android.picture.PictureImport.MOST)} pictures…")
         referenceIo.execute {
             val made = cc.joycreator.joybrush.android.picture.PictureImport.prepare(contentResolver, uris, area)
             ui.post { if (!destroyed) layDownPictures(made, uris.size) }
         }
+    }
+
+    /** The part of the page on screen, where brought-in pictures go (document px). */
+    private fun pictureArea(): cc.joycreator.joybrush.core.doc.RectPx {
+        val w = canvas.width.toFloat(); val h = canvas.height.toFloat()
+        return cc.joycreator.joybrush.android.picture.PicturePlacement.visibleArea(
+            listOf(0f to 0f, w to 0f, w to h, 0f to h).map { (x, y) -> canvas.view.screenToDoc(x, y) }, canvas.pageWidth, canvas.pageHeight)
+    }
+
+    /** SelectPaintBench (EVD-m/n/o): [bitmaps] brought in as a picker's photos are, without the picker (main thread). */
+    private fun benchBringIn(bitmaps: List<android.graphics.Bitmap>) {
+        val cells = cc.joycreator.joybrush.android.picture.PicturePlacement.cells(bitmaps.size, pictureArea())
+        layDownPictures(bitmaps.mapIndexed { i, b -> cc.joycreator.joybrush.android.picture.PictureImport.fromBitmap(b, "bench ${i + 1}", cells[i]) }, bitmaps.size)
     }
 
     private fun layDownPictures(made: List<cc.joycreator.joybrush.android.picture.PictureImport.Prepared>, asked: Int) {

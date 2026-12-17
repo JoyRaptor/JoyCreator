@@ -154,13 +154,19 @@ class PaintFloat private constructor(
     fun coverNow(): SelectionMask = warpCover(cover, placed)
 
     companion object {
-        /** The fill pen's own limits: lifted tiles, and tiles one placement may write. */
-        const val MAX_SOURCE_TILES = 64
-        const val MAX_DESTINATION_TILES = 128
+        /**
+         * Lifted tiles, and tiles one placement may write. EVD-o (collage re-run 12-17): a brought-in photo is about 80
+         * tiles and a photo page up to 140 (the 8.4 MP page cap, 3344 x 2508 = 14 x 10 tiles), so the old 64 refused
+         * every whole photo. A loop round a whole page with some margin is up to 16 x 12 = 192; moved, turned or bent it
+         * may reach about two thirds more. Memory is asked before the work ([MEMORY] when there isn't room).
+         */
+        const val MAX_SOURCE_TILES = 192
+        const val MAX_DESTINATION_TILES = 320
 
         const val NO_PAINT = "There is no paint inside that selection on this layer."
         const val TOO_LARGE = "That's too large to move in one go. Select a smaller part."
         const val TOO_FAR = "That move goes too far to make."
+        const val MEMORY = "There isn't enough memory free to move that much paint at once. Select a smaller part."
 
         /** [mask]'s paint lifted off the layer ([read]); kept in place when [keepSource] (Duplicate). */
         fun lift(mask: SelectionMask, keepSource: Boolean, read: (Long) -> ByteArray?): Lifted {

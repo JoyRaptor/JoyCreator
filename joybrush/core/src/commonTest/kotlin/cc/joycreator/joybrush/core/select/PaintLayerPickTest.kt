@@ -1,0 +1,28 @@
+package cc.joycreator.joybrush.core.select
+
+import cc.joycreator.joybrush.core.layers.LayerStack
+import cc.joycreator.joybrush.core.layers.LayerState
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** EVD-m: the layers a paint loop tries, in order. */
+class PaintLayerPickTest {
+    @Test
+    fun theActiveLayerFirstThenTheOthersFromTheTopDown() {
+        // bottom -> top: paper, photo a, photo b, photo c; photo a in the hand
+        val stack = LayerStack(listOf(LayerState("paper", "Paper"), LayerState("a", "a"), LayerState("b", "b"), LayerState("c", "c")), "a")
+        assertEquals(listOf("a", "c", "b", "paper"), PaintLayerPick.candidates(stack))
+    }
+
+    @Test
+    fun hiddenAndLockedLayersAreLeftOutButTheActiveOneStaysFirst() {
+        val stack = LayerStack(listOf(LayerState("paper", "Paper", locked = true), LayerState("a", "a", visible = false),
+            LayerState("b", "b"), LayerState("c", "c", locked = true)), "c")
+        assertEquals(listOf("c", "b"), PaintLayerPick.candidates(stack))
+    }
+
+    @Test
+    fun oneLayerIsJustThatLayer() {
+        assertEquals(listOf("layer-1"), PaintLayerPick.candidates(LayerStack.single()))
+    }
+}

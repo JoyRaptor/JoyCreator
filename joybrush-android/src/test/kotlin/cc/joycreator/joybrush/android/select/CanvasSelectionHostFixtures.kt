@@ -90,8 +90,18 @@ internal class FakeCanvas : HostCanvas {
 
     /** G9: one in-memory paint layer, worked at once (no GL thread). */
     val paint = FakePaintGl()
-    override fun liftPaint(mask: cc.joycreator.joybrush.core.select.SelectionMask, keepSource: Boolean, refused: (String) -> Unit) =
-        cc.joycreator.joybrush.androidkit.select.PaintLift.lift(paint, "L", mask, keepSource, refused)
+    /** EVD-m: the layers a paint loop tries, in order (the canvas's [cc.joycreator.joybrush.core.select.PaintLayerPick]). */
+    var paintLayers = listOf("L")
+    /** EVD-m: the layer in the hand, and every one brought into it. */
+    var activePaintLayer = "L"
+    val layersSelected = ArrayList<String>()
+    override fun liftPaint(mask: cc.joycreator.joybrush.core.select.SelectionMask, keepSource: Boolean,
+                           picked: ((from: String, to: String) -> Unit)?, refused: (String) -> Unit) =
+        cc.joycreator.joybrush.androidkit.select.PaintLift.lift(paint, paintLayers, mask, keepSource, { to ->
+            val from = activePaintLayer; activePaintLayer = to; picked?.invoke(from, to)
+        }, refused)
+    override fun layerName(id: String): String? = "Layer $id"
+    override fun selectLayer(id: String) { activePaintLayer = id; layersSelected += id }
     override fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: cc.joycreator.joybrush.core.select.Homography,
                             refused: (String) -> Unit) = cc.joycreator.joybrush.androidkit.select.PaintLift.paste(paint, "L", clip, h, refused)
 }
@@ -108,7 +118,10 @@ internal class FakePaintGl : cc.joycreator.joybrush.androidkit.select.PaintLiftG
     fun somethingElseChanged() { top = Any() }
     override fun onGl(block: () -> Unit) = block()
     override fun post(block: () -> Unit) = block()
-    override fun readTile(layerId: String, key: Long): ByteArray? = tiles[key]?.copyOf()
+    /** EVD-m: other paint layers by id ("L" is [tiles]). */
+    val layers = HashMap<String, HashMap<Long, ByteArray>>()
+    private fun of(layerId: String): HashMap<Long, ByteArray> = if (layerId == "L") tiles else layers.getOrPut(layerId) { HashMap() }
+    override fun readTile(layerId: String, key: Long): ByteArray? = of(layerId)[key]?.copyOf()
     override fun refusal(layerId: String, keys: Collection<Long>): String? = refuseWith
     override fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>,
                            items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?) { lifted = true; transform = null }
@@ -117,6 +130,7 @@ internal class FakePaintGl : cc.joycreator.joybrush.androidkit.select.PaintLiftG
     override fun writeMove(layerId: String, changes: Map<Long, ByteArray?>,
                            items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?): Int {
         if (changes.isEmpty()) return 0   // the engine writes nothing and makes no step
+        val tiles = of(layerId)
         for ((k, v) in changes) if (v == null) tiles.remove(k) else tiles[k] = v.copyOf()
         steps++; top = Any()
         return changes.size
@@ -133,7 +147,8 @@ internal class FakePaintGl : cc.joycreator.joybrush.androidkit.select.PaintLiftG
     override fun historyChanged() {}
 
     /** Paints an opaque [argb] rectangle (no undo step: the drawing as it was). */
-    fun rect(x0: Int, y0: Int, w: Int, h: Int, argb: Int) {
+    fun rect(x0: Int, y0: Int, w: Int, h: Int, argb: Int, layerId: String = "L") {
+        val tiles = of(layerId)
         val s = cc.joycreator.joybrush.core.paint.Tiles.SIZE
         for (y in y0 until y0 + h) for (x in x0 until x0 + w) {
             val t = tiles.getOrPut(cc.joycreator.joybrush.core.paint.Tiles.key(Math.floorDiv(x, s), Math.floorDiv(y, s))) { ByteArray(s * s * 4) }
@@ -143,7 +158,8 @@ internal class FakePaintGl : cc.joycreator.joybrush.androidkit.select.PaintLiftG
     }
 
     /** Alpha at a document pixel. */
-    fun alphaAt(x: Int, y: Int): Int {
+    fun alphaAt(x: Int, y: Int, layerId: String = "L"): Int {
+        val tiles = of(layerId)
         val s = cc.joycreator.joybrush.core.paint.Tiles.SIZE
         val t = tiles[cc.joycreator.joybrush.core.paint.Tiles.key(Math.floorDiv(x, s), Math.floorDiv(y, s))] ?: return 0
         return t[(Math.floorMod(y, s) * s + Math.floorMod(x, s)) * 4 + 3].toInt() and 255
@@ -159,7 +175,12 @@ internal class FakeUi : HostUi {
     /** What a test wants done when the engine refuses an edit it accepted (the screen's re-read). */
     var onRefused: (String) -> Unit = {}
 
-    override fun say(text: String, action: String?, onAction: (() -> Unit)?) { notes += text }
+    /** The last note's button, if it had one: its words and what a tap on it does. */
+    var lastAction: Pair<String, () -> Unit>? = null
+    override fun say(text: String, action: String?, onAction: (() -> Unit)?) {
+        notes += text
+        lastAction = if (action != null && onAction != null) action to onAction else null
+    }
     override fun penButtonTap(x: Float, y: Float) { penTaps += x to y }
     override fun overlaysChanged() { overlays++ }
     override fun editRefused(message: String) { refusals += message; onRefused(message) }

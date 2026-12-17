@@ -34,11 +34,36 @@ public final class ExportNotice {
     public static void show(@NonNull Activity a, @NonNull CharSequence words, @NonNull JoyBanner.Kind kind,
                             @Nullable String output) {
         LibraryItem it = itemFor(output);
+        if (it == null && waitsForFolder(output)) {
+            // A folder export known by its name only: the export's process tells this one about the file a moment
+            // apart from "finished". Look for its card every 100 ms for up to 2 s (a map lookup), then show either way.
+            final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+            final int[] tries = {0};
+            main.postDelayed(new Runnable() {
+                @Override public void run() {
+                    if (a.isFinishing() || a.isDestroyed()) return;
+                    LibraryItem found = itemFor(output);
+                    if (found != null) { showWith(a, words, kind, found); return; }
+                    if (++tries[0] < 20) { main.postDelayed(this, 100L); return; }
+                    JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind).show();
+                }
+            }, 100L);
+            return;
+        }
         if (it == null) {
             JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind).show();
             return;
         }
-        final LibraryItem card = it;
+        showWith(a, words, kind, it);
+    }
+
+    /** A name with no folder or scheme: a Joy Creator folder export, reported by name. */
+    private static boolean waitsForFolder(@Nullable String output) {
+        return output != null && !output.isEmpty() && !output.contains("/") && !output.contains(":");
+    }
+
+    private static void showWith(@NonNull Activity a, @NonNull CharSequence words, @NonNull JoyBanner.Kind kind,
+                                 @NonNull LibraryItem card) {
         FLog.d(TAG, "notice for " + card.key + " (" + card.uri + ")");
         JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind)
                 .action(a.getString(card.isImage() ? R.string.library_export_look : R.string.library_export_watch),

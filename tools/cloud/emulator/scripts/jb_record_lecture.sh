@@ -20,7 +20,7 @@ if find_ui "Record the screen" | grep -q .; then say "PASS Files has 'Record the
 
 # Tap the row by the bounds the dump just found (run 49992640787: tap_text printed no tap here and the menu stayed open).
 dump 10b_files
-xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Record the screen")
+xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Record the screen…")   # exact: the Files tile's label also says "record the screen"
 echo "row centre: '$xy'" | tee -a "$OUT/result.txt"
 [ -n "$xy" ] && tap $xy
 settle 5

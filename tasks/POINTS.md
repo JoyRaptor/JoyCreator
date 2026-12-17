@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 470 points**
+**Total open: 468 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 115 |
 | VisLab | 6 |
 | TextLab | 5 |
-| Avatar/puppets/SpriteLab | 23 |
+| Avatar/puppets/SpriteLab | 21 |
 | Joybot | 45 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 52 |
@@ -34,9 +34,9 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **470** |
+| **Total** | **468** |
 
-**Owner (needs the owner): 96 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 107 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 380.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -128,7 +128,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | VL-a | Owner tries R1-R16 and signs off | 3 | [VisLab roadmap](VISLAB_ROADMAP.md) | owner |
-| VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) 12-10 R1 scripted entry (queue 1001, Note 9): stopped at its precondition, Android asks 'Start now' before a screen recording (PROJECT_MEDIA not allowed) and the queue never taps it; R1 needs the owner to tap Start now, or his call to allow capture without asking. R2 stays owed to a real finger (adb input bypasses obscured-touch filtering). | worker |
+| VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) 12-10 R1 scripted entry (queue 1001, Note 9): stopped at its precondition, Android asks 'Start now' before a screen recording (PROJECT_MEDIA not allowed) and the queue never taps it; R1 needs the owner to tap Start now, or his call to allow capture without asking. R2 stays owed to a real finger (adb input bypasses obscured-touch filtering). **Owner's hands (12-17):** R1 needs Android's 'Start now' screen-capture consent, which agents never tap; R2 needs a real finger (adb input passes obscured-touch filtering). Ava close-out lane. | owner |
 | VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
 ## TextLab (5)
@@ -140,26 +140,24 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Avatar/puppets/SpriteLab (23)
+## Avatar/puppets/SpriteLab (21)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
 | AVA-b | Phone check of the 14 built-not-phone-tried parity rows (lids, mouth, angles, shapes, round, map, stances, pins, hold, onion, body angles, show-off, menu) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
-| AVA-i2 | A small starter set of bodies and faces for the guided path (art, Fable specialist or the owner's drawings; plus the picker Joybot shows) | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-i2 | Starter bodies and faces art for the guided path (Fable specialist after 12-22, or the owner's drawings). The picker Joybot shows and its plumbing landed 12-10 (StarterSet seam, GuidedWalkView; FirstRunWalkTest 59/0, emulator AvatarFirstRunDoorTest 34/34); only the art is left | 3 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-k | Send one part to JoyBrush and back (owner's idea): DONE 12-11. Both halves on joy-creator; AvatarPartRoundTripTest with the REAL JoyBrush (Edit in JoyBrush, a stroke, JoyBrush's own Back to Avatar, ONE undo step 'Part painted in JoyBrush', one Undo brings the old drawing back); fail-first emulator 48853744577, real 48855450369; tablet queue 1044 PASS (TEST character and drawing trashed) | 0 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (TEXT-1 12-11) |
 | AVA-m | One versioned rig through Studio import, save/reopen, preview, export on a device | 2 | [AVA-1A](jobs/AVA-1A_avatar_round10_review.md) | worker |
-| FACE1-a | Live face in the phone room on the Note 9 | 2 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
-| FACE1-b | One-sided smile from the mouth points: built 12-09, a real half smile on the Note 9 owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
-| FACE1-c | Studio "From video" (`VideoFaceSweeper`) on the face stage: built 12-09, a clip with a face on the Note 9 owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
-| FACE1-d | Studio Record in passes (hold Record for the parts): built 12-09, the Note 9 try owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
+| FACE1-a | Live face in the phone room on the Note 9 **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 2 | [FACE-1](jobs/FACE-1_face_capture.md) | owner |
+| FACE1-b | One-sided smile from the mouth points: built 12-09, a real half smile on the Note 9 owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | owner |
+| FACE1-c | Studio "From video" (`VideoFaceSweeper`) on the face stage: built 12-09, a clip with a face on the Note 9 owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | owner |
+| FACE1-d | Studio Record in passes (hold Record for the parts): built 12-09, the Note 9 try owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | owner |
 | FACE2-a | Owner's verdict on face masks and poses | 1 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | owner |
-| FACE2-c | Note 9 with a real face: Test with your face turns the head, Make the face captures, Start from your face, See it at bends the head (poses screens built and emulator-proven 12-10) | 1 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | worker |
-| SHR-a | A real shrug in the phone room on the Note 9, with the body model's cost | 2 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
-| SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
+| FACE2-c | Note 9 with a real face: Test with your face turns the head, Make the face captures, Start from your face, See it at bends the head (poses screens built and emulator-proven 12-10) **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | owner |
+| SHR-a | A real shrug in the phone room on the Note 9, with the body model's cost **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 2 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
+| SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| AVA-x | Avatar: Studio's performing pop-up (AvatarX6PopupTest) fails on real devices too, so it is the app, not the emulator (12-11, build 848b7f66b on the Tab S8 Ultra, after the Fold two-display fix; same on the Fold at e1ad4c6cb): M13 Studio's Play does not roll, M14 Take back leaves the pass, M1 one pass adds 3 undo steps (3 -> 6) where one is owed (undo-one-press-one-step). Code read: TakeRecorder caps from the pass start; PerformPopup.endPass -> FaditorEditorActivity.recordCharacterPass records one step; takeBackPass refuses when undoManager.getHistoryVersion() moved. Next: log steps and history version per tap in the test | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker (tween-finish) |
-| AVA-d2 | Avatar: on the Tab S8 Ultra the body card does not offer Give the body its own angles (AvatarBodyAngleClipTest, 12-11, 848b7f66b; the Fold's earlier fail was void: taps before the two-display fix). Read logcat/instrument in phone-queue results\ava-rerun-bodyangle-x6; likely the wide card's two columns or the section folds hiding it | 1 | [POINTS](POINTS.md) | worker |
 
 ## Joybot (45)
 
@@ -850,3 +848,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 jb-everyday EVD-i closed (-1): the lobby's Overlay pill goes straight to the floating recorder, no FadCam "Welcome Back!" box; the last screen drawing comes back, New / Open project stay in the overlay's project list (18bb5eb59). Emulator lobby_overlay_no_welcome 6/6 (run 50011602829; joy-creator before it fails 3, run 50011662176); Note 9 queue 1211-evd-rerun-b: pill on, no box, "Loading the last project directly", a second tap stops it. Re-run of the four jobs against the new tip (Note 9 queues 1210-1214, emulator jb_everyday_collage): EVD-q sketch size pop-up 1, EVD-m Select reads one layer 2, EVD-o 64-tile lift vs photo sizes 2, EVD-n no box after several pictures 1, EVD-p photo edit export 3344x2508 2: +8 (net +7)
 - 2026-12-17 jb-tools EVD-p closed (-2) and EVD-q closed (-1): exports render in bands, so a page of any size up to 4096 x 4096 exports whole (PNG through a band-at-a-time PNG writer, JPEG/WebP straight into one bitmap, OpenRaster/PSD layers banded); a drawing from a photo keeps the photo's size (4000x3000 stays 4000x3000; a 108 MP photo becomes 4096x3072); A4 is 2480x3508 again. Cap measured on the Note 9: exporting a 4096x4096 page peaks at 137 MB Java heap of 256 (JPEG; native 123 MB), PNG 133 MB. A plain New is a screen-size drawing at once; the sizes are Files > New at size… and a hold on New (Library, lobby). jb-androidkit 1597/0, jb-android 884/0; fail-first 5 tests (jb-androidkit 2, jb-android 3); emulator jb_new_big_export 6/6 (run 50029370952; the code before it fails 4, run 50027262782); Note 9 queue jbtools-evdp-r3: plain New opens 1080x2220 at once, 4096x4096 and 4000x3000 photo pages export JPEG/PNG at full size with the far corner intact. Card [EVD-PIC](jobs/EVD-PIC_pictures_into_joybrush.md)
 - 2026-12-17 TX-f closed by owner ruling (12-17): "the fire look is already good"; no reference photo needed: -5
+- 2026-12-17 AVA-x closed (-1): the pop-up's Play did roll; the test read only the video player, but a dropped character plays on the picture timer, so the test never paused and its taps fell out of step with the 5 s picture. Test fixed (reads Studio's transport, taps the pop-up's own window, 55 s of black). Tab S8 Ultra (where it was found) queue 1222-avax-d2-tablet, build 2a520bf08: M13 Play rolls, pauses after the pass, plays again; M14 3 -> 4 undo steps and Take back restores 3; M1 one pass = one step; F10 ok. Emulator OK on c855461f4. Ava close-out lane.
+- 2026-12-17 AVA-d2 closed (-1): Give the body its own angles sits in the Its own turn drawings section, which starts folded since AVA-q3 (design); the test now opens the fold. Tab S8 Ultra queue 1222-avax-d2-tablet: every check PASS (offered, Front added, one Undo, clipping layers), picture 1-add-angle-chips seen. Ava close-out lane.
+- 2026-12-17 FACE1-a/b/c/d, FACE2-c, SHR-a/b and VL-f moved to the owner (points kept): each needs his face, his finger or Android's capture consent. AVA-i2 reworded to art only (picker landed 12-10). Ava close-out lane.

@@ -701,7 +701,12 @@ public class IdeaEngineTest {
                     {"how do I make text fit to width", "studio_text_width"},
                     {"how do I make my text all caps", "studio_text_width"},
                     {"how do I use studio voice", "studio_voice"},
-                    {"how do I remove background noise from my voice", "studio_voice"},
+                    {"how do I remove background noise from my voice", "voice_cleanup"},
+                    // VOX-1: the clean-up buttons' own questions
+                    {"there is a hum in my recording", "voice_room"},
+                    {"how do I make my voice sound like a good mic", "voice_mic"},
+                    {"which clean up button should I use", "voice_which"},
+                    {"how do I fix audio", "fixaudio"},
                     // keys that must stay with their own topics
                     {"how do I add credits at the end", "slides"},
                     {"how do I use screen mode", "blend"},

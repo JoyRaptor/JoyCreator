@@ -97,8 +97,44 @@ public final class HelpBook {
             new Topic("volume", "volume|louder|quieter|mute|sound level",
                     "Select the clip and tap Sound in the tool strip for volume and mute. Or tell me, e.g. "
                             + "“make the music quieter”.", "studio", null, "mute"),
-            new Topic("fixaudio", "fix audio|clean audio|noise|hiss|echo|bad audio",
-                    "Select the clip and tap Fix audio in " + STRIP + ".", "studio", null, "fix_audio"),
+            new Topic("fixaudio", "fix audio|clean audio|noise|echo|bad audio|clean voice",
+                    "Select the clip and tap Clean voice (the wand) in " + STRIP + ": it runs Do it all, which takes "
+                            + "the background noise away, cuts hum and room ring, polishes the voice like a good mic and "
+                            + "evens the loudness, as a new copy (Undo puts the original back). For one step at a time, "
+                            + "open the clip's Effects tab and pick from Clean up; hold any button there to read what it "
+                            + "does, when to use it and what it can't fix. Heavy echo from a big bare room can't be "
+                            + "removed on the phone yet.", "studio", null, "fix_audio"),
+            // VOX-1 (12-17): the clean-up buttons are named by the problem they fix; these answer the same questions.
+            new Topic("voice_cleanup", "remove background noise|background noise|noise from my voice|clean up voice"
+                    + "|clean my voice|clean up speech|clean the voice|dialogue cleanup|dialogue clean|rain under speech"
+                    + "|make my voice clearer|fan noise|traffic noise|air conditioning|hiss|noisy recording",
+                    "Select the clip, open its Effects tab and tap Remove background noise under Clean up. A speech model "
+                            + "on the phone keeps the voice and takes away fans, traffic, hiss and room tone, as a new copy; "
+                            + "your original is kept (Undo or the card's x puts it back). It can't remove other people "
+                            + "talking, music or echo. For everything in one go, tap Do it all.",
+                    "studio", null),
+            new Topic("voice_room", "hum|buzz|mains hum|electrical hum|room ring|ringing room|ring in my voice"
+                    + "|hollow sound|ground loop|hum in my recording|buzz in my recording|rid of the hum|rid of the buzz",
+                    "Open the clip's Effects tab and tap Cut hum & room ring under Clean up. It listens to the whole clip "
+                            + "for electrical hum (50 or 60 Hz) and a note the room rings at, and cuts only those; if it "
+                            + "finds neither it leaves the sound alone. Do it all includes it.",
+                    "studio", null),
+            new Topic("voice_mic", "sound like a good mic|good mic|better mic|expensive mic|cheap mic|sound professional"
+                    + "|thin voice|boxy voice|boxy sound|podcast sound|radio voice|make my voice sound better|harsh s",
+                    "Open the clip's Effects tab and tap Make it sound like a good mic under Clean up: low cut, warmth, "
+                            + "less box, presence, air, softer S sounds and a gentle compressor, as a new copy. Take the "
+                            + "noise away first (or use Do it all, which does both in the right order). It can't invent "
+                            + "high notes a cheap mic never recorded.",
+                    "studio", null),
+            new Topic("voice_which", "which clean up|which clean-up|which clean up button|do it all"
+                    + "|older clean-ups|older clean ups|fix audio vs|what does each clean",
+                    "Clean up, in the clip's Effects tab: Do it all runs every step in order. Remove background noise takes "
+                            + "noise from under the voice. Cut hum & room ring cuts a buzz or a ringing note. Make it sound "
+                            + "like a good mic fixes a thin or boxy tone. Even out loudness only sets the level. Live voice "
+                            + "polish is heard as you play and makes no copy. Hold any button to read what it does, when to "
+                            + "use it, what it can't fix and which steps it runs. The earlier Studio Voice, Reduce noise "
+                            + "and Fix audio stay under Older clean-ups, to compare.",
+                    "studio", null),
             new Topic("text", "text|title text|words on screen|lower third",
                     "Tap Text in the tool strip. For an animated title card, ask me to make a slide.",
                     "studio", null, "text"),
@@ -1062,12 +1098,11 @@ public final class HelpBook {
                             + "medium, narrow, Fit to width and back; Wrap and Fit show a slider beside the chip. The case "
                             + "button changes the letters' case, one tap at a time.",
                     "studio", null, "text"),
-            new Topic("studio_voice", "studio voice|clean up voice|clean my voice|clean up speech|clean the voice|remove background noise"
-                    + "|noise from my voice|dialogue cleanup|dialogue clean|rain under speech|make my voice clearer",
-                    "Open an audio clip, choose Clean, then tap Studio Voice. It prepares a cleaned copy on the phone, with "
-                            + "a Cancel button, and keeps your original: Undo or Revert in Clean puts it back. A clip that is "
-                            + "already quiet is left as it is, and a clip from a video's own soundtrack needs Extract audio "
-                            + "first.",
+            new Topic("studio_voice", "studio voice",
+                    "Studio Voice is now under Older clean-ups in the clip's Effects tab, kept to compare. Remove background "
+                            + "noise (under Clean up) takes away much more noise and keeps the voice brighter. Studio Voice "
+                            + "prepares a cleaned copy with a Cancel button and keeps your original: Undo or the card's x "
+                            + "puts it back. A clip that is already quiet is left as it is.",
                     "studio", null),
             new Topic("studio_title_sliders", "look sliders|title look sliders|change my title's look|as it came"
                     + "|adjust the look of my title",

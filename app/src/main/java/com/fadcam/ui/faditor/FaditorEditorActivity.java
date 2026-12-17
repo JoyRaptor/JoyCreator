@@ -52908,7 +52908,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         scheduleAutoSave();
     }
 
-    // ── C3: Fix audio — one-tap baked chain (highpass → afftdn → acompressor → loudnorm) ──
+    // ── C3: the tool strip wand ("Clean voice") — one-tap baked Do it all (VOX-1: DeepFilterNet3, hum/ring, mic, loudness) ──
     private void fixSelectedAudio() {
         if (project == null) {
             JoyToast.warn(this, R.string.studio_toast_no_project, Toast.LENGTH_SHORT).show();
@@ -52953,7 +52953,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         pd.setCancelable(false);
         pd.show();
         com.fadcam.ui.faditor.audio.BakedAudioCache.Request req =
-                new com.fadcam.ui.faditor.audio.BakedAudioCache.Request(target.getSourceUri(), startMs, endMs, com.fadcam.ui.faditor.audio.BakedAudioCache.CHAIN_FIX);
+                new com.fadcam.ui.faditor.audio.BakedAudioCache.Request(target.getSourceUri(), startMs, endMs,
+                        com.fadcam.ui.faditor.audio.VoiceCleanChains.ALL);   // VOX-1: the wand runs Do it all (the old chain lifted the background)
         cache.bakeAsync(projectDir, req, fraction -> runOnUiThread(() -> {
             if (fraction >= 0) pd.setProgress((int) (fraction * 100));
             else pd.setIndeterminate(true);
@@ -52965,7 +52966,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 JoyToast.error(this, R.string.studio_d3_fix_audio_failed, Toast.LENGTH_LONG).show();
                 return;
             }
-            applyBakedAudio(target, result.bakedFile, "Fix audio");
+            applyBakedAudio(target, result.bakedFile, getString(R.string.vox1_all));
         }));
     }
 

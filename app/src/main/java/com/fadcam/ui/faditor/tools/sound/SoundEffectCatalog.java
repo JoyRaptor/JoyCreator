@@ -9,10 +9,15 @@ import java.util.List;
  * AUD-1 (owner's pick C1): the "Add effect" picker for sound, sectioned by family the way picture
  * effects are. Pure Java (no Android), so the harness can check it.
  *
+ * <p>VOX-1 (12-17): Clean up lists the fixes by the problem they solve (Do it all, Remove background
+ * noise, Cut hum &amp; room ring, Make it sound like a good mic, Even out loudness, Live voice polish);
+ * the earlier Studio Voice, Reduce noise and Fix audio stay selectable under {@link Family#OLDER}
+ * (house rule: a reworked tool ships beside the old one). Keys never change, so saved work still opens.</p>
+ *
  * <p>Four kinds of entry:</p>
  * <ul>
- *   <li>{@link Kind#BAKE}: a clean-up that makes a processed copy (Studio Voice, Reduce noise,
- *       Fix audio, Normalize). Its card shows a progress ring while the copy is made; Off plays the
+ *   <li>{@link Kind#BAKE}: a clean-up that makes a processed copy (the voice clean-ups, Even out
+ *       loudness, the older ones). Its card shows a progress ring while the copy is made; Off plays the
  *       original; x is Revert. One at a time per clip.</li>
  *   <li>{@link Kind#VOICE}: the live voice clean-up chain (gate, de-ess, compressor...), the clip's
  *       old "Enhance voice" switch, now a card at the top of the live cards.</li>
@@ -22,7 +27,7 @@ import java.util.List;
  */
 public final class SoundEffectCatalog {
 
-    public enum Family { CLEAN_UP, TONE, SPACE, CHARACTER }
+    public enum Family { CLEAN_UP, TONE, SPACE, CHARACTER, OLDER }
 
     public enum Kind { BAKE, VOICE, LIVE, COMING }
 
@@ -32,6 +37,11 @@ public final class SoundEffectCatalog {
     public static final String CHAIN_DENOISE = "afftdn";
     public static final String CHAIN_FIX = "fix";
     public static final String CHAIN_LOUDNORM = "loudnorm2";
+    /** VOX-1 voice clean-up chains (audio/VoiceCleanChains). */
+    public static final String VOICE_ALL = "voice_all";
+    public static final String VOICE_NOISE = "voice_noise";
+    public static final String VOICE_ROOM = "voice_room";
+    public static final String VOICE_MIC = "voice_mic";
 
     public static final class Entry {
         /** Stable key; the drawer maps it to its words and hover label. */
@@ -52,9 +62,10 @@ public final class SoundEffectCatalog {
     }
 
     private static final List<Entry> ALL = Collections.unmodifiableList(Arrays.asList(
-            new Entry("studio_voice", Family.CLEAN_UP, Kind.BAKE, STUDIO_VOICE),
-            new Entry("reduce_noise", Family.CLEAN_UP, Kind.BAKE, CHAIN_DENOISE),
-            new Entry("fix_audio", Family.CLEAN_UP, Kind.BAKE, CHAIN_FIX),
+            new Entry("voice_all", Family.CLEAN_UP, Kind.BAKE, VOICE_ALL),
+            new Entry("voice_noise", Family.CLEAN_UP, Kind.BAKE, VOICE_NOISE),
+            new Entry("voice_room", Family.CLEAN_UP, Kind.BAKE, VOICE_ROOM),
+            new Entry("voice_mic", Family.CLEAN_UP, Kind.BAKE, VOICE_MIC),
             new Entry("normalize", Family.CLEAN_UP, Kind.BAKE, CHAIN_LOUDNORM),
             new Entry("voice_cleanup", Family.CLEAN_UP, Kind.VOICE, null),
             new Entry("eq", Family.TONE, Kind.COMING, null),
@@ -66,7 +77,10 @@ public final class SoundEffectCatalog {
             new Entry("pitch", Family.CHARACTER, Kind.COMING, null),
             new Entry("telephone", Family.CHARACTER, Kind.COMING, null),
             new Entry("megaphone", Family.CHARACTER, Kind.COMING, null),
-            new Entry("voice_changer", Family.CHARACTER, Kind.COMING, null)));
+            new Entry("voice_changer", Family.CHARACTER, Kind.COMING, null),
+            new Entry("studio_voice", Family.OLDER, Kind.BAKE, STUDIO_VOICE),
+            new Entry("reduce_noise", Family.OLDER, Kind.BAKE, CHAIN_DENOISE),
+            new Entry("fix_audio", Family.OLDER, Kind.BAKE, CHAIN_FIX)));
 
     private SoundEffectCatalog() {}
 

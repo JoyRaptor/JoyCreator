@@ -209,14 +209,18 @@ public final class SoundEffectsTab {
             chips.setOrientation(LinearLayout.HORIZONTAL);
             for (SoundEffectCatalog.Entry e : SoundEffectCatalog.family(f)) {
                 String name = entryName(ctx, e.key);
-                TextView chip = ObjectDrawer.Kit.chip(ctx, e.available() ? name
+                TextView chip = ObjectDrawer.Kit.chip(ctx, e.available() ? withIcon(ctx, entryIcon(e.key), name)
                         : ctx.getString(R.string.aud1_fx_coming_chip, name));
                 if (!e.available()) chip.setAlpha(0.45f);
-                String hover = e.available() ? entryHover(ctx, e.key)
-                        : ctx.getString(R.string.aud1_fx_coming_toast, name);
+                boolean explained = e.available() && explainer(e.key) != null;
+                String hover = !e.available() ? ctx.getString(R.string.aud1_fx_coming_toast, name)
+                        : explained ? ctx.getString(R.string.vox1_hold_hint, entryHover(ctx, e.key))
+                        : entryHover(ctx, e.key);
                 chip.setTooltipText(hover);
-                chip.setContentDescription(hover);
+                chip.setContentDescription(name + ". " + hover);
                 chip.setOnClickListener(v -> pick(ctx, clip, host, fill, e));
+                // VOX-1: hold for what it does, when to use it, what it can't fix and what it runs.
+                if (explained) chip.setOnLongClickListener(v -> { explain(ctx, e.key); return true; });
                 chips.addView(chip, ObjectDrawer.Kit.chipLp(ctx));
             }
             scroll.addView(chips);
@@ -279,6 +283,7 @@ public final class SoundEffectsTab {
         LinearLayout head = cardHead(ctx);
         TextView title = cardTitle(ctx, name == null ? ctx.getString(R.string.aud1_fx_cleanup_generic) : name);
         head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        explainOnHold(ctx, title, keyForName(ctx, name));
         if (baking != null) {
             ProgressBar ring = new ProgressBar(ctx, null, android.R.attr.progressBarStyleSmall);
             ring.setIndeterminate(true);
@@ -387,8 +392,9 @@ public final class SoundEffectsTab {
                                   @NonNull Runnable[] fill) {
         LinearLayout card = cardFrame(ctx);
         LinearLayout head = cardHead(ctx);
-        head.addView(cardTitle(ctx, entryName(ctx, "voice_cleanup")),
-                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView title = cardTitle(ctx, entryName(ctx, "voice_cleanup"));
+        head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        explainOnHold(ctx, title, "voice_cleanup");
         head.addView(removeButton(ctx, ctx.getString(R.string.aud1_fx_remove_hover,
                 entryName(ctx, "voice_cleanup")), () -> {
             setVoice(ctx, clip, host, false);
@@ -625,6 +631,7 @@ public final class SoundEffectsTab {
             case CLEAN_UP: return ctx.getString(R.string.aud1_family_clean_up);
             case TONE: return ctx.getString(R.string.aud1_family_tone);
             case SPACE: return ctx.getString(R.string.aud1_family_space);
+            case OLDER: return ctx.getString(R.string.aud1_family_older);
             default: return ctx.getString(R.string.aud1_family_character);
         }
     }
@@ -632,11 +639,15 @@ public final class SoundEffectsTab {
     @NonNull
     static String entryName(@NonNull Context ctx, @NonNull String key) {
         switch (key) {
-            case "studio_voice": return ctx.getString(R.string.aud1_fx_studio_voice);
-            case "reduce_noise": return ctx.getString(R.string.aud1_fx_reduce_noise);
-            case "fix_audio": return ctx.getString(R.string.aud1_fx_fix_audio);
-            case "normalize": return ctx.getString(R.string.aud1_fx_normalize);
-            case "voice_cleanup": return ctx.getString(R.string.aud1_fx_voice_cleanup);
+            case "voice_all": return ctx.getString(R.string.vox1_all);
+            case "voice_noise": return ctx.getString(R.string.vox1_noise);
+            case "voice_room": return ctx.getString(R.string.vox1_room);
+            case "voice_mic": return ctx.getString(R.string.vox1_mic);
+            case "normalize": return ctx.getString(R.string.vox1_loud);
+            case "voice_cleanup": return ctx.getString(R.string.vox1_live);
+            case "studio_voice": return ctx.getString(R.string.vox1_old_voice);
+            case "reduce_noise": return ctx.getString(R.string.vox1_old_noise);
+            case "fix_audio": return ctx.getString(R.string.vox1_old_fix);
             case "eq": return ctx.getString(R.string.aud1_fx_eq);
             case "low_high_cut": return ctx.getString(R.string.aud1_fx_low_high_cut);
             case "compressor": return ctx.getString(R.string.aud1_fx_compressor);
@@ -655,15 +666,120 @@ public final class SoundEffectsTab {
     @NonNull
     static String entryHover(@NonNull Context ctx, @NonNull String key) {
         switch (key) {
-            case "studio_voice": return ctx.getString(R.string.aud1_fx_studio_voice_hover);
-            case "reduce_noise": return ctx.getString(R.string.aud1_fx_reduce_noise_hover);
-            case "fix_audio": return ctx.getString(R.string.aud1_fx_fix_audio_hover);
-            case "normalize": return ctx.getString(R.string.aud1_fx_normalize_hover);
-            case "voice_cleanup": return ctx.getString(R.string.aud1_fx_voice_cleanup_hover);
+            case "voice_all": return ctx.getString(R.string.vox1_all_hover);
+            case "voice_noise": return ctx.getString(R.string.vox1_noise_hover);
+            case "voice_room": return ctx.getString(R.string.vox1_room_hover);
+            case "voice_mic": return ctx.getString(R.string.vox1_mic_hover);
+            case "normalize": return ctx.getString(R.string.vox1_loud_hover);
+            case "voice_cleanup": return ctx.getString(R.string.vox1_live_hover);
+            case "studio_voice": return ctx.getString(R.string.vox1_old_voice_hover);
+            case "reduce_noise": return ctx.getString(R.string.vox1_old_noise_hover);
+            case "fix_audio": return ctx.getString(R.string.vox1_old_fix_hover);
             case "reverb": return ctx.getString(R.string.aud1_fx_reverb_hover);
             case "echo": return ctx.getString(R.string.aud1_fx_echo_hover);
             default: return entryName(ctx, key);
         }
+    }
+
+    // ── VOX-1: icons and hold-for-details explainers ──────────────────────────────────────
+
+    /** A materialicons ligature for an entry, or null (only where it helps tell the buttons apart). */
+    @Nullable
+    static String entryIcon(@NonNull String key) {
+        switch (key) {
+            case "voice_all": return "auto_fix_high";
+            case "voice_noise": return "noise_control_off";
+            case "voice_room": return "graphic_eq";
+            case "voice_mic": return "mic_external_on";
+            case "normalize": return "volume_up";
+            case "voice_cleanup": return "record_voice_over";
+            case "studio_voice": return "settings_voice";
+            case "reduce_noise": return "noise_aware";
+            case "fix_audio": return "tune";
+            default: return null;
+        }
+    }
+
+    /** What it does, when to use it, what it can't fix, what it runs; null for entries without one. */
+    @Nullable
+    static int[] explainer(@NonNull String key) {
+        switch (key) {
+            case "voice_all": return new int[]{R.string.vox1_all_what, R.string.vox1_all_when, R.string.vox1_all_cant, R.string.vox1_all_steps};
+            case "voice_noise": return new int[]{R.string.vox1_noise_what, R.string.vox1_noise_when, R.string.vox1_noise_cant, R.string.vox1_noise_steps};
+            case "voice_room": return new int[]{R.string.vox1_room_what, R.string.vox1_room_when, R.string.vox1_room_cant, R.string.vox1_room_steps};
+            case "voice_mic": return new int[]{R.string.vox1_mic_what, R.string.vox1_mic_when, R.string.vox1_mic_cant, R.string.vox1_mic_steps};
+            case "normalize": return new int[]{R.string.vox1_loud_what, R.string.vox1_loud_when, R.string.vox1_loud_cant, R.string.vox1_loud_steps};
+            case "voice_cleanup": return new int[]{R.string.vox1_live_what, R.string.vox1_live_when, R.string.vox1_live_cant, R.string.vox1_live_steps};
+            case "studio_voice": return new int[]{R.string.vox1_old_voice_what, R.string.vox1_old_voice_when, R.string.vox1_old_voice_cant, R.string.vox1_old_voice_steps};
+            case "reduce_noise": return new int[]{R.string.vox1_old_noise_what, R.string.vox1_old_noise_when, R.string.vox1_old_noise_cant, R.string.vox1_old_noise_steps};
+            case "fix_audio": return new int[]{R.string.vox1_old_fix_what, R.string.vox1_old_fix_when, R.string.vox1_old_fix_cant, R.string.vox1_old_fix_steps};
+            default: return null;
+        }
+    }
+
+    /** The explainer card: four short headed paragraphs under the button's name. */
+    static void explain(@NonNull Context ctx, @NonNull String key) {
+        int[] words = explainer(key);
+        if (words == null) return;
+        int[] heads = {R.string.vox1_explain_what, R.string.vox1_explain_when, R.string.vox1_explain_cant,
+                R.string.vox1_explain_steps};
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder();
+        for (int i = 0; i < 4; i++) {
+            if (i > 0) b.append("\n\n");
+            int start = b.length();
+            b.append(ctx.getString(heads[i]));
+            b.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, b.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            b.setSpan(new android.text.style.ForegroundColorSpan(Studio.DRAWER_INK), start, b.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            b.append("\n").append(ctx.getString(words[i]));
+        }
+        com.fadcam.ui.faditor.StudioDialog.builder(ctx).kind(com.fadcam.ui.dialogkit.DialogKind.HELP)
+                .setTitle(entryName(ctx, key))
+                .setMessage(b)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    /** A card title that opens its button's explainer when held. */
+    private static void explainOnHold(@NonNull Context ctx, @NonNull TextView title, @Nullable String key) {
+        if (key == null || explainer(key) == null) return;
+        title.setTooltipText(ctx.getString(R.string.vox1_hold_hint, entryHover(ctx, key)));
+        title.setOnLongClickListener(v -> { explain(ctx, key); return true; });
+    }
+
+    /** The entry a clean-up card's saved name came from (the name is the button's words), or null. */
+    @Nullable
+    private static String keyForName(@NonNull Context ctx, @Nullable String name) {
+        if (name == null) return null;
+        for (SoundEffectCatalog.Entry e : SoundEffectCatalog.all())
+            if (e.kind == SoundEffectCatalog.Kind.BAKE && name.equals(entryName(ctx, e.key))) return e.key;
+        return null;
+    }
+
+    /** "icon  words" with the icon drawn in the icon font; just the words when there is no icon. */
+    @NonNull
+    static CharSequence withIcon(@NonNull Context ctx, @Nullable String ligature, @NonNull String words) {
+        if (ligature == null) return words;
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(ligature);
+        b.setSpan(new IconSpan(com.fadcam.ui.faditor.SheetKit.icons(ctx)), 0, ligature.length(),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        b.append("  ").append(words);
+        return b;
+    }
+
+    /** Draws its text in the icon font, a little larger, centred on the words (minSdk 24 has no TypefaceSpan(Typeface)). */
+    private static final class IconSpan extends android.text.style.MetricAffectingSpan {
+        private final android.graphics.Typeface face;
+        IconSpan(android.graphics.Typeface face) { this.face = face; }
+        private void apply(android.text.TextPaint p) {
+            p.setTypeface(face);
+            float before = p.getTextSize();
+            p.setTextSize(before * 1.35f);
+            p.baselineShift += Math.round(before * 0.22f);
+        }
+        @Override public void updateDrawState(android.text.TextPaint p) { apply(p); }
+        @Override public void updateMeasureState(@NonNull android.text.TextPaint p) { apply(p); }
     }
 
     @NonNull

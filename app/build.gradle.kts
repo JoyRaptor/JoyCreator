@@ -263,6 +263,11 @@ dependencies {
     // TrackingFrame contract the synthetic source proved on device.
     implementation("com.google.mediapipe:tasks-vision:0.10.26.1")
 
+    // VOX-1: ONNX Runtime runs DeepFilterNet3 (assets/deepfilternet3/, MIT) for "Remove background
+    // noise". 1.32.0 ships 16 KB-aligned arm64 libraries. The harness test (run-deepfilternet.sh)
+    // uses the desktop jar of the same version.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+
     annotationProcessor(libs.compiler)
     annotationProcessor(libs.room.compiler)
 

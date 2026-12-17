@@ -378,7 +378,7 @@ public class AIToolExecutor {
                 args: {}
             42b. add_visualizer — Add a waveform/spectrum visualizer that dances to a clip's sound, over that clip's whole length. Use for "add a visualizer", "make the music move on screen".
                 args: {"audioClipId":"..."} (or a video clip id; omit to use the first audio clip), optional "style":"spectrum_mirror"
-            42. fix_audio — One-tap Fix audio chain (highpass → afftdn → acompressor → loudnorm) via BakedAudioCache. Baked, shows progress, one undo to revert. Use for "fix my audio".
+            42. fix_audio — One-tap voice clean-up ("Do it all": DeepFilterNet3 background-noise removal, hum and room-ring notches, good-mic polish, even loudness) via BakedAudioCache. Baked, one undo to revert. Use for "fix my audio" or "clean my voice".
                 args: {"audioClipId":"..."}
 
             EditScript ops for the above (use with apply_edit_script):
@@ -3168,7 +3168,7 @@ public class AIToolExecutor {
         // Use the project's dir
         java.io.File projectDir = storage.projectDir(projectId);
         com.fadcam.ui.faditor.audio.BakedAudioCache cache = new com.fadcam.ui.faditor.audio.BakedAudioCache(context);
-        com.fadcam.ui.faditor.audio.BakedAudioCache.Request req = new com.fadcam.ui.faditor.audio.BakedAudioCache.Request(target.getSourceUri(), s, e, com.fadcam.ui.faditor.audio.BakedAudioCache.CHAIN_FIX);
+        com.fadcam.ui.faditor.audio.BakedAudioCache.Request req = new com.fadcam.ui.faditor.audio.BakedAudioCache.Request(target.getSourceUri(), s, e, com.fadcam.ui.faditor.audio.VoiceCleanChains.ALL);
         String[] err = new String[1];
         com.fadcam.ui.faditor.audio.BakedAudioCache.Result res = cache.bakeSync(projectDir, req, null, err);
         if (res == null) return "Fix failed: " + (err[0] != null ? err[0] : "unknown");
@@ -3179,7 +3179,7 @@ public class AIToolExecutor {
         target.setBakedFrom(originalUri, bakedPath);
         storage.save(proj);
         AIChatState.signalModified(projectId);
-        return "Audio fixed via Fix chain (highpass→afftdn→acompressor→loudnorm) — baked to " + res.bakedFile.getName() + " (" + (res.bakedFile.length()/1024) + "KB). Revert in Clean tab.";
+        return "Audio fixed with Do it all (background noise removed by DeepFilterNet3, hum and room ring cut, good-mic polish, even loudness) — baked to " + res.bakedFile.getName() + " (" + (res.bakedFile.length()/1024) + "KB). Revert in Clean tab.";
     }
 
     private String toolSplitClip(@NonNull JSONObject args) {

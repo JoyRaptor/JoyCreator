@@ -1,0 +1,74 @@
+package com.fadcam.ui.faditor.audio;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * VOX-1: the four voice clean-up bakes and what each one runs, as data. Named by the problem they
+ * fix so the buttons and explainers can say exactly which steps a button runs.
+ *
+ * <ol>
+ *   <li>{@link #NOISE} "Remove background noise": DeepFilterNet3 (fans, traffic, hiss, room tone).</li>
+ *   <li>{@link #ROOM} "Cut hum &amp; room ring": finds mains hum and a ringing room note in this clip and notches them.</li>
+ *   <li>{@link #MIC} "Make it sound like a good mic": the bake-off's mic polish (low cut, soft
+ *       expander, warmth, less box, presence, air, de-esser, gentle compressor).</li>
+ *   <li>{@link #ALL} "Do it all": noise, then hum &amp; ring, then mic, then even loudness (-16 LUFS).</li>
+ * </ol>
+ * No Android types (the harness checks the chains).
+ */
+public final class VoiceCleanChains {
+    public static final String NOISE = "voice_noise";
+    public static final String ROOM = "voice_room";
+    public static final String MIC = "voice_mic";
+    public static final String ALL = "voice_all";
+    /** Bump when any of the four changes, so an old bake is never served as the new sound. */
+    public static final String VERSION = "vox1-v1";
+
+    public enum Step { NOISE, ROOM, MIC, LOUDNESS }
+
+    /**
+     * Chain 23's "mic polish" from the 12-17 bake-off (it did not lift the background: the expander
+     * runs first and the compressor is soft). Order: low cut, expander, warmth +1.5 dB at 150 Hz,
+     * less box -3 dB at 320 Hz, presence +3 dB at 4 kHz, air +2.5 dB above 9 kHz, de-esser, compressor.
+     */
+    public static final String MIC_POLISH = "highpass=f=80"
+            + ",agate=threshold=0.012:ratio=2:range=0.2:attack=5:release=200:knee=6"
+            + ",equalizer=f=150:t=o:w=1:g=1.5"
+            + ",equalizer=f=320:t=o:w=1.2:g=-3"
+            + ",equalizer=f=4000:t=o:w=1.5:g=3"
+            + ",highshelf=f=9000:g=2.5"
+            + ",deesser=i=0.4"
+            + ",acompressor=threshold=-16dB:ratio=2:attack=10:release=150:knee=6";
+
+    private VoiceCleanChains() {}
+
+    public static boolean handles(String chain) {
+        return NOISE.equals(chain) || ROOM.equals(chain) || MIC.equals(chain) || ALL.equals(chain);
+    }
+
+    /** The steps a chain runs, in order. */
+    public static List<Step> steps(String chain) {
+        List<Step> s = new ArrayList<>();
+        if (NOISE.equals(chain) || ALL.equals(chain)) s.add(Step.NOISE);
+        if (ROOM.equals(chain) || ALL.equals(chain)) s.add(Step.ROOM);
+        if (MIC.equals(chain) || ALL.equals(chain)) s.add(Step.MIC);
+        if (ALL.equals(chain)) s.add(Step.LOUDNESS);
+        if (s.isEmpty()) throw new IllegalArgumentException("not a voice clean-up chain: " + chain);
+        return s;
+    }
+
+    /**
+     * The FFmpeg filters run after the neural step: notches (as found), then the mic polish. Never
+     * empty ("anull" when there is nothing), never with the loudness step (that is measured first).
+     */
+    public static String filters(String chain, String notches) {
+        List<Step> steps = steps(chain);
+        StringBuilder f = new StringBuilder();
+        if (steps.contains(Step.ROOM) && notches != null && !notches.isEmpty()) f.append(notches);
+        if (steps.contains(Step.MIC)) {
+            if (f.length() > 0) f.append(',');
+            f.append(MIC_POLISH);
+        }
+        return f.length() == 0 ? "anull" : f.toString();
+    }
+}

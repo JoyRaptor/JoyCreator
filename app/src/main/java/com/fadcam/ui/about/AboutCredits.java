@@ -22,6 +22,7 @@ import com.fadcam.ui.type.Type;
  * Source Code link, to the very same address. It is credit, not a hero: one card, no logo.
  * Below it, Google's MediaPipe models (face and body tracking, SHRUG-1): their licence asks that
  * a copy of it goes with them, so a row shows {@code assets/licenses/mediapipe-models.txt}.
+ * DeepFilterNet3 and ONNX Runtime (VOX-1 voice clean-up) are MIT: their notice is the row after.
  */
 final class AboutCredits {
 
@@ -29,6 +30,8 @@ final class AboutCredits {
     static final String SOURCE_URL = "https://github.com/JoyRaptor/JoyCreator";
     /** Google's MediaPipe models: where they come from, their hashes and the Apache License 2.0. */
     static final String MEDIAPIPE_NOTICE = "licenses/mediapipe-models.txt";
+    /** DeepFilterNet3 (voice clean-up) and ONNX Runtime: where they come from, hashes, MIT licences. */
+    static final String DEEPFILTERNET_NOTICE = "licenses/deepfilternet3.txt";
 
     private AboutCredits() {}
 
@@ -78,7 +81,18 @@ final class AboutCredits {
         licLp.setMarginStart(-AboutKit.dp(c, 8));
         licLp.setMarginEnd(-AboutKit.dp(c, 8));
         card.addView(linkRow(c, "description", R.string.aboutjoy_mediapipe_read, R.string.aboutjoy_mediapipe_hint, null,
-                () -> showNotice(c)), licLp);
+                () -> showNotice(c, MEDIAPIPE_NOTICE, R.string.aboutjoy_mediapipe_read, R.string.aboutjoy_mediapipe)), licLp);
+
+        TextView voice = AboutKit.text(c, 12.5f, Studio.INK_DIM, AboutKit.BODY, Type.REGULAR);
+        voice.setText(R.string.aboutjoy_deepfilternet);
+        voice.setLineSpacing(0, 1.25f);
+        card.addView(voice, gap(c, 8));
+        LinearLayout.LayoutParams voiceLp = gap(c, 4);
+        voiceLp.setMarginStart(-AboutKit.dp(c, 8));
+        voiceLp.setMarginEnd(-AboutKit.dp(c, 8));
+        card.addView(linkRow(c, "description", R.string.aboutjoy_deepfilternet_read, R.string.aboutjoy_deepfilternet_hint, null,
+                () -> showNotice(c, DEEPFILTERNET_NOTICE, R.string.aboutjoy_deepfilternet_read, R.string.aboutjoy_deepfilternet)),
+                voiceLp);
         return col;
     }
 
@@ -109,14 +123,14 @@ final class AboutCredits {
         return row;
     }
 
-    /** The MediaPipe notice in a plain scrolling box (read from the app itself: no internet needed). */
-    private static void showNotice(@NonNull Context c) {
+    /** A licence notice in a plain scrolling box (read from the app itself: no internet needed). */
+    private static void showNotice(@NonNull Context c, @NonNull String asset, int title, int fallback) {
         StringBuilder text = new StringBuilder();
         try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(
-                c.getAssets().open(MEDIAPIPE_NOTICE), java.nio.charset.StandardCharsets.UTF_8))) {
+                c.getAssets().open(asset), java.nio.charset.StandardCharsets.UTF_8))) {
             for (String line; (line = r.readLine()) != null; ) text.append(line).append((char) 10);
         } catch (java.io.IOException e) {
-            text.append(c.getString(R.string.aboutjoy_mediapipe));
+            text.append(c.getString(fallback));
         }
         TextView body = AboutKit.text(c, 10f, Studio.INK_DIM, AboutKit.MONO, Type.REGULAR);
         body.setText(text);
@@ -126,7 +140,7 @@ final class AboutCredits {
         android.widget.ScrollView scroll = new android.widget.ScrollView(c);
         scroll.addView(body);
         com.fadcam.ui.faditor.StudioDialog.builder(c).kind(com.fadcam.ui.dialogkit.DialogKind.HELP)
-                .setTitle(R.string.aboutjoy_mediapipe_read)
+                .setTitle(title)
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null)
                 .show();

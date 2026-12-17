@@ -117,6 +117,8 @@ class DefaultPresetsTest {
             "joybrush.watercolour",
             // SET-b (12-10): the first shipped brush with a loaded texture picture (assets/grain/sponge_256.png).
             "joybrush.sponge",
+            // EVD-h (12-17): liquify, engine "push", one brush per warp (beside Smudge).
+            "joybrush.liquify.push", "joybrush.liquify.pinch", "joybrush.liquify.bloat",
         ) + present.map { "joybrush.$it" }
 
         assertEquals(
@@ -350,8 +352,10 @@ class DefaultPresetsTest {
         }
     }
 
+    // EVD-h: the liquify brushes share a tip and differ in what the warp does (push.mode), which is a real difference.
     private fun shape(p: BrushPreset) = listOf(
         p.engine, p.accumulate, p.blend, p.tip.corner, p.tip.hardness.base, p.flow.base, p.size.base,
+        if (p.engine == ENGINE_PUSH) p.push.mode else null,
     )
 
     // ---- 8. every preset validates clean, and the message names the file ---------------------------

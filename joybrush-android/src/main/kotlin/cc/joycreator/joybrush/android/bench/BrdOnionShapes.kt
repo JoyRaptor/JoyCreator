@@ -1,6 +1,7 @@
 package cc.joycreator.joybrush.android.bench
 
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -28,7 +29,7 @@ object BrdOnionShapes {
         val out = ArrayList<Pair<Float, Float>>()
         for (i in 0 until p.size - 1) {
             val (x0, y0) = p[i]; val (x1, y1) = p[i + 1]
-            val n = max(1, (hypot(x1 - x0, y1 - y0) / STEP).toInt())
+            val n = max(1, ceil(hypot(x1 - x0, y1 - y0) / STEP).toInt())
             for (k in 0 until n) out.add((x0 + (x1 - x0) * k / n) to (y0 + (y1 - y0) * k / n))
         }
         out.add(p.last())

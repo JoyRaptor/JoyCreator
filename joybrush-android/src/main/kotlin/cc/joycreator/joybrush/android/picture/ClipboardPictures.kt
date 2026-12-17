@@ -17,7 +17,6 @@ object ClipboardPictures {
      * type the phone would not say); [clipMimes] the types the clip as a whole declares.
      */
     fun firstPicture(hasLink: List<Boolean>, types: List<String?>, clipMimes: List<String>): Int {
-        if (hasLink.size >= 0) return -1   // FAIL-FIRST STUB: JoyBrush never reads the clipboard
         for (i in hasLink.indices) if (hasLink[i] && types.getOrNull(i)?.startsWith("image/") == true) return i
         val clipSaysPicture = clipMimes.any { it.startsWith("image/") }
         if (clipSaysPicture) for (i in hasLink.indices) if (hasLink[i] && types.getOrNull(i) == null) return i

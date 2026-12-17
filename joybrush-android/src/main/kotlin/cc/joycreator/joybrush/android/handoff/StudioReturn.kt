@@ -4,12 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import cc.joycreator.joybrush.android.library.DrawingLibrary
-import cc.joycreator.joybrush.androidkit.io.JbArchive
 import cc.joycreator.joybrush.androidkit.io.PictureDrawing
 import java.io.File
-import java.nio.ByteBuffer
-import java.util.UUID
 
 /**
  * DOOR-4: Studio to JoyBrush and back. Studio's "Paint on this frame in JoyBrush" hands over the frame it shows; it
@@ -35,22 +31,9 @@ object StudioReturn {
         val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inPremultiplied = true }
         val bitmap = BitmapFactory.decodeFile(png.path, opts) ?: return null
         val made = try {
-            val w = bitmap.width
-            val h = bitmap.height
-            // ARGB_8888 is held premultiplied, R G B A byte order: the archive's own tile format.
-            val rgba = ByteBuffer.allocate(w * h * 4).also { bitmap.copyPixelsToBuffer(it) }.array()
-            PictureDrawing.contents("jb-" + UUID.randomUUID(), name, rgba, w, h) { UUID.randomUUID().toString() }
+            cc.joycreator.joybrush.android.picture.SizedDrawing.contentsOf(bitmap, name, PictureDrawing.FRAME_LAYER_NAME)
         } catch (e: Exception) { return null } finally { bitmap.recycle() }
-        val fresh = DrawingLibrary.create(context) ?: return null
-        val open = DrawingLibrary.openIntent(context, fresh)
-        try {
-            val target = DrawingLibrary.fileToOpen(context, open) ?: throw IllegalStateException("no drawing folder")
-            JbArchive.save(target, made)
-        } catch (e: Exception) {
-            try { DrawingLibrary.delete(context, fresh) } catch (_: Exception) { }
-            return null
-        }
-        DrawingLibrary.rename(context, fresh, name)
+        val open = cc.joycreator.joybrush.android.picture.SizedDrawing.save(context, made, name) ?: return null
         open.putExtra(EXTRA_PROJECT, projectId)
         if (!itemId.isNullOrEmpty()) open.putExtra(EXTRA_ITEM, itemId)
         return open

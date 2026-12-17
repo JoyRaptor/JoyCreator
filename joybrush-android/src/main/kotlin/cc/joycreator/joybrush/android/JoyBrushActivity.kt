@@ -177,6 +177,8 @@ private const val REQUEST_EXPORT_PNG = 4104
 private const val REQUEST_BOARD_EXPORT = 4105
 /** EVD-i: the microphone, asked for before a screen recording (a permission request, not an activity result). */
 private const val REQ_RECORD_SOUND = 4106
+/** EVD-a / EVD-e: "Bring in pictures…" (several at once). */
+private const val REQUEST_IMPORT_PICTURES = 4132
 private const val PREF_EXPORT_PAPER = "export_paper"
 private const val PREF_NEW_PAPER = "new_drawing_paper"
 
@@ -1929,6 +1931,12 @@ class JoyBrushActivity : Activity() {
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.FILES && !lockedSketch) {
             box.addView(menuRow("Save a copy…", "Save a copy of this drawing where you choose") { askWhereToSave() })
             box.addView(menuRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
+            // EVD-a / EVD-b / EVD-e / EVD-d: pictures in, and a new drawing at a chosen size or a photo's.
+            box.addView(menuRow("Bring in pictures…", "Pictures from your phone onto this drawing, each on a layer of its own; pick several at once") { askForPictures() })
+            box.addView(menuRow("Paste a picture", "A picture you copied in another app, onto a new layer") { pastePictureFromClipboard() })
+            box.addView(menuRow("New drawing…", "Start a new drawing: the screen's size, a photo's size, or a page for print or video") {
+                popovers.close(); startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.intent(this))
+            })
             box.addView(menuRow("Recent drawings…", "Recover one of the last drawings kept before Open") { recentDrawings(anchor) })
             box.addView(menuRow("Export…", "Export this board or the whole drawing, as a flat picture or a layered file") { exportMenu(anchor) })
             // EVD-i: a lecture: the screen records with the person's voice while they draw; the pill under the top bar stops it.
@@ -3944,6 +3952,33 @@ class JoyBrushActivity : Activity() {
         strokeSaveClock.reset(android.os.SystemClock.elapsedRealtime())
         saves.drain()
         if (benchLifeFile != null) benchLifeStarted(loaded)
+        if (loaded) ui.post { if (!destroyed) { android.util.Log.i("JoyBrushPage", "page ${canvas.pageWidth}x${canvas.pageHeight}"); debugImport() } }
+    }
+
+    /**
+     * Debug builds only: `jb_test_import` names pictures (comma-separated) in the app's external files folder, brought in
+     * through [importPictures] exactly as the picker's answer is, so a phone or emulator test needs no system picker.
+     */
+    private fun debugImport() {
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        val dir = getExternalFilesDir(null) ?: return
+        // `jb_test_clip`: that picture put on the phone's clipboard as another app's copy is (a link), then Paste a picture.
+        intent?.getStringExtra("jb_test_clip")?.takeIf { it.isNotBlank() }?.let { name ->
+            intent.removeExtra("jb_test_clip")
+            try {
+                val copy = File(File(cacheDir, "jb-test-clip").apply { mkdirs() }, name)
+                File(dir, name).copyTo(copy, overwrite = true)
+                val link = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.provider", copy)
+                (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                    .setPrimaryClip(android.content.ClipData.newUri(contentResolver, "test picture", link))
+                pastePictureFromClipboard()
+            } catch (e: Exception) { android.util.Log.w("JoyBrushImport", "test clip not set", e) }
+        }
+        val names = intent?.getStringExtra("jb_test_import")?.takeIf { it.isNotBlank() } ?: return
+        intent.removeExtra("jb_test_import")
+        val files = names.split(',').map { File(dir, it.trim()) }
+        files.filterNot { it.isFile }.forEach { android.util.Log.w("JoyBrushImport", "test picture missing: $it") }
+        importPictures(files.filter { it.isFile }.map { Uri.fromFile(it) })
     }
 
     /** The lifecycle gate ([benchLifeFile]): a first start paints; a rebuilt screen says what it opened. */
@@ -4486,6 +4521,7 @@ class JoyBrushActivity : Activity() {
         val pngTarget = if (requestCode == REQUEST_EXPORT_PNG) pendingPng.also { pendingPng = null } else null
         val boardTarget = if(requestCode == REQUEST_BOARD_EXPORT) pendingBoardExport.also { pendingBoardExport = null } else null
         if (resultCode != Activity.RESULT_OK) return
+        if (requestCode == REQUEST_IMPORT_PICTURES) { importPictures(pickedUris(data)); return }
         val uri = data?.data ?: return
         if (requestCode == REQUEST_OPEN) openFrom(uri)
         if (requestCode == REQUEST_SAVE_COPY) saveCopyTo(uri)
@@ -4497,6 +4533,104 @@ class JoyBrushActivity : Activity() {
         if(requestCode == REQUEST_BOARD_EXPORT) {
             if(boardTarget == null) toast("That export was interrupted; choose the board again")
             else { toast("Preparing board export…"); saves.request(SaveReason.EXPLICIT,SaveDest.BoardExport(uri,boardTarget)) }
+        }
+    }
+
+    // ── pictures in (EVD-a, EVD-b, EVD-e) ──
+
+    private fun askForPictures() {
+        popovers.close()
+        launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }, REQUEST_IMPORT_PICTURES)
+    }
+
+    /** The picker's pictures: several come as clip data, one as plain data. */
+    private fun pickedUris(data: Intent?): List<Uri> {
+        val clip = data?.clipData
+        if (clip != null && clip.itemCount > 0) return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
+        return listOfNotNull(data?.data)
+    }
+
+    /**
+     * EVD-b: a picture copied in another app onto a new layer. JoyBrush's own copied paint (Select's Copy also offers
+     * a PNG to other apps) pastes its exact tiles instead.
+     */
+    private fun pastePictureFromClipboard() {
+        popovers.close()
+        val uri = cc.joycreator.joybrush.android.picture.ClipboardPictures.find(this)
+        if (uri == null) { toast("There is no picture to paste. Copy a picture in another app first."); return }
+        if (uri.authority == "$packageName.provider" && uri.path?.contains("jb-clipboard") == true &&
+            cc.joycreator.joybrush.android.select.PaintClipboard.clip != null) {
+            selection?.let { s -> takeSelectInHand(); s.pastePaint(); return }
+        }
+        importPictures(listOf(uri))
+    }
+
+    /**
+     * EVD-a / EVD-e: [uris] onto the drawing, each on a new layer of its own, fitted into the part of the page on screen
+     * (several share it side by side). Read off the main thread; laid down as ONE undo step. The last one stays selected
+     * with Select in the hand, so its box moves, sizes and corners it at once.
+     */
+    private fun importPictures(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        if (!joybotEnv.ready()) { toast("The drawing is still opening; try again in a moment."); return }
+        val pw = canvas.pageWidth; val ph = canvas.pageHeight
+        val w = canvas.width.toFloat(); val h = canvas.height.toFloat()
+        val area = cc.joycreator.joybrush.android.picture.PicturePlacement.visibleArea(
+            listOf(0f to 0f, w to 0f, w to h, 0f to h).map { (x, y) -> canvas.view.screenToDoc(x, y) }, pw, ph)
+        if (uris.size > 1) toast("Bringing in ${minOf(uris.size, cc.joycreator.joybrush.android.picture.PictureImport.MOST)} pictures…")
+        referenceIo.execute {
+            val made = cc.joycreator.joybrush.android.picture.PictureImport.prepare(contentResolver, uris, area)
+            ui.post { if (!destroyed) layDownPictures(made, uris.size) }
+        }
+    }
+
+    private fun layDownPictures(made: List<cc.joycreator.joybrush.android.picture.PictureImport.Prepared>, asked: Int) {
+        val s = selection
+        val good = made.filter { it.clip != null }
+        val tag = "JoyBrushImport"
+        if (s == null || good.isEmpty()) {
+            val why = made.firstOrNull()?.problem ?: "the Select tool isn't ready yet"
+            android.util.Log.i(tag, "nothing placed: $why")
+            toast(if (made.size == 1) "That picture couldn't be brought in: $why." else "None of those pictures could be brought in: $why.")
+            return
+        }
+        endSelection()
+        takeSelectInHand()
+        canvas.beginUndoGroup()
+        var placed = 0
+        try {
+            for ((i, p) in good.withIndex()) {
+                if (i > 0) s.tool.end()   // the one before settles where it was put; the last stays selected
+                if (!canvas.addLayer()) break
+                canvas.renameLayer(canvas.activeLayerId, p.name)
+                if (!s.placePaint(p.clip!!)) break
+                placed++
+                android.util.Log.i(tag, "placed \"${p.name}\" ${p.w}x${p.h} on layer ${canvas.activeLayerId}")
+            }
+        } finally { canvas.endUndoGroup("import-pictures-${System.nanoTime()}") }
+        val missed = made.size - placed + (asked - made.size)
+        android.util.Log.i(tag, "placed $placed of $asked pictures")
+        toast(when {
+            placed == 0 -> "No room for another layer, so nothing was brought in."
+            placed == 1 && missed == 0 -> "Picture on a new layer. Drag its box to move it; the corners size it."
+            missed == 0 -> "$placed pictures, each on its own layer. The last is selected: drag its box to move it."
+            else -> "$placed pictures brought in, each on its own layer; $missed couldn't be (unreadable, or no room for more layers)."
+        })
+    }
+
+    /** Select in the hand (the strip's Select chosen), as the Text tool's words land. */
+    private fun takeSelectInHand() {
+        val sel = selection ?: return
+        leaveFill()
+        if (!selectInHand) {
+            selectInHand = true
+            sel.selectToolInHand = true
+            strip.showSelect(shown = true, chosen = true)
+            applyTool()
         }
     }
 
@@ -4587,13 +4721,7 @@ class JoyBrushActivity : Activity() {
         popovers.close()
         val tool = cc.joycreator.joybrush.android.text.TextTool(this, canvas, place@{ clip ->
             val sel = selection ?: return@place false
-            leaveFill()
-            if (!selectInHand) {
-                selectInHand = true
-                sel.selectToolInHand = true
-                strip.showSelect(shown = true, chosen = true)
-                applyTool()
-            }
+            takeSelectInHand()
             sel.placePaint(clip)
         }, { words ->
             // The app's banner: Select's own note only shows with a selection on screen, and a look that could not be

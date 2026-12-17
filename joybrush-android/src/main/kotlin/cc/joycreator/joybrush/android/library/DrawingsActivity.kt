@@ -118,9 +118,8 @@ class DrawingsActivity : Activity() {
         tile.addView(plus, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         box.setOnClickListener {
             if (!firstTap()) return@setOnClickListener
-            val file = DrawingLibrary.create(this)
-            if (file == null) toast("This phone has nowhere to keep a drawing.")
-            else startActivity(DrawingLibrary.openIntent(this, file))
+            // EVD-d: the page size first (the screen, a photo's, or a page for print or video).
+            startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.intent(this))
         }
         tip(box, "New drawing")
         return box

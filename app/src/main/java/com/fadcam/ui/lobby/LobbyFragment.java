@@ -2865,12 +2865,12 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
     private void openDrawing(@Nullable String file) {
         android.content.Context c = requireContext();
-        String f = file != null ? file : cc.joycreator.joybrush.android.library.DrawingLibrary.create(c);
-        if (f == null) {
-            JoyToast.error(c, R.string.lobbyv2_no_room_for_drawing, android.widget.Toast.LENGTH_LONG).show();
+        if (file == null) {
+            // EVD-d: a new drawing asks its page size first (the screen, a photo's, or a page for print or video).
+            startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.intent(c));
             return;
         }
-        startActivity(cc.joycreator.joybrush.android.library.DrawingLibrary.openIntent(c, f));
+        startActivity(cc.joycreator.joybrush.android.library.DrawingLibrary.openIntent(c, file));
     }
 
     private void openAllDrawings() {

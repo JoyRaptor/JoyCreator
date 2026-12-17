@@ -23,9 +23,11 @@ import cc.joycreator.avatar.file.CharacterAssets;
 import cc.joycreator.avatar.file.CharacterDoc;
 
 /**
- * AVA-b, the parity rows no other device test reached (12-17): Onion skin (PARITY 29), Round shape (21), the stance row's
- * "+ New" sheet (25) and the Show-off loop (35), on the built-in Topps with real taps. Nothing is changed in the character:
- * the onion is a view aid, a fold is a view choice, the stance sheet is cancelled and the loop is switched off again.
+ * AVA-b, the built-not-phone-tried parity rows (12-17), on the built-in Topps with real taps where a tap is the point: the eye's
+ * lids (PARITY 2), the mouth (4/5), the head's angles (6), named shapes (16), named pins (26), Onion skin (29), Round shape (21),
+ * the stance row's "+ New" sheet (25), Hold this pose (28), the Show-off loop (35) and the Menu. Body angles (33) and the body
+ * map (24) have their own tests. Nothing is changed in the character: lids, mouth, angles, shapes and pins are looked at; the
+ * onion and a held pose are view aids, a fold is a view choice, the stance sheet is cancelled, the loop and the hold let go.
  * Pictures: files/avatar-emu/parity-rows/*.png, notes in rows.txt.
  */
 @RunWith(AndroidJUnit4.class)
@@ -58,10 +60,13 @@ public class AvatarParityRowsTest {
             Emu.closeFirstRunDoor(room);
             ui(() -> room.openBuiltIn(CharacterAssets.TOPPS));
             Emu.sleep(3500);
+            cards();
             onion();
             round();
             stances();
+            hold();
             showOff();
+            menu();
         } finally {
             Log.i(Emu.TAG, "parity rows:\n" + log);
             try (java.io.FileWriter w = new java.io.FileWriter(new File(out, "rows.txt"))) {
@@ -71,6 +76,71 @@ public class AvatarParityRowsTest {
             Emu.sleep(2000);
         }
         org.junit.Assert.assertEquals("parity rows (see the AvatarEmu log):\n" + log, 0, fails);
+    }
+
+    // ── PARITY 2, 4/5, 6, 16, 26: the cards of an eye, the mouth, the head and the body show their tools ──
+    private void cards() throws Exception {
+        ui(() -> call("selectStage", 0));
+        Emu.sleep(1000);
+        String eye = idOf("eyeR") != null ? idOf("eyeR") : idOf("eyeL");
+        ui(() -> call("openPart", eye));
+        Emu.sleep(2500);
+        save(Emu.screen(), "02-eye-card");
+        boolean lids = onMain(() -> sectionTitle(root(), "Eyelids") != null || byText(root(), "Add eyelids") != null);
+        check(lids, "2 an eye's card has Eyelids (or Add eyelids)");
+        String mouth = idOf("mouth");
+        check(mouth != null, "4/5 Topps has a mouth");
+        if (mouth != null) {
+            ui(() -> call("openPart", mouth));
+            Emu.sleep(2500);
+            save(Emu.screen(), "04-mouth-card");
+            boolean talks = onMain(() -> sectionTitle(root(), "How it talks") != null || sectionTitle(root(), "Jaw") != null);
+            check(talks, "4/5 the mouth's card has How it talks / Jaw");
+        }
+        String head = idOf("head");
+        ui(() -> call("openPart", head));
+        Emu.sleep(2500);
+        save(Emu.screen(), "06-head-angles");
+        String anglesLabel = room.getString(com.fadcam.R.string.avatar_angles_label);
+        boolean angles = onMain(() -> sectionTitle(root(), anglesLabel) != null);
+        check(angles, "6 the head's card has " + anglesLabel);
+        String torso = idOf("torso") != null ? idOf("torso") : idOf("body");
+        ui(() -> call("openPart", torso));
+        Emu.sleep(2500);
+        save(Emu.screen(), "26-body-pins-named");                              // LOOK: the pins carry their names on dark pills
+        log.append("(26: pins with names, judged by eye in 26-body-pins-named)\n");
+    }
+
+    // ── PARITY 28: Hold this pose in Motion keeps the pose and goes to Set up with the Held pose chip ──
+    private void hold() throws Exception {
+        ui(() -> call("selectStage", 2));
+        Emu.sleep(2000);
+        TextView tool = (TextView) get("holdTool");
+        boolean shown = onMain(() -> tool != null && tool.isShown());
+        check(shown, "28 Motion has Hold this pose");
+        if (!shown) return;
+        Emu.tap(tool);
+        Emu.sleep(2000);
+        save(Emu.screen(), "28-pose-held");
+        int stage = (Integer) get("stageIndex");
+        boolean held = get("heldPose") != null;
+        View chip = (View) get("heldChip");
+        boolean chipShown = onMain(() -> chip != null && chip.isShown());
+        check(held && stage == 0 && chipShown, "28 the pose is held, Set up opens, the Held pose chip shows (held " + held + ", stage " + stage + ", chip " + chipShown + ")");
+        if (chipShown) Emu.tap(chip);                                         // let go
+        Emu.sleep(800);
+        check(get("heldPose") == null, "28 a tap on Held pose lets it go");
+    }
+
+    // ── the Menu opens over the room ──
+    private void menu() throws Exception {
+        ui(() -> call("openMenu"));
+        Emu.sleep(2500);
+        save(Emu.screen(), "menu");
+        boolean open = Emu.find("Topps", 3000) != null;
+        check(open, "menu opens and lists the built-in characters");
+        Emu.ins().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        Emu.sleep(1000);
     }
 
     // ── PARITY 29: Onion skin ghosts the other drawings of the set in hand (Set up) ──
@@ -108,6 +178,9 @@ public class AvatarParityRowsTest {
         if (folder == null) return;
         ui(() -> call("openPart", folder));
         Emu.sleep(2500);
+        String shapesLabel = room.getString(com.fadcam.R.string.avatar_shapes_label);
+        boolean shapes = onMain(() -> sectionTitle(root(), shapesLabel) != null);
+        check(shapes, "16 its card has " + shapesLabel);
         View lab = onMain(() -> sectionTitle(root(), "Round shape"));         // (the title, not the header's shortcut chip)
         check(lab != null, "21 its card has the section Round shape");
         if (lab == null) return;

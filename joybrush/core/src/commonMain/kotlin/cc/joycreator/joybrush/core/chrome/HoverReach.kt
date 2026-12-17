@@ -21,5 +21,19 @@ object HoverReach {
     private val RANDOMS = floatArrayOf(0f, 0.5f, 1f)
 
     /** The diameter in brush px of the [largest] (or else the smallest) mark this brush can make at [tilt] rad. */
-    fun diameter(preset: BrushPreset, tilt: Float, largest: Boolean): Float = preset.size.base   // STUB: fails first
+    fun diameter(preset: BrushPreset, tilt: Float, largest: Boolean): Float {
+        var hi = Float.NEGATIVE_INFINITY
+        var lo = Float.POSITIVE_INFINITY
+        for (p in PRESSURES) for (s in SPEEDS) for (r in RANDOMS) {
+            val d = Dynamics.eval(preset.size, DabInputs(
+                pressure = p, tilt = tilt, speedPxPerS = s, direction = Float.NaN, lean = Float.NaN,
+                distancePx = Float.NaN, random = r, strokeRandom = r, barrel = Float.NaN))
+            if (d.isNaN()) continue
+            hi = max(hi, d); lo = min(lo, d)
+        }
+        if (hi == Float.NEGATIVE_INFINITY) { hi = preset.size.base; lo = preset.size.base }
+        val jitter = preset.sizeJitter.coerceIn(0f, 1f)
+        val picked = if (largest) hi * (1f + jitter) else lo * (1f - jitter)
+        return max(picked, preset.tip.minPx)
+    }
 }

@@ -46,10 +46,11 @@ pick() {
     tap_text "Import" >/dev/null 2>&1 || { result "FAIL $tag: no Import button in the brush drawer"; shot "${tag}_no_import"; return 1; }
     settle 6; shot "${tag}_picker"; dump "${tag}_picker"
     if ! tap_text "=$name" >/dev/null 2>&1; then
+        tap_text "Show roots" >/dev/null 2>&1; settle 2; shot "${tag}_roots"
         tap_text "=Documents" >/dev/null 2>&1 || tap_text "Documents" >/dev/null 2>&1; settle 3
         tap_text "JoyCreatorTest" >/dev/null 2>&1; settle 3
         shot "${tag}_picker_folder"
-        tap_text "=$name" >/dev/null 2>&1 || tap_text "$name" >/dev/null 2>&1 || { result "FAIL $tag: $name not found in the picker"; return 1; }
+        tap_text "=$name" >/dev/null 2>&1 || tap_text "$name" >/dev/null 2>&1 || { result "FAIL $tag: $name not found in the picker"; shot "${tag}_not_found"; adb shell input keyevent 4; settle 2; return 1; }
     fi
     settle 1; shot "${tag}_words_0"; settle 3; shot "${tag}_words_1"
     dump "${tag}_after"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -i "brush\|added\|could\|too big\|already" | head -8
@@ -57,22 +58,19 @@ pick() {
 }
 
 B0=$(brushes); result "brushes at start: $B0"
-pick "Soft charcoal.myb" 10_good
+pick "Soft charcoal.myb" 10_good || exit_early=1
 B1=$(brushes); result "after the good file: $B1"
 [ "$B1" -eq $((B0 + 1)) ] && result "PASS good: one brush file written" || result "FAIL good: expected $((B0 + 1)), saw $B1"
 
-pick "Soft charcoal.myb" 20_again
+pick "Soft charcoal.myb" 20_again || result "FAIL repeat: could not pick"
 B2=$(brushes); result "after the same file again: $B2"
-[ "$B2" -eq "$B1" ] && result "PASS repeat: not added twice" || result "FAIL repeat: duplicate written ($B1 -> $B2)"
+[ "$B2" -eq "$B1" ] && [ "$B1" -gt "$B0" ] && result "PASS repeat: not added twice" || result "FAIL repeat: duplicate written or first import missing ($B1 -> $B2)"
 
-pick "Broken.abr" 30_junk_abr
-[ "$(brushes)" -eq "$B2" ] && result "PASS junk .abr: nothing written" || result "FAIL junk .abr: something was written"
+pick "Broken.abr" 30_junk_abr && [ "$(brushes)" -eq "$B2" ] && result "PASS junk .abr: nothing written" || result "FAIL junk .abr: not picked or something was written"
 
-pick "holiday.png" 40_picture
-[ "$(brushes)" -eq "$B2" ] && result "PASS picture: nothing written" || result "FAIL picture: something was written"
+pick "holiday.png" 40_picture && [ "$(brushes)" -eq "$B2" ] && result "PASS picture: nothing written" || result "FAIL picture: not picked or something was written"
 
-pick "Huge.abr" 50_huge
-[ "$(brushes)" -eq "$B2" ] && result "PASS 33 MB file: nothing written" || result "FAIL 33 MB file: something was written"
+pick "Huge.abr" 50_huge && [ "$(brushes)" -eq "$B2" ] && result "PASS 33 MB file: nothing written" || result "FAIL 33 MB file: not picked or something was written"
 
 echo "== the app's import log"; adb logcat -d -s JoyBrushImport:I | tail -20 | tee "$OUT/import_log.txt"
 if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL"; then result "FAIL: the app crashed"; else result "PASS: no crash"; fi

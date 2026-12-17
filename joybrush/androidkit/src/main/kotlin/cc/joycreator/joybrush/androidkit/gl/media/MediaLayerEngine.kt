@@ -1865,6 +1865,14 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     /** [finishWaterJob] for a tile's way in or out of the atlas: the frames still pay for the work ([Pace]). */
     private fun finishWaterJobKeepPace() { if (job != null) { MediaWaterJobs.event("K"); holdPace(); runJob(Double.POSITIVE_INFINITY) } }
 
+    /**
+     * A tile is about to load into a slot (the atlas, short of room). Its paint lands in state[0] only, and coarse water's
+     * terrain and the paint ring are made when a job starts, so a job running on would read the slot stale until it ends
+     * (L2, 12-16: with every tile parked exactly the squeezed run still differed). A job by bands is finished first, as for
+     * a parked tile coming back ([unparkSlot]); its pace is kept. A job in blocks loads its own tiles ([WaterBlockHost]).
+     */
+    internal fun tileComing() { if (job != null && job?.blocks == null) finishWaterJobKeepPace() }
+
     /** Before work runs ahead of the frames: remember where they stand (a sliced job by bands; blocks are never forced). */
     private fun holdPace() {
         val j = job ?: return

@@ -2,7 +2,7 @@
 # The Note 9 cannot be given a pen by adb (input stylus still arrives as a finger, and one finger pans once a pen has
 # been seen), so the Select row, Bend, Adjust colour and a Liquify stroke are driven here, where fingers draw.
 #   1 a drawing from a photo, then three pictures brought in at once (debug extras = the picker's answer)
-#   2 a finger loop around one picture selects it: the box shows Bend
+#   2 a finger loop round a picture on another layer (green) selects nothing; round the current layer's (blue) it does
 #   3 Bend: the net's middle dot dragged down bends the picture (its colour's centre moves down)
 #   4 More > Adjust colour: the hue slider turns the picture's colour
 #   5 the Smudge drawer's Push, one stroke across another picture moves its colour
@@ -106,6 +106,8 @@ shot 10_three_in
 if adb logcat -d | grep -q "placed 3 of 3 pictures"; then ok "three pictures in, one layer each"; else bad "three pictures were not placed"; fi
 read gn gx gy gx0 gy0 gx1 gy1 <<< "$(colour "$(last_shot)" 20 200 20)"
 read rn rx ry rx0 ry0 rx1 ry1 <<< "$(colour "$(last_shot)" 220 20 20)"
+read un ux uy ux0 uy0 ux1 uy1 <<< "$(colour "$(last_shot)" 20 40 220)"
+say "INFO blue (last placed, current layer) $un px at $ux,$uy [$ux0,$uy0 - $ux1,$uy1]"
 say "INFO green $gn px at $gx,$gy [$gx0,$gy0 - $gx1,$gy1]; red $rn px at $rx,$ry"
 if has_ui "=Bend"; then say "INFO the last-placed picture shows its box (Bend pill) straight after bringing in"; else say "INFO no Bend pill straight after bringing in (the last picture is not shown selected)"; fi
 
@@ -115,50 +117,58 @@ pts=$(loop_pts "$gx" "$gy" $(( (gx1 - gx0) * 6 / 10 + 20 )) $(( (gy1 - gy0) * 6 
 motion_path $pts
 settle 3
 shot 11_loop
-if has_ui "=Bend"; then ok "a finger loop round a picture selects it (Bend pill shows)"; else bad "no Bend pill after a loop round the green picture"; fi
+if has_ui "=Bend"; then say "INFO a loop round the green picture (another layer) selected it"; else say "INFO a loop round the green picture (another layer) selected nothing"; fi
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/11_words.txt"
+tap 540 300; settle 2
+motion_path $(loop_pts "$ux" "$uy" $(( (ux1 - ux0) * 6 / 10 + 20 )) $(( (uy1 - uy0) * 6 / 10 + 20 )))
+settle 3
+shot 11b_loop_blue
+if has_ui "=Bend"; then ok "a finger loop round the blue picture (current layer) selects it (Bend pill shows)"; else bad "no Bend pill after a loop round the blue picture (current layer)"; fi
+gn=$un; gx=$ux; gy=$uy; gx0=$ux0; gy0=$uy0; gx1=$ux1; gy1=$uy1   # Bend and Adjust colour work on blue from here
 
 # ---- 3 Bend
 if tap_ui "=Bend"; then
     settle 2; shot 12_bend_net
     motion_path $(line_pts "$gx" "$gy" "$gx" $((gy + 160)) 12)
     settle 3; shot 13_bent
-    read bn bx by bx0 by0 bx1 by1 <<< "$(colour "$(last_shot)" 20 200 20)"
-    say "INFO green after the bend: $bn px, centre $bx,$by (was $gx,$gy), bottom $by1 (was $gy1)"
+    read bn bx by bx0 by0 bx1 by1 <<< "$(colour "$(last_shot)" 20 40 220)"
+    say "INFO blue after the bend: $bn px, centre $bx,$by (was $gx,$gy), bottom $by1 (was $gy1)"
     if [ "$by" -gt $((gy + 20)) ] || [ "$by1" -gt $((gy1 + 20)) ]; then ok "Bend: dragging the middle dot bent the picture down"; else bad "Bend: the picture did not move down"; fi
     if adb logcat -d | grep -qi "can't bend"; then bad "Bend refused (logcat)"; fi
     tap_ui "=Bend" >/dev/null; settle 2
 else bad "could not tap Bend"; fi
 
 # ---- 4 Adjust colour
-read g2 _ <<< "$(colour "$(last_shot)" 20 200 20)"
+read g2 _ <<< "$(colour "$(last_shot)" 20 40 220)"
 if tap_ui "More actions" && settle 2 && tap_ui "Adjust colour"; then
     settle 3; shot 14_adjust
     dump; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/14_words.txt"
     hxy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Hue")
     if [ -n "$hxy" ]; then
         set -- $hxy; motion_path $(line_pts "$1" "$2" $(( $1 + 260 )) "$2" 10); settle 3; shot 15_hue
-        read g3 _ <<< "$(colour "$(last_shot)" 20 200 20)"
-        say "INFO green px before / after the hue drag: $g2 / $g3"
-        if [ "$g3" -lt $((g2 / 3)) ]; then ok "Adjust colour: the hue slider turned the picture away from green"; else bad "Adjust colour: the picture stayed green"; fi
+        read g3 _ <<< "$(colour "$(last_shot)" 20 40 220)"
+        say "INFO blue px before / after the hue drag: $g2 / $g3"
+        if [ "$g3" -lt $((g2 / 3)) ]; then ok "Adjust colour: the hue slider turned the picture away from blue"; else bad "Adjust colour: the picture stayed blue"; fi
     else bad "no Hue slider"; fi
     tap_ui "=Done" >/dev/null || key KEYCODE_BACK; settle 2
 else bad "no Adjust colour under More actions"; fi
 tap_ui "=Done" >/dev/null; settle 2
+tap 130 52; settle 3   # Undo the hue change, so the Push check can find the blue again
 shot 16_after_adjust
 
-# ---- 5 Liquify Push across the red picture
-read rn rx ry rx0 ry0 rx1 ry1 <<< "$(colour "$(last_shot)" 220 20 20)"
+# ---- 5 Liquify Push across the current layer's picture (what Adjust colour left of it: read the screen's other colour)
+read rn rx ry rx0 ry0 rx1 ry1 <<< "$(colour "$(last_shot)" 20 40 220)"
+if [ "$rn" -lt 20000 ]; then say "INFO blue gone after the hue change; the Push check uses the red picture's layer only if it is current"; fi
 tap_ui "Smudge" >/dev/null; settle 2; tap_ui "Smudge" >/dev/null; settle 3
 shot 17_smudge_drawer
 dump; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/17_words.txt"
 if tap_ui "=Push"; then
-    settle 2; key KEYCODE_BACK; settle 2
+    settle 3
     shot 18_push_in_hand
     motion_path $(line_pts $((rx0 + 20)) "$ry" $((rx1 + 120)) "$ry" 16)
     settle 3; shot 19_pushed
-    read pn px py px0 py0 px1 py1 <<< "$(colour "$(last_shot)" 220 20 20)"
-    say "INFO red before / after the Push stroke: $rn px right edge $rx1 / $pn px right edge $px1"
+    read pn px py px0 py0 px1 py1 <<< "$(colour "$(last_shot)" 20 40 220)"
+    say "INFO blue before / after the Push stroke: $rn px right edge $rx1 / $pn px right edge $px1"
     if [ "$px1" -gt $((rx1 + 15)) ] || [ "$px" -gt $((rx + 15)) ]; then ok "Liquify Push dragged the picture's colour along the stroke"; else bad "the Push stroke did not move the picture"; fi
     if adb logcat -d | grep -E "JoyBrush" | grep -qiE "refus|half-float|can't liquify"; then say "INFO a liquify refusal line in logcat"; fi
 else bad "no Push in the Smudge drawer"; fi

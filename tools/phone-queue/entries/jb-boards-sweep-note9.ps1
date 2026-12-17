@@ -27,19 +27,19 @@ function Scribble([int]$x0,[int]$y0,[int]$x1,[int]$y1) {
     & $ph swipe $x0 $y1 $x1 $y0 700 | Out-Null; Start-Sleep 1
 }
 function Make-Board([string]$row,[string]$tag,[int]$x0,[int]$y0,[int]$x1,[int]$y1,[string]$cells) {
-    if (-not (Tap-Label '^Tools$')) { Add-Result "FAIL ${tag}: no Tools button"; return }
+    if (-not (Tap-Label 'Tools.*boards')) { Add-Result "FAIL ${tag}: no Tools button"; return }
     Start-Sleep 2
-    if (-not (Tap-Label "^$row")) { Add-Result "FAIL ${tag}: no '$row' row"; Save-Labels "labels_$tag" | Out-Null; return }
+    if (-not (Tap-Label $row)) { Add-Result "FAIL ${tag}: no '$row' row"; Save-Labels "labels_$tag" | Out-Null; return }
     Start-Sleep 2
     & $ph swipe $x0 $y0 $x1 $y1 600 | Out-Null; Start-Sleep 3
     Step "${tag}_form"
     if ($cells) {
-        foreach ($f in @('^Columns','^Rows')) {
+        foreach ($f in @('Columns','Rows')) {
             if (Tap-Label $f) { Start-Sleep 1; & $ph key KEYCODE_MOVE_END | Out-Null; & $ph key KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL | Out-Null; & $ph text $cells | Out-Null }
         }
         & $ph key KEYCODE_ENTER | Out-Null; Start-Sleep 1
     }
-    if (Tap-Label '^Apply$') { Add-Result "PASS $tag board made (Apply tapped)" } else { Add-Result "FAIL $tag no Apply button"; Save-Labels "labels_${tag}_form" | Out-Null; return }
+    if (Tap-Label 'Apply') { Add-Result "PASS $tag board made (Apply tapped)" } else { Add-Result "FAIL $tag no Apply button"; Save-Labels "labels_${tag}_form" | Out-Null; return }
     Step "${tag}_made"
     Scribble ($x0+30) ($y0+30) ($x1-30) ($y1-30)
     Step "${tag}_painted"

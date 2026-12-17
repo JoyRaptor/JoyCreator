@@ -25,10 +25,10 @@ foreach ($l in ($gev -split "`r?`n")) {
     if ($l -match 'ABS_MT_POSITION_Y\s*:.*max (\d+)') { $cur.MtY = [int]$matches[1] }
     if ($l -match '^\s+(ABS \(0003\):\s+)?ABS_X\s*:.*max (\d+)') { $cur.X = [int]$matches[2] }
     if ($l -match '^\s+ABS_Y\s*:.*max (\d+)') { $cur.Y = [int]$matches[1] }
-    if ($l -match 'BTN_TOOL_PEN') { $cur.Pen = $true }
+    if ($l -match 'BTN_TOOL_PEN|BTN_DIGI') { $cur.Pen = $true }   # 0x140: getevent -p names it BTN_DIGI on Samsung's sec_e-pen
 }
 $touch = $devs | Where-Object { $_.MtX -gt 0 -and $_.Name -match 'touch' } | Select-Object -First 1
-$pen = $devs | Where-Object { $_.Pen -and $_.X -gt 0 } | Select-Object -First 1
+$pen = $devs | Where-Object { $_.Pen -and $_.X -gt 0 } | Sort-Object { $_.Name -match 'virtual' } | Select-Object -First 1   # the real pen before a virtual one
 $size = Invoke-Phone adb shell wm size
 $m = [regex]::Matches($size, '(\d+)x(\d+)') | Select-Object -Last 1
 $sw = [int]$m.Groups[1].Value; $sh = [int]$m.Groups[2].Value

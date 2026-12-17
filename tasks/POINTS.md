@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 510 points**
+**Total open: 509 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 149 |
+| JoyBrush | 148 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **510** |
+| **Total** | **509** |
 
 **Owner (needs the owner): 96 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (149)
+## JoyBrush (148)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -128,8 +128,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | EVD-g | Bend (mesh warp) on paint selections and photos: today "Bend works on lines; paint cannot bend yet" (`SelectController`); free corners / perspective already work on paint (`Homography.fromQuads`) | 5 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
 | EVD-h | Liquify brush (push / pinch / bloat) on paint: only the Push nudge exists (`core/brush/Push.kt`, "liquify is built from this later") | 5 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
 | EVD-l2 | First pencil or oil stroke on fresh paper loads and bakes its ~31 atlas tiles in one frame (load 51 + bake 35 ms; worst frame ~130 ms, p95 ~33 ms, Note 9 queue jbpaint-evdl-v2): spread the first touch's tile loads over frames or load the pen's neighbourhood ahead | 2 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
-| EVD-i | Lecture: the lobby's Capture Overlay pill opens an inherited FadCam-styled "Welcome Back! Continue with your last saved project 'Screen_drawing_…' or start a new one?" box (green text, not our dialog kit, unclear words) before any recorder shows (queue 1197 R11); and there is no way to start or stop the recorder from inside JoyBrush | 2 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
-| EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with the Overlay recorder (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
+| EVD-i | Lecture: the lobby's Capture Overlay pill opens an inherited FadCam-styled "Welcome Back! Continue with your last saved project 'Screen_drawing_…' or start a new one?" box (green text, not our dialog kit, unclear words) before any recorder shows (queue 1197 R11). The JoyBrush half is done 12-17: Files > "Record the screen…" and a stop pill (emulator 49995075984) | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
+| EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
 
 ## VisLab (6)
 
@@ -836,6 +836,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 jb-paint ATL-e re-sized: its 4x4 running-water step is W1-MEDa now (counted there): -2
 - 2026-12-17 owner report (export to Library, 12-16): LIB-x1 Watch / Show in Library on the export notice (5), LIB-x2 new export in the Library within 1 s with no flicker (3), LIB-x3 pull to refresh back (1): +9. Studio pattern review session.
 - 2026-12-16 jb-everyday (owner's four everyday jobs run on the Note 9, queues 1195-1197 + code read): EVD-a photo import 5, EVD-b paste 3, EVD-c colour adjust for paint 3, EVD-d page size 3, EVD-e several pictures 2, EVD-f quick export 2, EVD-g bend paint 5, EVD-h liquify 5, EVD-l pencil first-stroke hitch 2, EVD-i Overlay pill box 2, EVD-j owner lecture try 1: +33
+- 2026-12-17 jb-everyday EVD-i JoyBrush half: Files > "Record the screen…" asks for the microphone, then Android's screen-capture screen, and records through Capture's recorder; a pill under the top bar shows the time and stops it (RecordingPillTest 4/4, jb-android 867/0; emulator jb_record_lecture run 49995075984: row shown, tap brings up Android's "Start now", never tapped, no crash). The lobby's "Welcome Back!" box is left: -1
 - 2026-12-17 LIB-x2 closed: a finished export shows in the Library at once and never vanishes and comes back. Cause (code): every Library read painted the app's own items first and dropped every folder file until the slow folder walk put them back; and nothing told the Library of a new export (it runs in the `:export` process). Now `JoyFolder` tells `LibraryArrivals` when a file joins the folder, a package-only broadcast carries it to the app's process, and `LibraryShelf` keeps folder files and just-finished ones on the quick pass (`run-libraryshelf.sh` 8/8, the old way fails 5 of 6). Emulator `lib_export_arrival` 6/6 (run 49969225005): the new card painted 9 ms after the export ended, no paint dipped in 5 s, reopening kept it; today's code failed both (run 49963578481). 3 -> 0 (-3). LIB-x1 5 -> 2 (Studio, TextLab, screen recording built and emulator-checked; -3). LIB-x3 built, 1 kept until pulled on a device. Studio pattern review session.
 - 2026-12-17 jb-checks L10a: dark-canvas contrast seen (emulator 49970993810) and the tile seam wrap seen on the Note 9 (queue 370); only the physical pencil look left: -1
 - 2026-12-17 jb-tools EXP closed: a refused or failed board export now removes the empty file the save screen made (fails first, Robolectric); emulator jb_exp_plain 3/3 (whole-drawing PSD and SVG refusals leave no file, the This-board control writes one): -1

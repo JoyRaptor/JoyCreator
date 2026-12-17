@@ -26,6 +26,7 @@ or parked on a side branch with a resume note): [audits/MOVE_TRIAGE_20261206.md]
 then the job's card. The old "Avatar only until 12-11" pause is lifted (owner, 12-06): resume parked work now.
 - 12-10 "Phone-check sweep" (Sonnet 5.5): **shared debug APK of joy-creator at 690b0a30f exists, reuse it, do not build your own** for phone queue checks. Files: `C:\Temp\phone-queue\apk\door-690b0a30f\app-default-arm64-v8a-debug.apk` (copy also in `C:\Temp\phone-queue-apk\door-690b0a30f\`). It has the debug RoomDoor (rooms, overlays, `studio --es project <name>`). Studio and Avatar screens dump fine over uiautomator; the Library does not (BOT2-e).
 
+- 12-17 "Joybot closeout" (Claude Opus 5.5, side session of the orchestrator): closing the Joybot worker rows in POINTS (BOT2-a/c/d/f, BOT4-a/e/g/i, BOT5-b/c/d, CJ-8, BOT3-d; live-model rows prepared). Branch `claude/joybot-closeout-20261217`. Files: `ChatPane` debug logs + debug door ask/help_first (`RoomDoorActivity`), new `tools/phone-checks/joybot/`; sprite sheet v6 in `app/src/main/assets/joybot/` (helper, branch `claude/joybot-sheet-v6-20261217`). Note 9 queue 1100-1103. Since 12-17.
 One row per session. Update "Since" whenever you refresh the claim. A claim untouched for 24 hours with
 its session not running may be taken over: say so in Messages first.
 

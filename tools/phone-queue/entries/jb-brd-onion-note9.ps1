@@ -19,6 +19,15 @@ $bench = "$Pkg/com.fadcam.joybrush.JoyBrushBenchActivity"
 function Step([string]$n) { Start-Sleep 3; & $ph shot (Join-Path $Out "$n.png") | Out-Null }
 $script:onion = $false
 $script:layersOpen = $false
+# The Layers column stays open or shut between runs, so a blind tap can close it (queue 386): look for its "Add a layer above"
+# control, tap the Layers button only when it is missing, and say what was seen.
+function Layers-Open { return [bool](@(Get-UiNodes | Where-Object { $_.Label -match 'Add a layer above' }).Count) }
+function Ensure-Layers([string]$tag) {
+    if (Layers-Open) { Add-Result "NOTE ${tag}: Layers column already open"; $script:layersOpen = $true; return $true }
+    Tap-Label '\|Layers$' | Out-Null; Start-Sleep 2
+    if (Layers-Open) { Add-Result "NOTE ${tag}: opened the Layers column"; $script:layersOpen = $true; return $true }
+    Add-Result "FAIL ${tag}: Layers column did not open"; Save-Labels "labels_nolayers_$tag" | Out-Null; return $false
+}
 function Toggle-Onion { if (Tap-Label 'Onion skin') { $script:onion = -not $script:onion; return $true } else { return $false } }
 try {
     & $ph shell-write am start -n $bench --es jb_bench brdOnion --el jb_hold_ms 300000 2>&1 | Out-String | Out-File (Join-Path $Out "start.txt")
@@ -45,22 +54,22 @@ try {
     } else { Add-Result "FAIL no Onion skin control"; Save-Labels "labels_noonion" | Out-Null }
     # G7a / held: the layer column's thumbnails with the board selected (inside the board only), following the frame, then passive.
     if ($line -match '"held":true') { Add-Result "PASS scene layer set held" } else { Add-Result "NOTE held step: $line" }
-    if (Tap-Label '\|Layers$') {
-        $script:layersOpen = $true; Start-Sleep 2
+    if (Ensure-Layers 'board') {
+        Start-Sleep 1
         Step "layers_board_f1"; Save-Labels "labels_layers" | Out-Null
         Add-Result "LOOK Layers column, board selected, frame 1: the scene layer's thumbnail shows only the slice of the bar inside the board, held marker on it, the board's layer shows the circle: layers_board_f1.png"
-        if (Tap-Label 'Frame 3\. Tap') { Step "layers_board_f3"; Add-Result "LOOK same column on frame 3: the board layer's thumbnail follows to the triangle, the held layer's slice is unchanged: layers_board_f3.png" }
+        if (Tap-Label 'Frame 3\. Tap') { Start-Sleep 2; if (-not (Layers-Open)) { Add-Result "FAIL the Layers column closed when the frame changed" }; Step "layers_board_f3"; Add-Result "LOOK same column on frame 3: the board layer's thumbnail follows to the triangle, the held layer's slice is unchanged: layers_board_f3.png" }
         $passive = $false
         if (Tap-Label 'Tools.*boards') { Start-Sleep 2; if (Tap-Label 'Every board in this drawing') { Start-Sleep 2; Save-Labels "labels_boards_menu" | Out-Null; if (Tap-Label 'Page \(clear selection\)') { $passive = $true } } }
         if (-not $passive) { Add-Result "FAIL could not reach Page (clear selection)"; Save-Labels "labels_nopage" | Out-Null }
         Start-Sleep 2
-        $script:layersOpen = $false; if (Tap-Label '\|Layers$') { $script:layersOpen = $true; Start-Sleep 2 }
+        $script:layersOpen = $false; Ensure-Layers 'passive' | Out-Null
         Step "layers_passive"
         Add-Result "LOOK board passive (tapped off it): thumbnails back to the whole page, the bar full width: layers_passive.png"
     } else { Add-Result "FAIL no Layers button" }
 }
 finally {
-    if ($script:layersOpen) { Tap-Label '\|Layers$' | Out-Null }
+    if (Layers-Open) { Tap-Label '\|Layers$' | Out-Null }
     if ($script:onion) { Toggle-Onion | Out-Null }
     $log = & $ph adb logcat -d 2>&1 | Out-String
     $log | Out-File (Join-Path $Out "logcat.txt")

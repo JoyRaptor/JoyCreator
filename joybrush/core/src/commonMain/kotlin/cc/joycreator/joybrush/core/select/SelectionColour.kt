@@ -64,9 +64,9 @@ object SelectionColour {
                     val b = ((out[i + 2].toInt() and 255) * 255 + a / 2) / a
                     val key = (minOf(r, 255) shl 16) or (minOf(g, 255) shl 8) or minOf(b, 255)
                     val shifted = if (key == lastIn) lastOut else shiftRgb(key, hueDegrees, saturation, brightness).also { lastIn = key; lastOut = it }
-                    out[i] = (((shifted ushr 16) and 255) * a + 127) / 255).toByte()
-                    out[i + 1] = (((shifted ushr 8) and 255) * a + 127) / 255).toByte()
-                    out[i + 2] = ((shifted and 255) * a + 127) / 255).toByte()
+                    out[i] = ((((shifted ushr 16) and 255) * a + 127) / 255).toByte()
+                    out[i + 1] = ((((shifted ushr 8) and 255) * a + 127) / 255).toByte()
+                    out[i + 2] = (((shifted and 255) * a + 127) / 255).toByte()
                 }
                 i += 4
             }

@@ -18,14 +18,14 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 480 points**
+**Total open: 475 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
 | JoyBrush | 120 |
 | VisLab | 6 |
-| TextLab | 10 |
+| TextLab | 5 |
 | Avatar/puppets/SpriteLab | 23 |
 | Joybot | 45 |
 | Lobby/first-run | 18 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **480** |
+| **Total** | **475** |
 
 **Owner (needs the owner): 96 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 380.
@@ -131,14 +131,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) 12-10 R1 scripted entry (queue 1001, Note 9): stopped at its precondition, Android asks 'Start now' before a screen recording (PROJECT_MEDIA not allowed) and the queue never taps it; R1 needs the owner to tap Start now, or his call to allow capture without asking. R2 stays owed to a real finger (adb input bypasses obscured-touch filtering). | worker |
 | VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## TextLab (10)
+## TextLab (5)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-d | S24: the wing's real name | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
-| TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | DOC-1m | VisLab look as a document page background: LANDED 12-11 (drawer row of look stills, look under the words on the page colour or on the video, moves with the song or clip sound; emulator 48751490841 every check PASS, DocVisBackTest PASS on the Pixel 4); a Note 9 look owed | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
 ## Avatar/puppets/SpriteLab (23)
@@ -849,3 +848,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 jb-paint EVD-l2 closed (-2): after a pencil or oil pick the view's atlas tiles load ahead, 4 a frame, middle first (not on a layer of editable lines: the first touch's freeze reloads every held tile). Note 9 queue jbpaint-evdl2, fresh paper, 1 s from pick to touch, 3 pairs: the stroke's own tile loads 31 -> 3, worst frame 118-144 -> 54-90 ms, queued work 84-100 -> 39-51 ms; picture unchanged within run-to-run noise (jbpaint-evdl2-look: control/fix 150 px differ, control/control 183). jb-core 3285/0, jb-androidkit 1588/0, jb-android 884/0
 - 2026-12-17 jb-everyday EVD-i closed (-1): the lobby's Overlay pill goes straight to the floating recorder, no FadCam "Welcome Back!" box; the last screen drawing comes back, New / Open project stay in the overlay's project list (18bb5eb59). Emulator lobby_overlay_no_welcome 6/6 (run 50011602829; joy-creator before it fails 3, run 50011662176); Note 9 queue 1211-evd-rerun-b: pill on, no box, "Loading the last project directly", a second tap stops it. Re-run of the four jobs against the new tip (Note 9 queues 1210-1214, emulator jb_everyday_collage): EVD-q sketch size pop-up 1, EVD-m Select reads one layer 2, EVD-o 64-tile lift vs photo sizes 2, EVD-n no box after several pictures 1, EVD-p photo edit export 3344x2508 2: +8 (net +7)
 - 2026-12-17 jb-tools EVD-p closed (-2) and EVD-q closed (-1): exports render in bands, so a page of any size up to 4096 x 4096 exports whole (PNG through a band-at-a-time PNG writer, JPEG/WebP straight into one bitmap, OpenRaster/PSD layers banded); a drawing from a photo keeps the photo's size (4000x3000 stays 4000x3000; a 108 MP photo becomes 4096x3072); A4 is 2480x3508 again. Cap measured on the Note 9: exporting a 4096x4096 page peaks at 137 MB Java heap of 256 (JPEG; native 123 MB), PNG 133 MB. A plain New is a screen-size drawing at once; the sizes are Files > New at size… and a hold on New (Library, lobby). jb-androidkit 1597/0, jb-android 884/0; fail-first 5 tests (jb-androidkit 2, jb-android 3); emulator jb_new_big_export 6/6 (run 50029370952; the code before it fails 4, run 50027262782); Note 9 queue jbtools-evdp-r3: plain New opens 1080x2220 at once, 4096x4096 and 4000x3000 photo pages export JPEG/PNG at full size with the far corner intact. Card [EVD-PIC](jobs/EVD-PIC_pictures_into_joybrush.md)
+- 2026-12-17 TX-f closed by owner ruling (12-17): "the fire look is already good"; no reference photo needed: -5

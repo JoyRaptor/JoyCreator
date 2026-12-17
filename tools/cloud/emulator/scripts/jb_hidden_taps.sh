@@ -130,7 +130,8 @@ expect "tile off" "second tap on the Tile board turns it off"
 
 # ---- 5. Off any board: nothing
 tap 150 300; settle 1
-expect "no board" "a tap off any board does nothing"
+# Off the drawn boards the finger is on the page's own board (Board 1), which takes no tap: nothing happens either way.
+expect "no board\|takes no tap" "a tap off the drawn boards does nothing"
 
 # ---- 6. Four fingers bring the UI back; taps stop reaching boards
 four_finger_tap; settle 3

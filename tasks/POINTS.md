@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 460 points**
+**Total open: 477 points**
 
 | Wing | Points |
 |---|---|
@@ -30,11 +30,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 45 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 52 |
-| Library/files/safety | 23 |
+| Library/files/safety | 40 |
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **460** |
+| **Total** | **477** |
 
 **Owner (needs the owner): 107 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 353.
@@ -241,7 +241,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1g | Countdown, rehearse, Screen-mode hide or warn: countdown and Rehearse seen on the Note 9 (1043: badge, words roll, no take); left: the Screen-mode card on a phone | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (23)
+## Library/files/safety (40)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -256,6 +256,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: **12-11:** 5 rows proven by tests (fonts, zip, relink, loudness, apply over adb; 3 bugs fixed on the way); the 21 rows still marked "~" need a device or owner look each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | LIB-x1 | Export finished notice: **Watch** and **Show in Library**. **Built 12-17 for Studio (video and one frame), TextLab and screen recording** (one notice, `ui/library/ExportNotice`; emulator `lib_export_arrival` C: both buttons on the editor's notice, Show in Library opens the Library at the new card). **JoyBrush done 12-17 (jb-tools, EVD-f):** PNG, JPEG and board exports save into the Joy Creator folder and show this notice (Note 9 queue jbtools-evd-import-export-r7). Left: Avatar (shares only, saves nothing to the folder), VisLab (no export of its own), the Note 20 by the owner | 1 | owner report 12-16 (export to Library) | worker |
 | LIB-x3 | Pull to refresh back in the Library as a fallback: **built 12-17** (`library_refresh` around the grid, reads everything again); not yet pulled on a device | 1 | owner report 12-16 (export to Library) | worker |
+| LIB-v1 | Share right after a voice recording: the recorder's saved view gets **Share** (Android's share sheet, so it can go to the Claude app or any other) and **Studio** (a new project with the recording on it). A recording is a folder of pieces, so stopping now also saves it as one playable sound file | 3 | owner report 12-17 (voice recordings, open-with) | worker |
+| LIB-v2 | A new voice recording shows in the Library at once, as **one** card (the one sound file), not one card per piece plus its voice.json; same path as the export arrival (LIB-x2) | 3 | owner report 12-17 (voice recordings, open-with) | worker |
+| LIB-v3 | Tapping a sound in the Library plays it in Joy Creator's own player, never Android's "open with" chooser. The player's Joybot chat holds Share (other apps), Studio, Rename, Move and Show in Library | 5 | owner report 12-17 (voice recordings, open-with) | worker |
+| LIB-v4 | Joy Creator listed in other apps' "open with" for sounds, videos and pictures: choosing it opens our player (or picture viewer) and starts playing at once, in that app's place, never disturbing an open project | 3 | owner report 12-17 (voice recordings, open-with) | worker |
+| LIB-v5 | Rename and Move for recordings and exports (files in the Joy Creator folder) in one or two taps from the Library sheet and the player; where it lives stays on the sheet | 3 | owner report 12-17 (voice recordings, open-with) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
@@ -851,3 +856,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 AVA-d2 closed (-1): Give the body its own angles sits in the Its own turn drawings section, which starts folded since AVA-q3 (design); the test now opens the fold. Tab S8 Ultra queue 1222-avax-d2-tablet: every check PASS (offered, Front added, one Undo, clipping layers), picture 1-add-angle-chips seen. Ava close-out lane.
 - 2026-12-17 FACE1-a/b/c/d, FACE2-c, SHR-a/b and VL-f moved to the owner (points kept): each needs his face, his finger or Android's capture consent. AVA-i2 reworded to art only (picker landed 12-10). Ava close-out lane.
 - 2026-12-17 K26 closed (-8): pencil and plain oil paint on a layer of editable lines with no freeze and no refusal; each stroke's paint is kept as a pixel slab in drawing order (its own coverage over lines, so deleting a line under oil leaves the oil whole), lines stay editable, undo/redo exact. Landed 618d1a041..282291fe1; cloud jb-core 3290/0, jb-androidkit 1605/0, jb-android 884/0; Note 9 queues jbpaint-k26 + k26v2 (lines 2 kept vs 1 on the control; delete/undo/redo crc round trips). Thinned oil and watercolour without the wet sheet still turn the lines into paint first
+- 2026-12-17 owner report (voice recordings and opening files, 12-17): LIB-v1 Share after recording (3), LIB-v2 new recording in the Library at once as one card (3), LIB-v3 sounds play in our own player with Share / Rename / Move / Show in Library (5), LIB-v4 Joy Creator in other apps' open-with (3), LIB-v5 Rename and Move for recordings and exports (3): +17. Studio pattern review session.

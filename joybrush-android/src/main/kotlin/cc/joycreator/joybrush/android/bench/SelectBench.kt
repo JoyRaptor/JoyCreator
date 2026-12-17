@@ -108,7 +108,13 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                         JSONObject().put("brushInHand", !(tool?.selectToolInHand ?: true)).put("brushId", ink?.id).put("stripBrush", brushButton != null))
                     next()
                 }
-                if (brushButton != null) g.tapView(brushButton, settleMs = 600) { ready() } else ready()
+                // With the Brush already chosen the tap opens its drawer, which on the Note 9 now covers the whole canvas (queue
+                // jblines-evd-mno6: all five strokes went into it). A second tap closes it.
+                fun closeDrawer() {
+                    val open = g.find<cc.joycreator.joybrush.android.chrome.BrushDrawerView>().isNotEmpty()
+                    if (open && brushButton != null) g.tapView(brushButton, settleMs = 600) { ready() } else ready()
+                }
+                if (brushButton != null) g.tapView(brushButton, settleMs = 600) { closeDrawer() } else ready()
             }
         }
         step("draw") { next ->

@@ -1,0 +1,12 @@
+# L10a: dark-canvas contrast. Set the paper to a dark colour from the Paper sheet, shot the top bar, layer column, bottom bar. Judge by eye.
+. "$HERE_LIB/lib_app.sh"
+list() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-40}; }
+adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null
+settle 12
+shot 00_light_paper
+tap_text "Paper" >/dev/null 2>&1; settle 3
+shot 01_paper_sheet; list sheet 60
+tap_text "=Colour" >/dev/null 2>&1; settle 3
+shot 02_colour_dialog; list dialog 60
+adb logcat -d | grep -E "FATAL EXCEPTION" | head -3
+echo "script done"

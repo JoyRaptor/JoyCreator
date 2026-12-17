@@ -1,6 +1,6 @@
 # VOX-1: Better voice clean-up, with buttons a non-sound-engineer understands
 
-**Milestone:** M1  ·  **State:** 🔨  ·  **Owner:** voice studio (side session of the orchestrator, Claude Opus 5.5)  ·  **Checked:** 2026-12-17 against `d6ba9fb54`
+**Milestone:** M1  ·  **State:** 🟡 built, Note 9 timed; owner listen (VOX-1e) left  ·  **Owner:** voice studio (side session of the orchestrator, Claude Opus 5.5)  ·  **Checked:** 2026-12-17 against `d6ba9fb54`
 
 ## Why it matters (for the user)
 The owner records in a ringy room and on cheap mics. The old Studio Voice only knocked the background down a little and dulled
@@ -9,26 +9,37 @@ so anyone knows when to use which one (owner, 12-17: "every button the user who 
 of when and why to use one over the other").
 
 ## Done when
-- [ ] DeepFilterNet3 (MIT/Apache, ONNX) runs on the phone as "Remove background noise", in time with the source (no shift).
-- [ ] "Cut hum & room ring" finds mains hum and the room's ringing note in the clip and notches them out.
-- [ ] "Make it sound like a good mic" (the bake-off's mic polish) and "Do it all" (noise, then hum/ring, then mic, then even loudness).
-- [ ] The old Studio Voice, Reduce noise and Fix audio stay selectable under "Older".
-- [ ] Every button: a hover label, a long-press explainer (what it does, when to use it, what it cannot fix, which steps it runs), an icon.
-- [ ] Joybot help answers the same questions.
-- [ ] Note 9 timing measured (DeepFilterNet3 and UVR DeNoise-Lite) through the phone queue; screenshots of the buttons and explainers.
-- [ ] STATE.md row added (proof level + help mapping).
+- [x] DeepFilterNet3 (MIT/Apache, ONNX) runs on the phone as "Remove background noise", in time with the source (no shift).
+- [x] "Cut hum & room ring" finds mains hum and the room's ringing note in the clip and notches them out.
+- [x] "Make it sound like a good mic" (the bake-off's mic polish) and "Do it all" (noise, then hum/ring, then mic, then even loudness).
+- [x] The old Studio Voice, Reduce noise and Fix audio stay selectable under "Older".
+- [x] Every button: a hover label, a long-press explainer (what it does, when to use it, what it cannot fix, which steps it runs), an icon.
+- [x] Joybot help answers the same questions.
+- [x] Note 9 timing measured (DeepFilterNet3 and UVR DeNoise-Lite) through the phone queue; screenshots of the buttons and explainers.
+- [x] STATE.md row added (proof level + help mapping).
 
 ## Where it stands
 Bake-off done 12-17 (outside the repo: `C:\Temp\voice-bakeoff\README.md`, notes `voice-bakeoff-20261217.md` in the orchestrator's
 notes folder). DeepFilterNet3 cut the owner's room floor from -52.7 to -77 dB with the voice kept; Studio Voice -60. A Python
 re-implementation of DeepFilterNet's frame maths matches the official desktop program to 53 dB, so the Java port is checked against it.
 
+## Result (12-17, `claude/vox1-voice-cleanup`, landed on joy-creator)
+- Note 9 queue `vox1-bench`: DeepFilterNet3 cleans 60 s in 10.6 s (4 threads) / 14.0 s (1); bakes on 30 s: noise 6.6 s,
+  hum & ring 1.2 s, mic 0.9 s, do it all 10.3 s, all OK and in time; no crash; 31 °C. UVR DeNoise-Lite network: 13.4 s / 38.7 s per 60 s.
+- Tests: `run-deepfilternet.sh` 17/17, `run-sounddrawer.sh` 48/48, `run-ideas.sh` 2170/0, `run-cleanalign.py` 32/32, `run-bakedparse.sh` all pass.
+- Emulator walk `vox1_buttons.sh` (buttons, explainers, Older section screenshots).
+- UVR DeNoise / DeNoise-Lite: trained by "FoxJoy" (UVR's catalogue); no licence stated, UVR's MIT covers its code only, so
+  not shippable as is. No public contact for FoxJoy; reachable: UVR maintainers (Anjok07/ultimatevocalremovergui issues,
+  where #2459 already asks this for FoxJoy's DeEcho model, unanswered). Nobody contacted. Details:
+  `C:\Temp\voice-bakeoff\downloads\denoise-lite-onnx\LICENCE-CONTACTS.md` (outside the repo).
+- UniverSR (bandwidth restore): ~95 s per 4 s on the PC, so PC-only; not in the app.
+
 ## What is left
-- [ ] Engine: ONNX Runtime Android + Java port of libDF's STFT/features/deep filter (`audio/DeepFilterNet.java`).
-- [ ] Bake chains: dfn, dehum, mic, all (`BakedAudioCache`).
-- [ ] Clean-up row by situation + Older row; explainers; icons; HelpBook topics.
-- [ ] JVM test of the DSP against the reference; cloud build; Note 9 queue timing and screenshots.
-- [ ] Licence list for the UVR DeNoise models (who trained them, where to reach them; nobody contacted).
+- [x] Engine: ONNX Runtime Android + Java port of libDF's STFT/features/deep filter (`audio/DeepFilterNet.java`).
+- [x] Bake chains: dfn, dehum, mic, all (`BakedAudioCache`).
+- [x] Clean-up row by situation + Older row; explainers; icons; HelpBook topics.
+- [x] JVM test of the DSP against the reference; cloud build; Note 9 queue timing and screenshots.
+- [x] Licence list for the UVR DeNoise models (who trained them, where to reach them; nobody contacted).
 
 ## Specs, handoffs and evidence
 - Bake-off README: `C:\Temp\voice-bakeoff\README.md` (outside the repo; renders are owner media, never committed).

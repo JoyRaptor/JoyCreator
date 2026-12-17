@@ -1,5 +1,7 @@
 # L10a: dark-canvas contrast. Set the paper to a dark colour from the Paper sheet, shot the top bar, layer column, bottom bar. Judge by eye.
 . "$HERE_LIB/lib_app.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/jb_l2_common.sh" 2>/dev/null || . tools/cloud/emulator/scripts/jb_l2_common.sh
+l2_big_heap
 list() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-40}; }
 adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null
 settle 12

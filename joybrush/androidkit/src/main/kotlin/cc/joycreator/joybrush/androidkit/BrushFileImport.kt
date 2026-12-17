@@ -46,7 +46,7 @@ object BrushFileImport {
     fun readCapped(input: java.io.InputStream?, declared: Long, max: Long = MAX_BYTES): Read {
         if (declared > max) return Read(null, TOO_BIG)
         if (input == null) return Read(null, "That file could not be opened.")
-        var buf = ByteArray(if (declared in 1..max) declared.toInt() else 64 * 1024)
+        var buf = ByteArray(if (declared in 1..max) declared.toInt() else minOf(64L * 1024, max).toInt())
         var total = 0
         while (true) {
             if (total == buf.size) {

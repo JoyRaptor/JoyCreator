@@ -91,26 +91,27 @@ adb shell am start -n "$EDITOR" --es faditor_project_id "$PROJ" >/dev/null; sett
 tap_text "Got it" >/dev/null 2>&1 && settle 2
 T2=$(adb shell date +%s | tr -d '\r')
 adb shell am start -n "$EXPORT_DEBUG" -e project_id "$PROJ" --ez keep_awake false >/dev/null
-for i in $(seq 1 120); do
-    sleep 3
-    adb logcat -d -v epoch | awk -v t0="$T2" '$1 + 0 >= t0' | grep -q -E "pill 'Show in Library' at|Export failed|Export cancelled" && break
+# The notice stays 8 s: tap Show in Library as soon as its place is logged, read everything else afterwards.
+XY=""
+for i in $(seq 1 240); do
+    sleep 1
+    XY=$(adb logcat -d -v epoch | awk -v t0="$T2" '$1 + 0 >= t0' | grep -o "pill 'Show in Library' at [0-9]*,[0-9]*" | tail -1 | sed 's/.* at //')
+    [ -n "$XY" ] && break
+    adb logcat -d -v epoch -s ExportService:* | awk -v t0="$T2" '$1 + 0 >= t0' | grep -q -E "Export failed|Export cancelled" && break
 done
-settle 1
-shot notice
-adb logcat -d -v epoch | awk -v t0="$T2" '$1 + 0 >= t0' | grep -E "ExportNotice|JoyBanner|Export completed" | tail -8
+T3=$(adb shell date +%s | tr -d '\r')
+[ -n "$XY" ] && adb shell input tap ${XY%,*} ${XY#*,}
+settle 10
+shot show_in_library
+adb logcat -d -v epoch | awk -v t0="$T2" '$1 + 0 >= t0' | grep -E "ExportNotice|JoyBanner|Export completed|focus:" | tail -10
 NOTICE=$(adb logcat -d -v epoch | awk -v t0="$T2" '$1 + 0 >= t0' | grep -c "ExportNotice: notice for folder:")
 [ "$NOTICE" -ge 1 ] && result "C: the editor's finished notice knows the export's Library card" 1 \
     || result "C: the editor's finished notice knows the export's Library card" 0
-XY=$(adb logcat -d -v epoch | awk -v t0="$T2" '$1 + 0 >= t0' | grep -o "pill 'Show in Library' at [0-9]*,[0-9]*" | tail -1 | sed 's/.* at //')
 WATCH=$(adb logcat -d -v epoch | awk -v t0="$T2" '$1 + 0 >= t0' | grep -c "pill 'Watch' at")
 [ -n "$XY" ] && [ "$WATCH" -ge 1 ] && result "C: the notice has Watch and Show in Library" 1 \
     || result "C: the notice has Watch and Show in Library" 0
 if [ -n "$XY" ]; then
-    T3=$(adb shell date +%s | tr -d '\r')
-    adb shell input tap ${XY%,*} ${XY#*,}
-    settle 10
-    shot show_in_library
-    FOCUS=$(adb logcat -d -v epoch | awk -v t0="$T3" '$1 + 0 >= t0' | grep -o "focus: folder:[^ ]* at [0-9]*" | tail -1)
+    FOCUS=$(adb logcat -d -v epoch | awk -v t0="$T3" '$1 + 0 >= t0' | grep -o "focus: folder:.* at [0-9]*" | tail -1)
     echo "focus line: ${FOCUS:-none}"
     [ -n "$FOCUS" ] && result "C: Show in Library opens the Library at the new card ($FOCUS)" 1 \
         || result "C: Show in Library opens the Library at the new card" 0

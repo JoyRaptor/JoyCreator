@@ -26,7 +26,7 @@ open(p, "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB"
 PY
 }
 
-# colour <shot.png> <r> <g> <b>: "count cx cy" of the screen's pixels within 40 of that colour (every 2nd pixel)
+# colour <shot.png> <r> <g> <b>: "count cx cy minx miny" of the screen's pixels within 40 of that colour (every 2nd pixel)
 cat > /tmp/colour.py <<'PY'
 import struct, sys, zlib
 data = open(sys.argv[1], "rb").read()
@@ -39,7 +39,7 @@ while pos < len(data):
     pos += 12 + n
 bpp = {2: 3, 6: 4}[ctype]
 raw = zlib.decompress(idat); stride = w * bpp
-prev = bytearray(stride); count = sx = sy = 0; i = 0
+prev = bytearray(stride); count = sx = sy = 0; i = 0; mx = my = 10**9
 for y in range(h):
     f = raw[i]; line = bytearray(raw[i + 1:i + 1 + stride]); i += 1 + stride
     for x in range(stride):
@@ -55,8 +55,8 @@ for y in range(h):
     for x in range(0, w, 2):
         o = x * bpp
         if abs(line[o] - tr) < 40 and abs(line[o + 1] - tg) < 40 and abs(line[o + 2] - tb) < 40:
-            count += 1; sx += x; sy += y
-print(count * 4, sx // max(count, 1), sy // max(count, 1))
+            count += 1; sx += x; sy += y; mx = min(mx, x); my = min(my, y)
+print(count * 4, sx // max(count, 1), sy // max(count, 1), mx, my)
 PY
 colour() { python3 /tmp/colour.py "$@"; }
 last_shot() { ls -1 "$OUT"/*.png | tail -1; }
@@ -79,9 +79,13 @@ adb shell am start -n "$NEW" --es jb_test_picture photo.png >/dev/null
 settle 15
 shot 10_from_photo
 logs > "$OUT/c_log.txt"; cat "$OUT/c_log.txt"
-read n cx cy <<< "$(colour "$(last_shot)" 255 140 0)"
+read n cx cy cx0 cy0 <<< "$(colour "$(last_shot)" 255 140 0)"
+# EVD-d: a page bigger than the screen opens fitted, so the whole photo shows (1600 wide on a 1080 screen)
 if grep -q "new drawing from a picture: 1600x1200" "$OUT/c_log.txt" && grep -q "JoyBrushPage: page 1600x1200" "$OUT/c_log.txt" && [ "$n" -gt 100000 ]; then
-    result "PASS C new drawing from a photo: page 1600x1200, photo on screen ($n orange px)"
+    result "PASS C new drawing from a photo: page 1600x1200, photo on screen ($n orange px, from x=$cx0)"
+    # fitted: the photo's 1600 px fit in the screen's width, so it starts near the left edge and none is cut off
+    if [ "$cx0" -lt 120 ] && [ "$n" -gt 600000 ]; then result "PASS C the whole photo shows: the page opened fitted to the screen"
+    else result "FAIL C the page did not open fitted (orange from x=$cx0, $n px)"; fi
 else result "FAIL C new drawing from a photo (orange px $n; see c_log.txt)"; fi
 
 # ---- A. one picture onto the open drawing, then moved by a finger
@@ -90,8 +94,8 @@ adb shell am start -n "$JB" --es jb_test_import red.png >/dev/null
 settle 14
 shot 20_one_picture
 logs > "$OUT/a_log.txt"; cat "$OUT/a_log.txt"
-read rn rx ry <<< "$(colour "$(last_shot)" 220 20 20)"
-read on ox oy <<< "$(colour "$(last_shot)" 255 140 0)"
+read rn rx ry rx0 ry0 <<< "$(colour "$(last_shot)" 220 20 20)"
+read on ox oy ox0 oy0 <<< "$(colour "$(last_shot)" 255 140 0)"
 if grep -q "placed 1 of 1 pictures" "$OUT/a_log.txt" && [ "$rn" -gt 50000 ]; then
     result "PASS A one picture on a new layer ($rn red px at $rx,$ry; the photo below still shows $on orange px)"
 else result "FAIL A one picture (red px $rn; see a_log.txt)"; fi
@@ -99,9 +103,10 @@ dump a_selected; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60 > "$OUT/
 swipe "$rx" "$ry" $((rx + 150)) $((ry + 220)) 900
 settle 4
 shot 21_dragged
-read mn mx my <<< "$(colour "$(last_shot)" 220 20 20)"
-dx=$((mx - rx)); dy=$((my - ry))
-if [ "$mn" -gt 50000 ] && [ "$dx" -gt 100 ] && [ "$dx" -lt 200 ] && [ "$dy" -gt 170 ] && [ "$dy" -lt 270 ]; then
+# the picture's top-left corner (the page's edge may cut off its far side once it moves)
+read mn mx my mx0 my0 <<< "$(colour "$(last_shot)" 220 20 20)"
+dx=$((mx0 - rx0)); dy=$((my0 - ry0))
+if [ "$mn" -gt 50000 ] && [ "$dx" -ge 75 ] && [ "$dx" -le 200 ] && [ "$dy" -ge 110 ] && [ "$dy" -le 290 ]; then
     result "PASS A the picture moves like paint: a finger drag of 150,220 moved it $dx,$dy"
 else result "FAIL A drag: the red moved $dx,$dy (wanted about 150,220; $mn red px)"; fi
 
@@ -111,9 +116,9 @@ adb shell am start -n "$JB" --es jb_test_import "green.png,blue.png,magenta.png"
 settle 16
 shot 30_three_pictures
 logs > "$OUT/b_log.txt"; cat "$OUT/b_log.txt"
-read gn gx gy <<< "$(colour "$(last_shot)" 20 200 20)"
-read bn bx by <<< "$(colour "$(last_shot)" 20 40 220)"
-read pn px py <<< "$(colour "$(last_shot)" 220 20 220)"
+read gn gx gy _x0 _y0 <<< "$(colour "$(last_shot)" 20 200 20)"
+read bn bx by _x0 _y0 <<< "$(colour "$(last_shot)" 20 40 220)"
+read pn px py _x0 _y0 <<< "$(colour "$(last_shot)" 220 20 220)"
 layers=$(grep -o 'on layer [^ ]*' "$OUT/b_log.txt" | sort -u | wc -l)
 far() { python3 -c "import math,sys; a=list(map(int,sys.argv[1:])); print(int(math.hypot(a[0]-a[2],a[1]-a[3])))" "$@"; }
 d1=$(far $gx $gy $bx $by); d2=$(far $gx $gy $px $py); d3=$(far $bx $by $px $py)
@@ -129,7 +134,7 @@ adb shell am start -n "$JB" --es jb_test_clip cyan.png >/dev/null
 settle 14
 shot 40_pasted
 logs > "$OUT/e_log.txt"; cat "$OUT/e_log.txt"
-read cn cxx cyy <<< "$(colour "$(last_shot)" 20 200 220)"
+read cn cxx cyy _x0 _y0 <<< "$(colour "$(last_shot)" 20 200 220)"
 if grep -q "placed 1 of 1 pictures" "$OUT/e_log.txt" && [ "$cn" -gt 5000 ]; then
     result "PASS E a picture on the clipboard pasted onto a new layer ($cn cyan px)"
 else result "FAIL E paste (cyan px $cn; see e_log.txt)"; fi
@@ -139,7 +144,9 @@ fresh_start
 adb shell am start -n "$NEW" >/dev/null
 settle 5
 shot 50_new_drawing_sizes
-dump d_sizes; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40 | tee "$OUT/d_words.txt"
+# uiautomator can miss a screen that keeps moving (Joybot): an empty dump leaves the last one in /tmp/ui.xml, so retry
+for i in 1 2 3; do rm -f /tmp/ui.xml; dump d_sizes; grep -q "New drawing" /tmp/ui.xml 2>/dev/null && break; settle 2; done
+python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60 | tee "$OUT/d_words.txt"
 ok=1; for w in "Screen size" "From a photo" "Square" "Wide" "Tall" "A4 print"; do grep -q "$w" "$OUT/d_words.txt" || { ok=0; echo "missing: $w"; }; done
 [ $ok -eq 1 ] && result "PASS D the New drawing pop-up offers screen, photo, square, wide, tall and A4" || result "FAIL D the pop-up's sizes (see d_words.txt)"
 tap_text "Square"

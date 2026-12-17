@@ -155,5 +155,11 @@ interface LiftedPixels {
     /** Fill: the selection's area, weighted by its coverage, becomes [argb] over what is there, ONE step. */
     fun fill(argb: Int): Boolean
 
+    /** EVD-g: the live preview of a Bend through [map] (document -> document from where the paint is now); null = none. */
+    fun previewBend(map: ((Double, Double) -> cc.joycreator.joybrush.core.shape.Pt?)?) {}
+
+    /** EVD-g: the paint bent through [map], ONE step; it then floats bent, at identity. False = it cannot bend. */
+    fun bend(map: (Double, Double) -> cc.joycreator.joybrush.core.shape.Pt?): Boolean = false
+
     fun release()
 }

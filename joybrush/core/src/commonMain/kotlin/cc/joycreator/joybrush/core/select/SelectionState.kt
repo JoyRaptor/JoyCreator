@@ -211,6 +211,34 @@ class SelectionState(
         }
     }
 
+    /**
+     * EVD-g: after a Bend through [map] the kept PAINT loop bends with the paint, so the clip, the box and a later re-read
+     * follow it. The loop is densified first (a box's four corners would stay four straight sides). False when a point
+     * lands nowhere; the selection is then left as it was.
+     */
+    fun bent(map: (Double, Double) -> Pt?): Boolean {
+        val cur = current as? Pixels ?: return false
+        val dense = densify(cur.loop)
+        val out = ArrayList<Pt>(dense.size)
+        for (p in dense) out += map(p.x, p.y)?.takeIf { it.x.isFinite() && it.y.isFinite() } ?: return false
+        current = cur.copy(loop = out)
+        return true
+    }
+
+    private fun densify(loop: List<Pt>): List<Pt> {
+        if (loop.size < 2) return loop
+        var perimeter = 0.0
+        for (i in loop.indices) { val a = loop[i]; val b = loop[(i + 1) % loop.size]; perimeter += kotlin.math.hypot(b.x - a.x, b.y - a.y) }
+        val step = maxOf(BEND_LOOP_STEP, perimeter / BEND_LOOP_MAX_POINTS)
+        val out = ArrayList<Pt>()
+        for (i in loop.indices) {
+            val a = loop[i]; val b = loop[(i + 1) % loop.size]
+            val n = maxOf(1, kotlin.math.ceil(kotlin.math.hypot(b.x - a.x, b.y - a.y) / step).toInt())
+            for (k in 0 until n) out += Pt(a.x + (b.x - a.x) * k / n, a.y + (b.y - a.y) * k / n)
+        }
+        return out
+    }
+
     private fun read(loop: List<Pt>, here: List<SelectionLine>, everywhere: List<SelectionLine>, reading: Reading): Selection {
         val scope = if (reading.allLayers) everywhere else here
         val lines = withGroups(taken(scope, loop, reading.reach), scope).toList()
@@ -225,5 +253,9 @@ class SelectionState(
         const val PAINT_ONE_LAYER = "Paint can be moved on one layer at a time."
 
         const val NO_LINES = "This loop doesn't touch any lines."
+
+        /** A bent loop gets a point at least every this many document px, and at most [BEND_LOOP_MAX_POINTS] in all. */
+        private const val BEND_LOOP_STEP = 4.0
+        private const val BEND_LOOP_MAX_POINTS = 4000
     }
 }

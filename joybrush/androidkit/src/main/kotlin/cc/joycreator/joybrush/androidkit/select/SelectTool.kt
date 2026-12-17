@@ -346,8 +346,10 @@ class SelectTool(
     private var bendSource: List<AddressedStroke> = emptyList()
     private val bendNet = DoubleArray(LineBend.HANDLES * 2)
 
-    /** Bend is for lines; paint bends once JB-2.05c warps pixels (the ring's slot says so in words). */
-    val canBend: Boolean get() = canTransform && state.current is SelectionState.Lines
+    /** Bend bends lines, and paint (EVD-g: the lifted paint warps through the same net, one undo step). */
+    val canBend: Boolean get() = canTransform
+
+    private val bendingPaint: Boolean get() = state.current is SelectionState.Pixels
 
     /** A bend dot is being dragged (between [beginBend] and [commitBend] / [cancelBend]). */
     val bending: Boolean get() = bendQuad != null
@@ -362,12 +364,22 @@ class SelectTool(
         val q = boxDoc ?: return false
         cancelWeight()
         countSession = null
-        startRecords = selectedRecords()
-        val gap = 2f * density / view.zoom
-        bendSource = startRecords.map { it.copy(record = LineDensify.densify(it.record, gap)) }
+        if (bendingPaint) {
+            startRecords = emptyList(); bendSource = emptyList()
+        } else {
+            startRecords = selectedRecords()
+            val gap = 2f * density / view.zoom
+            bendSource = startRecords.map { it.copy(record = LineDensify.densify(it.record, gap)) }
+        }
         bendNet.fill(0.0)
         bendQuad = q.copyOf()
         return true
+    }
+
+    /** The bend as a document map through the box as it was when the dot drag began; null = the box has no inside. */
+    private fun bendMap(): ((Double, Double) -> Pt?)? {
+        val q = bendQuad ?: return null
+        return LineBend.mapper((0 until 4).map { Pt(q[it * 2].toDouble(), q[it * 2 + 1].toDouble()) }, bendNet)
     }
 
     /** Dot [i] dragged to the box's unit point (u, v). Live: the lifted lines follow; nothing is written yet. */
@@ -375,6 +387,12 @@ class SelectTool(
         if (bendQuad == null || i !in 0 until LineBend.HANDLES) return false
         bendNet[i * 2] = LineBend.clampNudge(u - LineBend.restU(i))
         bendNet[i * 2 + 1] = LineBend.clampNudge(v - LineBend.restV(i))
+        if (bendingPaint) {
+            liftedPixels?.previewBend(if (LineBend.isFlat(bendNet)) null else bendMap() ?: return false)
+            host.invalidate()
+            listener?.overlayChanged()
+            return true
+        }
         val bent = bentRecords() ?: return false
         liftedLines?.preview(bent)
         host.invalidate()
@@ -385,6 +403,7 @@ class SelectTool(
     /** The dot drag ended: ONE undo step. The bend is written into the lines and the net lies flat again. */
     fun commitBend(): Boolean {
         val q = bendQuad ?: return false
+        if (bendingPaint) return commitPaintBend(q)
         val bent = if (LineBend.isFlat(bendNet)) null else bentRecords()
         val ok = if (bent == null) {
             if (!LineBend.isFlat(bendNet)) host.toast("This bend is too large to make.")
@@ -398,9 +417,38 @@ class SelectTool(
         return ok
     }
 
+    /**
+     * EVD-g: the paint bend written as ONE undo step; the selection's loop, its clip and the box follow the bent paint.
+     * A refused bend (too large, the drawing changed) is said in words and leaves everything as it was.
+     */
+    private fun commitPaintBend(q: FloatArray): Boolean {
+        val map = if (LineBend.isFlat(bendNet)) null else bendMap()
+        val pixels = state.current as? SelectionState.Pixels
+        var ok = false
+        if (map != null && pixels != null) {
+            val probe = SelectionState().also { it.adoptPixels(pixels.loop) }
+            val bentLoop = if (probe.bent(map)) (probe.current as SelectionState.Pixels).loop else null
+            if (bentLoop == null) host.toast("This bend is too large to make.")
+            else if (!refusePixelMask(bentLoop) && liftedPixels?.bend(map) == true) {
+                state.bent(map)
+                val m = SelectionMask.polygon((state.current as SelectionState.Pixels).loop)
+                mask = m
+                host.paintClip = m
+                ok = true
+            }
+        }
+        liftedPixels?.previewBend(null)
+        bendQuad = null; bendNet.fill(0.0)
+        if (ok) { clearCount(); refitBox() } else boxDoc = q
+        host.invalidate()
+        listener?.selectionChanged()
+        return ok
+    }
+
     /** A dot drag taken away (a cancelled touch): the lines as they were, nothing written. */
     fun cancelBend() {
         if (bendQuad == null) return
+        liftedPixels?.previewBend(null)
         liftedLines?.preview(startRecords)
         bendQuad = null; bendSource = emptyList(); startRecords = emptyList(); bendNet.fill(0.0)
         host.invalidate()

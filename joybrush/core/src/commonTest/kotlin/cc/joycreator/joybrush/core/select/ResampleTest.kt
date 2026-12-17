@@ -192,6 +192,24 @@ class ResampleTest {
         assertTrue(Resample.warpMesh(src) { _, _ -> null }.isEmpty(), "a point that lands nowhere refuses")
     }
 
+    /**
+     * EVD-g (Note 9 run 1202: a strong bend left a hole in the paint): where the net folds over itself, the cells that
+     * sample the empty margin land on the paint, and they must not erase it. The most opaque sample wins.
+     */
+    @Test
+    fun aFoldedMeshKeepsThePaintUnderTheEmptyCells() {
+        val t = ByteArray(Tiles.SIZE * Tiles.SIZE * 4)
+        for (y in 0 until Tiles.SIZE) for (x in 0 until 128) { val i = (y * Tiles.SIZE + x) * 4; t[i] = 255.toByte(); t[i + 3] = 255.toByte() }
+        // the right half (empty) folds back over the left half (red); 128 is a mesh line, so the fold is exact
+        val out = Resample.warpMesh(mapOf(Tiles.key(0, 0) to t)) { x, y -> Pt(if (x <= 128.0) x else 256.0 - x, y) }
+        val tile = out[Tiles.key(0, 0)]!!
+        for ((x, y) in listOf(64 to 64, 10 to 200, 120 to 5)) {
+            val i = (y * Tiles.SIZE + x) * 4
+            assertEquals(255, tile[i + 3].toInt() and 255, "alpha kept at $x,$y")
+            assertEquals(255, tile[i].toInt() and 255, "red kept at $x,$y")
+        }
+    }
+
     @Test
     fun anIdentityWarpIsByteIdentical() {
         val key = Tiles.key(0, 0)

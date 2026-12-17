@@ -55,5 +55,35 @@ class MediaGroundTest {
         assertTrue((0 until 3).all { glazed[it] <= ink[it] + 1e-12 })
     }
 
+    @Test fun unmixGivesBackWhatTheMediaHandedOver() {
+        // K26: the stroke's paint alone, out of the layer pixel and its ground, is the coverage the look laid over it; laid
+        // over the ground again it is the layer pixel.
+        for (g in listOf(ink, grey, edge, clear)) {
+            val base = MediaGround.base(g, paper)
+            for (lit in listOf(DoubleArray(3) { base[it] * 0.6 }, doubleArrayOf(0.2, 0.5, 0.7), doubleArrayOf(0.99, 0.98, 0.97), base)) {
+                val px = MediaGround.layerPixel(lit, g, paper)
+                val d = MediaGround.unmix(px, g)
+                val handed = MediaGround.leastCover(lit, base)
+                for (i in 0 until 4) assertEquals(handed[i], d[i], 1.0 / 255.0, "channel $i, ground ${g.toList()} lit ${lit.toList()}")
+                for (i in 0 until 4) assertEquals(px[i], d[i] + g[i] * (1.0 - d[3]), 0.5 / 255.0 + 1e-9)
+            }
+        }
+    }
+
+    @Test fun unmixOfEightBitTilesStaysAValidPixelThatComposesBack() {
+        // The tiles are RGBA8: a layer pixel is some paint over its ground, rounded to bytes. Whatever the rounding, D is
+        // premultiplied (colour <= alpha) and D over G is within half a byte of it.
+        fun bytes(v: DoubleArray) = DoubleArray(4) { Math8.byte(v[it]) / 255.0 }
+        for (a in 0..255 step 17) for (c in 0..a step 11) for (pa in 0..255 step 23) for (pc in 0..pa step 19) {
+            val g = doubleArrayOf(c / 255.0, (a - c) / 255.0, c / 510.0, a / 255.0)
+            val p = doubleArrayOf(pc / 255.0, (pa - pc) / 255.0, pc / 510.0, pa / 255.0)
+            val l = bytes(DoubleArray(4) { p[it] + g[it] * (1.0 - p[3]) })
+            val d = MediaGround.unmix(l, g)
+            assertTrue(d[3] in 0.0..1.0 && (0 until 3).all { d[it] in 0.0..d[3] }, "D ${d.toList()}")
+            for (i in 0 until 4) assertTrue(kotlin.math.abs(l[i] - (d[i] + g[i] * (1.0 - d[3]))) <= 0.5 / 255.0 + 1e-9,
+                "channel $i, L ${l.toList()} G ${g.toList()} D ${d.toList()}")
+        }
+    }
+
     private object Math8 { fun byte(v: Double) = kotlin.math.round(v * 255.0).toInt() }
 }

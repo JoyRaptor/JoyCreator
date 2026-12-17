@@ -51,13 +51,13 @@ class GlNativeItemGuardTest {
         assertTrue(engine.nativeLines.hasSlabs(at))
     }
 
-    @Test fun realisticPaintIsRefusedWhereAnItemCrossesBeforeAnythingIsSwapped() {
+    @Test fun realisticPaintIsNoLongerRefusedWhereAnItemCrosses() {
+        // K26: pencil and oil paint among editable lines; the stroke's end keeps the paint as a slab (GlPaintEngine.mediaLineSlabs).
+        // Past the guard the write needs GL, which the host does not have: whatever stops it here, it is not the guard.
         val engine = engine()
         withLineOnTile0(engine)
-        val failure = assertFailsWith<IllegalStateException> {
-            engine.writableMediaTiles("paint", listOf(0L), listOf("p0"))
-        }
-        assertTrue(failure.message!!.contains("editable lines"))
-        assertFalse(engine.undo.canUndo)
+        assertTrue(engine.linesTakeMedia)
+        val failure = runCatching { engine.writableMediaTiles("paint", listOf(0L), listOf("p0")) }.exceptionOrNull()
+        assertFalse(failure?.message.orEmpty().contains("editable lines"), "refused by the old guard: ${failure?.message}")
     }
 }

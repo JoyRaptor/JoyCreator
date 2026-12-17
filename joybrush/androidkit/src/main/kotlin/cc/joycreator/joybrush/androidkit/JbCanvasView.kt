@@ -2622,10 +2622,15 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // picked): a realistic brush on a layer that holds editable lines first turns them into paint (Freeze: the picture
         // unchanged, its own undo step, said once), then paints. It used to be refused.
         // Watercolour needs no freeze (2026-11-16): the wet sheet prints its wash among the lines and they stay editable.
+        // K26, pencil and oil neither (2026-12-17): each stroke's paint is kept among the lines as a slab when the pen lifts
+        // (GlPaintEngine.endMediaStroke), in the order drawn. Only a stroke that leaves water (watercolour without the wet
+        // sheet, thinned oil: the water keeps changing the look after the pen lifts) and recorded artwork still freeze first.
         val washAmongLines = p?.media?.medium == cc.joycreator.joybrush.core.brush.MEDIUM_WET &&
             cc.joycreator.joybrush.androidkit.gl.media.WetSheet.enabled
+        val mediaAmongLines = washAmongLines || (engine.linesTakeMedia &&
+            p?.media?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaCanvas.prepareNeedsWater(it) } == false)
         if (p?.engine == ENGINE_MEDIA && !eraser && watercolourPreviewSeed == null && tileBoardId == null &&
-            !washAmongLines && lineSnapshot.holdsItemsOnLayer(activeLayer)) {
+            !mediaAmongLines && lineSnapshot.holdsItemsOnLayer(activeLayer)) {
             val id = activeLayer; val name = stackUi.active.name
             onBeforeHistoryChange?.invoke()
             onGl {
@@ -2639,8 +2644,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             startMediaStroke(p)
             return
         }
-        // The wash itself: straight to the realistic-paint stroke, past the line layer's own admission (which refuses media).
-        if (washAmongLines && p?.engine == ENGINE_MEDIA && !eraser && watercolourPreviewSeed == null &&
+        // The wash, pencil and oil themselves: straight to the realistic-paint stroke, past the line layer's own admission
+        // (which refuses media).
+        if (mediaAmongLines && p?.engine == ENGINE_MEDIA && !eraser && watercolourPreviewSeed == null &&
             tileBoardId == null && lineSnapshot.holdsItemsOnLayer(activeLayer)) {
             startMediaStroke(p)
             return

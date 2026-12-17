@@ -44,4 +44,26 @@ object MediaGround {
 
     /** A premultiplied pixel over the flat paper colour, as the screen shows it. */
     fun overPaper(px: DoubleArray, paper: DoubleArray): DoubleArray = DoubleArray(3) { px[it] + paper[it] * (1.0 - px[3]) }
+
+    /** Half a byte: how far [unmix]'s per-channel bounds give, for RGBA8 rounding. */
+    const val UNMIX_SLACK = 0.5 / 255.0
+
+    /**
+     * K26, the paint ALONE back out of a layer pixel: the least coverage D (premultiplied) with D over [ground] = [layer].
+     * The CPU twin of `jb_media_unmix.frag`. Where the ground is not opaque its alpha fixes D's ([layerPixel]: a + ga(1 - a)
+     * = la); where it is, the least per-channel fraction does, as [leastCover] chose it. So D is what [leastCover] handed
+     * over, and a pencil or oil stroke on a layer of editable lines can be kept as a pixel slab over the items under it.
+     * The per-channel bounds allow half a byte ([UNMIX_SLACK]): the tiles are RGBA8, and on a nearly clear ground a rounded
+     * channel would otherwise demand far more coverage than the paint had (7 levels off where it is composed back).
+     */
+    fun unmix(layer: DoubleArray, ground: DoubleArray): DoubleArray {
+        if ((0 until 4).all { layer[it] == ground[it] }) return doubleArrayOf(0.0, 0.0, 0.0, 0.0)
+        var a = if (ground[3] < 1.0) (layer[3] - ground[3]) / (1.0 - ground[3]) else 0.0
+        for (i in 0 until 3) {
+            if (ground[i] > 0.0) a = max(a, 1.0 - (layer[i] + UNMIX_SLACK) / ground[i])
+            if (ground[i] < 1.0) a = max(a, (layer[i] - UNMIX_SLACK - ground[i]) / (1.0 - ground[i]))
+        }
+        a = a.coerceIn(0.0, 1.0)
+        return DoubleArray(4) { if (it == 3) a else (layer[it] - ground[it] * (1.0 - a)).coerceIn(0.0, a) }
+    }
 }

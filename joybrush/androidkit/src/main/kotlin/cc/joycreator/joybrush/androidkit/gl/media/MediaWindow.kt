@@ -241,7 +241,7 @@ class MediaWindow(private val paint: GlPaintEngine, val media: MediaLayerEngine,
         val keys = MediaWindowMath.keysIn(tx, ty, floatArrayOf(r[0].toFloat(), r[1].toFloat(), r[2].toFloat(), r[3].toFloat()))
         if (keys.isEmpty()) return
         renderLook(floatArrayOf(r[0].toFloat(), r[1].toFloat(), r[2].toFloat(), r[3].toFloat()))
-        val targets = paint.writableMediaTiles(id, keys, listOf(MEDIA_LOOK), plane).getValue(MEDIA_LOOK)
+        val targets = paint.writableMediaTiles(id, keys, listOf(MEDIA_LOOK), plane).getValue(MEDIA_LOOK).also { seenLook.putAll(it) }
         for (key in keys) {
             val wx = (Tiles.tx(key) - tx) * tile; val wy = (Tiles.ty(key) - ty) * tile
             val x0 = maxOf(r[0], wx); val y0 = maxOf(r[1], wy); val x1 = minOf(r[2], wx + tile); val y1 = minOf(r[3], wy + tile)
@@ -358,6 +358,23 @@ class MediaWindow(private val paint: GlPaintEngine, val media: MediaLayerEngine,
         waterRect(id)?.let { media.resumeWater(it) }
     }
 
+    /** K26, as [MediaAtlas.reloadChangedLooks]: the look texture each tile here was loaded with or last written as. */
+    private val seenLook = HashMap<Long, Int>()
+
+    /**
+     * K26: loads again every tile here whose look changed outside the media funnel since (an editable-line edit recomposes
+     * tiles without telling the window), its stale payload dropped first (requirement 5). Returns how many.
+     */
+    fun reloadChangedLooks(): Int {
+        val id = layerId ?: return 0
+        if (staleDrawing() || media.asleep || id !in paint.layerIds()) return 0
+        val changed = MediaWindowMath.allKeys(tx, ty).filterTo(HashSet()) { (paint.mediaTile(id, MEDIA_LOOK, it, plane) ?: 0) != seenLook[it] }
+        if (changed.isEmpty()) return 0
+        paint.dropStalePayload(id, changed, plane)
+        lookWritten(id, plane, changed)
+        return changed.size
+    }
+
     private fun load(layer: String, plane: String?, nx: Int, ny: Int, resumeWater: Boolean) {
         stats?.let { if (it.recording) it.mediaWindowLoads++ }
         // Requirement 5: a payload whose look changed behind the media's back goes, rather than render over the new pixels.
@@ -366,7 +383,7 @@ class MediaWindow(private val paint: GlPaintEngine, val media: MediaLayerEngine,
         drawing.stamp()
         layerId = layer; this.plane = plane; tx = nx; ty = ny
         media.moveTo((nx * tile).toFloat(), (ny * tile).toFloat())
-        groundFromLook.clear()
+        groundFromLook.clear(); seenLook.clear()
         for (key in MediaWindowMath.allKeys(nx, ny)) loadKey(layer, key)
         // Loading is not painting: nothing loaded is written back until a pass changes it.
         media.takeDirty(); media.takeDirtyStores()
@@ -381,6 +398,7 @@ class MediaWindow(private val paint: GlPaintEngine, val media: MediaLayerEngine,
             media.loadStoreTile(store, src, wx, wy)
         }
         val look = paint.mediaTile(layer, MEDIA_LOOK, key, plane)
+        seenLook[key] = look ?: 0
         look?.let { media.blit(it, 0, 0, tile, tile, media.lookTexture(), wx, wy, wx + tile, wy + tile) }
         groundFromLook.remove(key)
         if (look != null && !paint.hasPayload(layer, key, plane)) {

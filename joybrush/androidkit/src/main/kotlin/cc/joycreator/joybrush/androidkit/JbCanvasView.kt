@@ -1569,15 +1569,17 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (penIsDown()) return
         adopt(after)
         val seq = ++stackEditSeq
-        onGl { engine.pushStackStep(before, after); reportHistory(stackSeq = seq) }
+        onGl { glStackSeq = seq; engine.pushStackStep(before, after); reportHistory() }
     }
 
     /**
-     * EVD-n: the UI's own stack changes, numbered (UI thread). A pushed step's answer from the GL thread carries its number,
-     * and a stale one (the UI has changed the stack again since, as several pictures brought in at once do) does not put
-     * the older stack back: that briefly made another layer active and ended the last picture's selection.
+     * EVD-n: the UI's own stack changes, numbered (UI thread), and the last of them the GL thread has taken in. Every
+     * history answer notes how far the GL thread had got; one sent before the UI's latest stack change reached it (as
+     * several pictures brought in at once do: a new layer, a rename and a placement each) does not put that older stack
+     * back. It briefly made another layer active and ended the last picture's selection.
      */
     private var stackEditSeq = 0
+    @Volatile private var glStackSeq = 0
     @Volatile private var viewW = 1
     @Volatile private var viewH = 1
 
@@ -5659,7 +5661,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     private fun reportHistory(restorePaperRevision: Long? = null, historyRevision: Long? = null,
-                              contentChanged: Boolean = true, stackSeq: Int? = null) {
+                              contentChanged: Boolean = true) {
         val actualTile=engine.tileBoardId
         if(actualTile != tileBoardId) post { tileBoardId=actualTile; onTileBoardChanged?.invoke(actualTile) }
         if (contentChanged) boardContentRevision++
@@ -5677,6 +5679,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val u = engine.canUndoNow
         val r = engine.canRedoNow
         val stack = engine.stack(activeLayer)
+        val stackSeen = glStackSeq
         val restoredPaper = engine.documentPaper
         val paperChanged = restorePaperRevision != null && paperRevision == restorePaperRevision && documentPaperState != restoredPaper
         if (paperChanged) {
@@ -5688,8 +5691,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             if (restorePaperRevision != null && paperRevision == restorePaperRevision && paperHistoryRevision == historyRevision)
                 onPaperChanged?.invoke(restoredPaper)
             // The engine is the truth after an undo or a redo: the UI takes its stack, and keeps its own brush layer if
-            // that layer is still there. The answer to one of the UI's own stack steps is skipped once the UI has moved on.
-            if (stackSeq == null || stackSeq == stackEditSeq) {
+            // that layer is still there. An answer sent before the UI's latest stack change reached the GL thread is skipped.
+            if (stackSeen == stackEditSeq) {
                 stackUi = stack
                 activeLayer = stack.activeId
                 onLayersChanged?.invoke(stack)

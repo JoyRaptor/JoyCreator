@@ -600,8 +600,12 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                     val placed = tool?.canTransform == true
                     tool?.end()
                     val pw = canvas.pageWidth.toFloat(); val ph = canvas.pageHeight.toFloat()
-                    val (sx0, sy0) = tool!!.viewTransform.docToScreen(40f, 40f)
-                    val (sx1, sy1) = tool!!.viewTransform.docToScreen(pw - 40f, ph - 40f)
+                    // The page's corners sit at the screen's side edges (where the rail and the system's back strip are), so the
+                    // loop keeps 8% in from each side: still most of the page, about 180 of its 192 tiles.
+                    val (dx0, dy0) = tool!!.viewTransform.docToScreen(40f, 40f)
+                    val (dx1, dy1) = tool!!.viewTransform.docToScreen(pw - 40f, ph - 40f)
+                    val sx0 = maxOf(dx0, 0.08f * w); val sx1 = minOf(dx1, 0.92f * w)
+                    val sy0 = maxOf(dy0, 0.12f * h); val sy1 = minOf(dy1, 0.85f * h)
                     waitFor(600, 600, { false }) {
                         g.stroke(rectLoop(sx0, sy0, sx1, sy1), 900, pen = true, settleMs = 1500) {
                             waitFor(500, 10000, { tool?.canTransform == true || heard.isNotEmpty() }) {
@@ -611,7 +615,9 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                                 if (!lifted || c == null) {
                                     canvas.onRefused = prior
                                     report("photoMoveBend", false, JSONObject().put("placed", placed).put("lifted", lifted)
-                                        .put("refusals", org.json.JSONArray(heard)).put("heapMb", org.json.JSONArray(listOf(heap0, heapLifted))))
+                                        .put("refusals", org.json.JSONArray(heard)).put("heapMb", org.json.JSONArray(listOf(heap0, heapLifted)))
+                                        .put("selection", tool?.selection?.javaClass?.simpleName ?: "none")
+                                        .put("loopPx", org.json.JSONArray(listOf(sx0.toInt(), sy0.toInt(), sx1.toInt(), sy1.toInt()))))
                                     next(); return@waitFor
                                 }
                                 undoDepth { d0 ->

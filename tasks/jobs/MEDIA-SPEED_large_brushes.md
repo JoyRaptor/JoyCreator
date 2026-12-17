@@ -12,6 +12,14 @@ Owner, 2026-10-31: larger brushes felt far too slow, wants 10-20x. He was on Pal
   copy as a swap ~7 %, fewer copies) add up to about 1.1-1.5x. The choices put to him: (A) 4 x 4 water cells only while
   tilted water runs, back to full detail when it settles (WATER_SPEED road step 2); (B) 16-bit water planes (half the
   bytes, a small look change judged side by side); (C) keep the look and cut the row down to the lossless parts.
+- **MED-a closed 12-16 by the owner's ruling**: 10x is not needed before ship; every bit counts if he cannot see it; A
+  (coarse while running) is parked, not refused: he wants to see it live first (POINTS W1-MEDa, 5). The 1.1-1.5x above
+  was a stacked estimate; the only measured lever is the tail copy as a swap (4-5 ms of a one-step frame). On reading
+  `MediaLayerEngine.endJob` it is not a cheap swap: the copy covers only the parts the job drew, and the two paint halves
+  differ everywhere else (the ring copy fills only around the rectangle), so a swap needs stale-area tracking for both
+  halves behind ~70 `state[0]` uses. Moved to POINTS Deferred. B (16-bit) is visible side by side (shorter runs).
+- **Pigment blow-up on steep drips (WC-f, fixed 12-16, 27617a5e2)**: see ATLAS-SOLID / the shader comment in
+  `jb_wet_update.frag`; [before/after](../screens/wet-overflow-fix-20261216/before_after.jpg).
 - **MED-b (512 px oil): still open on today's code.** Note 9 queue 347 (12-11, baseline): Oil round 512 px 24-25 ms a
   step, 35-54 steps in a frame, frames 900-1300 ms; Oil flat 15, Filbert 22, All-round and Impasto 12-14 ms a step. Per
   step cost grows with area (Oil round 10 ms at 256 px). Not worked on today.

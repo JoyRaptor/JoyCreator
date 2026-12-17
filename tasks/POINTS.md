@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 502 points**
+**Total open: 496 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 149 |
+| JoyBrush | 138 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -33,8 +33,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 21 |
 | App-wide UI | 28 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 109 |
-| **Total** | **502** |
+| Wave 1 (owner picks, after the current list) | 114 |
+| **Total** | **496** |
 
 **Owner (needs the owner): 92 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (149)
+## JoyBrush (138)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -88,7 +88,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SEL-b | Paint crossing editable lines on the same tiles (P7, refused today) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | SEL-e | Resting thumb count (G15) on a phone: built 12-09 (`RestingFingers`, host tests); tablet run 126 (12-11) the pen's count scrub SWAPPED to the other line instead of adding with a finger resting (bench `restingThumbCount`, `SelectGestures.restAndStroke`): find whether the finger reaches `RestingFingers` (bench injection or app). Bend on the ring (G12) done 12-11 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
-| MED-a | Large water brush 10-20x faster without changing the look (no coarser grid) | 13 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-b | 512 px oil (500-900 ms a stroke) | 5 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-c | Big knives speed: each paste step is now 0.8-1.5 ms on the Note 9 (12-11), but a blade steps every 0.13 mm, so a fast Scraper scribble is still ~3,600 steps (1-5 s). Next: paired steps with bands (2 passes a step, not 3), the brush pass's fixed cost | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-e | Large brushes on the Note 20 | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
@@ -110,6 +109,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ART-a | Owner look at the JoyBrush art on a phone | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | owner |
 | ART-c | Selection row's brush icon | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | worker |
 | WC-a | Owner draws editable watercolour lines with the S Pen and judges the wash | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | owner |
+| WC-f | Watercolour pigment blow-up on steep drips (navy blot + flat grey patch, the orchestrator saw it in the MED-a comparison): a cell gave away more water than it held, so pigment grew without bound (lab max 1 -> 1,000,000). Fixed in the shared `jb_wet_update.frag` 12-16 (lab max 3.75 over the same run, [before/after](screens/wet-overflow-fix-20261216/before_after.jpg)); drips change slightly. Left: Note 9 after-shot, owner look at the drips | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | L2 | Watercolour atlas parity with a fixed simulation clock. **Built 12-11, landed f63ebcf24:** `MediaSimClock` seam (the app never sets it), `mediaAtlasLedgerProbe` runs on a fixed clock and reports `parityProved` (roomy vs squeezed with the park, 0 differing tiles); `MediaSimClockTest` failed first. Queue 91 (any device) owed: the pixel parity that proves T2/T3 **12-11:** queue 91 started nothing (script quoted the brush). Queue 93 (any) owed. **12-11 queue 93:** scripts fixed; oil-round parityProved (18 evictions, 0 differing); wc-round and wc-wash ran 672/672 frames with 0 differing but never parked or evicted, so nothing was squeezed and parity is unproven: open. **141d5210a:** queue 93's watercolour went to the wet sheet (no atlas at all); the probe now turns the sheet off for its runs, draws a stroke of 47 tiles against 23 slots, and never passes a run that squeezed nothing. Queue 97 (any) owed. (With the wet sheet on, ordinary watercolour never uses the atlas.) **6ff307841:** queues 97/99 squeezed for real; 65 tiles differed (97 and 99 both ran full-resolution water: coarse is off unless asked). Fixed B1 (a block host paused far pools with the pen up; MediaAtlasWaterTest failed first); B2 (measureWater skips parked tiles) and A (block vs band job budget) open; probe now reports pixelDiff. Queue 101 (any) isolates A, C and coarse. **Queue 101:** wc 54-65 differ in every config. **Branch claude/jb-l2-b2 8722fbdad (not landed):** water measured on parked/stored tiles (MediaAtlasWaterMeter, fail-first 4ff526a4e); queue 102 on that APK: 48-67 differ, no change, so B2 is not the cause. Clue: wc-round-coarse differs on 65 tiles with only 13 parked / 61 evictions, so the difference comes from something else the squeezed config changes (A budget charging, schedule or visit order). Open. | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
@@ -301,7 +301,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access. **12-10 audited (TEXT-1):** one failure fixed (Joybot's B-roll bucket: Joy Creator folder pictures/videos + tags in app storage when there is no all-files access); left: one Play-build run | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (109)
+## Wave 1 (114)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -312,6 +312,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| W1-MEDa | Watercolour "coarse while running" as a trial setting (owner 12-16: parked, not refused): 4 x 4 water cells only while tilted water runs, back to full detail when it settles (resample water and paint between the grids both ways, a setting with today's look as the default); then the owner sees it live on his phone and picks. Lab look: [MED-a comparison](screens/med-a-options-20261216/README.md) | 5 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | W1-P100a | (parked by owner 12-10: build last) Light mode tokens and setting: Studio palette set at start from a Dark set (today, unchanged) and a Light set, moon/sun/phone switch + Paper white/Warm off-white in Settings, light twin of the XML theme, contrast host tests | 8 | [P100](jobs/P100_light_mode.md) | worker |
 | W1-P100b | (parked: last) Light mode shared kit: sheets, dialogs, chips, toasts, white-frost drawers, hover labels, Joybot bubble | 5 | [P100](jobs/P100_light_mode.md) | worker |
 | W1-P100c | (parked: last) Light mode sweep: lobby, Library, Settings, Space, Joybot chat (before/after shots) | 5 | [P100](jobs/P100_light_mode.md) | worker |
@@ -372,6 +373,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - Pack signing, shop and paywall (PACK-1 / T14: selling is later)
 - VisLab D2 hour-long heat test (owner deferred it)
 - Parked by the owner (not counted until he reopens them): Knife 3 by his rulings (OIL-KNIFE), WATER-CARRY
+- MED-a leftover (12-16): the wet tail copy as a swap, ~5 % of a frame with one water step; needs both paint halves tracked for stale areas (the copy covers only the parts drawn), so it is not cheap ([MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md))
 - After launch (ROADMAP "After launch"): video generation, sprite read-back chips and sheet library, semantic cells, theme packs and template gallery, automatic lip sync, lecture mode, supporter tier, F-Droid, Joybot the brush maker, community pack index, Studio app-module tests, AI tools for audio clips; HERO-1 Studio tiers b/c and JoyBrush time-lapse; full-body tracking (FACE-1); FILE-1 presets in the folder and version history; TextLab wish list (weld mode, per-letter motion to particles, vines and fur, materials from a photo); PERF-4 AUD-BAKE
 
 ## Changes
@@ -823,3 +825,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 jb-lines: WC-b row removed: it was proven 12-11 (queue 92 kill check, probe and break test PASS, already logged -1 above) but the row was left in the table: -1. L11 audits done (read-only, [L11_AUDITS](joybrush/reviews/L11_AUDITS_20261216.md): 3 brush import doors, ~48 benches, citations spot-checked): -2; their gaps added as two rows, BIM +8 and PP +8
 - 2026-12-16 jb-checks L10a: the Boards / Tile / Sprite sweep done on the Note 9 (queue 365, real-GPU strokes in Image, Animation, Sprite and Tile boards; emulator run 49942150885 for the chrome): -1. Left: dark-canvas contrast, physical pencil, tile seam wrap (unproven)
 - 2026-12-16 jb-checks BUI-d item 7 seen: the symmetry pill clears the top bar upright and sideways (emulator 49948788691): -1. Items 2 and 6 left. BRD got a partial note, no points
+- 2026-12-16 jb-paint MED-a re-scoped by the owner's ruling (10x not needed before ship; A parked, not refused): row closed, -13; the only measured look-identical lever (tail swap, ~5 %) is not cheap and went to Deferred. W1-MEDa coarse-while-running as a trial setting for him to see live: +5. WC-f pigment blow-up on steep drips found (real in the app: same shader) and fixed in the shader, cloud jb-core + jb-androidkit green, phone after-shot left: +2

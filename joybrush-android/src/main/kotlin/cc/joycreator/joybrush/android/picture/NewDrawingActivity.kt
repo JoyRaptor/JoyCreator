@@ -82,7 +82,13 @@ class NewDrawingActivity : Activity() {
         Plan.Screen -> DrawingLibrary.create(context)?.let { DrawingLibrary.openIntent(context, it) } to null
         is Plan.Sized -> SizedDrawing.empty(context, plan.w, plan.h, null) to null
         is Plan.Picture -> {
-            val bmp = PictureDecode.decode(context.contentResolver, plan.uri, NewDrawingSizes.MAX_SIDE)
+            val read = PictureDecode.decode(context.contentResolver, plan.uri, NewDrawingSizes.MAX_SIDE)
+            // a page no bigger than one exported picture: a 12-megapixel photo is made a little smaller
+            val bmp = read?.let { r ->
+                val (pw, ph) = NewDrawingSizes.photoPage(r.width, r.height)
+                if (pw == r.width && ph == r.height) r
+                else android.graphics.Bitmap.createScaledBitmap(r, pw, ph, true).also { if (it !== r) r.recycle() }
+            }
             if (bmp == null) null to "That photo could not be read."
             else try {
                 val name = PictureDecode.name(context.contentResolver, plan.uri) ?: "Photo"

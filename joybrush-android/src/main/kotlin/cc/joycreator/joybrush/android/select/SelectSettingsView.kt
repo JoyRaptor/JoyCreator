@@ -24,6 +24,8 @@ class SelectSettingsView(
     canPasteLines: Boolean = false,
     private val onSelectAllLines: () -> Unit = {},
     private val onPasteLines: () -> Unit = {},
+    /** EVD-c: every bit of paint on this layer as one paint selection (null = the row is not offered). */
+    private val onSelectAllPaint: (() -> Unit)? = null,
     private val onPickLocked: (Boolean) -> Unit = {},
     private val onDimRest: (Boolean) -> Unit = {},
     showLockedOption: Boolean = false,
@@ -48,6 +50,7 @@ class SelectSettingsView(
         heading("A drag selects with")
         choices("Lasso", "Box", boxSelect, onBoxSelect, label = "Select with a box")
         action("Select all lines", "Select every editable line on this layer", onSelectAllLines)
+        onSelectAllPaint?.let { action("Select all paint", "Select all the paint on this layer, pictures included, to move, bend or recolour it", it) }
         if (canPasteLines) action("Paste", "Paste the copied editable lines onto this layer", onPasteLines)
         if (canPastePaint) action("Paste paint", "Paste the copied paint onto this layer", onPastePaint)
         if (showLockedOption || pickLocked) toggle("Pick locked lines too", pickLocked, onPickLocked)

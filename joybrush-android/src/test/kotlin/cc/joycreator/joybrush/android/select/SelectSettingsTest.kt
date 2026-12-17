@@ -115,4 +115,15 @@ class SelectSettingsTest {
         val later = SelectSettingsView(ChromeKit(context), false, false, {}, {}, dimRest = true, showDimRest = true)
         assertEquals(2, descendants(later).count { it.contentDescription?.startsWith("Dim the rest") == true })
     }
+
+    /** EVD-c: "Select all paint" is offered when the canvas can answer it, and tapping it asks for the layer's paint. */
+    @Test fun selectAllPaintRowCallsBack() {
+        val context = RuntimeEnvironment.getApplication()
+        var asked = 0
+        val without = SelectSettingsView(ChromeKit(context), false, false, {}, {})
+        assertTrue(descendants(without).none { it.contentDescription?.startsWith("Select all the paint") == true })
+        val with = SelectSettingsView(ChromeKit(context), false, false, {}, {}, onSelectAllPaint = { asked++ })
+        descendants(with).first { it.contentDescription?.startsWith("Select all the paint") == true }.performClick()
+        assertEquals(1, asked)
+    }
 }

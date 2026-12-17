@@ -211,4 +211,18 @@ class SelectBendTest {
         assertTrue("the clip follows it", host.paintClip!!.coverage(230, 100) > 0)
         assertFalse(tool.bending)
     }
+
+    /** EVD-c: Select all paint makes one paint selection round the layer's paint; it lifts and can move, bend and recolour. */
+    @Test fun selectAllPaintLiftsTheWholeLayer() {
+        val pixels = Pixels()
+        val host = Host(mutableListOf(), pixels)
+        val tool = SelectTool(host, 1f) { true }
+        assertTrue(tool.selectAllPaint(0.0, 0.0, 512.0, 256.0))
+        assertEquals(1, host.pixelLifts)
+        val loop = (tool.selection as SelectionState.Pixels).loop
+        assertEquals(512.0, loop.maxOf { it.x }, 0.0)
+        assertTrue(tool.canTransform)
+        assertTrue(tool.canBend)
+        assertFalse("an empty rectangle selects nothing", tool.selectAllPaint(10.0, 10.0, 10.0, 40.0))
+    }
 }

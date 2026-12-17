@@ -5243,6 +5243,21 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * words on the main thread. Null (and [refused] told) when it can't even start: a locked layer, a mask being edited,
      * a stroke under way. Main thread.
      */
+    /** EVD-c: the active layer's painted tiles as one rectangle (document px), answered on the UI thread; null = none. */
+    fun activePaintBounds(done: (RectPx?) -> Unit) {
+        val layer = activeLayer
+        onGl {
+            val keys = engine.tileKeys(layer)
+            val r = if (keys.isEmpty()) null else {
+                val size = cc.joycreator.joybrush.core.paint.Tiles.SIZE
+                val tx0 = keys.minOf { cc.joycreator.joybrush.core.paint.Tiles.tx(it) }; val tx1 = keys.maxOf { cc.joycreator.joybrush.core.paint.Tiles.tx(it) }
+                val ty0 = keys.minOf { cc.joycreator.joybrush.core.paint.Tiles.ty(it) }; val ty1 = keys.maxOf { cc.joycreator.joybrush.core.paint.Tiles.ty(it) }
+                RectPx(tx0 * size, ty0 * size, (tx1 - tx0 + 1) * size, (ty1 - ty0 + 1) * size)
+            }
+            post { done(r) }
+        }
+    }
+
     fun liftPaint(mask: cc.joycreator.joybrush.core.select.SelectionMask, keepSource: Boolean,
                   refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? {
         paintLiftRefusal()?.let { refused(it); return null }
@@ -5279,6 +5294,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             engine.beginPaintLift(layerId, shownInstead, floating, items)
         override fun setLiftTransform(rowMajor: DoubleArray?) = engine.setLiftTransform(rowMajor)
         override fun setLiftMesh(mesh: Map<Long, FloatArray>?) { engine.setLiftMesh(mesh); requestRender() }
+        override fun setLiftColour(hsb: FloatArray?) { engine.setLiftColour(hsb); requestRender() }
         override fun endLift() = engine.endLift()
         override fun writeMove(layerId: String, changes: Map<Long, ByteArray?>,
                                items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?): Int =

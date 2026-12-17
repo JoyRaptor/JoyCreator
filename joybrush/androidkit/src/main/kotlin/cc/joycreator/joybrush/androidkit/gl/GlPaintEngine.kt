@@ -959,7 +959,7 @@ class GlPaintEngine(
         try {
         // Preview names belong to the dead context too. Do NOT endLift here: it would restore
         // old originals into current stores and recycle/delete names the new context can reuse.
-        lift = null; liftMatrix = null; liftProg = null; liftMesh = null; liftMeshProg = null; liftMeshVao = 0; liftMeshVbo = 0; liftMeshIbo = 0; overlayProg = null; overlayGrainProg = null; overlayGrainBroken = false
+        lift = null; liftMatrix = null; liftProg = null; liftMesh = null; liftMeshProg = null; liftHsb = null; liftHsbProg = null; liftMeshVao = 0; liftMeshVbo = 0; liftMeshIbo = 0; overlayProg = null; overlayGrainProg = null; overlayGrainBroken = false
         overlayClipProg = null; overlayGrainClipProg = null; overlayClipTextures.clear(); overlayClipMask = null; mediaClip = null
         dimProg = null; dimKeepTex = 0; dimKeepRect = null; dimKeepStep = 1   // SEL-d: names of the dead context, never deleted
         resetJointPaint(RecordedScene.ResetMode.CONTEXT_LOST)
@@ -4122,6 +4122,9 @@ class GlPaintEngine(
     private var liftProg: GlProgram? = null
     /** EVD-g: the live Bend preview: per floating tile, where its mesh points land (document px); null = [liftMatrix]. */
     private var liftMesh: Map<Long, FloatArray>? = null
+    /** EVD-c: Adjust colour previewed on the lifted paint (hue degrees, saturation, brightness); null = as it is. */
+    private var liftHsb: FloatArray? = null
+    private var liftHsbProg: GlProgram? = null
     private var liftMeshProg: GlProgram? = null
     private var liftMeshVao = 0
     private var liftMeshVbo = 0
@@ -4225,6 +4228,9 @@ class GlPaintEngine(
     /** EVD-g: the lifted paint drawn through Select's Bend net (see [Resample.meshPoints]); null = back to the transform. GL thread. */
     internal fun setLiftMesh(mesh: Map<Long, FloatArray>?) { liftMesh = mesh }
 
+    /** EVD-c: the lifted paint drawn with this colour shift (hue degrees, saturation, brightness); null = none. GL thread. */
+    internal fun setLiftColour(hsb: FloatArray?) { liftHsb = hsb?.copyOf() }
+
     internal fun setLiftTransform(rowMajor: DoubleArray?) {
         liftMatrix = rowMajor?.let { m -> floatArrayOf(m[0].toFloat(), m[3].toFloat(), m[6].toFloat(), m[1].toFloat(), m[4].toFloat(),
             m[7].toFloat(), m[2].toFloat(), m[5].toFloat(), m[8].toFloat()) }
@@ -4263,6 +4269,7 @@ class GlPaintEngine(
         lift = null
         liftMatrix = null
         liftMesh = null
+        liftHsb = null
         val touched = HashSet<Layer>()
         for ((at, tex) in l.originals) {
             val layer = layers[at.first.layerId] ?: continue
@@ -4288,12 +4295,16 @@ class GlPaintEngine(
                 out[c * 3 + r] = acc.toFloat()
             }
         }
-        val prog = liftProg ?: GlProgram(shaders.source("jb_lift.vert"), shaders.source("jb_tile.frag"), "lift preview").also { liftProg = it }
+        val hsb = liftHsb
+        val prog = if (hsb != null) liftHsbProg ?: GlProgram(shaders.source("jb_lift.vert"), shaders.source("jb_tile.frag", listOf("JB_HSB")),
+            "lift colour preview").also { liftHsbProg = it }
+            else liftProg ?: GlProgram(shaders.source("jb_lift.vert"), shaders.source("jb_tile.frag"), "lift preview").also { liftProg = it }
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, targetFbo)
         GLES30.glEnable(GLES30.GL_BLEND)
         GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         GLES30.glBindVertexArray(tileVao)
         prog.use()
+        if (hsb != null) GLES30.glUniform3f(prog.loc("u_hsb"), hsb[0], hsb[1], hsb[2])
         GLES30.glUniform1f(prog.loc("u_tileSize"), size.toFloat())
         GLES30.glUniformMatrix3fv(prog.loc("u_docToClip"), 1, false, m, 0)
         GLES30.glUniform1f(prog.loc("u_layerOpacity"), 1f)

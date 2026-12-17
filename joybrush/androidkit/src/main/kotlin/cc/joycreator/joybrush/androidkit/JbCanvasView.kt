@@ -2675,6 +2675,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // JB-2.12a's Phase B: the symmetry line, read ONCE at pen-down and frozen for the whole
         // stroke. A stroke is never copied onto a line that moved halfway through it.
         val symmetry = symmetryGuide?.takeIf { it.count >= 2 }
+        // EVD-h: liquify warps the layer as it stood at pen-down; refused in words where it can't.
+        if (p?.engine == cc.joycreator.joybrush.core.brush.ENGINE_PUSH && !erase)
+            cc.joycreator.joybrush.core.brush.Liquify.refusal(engine.canLiquify, tileBoardId != null, symmetry != null)?.let { why ->
+                drawing = false
+                onRefused?.invoke(why)
+                return
+            }
         val symmetryFamily = SymmetryLanes.familyFor(p?.engine, p?.media?.medium, erase)
         if (symmetry != null) {
             // A family that is not a stroke of dabs cannot be copied by running a brush again:
@@ -2907,6 +2914,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // JB-1.06: a smudge brush carries ONE colour from the layer under the tip (R47); how hard it presses is the
         // dab's own flow. Stamp brushes pass nothing.
         val smudge = if (p != null && p.engine == ENGINE_SMUDGE) SmudgeParams(p.smudge.pickup, p.smudge.load, p.smudge.texturePickup, p.smudge.paint) else null
+        // EVD-h: a liquify brush warps the pen-down layer (push along the stroke, pinch, bloat); an eraser stroke stays an eraser.
+        val liquify = if (p != null && p.engine == cc.joycreator.joybrush.core.brush.ENGINE_PUSH && !strokeErase)
+            cc.joycreator.joybrush.androidkit.gl.LiquifyParams(cc.joycreator.joybrush.core.brush.Liquify.modeCode(p.push.mode), p.push.amount) else null
         // R9: a tuft stroke's whole-stroke shader numbers (streaks, tooth), from the file and this stroke's seed.
         val tuft = if (p != null && strokeTuft != null) TuftStroke.shading(p, strokeSeed) else null
         // Only active colour dynamics need the contact palette. Historical brushes take their
@@ -2921,7 +2931,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val watercolorOptions=strokeWatercolour?.spec
         val watercolorSeed=strokeSeed
         boardStrokeWork { engine.beginStroke(target, argb, opacity, accumulate,
-            strokeBlend(p, eraseBlend), tip, grain, smudge, tuft, watercolorOptions, watercolorSeed) }
+            strokeBlend(p, eraseBlend), tip, grain, smudge, tuft, watercolorOptions, watercolorSeed, liquify = liquify) }
     }
 
     /**

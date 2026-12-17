@@ -11,6 +11,9 @@ marker
 softair
 sponge
 smudge
+liquifypush
+liquifypinch
+liquifybloat
 eraser
 lineeraser
 trimeraser

@@ -50,6 +50,8 @@ object LineAdmission {
      */
     fun slabRefusal(p: BrushPreset?, tiledBoard: Boolean): String? = when {
         p?.engine == ENGINE_MEDIA -> "realistic pencil, watercolour and oil can't share a layer with lines yet"
+        // EVD-h: the warp would move the paint but not the lines over it. Layers, Freeze turns them into paint.
+        p?.engine == cc.joycreator.joybrush.core.brush.ENGINE_PUSH -> "liquify can't warp editable lines yet (Layers, Freeze turns them into paint)"
         tiledBoard -> "lines don't work on a tiled board yet"
         else -> null
     }

@@ -683,6 +683,11 @@ water job start (sim ms, steps, rect) and every forced finish / wet reload by ca
   Left: what the water reads at a slot's edge when its neighbour slot holds a different tile than in the roomy atlas
   (atlas page tables, walls, `skip`), and the look's own halo. Next: a pixel map of where the first difference appears
   (dump both runs' w0 at the first frame after the first eviction).
+- **Parked 12-17 (orchestrator: everyday flows first).** Next step when it resumes: in `MediaAtlasLedgerProbe`, capture both runs'
+  water (w0, and the slot page table) at the first frame after the first tile leaves the squeezed atlas, diff them per pixel,
+  and read where the first difference sits (a slot edge next to a slot that holds another tile than in the roomy run, or
+  inside a tile). Evidence kept unlanded: branch `claude/jb-paint-l2pace-20261216` (pace + tileComing; schedules equal,
+  177 tiles still differ); queue scripts l2-queue-v8..v12 in the shared notes folder.
 
 ## 12-16: the paint room (ATL-b) is not a few lines yet (jb-paint session)
 

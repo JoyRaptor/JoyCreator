@@ -20,8 +20,8 @@ make_board() {   # $1 = row in Tools ("Image board"), $2 = tag, $3 = extra field
         tap_text "=Rows" >/dev/null 2>&1; settle 1; adb shell input keyevent KEYCODE_MOVE_END; for _ in 1 2 3; do adb shell input keyevent KEYCODE_DEL; done; adb shell input text "$3"; settle 1
         shot "${2}_form_filled"
     fi
-    adb shell input keyevent KEYCODE_BACK 2>/dev/null; settle 1
-    dump; for b in "OK" "Create" "Make" "Done" "Save" "Add"; do tap_text "=$b" >/dev/null 2>&1 && { echo "confirmed with $b"; break; }; done
+    [ -n "$3" ] && { adb shell input keyevent KEYCODE_ENTER; settle 1; }
+    tap_text "=Apply" >/dev/null 2>&1 && echo "confirmed with Apply" || { echo "no Apply button"; shot "${2}_no_apply"; }
     settle 5; shot "${2}_made"; list "${2}_made" 50
 }
 

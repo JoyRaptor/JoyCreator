@@ -716,6 +716,11 @@ class GlPaintEngine(
 
     /** Set while a smudge stroke is in progress: the ONE carried colour, and the layer as it was at pen-down. */
     private var smudge: SmudgeStroke? = null
+    /** EVD-h: set while a liquify stroke is in progress (the stroke tiles are the pen-down layer read through its warp). */
+    private var liquify: LiquifyParams? = null
+    private var liquifyPass: LiquifyPass? = null
+    /** True when this GPU can keep a liquify field (half-float render targets). */
+    val canLiquify: Boolean get() = smudgeInternal == GLES30.GL_RGBA16F
     private var smudgeTexturePickup = 0f
     /** Tile board only: the pen-down layer tiles a smudge has read back, shared by its colours and its periodic pickup cells. */
     private val strokeReads = HashMap<Long, ByteArray?>()
@@ -1057,6 +1062,7 @@ class GlPaintEngine(
         paperBackground.release()
         boardUnderlays.release()
         dabProg.release(); commitProg.release(); tileProg.release(); smudgeProg.release(); tuftProg.release()
+        liquifyPass?.release(); liquifyPass = null
         boardPreview.release()
         compositeProg?.release(); compositeProg = null
         recordedComposeProg?.release(); recordedComposeProg = null
@@ -6758,11 +6764,12 @@ class GlPaintEngine(
                     blend: StrokeBlend, tip: TipShape,
                     grain: GrainMath.StrokeGrain = GrainMath.StrokeGrain(GrainMath.GrainUniforms.OFF, GrainMath.GrainUniforms.OFF),
                     smudge: SmudgeParams? = null, tuft: TuftShading? = null,
-                    watercolour: WatercolourSpec? = null, watercolourSeed: Long = 0L) {
+                    watercolour: WatercolourSpec? = null, watercolourSeed: Long = 0L,
+                    liquify: LiquifyParams? = null) {
         settleLift()
         requireLocalPaint()
         beforeLayerWrite?.invoke(layerId)
-        beginStrokeBuffer(layerId, argb, opacity, accumulate, blend, tip, grain, smudge, tuft, watercolour, watercolourSeed)
+        beginStrokeBuffer(layerId, argb, opacity, accumulate, blend, tip, grain, smudge, tuft, watercolour, watercolourSeed, liquify = liquify)
         strokeClip = paintClip?.takeUnless { it.isEmpty }
     }
 
@@ -6917,7 +6924,8 @@ class GlPaintEngine(
                                   smudge: SmudgeParams? = null, tuft: TuftShading? = null,
                                   watercolour: WatercolourSpec? = null, watercolourSeed: Long = 0L,
                                   watercolourWashFrame: cc.joycreator.joybrush.core.stroke.StrokeWashFrame? = null,
-                                  startWatercolourPass: Boolean = true) {
+                                  startWatercolourPass: Boolean = true,
+                                  liquify: LiquifyParams? = null) {
         check(!resettingJointPaint && !forgettingGraphicsContext) { "Finish graphics retirement before preparing stroke buffers" }
         require((tip.sampled == null && tip.dual == null) || (smudge == null && tuft == null && watercolour == null)) {
             "Sampled and dual tips require the ordinary stamp path"
@@ -6935,7 +6943,14 @@ class GlPaintEngine(
         strokeLayer = storeOf(layerId) ?: error("no layer $layerId")
         strokePlan = strokeLayer?.plan
         strokeTileRect=tileBoardId?.let { TilePainting.board(requireNotNull(boardDocument),it).rect }
-        strokeIsRgba = smudge != null || watercolour != null
+        strokeIsRgba = smudge != null || watercolour != null || liquify != null
+        // EVD-h: a liquify stroke reads the layer as it stands at pen-down (as a smudge does) through its own warp fields.
+        if (liquify != null) {
+            check(canLiquify) { "This phone's graphics cannot liquify (no half-float render targets)" }
+            require(strokeTileRect == null && smudge == null && watercolour == null && tuft == null) { "Liquify paints alone, off tile boards" }
+            (liquifyPass ?: LiquifyPass(shaders, size).also { liquifyPass = it }).beginStroke()
+        }
+        this.liquify = liquify
         wcSpec = watercolour; wcPrepared = false; wcFading = false
         colR = ((argb shr 16) and 0xFF) / 255f
         colG = ((argb shr 8) and 0xFF) / 255f
@@ -7011,6 +7026,7 @@ class GlPaintEngine(
         require(!colored || (wcSpec == null && smudge == null)) { "Color moments require a stamp stroke" }
         stampColors.latch(colored)
         if (wcSpec != null) { addWatercolourDabs(dabs); return }
+        liquify?.let { addLiquifyDabs(it, dabs); return }
         smudge?.let { addSmudgeDabs(it, dabs); return }
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
         GLES30.glViewport(0, 0, size, size)
@@ -7316,6 +7332,25 @@ class GlPaintEngine(
      * carries the colour it paints with (decided by [SmudgeStroke] before anything is bound, because reading a tile binds the
      * framebuffer) and the buffer is RGBA. Nothing here reads the canvas.
      */
+    /** EVD-h: a liquify stroke's dabs compose into its warp fields; the touched stroke tiles are read through them again. */
+    private fun addLiquifyDabs(params: LiquifyParams, dabs: List<Dab>) {
+        val layer = strokeLayer ?: return
+        val pass = requireNotNull(liquifyPass)
+        val penDown = visibleTiles(layer)
+        val host = object : LiquifyPass.Host {
+            override val fbo: Int get() = this@GlPaintEngine.fbo
+            override fun newField(): Int = newTexture(size, GLES30.GL_RGBA16F, GLES30.GL_RGBA, GLES30.GL_HALF_FLOAT)
+            override val zeroTex: Int get() = clearTex
+            override fun penDown(key: Long): Int = penDown[key] ?: emptyTexOf(layer)
+            override fun tileToClip(ox: Float, oy: Float): FloatArray = this@GlPaintEngine.tileToClip(ox, oy)
+            override val tileVao: Int get() = this@GlPaintEngine.tileVao
+        }
+        val changed = pass.dabs(host, params, dabs)
+        if (changed.isEmpty()) return
+        for (key in changed) strokeTiles.getOrPut(key) { newStrokeTile() }
+        pass.resample(host, changed) { strokeTiles.getValue(it) }
+    }
+
     private fun addSmudgeDabs(sm: SmudgeStroke, dabs: List<Dab>) {
         val colours = sm.colours(dabs)
         val at = IdentityHashMap<Dab, Int>(dabs.size * 2)
@@ -9427,7 +9462,7 @@ class GlPaintEngine(
         // Brush version 9 glazes (VECTOR_RENDER_DESIGN H6); 0 is the unchanged normal path.
         GLES30.glUniform1i(commitProg.loc("u_blend"), if (asUnit) 0 else when (blend) { StrokeBlend.MULTIPLY -> 1; StrokeBlend.SCREEN -> 2; else -> 0 })
         // A unit's smudge: 2 = carried paint whole (smudge with paint), 3 = carried paint only where the layer had paint.
-        GLES30.glUniform1i(commitProg.loc("u_smudge"), if (smudge == null) 0 else if (smudgePaint) 2 else if (asUnit) 3 else 1)
+        GLES30.glUniform1i(commitProg.loc("u_smudge"), if (liquify != null) 4 else if (smudge == null) 0 else if (smudgePaint) 2 else if (asUnit) 3 else 1)
         GLES30.glUniform1f(commitProg.loc("u_layerOpacity"), layerOpacity)
     }
 
@@ -9510,6 +9545,7 @@ class GlPaintEngine(
         try {
         stampColors.clear()
         // Back into the pool it came from: a smudge's RGBA tiles and a stamp's single-channel tiles are not interchangeable.
+        liquifyPass?.endStroke(); liquify = null
         if (strokeIsRgba) { freeSmudgeTex.addAll(strokeTiles.values); trimPool(freeSmudgeTex, 16) }
         else { freeStrokeTex.addAll(strokeTiles.values); trimPool(freeStrokeTex, 32) }
         strokeTiles.clear()

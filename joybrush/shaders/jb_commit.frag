@@ -12,7 +12,7 @@ uniform float u_strokeScale;   // opacity for BUILD_UP strokes, 1 for WASH
 uniform int u_erase;           // 1 = erase
 uniform int u_blend;           // 0 = normal (default), 1 = multiply, 2 = screen (brush v9, VECTOR_RENDER_DESIGN H6); erase wins
 uniform int u_rgbaStroke; // 1 = colour-varying watercolor, 0 leaves every existing branch unchanged
-uniform int u_smudge;          // >0 = the stroke buffer holds PREMULTIPLIED RGBA carried paint, not a coverage (JB-1.06); 2 = with paint, 3 = a slab unit
+uniform int u_smudge;          // >0 = the stroke buffer holds PREMULTIPLIED RGBA carried paint, not a coverage (JB-1.06); 2 = with paint, 3 = a slab unit, 4 = liquify (replaces)
 uniform float u_layerOpacity;
 uniform int u_coloredStroke;
 uniform sampler2D u_colorMoments;
@@ -48,6 +48,8 @@ vec4 applied(vec4 dst) {
         // RGB alone would still replace the backdrop at full strength; ignoring this scale
         // made the smudge tool's opacity control ineffective.
         vec4 s = texture(u_stroke, v_uv) * u_strokeScale;
+        // 4 = liquify (EVD-h): the stroke tile IS the layer tile read through the warp (jb_liquify_resample.frag).
+        if (u_smudge == 4) { return texture(u_stroke, v_uv) * u_layerOpacity; }
         // 3 = a pixel slab's unit (editable lines v1.2): only the carried paint, where the layer under it had paint.
         if (u_smudge == 3) { return dst.a > 0.0 ? s : vec4(0.0); }
         if (u_erase == 1) {

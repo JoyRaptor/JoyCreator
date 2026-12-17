@@ -195,7 +195,28 @@ class BoardExportCoordinator(private val activity: Activity,
             /** TWEEN-LIVE: the live engine's in-between tiles for this board; null exports no tweens (a tween clip is refused). */
             tweenTiles: ((cc.joycreator.joybrush.core.anim.TweenFrameSample) -> Map<Triple<String,String,String>,ByteArray?>)? = null,
             /** TWEEN-LIVE: Play all's in-betweens for every clip; null when no clip tweens. */
-            sceneTweenTiles: SceneTweenTiles? = null): List<String> {
+            sceneTweenTiles: SceneTweenTiles? = null): List<String> =
+            // One file: the save screen has already made it empty. A refusal (the drawing changed, a frame range gone,
+            // content this export cannot draw) or a failed copy removes it, so no empty or cut-off picture is left
+            // under the chosen name (EXP 12-16). A folder export removes its own half-made folder below.
+            if(request.folder) stageAndWrite(resolver,uri,contents,request,cache,progress,tweenTiles,sceneTweenTiles)
+            else ExportWrite.orRemove({ removeChosen(resolver,uri) }) {
+                stageAndWrite(resolver,uri,contents,request,cache,progress,tweenTiles,sceneTweenTiles)
+            }
+
+        /** Removes the single file at [uri] that the save screen made; true when it went. */
+        private fun removeChosen(resolver: ContentResolver, uri: Uri): Boolean = runCatching {
+            when(uri.scheme) {
+                ContentResolver.SCHEME_CONTENT -> DocumentsContract.deleteDocument(resolver,uri)
+                ContentResolver.SCHEME_FILE -> File(requireNotNull(uri.path)).delete()
+                else -> false
+            }
+        }.getOrDefault(false)
+
+        private fun stageAndWrite(resolver: ContentResolver, uri: Uri, contents: JbContents, request: BoardExportRequest, cache: File,
+            progress: (Int,Int) -> Unit,
+            tweenTiles: ((cc.joycreator.joybrush.core.anim.TweenFrameSample) -> Map<Triple<String,String,String>,ByteArray?>)?,
+            sceneTweenTiles: SceneTweenTiles?): List<String> {
             val warnings=linkedSetOf<String>()
             val tween=tweenTiles?.let { TweenExportRenderer(it) { w -> warnings.add(w) } }
             // DOC-1h: a document board exports its page as shown, under the paint.

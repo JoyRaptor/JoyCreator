@@ -41,9 +41,16 @@ object ExportWrite {
      * then, so when making the picture is refused (a blank drawing has nothing to export) that empty file is removed
      * with [remove] before the refusal goes on to the person, unchanged (Note 9, 12-05: a 0-byte .psd sat in Downloads).
      */
-    fun prepare(encode: () -> ByteArray, remove: () -> Boolean): ByteArray =
+    fun prepare(encode: () -> ByteArray, remove: () -> Boolean): ByteArray = orRemove(remove, encode)
+
+    /**
+     * Runs [work]; when it is refused or fails, the file the save screen made is removed with [remove] and the refusal
+     * goes on unchanged. Board exports (a board, a frame, a GIF) go through here too (EXP 12-16: a refused board export
+     * left the save screen's empty file, as the whole-drawing export did before 12-05).
+     */
+    fun <T> orRemove(remove: () -> Boolean, work: () -> T): T =
         try {
-            encode()
+            work()
         } catch (e: Throwable) {
             runCatching(remove)
             throw e

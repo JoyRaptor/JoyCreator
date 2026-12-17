@@ -4,7 +4,7 @@ param([string]$Out)
 # BRD (K/K10/G7a visuals): the debug bench "brdOnion" (JoyBrushBenchActivity, no saved setting changed) opens a FRESH drawing, makes one Animation board with three frames and paints a circle, a square and a triangle with the pen replay, one per frame. This entry then walks the onion and the chrome and shoots every state; judge from the pictures (LOOK lines). Nothing saved.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\jb-checks-203373\tools\phone.ps1"
-$Apk = "C:\Temp\phone-queue\apk\brdonion-e93b078f0.apk"
+$Apk = "C:\Temp\phone-queue\apk\brdonion-0981d6258.apk"
 $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $res = Join-Path $Out "result.txt"
@@ -50,7 +50,11 @@ try {
         Step "layers_board_f1"; Save-Labels "labels_layers" | Out-Null
         Add-Result "LOOK Layers column, board selected, frame 1: the scene layer's thumbnail shows only the slice of the bar inside the board, held marker on it, the board's layer shows the circle: layers_board_f1.png"
         if (Tap-Label 'Frame 3\. Tap') { Step "layers_board_f3"; Add-Result "LOOK same column on frame 3: the board layer's thumbnail follows to the triangle, the held layer's slice is unchanged: layers_board_f3.png" }
-        & $ph tap 540 300 | Out-Null; Start-Sleep 2
+        $passive = $false
+        if (Tap-Label 'Tools.*boards') { Start-Sleep 2; if (Tap-Label 'Every board in this drawing') { Start-Sleep 2; Save-Labels "labels_boards_menu" | Out-Null; if (Tap-Label 'Page \(clear selection\)') { $passive = $true } } }
+        if (-not $passive) { Add-Result "FAIL could not reach Page (clear selection)"; Save-Labels "labels_nopage" | Out-Null }
+        Start-Sleep 2
+        $script:layersOpen = $false; if (Tap-Label '\|Layers$') { $script:layersOpen = $true; Start-Sleep 2 }
         Step "layers_passive"
         Add-Result "LOOK board passive (tapped off it): thumbnails back to the whole page, the bar full width: layers_passive.png"
     } else { Add-Result "FAIL no Layers button" }

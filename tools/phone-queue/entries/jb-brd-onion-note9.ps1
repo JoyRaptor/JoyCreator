@@ -4,7 +4,7 @@ param([string]$Out)
 # BRD (K/K10/G7a visuals): the debug bench "brdOnion" (JoyBrushBenchActivity, no saved setting changed) opens a FRESH drawing, makes one Animation board with three frames and paints a circle, a square and a triangle with the pen replay, one per frame. This entry then walks the onion and the chrome and shoots every state; judge from the pictures (LOOK lines). Nothing saved.
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\jb-checks-203373\tools\phone.ps1"
-$Apk = "C:\Temp\phone-queue\apk\brdonion-a17825ed6.apk"
+$Apk = "C:\Temp\phone-queue\apk\brdonion-e93b078f0.apk"
 $Pkg = "com.fadcam.beta"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $res = Join-Path $Out "result.txt"

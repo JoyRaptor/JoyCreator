@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 510 points**
+**Total open: 512 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 149 |
+| JoyBrush | 151 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **510** |
+| **Total** | **512** |
 
 **Owner (needs the owner): 96 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (149)
+## JoyBrush (151)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -99,6 +99,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BUI-d | Rest of the card: items 1, 4, 7 seen; **item 6 closed 12-17**: the "pattern has to be set" refusal is in no source file or commit, every importer names its tip pictures, and the 47-brush Note 9 sweep (12-09) met no refusal. **Item 2 built 12-17:** the hover outline now shows the brush's largest mark (pressure, speed, tilt and jitter swept through its own curves; `HoverReach`, failing first), with a Look-sheet setting for the smallest. Left: the owner looks at it with the S Pen (adb cannot hover) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | IMP-b | A real Procreate brush file imports | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
+| BRD | Board residual acceptance (K / K10 / G7a visuals). **12-17 onion seen, 3→2:** debug bench brdOnion (fresh drawing, Animation board, three frames painted by pen replay: circle, square, triangle; landed with a green cloud test) walked on the Note 9 (queue 382, shots f3_board, onion_on_f3, onion_on_f2, onion_on_f1, onion_off_f1 looked at): each frame shows only its own shape, onion shows the frame before in pink and the frame after in blue, frame 1 has only the blue ghost, off shows none, chrome (frame strip, lock, onion toggle lit cyan, When it ends chips) correct; left: held previews and G7a crop reads (12-17 queues 383-386 not accepted: in 386 the Layers column was not open in the board-selected shots, so the thumbnail claim has no screenshot; the script toggled a column that had stayed open; re-run pending). Earlier: boards of every kind create and show their chrome (Note 9 queue 365, emulator 49942150885); onion, held previews and G7a crop reads not yet exercised. **12-17:** Note 9 queue 376-380 built the multi-frame onion run (entry jb-brd-onion-note9.ps1: select the Animation board, lock it, three frames with a bar each, onion on each frame, Layers); it reached the frame strip, the add-frame hold menu with Blank, the onion toggle and the Layers column, but no stroke painted: the Note 9 remembers that an S Pen was seen (app pref penSeen), so one finger only pans and a finger swipe never paints; painting needs a stylus or a reset of that pref (needs the owner's OK), so the onion ghosts were not seen | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | IMP-d | Pack brushes on the phone (shelf, choose, paint) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | JBR-a | Owner look at JoyBrush on brand, and the Look-sheet calls | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
 | JBR-b | Look-sheet trims from his calls | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
@@ -846,4 +847,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 jb-tools IMP-a closed: Val's V2 (Krita) drawn on the Note 9 by the bench from its own file in Supplies/Brushes (build 4bcc3805f, queue jbtools-impa-impd): a 120 ms fast C keeps a clean line, 1752 ink px against the slow C's 1595: -1
 - 2026-12-17 SEL-b paint crossing editable lines moves and the lines stay, one undo step (no more refusal; Note 9 queue 1195 `paintUnderLine` PASS, selectPaint 15/0; runs 1192/1194 on the earlier build refused, proving the fix): -5; SEL-e resting-thumb count adds instead of swapping (Note 9 1190/1195 `restingThumbCount` PASS, control build 1191 FAIL): -1. jb-core 3263/0, jb-androidkit 1578/0. Totals re-added by script.
 - 2026-12-17 jb-checks BRD onion seen on the Note 9 via the new brdOnion bench (queue 382, pen-replay shapes on 3 frames, ghosts pink before / blue after, off clean): -1; held previews and G7a crop reads remain
-- 2026-12-17 jb-checks BRD closed (-2): held previews and G7a crop reads seen on the Note 9 (queue 386 on build 0981d6258, brdOnion bench with a held scene layer: with the board selected the layer thumbnails show only the board's slice and follow the frame, mountain = held and running man = animated markers; Page (clear selection) returns whole-page thumbnails with no markers). Onion was seen earlier (queue 382)
+- 2026-12-17 jb-checks BRD put back at 2 (+2): run 386 board-selected shots show no Layers column; held previews and G7a crop reads not yet accepted

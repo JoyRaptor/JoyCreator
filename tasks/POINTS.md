@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 439 points**
+**Total open: 447 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 32 |
+| Studio | 40 |
 | JoyBrush | 102 |
 | VisLab | 6 |
 | TextLab | 4 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **439** |
+| **Total** | **447** |
 
 **Owner (needs the owner): 111 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 353.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (32)
+## Studio (40)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -72,6 +72,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | VOX-1e | Owner listens to the new clean-up on his own recordings | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
+| VOX-2a | Room echo removal: test small cleanly licensed dereverb models and classical WPE on both test files, level-matched, tail measured | 2 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
+| VOX-2b | "Remove room echo" in Clean up (hover label, hold card, honest limits), in Do it all if it helps; phone-viable engine | 5 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
+| VOX-2c | Note 9 timing through the queue; emulator screenshots | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
 
 ## JoyBrush (102)
 
@@ -846,3 +849,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 LIB-v1..v5 closed (-17), LIB-v6 phone check new (+2): -15. A voice recording is one sound file (`VoiceBounce`); the recorder's saved view has Share / Studio / Library; it shows in the Library at once as one card (its pieces left out; the folder copy tells the Library); sounds play in our own player (never the chooser), whose Joybot has Rename / Move / Show in Library; the Library sheet renames and moves recordings, exports, pictures, sounds and documents (`JoyFolder.renameFile/moveFile`, index follows); Joy Creator in other apps' Open with for sounds, videos, pictures (`OpenWithActivity`). Emulator `lib_open_voice` 16/16 (run 50114331481), today's code fails 15 of 16 (run 50103974879); VoiceBounceTest 17/17, `run-librarymoves.sh` 26/26 (does not compile on today's code), `run-libraryshelf.sh` 9/9; cloud suites all pass (Studio 394). Studio pattern review session.
 - 2026-12-17 VOX-1 voice clean-up job (bake-off result into the app): VOX-1a..e new (+19)
 - 2026-12-17 VOX-1a..d closed (-18): DeepFilterNet3 noise removal, hum & room ring cut, good-mic polish and Do it all in the sound drawer's Clean up, buttons named by what they fix with icons, hover labels and hold explainers, older clean-ups kept. Note 9 queue vox1-bench: 60 s cleaned in 10.6 s, the four bakes OK and in time, no crash, 31 C; emulator vox1_buttons 5/5 (run 50155389492); run-deepfilternet 17/17, run-sounddrawer 49/49, run-ideas 2170/0. VOX-1e (owner listens) stays open.
+- 2026-12-17 VOX-2 room echo removal (owner priority 12-17): VOX-2a..c new (+8)

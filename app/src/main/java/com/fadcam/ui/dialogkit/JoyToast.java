@@ -37,6 +37,8 @@ public final class JoyToast {
     private int duration;
     private JoyBanner.Kind kind = JoyBanner.Kind.INFO;
     @Nullable private CharSequence action;
+    @Nullable private CharSequence action2;
+    @Nullable private Runnable onAction2;
     @Nullable private Runnable onAction;
     @Nullable private Toast fallback;
     @Nullable private String resName;
@@ -86,6 +88,14 @@ public final class JoyToast {
 
     /** A button on the banner (Undo): the black pill with the cyan outline. */
     @NonNull public JoyToast action(@NonNull CharSequence label, @NonNull Runnable tap) { action = label; onAction = tap; return this; }
+    /** LIB-x1: the app's screen in front now, or null when the app is away (a service then keeps quiet). */
+    @Nullable public static Activity resumedActivity() {
+        Activity a = resumed.get();
+        return a == null || a.isFinishing() ? null : a;
+    }
+
+    /** LIB-x1: a second choice beside the first (an export's "Show in Library" beside "Watch"). */
+    @NonNull public JoyToast action2(@NonNull CharSequence label, @NonNull Runnable tap) { action2 = label; onAction2 = tap; return this; }
 
     // ── Toast's own surface, so call sites need no other change ───────────
 
@@ -148,7 +158,8 @@ public final class JoyToast {
     }
 
     private void banner(@NonNull Activity a) {
-        JoyBanner.show(a, words, kind, duration == LENGTH_LONG ? JoyBanner.LONG_MS : JoyBanner.SHORT_MS, action, onAction);
+        JoyBanner.show(a, words, kind, duration == LENGTH_LONG ? JoyBanner.LONG_MS : JoyBanner.SHORT_MS, action, onAction,
+                action2, onAction2, 0f);
     }
 
     private void stock() {
@@ -159,6 +170,11 @@ public final class JoyToast {
     public void cancel() {
         if (fallback != null) fallback.cancel();
         JoyBanner.cancelShowing();
+    }
+
+    /** LIB-x1: start remembering the screen in front from app start (a service's notice asks before any toast). */
+    public static void watchScreens(@NonNull Context c) {
+        watch(c);
     }
 
     /** Remember the screen that is showing, for toasts made with the application's context. */

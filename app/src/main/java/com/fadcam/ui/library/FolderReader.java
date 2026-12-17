@@ -176,6 +176,26 @@ public final class FolderReader {
         return it;
     }
 
+    /**
+     * LIB-x2: the card for one file that just joined the folder (its index entry is already written), made the same
+     * way a full read makes it, so the read that finds it later paints the same card. Null for what the Library
+     * does not show (a drawing's copy, a project the app holds). Not on the main thread.
+     */
+    @Nullable
+    static LibraryItem placedItem(@NonNull JoyFolder jf, @NonNull String rel) {
+        SafJoyFs saf = JoyFolderHome.fsOf(jf);
+        FolderIndex.Item fi = jf.index.get(rel);
+        if (saf == null || fi == null || fi.plugin || ProjectTagsFile.isTagsFile(rel)) return null;
+        FileKind kind = FileKind.of(Placement.nameOf(rel));
+        if (kind == FileKind.AVATAR || kind == FileKind.PROJECT || kind == FileKind.FONT) return null;
+        try {
+            return toItem(jf, saf, fi, java.util.Collections.emptySet());
+        } catch (Exception e) {
+            FLog.w(TAG, "placed card for " + rel, e);
+            return null;
+        }
+    }
+
     /** What the recorder's readable name says made the file ("Screen recording 2026-…"). */
     @NonNull
     public static LibraryClassifier.Capture captureOf(@NonNull String fileName) {

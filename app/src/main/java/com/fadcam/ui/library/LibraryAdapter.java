@@ -44,6 +44,15 @@ final class LibraryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         setHasStableIds(true);
     }
 
+    /** LIB-x1: where the card for {@code key} sits now, or -1 when it is not shown. */
+    int positionOf(@NonNull String key) {
+        for (int i = 0; i < rows.size(); i++) {
+            LibrarySections.Row r = rows.get(i);
+            if (!r.isHeader() && r.item != null && key.equals(r.item.key)) return i;
+        }
+        return -1;
+    }
+
     void submit(@NonNull List<LibrarySections.Row> rows, boolean list) {
         submit(rows, list, false);
     }

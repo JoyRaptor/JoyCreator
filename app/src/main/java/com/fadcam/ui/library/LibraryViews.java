@@ -24,6 +24,28 @@ public final class LibraryViews {
 
     private LibraryViews() {}
 
+    /**
+     * LIB-x1 "Show in Library": light a card briefly, a cyan outline that fades (the global accent; greys fade,
+     * colour guides). Drawn over the card, so its own look is untouched.
+     */
+    public static void flash(@NonNull android.view.View card) {
+        Context c = card.getContext();
+        float d = c.getResources().getDisplayMetrics().density;
+        GradientDrawable ring = new GradientDrawable();
+        ring.setColor(0x00000000);
+        ring.setCornerRadius(14 * d);
+        ring.setStroke(Math.max(2, Math.round(2.5f * d)), androidx.core.content.ContextCompat.getColor(c, com.fadcam.R.color.s_armed));
+        ring.setBounds(0, 0, card.getWidth(), card.getHeight());
+        card.getOverlay().add(ring);
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofInt(255, 255, 0);
+        a.setDuration(1600L);
+        a.addUpdateListener(v -> ring.setAlpha((Integer) v.getAnimatedValue()));
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator x) { card.getOverlay().remove(ring); }
+        });
+        a.start();
+    }
+
     public static int dp(@NonNull Context c, float v) {
         return SheetKit.dp(c, v);
     }

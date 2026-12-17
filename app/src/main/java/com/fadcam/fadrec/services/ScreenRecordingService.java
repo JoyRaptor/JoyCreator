@@ -1369,6 +1369,12 @@ public class ScreenRecordingService extends Service {
                         // Show completion notification with action to view recording
                         // For SAF mode, pass null (notification still opens Records tab)
                         showCompletionNotification(outputFile);
+                        // LIB-x1/x2: the Library shows it at once, and an open screen of the app gets Watch /
+                        // Show in Library.
+                        com.fadcam.ui.library.LibraryArrivals.recorded(ScreenRecordingService.this,
+                                outputFile != null ? outputFile.getAbsolutePath()
+                                        : safRecordingUri != null ? safRecordingUri.toString() : null,
+                                getString(R.string.library_recording_saved));
                     }
                 }
 

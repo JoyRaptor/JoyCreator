@@ -13321,14 +13321,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         // Export is done — the running-indicator stripe no longer applies.
                         hideExportProgressStripe();
 
-                        // Minimized (user is editing): don't yank them back to the
-                        // overlay — a toast + the system notification announce it.
+                        // Minimized (user is editing): don't yank them back to the overlay.
                         if (exportProgressOverlay != null
                                 && exportProgressOverlay.getVisibility() != View.VISIBLE) {
                             reacquirePreviewIfReleased();
-                            JoyToast.done(FaditorEditorActivity.this,
-                                    completeSummaryRes,
-                                    Toast.LENGTH_LONG).show();
+                        }
+                        // LIB-x1: the finished notice, on the finished screen or over the editor, with Watch and
+                        // Show in Library (owner 12-16: one click to see it, no hunting in the Library).
+                        if (copyFailed || audioOnly) {
+                            JoyToast.done(FaditorEditorActivity.this, completeSummaryRes, Toast.LENGTH_LONG).show();
+                        } else {
+                            com.fadcam.ui.library.ExportNotice.show(FaditorEditorActivity.this,
+                                    getString(completeSummaryRes), com.fadcam.ui.dialogkit.JoyBanner.Kind.EXPORTED,
+                                    outputPath);
                         }
 
                         com.fadcam.ui.RecordsFragment.requestRefresh();

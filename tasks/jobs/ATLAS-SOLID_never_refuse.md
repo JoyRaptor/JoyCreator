@@ -670,6 +670,20 @@ cannot run this probe (software GL: coarse timed out at 18 min, full-res refused
   neighbour's ring that another block already advanced. The full-res every-tile-parked run ended PHONE GONE; rerun it
   with the MediaAtlas log tag kept (the v7 script keeps only JoyBrushPerf lines).
 
+**12-16 night: L2 coarse is not the job pacing either (jb-paint, Note 9 queue v8-v12).** The probe now logs every
+water job start (sim ms, steps, rect) and every forced finish / wet reload by caller (`MediaWaterJobs`, report `waterJobs`).
+- v8: the runs matched until job 59, where the squeezed atlas started a job a frame early (1976 against 1992 ms): tiles
+  parked or unparked mid-job call `finishWaterJob()`, so the next job started sooner.
+- A fix that keeps a forced job's pace (`Pace`: the frames still pay the band costs) plus the same for `holdStill`, writes
+  back and tiles loading mid-job made the two schedules equal (230 jobs, 458 steps each, v11/v12), yet **177 tiles still
+  differ** (look max 122, mean 4.7). So pacing was real but not the cause; those engine changes did not land (they add a
+  whole job to frames that load tiles) and wait on branch `claude/jb-paint-l2pace-20261216` (3ab50e1e8, cloud jb-core and
+  jb-androidkit green at 3b3e01bec).
+- Ruled out now: the f16 stores, the flux drop, job pacing, mid-job loads, the park's coarse planes (scaled by wf).
+  Left: what the water reads at a slot's edge when its neighbour slot holds a different tile than in the roomy atlas
+  (atlas page tables, walls, `skip`), and the look's own halo. Next: a pixel map of where the first difference appears
+  (dump both runs' w0 at the first frame after the first eviction).
+
 ## 12-16: the paint room (ATL-b) is not a few lines yet (jb-paint session)
 
 The POINTS row says "now that streaming saves landed", but the save on leaving still reads the whole drawing:

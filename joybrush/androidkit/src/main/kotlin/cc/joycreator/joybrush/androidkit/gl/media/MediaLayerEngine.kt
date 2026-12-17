@@ -1046,6 +1046,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     /** Lets loaded water run again over [rect] (window px): a reopened wet drawing, or a new stroke into sleeping water. */
     fun resumeWater(rect: FloatArray) {
         ensureWet()
+        MediaWaterJobs.event("R")
         wetRect = union(wetRect, rect); paintRect = union(paintRect, rect); wetIdle = 0.0
         forgetCull()           // loaded water is not measured yet: everything is drawn until it is
         dabsSinceGrow = true   // not grown for its water yet: the next job grows it
@@ -1754,6 +1755,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         val area = (rect[2] - rect[0]).toDouble() * (rect[3] - rect[1]) / (wf * wf)   // in water cells
         val ran = jobSteps(steps, sliced, area)
         if (grown) { rectSteps = ran; dabsSinceGrow = false } else rectSteps += ran
+        MediaWaterJobs.started(rect, ran)
         MediaPhases.timer?.invoke("wet.kpx (count)", area / 1000.0 * ran)
         // Wet age in real time: a whole-frame job stands for its frame. Sliced jobs take in the real time since the last one
         // started, as owed time: a frame running two jobs ages by its real time, not by it plus the second job's steps.
@@ -1840,7 +1842,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     }
 
     /** Runs every pass the running job has left, now (anything that reads or writes what the job does calls it first). */
-    fun finishWaterJob() { if (job != null) runJob(Double.POSITIVE_INFINITY) }
+    fun finishWaterJob() { if (job != null) { MediaWaterJobs.event("F"); runJob(Double.POSITIVE_INFINITY) } }
 
     /**
      * Runs the running job's passes up to the end of its current step (nothing when it stands between steps): a finished

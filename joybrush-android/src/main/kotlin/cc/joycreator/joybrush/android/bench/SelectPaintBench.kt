@@ -420,11 +420,12 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
             tool?.end()
             canvas.benchFreshDrawing {
                 if (!active) return@benchFreshDrawing
-                BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }?.let { canvas.preset = it }
-                canvas.editableLines = false
                 val strip = g.find<cc.joycreator.joybrush.android.chrome.ToolStripView>().singleOrNull()
                 val brushButton = strip?.let { g.labelled("Brush —", it) }
                 val afterBrush = {
+                    // after the strip's Brush tap, which brings back the brush's own lines setting (1200: the blob became lines)
+                    BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }?.let { canvas.preset = it }
+                    canvas.editableLines = false
                     drawBlob(bx, by) { painted ->
                         val sel = g.labelled("Select —")
                         val heard = ArrayList<String>()
@@ -473,12 +474,13 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
             tool?.end()
             canvas.benchFreshDrawing {
                 if (!active) return@benchFreshDrawing
-                BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }?.let { canvas.preset = it }
-                canvas.editableLines = false
-                canvas.colorArgb = 0xFF2050C0.toInt()
                 val strip = g.find<cc.joycreator.joybrush.android.chrome.ToolStripView>().singleOrNull()
                 val brushButton = strip?.let { g.labelled("Brush —", it) }
                 val afterBrush = {
+                    // after the strip's Brush tap, which brings back the brush's own lines setting (1200: the blob became lines)
+                    BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }?.let { canvas.preset = it }
+                    canvas.editableLines = false
+                    canvas.colorArgb = 0xFF2050C0.toInt()
                     drawBlob(bx, by) { painted -> rgbaPx(bx * w, by * h) { before ->
                         val sel = g.labelled("Select —")
                         if (sel == null) { report("recolourPaint", false, JSONObject().put("why", "no Select button")); next() }

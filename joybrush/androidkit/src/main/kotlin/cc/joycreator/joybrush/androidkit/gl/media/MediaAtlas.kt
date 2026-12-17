@@ -568,7 +568,6 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         stats?.let { if (it.recording) it.mediaWindowLoads++ }
         paint.dropStalePayload(id, listOf(key), plane)
         val (ax, ay) = media.slotTexel(slot)
-        media.tileComing()
         media.clearSlot(ax, ay)
         if (clip != null) media.fillSelect(slot, cover(key))
         var wetHere = false

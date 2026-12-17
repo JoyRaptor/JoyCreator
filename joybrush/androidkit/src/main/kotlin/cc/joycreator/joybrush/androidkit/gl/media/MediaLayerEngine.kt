@@ -725,7 +725,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
      * the stores read it ([current]). The running job is finished first (it may read or write this tile).
      */
     internal fun parkSlot(key: Long, slot: Int, park: MediaWaterPark, unit: Int) {
-        finishWaterJob()
+        finishWaterJobKeepPace()
         check(!inputPendingIn(key)) { "a tile with brush input not yet in the water is never parked" }
         val ws = requireNotNull(wet) { "no water to park" }
         val p = finishedPaint()
@@ -741,7 +741,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
      * slot's paper again (the bakes are not parked).
      */
     internal fun unparkSlot(park: MediaWaterPark, unit: Int, slot: Int) {
-        finishWaterJob()
+        finishWaterJobKeepPace()
         ensureWet()
         val ws = wet!!
         parkCopy(slot, park, unit, toPark = false, listOf(
@@ -1634,7 +1634,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         }
         val s0 = waterSteps
         var grown = false
-        if (job == null) {
+        if (job == null && pace == null) {
             // On a tilted paper running water can leave the rectangle: it grows downhill as fast as water can run, never
             // further than a long drip past the paint, nor past this window (WetSpread, the tested cap).
             val rect = simRect() ?: return
@@ -1648,7 +1648,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         // and slowed oil and pencil strokes too (water left by earlier strokes runs under them).
         // The atlas admitted this call's water grown once by [steps] steps (wetNeed): a job reuses the rectangle while the steps
         // run on it since it grew fit in that growth and no dabs came since; otherwise it grows, once a call.
-        while (catchUp && job == null && left > 0.0 && waterBudget.isFinite() && waterSteps - s0 < steps) {
+        while (catchUp && job == null && pace == null && left > 0.0 && waterBudget.isFinite() && waterSteps - s0 < steps) {
             val ran = jobSteps(steps, sliced = true)
             val reuse = !dabsSinceGrow && rectSteps + ran <= steps
             if (!reuse && grown) break
@@ -1692,7 +1692,21 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         job?.paper?.let { addAll(it.borrowedTextureHandles()) }
     }
     /** The job goes (finished, dropped or the engine sleeps); a block host lets go of what it borrowed for it. */
-    private fun dropJob() { val j = job; job = null; if (j?.blocks != null) blockHost?.jobDone() }
+    private fun dropJob(keepPace: Boolean = false) {
+        val j = job; job = null; if (j?.blocks != null) blockHost?.jobDone()
+        if (!keepPace) pace = null
+    }
+
+    /**
+     * L2 (12-16): a sliced job finished ahead of its frames by a tile leaving or coming back ([parkSlot], [unparkSlot]) or a
+     * write-back ([writeStoreTile]). Those happen only when the atlas is short of room, so a squeezed atlas ended its jobs a
+     * frame early and started the next one a frame before a roomy atlas did (Note 9 queue jbpaint-any-l2-v8-jobs: job 59 at
+     * 1976 ms against 1992), and the water ran on a different clock from there. The work is done at once, but its cost is
+     * still paid from the frames' budgets as it would have been ([runPace]): the next job starts on the same frame in an atlas
+     * of any size. [k], [stage], [band]: how far the frames have paid; [idleOwed]: the job ended, its wet-idle count waits.
+     */
+    private class Pace(val j: WaterJob, var k: Int, var stage: Int, var band: Int) { var idleOwed = false }
+    private var pace: Pace? = null
     private var lastJobNs = 0L
     /** Real time (ms) the water's age has not yet taken in; below 0, steps that ran ahead of the clock. */
     private var ageOweMs = 0f
@@ -1841,13 +1855,26 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     }
 
     /** Runs every pass the running job has left, now (anything that reads or writes what the job does calls it first). */
-    fun finishWaterJob() { if (job != null) runJob(Double.POSITIVE_INFINITY) }
+    fun finishWaterJob() {
+        // Everything now, as with no pace: the frames' debt goes, and an ended job's idle count with it.
+        pace?.let { p -> pace = null; if (p.idleOwed) idle(p.j) }
+        if (job != null) runJob(Double.POSITIVE_INFINITY)
+    }
+
+    /** [finishWaterJob] for a tile's way in or out of the atlas: the frames still pay for the work ([Pace]). */
+    private fun finishWaterJobKeepPace() { if (job != null) { holdPace(); runJob(Double.POSITIVE_INFINITY) } }
+
+    /** Before work runs ahead of the frames: remember where they stand (a sliced job by bands; blocks are never forced). */
+    private fun holdPace() {
+        val j = job ?: return
+        if (pace == null && j.sliced && j.blocks == null) pace = Pace(j, j.k, j.stage, j.band)
+    }
 
     /**
      * Runs the running job's passes up to the end of its current step (nothing when it stands between steps): a finished
      * step is a whole state, the water in [wc] and the paint in [finishedPaint]. What a stroke's stores need, at most a step.
      */
-    fun finishWaterStep() { if (job != null) runJob(Double.POSITIVE_INFINITY, toStep = true) }
+    fun finishWaterStep() { if (job != null) { holdPace(); runJob(Double.POSITIVE_INFINITY, toStep = true) } }
 
     /** The paint as the last finished step left it: state[k mod 2] for a job about to run step k, state[0] otherwise. */
     private fun finishedPaint(): State = job?.let { state[it.k and 1] } ?: state[0]
@@ -1869,6 +1896,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
      * [atLeastOne] (a job started on what a frame has left). Returns what it spent.
      */
     private fun runJob(budget: Double, toStep: Boolean = false, atLeastOne: Boolean = true): Double {
+        if (pace != null && budget.isFinite()) return runPace(budget, atLeastOne)
         val j = job ?: return 0.0
         if (wet == null) { dropJob(); return 0.0 }
         val ws = wet!!
@@ -1879,10 +1907,47 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         try { return runJobInner(j, ws, budget, toStep, atLeastOne) } finally { if (a != null) { a.skip = emptySet(); a.wallsOn = false } }
     }
 
-    private fun runJobInner(j: WaterJob, ws: Array<Wet>, budget: Double, toStep: Boolean, atLeastOne: Boolean): Double {
-        if (j.blocks != null) return runBlocks(j, j.blocks, ws, budget, toStep, atLeastOne)
-        if (toStep && j.stage == 0 && j.band == 0) return 0.0
+    /**
+     * A frame's budget against a job the frames have not paid for in full ([Pace]): the same loop as [runJobInner] over the
+     * bands already drawn, costs only; where it reaches the job's own place, the job runs on in the same budget.
+     */
+    private fun runPace(budget: Double, atLeastOne: Boolean): Double {
+        val p = pace!!
+        val j = p.j
         var spent = 0.0
+        while (true) {
+            if (job === j && p.k == j.k && p.stage == j.stage && p.band == j.band) {
+                pace = null
+                val ws = wet ?: run { dropJob(); return spent }
+                val a = atlas
+                if (a != null) { a.skip = j.skip; a.setWalls(j.walls); a.wallsOn = j.walls.isNotEmpty() }
+                try { return runJobInner(j, ws, budget, false, atLeastOne, spent) } finally { if (a != null) { a.skip = emptySet(); a.wallsOn = false } }
+            }
+            val stage = j.stages[p.stage]
+            val (area, shift) = stageArea(j, stage)
+            val bands = if (j.parts != null) (if (stage == STAGE_BEAD0 || stage == STAGE_BEAD1 || stage == STAGE_BEAD2) j.beadParts ?: j.parts else j.parts)
+                else bandsOf(area, shift, j.sliced)
+            if (bands.isNotEmpty()) {
+                val cost = bandCost(bands[p.band], stage)
+                if ((spent > 0.0 || !atLeastOne) && spent + cost > budget) return spent
+                spent += cost
+                if (++p.band < bands.size) continue
+            }
+            p.band = 0
+            if (++p.stage < j.stages.size) continue
+            p.stage = 0
+            if (++p.k < j.steps) continue
+            // Paid in full: the job ended earlier, and its idle count is due now, where it would have ended.
+            pace = null
+            if (p.idleOwed) idle(j)
+            return spent
+        }
+    }
+
+    private fun runJobInner(j: WaterJob, ws: Array<Wet>, budget: Double, toStep: Boolean, atLeastOne: Boolean, spent0: Double = 0.0): Double {
+        if (j.blocks != null) return spent0 + runBlocks(j, j.blocks, ws, budget, toStep, atLeastOne)
+        if (toStep && j.stage == 0 && j.band == 0) return spent0
+        var spent = spent0
         GLES30.glDisable(GLES30.GL_BLEND)
         while (true) {
             val stage = j.stages[j.stage]
@@ -1963,13 +2028,19 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     }
 
     private fun endJob(j: WaterJob) {
-        dropJob()
+        dropJob(keepPace = true)
         // An odd number of substeps (the dry-now frame) leaves the paint in state[1]: one copy, as every substep used to make.
         if ((j.steps and 1) == 1) mediaTrace("JB.media.wet.tail") {
             // Only the parts the job drew differ between the halves ([cullWater]).
             val parts = j.parts?.takeIf { wf == 1 }
             if (parts == null) copyRect(state[1], pFbo0, j.rect) else for (p in parts) copyRect(state[1], pFbo0, p)
         }
+        val p = pace
+        if (p != null && p.j === j) p.idleOwed = true else idle(j)
+    }
+
+    /** A job's steps count toward the water drying on its own ([Pace] defers it to where the frames reach the job's end). */
+    private fun idle(j: WaterJob) {
         wetIdle += j.steps * j.wc0.dt
         if (wetIdle > j.maxWetSeconds) dryNow(j.paper, j.pxPerMm)
     }

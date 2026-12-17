@@ -45,6 +45,7 @@ import cc.joycreator.joybrush.androidkit.gl.lines.PromotedBaseProjection
 import cc.joycreator.joybrush.androidkit.gl.watercolour.WatercolourPass
 import cc.joycreator.joybrush.androidkit.gl.watercolour.GlWatercolourLineRenderer
 import cc.joycreator.joybrush.androidkit.gl.media.GlUniformSink
+import cc.joycreator.joybrush.androidkit.gl.media.MediaLineSlabs
 import cc.joycreator.joybrush.androidkit.gl.media.mediaTrace
 import cc.joycreator.joybrush.androidkit.io.PaperResources
 import cc.joycreator.joybrush.androidkit.io.JbContents

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 453 points**
+**Total open: 438 points**
 
 | Wing | Points |
 |---|---|
@@ -30,13 +30,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 32 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 52 |
-| Library/files/safety | 40 |
+| Library/files/safety | 25 |
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **453** |
+| **Total** | **438** |
 
-**Owner (needs the owner): 108 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 110 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 353.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -225,7 +225,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1g | Countdown, rehearse, Screen-mode hide or warn: countdown and Rehearse seen on the Note 9 (1043: badge, words roll, no take); left: the Screen-mode card on a phone | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (40)
+## Library/files/safety (25)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -240,11 +240,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: **12-11:** 5 rows proven by tests (fonts, zip, relink, loudness, apply over adb; 3 bugs fixed on the way); the 21 rows still marked "~" need a device or owner look each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | LIB-x1 | Export finished notice: **Watch** and **Show in Library**. **Built 12-17 for Studio (video and one frame), TextLab and screen recording** (one notice, `ui/library/ExportNotice`; emulator `lib_export_arrival` C: both buttons on the editor's notice, Show in Library opens the Library at the new card). **JoyBrush done 12-17 (jb-tools, EVD-f):** PNG, JPEG and board exports save into the Joy Creator folder and show this notice (Note 9 queue jbtools-evd-import-export-r7). Left: Avatar (shares only, saves nothing to the folder), VisLab (no export of its own), the Note 20 by the owner | 1 | owner report 12-16 (export to Library) | worker |
 | LIB-x3 | Pull to refresh back in the Library as a fallback: **built 12-17** (`library_refresh` around the grid, reads everything again); not yet pulled on a device | 1 | owner report 12-16 (export to Library) | worker |
-| LIB-v1 | Share right after a voice recording: the recorder's saved view gets **Share** (Android's share sheet, so it can go to the Claude app or any other) and **Studio** (a new project with the recording on it). A recording is a folder of pieces, so stopping now also saves it as one playable sound file | 3 | owner report 12-17 (voice recordings, open-with) | worker |
-| LIB-v2 | A new voice recording shows in the Library at once, as **one** card (the one sound file), not one card per piece plus its voice.json; same path as the export arrival (LIB-x2) | 3 | owner report 12-17 (voice recordings, open-with) | worker |
-| LIB-v3 | Tapping a sound in the Library plays it in Joy Creator's own player, never Android's "open with" chooser. The player's Joybot chat holds Share (other apps), Studio, Rename, Move and Show in Library | 5 | owner report 12-17 (voice recordings, open-with) | worker |
-| LIB-v4 | Joy Creator listed in other apps' "open with" for sounds, videos and pictures: choosing it opens our player (or picture viewer) and starts playing at once, in that app's place, never disturbing an open project | 3 | owner report 12-17 (voice recordings, open-with) | worker |
-| LIB-v5 | Rename and Move for recordings and exports (files in the Joy Creator folder) in one or two taps from the Library sheet and the player; where it lives stays on the sheet | 3 | owner report 12-17 (voice recordings, open-with) | worker |
+| LIB-v6 | Voice recordings and opening files (LIB-v1..v5, built 12-17, emulator `lib_open_voice` 16/16) tried on the owner's phone: Share after recording to the Claude app, the Library card, our player, Rename / Move, Joy Creator in another app's Open with | 2 | owner report 12-17 (voice recordings, open-with) | owner |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
@@ -846,3 +842,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 AVA-b closed (-3): the 14 parity rows on the Note 9 (build df330b425, queues 1220-avaclose-note9 and 1223-ava-m-b-note9): new AvatarParityRowsTest every check PASS (lids, mouth, angles, shapes, round, stances, named pins, hold, onion, show-off, menu), AvatarBodyMapTest and AvatarBodyAngleClipTest PASS; pictures looked at. Ava close-out lane.
 - 2026-12-17 AVA-m closed (-2): one versioned rig through Studio on the Note 9 (queue 1223-ava-m-b-note9): new AvatarStudioRoundTripTest, Topps dropped into a TEST project, preview draws, save, reopen from its file (same file, id, take, name; draws again), export 5000 ms with Topps in the middle, then trashed; every check PASS, pictures looked at. Ava close-out lane.
 - 2026-12-17 DOC-1m closed (-1): VisLab look behind a document page on the Note 9 (queue 1220-avaclose-note9): DocVisBackTest PASS; preview, on-video and export pictures show the look moving under the words. Ava close-out lane.
+- 2026-12-17 LIB-v1..v5 closed (-17), LIB-v6 phone check new (+2): -15. A voice recording is one sound file (`VoiceBounce`); the recorder's saved view has Share / Studio / Library; it shows in the Library at once as one card (its pieces left out; the folder copy tells the Library); sounds play in our own player (never the chooser), whose Joybot has Rename / Move / Show in Library; the Library sheet renames and moves recordings, exports, pictures, sounds and documents (`JoyFolder.renameFile/moveFile`, index follows); Joy Creator in other apps' Open with for sounds, videos, pictures (`OpenWithActivity`). Emulator `lib_open_voice` 16/16 (run 50114331481), today's code fails 15 of 16 (run 50103974879); VoiceBounceTest 17/17, `run-librarymoves.sh` 26/26 (does not compile on today's code), `run-libraryshelf.sh` 9/9; cloud suites all pass (Studio 394). Studio pattern review session.

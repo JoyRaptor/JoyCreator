@@ -47,6 +47,17 @@ class PlainWordsTest {
         assertEquals("Choose a smaller board size", PlainWords.forPerson("tile key tx_ty broken", "Choose a smaller board size"))
     }
 
+    /** PLAIN, emulator 12-16: the refusal of a blank drawing's export read "…is safe. nothing is drawn yet, …". */
+    @Test
+    fun aReasonOnTheEndReadsAsItsOwnSentence() {
+        assertEquals("Couldn't export. Your drawing is safe. Nothing is drawn yet, so there is nothing to export.",
+            PlainWords.forPerson("Couldn't export. Your drawing is safe. nothing is drawn yet, so there is nothing to export"))
+        assertEquals("Couldn't export the board. Your drawing is safe. The drawing changed; choose the board again.",
+            PlainWords.forPerson("Couldn't export the board. Your drawing is safe. the drawing changed; choose the board again"))
+        assertEquals("Picture exported", PlainWords.forPerson("Picture exported"))
+        assertEquals("\"sketch\" is locked.", PlainWords.forPerson("\"sketch\" is locked."))
+    }
+
     @Test
     fun plainMessagesAndAPersonsOwnNamesPassUntouched() {
         for (m in listOf(

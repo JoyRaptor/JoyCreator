@@ -93,4 +93,55 @@ class SuppliesBrushesTest {
         assertEquals("New name", a.name)
         assertNotEquals(a.id, SuppliesBrushes.named(BrushPreset(id = "x", name = "Old", size = Param(4f)), "New name 2.brush.json").id)
     }
+
+    // ---- BIM-d: the same set imported twice ----------------------------------------------------------------------
+
+    @Test fun theSameBrushesImportedTwiceAreNotAddedAgainAndSayWhy() {
+        val jf = JoyFolder.open(FileJoyFs(tmp.root))
+        val set = listOf(imported("Kyle Ink"), imported("Kyle Ink"), imported("Rake"))
+        val first = SuppliesBrushes.addCounted(jf, set)
+        assertEquals(3, first.written.size)
+        assertEquals(0, first.alreadyHad)
+        val again = SuppliesBrushes.addCounted(JoyFolder.open(FileJoyFs(tmp.root)), set)
+        assertEquals(emptyList<String>(), again.written)
+        assertEquals(3, again.alreadyHad)
+        assertEquals(3, SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root))).size)
+        assertEquals(" 3 were already in your brushes.", SuppliesBrushes.alreadySentence(3))
+        assertEquals(" 1 was already in your brushes.", SuppliesBrushes.alreadySentence(1))
+        assertEquals("", SuppliesBrushes.alreadySentence(0))
+    }
+
+    @Test fun aDifferentBrushWithTheSameNameIsStillKept() {
+        val jf = JoyFolder.open(FileJoyFs(tmp.root))
+        SuppliesBrushes.add(jf, listOf(imported("Ink")))
+        val other = BrushFileImport.Brush(
+            BrushPreset(id = "imported.y", name = "Ink", size = Param(21f), sourceFormat = "abr"), FrozenBrushPngs.empty(), emptyList())
+        val r = SuppliesBrushes.addCounted(JoyFolder.open(FileJoyFs(tmp.root)), listOf(other))
+        assertEquals(1, r.written.size)
+        assertEquals(0, r.alreadyHad)
+        assertEquals(2, SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root))).size)
+    }
+
+    // ---- BIM-f: a damaged brush is counted, not silently lost -------------------------------------------------------
+
+    @Test fun damagedBrushFilesAreCountedSoTheShelfCanSaySo() {
+        val jf = JoyFolder.open(FileJoyFs(tmp.root))
+        SuppliesBrushes.add(jf, listOf(imported("Good")))
+        val dir = java.io.File(tmp.root, "Supplies/Brushes")
+        java.io.File(dir, "Broken.brush.json").writeText("{ not a brush")
+        java.io.File(dir, "Empty.brush.json").writeText("")
+        java.io.File(dir, "notes.txt").writeText("hello")
+        val got = SuppliesBrushes.loadReport(JoyFolder.open(FileJoyFs(tmp.root)))
+        assertEquals(listOf("Good"), got.brushes.map { it.preset.name })
+        assertEquals(2, got.skipped)
+        assertEquals("2 brushes in your folder could not be read, so they are not on the shelf.", SuppliesBrushes.skippedSentence(2))
+        assertEquals("1 brush in your folder could not be read, so it is not on the shelf.", SuppliesBrushes.skippedSentence(1))
+        assertEquals(null, SuppliesBrushes.skippedSentence(0))
+    }
+
+    @Test fun aCleanFolderSkipsNothing() {
+        val jf = JoyFolder.open(FileJoyFs(tmp.root))
+        SuppliesBrushes.add(jf, listOf(imported("Good")))
+        assertEquals(0, SuppliesBrushes.loadReport(JoyFolder.open(FileJoyFs(tmp.root))).skipped)
+    }
 }

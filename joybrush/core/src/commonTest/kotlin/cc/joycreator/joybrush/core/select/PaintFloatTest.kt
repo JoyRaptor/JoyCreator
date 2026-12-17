@@ -68,7 +68,7 @@ class PaintFloatTest {
     private fun bend(f: PaintFloat, quad: List<Pt>, nudges: DoubleArray): PaintFloat.Plan.Changes {
         val map = LineBend.mapper(quad, nudges)
         assertTrue(map != null, "a box with an inside has a bend map")
-        val p = f.planBend(map, read)
+        val p = f.planBend(map!!, read)
         assertTrue(p is PaintFloat.Plan.Changes, "bend refused: ${(p as? PaintFloat.Plan.Refused)?.reason}")
         write(p.changes)
         f.accept(p)

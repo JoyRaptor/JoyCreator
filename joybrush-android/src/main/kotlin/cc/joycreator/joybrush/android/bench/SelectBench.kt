@@ -131,7 +131,22 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                     }
                     ui.postDelayed({ settle() }, 600); return
                 }
-                g.stroke(lines[i], 420, pen = true, settleMs = 250) { draw(i + 1) }
+                // A stroke that made no line was eaten (Note 9 queue 1183: the first one only closed what the Brush tap
+                // opened): drawn once more, so the five lines are always there.
+                val before = activeLines().size
+                fun stroke(again: Boolean) {
+                    g.stroke(lines[i], 420, pen = true, settleMs = 250) {
+                        val started = android.os.SystemClock.uptimeMillis()
+                        fun check() {
+                            if (!active) return
+                            if (activeLines().size > before) { draw(i + 1); return }
+                            if (android.os.SystemClock.uptimeMillis() - started < 1500L) { ui.postDelayed({ check() }, 150); return }
+                            if (again) stroke(false) else draw(i + 1)
+                        }
+                        check()
+                    }
+                }
+                stroke(true)
             }
             draw(0)
         }

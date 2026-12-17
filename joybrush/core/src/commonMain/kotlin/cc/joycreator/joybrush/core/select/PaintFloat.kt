@@ -158,10 +158,10 @@ class PaintFloat private constructor(
          * Lifted tiles, and tiles one placement may write. EVD-o (collage re-run 12-17): a brought-in photo is about 80
          * tiles and a photo page keeps the photo's size up to 4096 x 4096 (EVD-p: a 4000 x 3000 page is 16 x 12 = 192
          * tiles, the biggest 256), so the old 64 refused every whole photo. A loop round the biggest page with some margin
-         * is 17 x 17 = 289; moved, turned or bent it may reach about two thirds more. Memory is asked before the work
+         * reaches one tile past every edge, 18 x 18 = 324; moved, turned or bent it may reach about two thirds more. Memory is asked before the work
          * ([MEMORY] when there isn't room), so a phone with less to spare says so instead of running out.
          */
-        const val MAX_SOURCE_TILES = 289
+        const val MAX_SOURCE_TILES = 324
         const val MAX_DESTINATION_TILES = 480
 
         const val NO_PAINT = "There is no paint inside that selection on this layer."

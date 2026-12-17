@@ -1754,6 +1754,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         val area = (rect[2] - rect[0]).toDouble() * (rect[3] - rect[1]) / (wf * wf)   // in water cells
         val ran = jobSteps(steps, sliced, area)
         if (grown) { rectSteps = ran; dabsSinceGrow = false } else rectSteps += ran
+        MediaWaterJobs.started(rect, ran)
         MediaPhases.timer?.invoke("wet.kpx (count)", area / 1000.0 * ran)
         // Wet age in real time: a whole-frame job stands for its frame. Sliced jobs take in the real time since the last one
         // started, as owed time: a frame running two jobs ages by its real time, not by it plus the second job's steps.

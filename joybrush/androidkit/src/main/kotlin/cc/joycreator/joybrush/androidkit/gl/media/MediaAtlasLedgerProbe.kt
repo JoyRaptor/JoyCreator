@@ -49,7 +49,9 @@ internal object MediaAtlasLedgerProbe {
             // Watercolour goes to the wet sheet when it is on (the app's default; MediaCanvas.begin), where no tile is placed,
             // parked or evicted: queue 93 (12-11) got the same pixels with no atlas at all. The ledger is the atlas's.
             WetSheet.enabled = false
+            MediaWaterJobs.on = true; MediaWaterJobs.take()
             val roomy = paint(paper, presets, memory, null, keepRaw = true)
+            val roomyJobs = MediaWaterJobs.take()
             // The control: the same run again. On the fixed clock (MediaSimClock, L2) it must be the same bytes; when it is
             // not, something other than the clock still varies and the comparison below is inconclusive.
             val again = paint(paper, presets, memory, null)
@@ -61,7 +63,17 @@ internal object MediaAtlasLedgerProbe {
             // whether 65 differing tiles were rounding or real loss). Reported, never part of the verdict.
             val pixels = PixelDiff()
             MediaAtlasLeave.reset()
+            MediaWaterJobs.take()
             val squeezed = paint(paper, presets, memory, tight, against = roomy.raw, diff = pixels)
+            val squeezedJobs = MediaWaterJobs.take()
+            MediaWaterJobs.on = false
+            // L2: do the two runs start the same water jobs at the same moments, with the same steps and rectangles?
+            val firstJobDiff = (0 until maxOf(roomyJobs.size, squeezedJobs.size)).firstOrNull { roomyJobs.getOrNull(it) != squeezedJobs.getOrNull(it) }
+            report.put("waterJobs", JSONObject().put("roomy", roomyJobs.size).put("squeezed", squeezedJobs.size)
+                .put("roomySteps", roomyJobs.sumOf { it.split(':')[1].toInt() }).put("squeezedSteps", squeezedJobs.sumOf { it.split(':')[1].toInt() })
+                .put("firstDiffering", firstJobDiff ?: JSONObject.NULL)
+                .put("around", firstJobDiff?.let { i -> JSONObject().put("roomy", roomyJobs.subList(maxOf(0, i - 2), minOf(roomyJobs.size, i + 4)).joinToString(" "))
+                    .put("squeezed", squeezedJobs.subList(maxOf(0, i - 2), minOf(squeezedJobs.size, i + 4)).joinToString(" ")) } ?: JSONObject.NULL))
             report.put("pixelDiff", pixels.json()).put("leavings", MediaAtlasLeave.json())
             fun side(r: Run) = JSONObject().put("tiles", r.tiles.size).put("frames", r.frames).put("parkedTotal", r.parked)
                 .put("admissionMisses", r.misses).put("blocksRun", r.blocks).put("evictions", r.evictions).put("water", r.wet).put("slots", r.slots).put("refused", r.refused ?: JSONObject.NULL)
@@ -100,6 +112,7 @@ internal object MediaAtlasLedgerProbe {
         } finally {
             MediaAtlasGl.enabled = atlasBefore
             MediaAtlasPark.units = parkBefore
+            MediaWaterJobs.on = false
             WetSheet.enabled = sheetBefore
         }
         return report.toString()

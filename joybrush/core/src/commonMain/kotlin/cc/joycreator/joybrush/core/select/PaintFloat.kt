@@ -27,7 +27,15 @@ class PaintFloat private constructor(
     private val base: HashMap<Long, ByteArray?>,
     private val cover: Map<Long, ByteArray>,
     written: Set<Long>,
+    private val liftedFromLayer: Boolean = false,
 ) {
+    /**
+     * SEL-b: the selection's coverage where the paint was lifted FROM, when it was taken off the layer (empty for a paste
+     * or a Duplicate, which leave the layer as it was). A layer whose tiles editable lines cross clears its paint items
+     * there instead of writing a composed tile.
+     */
+    val sourceCover: Map<Long, ByteArray> get() = if (liftedFromLayer) cover else emptyMap()
+
     /** Where the float is now, from where it was lifted. */
     var placed: Homography = Homography.IDENTITY
         private set
@@ -46,7 +54,9 @@ class PaintFloat private constructor(
     sealed interface Plan {
         /** [changes] (null = an empty tile) must be written as ONE step, then [accept]ed. Empty = nothing changes. */
         class Changes internal constructor(val changes: Map<Long, ByteArray?>, internal val h: Homography,
-                                           internal val reached: Set<Long>) : Plan
+                                           internal val reached: Set<Long>,
+                                           /** The floating paint alone where it lands (SEL-b: a slab on a plane with lines). */
+                                           val placedPaint: Map<Long, ByteArray> = emptyMap()) : Plan
         class Refused(val reason: String) : Plan
     }
 
@@ -76,7 +86,7 @@ class PaintFloat private constructor(
             val current = if (k in now) now[k] else read(k)
             if (!same(current, after)) changes[k] = after
         }
-        return Plan.Changes(changes, h, warped.keys)
+        return Plan.Changes(changes, h, warped.keys, warped)
     }
 
     /** The changes of [p] were written: the float is now at its placement. */
@@ -125,7 +135,7 @@ class PaintFloat private constructor(
             val base = HashMap<Long, ByteArray?>()
             for (k in src.keys) base[k] = if (keepSource) src.getValue(k).copyOf() else remaining[k]
             val cover = mask.tiles.mapValues { it.value.copyOf() }
-            return Lifted.Ok(PaintFloat(lifted, base, cover, if (keepSource) emptySet() else lifted.keys.toSet()))
+            return Lifted.Ok(PaintFloat(lifted, base, cover, if (keepSource) emptySet() else lifted.keys.toSet(), liftedFromLayer = !keepSource))
         }
 
         /** Paste: a copied [paint] and its [cover] put down through [h], floating over a layer it is not in yet. */

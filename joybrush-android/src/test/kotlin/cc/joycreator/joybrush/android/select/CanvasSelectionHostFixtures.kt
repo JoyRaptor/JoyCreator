@@ -110,10 +110,13 @@ internal class FakePaintGl : cc.joycreator.joybrush.androidkit.select.PaintLiftG
     override fun post(block: () -> Unit) = block()
     override fun readTile(layerId: String, key: Long): ByteArray? = tiles[key]?.copyOf()
     override fun refusal(layerId: String, keys: Collection<Long>): String? = refuseWith
-    override fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>) { lifted = true; transform = null }
+    override fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>,
+                           items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?) { lifted = true; transform = null }
     override fun setLiftTransform(rowMajor: DoubleArray?) { transform = rowMajor }
     override fun endLift() { lifted = false }
-    override fun writeMove(layerId: String, changes: Map<Long, ByteArray?>): Int {
+    override fun writeMove(layerId: String, changes: Map<Long, ByteArray?>,
+                           items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?): Int {
+        if (changes.isEmpty()) return 0   // the engine writes nothing and makes no step
         for ((k, v) in changes) if (v == null) tiles.remove(k) else tiles[k] = v.copyOf()
         steps++; top = Any()
         return changes.size

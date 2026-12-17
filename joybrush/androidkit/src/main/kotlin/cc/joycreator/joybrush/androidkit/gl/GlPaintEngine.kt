@@ -27,6 +27,7 @@ import cc.joycreator.joybrush.androidkit.gl.lines.LineEditBudget
 import cc.joycreator.joybrush.androidkit.gl.lines.LineTileClip
 import cc.joycreator.joybrush.androidkit.gl.lines.FillLine
 import cc.joycreator.joybrush.androidkit.gl.lines.LineItems
+import cc.joycreator.joybrush.androidkit.gl.lines.PaintItemsMove
 import cc.joycreator.joybrush.androidkit.gl.lines.PreparedLinePlaneCopy
 import cc.joycreator.joybrush.androidkit.layers.MergeDownPlan
 import cc.joycreator.joybrush.androidkit.gl.lines.NativeLines
@@ -4306,7 +4307,8 @@ class GlPaintEngine(
         val layer = storeOf(layerId) ?: return "That layer is gone."
         if (layer.isMask) return "Select can't move a mask's paint yet."
         if (publishedPaint != null) return "This drawing can't move paint yet."
-        if (nativeLines.hasItemsOnLayer(layer.id)) for (key in keys) {
+        // SEL-b: on a plain layer the paint moves and the lines stay ([PaintItemsMove]); frames and boards keep the refusal.
+        if (itemsPlaneOf(layer) == null && nativeLines.hasItemsOnLayer(layer.id)) for (key in keys) {
             val slices = layer.plan?.tileSlices(key) ?: listOf(RegionTileSlice(RegionPlane(""), RegionTileRect(0, 0, size, size)))
             for (celId in slices.map { it.plane.celId }.toSet()) {
                 val plane = linePlane(layer, layer.sharedCel?.let { celId })
@@ -4327,7 +4329,8 @@ class GlPaintEngine(
      * frames or boards (SEL-g) each cel that owns part of a key gets a set-aside copy with [shownInstead] over exactly the
      * rectangles it owns there, as [replaceTiles] would write them, so the paint leaves its place while it floats. GL thread.
      */
-    internal fun beginPaintLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>) {
+    internal fun beginPaintLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>,
+                                items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems? = null) {
         settleLift()
         check(!strokeInProgress && !mediaStrokeInProgress) { "Finish the stroke before moving paint" }
         val layer = storeOf(layerId) ?: throw IllegalArgumentException("That layer is gone")
@@ -4339,9 +4342,21 @@ class GlPaintEngine(
             for ((key, bytes) in floating) lifted += key to uploadTile(newLayerTile(), bytes)
             if (layer.sharedCel == null && layer.plan?.frames.isNullOrEmpty()) {
                 val plane = LinePlane(layer.id, null)
+                // SEL-b: where lines cross, the layer without the float is its items without it, composed with the lines.
+                val itemPlane = itemsPlaneOf(layer)
+                val crossed = if (itemPlane == null || items == null) emptySet()
+                    else shownInstead.keys.filterTo(LinkedHashSet()) { nativeLines.isCrossed(itemPlane, it) }
+                val composed = if (crossed.isEmpty()) emptyMap() else {
+                    val virtual = paintItemsPlan(layerId, itemPlane!!, items!!, crossed, placed = emptyMap())
+                    try { composeWithSlabChanges(layer, itemPlane, crossed, virtual) }
+                    finally { releaseMade(virtual) }
+                }
                 for ((key, bytes) in shownInstead) {
                     originals[plane to key] = layer.tiles[key]
-                    if (bytes == null) layer.tiles.remove(key)
+                    if (key in composed) {
+                        val t = composed[key]
+                        if (t == null) layer.tiles.remove(key) else layer.tiles[key] = t.also(rest::add)
+                    } else if (bytes == null) layer.tiles.remove(key)
                     else layer.tiles[key] = uploadTile(newLayerTile(), bytes).also(rest::add)
                 }
             } else for ((key, bytes) in shownInstead) setAsideRegionTile(layer, key, bytes, originals, rest)
@@ -4405,10 +4420,171 @@ class GlPaintEngine(
      * step, exactly as the paint room sets old paint ([setOldMedia]): the paint stays as it looks and is dry from then on.
      * Refused in words ([paintMoveRefusal]) before anything changes. Returns how many tiles changed. GL thread.
      */
-    internal fun writePaintMove(layerId: String, changes: Map<Long, ByteArray?>): Int {
+    internal fun writePaintMove(layerId: String, changes: Map<Long, ByteArray?>,
+                                items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems? = null): Int {
         settleLift()
-        if (changes.isEmpty()) return 0
-        paintMoveRefusal(layerId, changes.keys)?.let { throw IllegalStateException(it) }
+        val itemLayer = storeOf(layerId)
+        val itemPlane = itemLayer?.let(::itemsPlaneOf)
+        if (itemPlane == null || items == null) {
+            if (changes.isEmpty()) return 0
+            paintMoveRefusal(layerId, changes.keys)?.let { throw IllegalStateException(it) }
+            return writePlainPaintMove(layerId, changes)
+        }
+        // SEL-b: tiles lines cross are written through their paint items; every other tile as plain pixels.
+        val touched = changes.keys + items.placed.keys + items.sourceCover.keys + (paintItemsState(items.from, layerId)?.placedKeys ?: emptySet())
+        paintMoveRefusal(layerId, touched)?.let { throw IllegalStateException(it) }
+        val crossed = touched.filterTo(LinkedHashSet()) { nativeLines.isCrossed(itemPlane, it) }
+        val plain = changes.filterKeys { it !in crossed }
+        val state = paintItemsState(items.from, layerId)
+        val seq = nativeLines.nextSeq(itemPlane)
+        val slabs = if (crossed.isEmpty()) emptyList() else paintItemsPlan(layerId, itemPlane, items, crossed, items.placed, seq)
+        val keys = slabs.mapTo(LinkedHashSet()) { it.key }
+        val composed = try { if (keys.isEmpty()) emptyMap() else composeWithSlabChanges(itemLayer, itemPlane, keys, slabs) }
+            catch (e: Throwable) { releaseMade(slabs); throw e }
+        var written = 0
+        try { if (plain.isNotEmpty()) written = writePlainPaintMove(layerId, plain) }
+        catch (e: Throwable) { releaseMade(slabs); composed.values.filterNotNull().forEach(::recycleLayerTex); throw e }
+        val pushedPlain = written > 0
+        if (slabs.isNotEmpty()) {
+            try { applyItemChanges(slabs, emptyList(), forward = true) }
+            catch (e: Throwable) { releaseMade(slabs); composed.values.filterNotNull().forEach(::recycleLayerTex); throw e }
+            val tileChanges = ArrayList<UndoLog.TileChange<Int>>()
+            for ((key, after) in composed) {
+                val before = itemLayer.tiles[key]
+                if (before == null && after == null) continue
+                tileChanges += UndoLog.TileChange(layerId, key, before, after, null)
+            }
+            for (c in tileChanges) put(c.layerId, c.key, c.after, c.celId)
+            undo.push(UndoLog.Step(tileChanges, slabs = slabs))
+            if (pushedPlain) undo.mergeNewest(2)
+            written += composed.size
+        }
+        val placedKeys = slabs.filter { it.seq == seq && it.after != null }.mapTo(LinkedHashSet()) { it.key }
+        paintItemsSession = items.to?.let { to ->
+            if (written == 0 && state != null) PaintItemsSession(to, layerId, state.cleared, state.placedSeq, state.placedKeys, state.step)
+            else PaintItemsSession(to, layerId, cleared = written > 0 || state?.cleared == true,
+                placedSeq = seq.takeIf { placedKeys.isNotEmpty() },
+                placedKeys = placedKeys, step = undo.peekUndo())
+        }
+        return written
+    }
+
+    // ── SEL-b: paint moves on tiles editable lines cross (core: [PaintItemsMove]) ──
+
+    /** The plane a paint move can make through its items: a plain layer (no frames or boards) that holds items. */
+    private fun itemsPlaneOf(layer: Layer): LinePlane? =
+        if (layer.isMask || layer.sharedCel != null || layer.plan != null) null
+        else LinePlane(layer.id, null).takeIf { nativeLines.hasItems(it) }
+
+    /**
+     * What the layer's float did to its items so far: [cleared] its source, and the slab at [placedSeq] on [placedKeys] is
+     * its last placement. Good only while the newest step is still the one that left it so ([step]): an undo, or anything
+     * else, ends it (the paint lift sees the same and drops the float).
+     */
+    private class PaintItemsSession(val token: Any, val layerId: String, val cleared: Boolean, val placedSeq: Long?,
+                                    val placedKeys: Set<Long>, val step: Any?)
+    private var paintItemsSession: PaintItemsSession? = null
+
+    private fun paintItemsState(token: Any?, layerId: String): PaintItemsSession? =
+        paintItemsSession?.takeIf { token != null && it.token === token && it.layerId == layerId && it.step === undo.peekUndo() }
+
+    private fun paintItemsPlan(layerId: String, plane: LinePlane, items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems,
+                               crossed: Set<Long>, placed: Map<Long, ByteArray>,
+                               seq: Long = nativeLines.nextSeq(plane)): List<UndoLog.SlabChange<Int>> {
+        val state = paintItemsState(items.from, layerId)
+        return PaintItemsMove.plan(layerId, null, { it in crossed }, { key ->
+            buildList {
+                nativeLines.base(plane, key)?.let { add(PaintItemsMove.Item(0L, "normal", it)) }
+                for (s in nativeLines.slabsAt(plane, key)) add(PaintItemsMove.Item(s.seq, s.op, s.texture))
+            }
+        }, if (state?.cleared == true) emptyMap() else items.sourceCover, state?.placedSeq, state?.placedKeys.orEmpty(),
+            placed, seq, clear = { tex, cover ->
+                val bytes = readTexture(tex)
+                val left = PaintItemsMove.cleared(bytes, cover)
+                when {
+                    left == null -> null
+                    left.contentEquals(bytes) -> tex
+                    else -> uploadTile(newLayerTile(), left)
+                }
+            }, upload = { uploadTile(newLayerTile(), it) }, release = ::recycleLayerTex)
+    }
+
+    /** Frees the textures [slabs] made (their new values that are not an existing texture). */
+    private fun releaseMade(slabs: List<UndoLog.SlabChange<Int>>) {
+        for (c in slabs) c.after?.texture?.takeIf { it != c.before?.texture }?.let(::recycleLayerTex)
+    }
+
+    /**
+     * [plane]'s tiles at [keys] composed from its items with [slabs] applied (base = seq 0), the lines redrawn on these tiles
+     * only, in time order. Nothing is changed; the caller owns the returned textures (null = an empty tile).
+     */
+    private fun composeWithSlabChanges(layer: Layer, plane: LinePlane, keys: Set<Long>,
+                                       slabs: List<UndoLog.SlabChange<Int>>): Map<Long, Int?> {
+        val byKey = slabs.groupBy { it.key }
+        val records = keys.flatMap { nativeLines.linesAt(plane, it) }.distinctBy { it.id }
+        var unitTiles = 0L
+        var widest = 0L
+        for (r in records) {
+            val reach = nativeLines.footprint(plane, r.id)
+            unitTiles += reach.count { it in keys }
+            val brush = nativeLines.brush(r.brushId)
+            widest = maxOf(widest, if (brush == null) reach.size.toLong() else LineTileClip.scratchTiles(reach, keys, brush, size).toLong())
+        }
+        LineEditBudget.refusal(LineEditBudget.bytes(unitTiles + widest, 2L * keys.size))?.let { throw IllegalStateException(it) }
+        val units = HashMap<String, RecordedLineUnit>()
+        val out = LinkedHashMap<Long, Int?>()
+        try {
+            for (r in records) {
+                val brush = nativeLines.brush(r.brushId) ?: continue
+                units[r.id] = prepareRecordedLine(layer.id, r, brush, keys)
+            }
+            for (key in keys) {
+                val changed = byKey[key].orEmpty().associateBy { it.seq }
+                val list = ArrayList<OrderedRecordedUnit>()
+                val base = changed[0L]?.let { it.after?.texture } ?: nativeLines.base(plane, key).takeIf { 0L !in changed }
+                base?.let { list += OrderedRecordedUnit(0L, it, "normal") }
+                for (r in nativeLines.linesAt(plane, key)) {
+                    val u = units[r.id] ?: continue
+                    val tex = u.tiles[key] ?: continue
+                    list += OrderedRecordedUnit(r.seq, tex, u.op)
+                }
+                val seen = HashSet<Long>()
+                for (sl in nativeLines.slabsAt(plane, key)) {
+                    seen += sl.seq
+                    val c = changed[sl.seq]
+                    if (c == null) list += OrderedRecordedUnit(sl.seq, sl.texture, sl.op)
+                    else c.after?.let { list += OrderedRecordedUnit(sl.seq, it.texture, it.op) }
+                }
+                for ((sq, c) in changed) if (sq != 0L && sq !in seen) c.after?.let { list += OrderedRecordedUnit(sq, it.texture, it.op) }
+                list.sortBy { it.seq }
+                out[key] = composeRecordedTile(list)
+            }
+        } catch (e: Throwable) {
+            out.values.filterNotNull().forEach(::recycleLayerTex)
+            throw e
+        } finally {
+            units.values.forEach(::discardRecordedLine)
+        }
+        return out
+    }
+
+    /**
+     * SEL-b: the PAINT of [layerId] on [key] as Select picks it up: where editable lines cross the tile, its base and pixel
+     * slabs composed without the lines; elsewhere the tile itself ([readTile]). GL thread.
+     */
+    internal fun readPaintTile(layerId: String, key: Long): ByteArray? {
+        val layer = storeOf(layerId) ?: return null
+        val plane = itemsPlaneOf(layer)
+        if (plane == null || !nativeLines.isCrossed(plane, key)) return readTile(layerId, key)
+        paintWaitingTileStroke()
+        settleWatercolourFade()
+        settleLift()
+        val tex = composeRecordedTile(tileItems(layer, plane, key, nativeLines.base(plane, key), emptyList()) { null }) ?: return null
+        try { return readTexture(tex) } finally { recycleLayerTex(tex) }
+    }
+
+    /** [writePaintMove] for tiles no line crosses: the bytes as they are, realistic paint let go there. */
+    private fun writePlainPaintMove(layerId: String, changes: Map<Long, ByteArray?>): Int {
         val written = replaceTiles(layerId, changes)
         if (written == 0) return 0
         val layer = storeOf(layerId) ?: return written

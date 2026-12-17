@@ -5272,13 +5272,16 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             block()
         }
         override fun post(block: () -> Unit) { this@JbCanvasView.post { block() } }
-        override fun readTile(layerId: String, key: Long): ByteArray? = engine.readTile(layerId, key)
+        override fun readTile(layerId: String, key: Long): ByteArray? = engine.readPaintTile(layerId, key)
         override fun refusal(layerId: String, keys: Collection<Long>): String? = engine.paintMoveRefusal(layerId, keys)
-        override fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>) =
-            engine.beginPaintLift(layerId, shownInstead, floating)
+        override fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>,
+                               items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?) =
+            engine.beginPaintLift(layerId, shownInstead, floating, items)
         override fun setLiftTransform(rowMajor: DoubleArray?) = engine.setLiftTransform(rowMajor)
         override fun endLift() = engine.endLift()
-        override fun writeMove(layerId: String, changes: Map<Long, ByteArray?>): Int = engine.writePaintMove(layerId, changes)
+        override fun writeMove(layerId: String, changes: Map<Long, ByteArray?>,
+                               items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?): Int =
+            engine.writePaintMove(layerId, changes, items)
         override fun writeFill(layerId: String, mask: cc.joycreator.joybrush.core.select.SelectionMask, argb: Int,
                                mode: MaskPaintMode): Boolean {
             val ownership = engine.boardDocument?.let { RegionDocumentOps.paintPlans(it, emptyMap())[layerId] }

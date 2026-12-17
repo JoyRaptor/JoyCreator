@@ -1,0 +1,64 @@
+DeepFilterNet3 in Joy Creator
+=============================
+
+"Remove background noise" (and "Do it all") in Studio's sound clean-up runs DeepFilterNet3, a speech
+enhancement model by Hendrik Schroeter, on the phone. The three network files are the official ONNX
+export from DeepFilterNet's v0.5.6 release (DeepFilterNet3_onnx.tar.gz), shipped unchanged:
+
+  deepfilternet3/enc.onnx      (1954042 bytes, SHA-256 7c5399d3da8a50ebef1c1a0ae421b33376aa5e45d0e92df16da7e83c9c131916)
+  deepfilternet3/erb_dec.onnx  (3292397 bytes, SHA-256 ab669a1d10afe20911728b33053a452071042317a90581092b325da7b2f9d895)
+  deepfilternet3/df_dec.onnx   (3340803 bytes, SHA-256 23114ce3b0f6464b763ee62f7bb8aab6b2a129a21eabd5bcfe59413db05f278a)
+    https://github.com/Rikorose/DeepFilterNet/releases/tag/v0.5.6
+
+The signal maths around them (frames, features, deep filter, post-filter) is a Java port of libDF from
+the same project. DeepFilterNet is dual-licensed under the MIT License or the Apache License 2.0; Joy
+Creator uses it under the MIT License (below). The networks run through ONNX Runtime (Microsoft,
+MIT License). Your recordings never leave the phone.
+
+--------------------------------------------------------------------------------
+
+The MIT License (MIT)
+Copyright (c) 2021 Hendrik Schröter
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+--------------------------------------------------------------------------------
+
+ONNX Runtime (https://github.com/microsoft/onnxruntime), MIT License:
+
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

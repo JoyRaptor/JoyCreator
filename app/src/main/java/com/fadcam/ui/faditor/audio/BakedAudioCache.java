@@ -53,6 +53,8 @@ import java.util.regex.Pattern;
  * <h3>Chains</h3>
  * <ul>
  *   <li>{@link #CHAIN_DENOISE} — {@code afftdn} FFT denoise (single pass).</li>
+ *   <li>{@link VoiceCleanChains} (VOX-1) — DeepFilterNet3, the hum/ring finder, the mic polish
+ *       and Do it all, rendered by {@link VoiceCleanBake} and committed here like the rest.</li>
  *   <li>{@link #CHAIN_LOUDNORM} — TWO-PASS EBU R128 loudnorm: pass 1 measures
  *       ({@code print_format=json}), pass 2 applies the measured values with
  *       {@code linear=true}. Targets I=-16 LUFS / TP=-1.5 dBTP / LRA=11 (§3.3's podcast
@@ -126,7 +128,7 @@ public class BakedAudioCache {
         /** Span within the SOURCE, ms. */
         public final long startMs;
         public final long endMs;
-        /** {@link #CHAIN_DENOISE} or {@link #CHAIN_LOUDNORM}. */
+        /** {@link #CHAIN_DENOISE}, {@link #CHAIN_LOUDNORM}, {@link #CHAIN_FIX} or a {@link VoiceCleanChains} bake. */
         @NonNull public final String chain;
 
         public Request(@NonNull Uri sourceUri, long startMs, long endMs,
@@ -138,7 +140,8 @@ public class BakedAudioCache {
             if (endMs <= startMs) {
                 throw new IllegalArgumentException("empty range: " + startMs + ".." + endMs);
             }
-            if (!CHAIN_DENOISE.equals(chain) && !CHAIN_LOUDNORM.equals(chain) && !CHAIN_FIX.equals(chain)) {
+            if (!CHAIN_DENOISE.equals(chain) && !CHAIN_LOUDNORM.equals(chain) && !CHAIN_FIX.equals(chain)
+                    && !VoiceCleanChains.handles(chain)) {
                 throw new IllegalArgumentException("unknown chain: " + chain);
             }
         }
@@ -186,7 +189,8 @@ public class BakedAudioCache {
     public static String keyFor(@NonNull Uri sourceUri, long startMs, long endMs,
                                 @NonNull String chain) {
         return sourceUri.toString() + "|" + startMs + "|" + endMs + "|" + chain
-                + "|" + KEY_VERSION;
+                + "|" + KEY_VERSION
+                + (VoiceCleanChains.handles(chain) ? "|" + VoiceCleanChains.VERSION : "");
     }
 
     /** The bake location for a request (may not exist yet). Caller owns projectDir. */
@@ -310,7 +314,17 @@ public class BakedAudioCache {
         // The written file runs to endMs on the source's clock (see "Timing"), so a pass that
         // writes it reports progress against endMs, not the span.
         long writtenMs = request.endMs;
-        if (CHAIN_LOUDNORM.equals(request.chain)) {
+        if (VoiceCleanChains.handles(request.chain)) {
+            VoiceCleanBake.start(context, input, request, tmp, progress, (error, found) -> {
+                if (error == null && tmp.exists() && tmp.length() >= MIN_VALID_BAKE_BYTES
+                        && validAudio(tmp, request.endMs) && commit(tmp, out)) {
+                    FLog.i(TAG, "Bake OK: " + out.getName() + (found != null ? " (" + found + ")" : ""));
+                    callback.onComplete(result(request, out), null);
+                } else {
+                    fail(callback, tmp, "voice clean-up failed: " + (error != null ? error : "no valid file"));
+                }
+            });
+        } else if (CHAIN_LOUDNORM.equals(request.chain)) {
             StringBuilder logs = new StringBuilder();
             String measureCmd = measureCommand(input, request);
             FLog.d(TAG, "async loudnorm pass1: ffmpeg " + measureCmd);
@@ -473,14 +487,14 @@ public class BakedAudioCache {
      * the output clock, which the alignment silence moves, so the cut has to happen before it.
      */
     @NonNull
-    private static String spanTrim(@NonNull Request request) {
+    static String spanTrim(@NonNull Request request) {
         double fine = request.startMs / 1000.0 - coarseSeekS(request);
         double durSec = Math.max(0.1, (request.endMs - request.startMs) / 1000.0);
         return String.format(Locale.US, "atrim=start=%.3f:duration=%.3f,asetpts=PTS-STARTPTS",
                 fine, durSec);
     }
 
-    private static double coarseSeekS(@NonNull Request request) {
+    static double coarseSeekS(@NonNull Request request) {
         return Math.max(0.0, request.startMs / 1000.0 - SEEK_SAFETY_S);
     }
 
@@ -596,7 +610,7 @@ public class BakedAudioCache {
             Pattern.compile("\"target_offset\"\\s*:\\s*\"?(-?[\\d.]+|-?inf|nan)\"?");
 
     /** The five values pass 2 needs, parsed from pass 1's {@code print_format=json} block. */
-    private static final class Measured {
+    static final class Measured {
         final String inputI, inputTp, inputLra, inputThresh, targetOffset;
         Measured(String i, String tp, String lra, String thresh, String offset) {
             inputI = i; inputTp = tp; inputLra = lra; inputThresh = thresh; targetOffset = offset;
@@ -616,7 +630,7 @@ public class BakedAudioCache {
      * has no finite double form and must round-trip verbatim into pass 2.
      */
     @Nullable
-    private static Measured parseMeasured(@NonNull String logs) {
+    static Measured parseMeasured(@NonNull String logs) {
         String ii = find(P_INPUT_I, logs);
         String tp = find(P_INPUT_TP, logs);
         String lra = find(P_INPUT_LRA, logs);

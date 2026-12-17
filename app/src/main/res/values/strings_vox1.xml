@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VOX-1 (12-17): the sound drawer's clean-up buttons, named by the problem they fix. Each has a
+     hover label and a hold-for-details explainer: what it does, when to use it, what it can't fix and
+     what it runs. Owner: "every button the user who is not a sound engineer should have a good idea
+     of when and why to use one over the other", and a button that combines steps says so. -->
+<resources>
+    <string name="aud1_family_older">OLDER CLEAN-UPS (KEPT TO COMPARE)</string>
+
+    <string name="vox1_explain_what">What it does</string>
+    <string name="vox1_explain_when">Use it when</string>
+    <string name="vox1_explain_cant">What it can\'t fix</string>
+    <string name="vox1_explain_steps">What it runs</string>
+    <string name="vox1_hold_hint">%1$s. Hold for details.</string>
+
+    <string name="vox1_all">Do it all</string>
+    <string name="vox1_all_hover">Runs every voice fix in a row: background noise, hum and room ring, good-mic polish, even loudness</string>
+    <string name="vox1_all_what">Cleans speech in one go. It runs four steps, in this order: Remove background noise, Cut hum &amp; room ring, Make it sound like a good mic, then Even out loudness.</string>
+    <string name="vox1_all_when">Most talking recordings: phone videos, voiceovers, lectures. Start here. If the result sounds too processed, try one step on its own instead.</string>
+    <string name="vox1_all_cant">It can\'t add back high notes a cheap mic never caught, and it can\'t take heavy echo out of a big bare room. It is made for speech: music comes out thinner.</string>
+    <string name="vox1_all_steps">Four steps: 1 Remove background noise, 2 Cut hum &amp; room ring, 3 Make it sound like a good mic, 4 Even out loudness. It makes a new copy; your original is kept.</string>
+
+    <string name="vox1_noise">Remove background noise</string>
+    <string name="vox1_noise_hover">Takes fans, traffic, hiss and room noise out from under speech</string>
+    <string name="vox1_noise_what">A speech model (DeepFilterNet3) listens to every moment and keeps the voice while taking away what isn\'t a voice: fans, air conditioning, traffic, hiss, rain, room tone.</string>
+    <string name="vox1_noise_when">The voice is clear, but there is noise under it or in the pauses.</string>
+    <string name="vox1_noise_cant">It can\'t remove other people talking, music or echo, and it can\'t make a muffled voice brighter. Under very loud noise the voice can sound a little watery.</string>
+    <string name="vox1_noise_steps">One step, on the phone. It makes a new copy; your original is kept.</string>
+
+    <string name="vox1_room">Cut hum &amp; room ring</string>
+    <string name="vox1_room_hover">Finds mains hum and a ringing room note in this clip and cuts just those</string>
+    <string name="vox1_room_what">Listens to the whole clip for electrical hum (50 or 60 Hz and its overtones) and for a note the room rings at under every word, then cuts only those narrow notes.</string>
+    <string name="vox1_room_when">You hear a low buzz from a cable or a light, or a hollow ring that follows every word.</string>
+    <string name="vox1_room_cant">If it finds neither, it leaves the sound as it was. It can\'t take out broad noise (use Remove background noise) or long echo.</string>
+    <string name="vox1_room_steps">One step, set by what it hears in this clip. It makes a new copy; your original is kept.</string>
+
+    <string name="vox1_mic">Make it sound like a good mic</string>
+    <string name="vox1_mic_hover">Fuller, clearer, more upfront voice: less boxy, softer S sounds</string>
+    <string name="vox1_mic_what">Polishes the tone the way a good microphone and a sound engineer would: cuts rumble, softens the pauses, adds warmth, takes away boxiness, lifts presence and air, tames sharp S sounds and evens the level gently.</string>
+    <string name="vox1_mic_when">The voice sounds thin, boxy or far away, once the noise is gone.</string>
+    <string name="vox1_mic_cant">It doesn\'t remove noise (do that first: Do it all does both), and it can\'t invent high notes a cheap mic never recorded. On a noisy clip it can make the noise easier to hear.</string>
+    <string name="vox1_mic_steps">Eight small steps in one: low cut, soft expander, warmth, less box, presence, air, de-esser, gentle compressor. It makes a new copy; your original is kept.</string>
+
+    <string name="vox1_loud">Even out loudness</string>
+    <string name="vox1_loud_hover">Makes the clip the standard loudness for video and podcasts</string>
+    <string name="vox1_loud_what">Measures how loud the whole clip is and turns it up or down to the standard level (-16 LUFS), without squashing it.</string>
+    <string name="vox1_loud_when">One clip is much quieter or louder than the others.</string>
+    <string name="vox1_loud_cant">It doesn\'t clean anything, and it doesn\'t even out loud and quiet moments inside the clip.</string>
+    <string name="vox1_loud_steps">One step: measured, then applied. It makes a new copy; your original is kept.</string>
+
+    <string name="vox1_live">Live voice polish</string>
+    <string name="vox1_live_hover">Tone, gate, compressor and de-ess, heard as you play; no copy is made</string>
+    <string name="vox1_live_what">A live chain you hear as you play: tone, a gate that quiets the pauses, a compressor and a de-esser. Nothing is rendered; switch it off any time.</string>
+    <string name="vox1_live_when">You want a quick lift while editing, or a touch on top of a clean-up copy.</string>
+    <string name="vox1_live_cant">It doesn\'t remove noise under the voice (the gate only quiets pauses), and its compressor can bring background noise up between words.</string>
+    <string name="vox1_live_steps">Four live steps in one: tone, gate, compressor, de-esser. No copy is made.</string>
+
+    <string name="vox1_old_voice">Studio Voice (older)</string>
+    <string name="vox1_old_voice_hover">The earlier noise remover, kept to compare</string>
+    <string name="vox1_old_voice_what">The first Studio Voice: a small noise model followed by a gentle noise filter. Kept so you can compare, and so older projects still match.</string>
+    <string name="vox1_old_voice_when">To compare with Remove background noise, or to match a clip to older edits.</string>
+    <string name="vox1_old_voice_cant">It takes away less noise than Remove background noise and dulls the high end.</string>
+    <string name="vox1_old_voice_steps">Two steps: a small noise model, then a gentle noise filter. It makes a new copy; your original is kept.</string>
+
+    <string name="vox1_old_noise">Reduce noise (older)</string>
+    <string name="vox1_old_noise_hover">The classic steady-hiss filter, kept to compare</string>
+    <string name="vox1_old_noise_what">A classic filter that lowers steady hiss by a fixed amount.</string>
+    <string name="vox1_old_noise_when">Very steady hiss, when you only want a light touch.</string>
+    <string name="vox1_old_noise_cant">It doesn\'t follow changing noise (traffic, clatter, voices) and can leave a watery sound.</string>
+    <string name="vox1_old_noise_steps">One step. It makes a new copy; your original is kept.</string>
+
+    <string name="vox1_old_fix">Fix audio (older)</string>
+    <string name="vox1_old_fix_hover">The earlier one-tap fix, kept to compare</string>
+    <string name="vox1_old_fix_what">Low cut, the classic noise filter, a compressor and loudness in one go.</string>
+    <string name="vox1_old_fix_when">Only to compare, or to match older edits. Do it all replaces it.</string>
+    <string name="vox1_old_fix_cant">Its compressor brings the background back up between words.</string>
+    <string name="vox1_old_fix_steps">Four steps: low cut, classic noise filter, compressor, loudness. It makes a new copy; your original is kept.</string>
+</resources>

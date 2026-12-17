@@ -75,7 +75,7 @@
     <string name="studio_d3_packing_frames">Packing %1$d frames…</string>
     <string name="studio_d3_packed_sheet">Packed into a %1$d × %2$d sheet</string>
     <string name="studio_d3_imported_words">Imported %1$d words</string>
-    <string name="studio_d3_fix_audio_failed">Fix audio didn\'t work on this sound. The original is unchanged.</string>
+    <string name="studio_d3_fix_audio_failed">Clean voice didn\'t work on this sound. The original is unchanged.</string>
     <string name="studio_d3_add_only">Add “%1$s” only</string>
     <plurals name="studio_d3_added_images">
         <item quantity="one">Added %1$d image</item>

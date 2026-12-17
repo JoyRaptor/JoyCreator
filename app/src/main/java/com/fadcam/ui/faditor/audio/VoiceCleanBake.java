@@ -1,0 +1,156 @@
+package com.fadcam.ui.faditor.audio;
+
+import android.content.Context;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.arthenica.ffmpegkit.FFmpegKitConfig;
+import com.arthenica.ffmpegkit.FFmpegSession;
+import com.arthenica.ffmpegkit.ReturnCode;
+import com.fadcam.FLog;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * VOX-1: renders one of {@link VoiceCleanChains}' bakes for {@link BakedAudioCache}, which keys,
+ * validates and commits the file like any other bake (same source clock, same Undo/Revert).
+ *
+ * <p>Steps: FFmpeg cuts the span to raw 48 kHz mono float; DeepFilterNet3 cleans it (Java + ONNX
+ * Runtime); the hum/ring finder listens to the cleaned sound; FFmpeg runs the notches and the mic
+ * polish, measures loudness and applies it (Do it all only), puts {@code startMs} of silence in front
+ * and writes AAC. Voice is mono: a stereo source comes out as the same voice on both sides.</p>
+ */
+final class VoiceCleanBake {
+    private static final String TAG = "VoiceCleanBake";
+    /** One neural render at a time on the whole app: they are heavy and share the CPU. */
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
+
+    interface Done { void finished(@Nullable String error, @Nullable String found); }
+
+    private VoiceCleanBake() {}
+
+    static void start(@NonNull Context app, @NonNull String input, @NonNull BakedAudioCache.Request request,
+                      @NonNull File tmp, @Nullable BakedAudioCache.ProgressListener progress, @NonNull Done done) {
+        WORKER.execute(() -> {
+            String found = null;
+            try {
+                found = render(app, input, request, tmp, progress);
+            } catch (Throwable t) {
+                FLog.e(TAG, "voice clean-up failed: " + t);
+                done.finished(t.getMessage() != null ? t.getMessage() : t.toString(), null);
+                return;
+            }
+            done.finished(null, found);
+        });
+    }
+
+    /** @return what the hum/ring finder found, or null when the chain does not listen for it. */
+    @Nullable
+    private static String render(Context app, String input, BakedAudioCache.Request request, File tmp,
+                                 @Nullable BakedAudioCache.ProgressListener progress) throws Exception {
+        List<VoiceCleanChains.Step> steps = VoiceCleanChains.steps(request.chain);
+        long spanMs = request.endMs - request.startMs;
+        long rawBytes = (spanMs + 1000) * 48L * 4 * (steps.contains(VoiceCleanChains.Step.NOISE) ? 2 : 1);
+        if (app.getCacheDir().getUsableSpace() < rawBytes + (64L << 20))
+            throw new IOException("Not enough free space for voice clean-up");
+        File raw = File.createTempFile("vox-in-", ".f32", app.getCacheDir());
+        File clean = File.createTempFile("vox-clean-", ".f32", app.getCacheDir());
+        try {
+            run(new String[]{"-nostdin", "-v", "error", "-y",
+                    "-ss", String.format(Locale.US, "%.3f", BakedAudioCache.coarseSeekS(request)),
+                    "-i", input, "-vn", "-af", BakedAudioCache.spanTrim(request),
+                    "-ac", "1", "-ar", "48000", "-c:a", "pcm_f32le", "-f", "f32le", raw.getPath()},
+                    null, progress, request.endMs, 0f, 0.08f);
+            if (raw.length() < 4 * 480) throw new IOException("No audio in this span");
+            File sound = raw;
+            if (steps.contains(VoiceCleanChains.Step.NOISE)) {
+                long t0 = System.nanoTime();
+                try (DfnModel model = loadModel(app)) {
+                    DeepFilterNet.processFile(raw, clean, model, true,
+                            (d, total) -> report(progress, 0.08f + 0.72f * d / Math.max(1, total)), null);
+                }
+                FLog.i(TAG, String.format(Locale.US, "DeepFilterNet3: %.1f s of audio in %.1f s",
+                        raw.length() / 4 / 48000.0, (System.nanoTime() - t0) / 1e9));
+                sound = clean;
+            }
+            String notches = null, found = null;
+            if (steps.contains(VoiceCleanChains.Step.ROOM)) {
+                VoiceRoomNotches.Result r = VoiceRoomNotches.analyse(sound);
+                notches = r.filter();
+                found = r.describe();
+                FLog.i(TAG, "hum/ring finder: " + found + " -> " + (notches.isEmpty() ? "(nothing)" : notches));
+            }
+            report(progress, 0.82f);
+            String filters = VoiceCleanChains.filters(request.chain, notches);
+            if (steps.contains(VoiceCleanChains.Step.LOUDNESS)) {
+                StringBuilder logs = new StringBuilder();
+                run(rawInput(sound, "-af", filters + ",loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json",
+                        "-f", "null", "-"), logs, progress, spanMs, 0.82f, 0.08f);
+                BakedAudioCache.Measured m = BakedAudioCache.parseMeasured(logs.toString());
+                if (m == null) throw new IOException("Could not measure the loudness");
+                filters = filters + ",loudnorm=" + m.asApplyParams();
+            }
+            String align = request.startMs > 0 ? ",adelay=delays=" + request.startMs + ":all=1" : "";
+            run(rawInput(sound, "-af", filters + align, "-c:a", "aac", "-b:a", "192k", "-f", "mp4", tmp.getPath()),
+                    null, progress, request.endMs, 0.9f, 0.1f);
+            return found;
+        } finally {
+            raw.delete();
+            clean.delete();
+        }
+    }
+
+    private static String[] rawInput(File raw, String... rest) {
+        List<String> a = new ArrayList<>(Arrays.asList("-nostdin", "-v", "info", "-y",
+                "-f", "f32le", "-ar", "48000", "-ac", "1", "-i", raw.getPath()));
+        a.addAll(Arrays.asList(rest));
+        return a.toArray(new String[0]);
+    }
+
+    private static DfnModel loadModel(Context app) throws Exception {
+        int threads = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors()));
+        return new OrtDfnModel(asset(app, "deepfilternet3/enc.onnx"), asset(app, "deepfilternet3/erb_dec.onnx"),
+                asset(app, "deepfilternet3/df_dec.onnx"), threads);
+    }
+
+    private static byte[] asset(Context app, String name) throws IOException {
+        try (InputStream in = app.getAssets().open(name)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(4 << 20);
+            byte[] buf = new byte[1 << 16];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+            return out.toByteArray();
+        }
+    }
+
+    private static void report(@Nullable BakedAudioCache.ProgressListener p, float v) {
+        if (p == null) return;
+        try { p.onProgress(Math.max(0f, Math.min(1f, v))); } catch (RuntimeException ignored) { }
+    }
+
+    /** Runs FFmpeg with an argument list (no quoting), progress mapped into [base, base+weight]. */
+    private static void run(String[] args, @Nullable StringBuilder logs,
+                            @Nullable BakedAudioCache.ProgressListener progress, long clockMs,
+                            float base, float weight) throws IOException {
+        FFmpegSession session = FFmpegSession.create(args, null,
+                log -> { if (logs != null && log != null && log.getMessage() != null) logs.append(log.getMessage()); },
+                stats -> {
+                    if (clockMs > 0 && stats != null)
+                        report(progress, base + weight * Math.min(1f, (float) (stats.getTime() / clockMs)));
+                });
+        FFmpegKitConfig.ffmpegExecute(session);
+        if (!ReturnCode.isSuccess(session.getReturnCode())) {
+            String all = session.getAllLogsAsString();
+            String tail = all == null ? "" : all.substring(Math.max(0, all.length() - 400));
+            throw new IOException("FFmpeg step failed (" + session.getReturnCode() + "): " + tail);
+        }
+    }
+}

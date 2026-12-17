@@ -35,16 +35,6 @@
     <string name="aud1_family_tone">TONE</string>
     <string name="aud1_family_space">SPACE</string>
     <string name="aud1_family_character">CHARACTER</string>
-    <string name="aud1_fx_studio_voice">Studio Voice</string>
-    <string name="aud1_fx_studio_voice_hover">Makes a clean studio-sounding copy of speech (takes a moment)</string>
-    <string name="aud1_fx_reduce_noise">Reduce noise</string>
-    <string name="aud1_fx_reduce_noise_hover">Makes a copy with steady background noise taken out (takes a moment)</string>
-    <string name="aud1_fx_fix_audio">Fix audio</string>
-    <string name="aud1_fx_fix_audio_hover">Makes a copy with noise, hum and level fixed in one go (takes a moment)</string>
-    <string name="aud1_fx_normalize">Normalize</string>
-    <string name="aud1_fx_normalize_hover">Makes a copy at an even, standard loudness (takes a moment)</string>
-    <string name="aud1_fx_voice_cleanup">Voice clean-up</string>
-    <string name="aud1_fx_voice_cleanup_hover">Live voice polish: tone, gate, compressor and de-ess. Heard as you play.</string>
     <string name="aud1_fx_eq">EQ</string>
     <string name="aud1_fx_low_high_cut">Low / high cut</string>
     <string name="aud1_fx_compressor">Compressor</string>

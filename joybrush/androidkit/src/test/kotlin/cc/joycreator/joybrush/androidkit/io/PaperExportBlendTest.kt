@@ -124,7 +124,7 @@ class PaperExportBlendTest {
     fun aBoardTooLargeToRenderIsRefusedBeforeAnyPaperIsRead() {
         var calls = 0
         assertFailsWith<RegionException> {
-            CanvasPng.encode(contents(RectPx(0, 0, 4096, 4096)), true, paperRenderer = { rect -> calls++; ByteArray(rect.w * rect.h * 4) })
+            CanvasPng.encode(contents(RectPx(0, 0, 4097, 4096)), true, paperRenderer = { rect -> calls++; ByteArray(rect.w * rect.h * 4) })
         }
         assertEquals(0, calls, "a refused export must not have decoded a pixel of paper")
     }

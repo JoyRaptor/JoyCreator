@@ -58,6 +58,8 @@ interface HostCanvas {
      * in words when it can't be (then or later). Null = this canvas can't lift paint at all, or said why already.
      */
     fun liftPaint(mask: SelectionMask, keepSource: Boolean, refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? = null
+    /** EVD-c: the active layer's painted tiles as one rectangle (document px), on the UI thread; null = no paint. */
+    fun activePaintBounds(done: (cc.joycreator.joybrush.core.doc.RectPx?) -> Unit) = done(null)
     /** G9: [clip] pasted onto the active layer through [h], ONE step, floating there. */
     fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography,
                    refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? = null
@@ -99,6 +101,7 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
             .resolve(brush, canvas.lineSnapshot.brushAssets[record.brushId], record.seed)
     override fun brushPngs(preset: BrushPreset): FrozenBrushPngs? = canvas.brushPngs?.invoke(preset)
     override fun liftPaint(mask: SelectionMask, keepSource: Boolean, refused: (String) -> Unit) = canvas.liftPaint(mask, keepSource, refused)
+    override fun activePaintBounds(done: (cc.joycreator.joybrush.core.doc.RectPx?) -> Unit) = canvas.activePaintBounds(done)
     override fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography, refused: (String) -> Unit) =
         canvas.pastePaint(clip, h, refused)
 }

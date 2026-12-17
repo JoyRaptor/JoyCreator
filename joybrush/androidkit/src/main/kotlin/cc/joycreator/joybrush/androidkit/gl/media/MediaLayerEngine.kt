@@ -1046,6 +1046,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     /** Lets loaded water run again over [rect] (window px): a reopened wet drawing, or a new stroke into sleeping water. */
     fun resumeWater(rect: FloatArray) {
         ensureWet()
+        MediaWaterJobs.event("R")
         wetRect = union(wetRect, rect); paintRect = union(paintRect, rect); wetIdle = 0.0
         forgetCull()           // loaded water is not measured yet: everything is drawn until it is
         dabsSinceGrow = true   // not grown for its water yet: the next job grows it
@@ -1858,7 +1859,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     fun finishWaterJob() {
         // Everything now, as with no pace: the frames' debt goes, and an ended job's idle count with it.
         pace?.let { p -> pace = null; if (p.idleOwed) idle(p.j) }
-        if (job != null) runJob(Double.POSITIVE_INFINITY)
+        if (job != null) { MediaWaterJobs.event("F"); runJob(Double.POSITIVE_INFINITY) }
     }
 
     /** [finishWaterJob] for a tile's way in or out of the atlas: the frames still pay for the work ([Pace]). */

@@ -70,10 +70,13 @@ internal object MediaAtlasLedgerProbe {
             // L2: do the two runs start the same water jobs at the same moments, with the same steps and rectangles?
             val firstJobDiff = (0 until maxOf(roomyJobs.size, squeezedJobs.size)).firstOrNull { roomyJobs.getOrNull(it) != squeezedJobs.getOrNull(it) }
             report.put("waterJobs", JSONObject().put("roomy", roomyJobs.size).put("squeezed", squeezedJobs.size)
-                .put("roomySteps", roomyJobs.sumOf { it.split(':')[1].toInt() }).put("squeezedSteps", squeezedJobs.sumOf { it.split(':')[1].toInt() })
+                .put("roomySteps", roomyJobs.sumOf { it.split(':')[1].toIntOrNull() ?: 0 }).put("squeezedSteps", squeezedJobs.sumOf { it.split(':')[1].toIntOrNull() ?: 0 })
+                // Forced finishes (F) and wet tiles coming back (R), by caller: "F:parkSlot" 12, ...
+                .put("roomyEvents", JSONObject(roomyJobs.filter { it.split(':')[1].toIntOrNull() == null }.groupingBy { it.substringAfter(':') }.eachCount()))
+                .put("squeezedEvents", JSONObject(squeezedJobs.filter { it.split(':')[1].toIntOrNull() == null }.groupingBy { it.substringAfter(':') }.eachCount()))
                 .put("firstDiffering", firstJobDiff ?: JSONObject.NULL)
-                .put("around", firstJobDiff?.let { i -> JSONObject().put("roomy", roomyJobs.subList(maxOf(0, i - 2), minOf(roomyJobs.size, i + 4)).joinToString(" "))
-                    .put("squeezed", squeezedJobs.subList(maxOf(0, i - 2), minOf(squeezedJobs.size, i + 4)).joinToString(" ")) } ?: JSONObject.NULL))
+                .put("around", firstJobDiff?.let { i -> JSONObject().put("roomy", roomyJobs.subList(maxOf(0, i - 4), minOf(roomyJobs.size, i + 4)).joinToString(" "))
+                    .put("squeezed", squeezedJobs.subList(maxOf(0, i - 4), minOf(squeezedJobs.size, i + 4)).joinToString(" ")) } ?: JSONObject.NULL))
             report.put("pixelDiff", pixels.json()).put("leavings", MediaAtlasLeave.json())
             fun side(r: Run) = JSONObject().put("tiles", r.tiles.size).put("frames", r.frames).put("parkedTotal", r.parked)
                 .put("admissionMisses", r.misses).put("blocksRun", r.blocks).put("evictions", r.evictions).put("water", r.wet).put("slots", r.slots).put("refused", r.refused ?: JSONObject.NULL)

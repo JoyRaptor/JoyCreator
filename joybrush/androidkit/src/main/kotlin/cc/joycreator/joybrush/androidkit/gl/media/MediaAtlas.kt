@@ -1358,6 +1358,12 @@ object MediaWaterJobs {
         log += "${MediaSimClock.nanoTime() / 1_000_000}:$steps:${rect.joinToString(",") { it.toInt().toString() }}"
     }
     fun take(): List<String> = ArrayList(log).also { log.clear() }
+    /** Something finished a running job ahead of its frames, or a wet tile came back: when, and who (the caller's name). */
+    fun event(kind: String) {
+        if (!on) return
+        val who = Throwable().stackTrace.getOrNull(2)?.methodName ?: "?"
+        log += "${MediaSimClock.nanoTime() / 1_000_000}:$kind:$who"
+    }
 }
 
 object MediaAtlasLeave {

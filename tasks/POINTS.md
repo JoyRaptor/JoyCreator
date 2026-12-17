@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 529 points**
+**Total open: 528 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 168 |
+| JoyBrush | 167 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **529** |
+| **Total** | **528** |
 
 **Owner (needs the owner): 94 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (168)
+## JoyBrush (167)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -114,7 +114,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L6 | Unibrush: real-driver probe, retry after failed commit, failing engine init, speed, Note 20 | 5 | [JB roadmap](joybrush/ROADMAP.md) | worker |
-| L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality. **12-16: the Boards / Tile / Sprite sweep is done** (Note 9 queue 365: Image, Animation, Sprite 2x2 and Tile boards made from Tools and painted with the real GPU; emulator 49942150885 for the chrome); left: dark-canvas contrast, physical pencil quality, and a tile seam wrap check (a leaf spray looked cut flat at a tile's bottom edge, not wrapped to its top: unproven either way) | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality. **12-16: the Boards / Tile / Sprite sweep is done** (Note 9 queue 365: Image, Animation, Sprite 2x2 and Tile boards made from Tools and painted with the real GPU; emulator 49942150885 for the chrome); **dark canvas seen** (emulator 49970993810, black paper: top-bar icons, undo and the greyed redo all read; nit: the black paper swatch in the layer column nearly vanishes into the dark panel) and **tile seam wrap seen** (Note 9 queue 370, strokes really crossing the bottom and right edges reappear on the far side); left: physical pencil quality (S Pen, owner eyes) | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Live capture source (JB-5.20d): captured physical scene activation with save, undo, export gates | 13 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | K26 | Lines over realistic paint (ordered layer/operator connection) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
@@ -844,3 +844,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 owner report (export to Library, 12-16): LIB-x1 Watch / Show in Library on the export notice (5), LIB-x2 new export in the Library within 1 s with no flicker (3), LIB-x3 pull to refresh back (1): +9. Studio pattern review session.
 - 2026-12-16 jb-everyday (owner's four everyday jobs run on the Note 9, queues 1195-1197 + code read): EVD-a photo import 5, EVD-b paste 3, EVD-c colour adjust for paint 3, EVD-d page size 3, EVD-e several pictures 2, EVD-f quick export 2, EVD-g bend paint 5, EVD-h liquify 5, EVD-l pencil first-stroke hitch 2, EVD-i Overlay pill box 2, EVD-j owner lecture try 1: +33
 - 2026-12-17 LIB-x2 closed: a finished export shows in the Library at once and never vanishes and comes back. Cause (code): every Library read painted the app's own items first and dropped every folder file until the slow folder walk put them back; and nothing told the Library of a new export (it runs in the `:export` process). Now `JoyFolder` tells `LibraryArrivals` when a file joins the folder, a package-only broadcast carries it to the app's process, and `LibraryShelf` keeps folder files and just-finished ones on the quick pass (`run-libraryshelf.sh` 8/8, the old way fails 5 of 6). Emulator `lib_export_arrival` 6/6 (run 49969225005): the new card painted 9 ms after the export ended, no paint dipped in 5 s, reopening kept it; today's code failed both (run 49963578481). 3 -> 0 (-3). LIB-x1 5 -> 2 (Studio, TextLab, screen recording built and emulator-checked; -3). LIB-x3 built, 1 kept until pulled on a device. Studio pattern review session.
+- 2026-12-17 jb-checks L10a: dark-canvas contrast seen (emulator 49970993810) and the tile seam wrap seen on the Note 9 (queue 370); only the physical pencil look left: -1

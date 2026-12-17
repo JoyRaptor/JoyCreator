@@ -485,6 +485,16 @@ public class ShareInActivity extends AppCompatActivity {
                 finish();
             });
         }
+        // EVD-a: one picture shared on its own can be painted on in JoyBrush: a new drawing at the picture's size, the
+        // picture its bottom layer.
+        if (saved.size() == 1 && saved.get(0).home == ShareInRoute.Home.MEDIA && saved.get(0).uri != null
+                && saved.get(0).mime != null && saved.get(0).mime.startsWith("image/")) {
+            final Uri picture = saved.get(0).uri;
+            addButton("Paint in JoyBrush", false, v -> {
+                startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.fromPicture(this, picture));
+                finish();
+            });
+        }
         // B-4: noticed, not interviewed. The first share-in from an AI app offers to keep a button for it.
         final com.fadcam.ui.faditor.ai.joybot.AiApps.App seen = com.fadcam.ui.faditor.ai.joybot.AiApps.noticed(
                 sourcePackage(), com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this),

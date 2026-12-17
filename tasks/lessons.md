@@ -1442,3 +1442,7 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
   Rule: any edit that changes where master clips start (insert, duplicate, move buttons, reorder, trim, speed) goes
   through `beginStructuralEdit()` / `endStructuralEdit()`, and in-session undo/redo also restores the recorded layer
   times (`RiderPositions`, `UndoManager.applyPendingPositionRestore()` after the bracket closes).
+- 2026-12-17 (landing): a docs-only landing (a BOARD claim) from a worktree branch that also carried unproven test
+  commits pushed them all to joy-creator with `git push origin HEAD:joy-creator`, before their emulator runs ended.
+  Rule: before `HEAD:joy-creator`, run `git log origin/joy-creator..HEAD` and land only when every listed commit is
+  proven; a quick doc landing goes from a clean branch cut from origin/joy-creator (or cherry-picked onto one).

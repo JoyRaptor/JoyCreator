@@ -26,7 +26,15 @@ public final class JoyBrushPopups implements JbPopups.Host {
 
     private JoyBrushPopups() { }
 
-    public static void install() { JbPopups.install(new JoyBrushPopups()); }
+    public static void install() {
+        JbPopups.install(new JoyBrushPopups());
+        // EVD-f / LIB-x1: a JoyBrush export filed into the Joy Creator folder gets the same notice as every room's export:
+        // Watch (or Look) and Show in Library.
+        cc.joycreator.joybrush.android.board.FolderExport.setNotice((a, words, rel) -> {
+            com.fadcam.ui.library.ExportNotice.show(a, words, JoyBanner.Kind.EXPORTED, rel);
+            return kotlin.Unit.INSTANCE;
+        });
+    }
 
     /** JoyBrush's kinds have the kit's names. */
     @NonNull

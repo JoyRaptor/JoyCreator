@@ -102,6 +102,48 @@ class ExportPictureTest {
         assertTrue("stack.xml" in names && "mergedimage.png" in names)
     }
 
+    /**
+     * EVD-p (Note 9 1210 J2): a drawing made from a 4000 x 3000 photo, painted corner to corner, exports whole at the
+     * photo's size. It used to be refused: one picture held no more than one render (8 388 608 pixels).
+     */
+    @Test fun aPhotoSizedDrawingExportsWholeAtItsOwnSize() {
+        val c = drawing(mapOf("0_0" to dot(0, 0), "15_11" to dot(3999 - 15 * TILE_SIZE, 2999 - 11 * TILE_SIZE),
+            "7_5" to dot(1, 1)))
+        val rect = ExportPicture.wholeDrawing(c)
+        assertEquals(RectPx(0, 0, 4000, 3000), rect)
+        val flat = png(CanvasPng.encodeRegion(c, rect, false))
+        assertEquals(4000, flat.width); assertEquals(3000, flat.height)
+        assertEquals(0xFFFF0000.toInt(), flat.getRGB(0, 0))
+        assertEquals(0xFFFF0000.toInt(), flat.getRGB(3999, 2999))
+        assertEquals(0xFFFF0000.toInt(), flat.getRGB(7 * TILE_SIZE + 1, 5 * TILE_SIZE + 1), "a pixel inside a band")
+        assertEquals(0, flat.getRGB(2000, 1500))
+    }
+
+    /** EVD-p: the layered files of a drawing bigger than one render come out whole too. */
+    @Test fun aDrawingBiggerThanOneRenderExportsAsOpenRaster() {
+        val c = drawing(mapOf("0_0" to dot(0, 0), "16_8" to dot(4099 - 16 * TILE_SIZE, 2099 - 8 * TILE_SIZE)))
+        val rect = ExportPicture.wholeDrawing(c)
+        assertEquals(RectPx(0, 0, 4100, 2100), rect)
+        val ora = ByteArrayOutputStream().also { OraExport.write(it, c, "", null, false, brushLookup = null, region = rect) }.toByteArray()
+        var merged: java.awt.image.BufferedImage? = null
+        ZipInputStream(ByteArrayInputStream(ora)).use { z ->
+            while (true) { val e = z.nextEntry ?: break; if (e.name == "mergedimage.png") merged = ImageIO.read(z) }
+        }
+        val m = merged!!
+        assertEquals(4100, m.width); assertEquals(2100, m.height)
+        assertEquals(0xFFFF0000.toInt(), m.getRGB(0, 0)); assertEquals(0xFFFF0000.toInt(), m.getRGB(4099, 2099))
+    }
+
+    @Test fun aDrawingPastTheBiggestPictureIsRefusedInWords() {
+        val far = 4200 / TILE_SIZE
+        val c = drawing(mapOf("0_0" to dot(0, 0), "${far}_$far" to dot(4200 - far * TILE_SIZE, 4200 - far * TILE_SIZE)))
+        val e = assertFailsWith<JbArchiveException> { ExportPicture.wholeDrawing(c) }
+        assertTrue("more than one picture can hold" in e.message!!, e.message)
+        assertFailsWith<cc.joycreator.joybrush.core.render.RegionException> {
+            CanvasPng.encodeRegion(c, RectPx(0, 0, 4201, 4201), false)
+        }
+    }
+
     /** One opaque red pixel at ([x], [y]) of a tile. */
     private fun dot(x: Int, y: Int) = ByteArray(TILE_BYTES).also { val i = (y * TILE_SIZE + x) * 4; it[i] = -1; it[i + 3] = -1 }
 

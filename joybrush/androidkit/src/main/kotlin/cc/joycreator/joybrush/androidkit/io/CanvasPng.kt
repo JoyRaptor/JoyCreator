@@ -5,8 +5,8 @@ import cc.joycreator.joybrush.core.doc.LayerKind
 import cc.joycreator.joybrush.core.doc.hasPixels
 import cc.joycreator.joybrush.core.doc.RegionDocumentOps
 import cc.joycreator.joybrush.core.doc.RectPx
+import cc.joycreator.joybrush.core.doc.TILE_SIZE
 import cc.joycreator.joybrush.core.render.MAX_REGION_PX
-import cc.joycreator.joybrush.core.render.RegionException
 import cc.joycreator.joybrush.core.render.RegionRenderer
 import cc.joycreator.joybrush.core.render.TileSource
 
@@ -16,11 +16,16 @@ object CanvasPng {
     fun encodeBoard(contents: JbContents, boardId: String, includePaper: Boolean, frameId: String? = null,
         paperRenderer: ((RectPx) -> ByteArray)? = null, onWarning: (String) -> Unit = {},
     ): ByteArray {
+        return encode(boardContents(contents, boardId, frameId), includePaper, paperRenderer, onWarning)
+    }
+
+    /** The export copy of [contents] with [boardId] active and, when given, [frameId] showing. The drawing is untouched. */
+    fun boardContents(contents: JbContents, boardId: String, frameId: String? = null): JbContents {
         val original = contents.doc
         if (original.boards.none { it.id == boardId }) throw JbArchiveException("that board no longer exists")
         val selected = original.copy(activeBoardId = boardId)
         val doc = if (frameId == null) selected else RegionDocumentOps.selectFrame(selected, boardId, frameId)
-        return encode(contents.copy(doc = doc), includePaper, paperRenderer, onWarning)
+        return contents.copy(doc = doc)
     }
 
     fun encode(contents: JbContents, includePaper: Boolean,
@@ -35,7 +40,35 @@ object CanvasPng {
     fun encodeRegion(contents: JbContents, region: RectPx?, includePaper: Boolean,
         paperRenderer: ((RectPx) -> ByteArray)? = null,
         onWarning: (String) -> Unit = {},
+    ): ByteArray = encodeRegion(contents, region, includePaper, paperRenderer, onWarning, STRIP_PX)
+
+    internal fun encodeRegion(contents: JbContents, region: RectPx?, includePaper: Boolean,
+        paperRenderer: ((RectPx) -> ByteArray)?, onWarning: (String) -> Unit, stripPx: Long,
     ): ByteArray {
+        var png: PngWriter.Strips? = null
+        try {
+            renderStrips(contents, region, includePaper, paperRenderer, onWarning, stripPx) { rect, _, rows, rgba ->
+                val w = png ?: PngWriter.Strips(rect.w, rect.h).also { png = it }
+                w.rows(rgba, rows)
+            }
+            return (png ?: throw JbArchiveException("an empty area has no picture to export")).finish()
+        } catch (e: Throwable) { png?.abandon(); throw e }
+    }
+
+    /**
+     * EVD-p: [region] (null: the active board's) rendered in bands of whole rows, top to bottom, each no more than
+     * [stripPx] pixels, handed to [strip] as (the whole region, the band's first row, its row count, its straight
+     * RGBA8). The compositor is per pixel and every layer, tile and paper block is read in document coordinates, so
+     * the bands are the same pixels one render would give: a picture of any size up to [ExportPicture.MAX_PICTURE_PX]
+     * exports, and one band's render (20 bytes a pixel, see [MAX_REGION_PX]) is all that is ever alive at once.
+     * Every refusal comes before the first band and before the paper is resolved. Returns the region.
+     */
+    fun renderStrips(contents: JbContents, region: RectPx?, includePaper: Boolean,
+        paperRenderer: ((RectPx) -> ByteArray)? = null,
+        onWarning: (String) -> Unit = {},
+        stripPx: Long = STRIP_PX,
+        strip: (region: RectPx, y0: Int, rows: Int, rgba: ByteArray) -> Unit,
+    ): RectPx {
         val doc = contents.doc
         RegionRenderer.unsupportedContentReason(doc)?.let { throw JbArchiveException(it) }
         val problems = DocOps.validate(doc)
@@ -53,32 +86,39 @@ object CanvasPng {
             }
         }
         val source = TileSource { layer, cel, tx, ty -> contents.tiles[Triple(layer, cel, DocOps.key(tx, ty))] }
-        // Paper is decided ONCE, here, and then handed to the compositor as a callback — the
-        // renderer lays it down as the floor of the stack, in bounded blocks, BEFORE the first
-        // layer. It used to be composited in this function, over the finished picture, which is the
-        // whole of the JB-9.06b defect: a MULTIPLY layer had multiplied TRANSPARENCY, and the paper
-        // was pasted over the result afterwards, so the PNG disagreed with the screen for every
-        // separable blend mode. The callback is also why no region-sized paper buffer is alive here
-        // beside the 160 MiB composite.
-        // THE REGION IS REFUSED BEFORE THE PAPER IS EVEN NAMED. `paperRendererFor` and
-        // `flatPaperRenderer` both call `PaperResources.load`, which decodes the look and surface
-        // textures — two 1024² images and the arrays they decode into — and a board that
-        // `RegionRenderer` is going to refuse must not pay for that on its way to being told no.
-        // `RegionRenderer.render` is where `requireSize` throws, i.e. AFTER the decode, so the check
-        // is repeated here in the one door that lacked it; `AnimExport.checkRegionFits` and
-        // `OraExport.boardOf` already refuse before resolving their paper.
-        val regionPx = rect.w.toLong() * rect.h.toLong()
-        if (regionPx > MAX_REGION_PX) {
-            throw RegionException(
-                "a ${rect.w} by ${rect.h} region is $regionPx pixels, and the most this " +
-                    "renderer will allocate is $MAX_REGION_PX. Export a smaller area, or a piece of it at a time.",
-            )
-        }
+        // Paper is decided ONCE, here, and then handed to the compositor as a callback — the renderer lays it down
+        // as the floor of the stack, in bounded blocks, BEFORE the first layer (JB-9.06b: a MULTIPLY layer must
+        // multiply the paper, as on screen). THE REGION IS REFUSED BEFORE THE PAPER IS EVEN NAMED: resolving it
+        // decodes two 1024² textures, and a region that is going to be refused must not pay for that.
+        ExportPicture.requireFits(rect)
         val renderer = paperRendererFor(contents, includePaper, paperRenderer, onWarning)
             ?: flatPaperRenderer(contents, includePaper, onWarning)
-        val pixels = RegionRenderer.render(doc, source, rect, null, null, renderer)
-        return PngWriter.encode(rect.w, rect.h, pixels)
+        val band = bandRows(rect.w, rect.h, stripPx)
+        var y = 0
+        while (y < rect.h) {
+            val rows = minOf(band, rect.h - y)
+            val pixels = RegionRenderer.render(doc, source, RectPx(rect.x, rect.y + y, rect.w, rows), null, null, renderer)
+            strip(rect, y, rows, pixels)
+            y += rows
+        }
+        return rect
     }
+
+    /**
+     * Rows per band: as many as fit in [stripPx] (at least one), whole tiles of them when a tile's worth fits, so a
+     * band reads each tile it crosses once. A region that fits in one band is one band.
+     */
+    internal fun bandRows(w: Int, h: Int, stripPx: Long): Int {
+        val fit = maxOf(1L, stripPx / maxOf(1, w)).coerceAtMost(h.toLong()).toInt()
+        if (fit >= h || fit < TILE_SIZE) return maxOf(1, fit)
+        return fit / TILE_SIZE * TILE_SIZE
+    }
+
+    /**
+     * One band's pixels: 2^21, so a band's render is 40 MiB (20 bytes a pixel) where one 4K render used to be 160.
+     * A whole-photo export is about six bands.
+     */
+    const val STRIP_PX = 2_097_152L
 
     /**
      * The paper for a document with no look, no texture and no tint: still [PaperResources], not the

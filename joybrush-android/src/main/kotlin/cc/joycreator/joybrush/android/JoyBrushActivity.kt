@@ -1936,8 +1936,12 @@ class JoyBrushActivity : Activity() {
             // EVD-a / EVD-b / EVD-e / EVD-d: pictures in, and a new drawing at a chosen size or a photo's.
             box.addView(menuRow("Bring in pictures…", "Pictures from your phone onto this drawing, each on a layer of its own; pick several at once") { askForPictures() })
             box.addView(menuRow("Paste a picture", "A picture you copied in another app, onto a new layer") { pastePictureFromClipboard() })
-            box.addView(menuRow("New drawing…", "Start a new drawing: the screen's size, a photo's size, or a page for print or video") {
+            // EVD-q: a plain New is the screen's size at once; the sizes are one row away.
+            box.addView(menuRow("New drawing", "Start a new drawing the size of this screen; this one is kept as it is") {
                 popovers.close(); startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.intent(this))
+            })
+            box.addView(menuRow("New at size…", "Start a new drawing at a size you pick: a photo's size, a square post, a video frame or A4") {
+                popovers.close(); startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.atSize(this))
             })
             box.addView(menuRow("Recent drawings…", "Recover one of the last drawings kept before Open") { recentDrawings(anchor) })
             box.addView(menuRow("Export…", "Export this board or the whole drawing, as a flat picture or a layered file") { exportMenu(anchor) })
@@ -4465,10 +4469,11 @@ class JoyBrushActivity : Activity() {
             return svg.svg.toByteArray(Charsets.UTF_8)
         }
         if (!t.layered) {
-            val png = if (board == null) CanvasPng.encodeRegion(shown,
-                cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown), t.includePaper, onWarning = onWarning)
-                else CanvasPng.encodeBoard(shown, board, t.includePaper, t.frameId, onWarning = onWarning)
-            return if (t.format.keepsTransparency) png else flatPicture(png, t.format)
+            // EVD-p: rendered in bands straight into the file, so any page up to ExportPicture.MAX_PICTURE_PX exports whole.
+            return if (board == null) cc.joycreator.joybrush.androidkit.io.AndroidStillEncoder.encodeRegion(shown,
+                cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown), t.includePaper, t.format, onWarning)
+            else cc.joycreator.joybrush.androidkit.io.AndroidStillEncoder.encodeRegion(
+                CanvasPng.boardContents(shown, board, t.frameId), null, t.includePaper, t.format, onWarning)
         }
         if (t.psd) return java.io.ByteArrayOutputStream().also { out ->
             cc.joycreator.joybrush.androidkit.io.PsdExport.write(out, shown, board ?: "", if (board == null) null else t.frameId, t.includePaper,
@@ -4479,11 +4484,6 @@ class JoyBrushActivity : Activity() {
                 onWarning = onWarning, brushLookup = null, region = cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown))
             else cc.joycreator.joybrush.androidkit.io.OraExport.write(out, shown, board, t.frameId, t.includePaper, null, onWarning)
         }.toByteArray()
-    }
-
-    /** JBX-20: the PNG just made, flattened onto white (JPEG/WebP-lossy keep no transparency) and re-encoded. File thread. */
-    private fun flatPicture(png: ByteArray, format: cc.joycreator.joybrush.androidkit.io.PictureFormat): ByteArray {
-        return cc.joycreator.joybrush.androidkit.io.AndroidStillEncoder.reencode(png, format)
     }
 
     private fun pngOptions(anchor: View, boardId: String? = boardController?.selectedBoardId) {

@@ -14,6 +14,22 @@ enum class PictureFormat(val mime: String, val extension: String, val label: Str
         fun fromName(name: String?): PictureFormat = entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: PNG
 
         /** Straight (un-premultiplied) ARGB ints laid over [background] (opaque ARGB); a new, fully opaque array. */
+        /**
+         * EVD-p: [count] straight RGBA8 pixels from [rgba] flattened onto [background] into [into] as opaque ARGB, the
+         * same arithmetic as [flattenOnto], for a band of a big JPEG or WebP written straight into its bitmap.
+         */
+        fun flattenRgbaOnto(rgba: ByteArray, count: Int, background: Int, into: IntArray) {
+            val br = background shr 16 and 0xFF; val bg = background shr 8 and 0xFF; val bb = background and 0xFF
+            for (i in 0 until count) {
+                val o = i * 4
+                val r = rgba[o].toInt() and 0xFF; val g = rgba[o + 1].toInt() and 0xFF
+                val b = rgba[o + 2].toInt() and 0xFF; val a = rgba[o + 3].toInt() and 0xFF
+                into[i] = if (a == 255) (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+                else (0xFF shl 24) or (((r * a + br * (255 - a)) / 255) shl 16) or
+                    (((g * a + bg * (255 - a)) / 255) shl 8) or ((b * a + bb * (255 - a)) / 255)
+            }
+        }
+
         fun flattenOnto(argb: IntArray, background: Int): IntArray {
             val br = background shr 16 and 0xFF; val bg = background shr 8 and 0xFF; val bb = background and 0xFF
             return IntArray(argb.size) { i ->

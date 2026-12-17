@@ -217,10 +217,10 @@ object PsdExport {
             plan.entries.map { PsdLayer(it.name, it.opacity, PsdWriter.blendKey(it.blend)!!, it.pixels(rect, frameId)) }
         } catch (e: JbArchiveException) { throw e }
         catch (e: Exception) { throw JbArchiveException("the Photoshop file could not be written: ${e.message ?: e.javaClass.simpleName}") }
-        val merged = RegionRenderer.render(
-            plan.doc, plan.tiles, rect, frameId,
-            if (plan.renderer == null) plan.paper else null, plan.renderer, plan.lookup, plan.strokes, plan.refusal,
-        )
+        val merged = ExportPicture.renderInBands(rect) { band ->
+            RegionRenderer.render(plan.doc, plan.tiles, band, frameId,
+                if (plan.renderer == null) plan.paper else null, plan.renderer, plan.lookup, plan.strokes, plan.refusal)
+        }
         try {
             PsdWriter.write(out, rect.w, rect.h, layers, merged)
         } catch (e: java.io.IOException) {

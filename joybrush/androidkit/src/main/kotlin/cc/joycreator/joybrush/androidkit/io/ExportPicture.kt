@@ -7,6 +7,7 @@ import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.doc.TILE_SIZE
 import cc.joycreator.joybrush.core.doc.hasPixels
 import cc.joycreator.joybrush.core.render.MAX_REGION_PX
+import cc.joycreator.joybrush.core.render.RegionException
 import cc.joycreator.joybrush.core.render.SavedCelTileSource
 import cc.joycreator.joybrush.core.render.TileSource
 
@@ -84,11 +85,48 @@ object ExportPicture {
     /** The whole drawing's rectangle (LAYER_OPS §6), or a refusal in words: nothing drawn, or too big for one picture. */
     fun wholeDrawing(c: JbContents): RectPx {
         val r = paintedBounds(c) ?: throw JbArchiveException("nothing is drawn yet, so there is nothing to export")
-        if (r.w.toLong() * r.h > MAX_REGION_PX || r.w > MAX_SIDE || r.h > MAX_SIDE) {
+        if (!fits(r)) {
             throw JbArchiveException("the whole drawing is ${r.w} by ${r.h} pixels, more than one picture can hold. " +
                 "Export its boards one at a time")
         }
         return r
+    }
+
+    /**
+     * EVD-p: the most pixels one flat picture (PNG, JPEG, WebP) may hold. It is no longer one render
+     * ([MAX_REGION_PX]): [CanvasPng.renderStrips] renders in bands, so what is left alive is the finished file and,
+     * for JPEG and WebP, one bitmap of 4 bytes a pixel. 2^24 is a 4096 x 4096 page, the biggest a drawing from a
+     * photo makes, so every page exports whole. Measured on a Note 9 (EVD-PIC card).
+     */
+    const val MAX_PICTURE_PX = 16_777_216L
+
+    fun fits(r: RectPx): Boolean = r.w.toLong() * r.h <= MAX_PICTURE_PX && r.w <= MAX_SIDE && r.h <= MAX_SIDE
+
+    /** [fits], or a refusal in a sentence, before anything is rendered or allocated. */
+    fun requireFits(r: RectPx) {
+        if (fits(r)) return
+        throw RegionException("a ${r.w} by ${r.h} picture is ${r.w.toLong() * r.h} pixels, and the most one exported " +
+            "picture holds is $MAX_PICTURE_PX. Export a smaller area, or a piece of it at a time.")
+    }
+
+    /**
+     * EVD-p, for the layered files (OpenRaster, PSD) that need a layer's pixels whole: [rect] rendered by [render] in
+     * bands of [CanvasPng.bandRows] into one straight RGBA8 array, so the float scratch of one render (16 bytes a
+     * pixel) stays a band's and only the 4 bytes a pixel of the answer is whole. A rect one render can hold is one
+     * call, exactly as before.
+     */
+    fun renderInBands(rect: RectPx, stripPx: Long = CanvasPng.STRIP_PX, render: (RectPx) -> ByteArray): ByteArray {
+        if (rect.w.toLong() * rect.h <= MAX_REGION_PX) return render(rect)
+        requireFits(rect)
+        val out = ByteArray(rect.w * rect.h * 4)
+        val band = CanvasPng.bandRows(rect.w, rect.h, stripPx)
+        var y = 0
+        while (y < rect.h) {
+            val rows = minOf(band, rect.h - y)
+            render(RectPx(rect.x, rect.y + y, rect.w, rows)).copyInto(out, y * rect.w * 4)
+            y += rows
+        }
+        return out
     }
 
     /** First and last columns and rows (inclusive) with any alpha in an RGBA tile, or null for a blank tile. */

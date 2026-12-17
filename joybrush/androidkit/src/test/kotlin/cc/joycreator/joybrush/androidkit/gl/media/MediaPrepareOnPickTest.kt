@@ -56,6 +56,10 @@ class MediaPrepareOnPickTest {
         val view = src("cc/joycreator/joybrush/androidkit/JbCanvasView.kt")
         assertTrue("post { pumpMediaWarm(p, 0) }" in view.substringAfter("mediaCanvas.prepare(p)").substringBefore("private fun pumpMediaWarm"))
         assertTrue("mediaCanvas.warm(layer, rect" in view)
+        // Note 9 queue jbpaint-evdl2: on a layer of lines the first touch's freeze reloads every resident tile, so nothing is
+        // loaded ahead there.
+        val pump = view.substringAfter("private fun pumpMediaWarm").substringBefore("onGl {")
+        assertTrue("lineSnapshot.holdsItemsOnLayer(layer)) return" in pump)
         val atlas = src("cc/joycreator/joybrush/androidkit/gl/media/MediaAtlas.kt")
         val warm = atlas.substringAfter("fun warm(layer: String").substringBefore("/** The atlas has no edge")
         assertTrue("capacity - WARM_FREE" in warm && "unpinAll()" in warm, "a warm-up holds nothing and evicts nothing")

@@ -79,6 +79,15 @@ class PaintFloatTest {
         assertEquals(255, at(1712, 1400)[3], "the middle is still paint after the bend")
     }
 
+    @Test fun theBiggestPhotoPageWithAMarginLiftsAndMoves() {
+        photoPage(4096, 4096)
+        assertEquals(256, layer.size)
+        val l = PaintFloat.lift(SelectionMask.rect(RectPx(-100, -100, 4296, 4296)), false, read)
+        assertTrue(l is PaintFloat.Lifted.Ok, "refused: ${(l as? PaintFloat.Lifted.Refused)?.reason}")
+        place(l.float, Homography.translate(64.0, 32.0))
+        assertEquals(listOf(0, 0, 255, 255), at(165, 133), "the mark moved with the page")
+    }
+
     @Test fun aLoopRoundAWholePageWithMarginStillLifts() {
         photoPage()
         val l = PaintFloat.lift(SelectionMask.rect(RectPx(-200, -200, 3744, 2908)), false, read)

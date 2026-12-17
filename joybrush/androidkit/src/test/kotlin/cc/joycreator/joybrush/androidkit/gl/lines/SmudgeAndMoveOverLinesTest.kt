@@ -119,7 +119,8 @@ class SmudgeAndMoveOverLinesTest {
         val key = Tiles.key(1, 1)   // x 256..511, y 256..511: the line crosses it
         assertTrue(native(e).isCrossed(plane, key) || key in native(e).footprint(plane, "h"))
         // Pencil/oil state on that tile, as a stroke there would have left it.
-        val layerObj = (GlPaintEngine::class.java.getDeclaredField("localLayers").also { it.isAccessible = true }.get(e) as Map<*, *>).getValue(layer)!!
+        @Suppress("UNCHECKED_CAST")
+        val layerObj = (GlPaintEngine::class.java.getDeclaredField("localLayers").also { it.isAccessible = true }.get(e) as Map<String, Any>).getValue(layer)
         @Suppress("UNCHECKED_CAST")
         val floats = layerObj.javaClass.getDeclaredField("floats").also { it.isAccessible = true }.get(layerObj) as HashMap<String, HashMap<Long, Int>>
         val name = IntArray(1).also { GLES30.glGenTextures(1, it, 0) }[0]

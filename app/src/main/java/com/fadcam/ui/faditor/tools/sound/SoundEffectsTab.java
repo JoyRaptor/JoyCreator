@@ -203,10 +203,8 @@ public final class SoundEffectsTab {
             TextView label = ObjectDrawer.Kit.sectionLabel(ctx, familyName(ctx, f));
             label.setPadding(0, dp(ctx, 10), 0, dp(ctx, 4));
             col.addView(label);
-            android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(ctx);
-            scroll.setHorizontalScrollBarEnabled(false);
-            LinearLayout chips = new LinearLayout(ctx);
-            chips.setOrientation(LinearLayout.HORIZONTAL);
+            // VOX-1: rows wrap, so no clean-up button hides past the drawer's edge on an upright phone.
+            ChipFlow chips = new ChipFlow(ctx, dp(ctx, 6));
             for (SoundEffectCatalog.Entry e : SoundEffectCatalog.family(f)) {
                 String name = entryName(ctx, e.key);
                 TextView chip = ObjectDrawer.Kit.chip(ctx, e.available() ? withIcon(ctx, entryIcon(e.key), name)
@@ -223,8 +221,7 @@ public final class SoundEffectsTab {
                 if (explained) chip.setOnLongClickListener(v -> { explain(ctx, e.key); return true; });
                 chips.addView(chip, ObjectDrawer.Kit.chipLp(ctx));
             }
-            scroll.addView(chips);
-            col.addView(scroll);
+            col.addView(chips);
         }
         return col;
     }
@@ -688,7 +685,7 @@ public final class SoundEffectsTab {
     static String entryIcon(@NonNull String key) {
         switch (key) {
             case "voice_all": return "auto_fix_high";
-            case "voice_noise": return "noise_control_off";
+            case "voice_noise": return "blur_off";   // noise_control_off drew as a dot at chip size
             case "voice_room": return "graphic_eq";
             case "voice_mic": return "mic_external_on";
             case "normalize": return "volume_up";

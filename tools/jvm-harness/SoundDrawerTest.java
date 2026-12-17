@@ -97,6 +97,9 @@ public class SoundDrawerTest {
         check(explained, "every clean-up button has an explainer (what, when, can't fix, what it runs)");
         check(tabSrc.contains("setOnLongClickListener(v -> { explain(ctx, e.key); return true; })"),
                 "holding a clean-up button opens its explainer");
+        String picker = tabSrc.substring(tabSrc.indexOf("private static View picker("), tabSrc.indexOf("private static void pick("));
+        check(picker.contains("new ChipFlow(") && !picker.contains("HorizontalScrollView"),
+                "picker rows wrap: no clean-up button hides past the drawer's edge (emulator 12-17 hid two)");
         String types = read("app/src/main/java/com/fadcam/ui/faditor/audio/fx/AudioFxTypes.java");
         check(types.contains("ECHO = \"echo\"") && types.contains("REVERB = \"reverb\""), "live card ids match AudioFxTypes");
 

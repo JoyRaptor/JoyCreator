@@ -1509,6 +1509,12 @@ public final class ChatPane extends android.content.ContextWrapper {
             addBotMessage(recordingStatusAnswer());
             return;
         }
+        // Debug door (--ez help_first true): the help book answers, as on a phone with no AI (whose offline path asks it
+        // for any wording), but no button is run and no model is called: the help sweep checks the book's own answers (BOT2-a).
+        if (com.fadcam.BuildConfig.DEBUG && getIntent().getBooleanExtra(EXTRA_HELP_FIRST, false)) {
+            handleOfflineQuery(text);
+            return;
+        }
         boolean online = AiService.ready(this, apiKey);
         // A sentence that IS one of the buttons runs it directly (free, instant, offline). Online,
         // only an exact match does — anything with more to it deserves the model's reading.
@@ -1530,10 +1536,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         }
         // "How do I…" with a known answer: instant and free, online or off.
         // Online, only plain "how do I / where is" questions: anything else deserves the model.
-        // Debug door (--ez help_first true): the help book is tried first even with an AI connected, so the help sweep
-        // checks the help book's own answers on a phone that has a model (BOT2-a).
-        boolean helpFirst = com.fadcam.BuildConfig.DEBUG && getIntent().getBooleanExtra(EXTRA_HELP_FIRST, false);
-        if ((online && !helpFirst ? HelpBook.isHowTo(text) : HelpBook.isQuestion(text)) && answerFromHelpBook(text)) return;
+        if ((online ? HelpBook.isHowTo(text) : HelpBook.isQuestion(text)) && answerFromHelpBook(text)) return;
         if (!online) {
             handleOfflineQuery(text);
         } else {

@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 447 points**
+**Total open: 468 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 40 |
-| JoyBrush | 102 |
+| JoyBrush | 123 |
 | VisLab | 6 |
 | TextLab | 4 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **447** |
+| **Total** | **468** |
 
 **Owner (needs the owner): 111 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 353.
@@ -76,7 +76,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-2b | "Remove room echo" in Clean up (hover label, hold card, honest limits), in Do it all if it helps; phone-viable engine | 5 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
 | VOX-2c | Note 9 timing through the queue; emulator screenshots | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | worker |
 
-## JoyBrush (102)
+## JoyBrush (123)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -122,6 +122,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export. **12-11 Note 9 (105, 107, build fd5f4e6a1):** board made from Tools, page drawn with the file's words, a short page pans, the drawing reopens after save (reopen bug fixed fd5f4e6a1). **12-11 Note 9 run 111 (c942ad96f):** a 120-line page scrolled under a finger with the board fixed (05_scrolled.png). Left: a pen stroke over the page (1; adb's stylus arrives as a finger), the exported picture (1) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
+| GOTO-a | Gradient fill: linear and radial, two or more colours, into a selection, the layer or the shape under a bucket tap (bucket hold = its settings) | 3 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | worker |
+| GOTO-b | Photo adjustments: brightness/contrast, levels, temperature/tint beside the existing hue/saturation, live preview, one undo each, selection or whole layer | 3 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | worker |
+| GOTO-c | Corner/perspective distort and grid warp for pictures in a collage: corner pin and the 3x3 Bend exist; a one-tap Distort (all four corners) and an emulator proof on a picture | 2 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | worker |
+| GOTO-d | Text you can edit until flattened: a text object (words, font, size, colour) on the drawing, re-editable, exports correctly, Flatten makes it paint | 5 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | worker |
+| GOTO-e | Clone brush (long-press sets the source) and heal / spot-remove brush that blends texture and tone | 8 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | worker |
 
 ## VisLab (6)
 
@@ -850,3 +855,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 VOX-1 voice clean-up job (bake-off result into the app): VOX-1a..e new (+19)
 - 2026-12-17 VOX-1a..d closed (-18): DeepFilterNet3 noise removal, hum & room ring cut, good-mic polish and Do it all in the sound drawer's Clean up, buttons named by what they fix with icons, hover labels and hold explainers, older clean-ups kept. Note 9 queue vox1-bench: 60 s cleaned in 10.6 s, the four bakes OK and in time, no crash, 31 C; emulator vox1_buttons 5/5 (run 50155389492); run-deepfilternet 17/17, run-sounddrawer 49/49, run-ideas 2170/0. VOX-1e (owner listens) stays open.
 - 2026-12-17 VOX-2 room echo removal (owner priority 12-17): VOX-2a..c new (+8)
+- 2026-12-17 GOTO-1 JoyBrush go-to tools (owner 12-17 pick of five gaps; inventory: hue/sat, corner pin and 3x3 Bend already exist): GOTO-a..e new (+21)

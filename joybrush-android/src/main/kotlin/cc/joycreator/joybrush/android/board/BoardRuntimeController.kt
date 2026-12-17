@@ -292,7 +292,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
      * DOC-1i: the four-finger hide. Everything [stop] does, and then a finger tap on the drawing (once a pen has been seen,
      * G1) plays or stops an animation clip (E1) and turns a tiling image board's tile on or off (F2: not an undo step).
      */
-    fun hide() { stop(); uiHidden = true }
+    fun hide() { stop(); uiHidden = true; android.util.Log.i(HIDDEN_TAG, "UI hidden: board taps on") }
     private var uiHidden = false
 
     /** The board under screen ([x], [y]): the top one, a collapsed document's page left out. */
@@ -309,28 +309,33 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         val b = boardAtScreen(x, y)?.takeIf { it.kind == BoardKind.ANIMATION && it.holdToPlay && it.frames.isNotEmpty() } ?: return
         holding = b.id
         startPlay(b.id)
+        android.util.Log.i(HIDDEN_TAG, "hidden hold: playing ${b.name} while held")
     }
     fun hiddenRelease() {
         val id = holding ?: return
         holding = null
         if (playingBoard == id) { stopPreview(); refreshTransform() }
+        android.util.Log.i(HIDDEN_TAG, "hidden hold: lifted, stopped")
     }
 
     /** DOC-1i: a finger tap at screen ([x], [y]) while the UI is hidden; true when a board took it. */
     fun hiddenTap(x: Float, y: Float): Boolean {
         if (!uiHidden) return false
-        val b = boardAtScreen(x, y) ?: return false
+        val b = boardAtScreen(x, y) ?: return false.also { android.util.Log.i(HIDDEN_TAG, "hidden tap: no board under the finger") }
+        val playing = playingBoard == b.id
+        val armed = session.armedBoardId == b.id
         return when {
             b.kind == BoardKind.ANIMATION && b.holdToPlay -> true      // the press played it; the release stopped it
             b.kind == BoardKind.ANIMATION && b.frames.isNotEmpty() -> {
-                if (playingBoard == b.id) stopPreview() else startPlay(b.id); true
+                if (playing) stopPreview() else startPlay(b.id)
+                android.util.Log.i(HIDDEN_TAG, "hidden tap: ${if (playing) "stopped" else "playing"} ${b.name}"); true
             }
             b.kind == BoardKind.CANVAS && b.tiled -> {
-                val on = session.armedBoardId == b.id
-                host.tile(if (on) null else b.id) {}   // the canvas reports the change back through tileChanged
+                host.tile(if (armed) null else b.id) {}   // the canvas reports the change back through tileChanged
+                android.util.Log.i(HIDDEN_TAG, "hidden tap: tile ${if (armed) "off" else "on"} ${b.name}")
                 true
             }
-            else -> false
+            else -> false.also { android.util.Log.i(HIDDEN_TAG, "hidden tap: ${b.kind} board ${b.name} takes no tap") }
         }
     }
 
@@ -1181,6 +1186,8 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         }
     }
     companion object {
+        /** DOC-1i: one log line per hidden-UI tap or hold, so a device run can tell what the tap did. */
+        const val HIDDEN_TAG = "JoyBrushHiddenTap"
         /** Frame thumbnails held at once (80 x 80, 25.6 KB each: about 327). */
         internal const val THUMB_CACHE_BYTES = 8 * 1024 * 1024
         /** At most half of them asked for at once (JB-ANIM-03), so a batch never pushes out a frame still wanted. */

@@ -4,6 +4,7 @@ list() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-40}
 adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null
 settle 12
 shot 00_light_paper
+tap_text "=Layers" >/dev/null 2>&1; settle 3; shot 00b_layers; list layers 60
 tap_text "Paper" >/dev/null 2>&1; settle 3
 shot 01_paper_sheet; list sheet 60
 tap_text "=Colour" >/dev/null 2>&1; settle 3

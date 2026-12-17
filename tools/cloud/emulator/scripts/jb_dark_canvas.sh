@@ -7,8 +7,8 @@ shot 00_light_paper
 tap_text "=Layers" >/dev/null 2>&1; settle 3; shot 00b_layers; list layers 60
 tap_text "Paper" >/dev/null 2>&1; settle 3
 shot 01_paper_sheet; list sheet 60
-swipe 950 1337 100 1337 300 >/dev/null 2>&1; settle 2; shot 02a_row_scrolled
-tap_text "=Colour" >/dev/null 2>&1; settle 3
+for i in 1 2 3 4 5; do swipe 1000 1337 60 1337 250 >/dev/null 2>&1; sleep 1; done; settle 2; shot 02a_row_scrolled
+tap_text "Choose a custom paper" >/dev/null 2>&1; settle 3
 shot 02_colour_dialog; list dialog 60
 adb logcat -d | grep -E "FATAL EXCEPTION" | head -3
 echo "script done"

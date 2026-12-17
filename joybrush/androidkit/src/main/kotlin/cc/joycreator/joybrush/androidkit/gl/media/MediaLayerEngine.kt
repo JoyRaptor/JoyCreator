@@ -1535,6 +1535,9 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     /** The look without its ground under it (jb_media_render.frag u_look = 2): the wet sheet's overlay. */
     var lookPaintOnly = false
 
+    /** K26: the paint alone over the bare paper, its ground left out (jb_media_render.frag u_look = 3; the atlas build). */
+    var lookOnPaper = false
+
     /**
      * Window mode: the water's passes draw only the blocks that hold water or dampness and a ring round them (core
      * WaterCull: why leaving the rest out is safe), not the one rectangle that holds all the water. Set by the wet sheet,
@@ -2360,7 +2363,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             val shown = finishedPaint()
             MediaUniforms.render(ru, shown.p0, shown.p1, state[0].paper, groundTex, bakeT, w0T, w1T, w, h, originX, originY, scale,
                 pxPerMm, paper.stats.toothMm, look)
-            if (lookPaintOnly) ru.f1("u_look", 2f)
+            if (lookOnPaper) ru.f1("u_look", 3f) else if (lookPaintOnly) ru.f1("u_look", 2f)
             // The brush input not yet in the water (a water job is running, or this frame's dabs wait for the next one).
             val pending = ws != null && inputPending
             ru.f1("u_inputPending", if (pending) 1f else 0f)

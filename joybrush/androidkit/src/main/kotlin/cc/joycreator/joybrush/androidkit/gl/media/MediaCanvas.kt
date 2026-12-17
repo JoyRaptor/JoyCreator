@@ -83,6 +83,9 @@ class MediaCanvas(
     private var window: MediaPlace? = null
     init {
         // When the drawing's media room is full, old paint sets to make room (MediaRoom); never what the tool holds.
+        paint.mediaPaintOnPaper = { layer, plane, keys, target ->
+            (window as? MediaAtlas)?.let { w -> if (w.paintOnPaper(layer, plane, keys, target).isEmpty()) null else look.paperColor }
+        }
         paint.mediaRoomKeep = { layer, plane -> window?.takeIf { it.layerId == layer && it.plane == plane }?.keptForRoom().orEmpty() }
     }
     /**

@@ -75,4 +75,18 @@ class MediaAmongLinesTest {
         assertTrue("getValue(MEDIA_LOOK).also { seenLook.putAll(it) }" in window)
         assertTrue("seenLook[key] = look ?: 0" in window)
     }
+
+    // Note 9 12-17: deleting a line under opaque oil left a pale gap where it had been (the slab had only the least coverage).
+    @Test fun opaque_paint_over_a_line_keeps_its_own_coverage() {
+        val frag = ShaderLibrary().source("jb_media_unmix.frag")
+        assertTrue("u_onPaper" in frag && "u_hasPaper" in frag && "HIDE_GROUND_A = 254.5 / 255.0" in frag && "HIDE_CONTRAST = 0.1" in frag)
+        val render = ShaderLibrary().source("media/jb_media_render.frag")
+        assertTrue("if (u_look > 2.5) ground = vec4(0.0);" in render)
+        assertTrue("if (lookOnPaper) ru.f1(\"u_look\", 3f)" in src("cc/joycreator/joybrush/androidkit/gl/media/MediaLayerEngine.kt"))
+        val atlas = src("cc/joycreator/joybrush/androidkit/gl/media/MediaAtlas.kt")
+        assertTrue("fun paintOnPaper(" in atlas && "media.lookOnPaper = true" in atlas)
+        assertTrue("paint.mediaPaintOnPaper = " in src("cc/joycreator/joybrush/androidkit/gl/media/MediaCanvas.kt"))
+        val slabs = src("cc/joycreator/joybrush/androidkit/gl/GlPaintEngine.kt").substringAfter("private fun mediaLineSlabs(").substringBefore("private var unmixProg")
+        assertTrue("mediaPaintOnPaper?.invoke(" in slabs && "onPaper.values.forEach(::recycleLayerTex)" in slabs)
+    }
 }

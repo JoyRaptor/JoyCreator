@@ -145,6 +145,7 @@ public final class RoomDoorActivity extends Activity {
             i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_SEND_STARTER, true);
             String cr = getIntent().getStringExtra("chat_room");
             if (cr != null) i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_ROOM, cr);
+            i.putExtra(com.fadcam.ui.faditor.ai.ChatPane.EXTRA_HELP_FIRST, getIntent().getBooleanExtra("help_first", false));
             i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
         }
         if (overlay != null) i.putExtra("open_overlay", overlay);

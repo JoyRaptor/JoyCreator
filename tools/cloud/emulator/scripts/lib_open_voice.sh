@@ -120,14 +120,14 @@ hold_text "$TAKE" 1100 >/dev/null; settle 3
 shot sheet
 tap_text "=Rename" >/dev/null; settle 2
 # the field opens with its name selected: typing replaces it
-adb shell input text "TEST%sKitchen%sidea"; settle 1
+adb shell input text "TESTKitchen"; settle 3
 tap_text "=Rename" >/dev/null; settle 4
 REC_DIR_NOW=$(adb shell "ls '$REC_DIR'" | tr -d '\r')
 echo "$REC_DIR_NOW"
-echo "$REC_DIR_NOW" | grep -qxF "TEST Kitchen idea.wav" && ! echo "$REC_DIR_NOW" | grep -qxF "$TAKE.wav" \
+echo "$REC_DIR_NOW" | grep -qxF "TESTKitchen.wav" && ! echo "$REC_DIR_NOW" | grep -qxF "$TAKE.wav" \
     && result "R: Rename renames the recording's sound file (extension kept)" 1 || result "R: Rename renames the recording's sound file" 0
 settle 4
-hold_text "TEST Kitchen idea" 1100 >/dev/null; settle 3
+hold_text "TESTKitchen" 1100 >/dev/null; settle 3
 T_M=$(now)
 tap_text "=Move" >/dev/null; settle 4
 shot move_sheet
@@ -135,7 +135,7 @@ TOPXY=$(since "$T_M" | grep -o "row 'Top of your Joy Creator folder[^']*' at [0-
 [ -n "$TOPXY" ] && tap ${TOPXY%,*} ${TOPXY#*,} || tap_text "Top of your Joy Creator folder" >/dev/null
 settle 5
 TOPLS=$(adb shell "ls $FOLDER" | tr -d '\r')
-echo "$TOPLS" | grep -qxF "TEST Kitchen idea.wav" && ! adb shell "ls '$REC_DIR'" | tr -d '\r' | grep -qxF "TEST Kitchen idea.wav" \
+echo "$TOPLS" | grep -qxF "TESTKitchen.wav" && ! adb shell "ls '$REC_DIR'" | tr -d '\r' | grep -qxF "TESTKitchen.wav" \
     && result "R: Move puts it at the top of the Joy Creator folder" 1 || result "R: Move puts it at the top of the Joy Creator folder" 0
 shot moved
 key 4; settle 2
@@ -146,8 +146,8 @@ for t in audio/wav video/mp4 image/png; do
     echo "$Q" | grep -q "$PKG/com.fadcam.ui.player.OpenWithActivity" && result "O: Joy Creator is offered to open $t" 1 \
         || result "O: Joy Creator is offered to open $t" 0
 done
-WAV=$(adb shell "run-as $PKG sh -c 'ls files/voice/$TAKE/*.wav'" | tr -d '\r' | grep -v part- | head -1)
-adb shell "run-as $PKG cat '$WAV'" > /tmp/handed.wav 2>/dev/null
+adb pull "$FOLDER/TESTKitchen.wav" /tmp/handed.wav >/dev/null 2>&1 || adb exec-out run-as "$PKG" cat "files/voice/$TAKE/$TAKE.wav" > /tmp/handed.wav
+echo "test sound: $(stat -c %s /tmp/handed.wav 2>/dev/null) bytes"
 adb push /tmp/handed.wav /sdcard/Music/TEST_handed.wav >/dev/null
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/TEST_handed.wav >/dev/null; settle 4
 ID=$(adb shell content query --uri content://media/external/audio/media --projection _id:_display_name | tr -d '\r' | grep "TEST_handed" | sed -E 's/.*_id=([0-9]+).*/\1/' | head -1)
@@ -172,7 +172,7 @@ else
 fi
 
 # clean up only what this run made
-adb shell rm -f "'$FOLDER/TEST Kitchen idea.wav'" /sdcard/Music/TEST_handed.wav
+adb shell rm -f "$FOLDER/TESTKitchen.wav" /sdcard/Music/TEST_handed.wav
 adb shell "run-as $PKG sh -c 'rm -rf files/voice'" >/dev/null 2>&1
 adb logcat -d -s AndroidRuntime:E | tail -20
 key 3

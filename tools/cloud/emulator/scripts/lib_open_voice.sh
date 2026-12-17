@@ -120,8 +120,8 @@ hold_text "$TAKE" 1100 >/dev/null; settle 3
 shot sheet
 tap_text "=Rename" >/dev/null; settle 2
 # the field opens with its name selected: typing replaces it
-adb shell input text "TESTKitchen"; settle 6           # the emulator's keyboard lags: let it finish typing
-key 66; settle 5                                         # Done on the keyboard renames (the same as the Rename pill)
+adb shell input text "TESTK"; settle 6                 # the emulator's keyboard lags (runs 50107108259, 50110538075 cut longer names)
+tap_text "=Rename" >/dev/null; settle 5
 REC_DIR_NOW=$(adb shell "ls '$REC_DIR'" | tr -d '\r')
 echo "$REC_DIR_NOW"
 NEWNAME=$(echo "$REC_DIR_NOW" | grep -m1 -E '^TESTK.*\.wav$')

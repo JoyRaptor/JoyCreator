@@ -1,0 +1,76 @@
+package cc.joycreator.joybrush.android.chrome
+
+import android.app.Activity
+import android.content.Context
+import android.os.SystemClock
+import android.view.View
+import android.widget.FrameLayout
+import cc.joycreator.joybrush.android.JbScreenRecorder
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
+
+/** EVD-i: the recording pill shows only while the screen records, counts the time, and a tap stops the recording. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], qualifiers = "mdpi")
+class RecordingPillTest {
+
+    private class FakeRecorder : JbScreenRecorder.Host {
+        var now = JbScreenRecorder.IDLE
+        var began = 0L
+        var stops = 0
+        var listener: Runnable? = null
+        override fun state(context: Context) = now
+        override fun startedAt() = began
+        override fun start(context: Context, withSound: Boolean) { }
+        override fun stop(context: Context) { stops++ }
+        override fun watch(context: Context, onChange: Runnable): AutoCloseable { listener = onChange; return AutoCloseable { listener = null } }
+    }
+
+    @After fun takeAway() = JbScreenRecorder.install(null)
+
+    private fun attached(fake: FakeRecorder): RecordingPill {
+        JbScreenRecorder.install(fake)
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val root = FrameLayout(activity)
+        activity.setContentView(root)
+        val pill = RecordingPill(ChromeKit(activity))
+        root.addView(pill)
+        ShadowLooper.idleMainLooper()
+        return pill
+    }
+
+    @Test fun hiddenWhileNothingRecords() {
+        val pill = attached(FakeRecorder())
+        assertEquals(View.GONE, pill.visibility)
+    }
+
+    @Test fun recordingShowsTheTimeAndATapStopsIt() {
+        val fake = FakeRecorder().apply { now = JbScreenRecorder.RECORDING; began = SystemClock.elapsedRealtime() - 65_000L }
+        val pill = attached(fake)
+        assertEquals(View.VISIBLE, pill.visibility)
+        assertEquals("1:05  ·  Stop", pill.text.toString())
+        assertTrue(pill.contentDescription.toString().contains("Stop recording"))
+        pill.performClick()
+        assertEquals(1, fake.stops)
+    }
+
+    @Test fun theRecordingEndingHidesThePill() {
+        val fake = FakeRecorder().apply { now = JbScreenRecorder.RECORDING; began = SystemClock.elapsedRealtime() }
+        val pill = attached(fake)
+        fake.now = JbScreenRecorder.IDLE
+        fake.listener!!.run()
+        assertEquals(View.GONE, pill.visibility)
+    }
+
+    @Test fun pausedSaysSo() {
+        val pill = attached(FakeRecorder().apply { now = JbScreenRecorder.PAUSED })
+        assertEquals("Paused  ·  Stop", pill.text.toString())
+    }
+}

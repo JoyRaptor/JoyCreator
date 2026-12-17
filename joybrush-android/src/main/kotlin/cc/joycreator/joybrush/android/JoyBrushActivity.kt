@@ -175,6 +175,8 @@ private const val REQUEST_SAVE_COPY = 4102
 private const val REQUEST_REFERENCE = 4103
 private const val REQUEST_EXPORT_PNG = 4104
 private const val REQUEST_BOARD_EXPORT = 4105
+/** EVD-i: the microphone, asked for before a screen recording (a permission request, not an activity result). */
+private const val REQ_RECORD_SOUND = 4106
 private const val PREF_EXPORT_PAPER = "export_paper"
 private const val PREF_NEW_PAPER = "new_drawing_paper"
 
@@ -629,7 +631,25 @@ class JoyBrushActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_RECORD_SOUND) {
+            // Allowed or not, the recording goes ahead; without the microphone it has no sound.
+            JbScreenRecorder.start(this, withSound = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
+            return
+        }
         if (chatMade) roomChat?.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
+    /**
+     * EVD-i: a lecture wants the voice, so the microphone is asked for first when it is not allowed yet (Android's box,
+     * the person's tap); then Android asks to allow the screen recording and it begins.
+     */
+    private fun startScreenRecording() {
+        val mic = android.Manifest.permission.RECORD_AUDIO
+        if (checkSelfPermission(mic) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(mic), REQ_RECORD_SOUND)
+        } else {
+            JbScreenRecorder.start(this, withSound = true)
+        }
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
@@ -1141,6 +1161,12 @@ class JoyBrushActivity : Activity() {
             val m = kit.dpi(6f)
             setMargins(m, m, m, 0)
         })
+        // EVD-i: while the screen records, a pill under the top bar (the bar's middle is too narrow on a phone).
+        if (JbScreenRecorder.installed()) {
+            overlays.addView(cc.joycreator.joybrush.android.chrome.RecordingPill(kit), FrameLayout.LayoutParams(WRAP, kit.dpi(ChromeKit.TOUCH_DP), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = kit.dpi(6f + ChromeKit.TOUCH_DP + 6f)
+            })
+        }
 
         // ── the tool strip ──
         strip = ToolStripView(kit, stripHost)
@@ -1905,6 +1931,14 @@ class JoyBrushActivity : Activity() {
             box.addView(menuRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
             box.addView(menuRow("Recent drawings…", "Recover one of the last drawings kept before Open") { recentDrawings(anchor) })
             box.addView(menuRow("Export…", "Export this board or the whole drawing, as a flat picture or a layered file") { exportMenu(anchor) })
+            // EVD-i: a lecture: the screen records with the person's voice while they draw; the pill under the top bar stops it.
+            if (JbScreenRecorder.installed()) {
+                if (JbScreenRecorder.state(this) == JbScreenRecorder.IDLE) {
+                    box.addView(menuRow("Record the screen…", "Record a video of the screen and your voice while you draw. Android asks you to allow it first; the red pill at the top stops it") { startScreenRecording() })
+                } else {
+                    box.addView(menuRow("Stop recording", "Stop the screen recording; the video goes to your Library", dot = kit.p.stateDestroy) { JbScreenRecorder.stop(this) })
+                }
+            }
             // FILE-a (brief §0 3b): the Library picture is the last view unless the person pins one; one row, its words say
             // which way it goes now.
             workingFile()?.name?.let { file -> coverRow(box, file) }

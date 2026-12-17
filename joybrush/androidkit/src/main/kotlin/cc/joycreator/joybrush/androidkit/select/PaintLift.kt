@@ -3,6 +3,8 @@ package cc.joycreator.joybrush.androidkit.select
 import cc.joycreator.joybrush.core.fill.MaskPaintMode
 import cc.joycreator.joybrush.core.select.Homography
 import cc.joycreator.joybrush.core.select.PaintFloat
+import cc.joycreator.joybrush.core.select.Resample
+import cc.joycreator.joybrush.core.shape.Pt
 import cc.joycreator.joybrush.core.select.SelectionMask
 
 /**
@@ -18,6 +20,8 @@ interface PaintLiftGl {
     fun refusal(layerId: String, keys: Collection<Long>): String?
     fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>, items: PaintMoveItems? = null)
     fun setLiftTransform(rowMajor: DoubleArray?)
+    /** EVD-g: draw each floating tile through these mesh points (document px, [Resample.meshPoints]); null = the transform. */
+    fun setLiftMesh(mesh: Map<Long, FloatArray>?) {}
     fun endLift()
     /** ONE undo step; throws with words when refused. [items] makes the move on tiles editable lines cross (SEL-b). */
     fun writeMove(layerId: String, changes: Map<Long, ByteArray?>, items: PaintMoveItems? = null): Int
@@ -132,6 +136,44 @@ class PaintLift private constructor(
                 show(f)
             } catch (e: Exception) {
                 fail(e.message ?: "That paint can't be moved.")
+            }
+        }
+        return true
+    }
+
+    override fun previewBend(map: ((Double, Double) -> Pt?)?) {
+        if (dead) return
+        gl.onGl {
+            val f = float ?: return@onGl
+            if (!showing) return@onGl
+            if (map == null) { gl.setLiftMesh(null); return@onGl }
+            val from = f.placed
+            val total: (Double, Double) -> Pt? = { x, y -> from.apply(Pt(x, y)).let { map(it.x, it.y) } }
+            val mesh = Resample.meshPoints(f.floatingTiles.keys, total) ?: return@onGl
+            gl.setLiftMesh(mesh.mapValues { (_, d) -> FloatArray(d.size) { d[it].toFloat() } })
+        }
+    }
+
+    override fun bend(map: (Double, Double) -> Pt?): Boolean {
+        if (dead) return false
+        placed = Homography.IDENTITY   // the bent paint is the new float, placed where it is
+        gesture = Homography.IDENTITY
+        gl.onGl {
+            val f = float ?: return@onGl
+            if (stale()) return@onGl
+            if (showing) { gl.endLift(); showing = false }
+            try {
+                when (val p = f.planBend(map) { gl.readTile(layerId, it) }) {
+                    is PaintFloat.Plan.Refused -> { fail(p.reason); return@onGl }
+                    is PaintFloat.Plan.Changes -> {
+                        if (gl.writeMove(layerId, p.changes, PaintMoveItems(f, f, f.sourceCover, p.placedPaint)) > 0) gl.historyChanged()
+                        f.accept(p)
+                    }
+                }
+                mark = gl.historyTop()
+                show(f)
+            } catch (e: Exception) {
+                fail(e.message ?: "That paint can't bend.")
             }
         }
         return true

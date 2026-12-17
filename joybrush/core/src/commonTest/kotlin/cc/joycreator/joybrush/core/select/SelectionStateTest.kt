@@ -289,4 +289,19 @@ class SelectionStateTest {
         assertSame(before, s.current)
         assertEquals(addresses("far"), ids(s))
     }
+
+    /** EVD-g: a paint loop bends with the paint; its straight sides curve (densified), lines are left alone. */
+    @Test fun aBentPaintLoopFollowsTheBendAndItsSidesCurve() {
+        val s = SelectionState()
+        s.loop(square(0.0, 0.0, 200.0, 200.0), emptyList(), emptyList(), SelectionState.Reading(), adding = false)
+        val nudges = DoubleArray(LineBend.HANDLES * 2).also { it[2] = 0.0; it[3] = -0.25 }   // the top middle dot up 50 px
+        val map = LineBend.mapper(square(0.0, 0.0, 200.0, 200.0), nudges)!!
+        assertTrue(s.bent(map))
+        val loop = assertIs<SelectionState.Pixels>(s.current).loop
+        assertTrue(loop.size > 4, "densified")
+        assertTrue(loop.minOf { it.y } < -40.0, "the top side bulged up with the dot")
+        assertTrue(loop.any { kotlin.math.abs(it.x) < 1e-6 && kotlin.math.abs(it.y) < 1e-6 }, "the corner stayed")
+        s.selectLines(listOf(address("a")), lines)
+        assertFalse(s.bent(map), "a line selection is bent through its lines, not here")
+    }
 }

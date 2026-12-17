@@ -5305,6 +5305,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                                items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?) =
             engine.beginPaintLift(layerId, shownInstead, floating, items)
         override fun setLiftTransform(rowMajor: DoubleArray?) = engine.setLiftTransform(rowMajor)
+        override fun setLiftMesh(mesh: Map<Long, FloatArray>?) { engine.setLiftMesh(mesh); requestRender() }
         override fun endLift() = engine.endLift()
         override fun writeMove(layerId: String, changes: Map<Long, ByteArray?>,
                                items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?): Int =

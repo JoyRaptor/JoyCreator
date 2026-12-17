@@ -964,7 +964,7 @@ class GlPaintEngine(
         try {
         // Preview names belong to the dead context too. Do NOT endLift here: it would restore
         // old originals into current stores and recycle/delete names the new context can reuse.
-        lift = null; liftMatrix = null; liftProg = null; overlayProg = null; overlayGrainProg = null; overlayGrainBroken = false
+        lift = null; liftMatrix = null; liftProg = null; liftMesh = null; liftMeshProg = null; liftMeshVao = 0; liftMeshVbo = 0; liftMeshIbo = 0; overlayProg = null; overlayGrainProg = null; overlayGrainBroken = false
         overlayClipProg = null; overlayGrainClipProg = null; overlayClipTextures.clear(); overlayClipMask = null; mediaClip = null
         dimProg = null; dimKeepTex = 0; dimKeepRect = null; dimKeepStep = 1   // SEL-d: names of the dead context, never deleted
         resetJointPaint(RecordedScene.ResetMode.CONTEXT_LOST)
@@ -4127,6 +4127,12 @@ class GlPaintEngine(
     private var lift: Lift? = null
     private var liftMatrix: FloatArray? = null   // column-major document homography (null = identity)
     private var liftProg: GlProgram? = null
+    /** EVD-g: the live Bend preview: per floating tile, where its mesh points land (document px); null = [liftMatrix]. */
+    private var liftMesh: Map<Long, FloatArray>? = null
+    private var liftMeshProg: GlProgram? = null
+    private var liftMeshVao = 0
+    private var liftMeshVbo = 0
+    private var liftMeshIbo = 0
 
     val lifting: Boolean get() = lift != null
 
@@ -4223,6 +4229,9 @@ class GlPaintEngine(
     }
 
     /** The lifted lines' document -> document homography (row-major 3x3), null = identity. GL thread. */
+    /** EVD-g: the lifted paint drawn through Select's Bend net (see [Resample.meshPoints]); null = back to the transform. GL thread. */
+    internal fun setLiftMesh(mesh: Map<Long, FloatArray>?) { liftMesh = mesh }
+
     internal fun setLiftTransform(rowMajor: DoubleArray?) {
         liftMatrix = rowMajor?.let { m -> floatArrayOf(m[0].toFloat(), m[3].toFloat(), m[6].toFloat(), m[1].toFloat(), m[4].toFloat(),
             m[7].toFloat(), m[2].toFloat(), m[5].toFloat(), m[8].toFloat()) }
@@ -4260,6 +4269,7 @@ class GlPaintEngine(
         val l = lift ?: return
         lift = null
         liftMatrix = null
+        liftMesh = null
         val touched = HashSet<Layer>()
         for ((at, tex) in l.originals) {
             val layer = layers[at.first.layerId] ?: continue
@@ -4276,6 +4286,7 @@ class GlPaintEngine(
     private fun drawLiftOverlay(docToClip: FloatArray, targetFbo: Int) {
         val l = lift ?: return
         if (l.lifted.isEmpty()) return
+        liftMesh?.let { drawLiftMesh(l, it, docToClip, targetFbo); return }
         val h = liftMatrix
         val m = if (h == null) docToClip else FloatArray(9).also { out ->
             for (c in 0 until 3) for (r in 0 until 3) {
@@ -4299,6 +4310,61 @@ class GlPaintEngine(
             GLES30.glUniform2f(prog.loc("u_tileOrigin"), (Tiles.tx(key) * size).toFloat(), (Tiles.ty(key) * size).toFloat())
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        }
+        GLES30.glBindVertexArray(0)
+    }
+
+    /** EVD-g: each lifted tile as [Resample.MESH_SIDE]^2 cells through [mesh], the same triangles the commit fills. */
+    private fun drawLiftMesh(l: Lift, mesh: Map<Long, FloatArray>, docToClip: FloatArray, targetFbo: Int) {
+        val n = cc.joycreator.joybrush.core.select.Resample.MESH_SIDE
+        val points = (n + 1) * (n + 1)
+        if (liftMeshVao == 0) {
+            val ids = IntArray(1); GLES30.glGenVertexArrays(1, ids, 0); liftMeshVao = ids[0]
+            val bufs = IntArray(2); GLES30.glGenBuffers(2, bufs, 0); liftMeshVbo = bufs[0]; liftMeshIbo = bufs[1]
+            val idx = ShortArray(n * n * 6)
+            var at = 0
+            for (j in 0 until n) for (i in 0 until n) {
+                val a = (j * (n + 1) + i).toShort(); val b = (a + 1).toShort()
+                val c = (a + n + 2).toShort(); val e = (a + n + 1).toShort()
+                idx[at++] = a; idx[at++] = b; idx[at++] = c; idx[at++] = a; idx[at++] = c; idx[at++] = e
+            }
+            GLES30.glBindVertexArray(liftMeshVao)
+            GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, liftMeshVbo)
+            GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, points * 4 * 4, null, GLES30.GL_DYNAMIC_DRAW)
+            GLES30.glEnableVertexAttribArray(0)
+            GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, 16, 0)
+            GLES30.glEnableVertexAttribArray(1)
+            GLES30.glVertexAttribPointer(1, 2, GLES30.GL_FLOAT, false, 16, 8)
+            GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, liftMeshIbo)
+            val ib = java.nio.ByteBuffer.allocateDirect(idx.size * 2).order(java.nio.ByteOrder.nativeOrder()).asShortBuffer()
+            ib.put(idx).position(0)
+            GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, idx.size * 2, ib, GLES30.GL_STATIC_DRAW)
+            GLES30.glBindVertexArray(0)
+        }
+        val prog = liftMeshProg ?: GlProgram(shaders.source("jb_lift_mesh.vert"), shaders.source("jb_tile.frag"), "lift bend preview")
+            .also { liftMeshProg = it }
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, targetFbo)
+        GLES30.glEnable(GLES30.GL_BLEND)
+        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        GLES30.glBindVertexArray(liftMeshVao)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, liftMeshVbo)
+        prog.use()
+        GLES30.glUniformMatrix3fv(prog.loc("u_docToClip"), 1, false, docToClip, 0)
+        GLES30.glUniform1f(prog.loc("u_layerOpacity"), 1f)
+        GLES30.glUniform1i(prog.loc("u_layer"), 0)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        val verts = java.nio.ByteBuffer.allocateDirect(points * 16).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer()
+        for ((key, tex) in l.lifted) {
+            val pts = mesh[key] ?: continue
+            verts.position(0)
+            for (j in 0..n) for (i in 0..n) {
+                val at = (j * (n + 1) + i) * 2
+                verts.put(pts[at]); verts.put(pts[at + 1]); verts.put(i.toFloat() / n); verts.put(j.toFloat() / n)
+            }
+            verts.position(0)
+            GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, points * 16, verts)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex)
+            GLES30.glDrawElements(GLES30.GL_TRIANGLES, n * n * 6, GLES30.GL_UNSIGNED_SHORT, 0)
         }
         GLES30.glBindVertexArray(0)
     }

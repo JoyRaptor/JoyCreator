@@ -44,6 +44,11 @@ class SelectBendTest {
             return true
         }
         override fun release() { releases++ }
+        val previews = mutableListOf<Boolean>()
+        var bends = 0
+        var bendMap: ((Double, Double) -> Pt?)? = null
+        override fun previewBend(map: ((Double, Double) -> Pt?)?) { previews += map != null }
+        override fun bend(map: (Double, Double) -> Pt?): Boolean { bends++; bendMap = map; return true }
     }
 
     private class Lines(private val host: Host) : LiftedLines {
@@ -177,16 +182,33 @@ class SelectBendTest {
         assertFalse(tool.bending)
     }
 
-    /** Paint cannot bend yet: the slot is off (the controller says why in words). */
-    @Test fun paintDoesNotOfferBend() {
-        val host = Host(mutableListOf())
+    /** EVD-g: a paint selection bends too: the dots preview live, the release is ONE bend, the loop and clip follow. */
+    @Test fun paintBendsThroughTheSameNet() {
+        val pixels = Pixels()
+        val host = Host(mutableListOf(), pixels)
         val tool = SelectTool(host, 1f) { true }
-        tool.state.loop(listOf(Pt(0.0, 0.0), Pt(40.0, 0.0), Pt(40.0, 40.0), Pt(0.0, 40.0)),
+        tool.state.loop(listOf(Pt(0.0, 0.0), Pt(200.0, 0.0), Pt(200.0, 200.0), Pt(0.0, 200.0)),
             emptyList(), emptyList(), SelectionState.Reading(), adding = false)
         tool.reread(SelectionState.Reading(take = SelectionState.Take.PIXELS))
         val box = SelectBoxHost(tool, { cc.joycreator.joybrush.core.view.ViewTransform() }, { android.graphics.RectF(0f, 0f, 400f, 400f) })
-        assertFalse(tool.canBend)
-        assertFalse(box.supportsBend())
-        assertEquals(0, box.bendHandleCount())
+        assertTrue(tool.canBend)
+        assertTrue(box.supportsBend())
+        assertEquals(9, box.bendHandleCount())
+        val h = unitToScreen(tool.boxDoc!!)
+        val mid = FloatArray(2)
+        assertTrue(box.bendHandlePosition(5, h, mid))   // the right side's middle dot
+        box.beginBendGesture()
+        assertTrue(box.bendDragTo(5, inv(h), mid[0] + 40f, mid[1]))
+        assertTrue("the paint previews live", pixels.previews.lastOrNull() == true)
+        assertEquals("nothing written while the dot moves", 0, pixels.bends)
+        box.commitBendGesture("Bend")
+        assertEquals("one undo step", 1, pixels.bends)
+        assertEquals("the preview is cleared", false, pixels.previews.last())
+        val moved = pixels.bendMap!!(mid[0].toDouble(), mid[1].toDouble())!!
+        assertEquals(mid[0] + 40.0, moved.x, 1.0)
+        val loop = (tool.selection as SelectionState.Pixels).loop
+        assertTrue("the loop bent with the paint: ${loop.maxOf { it.x }}", loop.maxOf { it.x } > 230.0)
+        assertTrue("the clip follows it", host.paintClip!!.coverage(230, 100) > 0)
+        assertFalse(tool.bending)
     }
 }

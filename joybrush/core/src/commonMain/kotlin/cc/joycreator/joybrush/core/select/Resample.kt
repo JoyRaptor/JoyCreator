@@ -354,6 +354,10 @@ object Resample {
                     else ByteArray(TILE_BYTES).also { out[key] = it }
                 } ?: continue
                 val at = ((py - ty * Tiles.SIZE) * Tiles.SIZE + (px - tx * Tiles.SIZE)) * 4
+                // the most opaque sample wins: a pixel on a shared edge gets the same sample twice, and where the net
+                // folds over itself the cells sampling empty margin must not erase the paint (Note 9 run 1202)
+                val alpha = toByte255(one[3]).toInt() and 255
+                if (alpha <= (tile[at + 3].toInt() and 255) && alpha < 255) continue
                 for (ch in 0 until 4) tile[at + ch] = toByte255(one[ch])
             }
         }

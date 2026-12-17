@@ -152,9 +152,11 @@ adb push /tmp/handed.wav /sdcard/Music/TEST_handed.wav >/dev/null
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/TEST_handed.wav >/dev/null; settle 4
 ID=$(adb shell content query --uri content://media/external/audio/media --projection _id:_display_name | tr -d '\r' | grep "TEST_handed" | sed -E 's/.*_id=([0-9]+).*/\1/' | head -1)
 echo "media id: ${ID:-none}"
-if [ -n "$ID" ]; then
+# the media index may not take the pushed file on this emulator: hand the file's own link over instead
+LINK="content://media/external/audio/media/$ID"; [ -n "$ID" ] || LINK="file:///sdcard/Music/TEST_handed.wav"
+if [ -s /tmp/handed.wav ]; then
     T_O=$(now)
-    adb shell am start -a android.intent.action.VIEW -d "content://media/external/audio/media/$ID" -t audio/wav \
+    adb shell am start -a android.intent.action.VIEW -d "$LINK" -t audio/wav \
         -n "$PKG/com.fadcam.ui.player.OpenWithActivity" --grant-read-uri-permission >/dev/null; settle 6
     shot open_with_player
     FR=$(front); echo "front after Open with: $FR"
@@ -166,7 +168,7 @@ if [ -n "$ID" ]; then
     echo "playing sessions: $PLAYING"
     key 4; settle 2
 else
-    result "O: a sound handed over from another app plays in our player (no media id for the test file)" 0
+    result "O: a sound handed over from another app plays in our player (no test file)" 0
 fi
 
 # clean up only what this run made

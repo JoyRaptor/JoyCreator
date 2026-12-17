@@ -952,13 +952,32 @@ class MediaCanvas(
         }
     }
 
+    /**
+     * EVD-l: GL thread, between strokes. A pencil or oil brush was just picked (or is in hand when a drawing opens): the
+     * atlas its first stroke would make (the programs not yet compiled ahead, about 610 MB of stores made and cleared) is made
+     * now, so that stroke starts at once. On the Note 9 that first frame cost 229 ms of queued work (queue 1196). Water is made
+     * only for a brush that needs it on the atlas (thinned oil); watercolour goes to the wet sheet, which warms itself. Quiet:
+     * when there is no room now, nothing is made and nothing is said; the stroke asks again and says why, as before.
+     * True when an engine was made now.
+     */
+    fun prepare(preset: BrushPreset): Boolean {
+        val spec = preset.media ?: return false
+        if (!prepareOnPick || stroke != null || unsupported != null) return false
+        val water = prepareNeedsWater(spec) ?: return false
+        if (engine != null) return false   // made already (a sleeping one wakes at the stroke, as before)
+        val t0 = android.os.SystemClock.uptimeMillis()
+        val made = ensure(water, quiet = true) != null
+        if (made) android.util.Log.i("JoyBrushMedia", "prepared for ${preset.id}: ${android.os.SystemClock.uptimeMillis() - t0} ms (water $water)")
+        return made
+    }
+
     // ---- inside ----
 
     /** The water park at its most, for an atlas (a window has none). */
     private fun parkMost(atlasMode: Boolean, coarse: Boolean): Long =
         if (atlasMode) MediaAtlasMemory.parkBytes(if (stagePreview) MediaPreviewAtlas.PARK_UNITS else MediaAtlasPark.units, if (coarse) 2 else 1) else 0L
 
-    private fun ensure(needsWater: Boolean): MediaLayerEngine? {
+    private fun ensure(needsWater: Boolean, quiet: Boolean = false): MediaLayerEngine? {
         unsupported?.let { return null }
         val e = engine
         val (avail, threshold) = memory()
@@ -975,6 +994,7 @@ class MediaCanvas(
                 else -> -1L
             }
             if (if (need < 0) !LayerBudget.windowFits(avail, threshold, needsWater) else !LayerBudget.fits(avail, threshold, need)) {
+                if (quiet) return null
                 android.util.Log.w("JoyBrushMediaMemory",
                     "refused stage=gl-cold wet=$needsWater available=$avail threshold=$threshold need=$need asleep=${e?.asleep}")
                 return null
@@ -983,6 +1003,7 @@ class MediaCanvas(
             val park = parkMost(e.atlasMode, e.coarseWater)
             val need = e.waterAddBytes() + park
             if (!LayerBudget.fits(avail, threshold, need)) {
+                if (quiet) return null
                 android.util.Log.w("JoyBrushMediaMemory",
                     "refused stage=gl-water available=$avail threshold=$threshold need=$need park=$park held=${e.heldStoreBytes()}")
                 return null
@@ -1439,6 +1460,19 @@ class MediaCanvas(
          * 90 for the watercolour, 120 for the oil and 440 for the palette knife.
          */
         fun reachPx(spec: MediaSpec): Double = spec.reachDocPx()
+
+        /** EVD-l: [prepare] at brush pick. Off only for a bench's before/after control (jb_bench_media_prepare). */
+        @Volatile @JvmStatic var prepareOnPick = true
+
+        /**
+         * EVD-l: what [prepare] makes for a brush: false = the atlas without water (pencil, oil), true = with water (thinned
+         * oil, as [begin] decides), null = nothing (watercolour goes to the wet sheet, which warms its own programs).
+         */
+        fun prepareNeedsWater(spec: MediaSpec): Boolean? = when (spec.medium) {
+            MEDIUM_WET -> null
+            MEDIUM_PASTE -> spec.thinner > 0 && spec.paste?.let { it.shape < 2 && !it.clean } == true
+            else -> false
+        }
     }
 }
 

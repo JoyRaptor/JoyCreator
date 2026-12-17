@@ -56,7 +56,7 @@ object PlainWords {
     fun forPerson(message: String?, fallback: String = FALLBACK): String {
         val m = message?.trim().orEmpty()
         if (m.isEmpty()) return fallback
-        if (!isTechnical(m)) return m
+        if (!isTechnical(m)) return tidy(m)
         val kept = StringBuilder()
         for (s in sentences(m)) {
             if (isTechnical(s)) break
@@ -64,7 +64,26 @@ object PlainWords {
         }
         var out = kept.toString().trim()
         if (out.endsWith(":") || out.endsWith(";")) out = out.dropLast(1).trimEnd() + "."
-        return if (out.isEmpty() || out == ".") fallback else out
+        return if (out.isEmpty() || out == ".") fallback else tidy(out)
+    }
+
+    /**
+     * A reason put on the end of a sentence reads as a sentence of its own (PLAIN, emulator 12-16: "Couldn't export. Your
+     * drawing is safe. nothing is drawn yet, so there is nothing to export"): a small letter after a full stop becomes a
+     * capital, and a message of several sentences ends with a full stop. A one-line banner ("Picture exported") is left
+     * as it is.
+     */
+    internal fun tidy(m: String): String {
+        val b = StringBuilder(m)
+        var several = false
+        for (i in 2 until b.length) {
+            if (b[i - 1] == ' ' && (b[i - 2] == '.' || b[i - 2] == '!' || b[i - 2] == '?')) {
+                several = true
+                if (b[i].isLowerCase()) b.setCharAt(i, b[i].uppercaseChar())
+            }
+        }
+        if (several && b.isNotEmpty() && b.last().isLetterOrDigit()) b.append('.')
+        return b.toString()
     }
 
     /** Sentences with their ending kept ("Couldn't export." / " Your drawing is safe."). */

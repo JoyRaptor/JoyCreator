@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 520 points**
+**Total open: 519 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 159 |
+| JoyBrush | 158 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **520** |
+| **Total** | **519** |
 
 **Owner (needs the owner): 96 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (159)
+## JoyBrush (158)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -99,7 +99,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BUI-a | Owner tries the one brush editor with the S Pen | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | BUI-b | Hover outline and picture-tip stroke with a real pen (the "pattern has to be set" part closed 12-17 with BUI-d item 6) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | BUI-d | Rest of the card: items 1, 4, 7 seen; **item 6 closed 12-17**: the "pattern has to be set" refusal is in no source file or commit, every importer names its tip pictures, and the 47-brush Note 9 sweep (12-09) met no refusal. **Item 2 built 12-17:** the hover outline now shows the brush's largest mark (pressure, speed, tilt and jitter swept through its own curves; `HoverReach`, failing first), with a Look-sheet setting for the smallest. Left: the owner looks at it with the S Pen (adb cannot hover) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
-| IMP-a | Krita fast strokes vanishing: **fixed and proven 12-11** (speed axis confirmed in Krita's source, replayed fast stroke keeps Krita's width, jb-core 3246/0). Left: re-import Val's V2 on a phone and draw fast | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | IMP-b | A real Procreate brush file imports | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | IMP-d | Pack brushes on the phone (shelf, choose, paint) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
@@ -847,3 +846,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 jb-tools ART-c closed: the selection row's brush chip wears ART-1's icon for the lines' brush kind (fails first, pixels): -1
 - 2026-12-17 jb-tools DOC-1i: hidden taps 10/10 on the emulator, tile tap fixed: -3 (2 left: play-while-held, document scroll while hidden)
 - 2026-12-17 jb-tools BUI-d item 6 closed (not reproducible, covered), item 2 built (largest-mark hover outline + setting), the S Pen look is the owner's: -1; BUI-b's refusal half closed with it: -1
+- 2026-12-17 jb-tools IMP-a closed: Val's V2 (Krita) drawn on the Note 9 by the bench from its own file in Supplies/Brushes (build 4bcc3805f, queue jbtools-impa-impd): a 120 ms fast C keeps a clean line, 1752 ink px against the slow C's 1595: -1

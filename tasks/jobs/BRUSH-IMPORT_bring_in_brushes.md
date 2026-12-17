@@ -135,3 +135,11 @@ the choice between embedding and a side picture file goes back to the lead, not 
 ## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
 
 - ✅ emulator: the brush from an installed pack is on the JoyBrush shelf and can be chosen (run 48100619871, [shots](../screens/phone-sweep-20261208/pack.jpg)). The hand-made test brush has no source format, so it sat under Inks & pens, not Imported. Drawing with it needs a real GPU: Note 9 owed.
+
+## 12-17 IMP-a on the Note 9 (jb-tools)
+
+Val's realistic ink pen V2, as imported on 11-14 (`Supplies/Brushes/!! Val's realistic ink pen V2.brush.json`, id
+`supplies.val-s-realistic-ink-pen-v2-389faea`, source kpp), drawn by the bench (`jb_bench_brush_file`, debug only: adb's
+pen is a finger, which pans once a pen has been seen). Build 4bcc3805f, queue `jbtools-impa-impd`: a slow C (600 ms) and a
+fast C (120 ms, about 15 px/ms) both leave a clean line; ink pixels 1595 slow, 1752 fast. The fast stroke no longer
+vanishes. Shots in the queue's results folder. IMP-d is still open: no pack brush is on the phone to try.

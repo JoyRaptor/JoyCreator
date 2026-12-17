@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 478 points**
+**Total open: 476 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 118 |
+| JoyBrush | 116 |
 | VisLab | 6 |
 | TextLab | 10 |
 | Avatar/puppets/SpriteLab | 23 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **478** |
+| **Total** | **476** |
 
 **Owner (needs the owner): 96 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 406.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 380.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 
-## JoyBrush (118)
+## JoyBrush (116)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -118,7 +118,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PP | Device workload portfolio gaps from the L11 audit (PP-a to PP-h): log hardware identity in each probe, a current Note 9 re-baseline (needs the owner to lift "no new benchmark admission"), big-canvas and brush-import benches, a sustained-load run, a second GPU family, a Note 20 pass, a portfolio index | 8 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export. **12-11 Note 9 (105, 107, build fd5f4e6a1):** board made from Tools, page drawn with the file's words, a short page pans, the drawing reopens after save (reopen bug fixed fd5f4e6a1). **12-11 Note 9 run 111 (c942ad96f):** a 120-line page scrolled under a finger with the board fixed (05_scrolled.png). Left: a pen stroke over the page (1; adb's stylus arrives as a finger), the exported picture (1) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| EVD-l2 | First pencil or oil stroke on fresh paper loads and bakes its ~31 atlas tiles in one frame (load 51 + bake 35 ms; worst frame ~130 ms, p95 ~33 ms, Note 9 queue jbpaint-evdl-v2): spread the first touch's tile loads over frames or load the pen's neighbourhood ahead | 2 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
 | EVD-i | Lecture: the lobby's Capture Overlay pill opens an inherited FadCam-styled "Welcome Back! Continue with your last saved project 'Screen_drawing_…' or start a new one?" box (green text, not our dialog kit, unclear words) before any recorder shows (queue 1197 R11). The JoyBrush half is done 12-17: Files > "Record the screen…" and a stop pill (emulator 49995075984) | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | worker |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
 
@@ -845,3 +844,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 jb-paint EVD-h closed (-5): Liquify brushes Push, Pinch and Bloat beside Smudge, on paint and pictures (engine push; a warp field per tile, each dab composed into it, the layer resampled through it; one undo per stroke). Note 9 queue jbpaint-liquify (a5be4ddb4): ink zigzag dark px 72.5k -> pinch 49.8k / bloat 86.7k, push moves the lines, three undos give the ink picture back pixel for pixel; busy p95 long stroke 20-26 ms (ink 13), latency p95 ~20 ms; short flick latency p95 up to 56 ms. Lines on the layer are frozen into paint first (own undo step). Not yet: tiled boards, symmetry, the media brushes' wet state. jb-core 3273/0, jb-androidkit 1587/0, jb-android 867/0
 - 2026-12-17 jb-lines EVD-g closed (-5) and EVD-c closed (-3), landed 3482884ff: Bend (the 3x3 net) now bends paint and pictures (mesh warp, live GPU preview matching the commit, one undo step, the bent paint keeps moving as the float; a fold keeps the most opaque paint); Adjust colour (hue/saturation/brightness) works on paint, pictures and, through the new "Select all paint", a whole layer (live GPU preview, one step, alpha kept). Fail-first: PaintFloat/Resample/SelectionState/SelectBend/SelectSettings tests absent on joy-creator; fold test failed on 7a1b2bc05. Cloud jb-core 3279/0, jb-androidkit 1578/0, jb-android 865/0; Note 9 queue 1204 `selectPaint` 17/0 incl. `bendPaint` (centre moved 88 of 111 px, rows all undone) and `recolourPaint` (blue to red, one step, undo exact)
 - 2026-12-17 jb-tools EVD-a/b/d/e/f closed (-15) and LIB-x1 JoyBrush half (-1): Files > Bring in pictures (one or several, each its own layer, side by side, moved like paint), Paste a picture, New drawing sizes (screen / photo / square / wide / tall / A4), drawings from a photo from the Library and Share-in, exports straight into the Joy Creator folder with the Look / Show in Library notice. Emulator jb_import_pictures 9/9 and jb_folder_export 6/6 on the landed code (runs 50007769973, 50007852429; joy-creator before it fails 5 of 6, 49995027861); Note 9 queue jbtools-evd-import-export-r7 (build f59668ae1): a 4000x3000 photo drawing opens in 3.6 s, three 4000x3000 photos on three layers, Export as JPEG into the folder with no save screen. Card [EVD-PIC](jobs/EVD-PIC_pictures_into_joybrush.md)
+- 2026-12-17 jb-paint EVD-l2 closed (-2): after a pencil or oil pick the view's atlas tiles load ahead, 4 a frame, middle first (not on a layer of editable lines: the first touch's freeze reloads every held tile). Note 9 queue jbpaint-evdl2, fresh paper, 1 s from pick to touch, 3 pairs: the stroke's own tile loads 31 -> 3, worst frame 118-144 -> 54-90 ms, queued work 84-100 -> 39-51 ms; picture unchanged within run-to-run noise (jbpaint-evdl2-look: control/fix 150 px differ, control/control 183). jb-core 3285/0, jb-androidkit 1588/0, jb-android 884/0

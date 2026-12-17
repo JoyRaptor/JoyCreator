@@ -236,6 +236,8 @@ private const val PREF_EXPORT_WHOLE = "joybrush.exportWhole"
 private const val PREF_EXPORT_LAYERED = "joybrush.exportLayered"
 // A fresh key: the older "export_paper" may hold a value of another type from an earlier build.
 private const val PREF_EXPORT_WITH_PAPER = "joybrush.exportPaper"
+/** EVD-f: exports go straight into the Joy Creator folder (true, the default) or to a place chosen each time. */
+private const val PREF_EXPORT_TO_FOLDER = "joybrush.exportToFolder"
 
 /** Layer thumbnails are re-drawn this long after the last change, so a burst of strokes costs one refresh. */
 private const val THUMBS_AFTER_MS = 250L
@@ -3587,6 +3589,7 @@ class JoyBrushActivity : Activity() {
                         },
                     )
                     if (dest is SaveDest.Png && (dest.target.toStudio || dest.target.toPart)) dest.uri.path?.let { File(it).parentFile?.deleteRecursively() }
+                    stagedExport(dest)?.let { cc.joycreator.joybrush.android.board.FolderExport.discard(it) }
                     // A working save that failed is still owed: ask again after the usual quiet.
                     if (dest is SaveDest.Working) {
                         ui.removeCallbacks(idleSave)
@@ -3605,10 +3608,10 @@ class JoyBrushActivity : Activity() {
                         sendPictureToStudio(dest.uri)
                         if (dest.warnings.isNotEmpty()) toast(dest.warnings.joinToString(". "))
                     }
-                    else toast((listOf(if (dest.target.svg) "Vector file exported" else if (dest.target.psd) "Photoshop file exported" else if (dest.target.layered) "Layered file exported" else "Picture exported") + dest.warnings).joinToString(". "))
+                    else exported(dest, if (dest.target.svg) "Vector file exported" else if (dest.target.psd) "Photoshop file exported" else if (dest.target.layered) "Layered file exported" else "Picture exported", dest.warnings)
                 } else if (problem == null && dest is SaveDest.BoardExport && !destroyed) {
                     val saved=if(dest.target.folder) "Board files exported into a new folder" else "Board exported"
-                    toast((listOf(saved)+dest.warnings).joinToString(". "))
+                    exported(dest, saved, dest.warnings)
                 } else if(problem == null && dest is SaveDest.BoardHandoff) {
                     val bundle=dest.bundle
                     if(!destroyed && bundle != null) {
@@ -4264,6 +4267,13 @@ class JoyBrushActivity : Activity() {
         val ownSheet = !whole && !layered
         if (!ownSheet) box.addView(menuRow(if (paper) "☑  Include the paper" else "☐  Include the paper",
             "Put the paper under the drawing, or leave it transparent") { pick(PREF_EXPORT_WITH_PAPER, !paper) })
+        // EVD-f: straight into the Joy Creator folder (it shows in the Library), or Android's save screen each time.
+        if (com.fadcam.joyfolder.android.JoyFolderHome.isChosen(this)) {
+            val toFolder = prefs.getBoolean(PREF_EXPORT_TO_FOLDER, true)
+            box.addView(menuRow(if (toFolder) "☑  Save into the Joy Creator folder" else "☐  Save into the Joy Creator folder",
+                if (toFolder) "Exports go straight into your Joy Creator folder and show in the Library. Untick to choose where each time"
+                else "You choose where each export goes. Tick to save straight into your Joy Creator folder") { pick(PREF_EXPORT_TO_FOLDER, !toFolder) })
+        }
         box.addView(menuRow(if (ownSheet) "Choose a format  ›" else "Export  ›", "Choose where to save it") {
             if (ownSheet) { pngOptions(anchor); return@menuRow }
             val boardId = if (whole) null else boardController?.selectedBoardId
@@ -4499,6 +4509,14 @@ class JoyBrushActivity : Activity() {
 
     /** A device with no document picker at all must say so, not take the screen down with it. */
     private fun launch(intent: Intent, request: Int) {
+        // EVD-f: an export goes straight into the Joy Creator folder: no save screen, no "which app" chooser. It is
+        // written to a staged file as the save screen's file would be, and filed into the folder when it is done.
+        if ((request == REQUEST_EXPORT_PNG || request == REQUEST_BOARD_EXPORT) && intent.action == Intent.ACTION_CREATE_DOCUMENT &&
+            cc.joycreator.joybrush.android.board.FolderExport.on(this, prefs.getBoolean(PREF_EXPORT_TO_FOLDER, true))) {
+            val staged = cc.joycreator.joybrush.android.board.FolderExport.stage(cacheDir, intent.getStringExtra(Intent.EXTRA_TITLE) ?: "JoyBrush export")
+            onActivityResult(request, Activity.RESULT_OK, Intent().setData(Uri.fromFile(staged)))
+            return
+        }
         try {
             startActivityForResult(intent, request)
         } catch (e: ActivityNotFoundException) {
@@ -4631,6 +4649,35 @@ class JoyBrushActivity : Activity() {
             sel.selectToolInHand = true
             strip.showSelect(shown = true, chosen = true)
             applyTool()
+        }
+    }
+
+    // ── exports into the Joy Creator folder (EVD-f, LIB-x1) ──
+
+    /** The staged file of an export bound for the folder, or null (a place the person chose). */
+    private fun stagedExport(dest: SaveDest): File? {
+        val uri = when (dest) { is SaveDest.Png -> dest.uri; is SaveDest.BoardExport -> dest.uri; else -> return null }
+        if (uri.scheme != "file") return null
+        return File(uri.path ?: return null).takeIf { cc.joycreator.joybrush.android.board.FolderExport.isStaged(cacheDir, it) }
+    }
+
+    /**
+     * A finished export: one bound for the folder is filed there first, then the notice says so with Watch and Show in
+     * Library (the app's own notice); one saved where the person chose just says it was exported.
+     */
+    private fun exported(dest: SaveDest, words: String, warnings: List<String>) {
+        val staged = stagedExport(dest)
+        if (staged == null) { toast((listOf(words) + warnings).joinToString(". ")); return }
+        val app = applicationContext
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute {
+            val (rel, why) = try { cc.joycreator.joybrush.android.board.FolderExport.file(app, staged) to null }
+                catch (e: Exception) { android.util.Log.w("JoyBrushExport", "not filed into the folder", e); null to (e.message ?: "it could not be saved there") }
+            ui.post {
+                if (rel == null) { cc.joycreator.joybrush.android.chrome.JbPopups.note(app, "Couldn't put the export in your Joy Creator folder: $why. Your drawing is safe."); return@post }
+                val said = (listOf("$words to your Joy Creator folder") + warnings).joinToString(". ")
+                val show = cc.joycreator.joybrush.android.board.FolderExport.notice
+                if (destroyed || show == null) cc.joycreator.joybrush.android.chrome.JbPopups.note(app, said) else show(this, said, rel)
+            }
         }
     }
 

@@ -2645,8 +2645,24 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             startMediaStroke(p)
             return
         }
+        // EVD-h, as R51 for realistic brushes: liquify on a layer holding editable lines first turns them into paint (Freeze:
+        // the picture unchanged, its own undo step, said once), then warps it. The warp moves pixels; lines would stay put.
+        var frozeForLiquify = false
+        if (p?.engine == cc.joycreator.joybrush.core.brush.ENGINE_PUSH && !erase && !maskStroke && tileBoardId == null &&
+            watercolourPreviewSeed == null && lineSnapshot.holdsItemsOnLayer(activeLayer)) {
+            val id = activeLayer; val name = stackUi.active.name
+            onBeforeHistoryChange?.invoke()
+            onGl {
+                val done = try { engine.freezeLayerStep(id) } catch (e: Exception) { noteBenchError("freeze for liquify", e); false }
+                if (done) {
+                    reportHistory(); publishLines()
+                    post { onNotice?.invoke("Lines on \"$name\" became paint so liquify can warp them. Undo brings them back.") }
+                }
+            }
+            frozeForLiquify = true
+        }
         var lineFrozen: FrozenBrushResult? = null
-        if (!maskStroke && watercolourPreviewSeed == null) {
+        if (!maskStroke && watercolourPreviewSeed == null && !frozeForLiquify) {
             val holdsItems = lineSnapshot.holdsItemsOnLayer(activeLayer)
             if (editableLines || holdsItems) {
                 if (holdsItems) LineAdmission.slabRefusal(p, tileBoardId != null)?.let { why ->

@@ -44,7 +44,7 @@ function Ask-Live([string]$text, [int]$secs = 150) {
         $done = "$(Invoke-Phone adb logcat -d -s JoybotDone:I | Select-String -SimpleMatch '| reply ' | Select-Object -Last 1)"
     }
     $secsTaken = [int]((Get-Date) - $t).TotalSeconds
-    $log = Invoke-Phone adb logcat -d -s JoybotTool:I JoybotDone:I JoybotSay:I
+    $log = Invoke-Phone adb logcat -d -s JoybotTool:I JoybotDone:I JoybotSay:I JoybotAgent:I
     $n = "{0:d2}" -f $script:q
     Save-Text "q${n}_log.txt" ("asked: $text`r`n`r`n$log")
     Start-Sleep 2; Shot "q${n}_answer"
@@ -69,6 +69,35 @@ if ($r3.Done -match 'ok true' -and $r3.Done -match '(?i)star|sprite|picture|imag
 # 3. a change with before/after pictures on its card
 $r4 = Ask-Live "Make the picture clip fade in over one second"
 if ($r4.Done -match 'step True|step true') { Add-Result "LOOK W1-P072 q$($r4.N)_answer.png: the result card's small before and after pictures" } else { Add-Result "FAIL W1-P072 the fade request made no step ('$($r4.Done)', q$($r4.N)_log.txt)" }
+# 5. CJ-8 / BOT3-c (Studio half): the project changes under him mid-request -> his edit is held, he re-reads
+$moved = Get-Content $local -Raw | ConvertFrom-Json
+$moved.timeline.clips[0].outPointMs = 4000
+$movedFile = Join-Path $Out "TEST_project_moved.json"
+[IO.File]::WriteAllText($movedFile, ($moved | ConvertTo-Json -Depth 20), (New-Object System.Text.UTF8Encoding($false)))
+Invoke-Phone adb push $movedFile /data/local/tmp/TEST_jblive_moved.json | Out-Null
+$script:q++; $n = "{0:d2}" -f $script:q
+Invoke-Phone adb logcat -c | Out-Null
+$t = Get-Date; $swapped = $false
+Door "joybot-chat" @("--es", "chat_room", "STUDIO", "--es", "chat_project", $tpid, "--es", "ask", "First read the project with get_project_state, then add a marker at 3 seconds called Late")
+while (((Get-Date) - $t).TotalSeconds -lt 150) {
+    Start-Sleep -Milliseconds 700
+    $lg = Invoke-Phone adb logcat -d -s JoybotTool:I JoybotDone:I
+    if (-not $swapped -and $lg -match 'JoybotTool') {
+        Invoke-Phone shell-write "run-as $pkg cp /data/local/tmp/TEST_jblive_moved.json $d/project.json" | Out-Null
+        $swapped = $true; Add-Result "INFO CJ-8 the TEST project was retimed on disk after his first tool line ($([int]((Get-Date) - $t).TotalSeconds) s)"
+    }
+    if ($lg -match '\| reply ') { break }
+}
+$log = Invoke-Phone adb logcat -d -s JoybotTool:I JoybotDone:I JoybotSay:I JoybotAgent:I
+Save-Text "q${n}_log.txt" ("asked: read then add marker Late; project retimed after the first tool line`r`n`r`n$log")
+Start-Sleep 2; Shot "q${n}_answer"
+if ($log -match 'project changed while I was working') { Add-Result "PASS CJ-8 his edit was held: 'The project changed while I was working' (q${n}_log.txt)" }
+elseif (-not $swapped) { Add-Result "FAIL CJ-8 no tool line came, the project was never changed under him (q${n}_log.txt)" }
+else { Add-Result "LOOK CJ-8 no held line: the swap may have landed before his read or after his edit (q${n}_log.txt)" }
+# BOT3-d: what each request weighed (JoybotAgent "request size" lines, budget per model)
+$sizes = @(Get-ChildItem $Out -Filter "q*_log.txt" | ForEach-Object { Get-Content $_.FullName } | Where-Object { $_ -match "request size:" })
+Save-Text "request-sizes.txt" ($sizes -join "`r`n")
+if ($sizes.Count -gt 0) { Add-Result "PASS BOT3-d $($sizes.Count) request-size lines read (request-sizes.txt); largest: $(($sizes | ForEach-Object { if ($_ -match 'total (\d+)') { [int]$matches[1] } } | Measure-Object -Maximum).Maximum) chars" } else { Add-Result "FAIL BOT3-d no request-size line in the log" }
 Invoke-Phone key KEYCODE_HOME | Out-Null; Start-Sleep 2
 Door "studio-cleanup-test" @("-e", "project", "TEST Joybot live"); Start-Sleep 3
 Crash-Check

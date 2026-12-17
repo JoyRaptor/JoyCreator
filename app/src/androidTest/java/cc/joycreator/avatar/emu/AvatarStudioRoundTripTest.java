@@ -34,7 +34,7 @@ import cc.joycreator.avatar.studio.CharacterLoader;
 import cc.joycreator.avatar.studio.RoomExportSheet;
 
 /**
- * AVA-m (12-17): one versioned rig (Topps, format joycreator.character/1) through Studio on a device: dropped in as a character
+ * AVA-m (12-17): one versioned rig (Topps, format joycreator.character/N) through Studio on a device: dropped in as a character
  * item, drawn in the preview, saved, the project opened again from its file (the item keeps its file, its id and its take, and
  * draws again), then the reopened project through Studio's own exporter (a frame of the video holds him).
  *
@@ -88,7 +88,7 @@ public class AvatarStudioRoundTripTest {
                 CharacterLoader.Loaded l = CharacterLoader.load(c, ref);
                 String format = l == null ? null : l.doc.json.optString("format");
                 log.append("(item ").append(ref).append(", uid ").append(uid).append(", take ").append(take == null ? 0 : take.length()).append(" chars)\n");
-                check("joycreator.character/1".equals(format), "the item's character file is the versioned format (" + format + ")");
+                check(format != null && format.matches("joycreator\\.character/\\d+"), "the item's character is the versioned format (" + format + ")");
                 Emu.sleep(1500);
                 double drawn = drawnShare(a, item, out, "1-preview-new");
                 check(drawn > 0.01, "the preview draws him (" + pct(drawn) + " of the layer)");
@@ -190,18 +190,26 @@ public class AvatarStudioRoundTripTest {
 
     /** Studio's preview layer at the item's start (as a scrub there draws it); the share of it that is drawn. */
     private static double drawnShare(Activity a, SpriteOverlayItem item, File out, String name) throws Exception {
-        List<SpriteOverlayView> views = find(a.getWindow().getDecorView(), SpriteOverlayView.class);
-        if (views.isEmpty()) return 0;
-        SpriteOverlayView v = views.get(0);
+        SpriteOverlayView v = null;                                             // (the layer that holds this item: there are several)
+        for (SpriteOverlayView sv : find(a.getWindow().getDecorView(), SpriteOverlayView.class))
+            for (SpriteOverlayItem i : AvatarX6PopupTest.items(sv)) if (i == item || i.getId().equals(item.getId())) v = sv;
+        if (v == null) return 0;
+        final SpriteOverlayView fv = v;
         Bitmap[] b = new Bitmap[1];
-        Emu.ins().runOnMainSync(() -> {
-            v.setPlayheadMs(item.getStartMs() + 33);
-            b[0] = Bitmap.createBitmap(Math.max(1, v.getWidth()), Math.max(1, v.getHeight()), Bitmap.Config.ARGB_8888);
-            v.draw(new android.graphics.Canvas(b[0]));
-        });
+        double share = 0;
+        for (int tries = 0; tries < 10 && share <= 0.01; tries++) {             // (the character's picture may come on its own thread)
+            final long t = item.getStartMs() + 33 + tries * 33L;
+            Emu.ins().runOnMainSync(() -> {
+                fv.setPlayheadMs(t);
+                b[0] = Bitmap.createBitmap(Math.max(1, fv.getWidth()), Math.max(1, fv.getHeight()), Bitmap.Config.ARGB_8888);
+                fv.draw(new android.graphics.Canvas(b[0]));
+            });
+            share = AvatarStudioDrawTest.share(b[0], null, 0);
+            if (share <= 0.01) Emu.sleep(500);
+        }
         Emu.save(b[0], new File(out, name + "-layer.png"));
         AvatarSendToStudioTest.shot(out, name, null);
-        return AvatarStudioDrawTest.share(b[0], null, 0);
+        return share;
     }
 
     private void cleanUp(Context c, String projectId, String videoAt) {

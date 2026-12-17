@@ -200,6 +200,8 @@ public final class ChatPane extends android.content.ContextWrapper {
     public static final String EXTRA_STARTER_TEXT = "chat_starter_text";
     /** Debug builds only: send the starter text at once (the phone checks' debug door). */
     public static final String EXTRA_SEND_STARTER = "chat_send_starter";
+    /** Debug builds only: the help book answers first even with an AI connected (help sweep on a phone). */
+    public static final String EXTRA_HELP_FIRST = "chat_help_first";
 
     // ── Joybot's own parts of the chat (plan B2) ──────────────────────────────
     private JoybotView actor;
@@ -1528,7 +1530,10 @@ public final class ChatPane extends android.content.ContextWrapper {
         }
         // "How do I…" with a known answer: instant and free, online or off.
         // Online, only plain "how do I / where is" questions: anything else deserves the model.
-        if ((online ? HelpBook.isHowTo(text) : HelpBook.isQuestion(text)) && answerFromHelpBook(text)) return;
+        // Debug door (--ez help_first true): the help book is tried first even with an AI connected, so the help sweep
+        // checks the help book's own answers on a phone that has a model (BOT2-a).
+        boolean helpFirst = com.fadcam.BuildConfig.DEBUG && getIntent().getBooleanExtra(EXTRA_HELP_FIRST, false);
+        if ((online && !helpFirst ? HelpBook.isHowTo(text) : HelpBook.isQuestion(text)) && answerFromHelpBook(text)) return;
         if (!online) {
             handleOfflineQuery(text);
         } else {

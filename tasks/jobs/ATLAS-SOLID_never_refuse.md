@@ -658,6 +658,18 @@ across slot edges laid out differently. Next: log the water steps run per frame 
 runs and diff them (fixed clock); a JVM test of `MediaAtlasWater.schedule` with 63 against 23 slots. The cloud emulator
 cannot run this probe (software GL: coarse timed out at 18 min, full-res refused); it needs a real GPU.
 
+**12-16 later, leads from reading the code (no phone run yet):**
+- Coarse water (the case with every leaving tile parked) builds its terrain once a job (`MediaLayerEngine.terrainPass`,
+  a texture in slot space), and the probe already excuses this for its catch-up check: two short jobs read a fresher
+  terrain than one long job. A squeezed atlas can split water into different jobs, and a tile that leaves and comes back
+  mid-job into another slot reads whatever terrain that slot held, until the next job. That would make the squeezed run
+  differ even with every tile parked exactly. To check: count job starts per frame in both runs; then make the terrain
+  follow the tile (rebuild a slot's terrain when a tile loads mid-job), or build it every step.
+- Full-resolution water never uses the terrain; there the squeezed run goes block by block (71,167 borrowed block tiles
+  in queue 366). `WaterBlocks` keeps each block's bead field inside a cone by design; still to rule out: a block reading a
+  neighbour's ring that another block already advanced. The full-res every-tile-parked run ended PHONE GONE; rerun it
+  with the MediaAtlas log tag kept (the v7 script keeps only JoyBrushPerf lines).
+
 ## 12-16: the paint room (ATL-b) is not a few lines yet (jb-paint session)
 
 The POINTS row says "now that streaming saves landed", but the save on leaving still reads the whole drawing:

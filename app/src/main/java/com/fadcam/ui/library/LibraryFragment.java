@@ -319,6 +319,8 @@ public class LibraryFragment extends BaseFragment {
             if (!isAdded() || getView() == null) return;
             items = all;
             complete = done;
+            // LIB-x2 proof: every paint's card count, so a check can time an export's arrival and see no dip.
+            com.fadcam.FLog.d(TAG, "paint: " + all.size() + " cards, " + (done ? "full" : "quick") + " pass");
             // Whatever left the Library (trashed, renamed) is let go; the rest stays chosen.
             java.util.Set<String> present = new java.util.HashSet<>();
             for (LibraryItem it : all) present.add(it.key);

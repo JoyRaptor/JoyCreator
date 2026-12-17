@@ -86,7 +86,9 @@ final class LibrarySource {
             final Set<String> projectIds = new HashSet<>();
             for (ProjectStorage.ProjectSummary p : projects) projectIds.add(p.id);
             // The tags last read stay on the cards until the folder is read again: no flicker after a change.
-            List<LibraryItem> first = withProjects(projects, rest);
+            // LIB-x2: the folder's files of the last read and any export just finished stay on this quick pass;
+            // it used to carry the app's own items only, so every folder file left the screen and came back.
+            List<LibraryItem> first = LibraryShelf.get().firstPass(withProjects(projects, rest), System.currentTimeMillis());
             lastTags.applyTo(first);
             post(gen, listener, first, false, FolderState.UNKNOWN);
 
@@ -104,9 +106,11 @@ final class LibrarySource {
                     if (gen != generation) return;
                     // The project cards are made again: their layers and running time were read
                     // meanwhile (below), on this same single thread, so this merge sees them.
-                    List<LibraryItem> all = withProjects(projects, rest);
-                    all.addAll(f.items);
-                    all.addAll(CaptureReader.read(app, f.state == FolderReader.State.READ));
+                    List<LibraryItem> outside = new ArrayList<>(f.items);
+                    outside.addAll(CaptureReader.read(app, f.state == FolderReader.State.READ));
+                    // LIB-x2: an export the walk did not see yet (it was finished a moment ago) stays on.
+                    List<LibraryItem> all = LibraryShelf.get().fullPass(withProjects(projects, rest), outside,
+                            System.currentTimeMillis());
                     if (f.state == FolderReader.State.READ) lastTags = f.tags;
                     lastTags.applyTo(all);
                     post(gen, listener, VideoLengths.apply(app, all), true, stateOf(f.state));

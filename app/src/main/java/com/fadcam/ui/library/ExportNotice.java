@@ -1,0 +1,92 @@
+package com.fadcam.ui.library;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.fadcam.FLog;
+import com.fadcam.R;
+import com.fadcam.joyfolder.FileKind;
+import com.fadcam.ui.dialogkit.JoyBanner;
+import com.fadcam.ui.dialogkit.JoyToast;
+
+import java.io.File;
+
+/**
+ * LIB-x1 (owner 12-16: "I want a one-click option to watch what just exported or jump to it in the Library"): the
+ * export-finished notice every room shows, with <b>Watch</b> (the app's own player or viewer, as the Library opens
+ * it) and <b>Show in Library</b> (the Library, scrolled to the new card and lighting it). Main thread.
+ */
+public final class ExportNotice {
+
+    private static final String TAG = "ExportNotice";
+
+    private ExportNotice() { }
+
+    /**
+     * Show the notice for a finished file. {@code output} is its address: a content link, a file link or a plain
+     * path. With no address (an export that could not say where it went) the plain notice shows.
+     */
+    public static void show(@NonNull Activity a, @NonNull CharSequence words, @NonNull JoyBanner.Kind kind,
+                            @Nullable String output) {
+        LibraryItem it = itemFor(output);
+        if (it == null) {
+            JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind).show();
+            return;
+        }
+        final LibraryItem card = it;
+        FLog.d(TAG, "notice for " + card.key + " (" + card.uri + ")");
+        JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind)
+                .action(a.getString(card.isImage() ? R.string.library_export_look : R.string.library_export_watch),
+                        () -> watch(a, card))
+                .action2(a.getString(R.string.library_export_show), () -> showInLibrary(a, card))
+                .show();
+    }
+
+    static void watch(@NonNull Activity a, @NonNull LibraryItem card) {
+        FLog.d(TAG, "watch " + card.key);
+        if (!LibraryOpener.open(a, card)) JoyToast.error(a, R.string.library_open_failed, Toast.LENGTH_SHORT).show();
+    }
+
+    /** The Library over the lobby, the new card scrolled to and lit. The room stays where it was, under it. */
+    static void showInLibrary(@NonNull Activity a, @NonNull LibraryItem card) {
+        FLog.d(TAG, "show in library " + card.key);
+        LibraryFocus.request(card.key);
+        Intent i = new Intent(a, com.fadcam.MainActivity.class)
+                .putExtra("open_overlay", "library")
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        a.startActivity(i);
+    }
+
+    /**
+     * The card for a finished file: the Library's own when the file joined the folder this run (same key, so
+     * "Show in Library" finds it), else one made from the address (app storage, a folder outside Joy Creator).
+     */
+    @Nullable
+    static LibraryItem itemFor(@Nullable String output) {
+        if (output == null || output.isEmpty()) return null;
+        // A folder export comes as its name alone (the Studio), or as its document link.
+        LibraryItem known = LibraryShelf.get().find(LibraryArrivals.keyOfUri(output));
+        if (known != null) return known;
+        if (!output.contains("/") && !output.contains(":")) return null;   // a bare name nothing placed: no address
+        String link = output.startsWith("/") ? Uri.fromFile(new File(output)).toString() : output;
+        String key = LibraryArrivals.keyOfUri(link);
+        String name = Uri.parse(link).getLastPathSegment();
+        if (name == null) name = "";
+        int slash = name.lastIndexOf('/');
+        if (slash >= 0) name = name.substring(slash + 1);
+        FileKind fk = FileKind.of(name);
+        if (fk != FileKind.VIDEO && fk != FileKind.IMAGE) return null;
+        LibraryItem it = new LibraryItem(key != null ? key : "file:" + link, LibraryKind.EXPORTS,
+                FileKind.baseOf(name), System.currentTimeMillis(), 0L, false);
+        it.fileKind = fk;
+        it.fileName = name;
+        it.uri = link;
+        it.thumb = link;
+        return it;
+    }
+}

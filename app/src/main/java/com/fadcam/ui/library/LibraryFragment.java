@@ -119,6 +119,17 @@ public class LibraryFragment extends BaseFragment {
     private final TrashSelection selection = new TrashSelection();
     private GridLayoutManager grid;
     private RecyclerView list;
+    /** LIB-x3: pull to refresh around the grid. */
+    private androidx.swiperefreshlayout.widget.SwipeRefreshLayout refresh;
+    /** LIB-x2: a finished export reported while this screen is up is painted at once. */
+    private final LibraryShelf.Listener arrivals = item -> {
+        if (getView() == null) return;
+        getView().post(() -> {
+            if (!isAdded() || getView() == null || !isResumed()) return;
+            com.fadcam.FLog.d(TAG, "export arrived: " + item.key);
+            reload();
+        });
+    };
     private LinearLayout empty;
     private TextView count, notice;
     private List<LibraryItem> items = new ArrayList<>();
@@ -187,6 +198,14 @@ public class LibraryFragment extends BaseFragment {
         paintHeaderCycles();
 
         list = v.findViewById(R.id.library_grid);
+        // LIB-x3: pull down to read everything again; the spinner stops when the full read lands.
+        refresh = v.findViewById(R.id.library_refresh);
+        refresh.setColorSchemeColors(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.s_armed));
+        refresh.setProgressBackgroundColorSchemeColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.s_ground));
+        refresh.setOnRefreshListener(() -> {
+            com.fadcam.FLog.d(TAG, "pull to refresh");
+            reload();
+        });
         gridFloor = list.getPaddingBottom();
         empty = v.findViewById(R.id.library_empty);
         adapter = new LibraryAdapter(selection, new LibraryAdapter.Listener() {
@@ -281,11 +300,13 @@ public class LibraryFragment extends BaseFragment {
         // App lock first (12-09): recordings stay hidden until unlocked.
         if (!lock.admit(this, this::reload)) return;
         // Read again on every return: a project edited, a drawing saved, a file shared in.
+        LibraryShelf.get().addListener(arrivals);
         reload();
     }
 
     @Override
     public void onPause() {
+        LibraryShelf.get().removeListener(arrivals);
         if (previousSoftInputMode != -1 && getActivity() != null) {
             getActivity().getWindow().setSoftInputMode(previousSoftInputMode);
         }
@@ -304,8 +325,39 @@ public class LibraryFragment extends BaseFragment {
             selection.retainOnly(present);
             showNotice(folder);
             render();
+            if (done && refresh != null) refresh.setRefreshing(false);
             if (choosing) paintChoosing();
+            showFocus(done);
             if (door != null && done) finishDoor();
+        });
+    }
+
+    /**
+     * LIB-x1 "Show in Library": scroll to the card asked for and light it briefly. A filter that hides it (a chip,
+     * a search) is cleared first so the card can show at all.
+     */
+    private void showFocus(boolean done) {
+        String key = LibraryFocus.waiting();
+        if (key == null || adapter == null || list == null) return;
+        int at = adapter.positionOf(key);
+        if (at < 0) {
+            LibraryItem found = null;
+            for (LibraryItem it : items) if (key.equals(it.key)) { found = it; break; }
+            if (found == null) {
+                if (done) com.fadcam.FLog.d(TAG, "focus: " + key + " not in this read yet");
+                return;
+            }
+            showEverything();
+            at = adapter.positionOf(key);
+            if (at < 0) return;
+        }
+        LibraryFocus.done(key);
+        final int pos = at;
+        com.fadcam.FLog.d(TAG, "focus: " + key + " at " + pos);
+        grid.scrollToPositionWithOffset(pos, Math.round(48 * getResources().getDisplayMetrics().density));
+        list.post(() -> {
+            RecyclerView.ViewHolder h = list.findViewHolderForAdapterPosition(pos);
+            if (h != null) LibraryViews.flash(h.itemView);
         });
     }
 

@@ -14,6 +14,8 @@ public class FadCamApplication extends Application implements LifecycleObserver 
     public void onCreate() {
         super.onCreate();
         com.fadcam.ui.faditor.util.HoverLabels.installEverywhere(this);
+        com.fadcam.ui.library.LibraryArrivals.install();   // LIB-x2: a finished export shows in the Library at once
+        com.fadcam.ui.dialogkit.JoyToast.watchScreens(this);  // LIB-x1: a recording's notice knows which screen is up
         com.fadcam.ui.lobby.arrival.DialogFlight.install();      // Joybot flies out of his button into big pop-ups
         com.fadcam.ui.dialogkit.JoyBrushPopups.install();        // JoyBrush's messages and questions draw through the kit
         com.fadcam.ui.faditor.ai.JoyBrushRoomChatHost.install();   // JBR-d: Joybot's chat inside JoyBrush (RoomChat)

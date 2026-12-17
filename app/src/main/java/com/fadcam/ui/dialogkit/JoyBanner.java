@@ -50,6 +50,8 @@ public final class JoyBanner {
     }
 
     public static final long SHORT_MS = 2000L, LONG_MS = 3500L, ACTION_MS = 5000L;
+    /** LIB-x1: a banner with two choices stays long enough to read both and pick one. */
+    public static final long ACTION2_MS = 8000L;
 
     private static WeakReference<FrameLayout> showing = new WeakReference<>(null);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -68,6 +70,16 @@ public final class JoyBanner {
      */
     public static void show(@NonNull Activity a, @NonNull CharSequence words, @NonNull Kind kind, long ms,
                             @Nullable CharSequence action, @Nullable Runnable onAction, float liftDp) {
+        show(a, words, kind, ms, action, onAction, null, null, liftDp);
+    }
+
+    /**
+     * LIB-x1: two actions (an export's "Watch" and "Show in Library"): the pills sit on a line of their own under
+     * the words, so neither squeezes the message.
+     */
+    public static void show(@NonNull Activity a, @NonNull CharSequence words, @NonNull Kind kind, long ms,
+                            @Nullable CharSequence action, @Nullable Runnable onAction,
+                            @Nullable CharSequence action2, @Nullable Runnable onAction2, float liftDp) {
         ViewGroup host = a.findViewById(android.R.id.content);
         if (host == null || a.isFinishing()) return;
         FrameLayout old = showing.get();
@@ -109,8 +121,22 @@ public final class JoyBanner {
         t.setTextColor(ContextCompat.getColor(a, R.color.s_ink));
         t.setTypeface(KitButtons.body(a, 500));
         t.setMaxLines(4);
-        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (action != null) row.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
+        if (action2 == null) {
+            row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            if (action != null) row.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
+        } else {
+            LinearLayout col = new LinearLayout(a);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.addView(t);
+            LinearLayout pills = new LinearLayout(a);
+            pills.setOrientation(LinearLayout.HORIZONTAL);
+            pills.setGravity(Gravity.END);
+            pills.setPadding(0, Math.round(6 * d), 0, 0);
+            if (action != null) pills.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
+            pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }));
+            col.addView(pills);
+            row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
 
         int maxW = Math.round(300 * d) + card.getPaddingLeft() + card.getPaddingRight();
         int screenW = a.getResources().getDisplayMetrics().widthPixels;
@@ -136,7 +162,8 @@ public final class JoyBanner {
         card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(420L)
                 .setInterpolator(new PathInterpolator(.3f, 1.5f, .5f, 1f)).start();
         card.announceForAccessibility(words);
-        MAIN.postDelayed(() -> dismiss(layer), action != null ? Math.max(ms, ACTION_MS) : ms);
+        MAIN.postDelayed(() -> dismiss(layer), action2 != null ? Math.max(ms, ACTION2_MS)
+                : action != null ? Math.max(ms, ACTION_MS) : ms);
     }
 
     /** Take a banner away (it fades); safe to call twice. */

@@ -228,8 +228,10 @@ final class LookExportDialog {
                 running = null;
                 after.run();
                 if (dialog.isShowing()) dialog.dismiss();
-                if (where != null) Toast.makeText(a, a.getString(R.string.textlab_export_exported, where), Toast.LENGTH_LONG).show();
-                else if (problem != null) Toast.makeText(a, problem, Toast.LENGTH_LONG).show();
+                // LIB-x1: the same finished notice as every room, with Watch and Show in Library.
+                if (where != null) com.fadcam.ui.library.ExportNotice.show(a, a.getString(R.string.textlab_export_exported, where),
+                        com.fadcam.ui.dialogkit.JoyBanner.Kind.EXPORTED, where);
+                else if (problem != null) com.fadcam.ui.dialogkit.JoyToast.error(a, problem, Toast.LENGTH_LONG).show();
             }
         });
     }

@@ -288,7 +288,32 @@ public final class JoyFolder {
         }
         JoyFs.Entry e = fs.stat(rel);
         index.put(rel, e.size, e.modified, Fingerprint.of(fs, rel), origin);
+        placed(rel, e.size, e.modified, origin);
         return rel;
+    }
+
+    // ── A file has joined the folder (LIB-x2) ─────────────────────────────
+
+    /** Told when a finished file joins the folder (an export, a save): the Library shows it without a walk. */
+    public interface PlacedListener {
+        void onPlaced(JoyFolder folder, String rel, long size, long modified, String origin);
+    }
+
+    private static volatile PlacedListener placedListener;
+
+    /** One per app (the Library's shelf). */
+    public static void setPlacedListener(PlacedListener l) {
+        placedListener = l;
+    }
+
+    private void placed(String rel, long size, long modified, String origin) {
+        PlacedListener l = placedListener;
+        if (l == null) return;
+        try {
+            l.onPlaced(this, rel, size, modified, origin);
+        } catch (RuntimeException ignored) {
+            // telling the Library must never fail a save
+        }
     }
 
     // ── Files written in place (STU-5e) ──────────────────────────────────
@@ -339,6 +364,7 @@ public final class JoyFolder {
         JoyFs.Entry e = fs.stat(rel);
         if (e == null) throw new IOException("Could not save " + rel);
         index.put(rel, e.size, e.modified, Fingerprint.of(fs, rel), origin);
+        placed(rel, e.size, e.modified, origin);
         return rel;
     }
 

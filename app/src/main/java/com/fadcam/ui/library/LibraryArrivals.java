@@ -1,0 +1,82 @@
+package com.fadcam.ui.library;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.fadcam.FLog;
+import com.fadcam.joyfolder.JoyFolder;
+
+/**
+ * LIB-x2: every finished file that joins the Joy Creator folder (an export from the Studio, TextLab or anywhere
+ * else that saves through {@link JoyFolder#addFile} / {@link JoyFolder#finishWrite}) goes onto the Library's
+ * {@link LibraryShelf} the moment it is final, so an open Library paints it at once and the next one shows it on
+ * its quick pass. The folder walk stays as the backstop. Installed once, by the application.
+ */
+public final class LibraryArrivals {
+
+    private static final String TAG = "LibraryArrivals";
+    /** Recent files placed, by their document address, for the export notice's "Show in Library". */
+    private static final java.util.Map<String, String> KEY_BY_URI = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<String, String>(16, .75f, false) {
+                @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, String> e) { return size() > 32; }
+            });
+
+    private LibraryArrivals() { }
+
+    public static void install() {
+        JoyFolder.setPlacedListener((folder, rel, size, modified, origin) -> {
+            LibraryItem it = FolderReader.placedItem(folder, rel);
+            if (it == null) return;
+            if (it.uri != null) KEY_BY_URI.put(it.uri, it.key);
+            // the Studio reports a folder export by its name alone
+            KEY_BY_URI.put(com.fadcam.joyfolder.Placement.nameOf(rel), it.key);
+            KEY_BY_URI.put(rel, it.key);   // TextLab reports its folder path
+            FLog.d(TAG, "placed " + rel + " (" + origin + ")");
+            LibraryShelf.get().arrived(it, System.currentTimeMillis());
+        });
+    }
+
+    /**
+     * LIB-x1/x2: a recording finished (screen or camera), written straight into its file rather than through
+     * {@link JoyFolder#addFile}. When it sits in the Joy Creator folder it is indexed and put on the shelf like an
+     * export; then, if one of the app's screens is up, the finished notice shows there (never a bare system toast:
+     * the system notification already says it when the app is away). Any thread.
+     */
+    public static void recorded(@NonNull android.content.Context c, @Nullable String link, @NonNull CharSequence words) {
+        if (link == null || link.isEmpty()) return;
+        final android.content.Context app = c.getApplicationContext();
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
+            try {
+                android.net.Uri uri = android.net.Uri.parse(link);
+                if ("content".equals(uri.getScheme()) && com.fadcam.joyfolder.android.JoyFolderHome.isChosen(app)) {
+                    JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(app);
+                    com.fadcam.joyfolder.android.SafJoyFs saf = jf == null ? null : com.fadcam.joyfolder.android.JoyFolderHome.fsOf(jf);
+                    String rel = saf == null ? null : saf.relOf(uri);
+                    com.fadcam.joyfolder.JoyFs.Entry e = rel == null ? null : jf.fs.stat(rel);
+                    if (e != null) {
+                        jf.index.put(rel, e.size, e.modified, com.fadcam.joyfolder.Fingerprint.of(jf.fs, rel), "recording");
+                        LibraryItem it = FolderReader.placedItem(jf, rel);
+                        if (it != null) {
+                            KEY_BY_URI.put(link, it.key);
+                            if (it.uri != null) KEY_BY_URI.put(it.uri, it.key);
+                            FLog.d(TAG, "recorded " + rel);
+                            LibraryShelf.get().arrived(it, System.currentTimeMillis());
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                FLog.w(TAG, "recorded " + link, e);
+            }
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                android.app.Activity a = com.fadcam.ui.dialogkit.JoyToast.resumedActivity();
+                if (a != null) ExportNotice.show(a, words, com.fadcam.ui.dialogkit.JoyBanner.Kind.SAVED, link);
+            });
+        });
+    }
+
+    /** The Library card of a file placed in this run, by its document address or its name; null when none was. */
+    @Nullable
+    public static String keyOfUri(@Nullable String uri) {
+        return uri == null ? null : KEY_BY_URI.get(uri);
+    }
+}

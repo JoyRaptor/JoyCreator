@@ -74,6 +74,8 @@ class DocBoardRuntime(private val host: Host) {
             val id = s.board.id
             val scroll = s.scroll
             val max = pages.maxScroll(s.board)
+            // The emulator draws no page, so a check reads this line (DOC-1i, with the hidden-tap lines of the same tag).
+            if (scroll != s.board.doc?.scroll) android.util.Log.i("JoyBrushHiddenTap", "document scrolled: ${s.board.name} to ${scroll.toInt()} of ${max.toInt()}")
             if (scroll != s.board.doc?.scroll) host.saveView { d -> BoardDocumentOps.setDocScroll(d, id, scroll, max) }
         }
     }

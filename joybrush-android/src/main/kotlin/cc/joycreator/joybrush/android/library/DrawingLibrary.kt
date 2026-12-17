@@ -480,13 +480,16 @@ object DrawingLibrary {
             val where = jf.prepareDir(Placement.What.NEW_WORK, null, null, FileKind.DRAWING)
             rel = Placement.join(where, jf.freeName(where, ReadableNames.sanitize(name) + ".joybrush"))
         }
+        // Which save this copy is of, noted BEFORE reading: a save landing during the copy leaves a newer working copy,
+        // and the next sync then sees the folder behind ([copyBehind]) and copies again.
+        val of = working.lastModified()
         // A piece at a time: a drawing can be tens of megabytes, and reading all of it into memory to copy it ran the
         // phone out of memory while the picture itself was still held for the save.
         FileInputStream(working).use { jf.writeAtomicFrom(rel!!, it) }
         val st = jf.fs.stat(rel!!)
         if (st != null) jf.index.put(rel!!, st.size, st.modified, null, "joybrush")
         jf.saveIndex()
-        setFolderPath(dir, file, rel!!)
+        setFolderPath(dir, file, rel!!, of)
         return rel
     }
 
@@ -514,11 +517,12 @@ object DrawingLibrary {
      */
     internal fun backfillFolderCopies(context: Context, jf: JoyFolder, dir: File) {
         val placed = HashMap<String, String>()
+        val behind = ArrayList<String>()
         val missing = synchronized(lock) {
             val entries = readIndex(dir).optJSONObject("drawings") ?: JSONObject()
             for (k in entries.keys()) {
                 entries.getJSONObject(k).optString("folderPath", "").takeIf { it.isNotEmpty() && File(dir, k).isFile }
-                    ?.let { placed[k] = it }
+                    ?.let { placed[k] = it; if (copyBehind(entries.getJSONObject(k), File(dir, k))) behind.add(k) }
             }
             entries.keys().asSequence().filter { k ->
                 entries.getJSONObject(k).optString("folderPath", "").isEmpty() && File(dir, k).isFile
@@ -536,6 +540,7 @@ object DrawingLibrary {
         // A drawing whose remembered place is not in the folder: the person chose another Joy Creator folder, or
         // removed the copy by hand. It used to get a copy again only when it was next saved, so after a change of
         // folder every drawing not touched since was missing from the new one (work-loss audit 2026-11-10).
+        // Also a copy that is there but older than its working copy ([copyBehind], FILE-b).
         // One listing per folder, not one per drawing.
         val names = HashMap<String, Set<String>?>()
         for ((file, rel) in placed) {
@@ -543,7 +548,7 @@ object DrawingLibrary {
             val there = names.getOrPut(parent) {
                 try { jf.fs.list(parent).mapTo(HashSet()) { it.name } } catch (e: Exception) { null }
             } ?: continue   // that folder can't be listed right now: say nothing about its drawings
-            if (Placement.nameOf(rel) in there) continue
+            if (Placement.nameOf(rel) in there && file !in behind) continue
             try { mirrorFile(context, jf, dir, file, null) }
             catch (e: Throwable) { Log.w(TAG, "folder copy of $file not remade; the next sync tries again", e) }
         }
@@ -602,11 +607,25 @@ object DrawingLibrary {
         ReadableNames.sanitize(readIndex(dir).optJSONObject("drawings")?.optJSONObject(file)?.optString("name", "Drawing") ?: "Drawing")
     }
 
-    private fun setFolderPath(dir: File, file: String, rel: String) = synchronized(lock) {
+    private fun setFolderPath(dir: File, file: String, rel: String, copyOf: Long? = null) = synchronized(lock) {
         val index = readIndex(dir)
-        index.optJSONObject("drawings")?.optJSONObject(file)?.put("folderPath", rel)
+        index.optJSONObject("drawings")?.optJSONObject(file)?.let { e ->
+            e.put("folderPath", rel)
+            if (copyOf != null) e.put(COPY_OF, copyOf)
+        }
         writeIndex(dir, index)
     }
+
+    /**
+     * The list entry's note of which save of the working copy (its file time) the folder copy was made from. Autosaves
+     * copy at most once a minute, a copy can fail, and Android can close the app before a copy runs: the working copy
+     * is app-private (an uninstall takes it), so a folder copy left behind is caught up at the next sync (FILE-b).
+     */
+    private const val COPY_OF = "folderCopyOf"
+
+    /** True when [entry]'s folder copy was made from an older save than [working] (never for a copy made before the note existed). */
+    internal fun copyBehind(entry: JSONObject, working: File): Boolean =
+        entry.has(COPY_OF) && working.isFile && working.lastModified() != entry.optLong(COPY_OF)
 
     private fun clearFolderPath(dir: File, file: String) = synchronized(lock) {
         val index = readIndex(dir)

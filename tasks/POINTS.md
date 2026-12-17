@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 535 points**
+**Total open: 529 points**
 
 | Wing | Points |
 |---|---|
@@ -30,11 +30,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 45 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 52 |
-| Library/files/safety | 30 |
+| Library/files/safety | 24 |
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **535** |
+| **Total** | **529** |
 
 **Owner (needs the owner): 94 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 404.
@@ -260,7 +260,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1g | Countdown, rehearse, Screen-mode hide or warn: countdown and Rehearse seen on the Note 9 (1043: badge, words roll, no take); left: the Screen-mode card on a phone | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1q | Capture: long-press-drag moves the speed bar anywhere; finger scrubs the prompter with momentum, the fling speed sets the bar (owner addition 12-10) | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (30)
+## Library/files/safety (24)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -273,9 +273,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG3-a | Rule on the unlanded backup branches; remove landed branches and idle worktrees. 12-11: ruling table written in the HYG-3 card; 27 merged, clean, idle worktrees removed (109 to 82, no branch deleted); 3 idle unpushed branches pushed. Left: re-run when lanes are quiet (12 merged-clean worktrees touched in the last 24 h), the ~37 pushed-unmerged worktrees and 1,006 local branches need their lane's ruling | 3 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
 | HYG5-a | Whole-product STATE pass against the code. **12-10:** code pass done (84 old yellow/red rows: 62 hold, 6 corrected), sweep of features since 10-01 done (5 rows added). Left: the 16 rows code cannot settle (HYG-5 card) need a phone look. **12-11:** drawer toggles proven by an emulator test (fail-first); rotated-picture puppet pins (queue 358) and the job-99 batches (split per feature in STATE; queues 356, 357, 359) go by script; the owner looks are listed on the card | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: **12-11:** 5 rows proven by tests (fonts, zip, relink, loudness, apply over adb; 3 bugs fixed on the way); the 21 rows still marked "~" need a device or owner look each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
-| LIB-x1 | Export finished notice gets two buttons, **Watch** (the app's player opens the exported file) and **Show in Library** (the Library opens scrolled to it, briefly highlighted), on every export path: Studio, JoyBrush, VisLab, TextLab, Avatar, screen recording (owner 12-16) | 5 | owner report 12-16 (export to Library) | worker |
-| LIB-x2 | The Library shows a new export within about 1 s, with no appear / vanish / reappear: diagnosed 12-17 from code: each reload painted the in-app items first (folder files dropped) and the slow folder walk put them back; the exporter now tells the Library directly, the walk is the backstop | 3 | owner report 12-16 (export to Library) | worker |
-| LIB-x3 | Pull to refresh back in the Library as a fallback | 1 | owner report 12-16 (export to Library) | worker |
+| LIB-x1 | Export finished notice: **Watch** and **Show in Library**. **Built 12-17 for Studio (video and one frame), TextLab and screen recording** (one notice, `ui/library/ExportNotice`; emulator `lib_export_arrival` C: both buttons on the editor's notice, Show in Library opens the Library at the new card). Left: JoyBrush (its pictures go to a place the user picks, not the folder: owner call whether they should also land in the Library, then the JoyBrush lane wires `JbPopups.note`), Avatar (shares only, saves nothing to the folder), VisLab (no export of its own), the Note 20 by the owner | 2 | owner report 12-16 (export to Library) | worker |
+| LIB-x3 | Pull to refresh back in the Library as a fallback: **built 12-17** (`library_refresh` around the grid, reads everything again); not yet pulled on a device | 1 | owner report 12-16 (export to Library) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
@@ -844,3 +843,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-16 jb-paint ATL-e re-sized: its 4x4 running-water step is W1-MEDa now (counted there): -2
 - 2026-12-17 owner report (export to Library, 12-16): LIB-x1 Watch / Show in Library on the export notice (5), LIB-x2 new export in the Library within 1 s with no flicker (3), LIB-x3 pull to refresh back (1): +9. Studio pattern review session.
 - 2026-12-16 jb-everyday (owner's four everyday jobs run on the Note 9, queues 1195-1197 + code read): EVD-a photo import 5, EVD-b paste 3, EVD-c colour adjust for paint 3, EVD-d page size 3, EVD-e several pictures 2, EVD-f quick export 2, EVD-g bend paint 5, EVD-h liquify 5, EVD-l pencil first-stroke hitch 2, EVD-i Overlay pill box 2, EVD-j owner lecture try 1: +33
+- 2026-12-17 LIB-x2 closed: a finished export shows in the Library at once and never vanishes and comes back. Cause (code): every Library read painted the app's own items first and dropped every folder file until the slow folder walk put them back; and nothing told the Library of a new export (it runs in the `:export` process). Now `JoyFolder` tells `LibraryArrivals` when a file joins the folder, a package-only broadcast carries it to the app's process, and `LibraryShelf` keeps folder files and just-finished ones on the quick pass (`run-libraryshelf.sh` 8/8, the old way fails 5 of 6). Emulator `lib_export_arrival` 6/6 (run 49969225005): the new card painted 9 ms after the export ended, no paint dipped in 5 s, reopening kept it; today's code failed both (run 49963578481). 3 -> 0 (-3). LIB-x1 5 -> 2 (Studio, TextLab, screen recording built and emulator-checked; -3). LIB-x3 built, 1 kept until pulled on a device. Studio pattern review session.

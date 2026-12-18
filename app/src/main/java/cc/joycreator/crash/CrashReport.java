@@ -42,7 +42,7 @@ public final class CrashReport {
     private static final Pattern QUOTED = Pattern.compile("'[^'\\n]{1,200}'|\"[^\"\\n]{1,200}\"");
     private static final Pattern FILE_NAME = Pattern.compile(
             "(?<![\\w.$])[\\w-]{1,80}\\.(?i:mp4|mov|mkv|webm|3gp|m4a|mp3|wav|ogg|aac|flac|png|jpe?g|webp|gif|heic|bmp|"
-                    + "psd|kra|ora|svg|md|txt|pdf|json|zip|joy\\w*)\\b");
+                    + "psd|kra|ora|svg|md|txt|pdf|json|zip|joy\\w*)(?![\\w.$])");   // (not a package: cc.joycreator.avatar)
     // a serial-like token: letters and digits mixed, 8 or more, not part of a dotted name or a call
     private static final Pattern LONG_ID = Pattern.compile(
             "(?<![\\w.$])(?=[A-Za-z0-9_=-]*\\d)(?=[A-Za-z0-9_=-]*[A-Za-z])[A-Za-z0-9_=-]{8,}(?![\\w.$(])");

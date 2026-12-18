@@ -61,8 +61,9 @@ foreach ($c in $cases) {
     }
     if ($c.as -eq "png" -and (Test-Path $local)) {
         $b = [System.IO.File]::ReadAllBytes($local)
-        $w = ($b[16] -shl 24) -bor ($b[17] -shl 16) -bor ($b[18] -shl 8) -bor $b[19]
-        $h = ($b[20] -shl 24) -bor ($b[21] -shl 16) -bor ($b[22] -shl 8) -bor $b[23]
+        # [int] first: PowerShell shifts a [byte] as a byte and cuts it off (run 10-libkeep-sound read 640x360 as 128x104)
+        $w = ([int]$b[16] -shl 24) -bor ([int]$b[17] -shl 16) -bor ([int]$b[18] -shl 8) -bor [int]$b[19]
+        $h = ([int]$b[20] -shl 24) -bor ([int]$b[21] -shl 16) -bor ([int]$b[22] -shl 8) -bor [int]$b[23]
         Add-Result ("{0} png: the frame is the video's own size, 640x360 (got {1}x{2})" -f ($(if ($w -eq 640 -and $h -eq 360) { "PASS" } else { "FAIL" })), $w, $h)
     }
 }
@@ -71,7 +72,9 @@ $dead = (& $ph adb logcat -d -b crash | Out-String)
 if ($dead -match "com\.fadcam\.beta") { Add-Result "FAIL the app crashed (logcat crash buffer)" } else { Add-Result "PASS no crash" }
 
 # leave nothing behind: the test folder goes (our own test files only), the app is stopped, the phone on Home
-& $ph adb shell rm -r "`"$dir`"" | Out-Null
+# one TEST file at a time (the delete guard never allows rm -r), then the empty folder
+foreach ($f in @("TESTKEEP clip.mp4") + ($cases | ForEach-Object { $_.file })) { & $ph adb shell rm "`"$dir/$f`"" | Out-Null }
+& $ph adb shell rmdir "`"$dir`"" | Out-Null
 & $ph adb shell am force-stop $pkg | Out-Null
 & $ph adb shell input keyevent 3 | Out-Null
 exit 0

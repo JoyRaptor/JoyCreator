@@ -12,6 +12,8 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java') \
   app/src/main/java/cc/joycreator/avatar/solve/Pics.java \
   app/src/main/java/cc/joycreator/avatar/file/Js.java \
+  app/src/main/java/cc/joycreator/avatar/file/ToppsUpgrade.java \
+  tools/jvm-harness/OldTopps.java \
   app/src/main/java/cc/joycreator/avatar/file/CharacterFile.java \
   app/src/main/java/cc/joycreator/avatar/file/FormatCheck.java \
   app/src/main/java/cc/joycreator/avatar/file/Stances.java \

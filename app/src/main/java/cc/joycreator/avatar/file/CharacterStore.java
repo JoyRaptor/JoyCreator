@@ -60,7 +60,7 @@ public final class CharacterStore {
         try {
             JoyFolder jf = JoyFolderHome.open(c);
             if (jf == null) return null;
-            return CharacterOpen.read(new String(jf.readAll(path), StandardCharsets.UTF_8));
+            return CharacterAssets.upgradeOldTopps(c, CharacterOpen.read(new String(jf.readAll(path), StandardCharsets.UTF_8)), path);   // TOPPS-1
         } catch (IOException | RuntimeException e) {
             Log.w(TAG, "character not read: " + path, e);
             return null;

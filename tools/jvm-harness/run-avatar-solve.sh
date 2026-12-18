@@ -13,5 +13,8 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 javac -nowarn -encoding UTF-8 -d "$OUT" \
   $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java') \
   $(find app/src/main/java/cc/joycreator/avatar/solve -name '*.java' ! -name 'BitmapPics.java') \
+  app/src/main/java/cc/joycreator/avatar/file/Js.java \
+  app/src/main/java/cc/joycreator/avatar/file/ToppsUpgrade.java \
+  tools/jvm-harness/OldTopps.java \
   tools/jvm-harness/CharacterSolverTest.java || exit 1
 java -Djava.awt.headless=true -cp "$OUT" CharacterSolverTest "$@"

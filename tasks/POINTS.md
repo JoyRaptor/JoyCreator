@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 508 points**
+**Total open: 518 points**
 
 | Wing | Points |
 |---|---|
@@ -30,14 +30,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 112 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 48 |
-| Library/files/safety | 28 |
+| Library/files/safety | 38 |
 | App-wide UI | 28 |
 | Play build | 7 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **508** |
+| **Total** | **518** |
 
 **Owner (needs the owner): 117 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 391.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 401.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -250,13 +250,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (28)
+## Library/files/safety (38)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | SAFE-a | The work-loss report's owed phone checks still left: SpriteLab (1) sidecar import + Undo / Home and kill, (2) two removed sheets' Put back chips, (3) a full phone's "Couldn't save" choice, (4) a new sheet picture on Home; VisLab (6) a part saved with the folder away. Damaged drawing and TextLab done 12-17 | 2 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | FILE-a | JoyBrush half of the Joy Creator folder: **built 12-11** (animation frame in the picture was done 12-09; "Use this view as the Library picture" built, jb-android 831/0; doc name on rename decided). Left: the Note 9 look of the new File-menu row and its picture | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-b | Roots still outside the folder: old FadCam recordings bring-forward (owner call), Avatar scene drops, settings files; the two moved roots seen on a device (JoyBrush working copies done 12-17) | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
+| BAK-a | Back up now (one dated zip of the folder to a picked place: SD, USB, Drive/OneDrive/Dropbox) and Restore that never replaces a file; optional weekly reminder | 5 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
+| BAK-b | Send a drawing or project to another device (one `.joybrush` / `.joy` file via the share sheet) that opens and imports there as a new item; Note 9 + tablet | 5 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
 | FILE-c | Space batch fixes on a phone; Note 9 test leftovers cleaned | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | HYG3-a | Lane rulings on what is left. 12-17 pass (inventory first, nothing unique lost; list in the HYG-3 card): 20 landed, clean worktrees idle 45 h+ removed (92 to 71, branches kept), 551 landed local branches deleted (1,192 to 641; names and SHAs kept in the orchestrator notes), 6 idle local-only STU-8 branches pushed to `backup/`. Left for their lanes: 61 landed branches git keeps because their remote copy moved on, 7 worktrees with a change (5 are only a missing `FadCam.wiki` gitlink), 5 pushed-unmerged and 6 backed-up STU-8 worktrees (likely landed another way), 4 on D: git will not read (safe.directory), 12 locked, 6 BOARD-named | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
@@ -894,3 +896,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 owner request (Library and video viewer, 12-17): LIB-m1 save the sound (4), LIB-m2 export this frame (3), LIB-m3 rename keeps projects linked (5): +12. Studio pattern review session.
 - 2026-12-17 STU-8d closed (-1): one owner of play: the player manager refuses every start after the user's pause (`FaditorPlayerManager.obey(PlayIntent)`: the loop wrap, the next clip, the armed start, a recovery, the engine switch, a transition's second player); recording a voiceover counts as the user's own play. A pause tapped inside play's starting wait staged on the emulator by two real clicks on the play button 0/10/30 ms apart (debug-only `studio_debug_tap_pair_*`): `stu8_pause_in_start` 4/4 (run 50216194449; the 10 ms pause landed inside the wait and held, no start ran after any pause); `stu8_pause_holds` 4/4 on the new build (run 50219538928); `run-playintent.sh` 26/26 with the old rule as control. The old rule is no control on the emulator (its sound lanes are ready in 1-23 ms; run 50218653359). Studio pattern review session.
 - 2026-12-18 MED-b measured on the Note 9 (5 probe queues): no identical-look speed-up above ~5 %; row stays (5), next step needs a look change: 0
+- 2026-12-18 BAK-1 off-phone backup and send to another device (owner pick via the orchestrator): BAK-a, BAK-b new (+10)

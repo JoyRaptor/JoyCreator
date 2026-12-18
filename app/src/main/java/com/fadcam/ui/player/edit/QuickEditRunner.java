@@ -83,7 +83,9 @@ public final class QuickEditRunner {
                 o = new Outcome(null, r.getMessage(), null);
             } catch (Throwable t) {
                 FLog.e(TAG, e.id + " failed", t);
-                o = new Outcome(null, "That didn't work: " + plain(t), null);
+                o = new Outcome(null, t instanceof LinkageError || String.valueOf(t.getMessage()).contains("FFmpegKit failed")
+                        ? "This device can't run the video tools (its video library didn't load). The original is untouched."
+                        : "That didn't work: " + plain(t), null);
             } finally {
                 busy = false;
             }

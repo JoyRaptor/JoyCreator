@@ -5017,9 +5017,12 @@ class JoyBrushActivity : Activity() {
             var placed = false
             try {
                 if (canvas.addLayer()) {
-                    canvas.renameLayer(canvas.activeLayerId, name)
+                    val id = canvas.activeLayerId
+                    canvas.renameLayer(id, name)
+                    // the words are recorded BEFORE the paste: a layer change while the pasted paint floats drops it
+                    canvas.setLayerText(id, recipe)
                     placed = sel.placePaint(clip)
-                    if (placed) canvas.setLayerText(canvas.activeLayerId, recipe)
+                    if (!placed) canvas.setLayerText(id, null)
                 } else toast("No room for another layer, so the words weren't placed.")
             } finally { canvas.endUndoGroup("text-place-${System.nanoTime()}") }
             placed

@@ -381,7 +381,8 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
      * build reading the same texels: the same result, bit for bit (MediaAtlasProbe on the device).
      */
     private fun drawSplit(u: UniformBank, own: MediaProgram, shift: Int) {
-        draw.split(ceil(u.ownReach * readScale / (1 shl (MediaAtlasDraw.SHIFT - shift))).toInt(), shift)
+        val pr = probeOwnReach   // MED-b PROBE ONLY
+        draw.split(if (pr >= 0 && u.has("u_probeStop")) pr else ceil(u.ownReach * readScale / (1 shl (MediaAtlasDraw.SHIFT - shift))).toInt(), shift)
         val nb = draw.borderCount; val ni = draw.innerCount
         val border = draw.border
         GLES30.glBindVertexArray(quadVao)
@@ -467,6 +468,8 @@ internal class MediaAtlasGl(private val nx: Int, private val ny: Int, quadBuf: I
         @Volatile @JvmStatic var rowPasses = 2
         /** MED-b PROBE ONLY: atlas draw calls so far. */
         @JvmStatic var probeDraws = 0L
+        /** MED-b PROBE ONLY: the dab's OWN/edge split reach (-1 = as built; 0 = all OWN, one draw, WRONG reads at tile edges; 999 = all edge build). */
+        @JvmStatic var probeOwnReach = -1
         /** Fewer instances than this: one pass (a flush costs more than a small pass loses). */
         private const val ROWS_MIN = 4
         /** Draw by rows when the box round the instances is over this many times what they cover. */

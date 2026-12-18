@@ -187,6 +187,8 @@ private const val PREF_NEW_PAPER = "new_drawing_paper"
 private const val CHROME_PREFS = "joybrush_chrome"
 private const val PREF_STRIP = "strip"
 private const val PREF_TOOLS = "tools"
+/** GOTO-a: the paint bucket's settings ([cc.joycreator.joybrush.android.fill.BucketSettings.encode]). */
+private const val PREF_BUCKET = "bucket_settings"
 /** Every brush's slider positions (BrushTuning), laid over the brush file whenever it is picked. */
 private const val PREF_TUNING = "brush_tuning"
 /** How long the live preview waits after a slider move before it redraws, ms (a drag sends a move per frame). */
@@ -1266,7 +1268,19 @@ class JoyBrushActivity : Activity() {
             fillInHand = true
             strip.showFill(shown = true, chosen = true)
             applyTool()
-            toast("Paint bucket: tap inside a closed shape to fill it. Drag to move the page.")
+            toast(if (bucketSettings.gradient) "Gradient fill: drag across where it should run, or tap a shape. Hold the bucket for its settings."
+                  else "Paint bucket: tap inside a closed shape to fill it. Drag to move the page. Hold it for gradients.")
+        }
+
+        override fun fillHeld(anchor: View) {
+            // GOTO-a: holding a tool opens its settings; the bucket comes into the hand too.
+            if (!fillInHand) {
+                if (selectInHand) leaveSelect()
+                fillInHand = true
+                strip.showFill(shown = true, chosen = true)
+                applyTool()
+            }
+            openBucketSettings(anchor)
         }
 
         override fun textTapped(anchor: View) = openText()
@@ -4751,6 +4765,66 @@ class JoyBrushActivity : Activity() {
         fillInHand = false
         if (::strip.isInitialized) strip.showFill(shown = true, chosen = false)
     }
+    // ── GOTO-a gradient fill: the bucket's settings, its drag line, and where a gradient goes ──
+
+    private var bucketSettings = cc.joycreator.joybrush.android.fill.BucketSettings()
+        set(value) { field = value; prefs.edit().putString(PREF_BUCKET, value.encode()).apply() }
+    private var bucketLoaded = false
+    private var gradientAxis: cc.joycreator.joybrush.android.fill.GradientAxisView? = null
+
+    private fun loadBucketSettings() {
+        if (bucketLoaded) return
+        bucketLoaded = true
+        bucketSettings = cc.joycreator.joybrush.android.fill.BucketSettings.decode(prefs.getString(PREF_BUCKET, null))
+    }
+
+    private fun openBucketSettings(anchor: View) {
+        loadBucketSettings()
+        val view = cc.joycreator.joybrush.android.fill.BucketSettingsView(kit, bucketSettings, canvas.strokeColor,
+            changed = { bucketSettings = it; openBucketSettings(anchor) },
+            pickColour = { i, now -> openSelectionColour(anchor, now) { c -> bucketSettings = bucketSettings.withExtraAt(i, c); openBucketSettings(anchor) } },
+            addColour = { last -> openSelectionColour(anchor, last) { c -> bucketSettings = bucketSettings.withExtra(c); openBucketSettings(anchor) } },
+        )
+        popovers.show(view, anchor, Popovers.Side.BESIDE, widthDp = 260f)
+    }
+
+    /** The paint selection a gradient fills instead of the shape or page, when one is up. */
+    private fun gradientSelection(): cc.joycreator.joybrush.androidkit.select.SelectTool? =
+        selection?.tool?.takeIf { it.canFill }
+
+    /** A plain tap with a gradient bucket: the gradient is laid over what is filled (selection, page or the shape). */
+    private fun gradientTap(x: Float, y: Float) {
+        loadBucketSettings()
+        val s = bucketSettings
+        val brush = canvas.strokeColor
+        val sel = gradientSelection()
+        val box = sel?.boxDoc
+        when {
+            sel != null && box != null -> {
+                val xs = floatArrayOf(box[0], box[2], box[4], box[6]); val ys = floatArrayOf(box[1], box[3], box[5], box[7])
+                val l = xs.minOrNull()!!.toInt(); val t = ys.minOrNull()!!.toInt()
+                val r = cc.joycreator.joybrush.core.doc.RectPx(l, t, maxOf(1, xs.maxOrNull()!!.toInt() - l), maxOf(1, ys.maxOrNull()!!.toInt() - t))
+                if (!sel.fill(brush, s.shadeOver(brush, r))) selectUi.say("Nothing to fill there.")
+            }
+            s.area == cc.joycreator.joybrush.android.fill.BucketSettings.Area.LAYER -> canvas.fillPage { b -> s.shadeOver(brush, b) }
+            else -> canvas.tapFill(x, y) { b -> s.shadeOver(brush, b) }
+        }
+    }
+
+    /** A drag with a gradient bucket: colour 1 where it started, the last colour where it lifted. */
+    private fun gradientDrag(x0: Float, y0: Float, x1: Float, y1: Float) {
+        loadBucketSettings()
+        val s = bucketSettings
+        val brush = canvas.strokeColor
+        val shade = s.shadeAlong(brush, x0, y0, x1, y1)
+        val sel = gradientSelection()
+        when {
+            sel != null -> if (!sel.fill(brush, shade)) selectUi.say("Nothing to fill there.")
+            s.area == cc.joycreator.joybrush.android.fill.BucketSettings.Area.LAYER -> canvas.fillPage { shade }
+            else -> canvas.tapFill(x0, y0) { shade }
+        }
+    }
+
     private var selection: SelectController? = null
     private var selectionHost: CanvasSelectionHost? = null
     private var lastActiveLayer: String? = null
@@ -4769,10 +4843,19 @@ class JoyBrushActivity : Activity() {
         canvas.onLinesChanged = { SelectionSync.afterLinesChanged(controller.tool, host) }
         // The whole-line eraser (owner 11-27, Concepts' stroke eraser) stands in front of Select's tool: it takes a stroke
         // only while that eraser is in the hand and hands everything else (the pen button's lasso, hover) to Select.
+        val axis = cc.joycreator.joybrush.android.fill.GradientAxisView(kit) { canvas.view }
+        gradientAxis = axis
+        root.addView(axis, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val bucket = cc.joycreator.joybrush.androidkit.tools.TapFillTool(
             inHand = { fillInHand },
-            onTap = { x, y -> canvas.tapFill(x, y) },
+            onTap = { x, y -> if (bucketSettings.gradient) gradientTap(x, y) else canvas.tapFill(x, y) },
             next = { selection?.tool },
+            drags = { bucketSettings.gradient },
+            onDrag = { x0, y0, x1, y1, done ->
+                if (done) { axis.hide(); gradientDrag(x0, y0, x1, y1) }
+                else axis.show(x0, y0, x1, y1, bucketSettings.colours(canvas.strokeColor))
+            },
+            onDragCancel = { axis.hide() },
         )
         canvas.tool = cc.joycreator.joybrush.androidkit.select.StrokeEraserTool(
             host = { selectionHost },

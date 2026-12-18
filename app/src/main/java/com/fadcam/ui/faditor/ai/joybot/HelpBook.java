@@ -1215,6 +1215,17 @@ public final class HelpBook {
                             + "lines editable, drawn in the selected lines' colour on your paper, with the ones the lines "
                             + "use now ringed. Tap a brush to give the selected lines that brush.",
                     "joybrush", null),
+            // ── GOTO-a (12-17): gradient fill ──
+            new Topic("joybrush_gradient", "gradient|gradient fill|fill with a gradient|fade from one colour|fade from one color"
+                    + "|blend two colours|blend two colors|radial fill|linear fill|sky fill|colour ramp|color ramp|paint bucket"
+                    + "|bucket settings|fill the whole layer",
+                    "In JoyBrush, hold the paint bucket on the tool strip to open its settings and pick Linear or Radial. "
+                            + "Colour 1 is your brush colour; tap a colour dot to change the others, + adds one (up to four), "
+                            + "hold a dot to take it away. Then drag across the picture: colour 1 is where you start, the last "
+                            + "colour where you lift (Radial runs from the centre out). A plain tap fills top to bottom. It "
+                            + "fills the shape you start in, or the whole layer if you choose that, or the paint selection when "
+                            + "one is up. One Undo takes it back. Pick Solid to have the plain bucket again.",
+                    "joybrush", null),
             new Topic("joybrush_quick_sketch", "quick sketch|sketch from the lock screen|draw from the lock screen"
                     + "|lock screen sketch|sketch on the lock screen|without unlocking|notes button|notes app shortcut",
                     "In JoyBrush, open Joybot's menu, Pen, and tick Quick sketch from the lock screen. Then the phone's "

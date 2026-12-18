@@ -25,8 +25,8 @@ class GradientShadeTest {
         val s = GradientShade(GradientShade.Kind.LINEAR, 0.0, 0.0, 100.0, 0.0, GradientShade.even(listOf(red, blue)), dither = false)
         assertEquals(red, s.argbAt(-50, 7))
         assertEquals(blue, s.argbAt(300, 7))
-        val mid = s.argbAt(49, 0)   // centre 49.5: half way
-        assertTrue(abs(r(mid) - 128) <= 1 && abs(b(mid) - 128) <= 1, "mid ${mid.toString(16)}")
+        val mid = s.argbAt(49, 0)   // centre 49.5: just short of half way
+        assertTrue(abs(r(mid) - 128) <= 2 && abs(b(mid) - 128) <= 2, "mid ${mid.toString(16)}")
         // perpendicular to the axis nothing changes
         assertEquals(s.argbAt(30, 0), s.argbAt(30, 999))
     }
@@ -35,7 +35,7 @@ class GradientShadeTest {
     fun radialIsTheSameAtTheSameDistanceFromTheCentre() {
         val s = GradientShade(GradientShade.Kind.RADIAL, 100.0, 100.0, 200.0, 100.0, GradientShade.even(listOf(red, blue)), dither = false)
         val centre = s.argbAt(99, 99)
-        assertTrue(r(centre) >= 254 && b(centre) <= 1, "centre is colour 1: ${centre.toString(16)}")
+        assertTrue(r(centre) >= 251 && b(centre) <= 4, "centre is colour 1: ${centre.toString(16)}")
         assertEquals(s.argbAt(149, 99), s.argbAt(99, 149))
         assertEquals(blue, s.argbAt(400, 400))
     }

@@ -29,6 +29,9 @@ interface PaintLiftGl {
     fun writeMove(layerId: String, changes: Map<Long, ByteArray?>, items: PaintMoveItems? = null): Int
     /** The fill pen's write for [mask] filled with [argb] (ONE undo step); false = nothing changed. */
     fun writeFill(layerId: String, mask: SelectionMask, argb: Int, mode: MaskPaintMode): Boolean
+    /** GOTO-a: [writeFill] with a gradient ([shade], a colour per pixel). Fakes without gradients fill flat. */
+    fun writeShadedFill(layerId: String, mask: SelectionMask, argb: Int, mode: MaskPaintMode,
+                        shade: cc.joycreator.joybrush.core.fill.PixelColour): Boolean = writeFill(layerId, mask, argb, mode)
     /** The newest undo step, by identity: anything else that changes the drawing changes it. */
     fun historyTop(): Any?
     fun historyChanged()
@@ -255,7 +258,12 @@ class PaintLift private constructor(
         return true
     }
 
-    override fun fill(argb: Int): Boolean {
+    override fun fill(argb: Int): Boolean = fillWith(argb, null)
+
+    /** GOTO-a: the selection filled with a gradient, ONE step, as [fill]. */
+    override fun fillShaded(argb: Int, shade: cc.joycreator.joybrush.core.fill.PixelColour): Boolean = fillWith(argb, shade)
+
+    private fun fillWith(argb: Int, shade: cc.joycreator.joybrush.core.fill.PixelColour?): Boolean {
         if (dead) return false
         placed = Homography.IDENTITY   // the fresh lift after the fill is made where the selection is now
         gesture = Homography.IDENTITY
@@ -265,7 +273,8 @@ class PaintLift private constructor(
             if (showing) { gl.endLift(); showing = false }
             val cover = f.coverNow()
             try {
-                val changed = gl.writeFill(layerId, cover, argb, MaskPaintMode.FILL)
+                val changed = if (shade == null) gl.writeFill(layerId, cover, argb, MaskPaintMode.FILL)
+                    else gl.writeShadedFill(layerId, cover, argb, MaskPaintMode.FILL, shade)
                 if (changed) gl.historyChanged()
                 float = null
                 startGl({ PaintFloat.lift(cover, keepSource = false) { gl.readTile(layerId, it) } }, writeAtOnce = false)

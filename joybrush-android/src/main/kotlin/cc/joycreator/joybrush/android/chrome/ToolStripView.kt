@@ -58,6 +58,8 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         fun selectTapped(anchor: View) {}
         /** JB-2.06b: the paint bucket was tapped (it fills the closed shape you tap next). Shown only via [showFill]. */
         fun fillTapped(anchor: View) {}
+        /** GOTO-a: the paint bucket was held: its settings (solid or gradient fill, colours, shape or whole layer). */
+        fun fillHeld(anchor: View) {}
         /** JB-TEXT (W1-P037): the Text button was tapped (type words, pick a TextLab look). Shown only via [showText]. */
         fun textTapped(anchor: View) {}
         /**
@@ -146,8 +148,9 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         kit.label(select, "Select — tap a line to pick it, tap again for the one under it, draw a loop, or tap again for Settings")
         select.setOnClickListener { host.selectTapped(select) }
         column.addView(bucket, LayoutParams(touch, touch))
-        kit.label(bucket, "Paint bucket — tap inside a closed shape to fill it with the colour; one Undo takes it back")
+        kit.label(bucket, "Paint bucket — tap inside a closed shape to fill it; hold for gradient fill and its settings")
         bucket.setOnClickListener { host.fillTapped(bucket) }
+        bucket.setOnLongClickListener { host.fillHeld(bucket); true }
         column.addView(text, LayoutParams(touch, touch))
         kit.label(text, context.getString(cc.joycreator.joybrush.android.R.string.jb_text_button))
         text.setOnClickListener { host.textTapped(text) }

@@ -246,7 +246,8 @@
   "joybrush_document_board": "JoyBrush'ta: Tools (gönye), Boards, Document board. Şeklini sürükle ve bir .md veya .txt seç (ya da New document). Parmak sayfayı bir web sayfası gibi kaydırır, boyan üstüne gelir ve dışa aktarımı sayfayı ve boyayı tutar. Board'un çizgili düğmesinde Look, Another document, Read the file again, Shape ve Collapse to an icon var (açmak için simgeye dokun). Kilidi: kilitliyken kayar, açıkken taşınır ve boyutlanır. Düğmeler gizliyken (dört parmak), tek parmakla dokunuş bir animasyon board'unu oynatır ya da durdurur.",
   "joybrush_select_swap": "JoyBrush'ta bazı çizgileri seç, sonra fırça çekmecesini aç: çizgileri düzenlenebilir tutan fırçaları, seçili çizgilerin renginde kâğıdın üzerinde gösterir; çizgilerin şu an kullandığı fırçalar halkayla çevrilidir. Seçili çizgilere vermek için bir fırçaya dokun.",
   "joybrush_quick_sketch": "JoyBrush'ta Joybot menüsünü, sonra Kalem'i aç ve Kilit ekranından hızlı çizim'i işaretle. Ardından telefonun not düğmesi (Android ayarlarında not uygulaması olarak Joy Creator'ı seç), telefon kilitliyken bir çizim başlatır. Yalnızca çizim açılır, tarihle birlikte Hızlı çizim olarak kaydedilir ve ekran kapanınca sona erer.",
-  "joybrush_screen_on": "JoyBrush sen çizerken ekranı açık tutar, böylece çizgiler arasında kararmaz. JoyBrush'tan çıkınca telefonun kendi zaman aşımı yeniden geçerli olur. Kilit ekranından hızlı çizim bunun istisnasıdır: ekranın kapanmasına izin verir ve çizim kendiliğinden kaydedilir."
+  "joybrush_screen_on": "JoyBrush sen çizerken ekranı açık tutar, böylece çizgiler arasında kararmaz. JoyBrush'tan çıkınca telefonun kendi zaman aşımı yeniden geçerli olur. Kilit ekranından hızlı çizim bunun istisnasıdır: ekranın kapanmasına izin verir ve çizim kendiliğinden kaydedilir.",
+  "joybrush_gradient": "JoyBrush'ta araç şeridindeki boya kovasını basılı tutarak ayarlarını aç ve Linear ya da Radial seç. Renk 1 fırça rengindir; diğerlerini değiştirmek için bir renk noktasına dokun, + bir tane ekler (dörde kadar), kaldırmak için bir noktayı basılı tut. Sonra resmin üzerinde sürükle: renk 1 başladığın yerde, son renk parmağını kaldırdığın yerde olur (Radial merkezden dışa doğru gider). Basit bir dokunuş yukarıdan aşağıya doldurur. Başladığın şekil, seçersen tüm katman ya da varsa boya seçimi doldurulur. Bir Undo geri alır. Normal kova için Solid'i seç."
  },
  "keys": {
   "studio_motion_blur": "motion blur|hareket bulanıklığı|hareket bulanıklığı ekle|deklanşör açısı|iz bırakma|uzun iz|hayalet|kopyalar",
@@ -494,6 +495,7 @@
   "joybrush_document_board": "belge board'u|notlarımın üstüne boya|belgenin üstüne çiz|joybrush'ta senaryo|joybrush'ta notlar|joybrush'ta markdown|sayfa board'u",
   "joybrush_select_swap": "çizgilerimin fırçasını değiştir|fırçayı değiştir|fırça değiştirme|çizgilerim için başka fırça|çizgilerimi şununla yeniden çiz|seçili çizgilerin fırçası|swap brush",
   "joybrush_quick_sketch": "hızlı çizim|kilit ekranından çizim|kilit ekranından çiz|kilidi açmadan|not düğmesi|not uygulaması kısayolu|quick sketch",
-  "joybrush_screen_on": "ekran açık kalsın|ekran kapanıyor|ekran kararıyor|çizerken ekran|ekranı açık tut|ekran zaman aşımı|screen stay on"
+  "joybrush_screen_on": "ekran açık kalsın|ekran kapanıyor|ekran kararıyor|çizerken ekran|ekranı açık tut|ekran zaman aşımı|screen stay on",
+  "joybrush_gradient": "degrade|gradyan|degrade ile doldur|bir renkten diğerine|iki rengi karıştır|dairesel degrade|doğrusal degrade|gökyüzünü doldur|boya kovası|kova ayarları|tüm katmanı doldur|gradient"
  }
 }

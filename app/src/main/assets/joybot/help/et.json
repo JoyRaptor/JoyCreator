@@ -246,7 +246,8 @@
   "joybrush_document_board": "JoyBrushis: Tools (joonlaud-kolmnurk), Boards, Document board. Venita selle kuju ja vali .md või .txt (või New document). Sõrm kerib lehte nagu veebilehte, sinu värv läheb peale ning eksport hoiab lehte ja värvi. Boardi ridadega nupus on Look, Another document, Read the file again, Shape ja Collapse to an icon (puuduta ikooni, et see avada). Selle lukk: lukus see kerib, lahti saab seda liigutada ja suurust muuta. Peidetud nuppudega (neli sõrme) käivitab või peatab ühe sõrmega puudutus animatsiooniboardi.",
   "joybrush_select_swap": "Vali JoyBrushis mõned jooned ja ava pintslisahtel: see näitab pintsleid, mis hoiavad jooned muudetavad, valitud joonte värviga sinu paberil, ja pintslid, mida jooned praegu kasutavad, on ringiga ümbritsetud. Puuduta pintslit, et anda see valitud joontele.",
   "joybrush_quick_sketch": "Ava JoyBrushis Joybot'i menüü, Pliiats, ja märgi Kiirjoonis lukustusekraanilt. Seejärel alustab telefoni märkmenupp (vali Androidi seadetes märkmete rakenduseks Joy Creator) joonistust, kui telefon jääb lukku. Avaneb ainult joonistus, see salvestatakse kuupäevaga nimega Kiirjoonis ja lõpeb, kui ekraan kustub.",
-  "joybrush_screen_on": "JoyBrush hoiab ekraani sees, kuni sa joonistad, nii et see ei tumene löökide vahel. Kui lahkud JoyBrushist, kehtib taas telefoni enda ajalõpp. Erand on kiirjoonis lukustusekraanilt: ekraan võib kustuda ja joonistus salvestub ise."
+  "joybrush_screen_on": "JoyBrush hoiab ekraani sees, kuni sa joonistad, nii et see ei tumene löökide vahel. Kui lahkud JoyBrushist, kehtib taas telefoni enda ajalõpp. Erand on kiirjoonis lukustusekraanilt: ekraan võib kustuda ja joonistus salvestub ise.",
+  "joybrush_gradient": "Hoia JoyBrushis tööriistaribal värvipange all, et avada selle seaded, ja vali Linear või Radial. Värv 1 on su pintsli värv; puuduta värvitäppi, et teisi muuta, + lisab ühe (kuni neli), hoia täppi all, et see eemaldada. Seejärel lohista üle pildi: värv 1 on seal, kust alustad, viimane seal, kus sõrme tõstad (Radial läheb keskelt väljapoole). Lihtne puudutus täidab ülevalt alla. Täidetakse kujund, kust alustad, kogu kiht, kui selle valid, või värvivalik, kui see on olemas. Üks Undo võtab selle tagasi. Vali Solid, et saada tavaline pang tagasi."
  },
  "keys": {
   "studio_motion_blur": "liikumishägu|motion blur|säriaeg|shutter|triip|jälg|kummitus|hägu",
@@ -494,6 +495,7 @@
   "joybrush_document_board": "dokumendiboard|maali märkmete peale|joonista dokumendile|stsenaarium joybrushis|märkmed joybrushis|markdown joybrushis|lehe board",
   "joybrush_select_swap": "joonte pintsli vahetamine|pintsli vahetamine|pintsli asendamine|teine pintsel minu joontele|joonista mu jooned uuesti|valitud joonte pintsel|swap brush",
   "joybrush_quick_sketch": "kiirjoonis|joonistus lukustusekraanilt|joonistamine lukustusekraanilt|lukku avamata|märkmenupp|märkmete rakenduse otsetee|quick sketch",
-  "joybrush_screen_on": "ekraan jääb sisse|ekraan kustub|ekraan tumeneb|ekraan joonistamise ajal|hoia ekraan sees|ekraani ajalõpp|screen stay on"
+  "joybrush_screen_on": "ekraan jääb sisse|ekraan kustub|ekraan tumeneb|ekraan joonistamise ajal|hoia ekraan sees|ekraani ajalõpp|screen stay on",
+  "joybrush_gradient": "üleminek|värviüleminek|täida üleminekuga|ühest värvist teise|kahe värvi segu|radiaalne üleminek|lineaarne üleminek|täida taevas|värvipang|panga seaded|täida kogu kiht|gradient"
  }
 }

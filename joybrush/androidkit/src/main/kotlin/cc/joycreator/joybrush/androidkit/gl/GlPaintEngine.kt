@@ -2257,7 +2257,7 @@ class GlPaintEngine(
      * is applied to NativeLines here; the textures made are owned by the returned changes.
      */
     private fun fillSlabs(layer: Layer, planes: Set<LinePlane>, changes: List<UndoLog.TileChange<Int>>, fill: FillRequest): List<UndoLog.SlabChange<Int>> {
-        val units = MaskPaint.units(fill.mask, fill.argb, fill.opacity)
+        val units = MaskPaint.units(fill.mask, fill.argb, fill.opacity, fill.shade)
         val out = ArrayList<UndoLog.SlabChange<Int>>()
         try {
             for (plane in planes) {

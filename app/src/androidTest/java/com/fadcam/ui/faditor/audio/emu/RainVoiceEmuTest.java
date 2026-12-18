@@ -15,8 +15,6 @@ import org.junit.runner.RunWith;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * PERF-a / AUD-RAIN on Android itself: the live Voice chain ("Enhance voice", the one preview and export both run)
@@ -31,9 +29,10 @@ public final class RainVoiceEmuTest {
     private static final int SR = 48000;
 
     @Test public void theVoiceChainDoesNotMakeSpeechInRainWorse() throws Exception {
-        short[] dry = toShort(scalePeak(talker(), 14000));
-        double[] dryD = fromShort(dry);
+        double[] dryD = scalePeak(talker(), 14000);
+        for (int i = 0; i < dryD.length; i++) dryD[i] = Math.round(dryD[i]);
         short[] mixed = mix(dryD, rain(dryD.length), 5.0);
+        System.gc();
         double in = sisdr(dryD, mixed, 0);
         long t0 = System.nanoTime();
         short[] out = drive(FxChain.createVoiceChain(SR), mixed);
@@ -65,17 +64,21 @@ public final class RainVoiceEmuTest {
         return out;
     }
 
+    /** The synthetic talker, straight into a plain array (the emulator's app heap is 16 MB: no boxed lists). */
     static double[] talker() {
         int[] plan = {180, 140, 0, 220, 160, 0, 120, 200, 170, -1, 150, 0, 210, 130, 190, 0, 140, 0, 230, 160, -1,
                       170, 150, 0, 200, 0, 140, 180, 0, 160, 220, 150, -1};
         double[][] vowels = {{730, 1090, 2440}, {270, 2290, 3010}, {300, 870, 2240}, {530, 1840, 2480}, {640, 1190, 2390}};
-        List<Double> out = new ArrayList<>();
+        int total = 0;
+        for (int p : plan) total += (p > 0 ? p : p == 0 ? 90 : 420) * SR / 1000;
+        double[] out = new double[total];
+        int at = 0;
         long seed = 7;
         double phase = 0;
         int syl = 0;
         for (int p : plan) {
             int len = (p > 0 ? p : p == 0 ? 90 : 420) * SR / 1000;
-            if (p <= 0) { for (int i = 0; i < len; i++) out.add(0.0); continue; }
+            if (p <= 0) { at += len; continue; }
             double[] f = vowels[syl++ % vowels.length];
             double f0a = 110 + 25 * Math.sin(syl * 1.7), f0b = f0a * (0.85 + 0.1 * Math.cos(syl));
             for (int i = 0; i < len; i++) {
@@ -91,18 +94,16 @@ public final class RainVoiceEmuTest {
                 }
                 seed = (seed * 6364136223846793005L + 1442695040888963407L);
                 double breath = ((seed >>> 11) / (double) (1L << 53) - 0.5) * (t < 0.1 ? 0.6 : 0.05);
-                out.add(env * (v + breath));
+                out[at++] = env * (v + breath);
             }
         }
-        double[] r = new double[out.size()];
-        for (int i = 0; i < r.length; i++) r[i] = out.get(i);
-        return r;
+        return out;
     }
 
     static double[] scalePeak(double[] x, double peak) {
         double m = 0; for (double v : x) m = Math.max(m, Math.abs(v));
-        double[] r = new double[x.length]; for (int i = 0; i < x.length; i++) r[i] = x[i] * peak / m;
-        return r;
+        for (int i = 0; i < x.length; i++) x[i] = x[i] * peak / m;   // in place: the emulator's heap is small
+        return x;
     }
 
     static double power(double[] x) { double s = 0; for (double v : x) s += v * v; return s / x.length; }
@@ -117,7 +118,7 @@ public final class RainVoiceEmuTest {
     static short[] drive(AudioProcessor p, short[] in) throws Exception {
         p.configure(new AudioProcessor.AudioFormat(SR, 1, C.ENCODING_PCM_16BIT));
         p.flush();
-        short[] out = new short[in.length + SR];
+        short[] out = new short[in.length + 4096];
         int n = 0;
         for (int off = 0; off < in.length; ) {
             int len = Math.min(997, in.length - off);

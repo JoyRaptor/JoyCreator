@@ -70,6 +70,7 @@ STUDIO_SUITES="$STUDIO_SUITES editpulse" # STU-8a: every edit asks for one redra
 STUDIO_SUITES="$STUDIO_SUITES pausedseek" # STU-8c: a paused picture-in-picture follows a one-frame move of the playhead; the old 40 ms band is the control (own line)
 STUDIO_SUITES="$STUDIO_SUITES drawerowner" # STU-8b: an open drawer belongs to what is selected, or it goes; the old rule (it stayed) is the control (own line)
 STUDIO_SUITES="$STUDIO_SUITES librarymoves" # LIB-v5: rename and move recordings and exports; the folder's index follows (own line)
+STUDIO_SUITES="$STUDIO_SUITES rainvoice" # PERF-a / AUD-RAIN: the live Voice chain does not make speech in rain worse (own line)
 STUDIO_SUITES="$STUDIO_SUITES libraryshelf" # LIB-x2: a new export shows in the Library at once and never vanishes and comes back; the old two-pass paint is the control (own line)
 STUDIO_SUITES="$STUDIO_SUITES playintent" # STU-8 B-1: a pause tap while play is still starting pauses; no restart after the user's pause
 STUDIO_SUITES="$STUDIO_SUITES tapelabel" # STU-8s: a tape shows the object's own name, cut with an ellipsis to fit (own line)

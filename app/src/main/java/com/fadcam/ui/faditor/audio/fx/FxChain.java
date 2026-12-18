@@ -118,6 +118,10 @@ public final class FxChain extends BaseAudioProcessor {
         deHum.setQ(50f);
         chain.addProcessor(deHum);
         chain.addProcessor(new EqProcessor(new EqProcessor.Band[]{new EqProcessor.Band(100, -6, 0.707)})); // highpass
+        // PERF-a / AUD-RAIN: steady noise (rain, a fan, traffic) is turned down before anything reacts to level.
+        // Without it the gate never closed under rain and the presence boost and compressor lifted the rain with
+        // the voice: speech in rain came out worse than it went in (tools/jvm-harness/run-rainvoice.sh).
+        chain.addProcessor(new NoiseSuppressProcessor());
         chain.addProcessor(new GateProcessor());
         chain.addProcessor(new EqProcessor(new EqProcessor.Band[]{new EqProcessor.Band(3000, 3, 1.0)})); // presence boost
         chain.addProcessor(new CompressorProcessor());

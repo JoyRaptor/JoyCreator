@@ -38,8 +38,14 @@ public class VoiceChainTest {
                                 double ms) {
         int n = (int) (SR * ms / 1000.0);
         short[] s = new short[n];
+        // The "voice" speaks in words: 220 ms on, 90 ms off, 10 ms ramps. A tone held without a break from the first
+        // sample is what the chain's noise suppressor (PERF-a, run-rainvoice.sh) is there to turn down, so a
+        // steady 800 Hz tone stopped standing in for a voice once the chain could tell the two apart.
+        int word = SR * 220 / 1000, gap = SR * 90 / 1000, ramp = SR / 100;
         for (int i = 0; i < n; i++) {
-            double v = voiceAmp * Math.sin(2 * Math.PI * voiceHz * i / SR)
+            int at = i % (word + gap);
+            double env = at >= word ? 0 : Math.min(1, Math.min(at, word - at) / (double) ramp);
+            double v = voiceAmp * env * Math.sin(2 * Math.PI * voiceHz * i / SR)
                     + humAmp * Math.sin(2 * Math.PI * humHz * i / SR);
             s[i] = (short) Math.max(-32768, Math.min(32767, Math.round(v * 32767.0)));
         }

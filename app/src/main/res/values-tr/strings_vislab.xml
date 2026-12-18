@@ -14,7 +14,7 @@
     <string name="vl_room_src_mic_tip">Odayı mikrofonla dinle</string>
     <string name="vl_room_src_song">Bir şarkı</string>
     <string name="vl_room_src_song_tip">Bu telefondan bir şarkı, bir MIDI dosyası ya da bir tracker modülü (.mod) seç</string>
-    <string name="vl_room_mic_needed">VisLab\'ın odayı dinlemesi için mikrofon gerekiyor.</string>
+    <string name="vl_room_mic_needed">MusicScape\'in odayı dinlemesi için mikrofon gerekiyor.</string>
     <string name="vl_room_mic_busy">Mikrofon meşgul ya da izin verilmemiş.</string>
     <string name="vl_room_song_failed">Bu şarkı açılamadı.</string>
     <string name="vl_room_part_title">Parça olarak kaydet</string>
@@ -39,9 +39,9 @@
 
     <!-- Sheets (LookSheets) -->
     <string name="vl_sheet_look_name">Görünüm adı</string>
-    <string name="vl_sheet_textlab_title">Bir TextLab görünümünde kelimeler</string>
+    <string name="vl_sheet_textlab_title">Bir TitleScreen görünümünde kelimeler</string>
     <string name="vl_sheet_textlab_row_tip">Kelimeleri %1$s içine koy (%2$s)</string>
-    <string name="vl_sheet_textlab_unreadable">TextLab görünümleri şu an okunamadı.</string>
+    <string name="vl_sheet_textlab_unreadable">TitleScreen görünümleri şu an okunamadı.</string>
     <string name="vl_sheet_as_it_came">Geldiği gibi</string>
     <string name="vl_sheet_as_it_came_tip">Bu görünümün kaydırıcılarını ve renklerini geldiği hâline geri getir</string>
     <string name="vl_sheet_sprite_title">Sprite sayfası</string>
@@ -116,9 +116,9 @@
     <string name="vl_knob_use_video">Bir video kullan</string>
     <string name="vl_knob_use_video_tip">Videolarından birini bu katmanda, görünümle birlikte döne döne oynat</string>
     <string name="vl_knob_words_change">Kelimeleri değiştir</string>
-    <string name="vl_knob_words_change_tip">Bu kelimeleri ya da giydikleri TextLab görünümünü değiştir</string>
+    <string name="vl_knob_words_change_tip">Bu kelimeleri ya da giydikleri TitleScreen görünümünü değiştir</string>
     <string name="vl_knob_words_in_look">Bir görünümde kelimeler</string>
-    <string name="vl_knob_words_in_look_tip">Kendi kelimelerin TextLab görünümlerinden birinde: krom, altın, ateş, neon ve daha fazlası, görünümle birlikte hareket eder</string>
+    <string name="vl_knob_words_in_look_tip">Kendi kelimelerin TitleScreen görünümlerinden birinde: krom, altın, ateş, neon ve daha fazlası, görünümle birlikte hareket eder</string>
     <string name="vl_knob_look_sliders">Görünümün kaydırıcıları</string>
     <string name="vl_knob_look_sliders_tip">Bu kelimeler için bu görünümün kendi kaydırıcılarını ve renklerini değiştir: parlaklık, parıltı, renk ve daha fazlası</string>
     <string name="vl_knob_joy_emblem">Joy amblemi</string>
@@ -147,9 +147,9 @@
     <!-- Studio Style tab -->
     <string name="vl_style_classic">Klasik</string>
     <string name="vl_style_classic_tip">Klasik görselleştirici stillerini burada göster</string>
-    <string name="vl_style_look_tip">%1$s VisLab görünümünü burada göster</string>
+    <string name="vl_style_look_tip">%1$s MusicScape görünümünü burada göster</string>
     <string name="vl_style_undo_classic">Klasik görselleştirici</string>
-    <string name="vl_style_undo_look">VisLab görünümü</string>
+    <string name="vl_style_undo_look">MusicScape görünümü</string>
     <string name="vl_style_look_label">Görünüm</string>
     <string name="vl_style_words_note">Bu görünüm klibin kelimelerini gösterir. Bir transkript yap (araç çubuğunda Transkript), kelimeler burada görünür.</string>
     <string name="vl_style_react">Tepki</string>
@@ -158,8 +158,8 @@
     <string name="vl_style_colour">Renk</string>
     <string name="vl_style_size">Boyut</string>
     <string name="vl_style_speed">Hız</string>
-    <string name="vl_style_edit">VisLab\'de düzenle</string>
-    <string name="vl_style_edit_tip">Katmanlarını değiştirmek için bu görünümü VisLab\'de aç</string>
+    <string name="vl_style_edit">MusicScape\'te düzenle</string>
+    <string name="vl_style_edit_tip">Katmanlarını değiştirmek için bu görünümü MusicScape\'te aç</string>
     <string name="vl_style_follow_head">Katmanlar bir nesneyi takip edebilir</string>
     <string name="vl_style_layer_n">Katman %1$d</string>
     <string name="vl_style_follow_pick_tip">%1$s için takip edilecek bir nesne seç</string>

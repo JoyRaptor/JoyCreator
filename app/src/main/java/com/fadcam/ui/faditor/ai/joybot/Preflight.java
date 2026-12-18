@@ -169,7 +169,7 @@ public final class Preflight {
             boolean vis = t.startsWith("vislab_");
             IdeaEngine.Room own = vis ? IdeaEngine.Room.VISLAB : IdeaEngine.Room.TEXTLAB;
             if (w.reads || h.room == own) return GO;
-            String name = vis ? "VisLab" : "TextLab";
+            String name = vis ? "MusicScape" : "TitleScreen";
             String room = vis ? "vislab" : "textlab";
             return new Verdict(Verdict.Kind.ASK, "That happens in " + name + ", which isn't open. Shall we go there and "
                     + lower(w.title) + " together?", room, "Open " + name, null, null, room);

@@ -518,8 +518,8 @@ public class ShareInActivity extends AppCompatActivity {
     private static String openLookIn(Saved s) {
         if (s.home != ShareInRoute.Home.LOOK || s.name == null) return null;
         String n = s.name.toLowerCase(java.util.Locale.ROOT);
-        if (n.endsWith(".vis.json")) return "VisLab";
-        if (n.endsWith(".text.json")) return "TextLab";
+        if (n.endsWith(".vis.json")) return "MusicScape";
+        if (n.endsWith(".text.json")) return "TitleScreen";
         return null;
     }
 

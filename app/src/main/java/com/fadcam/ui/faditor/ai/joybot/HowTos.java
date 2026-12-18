@@ -19,7 +19,7 @@ final class HowTos {
     static void add(@NonNull IdeaEngine.Room room, @NonNull List<Idea> out) {
         switch (room) {
             case VISLAB:
-                one(out, "howto_vislab_build", "How do I build a look from scratch?", "Pieces, colours and moves: VisLab's builder");
+                one(out, "howto_vislab_build", "How do I build a look from scratch?", "Pieces, colours and moves: MusicScape's builder");
                 one(out, "howto_vislab_music", "How do I make it move with the music?", "Link the look to the kick, the bass or the voice");
                 break;
             case TEXTLAB:

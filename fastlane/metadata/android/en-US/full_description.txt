@@ -13,10 +13,10 @@ A timeline with several tracks, split, trim and reorder, keyframes with easing, 
 Captions that stay on your phone
 Speech to text runs entirely on your phone, with no key and no upload. Turn what people say into animated captions.
 
-VisLab: music visuals you build
+MusicScape: music visuals you build
 Forty-odd looks that move with the music, and a lab where you build your own from parts you can mix and tweak. Use them as layers in a video, or float one over other apps while you play music. Words can be part of the art.
 
-TextLab: film-poster titles
+TitleScreen: film-poster titles
 Title text with looks such as chrome, gold, neon and fire, drawn live on your own words and ready to drop into a video.
 
 SpriteLab: sprites and puppets

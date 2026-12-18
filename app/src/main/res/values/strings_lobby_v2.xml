@@ -65,7 +65,7 @@
     <string name="lobbyv2_kind_picture">PICTURE</string>
     <string name="lobbyv2_kind_sheet">SPRITE SHEET</string>
     <string name="lobbyv2_kind_character">CHARACTER</string>
-    <string name="lobbyv2_kind_look">VISLAB LOOK</string>
+    <string name="lobbyv2_kind_look">MUSICSCAPE LOOK</string>
     <!-- %1$s = the TextLab wing's name in capitals (lobby_room_textlab), so renaming the wing is one line -->
     <string name="lobbyv2_kind_text_look">%1$s LOOK</string>
     <!-- %1$s: what kind of thing; %2$s: how long ago -->
@@ -106,5 +106,5 @@
     <string name="lobby_new_drawing">Drawing</string>
     <string name="lobby_new_visual">Music viz</string>
     <string name="lobby_a11y_new_drawing">Start a new drawing in Joy Brush</string>
-    <string name="lobby_a11y_new_visual">Make a new music visual in Viz Lab</string>
+    <string name="lobby_a11y_new_visual">Make a new music visual in MusicScape</string>
 </resources>

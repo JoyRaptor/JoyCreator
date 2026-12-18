@@ -34,8 +34,8 @@ Stop at any step that is confusing and write down what you expected.
 3. **Draw.** Open JoyBrush, make a drawing with two brushes, undo once, close the app, open it again: is your drawing there?
 4. **Make a short video.** Open Studio, add a video or picture, add a title, and press Export. Did the file land where you expected? Does it play?
 5. **Library.** Find your drawing and your video in the Library. Hold one: does the menu make sense?
-6. **Music visual.** Open VisLab, pick a look, play it, change one thing.
-7. **A title look.** Open TextLab, pick a look for a word of your own, and put it on a title in Studio.
+6. **Music visual.** Open MusicScape, pick a look, play it, change one thing.
+7. **A title look.** Open TitleScreen, pick a look for a word of your own, and put it on a title in Studio.
 8. **Joybot (optional).** Open Joybot and ask "What can I do here?". Joybot's AI needs a key from an AI service you choose; skip it if you don't have one.
 9. **Interrupt it.** Switch apps or take a call in the middle of drawing or editing, then come back: is your work still there?
 10. **Leave and return.** Close the app. A day later, open it: is everything where you left it?

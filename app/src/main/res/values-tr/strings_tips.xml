@@ -8,10 +8,10 @@
         <item>Library\'deki herhangi bir şeye basılı tutarak onunla yapabileceğin her şeyi gör.</item>
         <item>Herhangi bir uygulamadan bir video, resim ya da sesi Joy Creator\'a paylaş; klasörüne düşer ve Studio için hazır olur.</item>
         <item>Üzerinde çalıştığın şey hakkında bir fikir için Joybot\'a dokun. Kendi AI\'nla sohbet etmek için onu Ayarlar, AI ve Joybot bölümünden bağla.</item>
-        <item>TextLab, film afişi tadında başlıklar yapar. Studio\'da, bir başlığın görünümünü orada değiştirmek için yanındaki TextLab\'de düzenle\'ye dokun.</item>
+        <item>TitleScreen, film afişi tadında başlıklar yapar. Studio\'da, bir başlığın görünümünü orada değiştirmek için yanındaki TitleScreen\'de düzenle\'ye dokun.</item>
         <item>Yeni görünümler ve yazı tipleri eklemek için bir .joypack dosyası aç. Neler olduğunu görmek için ana sayfanın altındaki Paketler\'e dokun.</item>
         <item>Telefonunda neyin yer kapladığını görmek ve biraz yer geri kazanmak için ana sayfadaki depolama satırına dokun.</item>
         <item>Değiştirmek istediğini Ayarlar\'da ara, örneğin \"filigran\" ya da \"tema\".</item>
-        <item>Viz Lab müziğini, karıştırıp ayarlayabileceğin parçalardan yapılmış hareketli görüntülere dönüştürür.</item>
+        <item>MusicScape müziğini, karıştırıp ayarlayabileceğin parçalardan yapılmış hareketli görüntülere dönüştürür.</item>
     </string-array>
 </resources>

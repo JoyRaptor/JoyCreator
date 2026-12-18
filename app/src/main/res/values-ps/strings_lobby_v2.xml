@@ -50,7 +50,7 @@
     <string name="lobbyv2_kind_picture">انځور</string>
     <string name="lobbyv2_kind_sheet">د سپرایټ پاڼه</string>
     <string name="lobbyv2_kind_character">کرکټر</string>
-    <string name="lobbyv2_kind_look">د VisLab بڼه</string>
+    <string name="lobbyv2_kind_look">د MusicScape بڼه</string>
     <string name="lobbyv2_card_meta">%1$s · %2$s</string>
     <string name="lobbyv2_bot_newest_recording">ستاسو نوی ثبت ستاسو د وروستي سمون وروسته راغی.</string>
     <string name="lobbyv2_bot_open_library">Library خلاص کړئ</string>

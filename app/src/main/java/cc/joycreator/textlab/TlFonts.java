@@ -95,7 +95,7 @@ final class TlFonts {
         if (f == null && family != null && family.startsWith(FILE) && !missing.contains(family)) f = folderFace(family);
         if (f == null && family != null && family.startsWith(TitleLook.TITLE_FONT)) f = titleFace(family);
         if (f == null) f = faces.get("archivo");
-        if (f == null) throw new IllegalStateException("TextLab has no fonts");
+        if (f == null) throw new IllegalStateException("TitleScreen has no fonts");
         return f;
     }
 

@@ -14,7 +14,7 @@
     <string name="vl_room_src_mic_tip">Kuula ruumi mikrofoni kaudu</string>
     <string name="vl_room_src_song">Laul</string>
     <string name="vl_room_src_song_tip">Vali sellest telefonist laul, MIDI-fail või trackeri moodul (.mod)</string>
-    <string name="vl_room_mic_needed">VisLab vajab ruumi kuulamiseks mikrofoni.</string>
+    <string name="vl_room_mic_needed">MusicScape vajab ruumi kuulamiseks mikrofoni.</string>
     <string name="vl_room_mic_busy">Mikrofon on hõivatud või pole lubatud.</string>
     <string name="vl_room_song_failed">Seda laulu ei saanud avada.</string>
     <string name="vl_room_part_title">Salvesta osana</string>
@@ -39,9 +39,9 @@
 
     <!-- Sheets (LookSheets) -->
     <string name="vl_sheet_look_name">Ilme nimi</string>
-    <string name="vl_sheet_textlab_title">Sõnad TextLabi ilmes</string>
+    <string name="vl_sheet_textlab_title">Sõnad TitleScreeni ilmes</string>
     <string name="vl_sheet_textlab_row_tip">Pane sõnad ilmesse %1$s (%2$s)</string>
-    <string name="vl_sheet_textlab_unreadable">TextLabi ilmeid ei saanud praegu lugeda.</string>
+    <string name="vl_sheet_textlab_unreadable">TitleScreeni ilmeid ei saanud praegu lugeda.</string>
     <string name="vl_sheet_as_it_came">Nagu algselt</string>
     <string name="vl_sheet_as_it_came_tip">Pane selle ilme liugurid ja värvid tagasi nii, nagu ilme algselt oli</string>
     <string name="vl_sheet_sprite_title">Spraidileht</string>
@@ -116,9 +116,9 @@
     <string name="vl_knob_use_video">Kasuta videot</string>
     <string name="vl_knob_use_video_tip">Mängi selles kihis üht oma videotest, ringiratast koos ilmega</string>
     <string name="vl_knob_words_change">Muuda sõnu</string>
-    <string name="vl_knob_words_change_tip">Muuda neid sõnu või TextLabi ilmet, mida need kannavad</string>
+    <string name="vl_knob_words_change_tip">Muuda neid sõnu või TitleScreeni ilmet, mida need kannavad</string>
     <string name="vl_knob_words_in_look">Sõnad ilmes</string>
-    <string name="vl_knob_words_in_look_tip">Sinu enda sõnad ühes TextLabi ilmes: kroom, kuld, tuli, neoon ja muud, liiguvad koos ilmega</string>
+    <string name="vl_knob_words_in_look_tip">Sinu enda sõnad ühes TitleScreeni ilmes: kroom, kuld, tuli, neoon ja muud, liiguvad koos ilmega</string>
     <string name="vl_knob_look_sliders">Ilme liugurid</string>
     <string name="vl_knob_look_sliders_tip">Muuda selle ilme enda liugureid ja värve nende sõnade jaoks: sära, kuma, värv ja muud</string>
     <string name="vl_knob_joy_emblem">Joy embleem</string>
@@ -147,9 +147,9 @@
     <!-- Studio Style tab -->
     <string name="vl_style_classic">Klassikaline</string>
     <string name="vl_style_classic_tip">Näita siin klassikalisi visualiseerija stiile</string>
-    <string name="vl_style_look_tip">Näita siin VisLabi ilmet %1$s</string>
+    <string name="vl_style_look_tip">Näita siin MusicScape\'i ilmet %1$s</string>
     <string name="vl_style_undo_classic">Klassikaline visualiseerija</string>
-    <string name="vl_style_undo_look">VisLabi ilme</string>
+    <string name="vl_style_undo_look">MusicScape\'i ilme</string>
     <string name="vl_style_look_label">Ilme</string>
     <string name="vl_style_words_note">See ilme näitab klipi sõnu. Tee ärakiri (tööriistaribal Ärakiri) ja need ilmuvad siia.</string>
     <string name="vl_style_react">Reageerimine</string>
@@ -158,8 +158,8 @@
     <string name="vl_style_colour">Värv</string>
     <string name="vl_style_size">Suurus</string>
     <string name="vl_style_speed">Kiirus</string>
-    <string name="vl_style_edit">Muuda VisLabis</string>
-    <string name="vl_style_edit_tip">Ava see ilme VisLabis, et selle kihte muuta</string>
+    <string name="vl_style_edit">Muuda MusicScape\'is</string>
+    <string name="vl_style_edit_tip">Ava see ilme MusicScape\'is, et selle kihte muuta</string>
     <string name="vl_style_follow_head">Kihid võivad objekti järgida</string>
     <string name="vl_style_layer_n">Kiht %1$d</string>
     <string name="vl_style_follow_pick_tip">Vali objekt, mida %1$s järgib</string>

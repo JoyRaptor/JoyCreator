@@ -582,6 +582,10 @@ public class IdeaEngineTest {
             eq("help: ums", "ums", t == null ? null : t.id);
             t = com.fadcam.ui.faditor.ai.joybot.HelpBook.find("how do I add drums to my video");
             check("help: drums is not ums", t == null || !"ums".equals(t.id), t == null ? "" : t.id);
+            t = com.fadcam.ui.faditor.ai.joybot.HelpBook.find("what is MusicScape?");
+            eq("help: the MusicScape room (NAME-1)", "vislab", t == null ? null : t.id);
+            t = com.fadcam.ui.faditor.ai.joybot.HelpBook.find("how do I use Title Screen");
+            eq("help: the TitleScreen room (NAME-1)", "textlab", t == null ? null : t.id);
             t = com.fadcam.ui.faditor.ai.joybot.HelpBook.find("how do I make a title card");
             eq("help: slides", "slides", t == null ? null : t.id);
             eq("help: slides can be done", "slide", t == null ? null : t.doIt);
@@ -962,6 +966,11 @@ public class IdeaEngineTest {
             check("router: inside VisLab = core + vislab only", f.contains("vislab") && f.size() == 2, f.toString());
             f = com.fadcam.ui.faditor.ai.joybot.ToolRouter.pick("switch VisLab to Disco Ocean");
             check("router: 'VisLab' from elsewhere wakes vislab", f.contains("vislab"), f.toString());
+            // NAME-1 (12-18): the rooms' names since the launch song wake their tools too
+            f = com.fadcam.ui.faditor.ai.joybot.ToolRouter.pick("switch MusicScape to Disco Ocean");
+            check("router: 'MusicScape' wakes vislab", f.contains("vislab"), f.toString());
+            f = com.fadcam.ui.faditor.ai.joybot.ToolRouter.pick("make the TitleScreen look gold");
+            check("router: 'TitleScreen' wakes textlab", f.contains("textlab"), f.toString());
             eq("router: vislab actions are the vislab family", "vislab",
                     com.fadcam.ui.faditor.ai.joybot.ToolRouter.familyOf("vislab_change", "vislab"));
             eq("router: unknown tool is core (always sent)", "core",
@@ -1117,7 +1126,7 @@ public class IdeaEngineTest {
                 check("tips: route is a real one: " + x.id, tipRoutes.contains(x.route), String.valueOf(x.route));
                 check("tips: reads after 'Did you know ': " + x.id,
                         (Character.isLowerCase(x.text.charAt(0))
-                                || x.text.matches("^(I|VisLab|SpriteLab|Capture|JoyBrush|Claude|TextLab)\\b.*"))
+                                || x.text.matches("^(I|MusicScape|SpriteLab|Capture|JoyBrush|Claude|TitleScreen)\\b.*"))
                                 && x.text.endsWith("."), x.text);
                 check("tips: short enough for one look: " + x.id, x.text.length() <= 160, String.valueOf(x.text.length()));
             }
@@ -1293,21 +1302,22 @@ public class IdeaEngineTest {
             java.util.List<com.fadcam.ui.faditor.ai.joybot.WhatHere.Action> acts = new java.util.ArrayList<>();
             acts.add(new com.fadcam.ui.faditor.ai.joybot.WhatHere.Action("set_text_style", "Change how a text looks", "STUDIO", false));
             acts.add(new com.fadcam.ui.faditor.ai.joybot.WhatHere.Action("list_items", "List what is on the timeline", "STUDIO", true));
-            acts.add(new com.fadcam.ui.faditor.ai.joybot.WhatHere.Action("vislab_change", "Change a VisLab look", "APP", false));
+            acts.add(new com.fadcam.ui.faditor.ai.joybot.WhatHere.Action("vislab_change", "Change a MusicScape look", "APP", false));
             acts.add(new com.fadcam.ui.faditor.ai.joybot.WhatHere.Action("joybrush_layers", "Change layers", "APP", false));
             acts.add(new com.fadcam.ui.faditor.ai.joybot.WhatHere.Action("open_room", "Open a part of the app", "APP", false));
             String studio = com.fadcam.ui.faditor.ai.joybot.WhatHere.answer(IdeaEngine.Room.STUDIO, true, true, acts);
             check("what here: Studio lists Studio actions, changes first", studio.indexOf("Change how a text looks")
-                    < studio.indexOf("List what is on the timeline") && !studio.contains("VisLab look"), studio);
+                    < studio.indexOf("List what is on the timeline") && !studio.contains("MusicScape look"), studio);
             check("what here: Studio names what works with no AI", studio.contains("no AI"), studio);
             String vis = com.fadcam.ui.faditor.ai.joybot.WhatHere.answer(IdeaEngine.Room.VISLAB, false, false, acts);
-            check("what here: VisLab lists only VisLab, says it needs an AI", vis.contains("Change a VisLab look")
+            check("what here: MusicScape lists only MusicScape, says it needs an AI", vis.contains("Change a MusicScape look")
+                    && vis.contains("in MusicScape")
                     && !vis.contains("Change layers") && vis.contains("With an AI connected"), vis);
             String jb = com.fadcam.ui.faditor.ai.joybot.WhatHere.answer(IdeaEngine.Room.JOYBRUSH, false, true, acts);
             check("what here: JoyBrush lists only JoyBrush", jb.contains("Change layers") && !jb.contains("text looks"), jb);
             String lobby = com.fadcam.ui.faditor.ai.joybot.WhatHere.answer(IdeaEngine.Room.LOBBY, false, true, acts);
             check("what here: the lobby lists app-wide ones", lobby.contains("Open a part of the app")
-                    && !lobby.contains("VisLab look"), lobby);
+                    && !lobby.contains("MusicScape look"), lobby);
             java.util.List<com.fadcam.ui.faditor.ai.joybot.WhatHere.Action> many = new java.util.ArrayList<>();
             for (int i = 0; i < 20; i++) many.add(new com.fadcam.ui.faditor.ai.joybot.WhatHere.Action("t" + i, "Thing " + i, "STUDIO", false));
             check("what here: a long list ends with how many more",
@@ -1924,6 +1934,12 @@ public class IdeaEngineTest {
                 com.fadcam.ui.faditor.ai.joybot.RoomColours.about("studio", "Send this to VisLab?"));
         eq("colour: two rooms keep home", "studio",
                 com.fadcam.ui.faditor.ai.joybot.RoomColours.about("studio", "Send it to VisLab or TextLab?"));
+        eq("colour: 'send this to MusicScape?' wears MusicScape's (NAME-1)", "vislab",
+                com.fadcam.ui.faditor.ai.joybot.RoomColours.about("studio", "Send this to MusicScape?"));
+        eq("colour: 'Opening TitleScreen.' wears TitleScreen's (NAME-1)", "textlab",
+                com.fadcam.ui.faditor.ai.joybot.RoomColours.about("joybot", "Opening TitleScreen."));
+        eq("colour: MusicScape and TitleScreen named: two rooms keep home", "studio",
+                com.fadcam.ui.faditor.ai.joybot.RoomColours.about("studio", "Send it to MusicScape or TitleScreen?"));
         eq("colour: Avatar Studio isn't the Studio", "avatar",
                 com.fadcam.ui.faditor.ai.joybot.RoomColours.about("joybot", "Opening Avatar Studio."));
         eq("colour: a new Studio project → Studio", "studio",
@@ -2106,6 +2122,10 @@ public class IdeaEngineTest {
         f.answer("music_visuals");
         check("tree: music visuals asks nothing", f.done(), "");
         eq("tree: music visuals → VisLab", "vislab", f.landing().kind.room);
+        com.fadcam.ui.faditor.ai.joybot.CreateTree.Kind named = com.fadcam.ui.faditor.ai.joybot.CreateTree.Words.start("start a new MusicScape");
+        eq("tree: 'a new MusicScape' is music visuals (NAME-1)", "music_visuals", named == null ? null : named.id);
+        named = com.fadcam.ui.faditor.ai.joybot.CreateTree.Words.start("make a TitleScreen");
+        eq("tree: 'make a TitleScreen' is titles (NAME-1)", "titles", named == null ? null : named.id);
         for (com.fadcam.ui.faditor.ai.joybot.CreateTree.Kind x : com.fadcam.ui.faditor.ai.joybot.CreateTree.KINDS) {
             check("tree: " + x.id + " has a room and an icon", !x.room.isEmpty() && !x.icon.isEmpty(), "");
         }

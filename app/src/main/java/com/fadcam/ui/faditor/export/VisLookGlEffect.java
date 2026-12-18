@@ -50,7 +50,7 @@ final class VisLookGlEffect implements GlEffect {
     @Override
     public BaseGlShaderProgram toGlShaderProgram(@NonNull Context context, boolean useHdr)
             throws VideoFrameProcessingException {
-        if (useHdr) throw new VideoFrameProcessingException("HDR VisLab looks are not supported");
+        if (useHdr) throw new VideoFrameProcessingException("HDR MusicScape looks are not supported");
         return new Program(context, overlay);
     }
 

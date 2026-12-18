@@ -15,13 +15,13 @@
     <string name="doc_studio_look">Look</string>
     <string name="doc_studio_look_tip">Show the document in the %1$s look</string>
     <string name="doc_studio_heading_look">Heading look</string>
-    <string name="doc_studio_heading_look_tip">The TextLab look the title and part headings wear; Plain keeps them in the page\'s look</string>
+    <string name="doc_studio_heading_look_tip">The TitleScreen look the title and part headings wear; Plain keeps them in the page\'s look</string>
     <string name="doc_studio_background">Page background</string>
     <string name="doc_studio_background_tip">Off: only the words show, over the video</string>
     <string name="doc_studio_vis_back">Background look</string>
     <string name="doc_studio_vis_page">None</string>
-    <string name="doc_studio_vis_page_tip">No VisLab look: the page colour, or with Page background off the video, behind the words</string>
-    <string name="doc_studio_vis_look_tip">%1$s from VisLab behind the words, moving with the sound; on the page colour, or on the video with Page background off</string>
+    <string name="doc_studio_vis_page_tip">No MusicScape look: the page colour, or with Page background off the video, behind the words</string>
+    <string name="doc_studio_vis_look_tip">%1$s from MusicScape behind the words, moving with the sound; on the page colour, or on the video with Page background off</string>
     <string name="doc_studio_text">Text</string>
     <string name="doc_studio_window">Window</string>
     <string name="doc_studio_progress">Scroll</string>

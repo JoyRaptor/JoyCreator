@@ -47,7 +47,7 @@
     <string name="lobbyv2_kind_picture">图片</string>
     <string name="lobbyv2_kind_sheet">精灵图集</string>
     <string name="lobbyv2_kind_character">角色</string>
-    <string name="lobbyv2_kind_look">VisLab 风格</string>
+    <string name="lobbyv2_kind_look">MusicScape 风格</string>
     <string name="lobbyv2_card_meta">%1$s · %2$s</string>
     <string name="lobbyv2_bot_newest_recording">你最新的录制是在上次编辑之后完成的。</string>
     <string name="lobbyv2_bot_open_library">打开 Library</string>

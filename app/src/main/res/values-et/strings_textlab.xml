@@ -63,7 +63,7 @@
     <string name="textlab_pack_not_readable">seda ei saanud lugeda</string>
     <string name="textlab_pack_choose_folder">vali esmalt oma Joy Creatori kaust (Seadistus)</string>
     <string name="textlab_looks_own_folder">rakenduse enda kaust (Joy Creatori kaustani ei pääsenud ligi)</string>
-    <string name="textlab_could_not_open">TextLabi ei saanud avada.</string>
+    <string name="textlab_could_not_open">TitleScreeni ei saanud avada.</string>
     <string name="textlab_back">Tagasi</string>
     <string name="textlab_undo">Võta tagasi</string>
     <string name="textlab_redo">Tee uuesti</string>
@@ -153,8 +153,8 @@
     <string name="textlab_plays">Mängib</string>
     <string name="textlab_plays_tip">See mängib ise (põleb, puhutakse minema, kasvab või läheb algusest peale katki)</string>
     <string name="textlab_look_label">ILME</string>
-    <string name="textlab_edit_in_textlab">Muuda TextLabis</string>
-    <string name="textlab_hover_edit_in_textlab">Ava selle pealkirja ilme TextLabis: iga liugur, selle tükid, selle font; Kasuta pealkirjal toob selle tagasi</string>
+    <string name="textlab_edit_in_textlab">Muuda TitleScreenis</string>
+    <string name="textlab_hover_edit_in_textlab">Ava selle pealkirja ilme TitleScreenis: iga liugur, selle tükid, selle font; Kasuta pealkirjal toob selle tagasi</string>
     <string name="textlab_record_tilt">Salvesta kallutus</string>
     <string name="textlab_record_tilt_tip">Valmista ette, siis hoia pöialt pildil ja kalluta telefoni: valgus järgib</string>
     <string name="textlab_armed">Valmis: hoia pilti</string>
@@ -199,7 +199,7 @@
     <string name="textlab_only_delete">Kustutada saab ainult sinu enda ilmeid.</string>
     <string name="textlab_needs_name">Ilmel peab olema nimi.</string>
     <string name="textlab_no_original">Sellel ilmel pole originaali, mille juurde tagasi minna.</string>
-    <string name="textlab_trouble_unsupported">Selle telefoni graafika ei suuda TextLabi ilmeid joonistada. Sinu pealkirjad paistavad ikka, lihtsate sõnadena.</string>
+    <string name="textlab_trouble_unsupported">Selle telefoni graafika ei suuda TitleScreeni ilmeid joonistada. Sinu pealkirjad paistavad ikka, lihtsate sõnadena.</string>
     <string name="textlab_trouble_memory">Telefonil sai selle ilme jaoks mälu otsa. Sulge teised rakendused ja proovi uuesti.</string>
     <string name="textlab_trouble_other">Seda ilmet ei saanud selles telefonis joonistada. Proovi teist ilmet; sinu pealkirjad paistavad ikka lihtsate sõnadena.</string>
     <string name="textlab_draft_title">Sinu salvestamata muudatused</string>

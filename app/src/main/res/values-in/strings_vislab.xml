@@ -14,7 +14,7 @@
     <string name="vl_room_src_mic_tip">Dengarkan ruangan lewat mikrofon</string>
     <string name="vl_room_src_song">Sebuah lagu</string>
     <string name="vl_room_src_song_tip">Pilih lagu, file MIDI, atau modul tracker (.mod) dari ponsel ini</string>
-    <string name="vl_room_mic_needed">VisLab butuh mikrofon untuk mendengarkan ruangan.</string>
+    <string name="vl_room_mic_needed">MusicScape butuh mikrofon untuk mendengarkan ruangan.</string>
     <string name="vl_room_mic_busy">Mikrofon sedang dipakai atau tidak diizinkan.</string>
     <string name="vl_room_song_failed">Lagu itu tidak bisa dibuka.</string>
     <string name="vl_room_part_title">Simpan sebagai bagian</string>
@@ -39,9 +39,9 @@
 
     <!-- Lembar (LookSheets) -->
     <string name="vl_sheet_look_name">Nama tampilan</string>
-    <string name="vl_sheet_textlab_title">Kata-kata dalam tampilan TextLab</string>
+    <string name="vl_sheet_textlab_title">Kata-kata dalam tampilan TitleScreen</string>
     <string name="vl_sheet_textlab_row_tip">Taruh kata-kata di %1$s (%2$s)</string>
-    <string name="vl_sheet_textlab_unreadable">Tampilan TextLab tidak bisa dibaca saat ini.</string>
+    <string name="vl_sheet_textlab_unreadable">Tampilan TitleScreen tidak bisa dibaca saat ini.</string>
     <string name="vl_sheet_as_it_came">Seperti aslinya</string>
     <string name="vl_sheet_as_it_came_tip">Kembalikan slider dan warna tampilan ini seperti saat pertama datang</string>
     <string name="vl_sheet_sprite_title">Sprite sheet</string>
@@ -116,9 +116,9 @@
     <string name="vl_knob_use_video">Pakai video</string>
     <string name="vl_knob_use_video_tip">Putar salah satu videomu di lapisan ini, berulang-ulang bersama tampilan</string>
     <string name="vl_knob_words_change">Ganti kata-kata</string>
-    <string name="vl_knob_words_change_tip">Ganti kata-kata ini, atau tampilan TextLab yang mereka pakai</string>
+    <string name="vl_knob_words_change_tip">Ganti kata-kata ini, atau tampilan TitleScreen yang mereka pakai</string>
     <string name="vl_knob_words_in_look">Kata-kata dalam tampilan</string>
-    <string name="vl_knob_words_in_look_tip">Kata-katamu sendiri dalam salah satu tampilan TextLab: krom, emas, api, neon, dan lainnya, bergerak bersama tampilan</string>
+    <string name="vl_knob_words_in_look_tip">Kata-katamu sendiri dalam salah satu tampilan TitleScreen: krom, emas, api, neon, dan lainnya, bergerak bersama tampilan</string>
     <string name="vl_knob_look_sliders">Slider tampilan</string>
     <string name="vl_knob_look_sliders_tip">Ubah slider dan warna milik tampilan ini untuk kata-kata ini: kilau, pendar, warna, dan lainnya</string>
     <string name="vl_knob_joy_emblem">Lambang Joy</string>
@@ -147,9 +147,9 @@
     <!-- Tab Gaya di Studio -->
     <string name="vl_style_classic">Klasik</string>
     <string name="vl_style_classic_tip">Tampilkan gaya visualizer klasik di sini</string>
-    <string name="vl_style_look_tip">Tampilkan tampilan VisLab %1$s di sini</string>
+    <string name="vl_style_look_tip">Tampilkan tampilan MusicScape %1$s di sini</string>
     <string name="vl_style_undo_classic">Visualizer klasik</string>
-    <string name="vl_style_undo_look">Tampilan VisLab</string>
+    <string name="vl_style_undo_look">Tampilan MusicScape</string>
     <string name="vl_style_look_label">Tampilan</string>
     <string name="vl_style_words_note">Tampilan ini menunjukkan kata-kata klip. Buat transkrip (Transkrip, di bilah alat) dan kata-katanya muncul di sini.</string>
     <string name="vl_style_react">Reaksi</string>
@@ -158,8 +158,8 @@
     <string name="vl_style_colour">Warna</string>
     <string name="vl_style_size">Ukuran</string>
     <string name="vl_style_speed">Kecepatan</string>
-    <string name="vl_style_edit">Ubah di VisLab</string>
-    <string name="vl_style_edit_tip">Buka tampilan ini di VisLab untuk mengubah lapisannya</string>
+    <string name="vl_style_edit">Ubah di MusicScape</string>
+    <string name="vl_style_edit_tip">Buka tampilan ini di MusicScape untuk mengubah lapisannya</string>
     <string name="vl_style_follow_head">Lapisan bisa mengikuti objek</string>
     <string name="vl_style_layer_n">Lapisan %1$d</string>
     <string name="vl_style_follow_pick_tip">Pilih objek untuk diikuti %1$s</string>

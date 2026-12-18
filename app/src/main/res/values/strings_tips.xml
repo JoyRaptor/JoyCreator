@@ -11,10 +11,10 @@
         <item>Hold anything in the Library to see everything you can do with it.</item>
         <item>Share a video, picture or sound into Joy Creator from any app and it lands in your folder, ready for Studio.</item>
         <item>Tap Joybot for an idea about what you are working on. To chat with your own AI, connect it in Settings, AI and Joybot.</item>
-        <item>TextLab makes movie-poster titles. In Studio, tap Edit in TextLab beside a title\'s look to change it there.</item>
+        <item>TitleScreen makes movie-poster titles. In Studio, tap Edit in TitleScreen beside a title\'s look to change it there.</item>
         <item>Open a .joypack file to add new looks and fonts. Tap Packs at the bottom of the lobby to see what you have.</item>
         <item>Tap the storage line in the lobby to see what is using room on your phone and get some back.</item>
         <item>Search Settings for what you want to change, like \"watermark\" or \"theme\".</item>
-        <item>Viz Lab turns your music into moving visuals, built from parts you can mix and tweak.</item>
+        <item>MusicScape turns your music into moving visuals, built from parts you can mix and tweak.</item>
     </string-array>
 </resources>

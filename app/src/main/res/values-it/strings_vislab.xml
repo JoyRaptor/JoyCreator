@@ -14,7 +14,7 @@
     <string name="vl_room_src_mic_tip">Ascolta la stanza con il microfono</string>
     <string name="vl_room_src_song">Una canzone</string>
     <string name="vl_room_src_song_tip">Scegli una canzone, un file MIDI o un modulo tracker (.mod) da questo telefono</string>
-    <string name="vl_room_mic_needed">VisLab ha bisogno del microfono per ascoltare la stanza.</string>
+    <string name="vl_room_mic_needed">MusicScape ha bisogno del microfono per ascoltare la stanza.</string>
     <string name="vl_room_mic_busy">Il microfono è occupato o non è consentito.</string>
     <string name="vl_room_song_failed">Non si è potuta aprire quella canzone.</string>
     <string name="vl_room_part_title">Salva come parte</string>
@@ -39,9 +39,9 @@
 
     <!-- Fogli (LookSheets) -->
     <string name="vl_sheet_look_name">Nome del look</string>
-    <string name="vl_sheet_textlab_title">Parole in un look di TextLab</string>
+    <string name="vl_sheet_textlab_title">Parole in un look di TitleScreen</string>
     <string name="vl_sheet_textlab_row_tip">Metti le parole in %1$s (%2$s)</string>
-    <string name="vl_sheet_textlab_unreadable">Non è stato possibile leggere i look di TextLab adesso.</string>
+    <string name="vl_sheet_textlab_unreadable">Non è stato possibile leggere i look di TitleScreen adesso.</string>
     <string name="vl_sheet_as_it_came">Com\'era</string>
     <string name="vl_sheet_as_it_came_tip">Riporta i cursori e i colori di questo look come erano all\'inizio</string>
     <string name="vl_sheet_sprite_title">Sprite sheet</string>
@@ -116,9 +116,9 @@
     <string name="vl_knob_use_video">Usa un video</string>
     <string name="vl_knob_use_video_tip">Riproduci uno dei tuoi video in questo livello, a ciclo insieme al look</string>
     <string name="vl_knob_words_change">Cambia le parole</string>
-    <string name="vl_knob_words_change_tip">Cambia queste parole, o il look di TextLab che indossano</string>
+    <string name="vl_knob_words_change_tip">Cambia queste parole, o il look di TitleScreen che indossano</string>
     <string name="vl_knob_words_in_look">Parole in un look</string>
-    <string name="vl_knob_words_in_look_tip">Le tue parole in uno dei look di TextLab: cromo, oro, fuoco, neon e altro, che si muovono con il look</string>
+    <string name="vl_knob_words_in_look_tip">Le tue parole in uno dei look di TitleScreen: cromo, oro, fuoco, neon e altro, che si muovono con il look</string>
     <string name="vl_knob_look_sliders">Cursori del look</string>
     <string name="vl_knob_look_sliders_tip">Cambia i cursori e i colori di questo look per queste parole: lucentezza, bagliore, colore e altro</string>
     <string name="vl_knob_joy_emblem">Emblema Joy</string>
@@ -147,9 +147,9 @@
     <!-- Scheda Stile di Studio -->
     <string name="vl_style_classic">Classico</string>
     <string name="vl_style_classic_tip">Mostra qui gli stili classici del visualizzatore</string>
-    <string name="vl_style_look_tip">Mostra qui il look di VisLab %1$s</string>
+    <string name="vl_style_look_tip">Mostra qui il look di MusicScape %1$s</string>
     <string name="vl_style_undo_classic">Visualizzatore classico</string>
-    <string name="vl_style_undo_look">Look di VisLab</string>
+    <string name="vl_style_undo_look">Look di MusicScape</string>
     <string name="vl_style_look_label">Look</string>
     <string name="vl_style_words_note">Questo look mostra le parole della clip. Crea una trascrizione (Trascrizione, nella barra degli strumenti) e compariranno qui.</string>
     <string name="vl_style_react">Reazione</string>
@@ -158,8 +158,8 @@
     <string name="vl_style_colour">Colore</string>
     <string name="vl_style_size">Dimensione</string>
     <string name="vl_style_speed">Velocità</string>
-    <string name="vl_style_edit">Modifica in VisLab</string>
-    <string name="vl_style_edit_tip">Apri questo look in VisLab per cambiarne i livelli</string>
+    <string name="vl_style_edit">Modifica in MusicScape</string>
+    <string name="vl_style_edit_tip">Apri questo look in MusicScape per cambiarne i livelli</string>
     <string name="vl_style_follow_head">I livelli possono seguire un oggetto</string>
     <string name="vl_style_layer_n">Livello %1$d</string>
     <string name="vl_style_follow_pick_tip">Scegli un oggetto da far seguire a %1$s</string>

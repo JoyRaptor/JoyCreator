@@ -14,7 +14,7 @@
     <string name="vl_room_src_mic_tip">Слушать комнату через микрофон</string>
     <string name="vl_room_src_song">Песня</string>
     <string name="vl_room_src_song_tip">Выбрать с этого телефона песню, MIDI-файл или трекерный модуль (.mod)</string>
-    <string name="vl_room_mic_needed">VisLab нужен микрофон, чтобы слушать комнату.</string>
+    <string name="vl_room_mic_needed">MusicScape нужен микрофон, чтобы слушать комнату.</string>
     <string name="vl_room_mic_busy">Микрофон занят или не разрешён.</string>
     <string name="vl_room_song_failed">Эту песню не удалось открыть.</string>
     <string name="vl_room_part_title">Сохранить как деталь</string>
@@ -39,9 +39,9 @@
 
     <!-- Sheets (LookSheets) -->
     <string name="vl_sheet_look_name">Название вида</string>
-    <string name="vl_sheet_textlab_title">Слова в виде TextLab</string>
+    <string name="vl_sheet_textlab_title">Слова в виде TitleScreen</string>
     <string name="vl_sheet_textlab_row_tip">Поместить слова в %1$s (%2$s)</string>
-    <string name="vl_sheet_textlab_unreadable">Виды TextLab сейчас не удалось прочитать.</string>
+    <string name="vl_sheet_textlab_unreadable">Виды TitleScreen сейчас не удалось прочитать.</string>
     <string name="vl_sheet_as_it_came">Как было</string>
     <string name="vl_sheet_as_it_came_tip">Вернуть ползунки и цвета этого вида такими, какими они были изначально</string>
     <string name="vl_sheet_sprite_title">Лист спрайтов</string>
@@ -116,9 +116,9 @@
     <string name="vl_knob_use_video">Взять видео</string>
     <string name="vl_knob_use_video_tip">Проигрывать в этом слое одно из твоих видео, по кругу вместе с видом</string>
     <string name="vl_knob_words_change">Изменить слова</string>
-    <string name="vl_knob_words_change_tip">Изменить эти слова или вид TextLab, в котором они показаны</string>
+    <string name="vl_knob_words_change_tip">Изменить эти слова или вид TitleScreen, в котором они показаны</string>
     <string name="vl_knob_words_in_look">Слова в виде</string>
-    <string name="vl_knob_words_in_look_tip">Твои слова в одном из видов TextLab: хром, золото, огонь, неон и другие, в движении вместе с видом</string>
+    <string name="vl_knob_words_in_look_tip">Твои слова в одном из видов TitleScreen: хром, золото, огонь, неон и другие, в движении вместе с видом</string>
     <string name="vl_knob_look_sliders">Ползунки вида</string>
     <string name="vl_knob_look_sliders_tip">Изменить собственные ползунки и цвета этого вида для этих слов: блеск, свечение, цвет и другое</string>
     <string name="vl_knob_joy_emblem">Эмблема Joy</string>
@@ -147,9 +147,9 @@
     <!-- Studio Style tab -->
     <string name="vl_style_classic">Классика</string>
     <string name="vl_style_classic_tip">Показать здесь классические стили визуализатора</string>
-    <string name="vl_style_look_tip">Показать здесь вид VisLab %1$s</string>
+    <string name="vl_style_look_tip">Показать здесь вид MusicScape %1$s</string>
     <string name="vl_style_undo_classic">Классический визуализатор</string>
-    <string name="vl_style_undo_look">Вид VisLab</string>
+    <string name="vl_style_undo_look">Вид MusicScape</string>
     <string name="vl_style_look_label">Вид</string>
     <string name="vl_style_words_note">Этот вид показывает слова клипа. Сделай расшифровку («Расшифровка» на панели инструментов), и они появятся здесь.</string>
     <string name="vl_style_react">Реакция</string>
@@ -158,8 +158,8 @@
     <string name="vl_style_colour">Цвет</string>
     <string name="vl_style_size">Размер</string>
     <string name="vl_style_speed">Скорость</string>
-    <string name="vl_style_edit">Править в VisLab</string>
-    <string name="vl_style_edit_tip">Открыть этот вид в VisLab, чтобы изменить его слои</string>
+    <string name="vl_style_edit">Править в MusicScape</string>
+    <string name="vl_style_edit_tip">Открыть этот вид в MusicScape, чтобы изменить его слои</string>
     <string name="vl_style_follow_head">Слои могут следовать за объектом</string>
     <string name="vl_style_layer_n">Слой %1$d</string>
     <string name="vl_style_follow_pick_tip">Выбрать объект, за которым будет следовать %1$s</string>

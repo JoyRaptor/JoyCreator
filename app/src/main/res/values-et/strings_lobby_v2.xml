@@ -50,7 +50,7 @@
     <string name="lobbyv2_kind_picture">PILT</string>
     <string name="lobbyv2_kind_sheet">SPRAIDILEHT</string>
     <string name="lobbyv2_kind_character">TEGELANE</string>
-    <string name="lobbyv2_kind_look">VISLABI VÄLIMUS</string>
+    <string name="lobbyv2_kind_look">MUSICSCAPE\'I VÄLIMUS</string>
     <string name="lobbyv2_card_meta">%1$s · %2$s</string>
     <string name="lobbyv2_bot_newest_recording">Sinu uusim salvestis jõudis pärast sinu viimast muudatust.</string>
     <string name="lobbyv2_bot_open_library">Ava Library</string>

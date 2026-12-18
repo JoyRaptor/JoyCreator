@@ -55,7 +55,7 @@ public final class DocVisBack {
         String key = StudioVis.previewKey(id(itemId));
         StudioVis vis = StudioVis.get(c);
         if (vis.cannotDraw(key, json)) {
-            say("VisLab look " + d.visLook + " cannot be drawn here: the document shows its words over the video");
+            say("MusicScape look " + d.visLook + " cannot be drawn here: the document shows its words over the video");
             return null;
         }
         DocVisSound.Heard heard = tl != null ? DocVisSound.at(tl, timelineMs) : null;
@@ -79,7 +79,7 @@ public final class DocVisBack {
         Bitmap b = StudioVis.get(c).renderBlocking(StudioVis.exportKey(id(itemId)), json,
                 heard != null ? heard.uri : null, heard != null ? heard.sourceMs : timelineMs, timelineMs, w, h, AS_MADE,
                 null, cancelled);
-        if (b == null) say("VisLab look " + d.visLook + " could not be drawn in the export: the document shows its words over the video");
+        if (b == null) say("MusicScape look " + d.visLook + " could not be drawn in the export: the document shows its words over the video");
         return b;
     }
 
@@ -96,9 +96,9 @@ public final class DocVisBack {
                 ASKED.set(false);
                 whenLoaded.run();
             });
-            if (whenLoaded == null) say("VisLab looks not read yet: look " + id + " left out of this export");
+            if (whenLoaded == null) say("MusicScape looks not read yet: look " + id + " left out of this export");
         } else {
-            say("VisLab look " + id + " is gone: the document shows its words over the video");
+            say("MusicScape look " + id + " is gone: the document shows its words over the video");
         }
         return null;
     }

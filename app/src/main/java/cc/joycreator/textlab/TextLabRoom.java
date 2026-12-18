@@ -171,10 +171,10 @@ public final class TextLabRoom {
     private static <T> T onUi(@Nullable String group, @NonNull Function<TextLabActivity, T> job) throws Refused {
         TextLabActivity a = TextLabActivity.current();
         if (a == null || a.isFinishing()) {
-            throw new Refused("The TextLab room isn't open (open_room textlab opens it).");
+            throw new Refused("The TitleScreen room isn't open (open_room textlab opens it).");
         }
         if (a.draftWaiting()) {
-            throw new Refused("TextLab is asking about unsaved changes from last time. Ask the person to answer it"
+            throw new Refused("TitleScreen is asking about unsaved changes from last time. Ask the person to answer it"
                     + " first (Bring them back, or Let them go), then try again.");
         }
         AtomicReference<T> out = new AtomicReference<>();
@@ -196,7 +196,7 @@ public final class TextLabRoom {
         else {
             UI.post(run);
             try {
-                if (!done.await(5, TimeUnit.SECONDS)) throw new Refused("TextLab is busy; try again in a moment.");
+                if (!done.await(5, TimeUnit.SECONDS)) throw new Refused("TitleScreen is busy; try again in a moment.");
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new Refused("Interrupted.");

@@ -135,8 +135,8 @@ public final class LobbyGuide {
             new Stop("spritelab", "Sprite Lab", "Sprite Lab cuts sprite sheets into frames, names them and turns them"
                     + " into animations.", "spritelab"),
             new Stop("avatar", "Avatar Studio", "Avatar Studio makes puppet characters that move and talk.", "avatar"),
-            new Stop("vislab", "VisLab", "VisLab makes pictures that move with a song: music visuals.", "vislab"),
-            new Stop("textlab", "TextLab", "TextLab makes film-poster words: chrome, gold, neon, fire.", "textlab"),
+            new Stop("vislab", "MusicScape", "MusicScape makes pictures that move with a song: music visuals.", "vislab"),
+            new Stop("textlab", "TitleScreen", "TitleScreen makes film-poster words: chrome, gold, neon, fire.", "textlab"),
             new Stop("library", "Library", "The Library holds everything you've made: projects, recordings,"
                     + " drawings and exports, in one place.", "library")));
 

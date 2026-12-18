@@ -63,7 +63,7 @@
     <string name="textlab_pack_not_readable">okunamadı</string>
     <string name="textlab_pack_choose_folder">önce Joy Creator klasörünü seç (Kurulum)</string>
     <string name="textlab_looks_own_folder">uygulamanın kendi klasörü (Joy Creator klasörüne ulaşılamadı)</string>
-    <string name="textlab_could_not_open">TextLab açılamadı.</string>
+    <string name="textlab_could_not_open">TitleScreen açılamadı.</string>
     <string name="textlab_back">Geri</string>
     <string name="textlab_undo">Geri al</string>
     <string name="textlab_redo">Yinele</string>
@@ -153,8 +153,8 @@
     <string name="textlab_plays">Oynar</string>
     <string name="textlab_plays_tip">Kendi kendine oynar (baştan itibaren yanar, savrulur, büyür ya da kırılır)</string>
     <string name="textlab_look_label">GÖRÜNÜM</string>
-    <string name="textlab_edit_in_textlab">TextLab\'de düzenle</string>
-    <string name="textlab_hover_edit_in_textlab">Bu başlığın görünümünü TextLab\'de aç: her kaydırıcı, parçaları, yazı tipi; Başlıkta kullan onu geri getirir</string>
+    <string name="textlab_edit_in_textlab">TitleScreen\'de düzenle</string>
+    <string name="textlab_hover_edit_in_textlab">Bu başlığın görünümünü TitleScreen\'de aç: her kaydırıcı, parçaları, yazı tipi; Başlıkta kullan onu geri getirir</string>
     <string name="textlab_record_tilt">Eğimi kaydet</string>
     <string name="textlab_record_tilt_tip">Hazırla, sonra başparmağını resmin üstünde tut ve telefonu eğ: ışık takip eder</string>
     <string name="textlab_armed">Hazır: resmi basılı tut</string>
@@ -199,7 +199,7 @@
     <string name="textlab_only_delete">Yalnızca kendi görünümlerin silinebilir.</string>
     <string name="textlab_needs_name">Bir görünümün adı olmalı.</string>
     <string name="textlab_no_original">Bu görünümün geri dönülecek bir orijinali yok.</string>
-    <string name="textlab_trouble_unsupported">Bu telefonun grafikleri TextLab görünümlerini çizemiyor. Başlıkların yine de sade kelimeler olarak görünür.</string>
+    <string name="textlab_trouble_unsupported">Bu telefonun grafikleri TitleScreen görünümlerini çizemiyor. Başlıkların yine de sade kelimeler olarak görünür.</string>
     <string name="textlab_trouble_memory">Telefonun belleği bu görünüm için yetmedi. Diğer uygulamaları kapat ve tekrar dene.</string>
     <string name="textlab_trouble_other">Bu görünüm bu telefonda çizilemedi. Başka bir görünüm dene; başlıkların yine de sade kelimeler olarak görünür.</string>
     <string name="textlab_draft_title">Kaydedilmemiş değişikliklerin</string>

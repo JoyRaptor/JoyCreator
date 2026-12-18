@@ -41,7 +41,7 @@
     <string name="template_vertical_short_name">Vertical short</string>
     <string name="template_vertical_short_about">An upright video with a title on top and a caption line below.</string>
     <string name="template_music_visualiser_name">Music visualiser</string>
-    <string name="template_music_visualiser_about">Your song under a cover picture, with a VisLab look dancing to it.</string>
+    <string name="template_music_visualiser_about">Your song under a cover picture, with a MusicScape look dancing to it.</string>
     <string name="template_slideshow_name">Slideshow</string>
     <string name="template_slideshow_about">Four pictures that dissolve into each other over a song.</string>
     <string name="template_talking_head_name">Talking head</string>

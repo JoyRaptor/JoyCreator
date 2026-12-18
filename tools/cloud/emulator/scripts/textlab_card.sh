@@ -54,7 +54,7 @@ settle 1
 shot lobby_card_b
 dump lobby
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -i "card check" | head -5
-if grep -q "Card Check, TEXTLAB LOOK" /tmp/ui.xml; then echo "RESULT label: TEXTLAB LOOK (pass)"
-elif grep -q "Card Check, VISLAB LOOK" /tmp/ui.xml; then echo "RESULT label: VISLAB LOOK (FAIL)"
+if grep -q "Card Check, TITLESCREEN LOOK" /tmp/ui.xml; then echo "RESULT label: TITLESCREEN LOOK (pass)"
+elif grep -q "Card Check, MUSICSCAPE LOOK" /tmp/ui.xml; then echo "RESULT label: MUSICSCAPE LOOK (FAIL)"
 else echo "RESULT label: card not found"; fi
 echo "script done"

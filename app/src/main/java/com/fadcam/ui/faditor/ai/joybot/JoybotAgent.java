@@ -559,7 +559,7 @@ public final class JoybotAgent {
             out.put(new JSONObject().put("type", "function").put("function", new JSONObject()
                     .put("name", WHERE)
                     .put("description", "Where the person is in Joy Creator right now: the open project (clips,"
-                            + " titles, pictures, layers with their ids), or the VisLab look or JoyBrush drawing on"
+                            + " titles, pictures, layers with their ids), or the MusicScape look or JoyBrush drawing on"
                             + " screen. Call it first, and again after big changes.")
                     .put("parameters", new JSONObject().put("type", "object").put("properties", new JSONObject()))));
             JSONArray all = nativeTools();
@@ -1630,7 +1630,7 @@ public final class JoybotAgent {
                 String json = com.fadcam.vislab.room.VisLabSession.get(app).currentLookJson();
                 if (json == null) return "";
                 com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
-                return "VisLab is showing the look \"" + o.get("name").getAsString() + "\" (id "
+                return "MusicScape is showing the look \"" + o.get("name").getAsString() + "\" (id "
                         + o.get("id").getAsString() + "). \"This\" / \"it\" means that look; the vislab tools"
                         + " read and change it (vislab_describe first).\n";
             } catch (RuntimeException e) {
@@ -1645,7 +1645,7 @@ public final class JoybotAgent {
                 return cc.joycreator.textlab.TextLabRoom.describe()
                         + "\n\"This\" / \"it\" means this look; the textlab tools read and change it (textlab_describe first).\n";
             } catch (Exception e) {
-                return "The TextLab room isn't open (open_room textlab opens it).\n";
+                return "The TitleScreen room isn't open (open_room textlab opens it).\n";
             }
         }
 
@@ -1668,7 +1668,9 @@ public final class JoybotAgent {
         String context() {
             Situation s = ask.situation;
             StringBuilder sb = new StringBuilder("CURRENT PROJECT (read just now; trust it over anything earlier in the chat)\n");
-            sb.append("Joybot was opened from: ").append(s.room.name().toLowerCase(Locale.US)).append('\n');
+            sb.append("Joybot was opened from: ").append(s.room.name().toLowerCase(Locale.US))
+                    .append(s.room == IdeaEngine.Room.VISLAB ? " (MusicScape)" : s.room == IdeaEngine.Room.TEXTLAB ? " (TitleScreen)" : "")
+                    .append('\n');
             if (s.room == IdeaEngine.Room.VISLAB) sb.append(visLabNow());
             if (s.room == IdeaEngine.Room.JOYBRUSH) sb.append(joyBrushNow());
             if (s.room == IdeaEngine.Room.TEXTLAB) sb.append(textLabNow());

@@ -14,7 +14,7 @@
     <string name="vl_room_src_mic_tip">Escuchar lo que suena a tu alrededor con el micrófono</string>
     <string name="vl_room_src_song">Una canción</string>
     <string name="vl_room_src_song_tip">Elige una canción, un archivo MIDI o un módulo tracker (.mod) de este teléfono</string>
-    <string name="vl_room_mic_needed">VisLab necesita el micrófono para escuchar lo que suena a tu alrededor.</string>
+    <string name="vl_room_mic_needed">MusicScape necesita el micrófono para escuchar lo que suena a tu alrededor.</string>
     <string name="vl_room_mic_busy">El micrófono está ocupado o no tiene permiso.</string>
     <string name="vl_room_song_failed">No se pudo abrir esa canción.</string>
     <string name="vl_room_part_title">Guardar como pieza</string>
@@ -39,9 +39,9 @@
 
     <!-- Sheets (LookSheets) -->
     <string name="vl_sheet_look_name">Nombre del estilo</string>
-    <string name="vl_sheet_textlab_title">Palabras en un estilo de TextLab</string>
+    <string name="vl_sheet_textlab_title">Palabras en un estilo de TitleScreen</string>
     <string name="vl_sheet_textlab_row_tip">Poner las palabras en %1$s (%2$s)</string>
-    <string name="vl_sheet_textlab_unreadable">No se pudieron leer los estilos de TextLab en este momento.</string>
+    <string name="vl_sheet_textlab_unreadable">No se pudieron leer los estilos de TitleScreen en este momento.</string>
     <string name="vl_sheet_as_it_came">Como venía</string>
     <string name="vl_sheet_as_it_came_tip">Devolver los controles y colores de este estilo a como venía</string>
     <string name="vl_sheet_sprite_title">Hoja de sprites</string>
@@ -116,9 +116,9 @@
     <string name="vl_knob_use_video">Usar un video</string>
     <string name="vl_knob_use_video_tip">Reproduce uno de tus videos en esta capa, una y otra vez junto con el estilo</string>
     <string name="vl_knob_words_change">Cambiar las palabras</string>
-    <string name="vl_knob_words_change_tip">Cambia estas palabras, o el estilo de TextLab que llevan</string>
+    <string name="vl_knob_words_change_tip">Cambia estas palabras, o el estilo de TitleScreen que llevan</string>
     <string name="vl_knob_words_in_look">Palabras en un estilo</string>
-    <string name="vl_knob_words_in_look_tip">Tus propias palabras en uno de los estilos de TextLab: cromo, oro, fuego, neón y más, moviéndose con el estilo</string>
+    <string name="vl_knob_words_in_look_tip">Tus propias palabras en uno de los estilos de TitleScreen: cromo, oro, fuego, neón y más, moviéndose con el estilo</string>
     <string name="vl_knob_look_sliders">Controles del estilo</string>
     <string name="vl_knob_look_sliders_tip">Cambia los propios controles y colores de este estilo para estas palabras: brillo, resplandor, color y más</string>
     <string name="vl_knob_joy_emblem">Emblema de Joy</string>
@@ -147,9 +147,9 @@
     <!-- Studio Style tab -->
     <string name="vl_style_classic">Clásico</string>
     <string name="vl_style_classic_tip">Mostrar aquí los estilos clásicos del visualizador</string>
-    <string name="vl_style_look_tip">Mostrar aquí el estilo de VisLab %1$s</string>
+    <string name="vl_style_look_tip">Mostrar aquí el estilo de MusicScape %1$s</string>
     <string name="vl_style_undo_classic">Visualizador clásico</string>
-    <string name="vl_style_undo_look">Estilo de VisLab</string>
+    <string name="vl_style_undo_look">Estilo de MusicScape</string>
     <string name="vl_style_look_label">Estilo</string>
     <string name="vl_style_words_note">Este estilo muestra las palabras del clip. Haz una transcripción (Transcripción, en la barra de herramientas) y aparecerán aquí.</string>
     <string name="vl_style_react">Reacción</string>
@@ -158,8 +158,8 @@
     <string name="vl_style_colour">Color</string>
     <string name="vl_style_size">Tamaño</string>
     <string name="vl_style_speed">Velocidad</string>
-    <string name="vl_style_edit">Editar en VisLab</string>
-    <string name="vl_style_edit_tip">Abre este estilo en VisLab para cambiar sus capas</string>
+    <string name="vl_style_edit">Editar en MusicScape</string>
+    <string name="vl_style_edit_tip">Abre este estilo en MusicScape para cambiar sus capas</string>
     <string name="vl_style_follow_head">Las capas pueden seguir a un objeto</string>
     <string name="vl_style_layer_n">Capa %1$d</string>
     <string name="vl_style_follow_pick_tip">Elige un objeto para que %1$s lo siga</string>

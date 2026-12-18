@@ -52,12 +52,12 @@ final class VisualizerActions {
                         + " joy_velvet_pulse, line_glow, mirror_pulse, neon_bars, spectrum_mirror, spectrum_neon,"
                         + " sunset_spectrum. Mirrored bars: mirror_pulse or fire_mirror. Sizes are fractions of the"
                         + " frame. Give at (a time) when the visualizer has keyframes. vislabLook draws it with a look"
-                        + " made in VisLab instead (by name; \"classic\" goes back).")
+                        + " made in MusicScape instead (by name; \"classic\" goes back).")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
                 .where("Studio › double-tap a visualizer › Style")
                 .id("id", "visualizer", true, "Which visualizer: its id from the project")
                 .text("style", false, "The look, by id from the list (or its name)")
-                .text("vislabLook", false, "A VisLab look (made in VisLab; vislab_looks lists them) by name or id, drawn as this visualizer; \"classic\" goes back to the styles above")
+                .text("vislabLook", false, "A MusicScape look (made in MusicScape; vislab_looks lists them) by name or id, drawn as this visualizer; \"classic\" goes back to the styles above")
                 .param("colors", Type.STRING_LIST, false,
                         "One colour (#RRGGBB) for solid, two (top, bottom) for a gradient, an empty list for"
                                 + " the look's own colours")
@@ -94,7 +94,7 @@ final class VisualizerActions {
         WaveformStyle look = a.has("style") ? look(ctx, a.str("style")) : null;
         String[] vis = a.has("vislabLook") ? visLook(ctx, a.str("vislabLook")) : null;   // {id or null, name}
         if (vis != null && wf.getVisKeys().hasLookKeys() && !a.has("at")) {
-            throw new ActionError("This visualizer changes VisLab look over time. Say the moment (at, in milliseconds on the timeline) for the change.");
+            throw new ActionError("This visualizer changes MusicScape look over time. Say the moment (at, in milliseconds on the timeline) for the change.");
         }
         List<String> colours = null;
         if (a.has("colors")) {
@@ -137,7 +137,7 @@ final class VisualizerActions {
             } else {
                 wf.setVisLook(vis[0]);
             }
-            said.add(vis[0] == null ? "draws with its classic style" : "is drawn by the VisLab look \"" + vis[1] + "\"");
+            said.add(vis[0] == null ? "draws with its classic style" : "is drawn by the MusicScape look \"" + vis[1] + "\"");
         }
         if (colours != null) {
             // Editor: swatch click. A solid colour clears the gradient, a gradient clears the solid.
@@ -290,7 +290,7 @@ final class VisualizerActions {
         String r = ref.trim();
         if (r.equalsIgnoreCase("classic") || r.equalsIgnoreCase("none")) return new String[]{null, "classic"};
         com.fadcam.vislab.room.VisLabSession s = com.fadcam.vislab.room.VisLabSession.get(ctx.app);
-        if (!s.isLoaded()) throw new ActionError("VisLab's looks are still loading. Try again in a moment.");
+        if (!s.isLoaded()) throw new ActionError("MusicScape's looks are still loading. Try again in a moment.");
         List<String> ids = s.lookIds(), names = s.lookNames();
         for (int i = 0; i < ids.size(); i++) if (ids.get(i).equals(r)) return new String[]{ids.get(i), names.get(i)};
         String want = r.toLowerCase(Locale.ROOT);
@@ -303,8 +303,8 @@ final class VisualizerActions {
         if (part.size() == 1) return new String[]{ids.get(part.get(0)), names.get(part.get(0))};
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < names.size() && i < 40; i++) sb.append(i > 0 ? ", " : "").append(names.get(i));
-        throw new ActionError((part.isEmpty() ? "No VisLab look is called \"" + r + "\"" : part.size() + " VisLab looks match \"" + r + "\"")
-                + ". VisLab looks: " + sb + ".");
+        throw new ActionError((part.isEmpty() ? "No MusicScape look is called \"" + r + "\"" : part.size() + " MusicScape looks match \"" + r + "\"")
+                + ". MusicScape looks: " + sb + ".");
     }
 
     @NonNull

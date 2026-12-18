@@ -3207,8 +3207,8 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="lobby_room_capture">Λήψη</string>
     <string name="lobby_room_sprites">Sprite Lab</string>
     <string name="lobby_room_avatar">Avatar</string>
-    <string name="lobby_room_viz">Viz Lab</string>
-    <string name="lobby_room_textlab">TextLab</string>
+    <string name="lobby_room_viz">MusicScape</string>
+    <string name="lobby_room_textlab">TitleScreen</string>
     <string name="lobby_room_joybrush">Joy Brush</string>
     <string name="lobby_hero_new">Νέο</string>
     <string name="lobby_new_recording">Εγγραφή</string>

@@ -2711,9 +2711,9 @@ public final class ChatPane extends android.content.ContextWrapper {
     @NonNull
     private String roomWords() {
         switch (room) {
-            case VISLAB: return "VisLab";
+            case VISLAB: return "MusicScape";
             case JOYBRUSH: return "JoyBrush";
-            case TEXTLAB: return "TextLab";
+            case TEXTLAB: return "TitleScreen";
             default: return "the Studio";
         }
     }

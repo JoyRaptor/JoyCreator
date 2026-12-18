@@ -24,42 +24,42 @@ final class VisLabLookFiles {
     private static final java.util.Map<String, String> ASKED = new java.util.concurrent.ConcurrentHashMap<>();
 
     static void register(@NonNull ActionRegistry<AppCtx> r) {
-        r.add(ActionSpec.of("vislab_save_as", "Save a VisLab look under a new name")
+        r.add(ActionSpec.of("vislab_save_as", "Save a MusicScape look under a new name")
                 .help("Saves a copy of a look under a new name and shows it (\"save this as Club Night\"). Looks"
                         + " are kept as files in the Joy Creator folder on their own, so this is only for a"
                         + " copy. look defaults to the one on screen.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("VisLab › Edit › Duplicate")
+                .where("MusicScape › Edit › Duplicate")
                 .text("name", true, "The new look's name")
                 .text("look", false, "The look to copy (default: the one on screen)")
                 .build(), VisLabLookFiles::saveAs);
 
-        r.add(ActionSpec.of("vislab_rename", "Rename a VisLab look")
+        r.add(ActionSpec.of("vislab_rename", "Rename a MusicScape look")
                 .help("Gives a look a new name; its file in the Joy Creator folder follows.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("VisLab › Edit › Rename")
+                .where("MusicScape › Edit › Rename")
                 .text("name", true, "The new name")
                 .text("look", false, "The look to rename (default: the one on screen)")
                 .build(), VisLabLookFiles::rename);
 
-        r.add(ActionSpec.of("vislab_revert", "Put a VisLab look back as it came")
+        r.add(ActionSpec.of("vislab_revert", "Put a MusicScape look back as it came")
                 .help("Puts a look that came with the app back to how it came, replacing every change made to"
                         + " it. ASK FIRST (before calling) and wait for their answer, in these words: \"Revert <name> to default? This will override any"
                         + " customisations you have made to this look. Undo can still bring them back.\" Call"
                         + " with confirmed=true only after they say yes.")
                 .wing("APP", FAMILY).effect(Effect.DESTRUCTIVE)
-                .where("VisLab › Edit › Revert to default")
+                .where("MusicScape › Edit › Revert to default")
                 .text("look", false, "The look (default: the one on screen)")
                 .flag("confirmed", false, "true once the person said yes")
                 .build(), VisLabLookFiles::revert);
 
-        r.add(ActionSpec.of("vislab_delete_look", "Delete a VisLab look")
+        r.add(ActionSpec.of("vislab_delete_look", "Delete a MusicScape look")
                 .help("Deletes one of the person's own looks; its file goes to the Trash in the Joy Creator"
                         + " folder (looks that came with the app can only be reverted). It is NOT permanent: undo brings it back. ASK FIRST (before calling) and wait for their answer: \"Delete"
                         + " <name>? Its file goes to the Trash in your Joy Creator folder. Undo brings it back.\""
                         + " Call with confirmed=true only after they say yes.")
                 .wing("APP", FAMILY).effect(Effect.DESTRUCTIVE)
-                .where("VisLab › Edit › Delete")
+                .where("MusicScape › Edit › Delete")
                 .text("look", true, "The look's name or id")
                 .flag("confirmed", false, "true once the person said yes")
                 .build(), VisLabLookFiles::delete);

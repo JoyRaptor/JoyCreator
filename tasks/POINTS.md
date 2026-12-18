@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 512 points**
+**Total open: 508 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 32 |
-| JoyBrush | 100 |
+| JoyBrush | 96 |
 | VisLab | 6 |
 | TextLab | 4 |
 | Avatar/puppets/SpriteLab | 16 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 28 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 114 |
-| **Total** | **512** |
+| **Total** | **508** |
 
 **Owner (needs the owner): 117 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 395.
@@ -73,7 +73,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | VOX-2d | Owner listens to Remove room echo on his own recordings (soft words right after loud ones can come out a little quieter) | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | owner |
 
-## JoyBrush (100)
+## JoyBrush (96)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -82,7 +82,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ATL-e | Water speed steps 1 and 3 (cheap tilt path; step only moving water). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-f | Measure the wet sheet's 218 MB graphics memory on a smaller phone | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-g | Wet-sheet small fixes, ledger section C (C2 done 12-09) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
-| MED-r | Old-engine watercolour (wet sheet off) on the tablet: three quick washes fill its 62-area water room and frames are refused ("a block of water and its ring do not fit", brush input waiting 57-60); the input then stays owed, so a save carries the paint state without the last dabs (saves no longer fail for it, SAFE-b). Found by `wetSaveProbe` 12-17; not seen on the Note 9 | 1 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
+| MED-r | Tablet check of the old-engine watercolour fix (landed 9bd2eda1b: waiting brush input no longer crowds out the water's blocks, `MediaAtlas.roomForInput`); queue entry for the tablet waits (it went off adb, screen off in the control run) | 1 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | ATL-h | Owner look: a tile seam where set paint meets re-lit thick paint (never seen in the runs; the long session found no new lost-square cause, 12-11) | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | OIL-a | Owner looks: heaped paint, crossings, varied hairs | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | OIL-c | Hover outline seen with a real S Pen (window check done 12-09) | 1 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
@@ -110,11 +110,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L2 | Watercolour atlas parity with a fixed simulation clock. **Built 12-11, landed f63ebcf24:** `MediaSimClock` seam (the app never sets it), `mediaAtlasLedgerProbe` runs on a fixed clock and reports `parityProved` (roomy vs squeezed with the park, 0 differing tiles); `MediaSimClockTest` failed first. Queue 91 (any device) owed: the pixel parity that proves T2/T3 **12-11:** queue 91 started nothing (script quoted the brush). Queue 93 (any) owed. **12-11 queue 93:** scripts fixed; oil-round parityProved (18 evictions, 0 differing); wc-round and wc-wash ran 672/672 frames with 0 differing but never parked or evicted, so nothing was squeezed and parity is unproven: open. **141d5210a:** queue 93's watercolour went to the wet sheet (no atlas at all); the probe now turns the sheet off for its runs, draws a stroke of 47 tiles against 23 slots, and never passes a run that squeezed nothing. Queue 97 (any) owed. (With the wet sheet on, ordinary watercolour never uses the atlas.) **6ff307841:** queues 97/99 squeezed for real; 65 tiles differed (97 and 99 both ran full-resolution water: coarse is off unless asked). Fixed B1 (a block host paused far pools with the pen up; MediaAtlasWaterTest failed first); B2 (measureWater skips parked tiles) and A (block vs band job budget) open; probe now reports pixelDiff. Queue 101 (any) isolates A, C and coarse. **Queue 101:** wc 54-65 differ in every config. **Branch claude/jb-l2-b2 8722fbdad (not landed):** water measured on parked/stored tiles (MediaAtlasWaterMeter, fail-first 4ff526a4e); queue 102 on that APK: 48-67 differ, no change, so B2 is not the cause. Clue: wc-round-coarse differs on 65 tiles with only 13 parked / 61 evictions, so the difference comes from something else the squeezed config changes (A budget charging, schedule or visit order). Open. | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
-| L6 | Unibrush: real-driver probe, retry after failed commit, failing engine init, speed, Note 20 | 5 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L6 | Unibrush: real-driver probe on the Note 9, speed, Note 20 (retry after a failed commit and a graphics start that throws landed 9bd2eda1b) | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality. **12-16: the Boards / Tile / Sprite sweep is done** (Note 9 queue 365: Image, Animation, Sprite 2x2 and Tile boards made from Tools and painted with the real GPU; emulator 49942150885 for the chrome); **dark canvas seen** (emulator 49970993810, black paper: top-bar icons, undo and the greyed redo all read; nit: the black paper swatch in the layer column nearly vanishes into the dark panel) and **tile seam wrap seen** (Note 9 queue 370, strokes really crossing the bottom and right edges reappear on the far side); nit (0 points): the black paper swatch at the foot of the layer column has no edge and nearly disappears into the dark panel on black paper (a thin grey ring in PaperCell.onDraw would fix it, LayerColumnView.kt; not landed, not verifiable on the emulator's prebuilt app); left: physical pencil quality (S Pen, owner eyes) | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Live capture source (JB-5.20d): captured physical scene activation with save, undo, export gates | 13 | [JB roadmap](joybrush/ROADMAP.md) | worker |
-| BIM | Brush import hardening, last piece (BIM-e of [L11_AUDITS](joybrush/reviews/L11_AUDITS_20261216.md)): no one-tap "Remove these N" after an import (one .abr can add up to 2048 brushes, one file each); it is import-screen UI, so jb-tools. A real Photoshop/Procreate file through the picker waits on the owner sending one (the emulator proof used a seeded MyPaint brush) | 3 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
+| BIM | Brush import: a real Photoshop/Procreate file through the picker waits on the owner sending one; a phone look at the new "Remove these N" button (BIM-e landed 9bd2eda1b) | 1 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | PP | Device workload portfolio gaps from the L11 audit (PP-a to PP-h): log hardware identity in each probe, a current Note 9 re-baseline (needs the owner to lift "no new benchmark admission"), big-canvas and brush-import benches, a sustained-load run, a second GPU family, a Note 20 pass, a portfolio index | 8 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1h | Document board kind: aspect, fills, finger scroll, paint over, export. **12-11 Note 9 (105, 107, build fd5f4e6a1):** board made from Tools, page drawn with the file's words, a short page pans, the drawing reopens after save (reopen bug fixed fd5f4e6a1). **12-11 Note 9 run 111 (c942ad96f):** a 120-line page scrolled under a finger with the board fixed (05_scrolled.png). Left: a pen stroke over the page (1; adb's stylus arrives as a finger), the exported picture (1) | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
@@ -888,3 +888,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-17 DRG-d Note 9 check passed (queue jblines-drgd3-note9 on joy-creator 911ffb44f: select 32/0 incl. sliceEraser + smudgeTakesLine with a real pen, selectPaint 20/0): -1. Totals re-added by script.
 
 - 2026-12-17 PTK-1 Joybot player toolkit (owner 12-17: quick edits from the player as new copies, sliders in the chat, cleanup offer): PTK-core, PTK-chat, PTK-trail, PTK-1..19, PTK-p, PTK-o new (+82)
+- 2026-12-17 jb-lines: BIM-e "Remove these N" after an import takes back exactly what it wrote (SuppliesBrushesTest, fails first): 3 -> 1; L6 a commit short of graphics memory retries once after giving spares back (CommitRetryTest + TileAllocationErrorTest, failed first 2/2), a graphics start that throws no longer ends the app (GraphicsStart): 5 -> 3; MED-r fix landed (MediaAtlasPlacement.inputCrowdsBlocks), tablet check owed: stays 1. All landed 9bd2eda1b; jb-core 3323/0, jb-androidkit 1627/0, jb-android 905/0. Totals re-added by script.

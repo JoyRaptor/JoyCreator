@@ -95,8 +95,8 @@ public final class MarkerUndoE2E {
         DirectRunner.Result same = ask(ctx, pid, "list_markers", new HashMap<String, Object>());
         String s2 = ChatMarks.with(pdir, st.toJson(st.load(pid)));
         if (!s1.equals(s2)) System.out.println("DIFF " + firstDiff(s1, s2));
-        String r1 = st.toJson(st.load(pid)), r2 = st.toJson(st.load(pid));
-        if (!r1.equals(r2)) System.out.println("TWO LOADS DIFFER " + firstDiff(r1, r2));
+        String l1 = st.toJson(st.load(pid)), l2 = st.toJson(st.load(pid));
+        if (!l1.equals(l2)) System.out.println("TWO LOADS DIFFER " + firstDiff(l1, l2));
         check("reading the markers changes nothing", !same.changed && AIChatState.stepCount(pid) == 0,
                 "changed=" + same.changed);
 

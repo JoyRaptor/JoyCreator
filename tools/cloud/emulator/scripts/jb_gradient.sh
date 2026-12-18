@@ -49,7 +49,7 @@ shot start; list start 30
 Y=900; XS=300; XM=600; XE=900
 echo "== A. hold the bucket"
 hold_text "Paint bucket" 1200; settle 3; shot bucket_settings; list bucket_settings 40
-if find_ui "straight gradient" | grep -q "bounds"; then result "A settings open: PASS"; else result "A settings open: FAIL (no Linear choice after holding the bucket)"; fi
+if [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "straight gradient")" != "0" ]; then result "A settings open: PASS"; else result "A settings open: FAIL (no Linear choice after holding the bucket)"; fi
 
 echo "== B. Linear, whole layer, drag left to right"
 tap_text "straight gradient" >/dev/null || echo "no Linear pill"
@@ -116,6 +116,6 @@ a = list(map(int, sys.argv[1].split())); b = list(map(int, sys.argv[2].split()))
 print("E solid bucket drag paints nothing %s -> %s: %s" % (a, b, "PASS" if abs(b[0] - b[1]) <= 12 else "FAIL"))
 PY
 
-adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime" | head -8 | tee "$OUT/crash.txt"
+adb logcat -d | grep -A6 "FATAL EXCEPTION" | head -12 | tee "$OUT/crash.txt"
 [ -s "$OUT/crash.txt" ] && result "no crash: FAIL" || result "no crash: PASS"
 echo "script done"

@@ -7,7 +7,10 @@
 #   E4 Joybot's looks: Black & white shows a slider; dragging it steps the chat aside (SoloView); Do it makes a copy
 #      with no colour; Undo moves that copy to Recently deleted and the player goes back.
 #   E5 Clean my voice: one tap, the Clean-up "Do it all" bake, a copy with picture and sound.
-# Every copy sits beside the original; the original's bytes never change. Results are read from the folder (ffprobe on
+# The x86 emulator build carries no FFmpeg (app/build.gradle.kts leaves x86 native libraries out), so here every tool
+# is checked up to the editor (the right tool, values and playhead reach PlayerEdits, a refusal is said, no crash);
+# the copies themselves are proven on a phone (tools/phone-checks/ptk_player_tools_queue.ps1). Where FFmpeg is there,
+# every copy is checked as below. Every copy sits beside the original; the original's bytes never change. Results are read from the folder (ffprobe on
 # the copies) and the app's log, since a playing video keeps the screen reader from reading the player.
 HERE_LIB="${HERE_LIB:-$PWD/tools/cloud/emulator}"
 . "$HERE_LIB/lib_app.sh"
@@ -49,7 +52,7 @@ echo "source md5 $SRC_SUM"
 
 # ── open it from the Library in our player ─────────────────────────────────────────────────────────────────────────
 adb logcat -c
-adb shell am start -n "$PKG/com.fadcam.MainActivity" --ei navigate_to_tab 2 >/dev/null 2>&1; settle 10
+adb shell am start -W -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room library >/dev/null 2>&1; settle 12
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 wait_for "TESTPTK" 30 && tap_text "TESTPTK" >/dev/null
 settle 6
@@ -85,6 +88,22 @@ reveal() {
     done
     return 1
 }
+NOFF=0
+# outcome <id> <seconds>: 0 = a copy was made, 1 = it failed, 2 = no FFmpeg on this device (x86 emulator)
+outcome() {
+    local i l
+    for i in $(seq 1 "$2"); do
+        l=$(adb logcat -d -s QuickEditRunner:* | tr -d '\r')
+        echo "$l" | grep -q "$1 made " && return 0
+        if echo "$l" | grep -q "$1 failed"; then
+            echo "$l" | grep -q "FFmpegKit failed to start" && { NOFF=1; return 2; }
+            return 1
+        fi
+        sleep 1
+    done
+    return 1
+}
+reached() { adb logcat -d -s PlayerEdits:I | tr -d '\r' | grep "quick edit $1 " | tail -1; }
 newest() { adb logcat -d -s QuickEditRunner:I | tr -d '\r' | grep "$1 made " | tail -1 | sed -E "s/.*$1 made (.*) in [0-9]+ ms.*/\1/"; }
 base() { basename "$1"; }
 
@@ -103,9 +122,12 @@ shot silences_card
 has_soon silences_card "How much" && result "a tool with a value shows a slider in the chat (Remove the silences)" 1 \
     || result "a tool with a value shows a slider in the chat" 0
 tap_text "=Do it" >/dev/null; settle 2
-wait_log QuickEditRunner "silences made" 120
-E1=$(newest silences); echo "E1: $E1"
-if [ -n "$E1" ] && pull "$(base "$E1")" e1.mp4; then
+outcome silences 120; O=$?
+log_has ChatSlider "do it: player_edit_silences" && result "Do it runs the tool with the slider's value ($(adb logcat -d -s ChatSlider:I | grep -o '{.*}' | tail -1))" 1 || result "Do it runs the tool" 0
+[ -n "$(reached silences)" ] && result "the edit reaches the player's editor: $(reached silences | sed 's/.*quick edit //')" 1 || result "the edit reaches the player's editor" 0
+E1=$(newest silences); echo "E1: $E1 (outcome $O)"
+if [ $O = 2 ]; then echo "no FFmpeg here: the copy is the phone run's to prove"
+elif [ -n "$E1" ] && pull "$(base "$E1")" e1.mp4; then
     D1=$(dur /tmp/e1.mp4); echo "no silences: $D1 s"
     awk -v d="$D1" 'BEGIN{exit !(d > 4 && d < 7.6)}' && result "E1: the silences closed up ($D1 s of 8 s)" 1 || result "E1: the silences closed up ($D1 s)" 0
     [ "$(base "$E1")" = "TESTPTK - no silences.mp4" ] && result "E1: the copy is named \"TESTPTK - no silences.mp4\", beside the original" 1 \
@@ -114,16 +136,28 @@ else result "E1: a silences copy was made" 0; fi
 key 4; settle 3                                       # back to the player
 
 # ── E2: the strip's "Turn right" (one tap) ────────────────────────────────────────────────────────────────────────
-adb logcat -d -s PlayerActivity:I | grep -q "follows" && result "the player moved on to the new copy" 1 || result "the player moved on to the new copy" 0
+[ $NOFF = 1 ] || { adb logcat -d -s PlayerActivity:I | grep -q "follows" && result "the player moved on to the new copy" 1 || result "the player moved on to the new copy" 0; }
 pause_player
 tap_text "Quick edits: each one makes a new copy" >/dev/null; settle 2
 shot strip
-has strip "Turn right" && has strip "Delete after here" && result "the scissors open the player's strip of quick edits" 1 \
+has strip "Hide the quick edits" && has strip "Delete after here" && result "the scissors open the player's strip of quick edits" 1 \
     || result "the scissors open the player's strip of quick edits (strip)" 0
-tap_text "Turn right" >/dev/null; settle 2
-wait_log QuickEditRunner "turn_right made" 120
-E2=$(newest turn_right); echo "E2: $E2"
-if [ -n "$E2" ] && pull "$(base "$E2")" e2.mp4; then
+# the strip is one sideways row: slide it until a label shows
+strip_reveal() {
+    local i y
+    for i in 1 2 3 4 5 6 7 8; do
+        [ "$(count "strip_$i" "$1" 2>/dev/null)" != "0" ] && return 0
+        y=$(python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -m1 "^Clean my voice |\|^Delete after here |" | grep -o '([0-9]*, [0-9]*, [0-9]*, [0-9]*)' | tr -d '(),' | awk '{print int(($2+$4)/2)}')
+        swipe $((WD * 85 / 100)) "${y:-$((HT * 90 / 100))}" $((WD * 15 / 100)) "${y:-$((HT * 90 / 100))}" 400; settle 1
+    done
+    return 1
+}
+strip_reveal "Turn right" && tap_text "Turn right" >/dev/null; settle 2
+outcome turn_right 120; O=$?
+[ -n "$(reached turn_right)" ] && result "the strip's Turn right goes at once, no questions" 1 || result "the strip's Turn right goes at once" 0
+E2=$(newest turn_right); echo "E2: $E2 (outcome $O)"
+if [ $O = 2 ]; then :
+elif [ -n "$E2" ] && pull "$(base "$E2")" e2.mp4; then
     [ "$(dims /tmp/e2.mp4)" = "360x640" ] && result "E2: a quarter turn right makes it upright (360x640)" 1 || result "E2: turned size ($(dims /tmp/e2.mp4))" 0
 else result "E2: a turned copy was made" 0; fi
 
@@ -131,17 +165,21 @@ else result "E2: a turned copy was made" 0; fi
 settle 3
 pause_player
 dump strip2 >/dev/null
-has strip2 "Delete after here" || tap_text "Quick edits: each one makes a new copy" >/dev/null
+has strip2 "Hide the quick edits" || tap_text "Quick edits: each one makes a new copy" >/dev/null
 settle 1
-tap_text "Delete after here" >/dev/null; settle 2
-wait_log QuickEditRunner "cut_after made" 120
-E3=$(newest cut_after); echo "E3: $E3"
-AT=$(adb logcat -d -s PlayerEdits:I | grep "quick edit cut_after" | tail -1 | grep -o "at [0-9.]* s" | grep -o "[0-9.]*")
-if [ -n "$E3" ] && pull "$(base "$E3")" e3.mp4; then
+strip_reveal "Delete after here" && tap_text "Delete after here" >/dev/null; settle 2
+outcome cut_after 120; O=$?
+AT=$(reached cut_after | grep -o "at [0-9.]* s" | grep -o "[0-9.]*")
+echo "$(reached cut_after)" | grep -q "{}" && [ -n "$AT" ] && result "the strip's flag cuts at the playhead at once, no slider ($AT s)" 1 \
+    || result "the strip's flag cuts at the playhead at once ($(reached cut_after))" 0
+E3=$(newest cut_after); echo "E3: $E3 (outcome $O)"
+if [ $O = 2 ]; then :
+elif [ -n "$E3" ] && pull "$(base "$E3")" e3.mp4; then
     D3=$(dur /tmp/e3.mp4); echo "trimmed at ${AT:-?} s -> $D3 s"
     awk -v d="$D3" -v a="${AT:-0}" 'BEGIN{exit !(a > 0.1 && d > a - 0.6 && d < a + 0.6)}' \
         && result "E3: delete after here keeps up to the playhead ($AT s -> $D3 s)" 1 || result "E3: trim at the playhead ($AT s -> $D3 s)" 0
 else result "E3: a trimmed copy was made" 0; fi
+if [ $NOFF = 0 ]; then
 settle 6
 shot offer
 case "$(front)" in *ChatAssistantActivity*|*PlayerActivity*) : ;; esac
@@ -157,6 +195,7 @@ if echo "$AFTER" | grep -qxF "TESTPTK.mp4" && echo "$AFTER" | grep -qxF "$(base 
     result "keep original + final: the two in-between copies left the folder, original and final stayed" 1
 else result "keep original + final (folder: $(echo $AFTER))" 0; fi
 echo "$TRASH" | grep -qF "no silences" && result "the in-between copies are in Recently deleted, not gone for good" 1 || result "in-between copies in Recently deleted" 0
+else echo "no FFmpeg here: the offer to tidy needs real copies (EditTrail is JVM-tested; the phone run makes copies)"; fi
 
 # ── E4: looks: a slider that steps the chat aside, Do it, then Undo ───────────────────────────────────────────────
 front | grep -q ChatAssistantActivity || joybot
@@ -165,7 +204,16 @@ reveal "Black & white, looks…" && tap_text "Black & white, looks" >/dev/null; 
 tap_text "=Black & white" >/dev/null; settle 4
 shot bw_card
 has_soon bw_card "How strong" && result "Black & white shows its strength slider" 1 || result "Black & white shows its strength slider (bw_card)" 0
-BAR=$(python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -m1 "SeekBar\|How strong" | grep -o '([0-9]*, [0-9]*, [0-9]*, [0-9]*)' | tail -1 | tr -d '(),')
+BAR=$(python3 - <<'PY'
+import re
+s = open("/tmp/ui.xml", encoding="utf-8").read()
+for n in re.findall(r"<node [^>]*>", s):
+    if 'class="android.widget.SeekBar"' in n:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+        if b: print(*b.groups())
+PY
+)
+BAR=$(echo "$BAR" | tail -1)
 echo "slider at: $BAR"
 if [ -n "$BAR" ]; then
     set -- $BAR; BY=$(( ($2 + $4) / 2 )); BX0=$(( $3 - 30 )); BX1=$(( $1 + ($3 - $1) * 6 / 10 ))
@@ -176,23 +224,30 @@ settle 1
 log_has SoloView "stepped aside" && log_has SoloView "back:" && result "dragging the slider steps the chat aside, then it comes back" 1 \
     || result "dragging the slider steps the chat aside" 0
 tap_text "=Do it" >/dev/null; settle 2
-wait_log QuickEditRunner "look_bw made" 120
-E4=$(newest look_bw); echo "E4: $E4"
-if [ -n "$E4" ] && pull "$(base "$E4")" e4.mp4; then
+outcome look_bw 120; O=$?
+echo "$(reached look_bw)" | grep -q "amount=" && result "Black & white goes with the dragged strength ($(reached look_bw | grep -o '{[^}]*}'))" 1 || result "Black & white reaches the editor with its strength" 0
+E4=$(newest look_bw); echo "E4: $E4 (outcome $O)"
+if [ $O = 2 ]; then
+    has_soon bw_said "That didn't work\|FFmpeg" && result "a failed edit is said in the chat (no crash)" 1 || result "a failed edit is said in the chat" 0
+elif [ -n "$E4" ] && pull "$(base "$E4")" e4.mp4; then
     SAT=$(ffmpeg -v error -i /tmp/e4.mp4 -vf signalstats,metadata=print:key=lavfi.signalstats.SATAVG:file=- -frames:v 5 -f null - 2>/dev/null | grep -o "SATAVG=[0-9.]*" | tail -1 | cut -d= -f2)
     echo "colour left: ${SAT:-?}"
     awk -v s="${SAT:-99}" 'BEGIN{exit !(s < 20)}' && result "E4: the B&W copy has little colour left (saturation $SAT at 60%)" 1 || result "E4: B&W saturation ($SAT)" 0
 else result "E4: a B&W copy was made" 0; fi
+if [ $NOFF = 0 ]; then
 settle 3
 reveal "Undo" && tap_text "=Undo" >/dev/null; settle 8
 ls_folder | grep -qxF "$(base "$E4")" && result "E4: Undo moved the B&W copy to Recently deleted" 0 || result "E4: Undo moved the B&W copy to Recently deleted" 1
+fi
 
 # ── E5: Clean my voice (one tap) ──────────────────────────────────────────────────────────────────────────────────
 front | grep -q ChatAssistantActivity || joybot
 reveal "Clean my voice" && tap_text "=Clean my voice" >/dev/null; settle 2
-wait_log QuickEditRunner "clean_voice made" 420
-E5=$(newest clean_voice); echo "E5: $E5"
-if [ -n "$E5" ] && pull "$(base "$E5")" e5.mp4; then
+outcome clean_voice 420; O=$?
+[ -n "$(reached clean_voice)" ] && result "Clean my voice goes in one tap" 1 || result "Clean my voice goes in one tap" 0
+E5=$(newest clean_voice); echo "E5: $E5 (outcome $O)"
+if [ $O = 2 ]; then :
+elif [ -n "$E5" ] && pull "$(base "$E5")" e5.mp4; then
     S=$(ffprobe -v error -show_entries stream=codec_type -of csv=p=0 /tmp/e5.mp4 | sort | tr '\n' ' ')
     echo "$S" | grep -q audio && echo "$S" | grep -q video && result "E5: Clean my voice made a copy with the picture and the cleaned sound" 1 \
         || result "E5: clean voice copy streams ($S)" 0

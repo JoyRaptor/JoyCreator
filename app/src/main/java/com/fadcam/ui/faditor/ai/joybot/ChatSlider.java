@@ -64,7 +64,7 @@ public final class ChatSlider {
                     host.run(e.action(), new LinkedHashMap<>(values));
                 }));
         card.buttons.addView(JoybotChatViews.cardButton(c, c.getString(R.string.ptk_slider_never_mind),
-                c.getString(R.string.ptk_slider_never_mind), b -> {
+                c.getString(R.string.ptk_slider_never_mind_hint), b -> {
                     if (done[0]) return;
                     done[0] = true;
                     PlayerHands.Video v = PlayerHands.open();
